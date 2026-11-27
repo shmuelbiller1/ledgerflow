@@ -160,7 +160,8 @@ export function reviewUseTax(input: {
         // own default), which is a recorded fact, not a guess
         const item = split.itemId ? itemsById.get(split.itemId) : undefined;
         const category = item ? effectiveTaxCategory(item.productTaxCategory) : undefined;
-        const found = category ? productTreatment(state, category) : undefined;
+        // UT-01 (audit #1002): the treatment in force on the bill's date, or unknown
+        const found = category ? productTreatment(state, category, date) : undefined;
         return found
           ? { amountCents: split.amountCents, treatment: found.treatment, ...(found.rate !== undefined ? { reducedRate: found.rate } : {}) }
           : { amountCents: split.amountCents, treatment: 'unknown' as const };
