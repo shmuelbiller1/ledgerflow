@@ -49,15 +49,15 @@ describe('Contractors (U-08)', () => {
     assert.equal(payRunLines(totals, accounts).reduce((s, l) => s + l.amountCents, 0), 0);
   });
 
-  test('1099-NEC: contractors paid 600.00 or more in the year, most paid first; employees and undone runs left out', () => {
+  test('1099-NEC: contractors paid the year\'s threshold or more ($600 in 2025), most paid first; employees and undone runs left out', () => {
     const c = (employeeId: string, grossCents: number) => ({ employeeId, name: employeeId, contractor: true, grossCents, deductionsCents: 0, withheldCents: 0, employerTaxCents: 0, netCents: grossCents });
     const e = { employeeId: 'ann', name: 'ann', grossCents: 900_000, deductionsCents: 0, withheldCents: 1, employerTaxCents: 1, netCents: 1 };
     const list = contractorsToReport([
-      { date: '2026-03-31', status: 'processed', employees: [c('dev', 40_000), c('kim', 59_999), e] },
-      { date: '2026-04-30', status: 'processed', employees: [c('dev', 40_000)] },
-      { date: '2026-05-31', status: 'undone', employees: [c('kim', 50_000)] },
-      { date: '2025-12-31', status: 'processed', employees: [c('kim', 90_000)] },
-    ], '2026');
+      { date: '2025-03-31', status: 'processed', employees: [c('dev', 40_000), c('kim', 59_999), e] },
+      { date: '2025-04-30', status: 'processed', employees: [c('dev', 40_000)] },
+      { date: '2025-05-31', status: 'undone', employees: [c('kim', 50_000)] },
+      { date: '2024-12-31', status: 'processed', employees: [c('kim', 90_000)] },
+    ], '2025');
     assert.deepEqual(list, [{ employeeId: 'dev', name: 'dev', paidCents: 80_000 }]);
   });
 });

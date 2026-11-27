@@ -73,10 +73,12 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
     note: '70¢ for 2025 (Notice 2025-05, IR-2024-312)',
   },
   {
-    validFrom: '2026-01-01',
-    rateCentsPerMile: 7000, rateThousandths: 700,
-    source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '70¢ for 2026: verify with the IRS Notice for 2026 when it is published; the 2025 rate is carried forward here as a calculation-only suggestion until checked',
+    // AR-01 (audit #1002): the published 2026 rate, ending with the year — a later year has no rate until
+    // the IRS publishes it, never the last one carried forward
+    validFrom: '2026-01-01', validTo: '2026-12-31',
+    rateCentsPerMile: 7250, rateThousandths: 725,
+    source: { authority: 'Internal Revenue Service', url: 'https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents', retrieved: '2026-11-22' },
+    note: '72.5¢ for 2026 (Notice 2026-10, IR-2025-128)',
   },
 ];
 

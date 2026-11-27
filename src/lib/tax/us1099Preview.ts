@@ -2,8 +2,10 @@
  * E-10: conservative 1099 draft review from already-aggregated, verified payments.
  * Not an IRS paper filing form or compliant IRIS upload. Payer/recipient TINs,
  * state data, corrections and other specialized boxes require the tax workflow.
- * Thresholds based on IRS 2026 1099-MISC/NEC instructions.
+ * Thresholds come from the dated table in us1099Thresholds (IRS 1099-MISC/NEC instructions).
  */
+import { threshold1099CentsFor } from './us1099Thresholds';
+
 export type Form1099Kind = '1099-NEC' | '1099-MISC';
 export type Form1099Box = '1a' | '1' | '2' | '3' | '10';
 export interface Form1099Total {
@@ -40,19 +42,23 @@ export interface Form1099Preview {
 }
 export const US1099_THRESHOLDS = [
   { validFrom: '1900-01-01', validTo: '2025-12-31', necCents: 60000, miscOrdinaryCents: 60000, source: 'https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return' },
-  { validFrom: '2026-01-01', validTo: null, necCents: 200000, miscOrdinaryCents: 200000, source: 'https://www.irs.gov/instructions/i1099mec' },
+  { validFrom: '2026-01-01', validTo: '2026-12-31', necCents: 200000, miscOrdinaryCents: 200000, source: 'https://www.irs.gov/instructions/i1099mec' },
 ] as const;
-/** Special 1099-MISC royalty and attorney gross-proceeds boxes do not use ordinary threshold. */
+/**
+ * The floor for a form and box in a year, read from the dated table (us1099Thresholds) so the product has
+ * one answer. Special 1099-MISC royalty and attorney gross-proceeds boxes do not use the ordinary threshold.
+ * AR-05 (audit #1002): a year with no published threshold throws — it is never extrapolated.
+ */
 export function threshold1099Cents(year: number, form: Form1099Kind, box: Form1099Box): number {
   if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error('Unsupported 1099 tax year.');
   if (form === '1099-NEC') {
     if (box !== '1a') throw new Error('1099-NEC box must be 1a.');
-    return year >= 2026 ? 200000 : 60000;
+    return threshold1099CentsFor('1099-NEC', year);
   }
-  if (box === '2') return 1000; // royalties
-  if (box === '10') return 60000; // gross attorney proceeds, exception
+  if (box === '2') return threshold1099CentsFor('1099-MISC-royalties', year);
+  if (box === '10') return threshold1099CentsFor('1099-MISC-attorney', year);
   if (box !== '1' && box !== '3') throw new Error('Unsupported 1099-MISC box.');
-  return year >= 2026 ? 200000 : 60000;
+  return threshold1099CentsFor('1099-MISC-ordinary', year);
 }
 export function build1099Preview(totals: readonly Form1099Total[], taxYear: number): Form1099Preview {
   // validate year even for empty input
@@ -80,7 +86,8 @@ export function build1099Preview(totals: readonly Form1099Total[], taxYear: numb
   forms.sort((a, b) => a.form.localeCompare(b.form) || a.vendorName.localeCompare(b.vendorName) || a.vendorId.localeCompare(b.vendorId));
   const form1096: Form1096Draft[] = (['1099-NEC', '1099-MISC'] as const).map(form => {
     const rows = forms.filter(row => row.form === form);
-    return { form, taxYear, forms: rows.length, totalCents: rows.reduce((sum, row) => sum + row.amountCents, 0) };
+    // AR-06 (audit #1002): one payee's boxes of one form are one form (rent and royalties on one MISC)
+    return { form, taxYear, forms: new Set(rows.map(row => row.vendorId)).size, totalCents: rows.reduce((sum, row) => sum + row.amountCents, 0) };
   });
   return { forms, form1096, excluded, filingReady: false };
 }

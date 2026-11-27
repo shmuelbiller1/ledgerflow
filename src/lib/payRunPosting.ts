@@ -9,6 +9,7 @@
  * Deductions are all of the employee's (U-05, U-06): pre-tax, garnishments and after-tax ones.
  * Before, deductions were left out of the entry and it did not balance when an employee had any.
  */
+import { threshold1099CentsFor } from './tax/us1099Thresholds';
 import type { Employee } from '../types';
 import { asPaidFor, isHourly } from './hourlyPay';
 import { computePeriodPayroll } from './payroll-engine';
@@ -129,16 +130,27 @@ export function yearToDate(runs: Array<{ date: string; status: string; employees
   return out;
 }
 
-/** The 1099-NEC threshold: contractors paid at least this in a calendar year are reported. */
-export const NEC_THRESHOLD_CENTS = 60_000;
+/**
+ * PY-03 (audit #1002): the 1099-NEC threshold for a calendar year, from the dated IRS table ($600
+ * through 2025, $2,000 for 2026). A year with no published threshold gives undefined: the list then
+ * shows every contractor paid, for review, rather than guessing a floor.
+ */
+export function necThresholdCents(year: string): number | undefined {
+  try {
+    return threshold1099CentsFor('1099-NEC', Number(year));
+  } catch {
+    return undefined;
+  }
+}
 
-/** U-08: contractors paid at least the threshold in the year by posted pay runs, most paid first. */
+/** U-08: contractors paid at least the year's threshold by posted pay runs, most paid first. */
 export function contractorsToReport(runs: Array<{ date: string; status: string; employees?: PayRunEmployeeLine[] }>, year: string): Array<{ employeeId: string; name: string; paidCents: number }> {
+  const floor = necThresholdCents(year) ?? 1;
   const names = new Map<string, string>();
   const contractors = new Set<string>();
   for (const run of runs) for (const e of run.employees || []) if (e.contractor) { contractors.add(e.employeeId); names.set(e.employeeId, e.name); }
   const totals = yearToDate(runs.map(r => ({ ...r, employees: (r.employees || []).filter(e => e.contractor) })), year);
-  return [...totals].filter(([id, t]) => contractors.has(id) && t.grossCents >= NEC_THRESHOLD_CENTS)
+  return [...totals].filter(([id, t]) => contractors.has(id) && t.grossCents >= floor)
     .map(([employeeId, t]) => ({ employeeId, name: names.get(employeeId) || employeeId, paidCents: t.grossCents }))
     .sort((a, b) => b.paidCents - a.paidCents || a.name.localeCompare(b.name));
 }
