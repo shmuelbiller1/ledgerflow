@@ -41,7 +41,7 @@ describe('Form 856 withholding report screen', () => {
     assert.equal(rows.length, 2, 'only the two 2026 vendors');
     const alpha = within(table).getAllByRole('row')[1];
     assert.match(alpha.textContent || '', /Alpha Ltd/);
-    assert.match(alpha.textContent || '', /26\.67%/);
+    assert.match(alpha.textContent || '', /22\.6%/);
     assert.match(alpha.textContent || '', /A-1, A-2/);
     assert.match(within(table).getAllByRole('row')[2].textContent || '', /Beta Works/);
     const notes = screen.getAllByRole('listitem').map(li => li.textContent || '');

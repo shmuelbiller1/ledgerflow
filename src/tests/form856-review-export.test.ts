@@ -15,14 +15,20 @@ test('E-17 review worksheet keeps exact cents, year, Hebrew and restricted filin
   assert.equal(result.canDownloadForReview, true);
   assert.equal(result.rows.length, 1);
   assert.equal(result.rows[0][2], 'חברה Alpha');
-  assert.deepEqual(result.rows[0].slice(5, 8), ['1180.00', '1000.00', '300.00']);
+  assert.deepEqual(result.rows[0].slice(5, 8), ['1180.00', '1180.00', '300.00']);
   const csv = toCsv([...result.headers], result.rows);
   assert.match(csv, /חברה Alpha/);
   assert.match(csv, /300\.00/);
 });
-test('E-17 refuses draft, void, mixed currency, invalid cents and impossible dates', () => {
+test('IL-01: a voided payment is left out and does not block the year', () => {
+  const result = form856ReviewExport([{ ...p, id: 'voided', status: 'void' }, p], '2026', 'ILS');
+  assert.equal(result.canDownloadForReview, true, JSON.stringify(result.blockers));
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(result.rows[0].slice(5, 8), ['1180.00', '1180.00', '300.00'], 'only the live payment is counted');
+});
+test('E-17 refuses draft, mixed currency, invalid cents and impossible dates', () => {
   for (const invalid of [
-    { status: 'draft' as const }, { status: 'void' as const },
+    { status: 'draft' as const },
     { currency: 'USD' }, { amountCents: Number.NaN },
     { vatCents: 200000 }, { withheldCents: 200000 },
     { date: '2026-02-30' }, { date: '2026-13-01' },

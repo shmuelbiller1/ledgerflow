@@ -79,7 +79,7 @@ export function form856ReviewExport(
   );
   for (const payment of selected) {
     if (payment.status !== 'posted') {
-      blockers.push('A draft, void or unverified-status payment has withholding in this year.');
+      blockers.push('A draft or unverified-status payment has withholding in this year.');
     }
     if (!validDate(payment.date)) blockers.push('A withholding payment has an invalid date.');
     const currency = (payment.currency || bookCurrency).trim().toUpperCase();

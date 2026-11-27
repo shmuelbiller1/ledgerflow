@@ -1,6 +1,6 @@
 /**
- * A-23 (PLAN IL-5): the yearly withholding report (Form 856). Hand-checked: 100,000 + 50,000 base
- * for one vendor at 30% and 20% is 40,000 withheld (26.67% effective); a payment without a
+ * A-23 (PLAN IL-5): the yearly withholding report (Form 856). Hand-checked: 118,000 + 59,000 gross
+ * (VAT included — IL-02, audit #1002) for one vendor is 40,000 withheld (22.6% effective); a payment without a
  * certificate number is counted, not guessed; another year and a received payment are left out.
  */
 import test from 'node:test';
@@ -33,14 +33,14 @@ test('rows are per vendor for the year, with paid, base, withheld and the effect
   const [alpha, beta] = rows;
   assert.equal(alpha.payments, 2);
   assert.equal(alpha.paidCents, 177_000);
-  assert.equal(alpha.baseCents, 150_000);
+  assert.equal(alpha.baseCents, 177_000, 'the base is the VAT-inclusive gross (IL-02)');
   assert.equal(alpha.withheldCents, 40_000);
-  assert.equal(alpha.effectiveRatePercent, 26.67, '40,000 / 150,000 rounded to two decimals');
+  assert.equal(alpha.effectiveRatePercent, 22.6, '40,000 / 177,000 rounded to two decimals');
   assert.deepEqual(alpha.certificates, ['A-1', 'A-2']);
   assert.deepEqual(alpha.months, ['2026-03', '2026-09']);
   assert.equal(alpha.missingCertificates, 0);
   assert.equal(beta.withheldCents, 10_000);
-  assert.equal(beta.effectiveRatePercent, 5);
+  assert.equal(beta.effectiveRatePercent, 4.24, '10,000 / 236,000 gross');
   assert.equal(beta.missingCertificates, 1, 'a payment without a certificate number is counted');
   assert.deepEqual(beta.months, ['2026-05']);
 });
@@ -67,6 +67,6 @@ test('the CSV rows are the same figures a spreadsheet would get', () => {
   const rows = form856CsvRows(form856Rows(payments, '2026'));
   assert.equal(FORM_856_CSV_HEADERS.length, 10);
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows[0], ['Alpha Ltd', '511111111', 2, 1770, 1500, 400, 26.67, 'A-1 A-2', '2026-03 2026-09', 0]);
-  assert.deepEqual(rows[1], ['Beta Works', '', 1, 2360, 2000, 100, 5, '', '2026-05', 1]);
+  assert.deepEqual(rows[0], ['Alpha Ltd', '511111111', 2, 1770, 1770, 400, 22.6, 'A-1 A-2', '2026-03 2026-09', 0]);
+  assert.deepEqual(rows[1], ['Beta Works', '', 1, 2360, 2360, 100, 4.24, '', '2026-05', 1]);
 });

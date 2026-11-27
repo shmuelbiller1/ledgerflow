@@ -546,7 +546,10 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     Object.assign(paymentData, { unappliedBaseCents: unmatchedBaseCents });
     if (hasDayRate || realizedFxCents !== 0) Object.assign(paymentData, { paymentExchangeRate: settlementRate });
     if (realizedFxCents !== 0) Object.assign(paymentData, { realizedFxCents });
-    if (withheld) Object.assign(paymentData, {
+    // IL-02: a payment under a 0% exemption certificate is still covered by Form 856, so its rate and
+    // certificate are kept even though nothing was withheld
+    const zeroRateCertificate = !withheld && payload.withholdingRatePercent === 0 && Boolean(payload.withholdingCertificate);
+    if (withheld || zeroRateCertificate) Object.assign(paymentData, {
       withheldCents: withheld,
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
