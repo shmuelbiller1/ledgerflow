@@ -7,7 +7,8 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
 import { deferredRevenueAccount, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
-import type { ChartAccount } from '../../types';
+import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
+import { lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
@@ -103,6 +104,22 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       ? accounts.find(a => a.id === input.holdAccountId && resolveAccountRole(a) === side.holdRole)
       : side.hold(accounts, workspace.defaultAccountMappings);
     if (!hold) throw new PrepaidError(400, side.noHold);
+
+    // DR-01 (audit #1002): only what the document's own journal put on that account can be spread — never
+    // the tax on it, never another line's account. Its entries (and their re-post reversals) net to that.
+    const postings = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId)
+      .where(`metadata.${kind === 'bill' ? 'billId' : 'invoiceId'}`, '==', input.documentId))).docs
+      .map(d => d.data() as LedgerEntry).filter(e => e.status !== 'void');
+    if (postings.length) {
+      const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
+        .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+      const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
+      if (input.amountCents > eligible) {
+        throw new PrepaidError(400, eligible === 0
+          ? `This ${kind} put nothing on ${account.name}; choose the ${side.role === 'revenue' ? 'income' : 'expense'} account it was posted to`
+          : `Only ${formatCurrency(eligible, workspace.currency || 'USD')} of this ${kind} went to ${account.name} (tax is not ${side.role === 'revenue' ? 'income' : 'an expense'}); spread at most that`);
+      }
+    }
 
     const plan = spreadPlan(spread);
     for (const d of [date, ...plan.map(p => p.date)]) lockCheck(d, workspace, input.uid);
