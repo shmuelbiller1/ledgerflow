@@ -11,7 +11,7 @@ import { appendSyncLog, readSyncLog } from "../../lib/bankFeedStatus.ts";
 import { requireWorkspaceRole } from "./workspaceRoutes.ts";
 import { notify } from "../services/notificationService.ts";
 import { writeServerAuditLog } from "../services/auditLogService.ts";
-import { PLAID_SYNC_CONFLICT, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../services/plaidIngest.ts";
+import { PLAID_MALFORMED_ROWS, PLAID_SYNC_CONFLICT, unusablePostedPlaidRows, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../services/plaidIngest.ts";
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -278,6 +278,16 @@ export async function syncOneBank(
     // the last time this connection answered (BC-11: the dashboard's bank feed health); a failed or
     // expired sync leaves it where it was. Z-29: each attempt goes in the connection's sync log
     const syncedAt = new Date().toISOString();
+    // Audit #1002: a posted row that cannot be stored fails the sync before anything is written. The
+    // cursor stays, so the next sync asks for the same rows again instead of skipping that one for good.
+    const unusable = unusablePostedPlaidRows([...added, ...pageModified]);
+    if (unusable > 0) {
+      console.error(`[Plaid] sync of one bank: ${unusable} posted row(s) without an id, date or amount; cursor kept`);
+      if (!await updateBankIfLeaseHeld(db, doc.ref, leaseId, { status: 'error', updatedAt: syncedAt, syncLog: appendSyncLog(bank.syncLog, { at: syncedAt, result: 'error', error: PLAID_MALFORMED_ROWS, lines: unusable }) })) {
+        return { kind: 'busy', institutionName };
+      }
+      return { kind: 'failed', institutionName, error: PLAID_MALFORMED_ROWS };
+    }
     // AF-001: the new rows become bank lines in the same transaction that moves the cursor, so a
     // failure leaves the cursor where it was and the next sync brings the same rows again
     // (CodeRabbit on #439) corrections and deletions travel with the cursor too, and each row keeps

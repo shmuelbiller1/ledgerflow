@@ -53,6 +53,25 @@ export function plaidAccountFor(connection: PlaidConnection, rows: unknown[]): s
   return seen.size === 1 ? [...seen][0] : undefined;
 }
 
+/** The sync log's error when Plaid sent a posted row that cannot become a bank line. */
+export const PLAID_MALFORMED_ROWS = 'MALFORMED_BANK_ROWS';
+
+/**
+ * Audit #1002 (bank feed): posted rows plaidRowsAsBankLines could not store — no transaction id, no
+ * YYYY-MM-DD date or no finite amount. Pending authorisations are left out on purpose and are not counted.
+ * A sync with any of these must not move the cursor, or the row would be skipped for good.
+ */
+export function unusablePostedPlaidRows(rows: unknown[]): number {
+  return rows.filter(raw => {
+    const row = (raw || {}) as PlaidRow;
+    if (row.pending === true) return false;
+    const hasId = typeof row.transaction_id === 'string' && row.transaction_id !== '';
+    const hasDate = typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date);
+    const hasAmount = typeof row.amount === 'number' && Number.isFinite(row.amount);
+    return !(hasId && hasDate && hasAmount);
+  }).length;
+}
+
 /**
  * AF-001: Plaid's posted rows as pending bank lines. A pending card authorisation is left out: Plaid
  * removes it and adds the posted row later, so storing it would leave a line for money that never moved.
