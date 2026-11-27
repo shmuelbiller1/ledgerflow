@@ -35,7 +35,7 @@ test('the packs carry the tables row for row', () => {
   assert.equal(usSalesTaxPack().rules.length, US_STATE_SALES_TAX.length);
   assert.equal(usNexusPack().rules.length, US_NEXUS_THRESHOLDS.length);
   assert.equal(ilVatPack().rules.length, IL_VAT_STANDARD.length + 4, 'the standard rows plus the four zero areas');
-  assert.equal(canadaVatPack().rules.length, 24, '13 GST rows + 11 provincial/HST rows');
+  assert.equal(canadaVatPack().rules.length, 26, '13 GST rows + 13 provincial/HST rows (NB and NL carry their 13% era, CA-01)');
   assert.equal(ukVatPack().id, 'uk-vat');
   assert.ok(ukVatPack().rules.length >= 4, 'the standard-rate history plus the reduced rows whose words name a category');
 
