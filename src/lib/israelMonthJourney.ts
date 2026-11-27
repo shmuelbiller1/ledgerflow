@@ -23,7 +23,7 @@
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import { monthEnd, type MonthCloseState } from './periodLock';
 import { COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
-import { allocationNumberProblem, allocationThresholdCents, needsAllocationNumber } from './tax/ilAllocation';
+import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber, type AllocationStatus } from './tax/ilAllocation';
 import { belongsTo, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './tax/ilVatReturn';
 import { filedRegistrationChanges, type FiledReturnChange } from './tax/filedReturns';
 import {
@@ -95,6 +95,8 @@ export interface IlAllocationCase {
   date: string;
   netCents: number;
   thresholdCents: number;
+  /** AR-02/03: `required`, or a case whose answer is open (a missing fact, or a mixed-tax invoice to review) */
+  status: Exclude<AllocationStatus, 'not-required'>;
   recorded?: string;
   problem: string | null;
 }
@@ -250,12 +252,13 @@ export function ilAllocationCases(input: {
     const taxCents = calculateDocumentTax(invoice);
     const customer = partyOf(input.customers, invoice.customerId);
     const buyerVatNumber = vatNumberOf(customer);
-    const needs = needsAllocationNumber({
+    const assessment = assessAllocationNumber({
       date, netCents, taxCents, currency: invoice.currency || currency,
       exchangeRate: invoice.exchangeRate, buyerVatNumber,
     });
-    if (!needs) continue;
+    if (assessment.status === 'not-required') continue;
     const recorded = typeof invoice.metadata?.ilAllocationNumber === 'string' ? invoice.metadata.ilAllocationNumber.trim() : '';
+    if (assessment.status !== 'required' && recorded && !allocationNumberProblem(recorded)) continue;
     cases.push({
       invoiceId: invoice.id,
       ...(invoice.number ? { number: invoice.number } : {}),
@@ -263,8 +266,9 @@ export function ilAllocationCases(input: {
       date,
       netCents,
       thresholdCents: allocationThresholdCents(date) || 0,
+      status: assessment.status,
       ...(recorded ? { recorded } : {}),
-      problem: recorded ? allocationNumberProblem(recorded) : 'No allocation number is recorded. Without it the buyer cannot deduct the VAT.',
+      problem: recorded ? allocationNumberProblem(recorded) : (allocationOpenQuestion(assessment) || 'No allocation number is recorded. Without it the buyer cannot deduct the VAT.'),
     });
   }
   return cases.sort((a, b) => a.date.localeCompare(b.date) || a.invoiceId.localeCompare(b.invoiceId));

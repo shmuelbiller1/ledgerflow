@@ -182,6 +182,10 @@ export default function IsraeliAnnualPartySummaryView() {
                         <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                           {r.allocationRecordedCount}/{r.allocationRequiredCount} {reportText('r.recorded', 'recorded')}
                         </span>
+                      ) : r.allocationOpenCount > 0 ? (
+                        <span className="font-semibold text-amber-700 dark:text-amber-300">
+                          {r.allocationOpenCount} {reportText('r.allocation-to-check', 'to check (a fact is missing or the invoice is part zero-rated)')}
+                        </span>
                       ) : (
                         '—'
                       ) },

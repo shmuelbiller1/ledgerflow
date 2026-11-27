@@ -162,6 +162,7 @@ export const LAST_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.us-1099-preview', en: 'US 1099 preview', he: 'תצוגה מקדימה של 1099 בארה״ב' },
   { key: 'r.us-1099-preview-review-only', en: 'US 1099 Preview (review only)', he: 'תצוגה מקדימה של 1099 בארה״ב (לבדיקה בלבד)' },
   { key: 'r.conservative-draft-from', en: 'Conservative draft from', he: 'טיוטה שמרנית מ-' },
+  { key: 'r.allocation-to-check', en: 'to check (a fact is missing or the invoice is part zero-rated)', he: 'לבדיקה (חסר נתון או שהחשבונית בחלקה בשיעור אפס)' },
   { key: 'r.unclassified-worksheet-from', en: 'Unclassified worksheet from', he: 'גיליון עבודה לא מסווג מתוך' },
   { key: 'r.no-irs-threshold-recorded', en: 'no IRS threshold is recorded for this year yet', he: 'עדיין לא נרשם סף IRS לשנה זו' },
   { key: 'r.inflation-adjusted-not-yet-published', en: 'inflation-adjusted (not yet published)', he: 'מוצמד לאינפלציה (טרם פורסם)' },

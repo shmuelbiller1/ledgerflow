@@ -7,19 +7,21 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { needsAllocationNumber } from '../lib/tax/ilAllocation';
+import { assessAllocationNumber, needsAllocationNumber } from '../lib/tax/ilAllocation';
 import { usSalesTaxReturn, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
 import { documentLine } from '../lib/prepaidSchedule';
 import { lineAmount, baseAbsoluteTotal } from '../lib/txFilters';
 import type { ChartAccount, Transaction, TransactionLine } from '../types';
 
 test('the Israeli allocation number: a yen invoice over the threshold needs one, a dinar invoice under it does not', () => {
-  const base = { date: '2026-08-10', buyerVatNumber: '514000000', taxCents: 1 };
-  assert.equal(needsAllocationNumber({ ...base, netCents: 5_000_000, currency: 'JPY', exchangeRate: 0.025 }), true);
-  assert.equal(needsAllocationNumber({ ...base, netCents: 300_000, currency: 'KWD', exchangeRate: 12 }), false);
-  // no rate yet: not judged, rather than read as shekels (Gitar on #878)
-  assert.equal(needsAllocationNumber({ ...base, netCents: 600_000, currency: 'USD' }), false);
-  assert.equal(needsAllocationNumber({ ...base, netCents: 5_000_000, currency: 'JPY', exchangeRate: 0 }), false);
+  const base = { date: '2026-08-10', buyerVatNumber: '514000000' };
+  // fully taxed at 18% (a token VAT of one cent would be a mixed-tax invoice to review, AR-03)
+  assert.equal(needsAllocationNumber({ ...base, netCents: 5_000_000, taxCents: 900_000, currency: 'JPY', exchangeRate: 0.025 }), true);
+  assert.equal(needsAllocationNumber({ ...base, netCents: 300_000, taxCents: 54_000, currency: 'KWD', exchangeRate: 12 }), false);
+  // no rate yet: never read as shekels (Gitar on #878) and, AR-02, unknown rather than "not needed"
+  assert.equal(needsAllocationNumber({ ...base, netCents: 600_000, taxCents: 108_000, currency: 'USD' }), false);
+  assert.equal(assessAllocationNumber({ ...base, netCents: 600_000, taxCents: 108_000, currency: 'USD' }).status, 'unknown');
+  assert.equal(assessAllocationNumber({ ...base, netCents: 5_000_000, taxCents: 900_000, currency: 'JPY', exchangeRate: 0 }).status, 'unknown');
 });
 
 test('a yen sale is reported in dollars on the US state return', () => {

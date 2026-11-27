@@ -8,7 +8,7 @@ import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from '../server/reports/computeReports';
 import { toBaseCents } from '../server/reports/partyReports';
 import { calculateAmountDue } from './documentMath';
-import { needsAllocationNumber } from './tax/ilAllocation';
+import { assessAllocationNumber } from './tax/ilAllocation';
 import { withholdingOf } from './tax/withholding';
 
 export function maskPartyTaxId(raw?: string | null): string {
@@ -32,6 +32,8 @@ export interface IsraeliAnnualCustomerRow {
   allocationRequiredCount: number;
   allocationRecordedCount: number;
   allocationMissingCount: number;
+  /** AR-02/03: invoices with no recorded number whose need is open — a missing fact or a mixed-tax invoice to review */
+  allocationOpenCount: number;
   foreignDocCount: number;
 }
 
@@ -103,6 +105,7 @@ export function computeIsraeliAnnualSummary(input: {
         allocationRequiredCount: 0,
         allocationRecordedCount: 0,
         allocationMissingCount: 0,
+        allocationOpenCount: 0,
         foreignDocCount: 0,
       };
       custById.set(id, row);
@@ -144,18 +147,21 @@ export function computeIsraeliAnnualSummary(input: {
     if (inv.currency && inv.currency !== baseCurrency) row.foreignDocCount += 1;
 
     const buyerVatNumber = partyTin(cObj);
-    if (needsAllocationNumber({
+    const allocation = assessAllocationNumber({
       date: String(inv.date || '').slice(0, 10),
       netCents: (inv.amountCents || 0) - Math.max(0, Number(inv.taxAmountCents) || 0),
       currency: inv.currency || baseCurrency,
       exchangeRate: inv.exchangeRate,
       buyerVatNumber,
       taxCents: Math.max(0, Number(inv.taxAmountCents) || 0),
-    })) {
+    });
+    const alloc = String((inv as unknown as Record<string, unknown>).allocationNumber || inv.metadata?.allocationNumber || '').trim();
+    if (allocation.status === 'required') {
       row.allocationRequiredCount += 1;
-      const alloc = String((inv as unknown as Record<string, unknown>).allocationNumber || inv.metadata?.allocationNumber || '').trim();
       if (alloc) row.allocationRecordedCount += 1;
       else row.allocationMissingCount += 1;
+    } else if (allocation.status !== 'not-required' && !alloc) {
+      row.allocationOpenCount += 1;
     }
   }
 
