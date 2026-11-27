@@ -49,6 +49,11 @@ export function cashMovementRefusal(
       ? 'This entry put money into the account; it cannot clear a withdrawal.'
       : 'This entry took money out of the account; it cannot clear a deposit.';
   }
+  // BR-04 (audit #1002): a bank line clears the movement of its own amount — a $100 line is not
+  // cleared by an entry whose bank leg moved $20, whatever the entry's total
+  if (Number.isFinite(amount) && amount !== 0 && !moved.some(leg => leg === amount)) {
+    return 'This entry\'s bank movement is not the bank line\'s amount, so it cannot clear it. Match the entry that moved this amount, or correct the entry first.';
+  }
   return null;
 }
 
