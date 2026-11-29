@@ -8,6 +8,8 @@
 export const FREE_FX_HOSTS = ['cdn.jsdelivr.net', 'currency-api.pages.dev'];
 /** Longest timeframe answered from the free API: one request per day. */
 export const FREE_FX_MAX_DAYS = 366;
+/** Days fetched at once for a timeframe, so a cold year stays well inside the 60-second function limit. */
+export const FREE_FX_PARALLEL = 16;
 
 export type DayRates = (date: string, base: string) => Promise<Record<string, number> | undefined>;
 
@@ -73,11 +75,16 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
     const start = String(query.start_date ?? ''), end = String(query.end_date ?? '');
     const days = ISO.test(start) && ISO.test(end) ? daysBetween(start, end) : undefined;
     if (!days) return failure(`start_date and end_date must be YYYY-MM-DD, in order, at most ${FREE_FX_MAX_DAYS} days.`);
+    // the API publishes every calendar day, so a missing day is a failed fetch: refuse the whole period rather
+    // than let the report average the days that happened to arrive
     const quotes: Record<string, Record<string, number>> = {};
-    for (const day of days) {
-      const rates = await dayRates(day, source);
-      if (rates) quotes[day] = quotesFor(rates, source, currencies);
+    const missing: string[] = [];
+    for (let i = 0; i < days.length; i += FREE_FX_PARALLEL) {
+      const batch = days.slice(i, i + FREE_FX_PARALLEL);
+      const results = await Promise.all(batch.map(day => dayRates(day, source)));
+      results.forEach((rates, j) => { if (rates) quotes[batch[j]] = quotesFor(rates, source, currencies); else missing.push(batch[j]); });
     }
+    if (missing.length) return failure(`Rates could not be fetched for ${missing.length} day(s), first ${missing.sort()[0]}; try again.`);
     return { success: true, timeframe: true, start_date: start, end_date: end, source, quotes };
   }
 

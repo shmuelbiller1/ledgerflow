@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FREE_FX_MAX_DAYS, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
+import { FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
 import { rateFromQuote } from '../lib/translationRates';
 
 // the published file shape: { date, usd: { eur: ..., ils: ... } }
@@ -41,12 +41,26 @@ test('live uses the latest file; no currencies lists them all', async () => {
   assert.deepEqual(answer.quotes, { USDEUR: 0.9, USDILS: 3.7, USDBTC: 0.00001 });
 });
 
-test('timeframe gives one quote set per day and skips days with no file', async () => {
+test('timeframe gives one quote set per day', async () => {
   calls.length = 0;
-  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2026-03-02', end_date: '2026-03-04', source: 'USD', currencies: 'EUR' }, dayRates);
-  assert.deepEqual(answer, { success: true, timeframe: true, start_date: '2026-03-02', end_date: '2026-03-04', source: 'USD',
+  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2026-03-02', end_date: '2026-03-03', source: 'USD', currencies: 'EUR' }, dayRates);
+  assert.deepEqual(answer, { success: true, timeframe: true, start_date: '2026-03-02', end_date: '2026-03-03', source: 'USD',
     quotes: { '2026-03-02': { USDEUR: 0.92 }, '2026-03-03': { USDEUR: 0.93 } } });
-  assert.deepEqual(calls, ['2026-03-02:USD', '2026-03-03:USD', '2026-03-04:USD']);
+  assert.deepEqual(calls, ['2026-03-02:USD', '2026-03-03:USD']);
+});
+
+test('timeframe refuses the period when any day fails, so no average is built from part of it (Codex #1064)', async () => {
+  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2026-03-02', end_date: '2026-03-04', source: 'USD', currencies: 'EUR' }, dayRates) as { success: boolean; error?: { info: string } };
+  assert.equal(answer.success, false);
+  assert.match(answer.error?.info ?? '', /1 day\(s\), first 2026-03-04/);
+});
+
+test('a year is fetched a batch at a time, not one day after another (Codex #1064)', async () => {
+  let inFlight = 0, peak = 0;
+  const slow: DayRates = async () => { inFlight++; peak = Math.max(peak, inFlight); await new Promise(r => setTimeout(r, 1)); inFlight--; return { EUR: 0.9 }; };
+  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2025-01-01', end_date: '2025-12-31', source: 'USD', currencies: 'EUR' }, slow) as { quotes: Record<string, unknown> };
+  assert.equal(Object.keys(answer.quotes).length, 365);
+  assert.equal(peak, FREE_FX_PARALLEL);
 });
 
 test('bad input and too-long ranges are refused without fetching', async () => {
