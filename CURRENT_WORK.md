@@ -51,7 +51,15 @@ Rules that never change:
 | #1032 | AI #8 | G-25: receipt-capture evidence and blockers | waiting for review |
 | #1002 | audit | Pre-release accounting audit findings — **do not merge** (reference only) | open on purpose |
 
-## 4. Where everything else is
+## 4. Launch stages (full table: [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md))
+
+| Workflow / Gate | Status | Who |
+|---|---|---|
+| Done for A | **W1, W2, W3, W4, W5, W6, W9, W10, W14** (connected, verified with worked figures, browser-tested) | — |
+| Stage B: W11 QuickBooks/CSV | Import acceptance matched to the source (AU-4) | AI #5 / AI #9 |
+| Stage B: W13 stock | Full stock browser journey | AI #4 / AI #9 |
+
+## 5. Where everything else is
 
 | You need | Read |
 |---|---|
