@@ -8,8 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "from": COMMAND_SCHEMA_PARTS.part105
   },
   "required": [
-    "archive",
-    "from"
+    "archive"
   ],
   "additionalProperties": false
 } as const;

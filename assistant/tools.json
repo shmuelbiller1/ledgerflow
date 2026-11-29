@@ -545,8 +545,7 @@
           }
         },
         "required": [
-          "archive",
-          "from"
+          "archive"
         ],
         "additionalProperties": false
       }
