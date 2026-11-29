@@ -1,0 +1,1602 @@
+[
+ {
+  "file": "src/tests/account-groups-ui.test.tsx",
+  "test": "closing a group hides its accounts and its subtotal, and the income total stays",
+  "err": "Unable to find an element with the text: $500.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/account-groups-ui.test.tsx",
+  "test": "income is grouped with a subtotal that adds up to the section total",
+  "err": "50.00 + 300.00 + 150.00",
+  "expected": "'Total Sales$500.00'",
+  "actual": "'Total SalesKWD 50.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/account-range-report-states.test.tsx",
+  "test": "Top Line Items asks for the complete chart-backed ranking; a refusal is retryable but not exportable",
+  "err": "Unable to find an element with the text: $2,000.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matche",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/account-register-view.test.tsx",
+  "test": "bank: newest first, running balance from the opening balance, drafts left out",
+  "err": "The input did not match the regular expression /\\$1,300\\.00/. Input:",
+  "expected": "actual: 'Current Register BalanceKWD 130.000'",
+  "actual": "'Current Register BalanceKWD 130.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/account-register-view.test.tsx",
+  "test": "cost of goods (type cogs) goes up with a debit, like other expenses",
+  "err": "The input did not match the regular expression /\\$200\\.00/. Input:",
+  "expected": "actual: 'Current Register BalanceKWD 20.000'",
+  "actual": "'Current Register BalanceKWD 20.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/aging-views.test.tsx",
+  "test": "A/P: bills the same way",
+  "err": "The input did not match the regular expression /^Power Co-\\$300\\.00---\\$300\\.00/. Input:",
+  "expected": "actual: 'Power Co-KWD 30.000---KWD 30.000'",
+  "actual": "'Power Co-KWD 30.000---KWD 30.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/aging-views.test.tsx",
+  "test": "A/R details (N-12): add up to the row in the base currency, open each invoice, and say when the list is partial",
+  "err": "The input did not match the regular expression /Still owed in all \\(1 document, in the base currency\\)\\$110\\.00/. Input:",
+  "expected": "actual: ' Back to Aging ScheduleOutstanding Ledger: BobClose#INV-3120 days overdueDate: 2026-07-02 | Due Date: 2026-08-0",
+  "actual": "' Back to Aging ScheduleOutstanding Ledger: BobClose#INV-3120 days overdueDate: 2026-07-02 | Due Date: 2026-08-01€100.00",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/aging-views.test.tsx",
+  "test": "A/R: buckets by due date, part-payments taken off, foreign invoices in the base currency",
+  "err": "The input did not match the regular expression /^Acme\\$500\\.00-\\$150\\.00--\\$650\\.00/. Input:",
+  "expected": "actual: 'AcmeKWD 50.000-KWD 15.000--KWD 65.000'",
+  "actual": "'AcmeKWD 50.000-KWD 15.000--KWD 65.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/alerts-settings-ui.test.tsx",
+  "test": "an owner sets a low-cash amount, the reminder day and turns budget alerts off",
+  "err": "Unable to find a label with the text of: Low cash amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/algorithm-registry-contracts.test.ts",
+  "test": "registered ledger detail includes prior activity in the opening and excludes future and draft lines",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: '$120.00'",
+  "actual": "0: 'KWD 12.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/ask-books.test.tsx",
+  "test": "shows how the question was read, asks the server, and lists the entries behind the answer",
+  "err": "The input did not match the regular expression /\\$120\\.00\\s*spent · 1 entry/. Input:",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/asset-disposal-ui.test.tsx",
+  "test": "a disposed asset shows how it went, leaves the totals, and can be undone",
+  "err": "The input did not match the regular expression /Sold .*· loss \\$200\\.00/. Input:",
+  "expected": "actual: 'Edit Name of Delivery van:Delivery vanEdit Tag of Delivery van:Add assetTagEdit Location of Delivery van:Add lo",
+  "actual": "'Edit Name of Delivery van:Delivery vanEdit Tag of Delivery van:Add assetTagEdit Location of Delivery van:Add locationEd",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/asset-disposal-ui.test.tsx",
+  "test": "a part sold shows on the register and can be undone",
+  "err": "The input did not match the regular expression /25% sold .*· loss \\$50\\.00/. Input:",
+  "expected": "actual: \"Edit Name of Delivery van:Delivery vanEdit Tag of Delivery van:Add assetTagEdit Location of Delivery van:Add lo",
+  "actual": "\"Edit Name of Delivery van:Delivery vanEdit Tag of Delivery van:Add assetTagEdit Location of Delivery van:Add locationEd",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/asset-disposal-ui.test.tsx",
+  "test": "part of it: 25% for 2,500.00 shows the share's book value, the loss and what stays, and sends the share",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'Book value of 25% on that date: $2,550.00 (cost $3,000.00, depreciation $450.00; $200.00 of depreciation still due on t",
+  "actual": "'Book value of 25% on that date: KWD 255.000 (cost KWD 300.000, depreciation KWD 45.000; KWD 20.000 of depreciation stil",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/asset-disposal-ui.test.tsx",
+  "test": "the dialog shows the book value and the loss on the date, then posts through the server",
+  "err": "Unable to find a label with the text of: Account for the loss",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/asset-from-bill.test.tsx",
+  "test": "picking a bill line fills the form, and the asset keeps where it came from",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'Laptop for Dana'",
+  "actual": "0: 'Laptop for Dana'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/asset-maintenance.test.tsx",
+  "test": "the log shows newest first with its cost; a bookkeeper notes a service and sets the next",
+  "err": "The input did not match the regular expression /\\$400\\.00 in all/. Input:",
+  "expected": "actual: 'Maintenance log (1), KWD 40.000 in all of Delivery van'",
+  "actual": "'Maintenance log (1), KWD 40.000 in all of Delivery van'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/asset-transfer.test.tsx",
+  "test": "the dialog says what will be posted, then asks the server",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'Moved Delivery van from Vehicles to Equipment. Posted on that day: $12,000.00 into Equipment.'",
+  "actual": "'Moved Delivery van from Vehicles to Equipment. Posted on that day: KWD 1,200.000 into Equipment.'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/au4-import-acceptance.test.tsx",
+  "test": "the screen: upload the source, read LedgerFlow's trial balance on the date, name the differences",
+  "err": "'TotalSourceLedgerFlowDifference | Trial balance (debits)KWD 675.000KWD 700.000KWD 25.000 | Accounts receivableKWD 150.000KWD 120.000-KWD 30.000 | Accounts payableKWD 80.000KWD 160.000KWD 80.000 | Cas",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/audit-ln01-loan-reference-collision.test.tsx",
+  "test": "entries match their loan by loanId, not by a colliding reference",
+  "err": "Unable to find an element with the text: /\\$1,000\\.00 still owed/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to m",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/balance-break-ui.test.tsx",
+  "test": "a broken history names the day, the amount, and each entry’s share",
+  "err": "'300.00 of rent against 200.00 out of the bank'",
+  "expected": "actual: \"Since when don't the books balance?The books stopped balancing on 2026-03-05; they still balanced on 2026-03-01",
+  "actual": "\"Since when don't the books balance?The books stopped balancing on 2026-03-05; they still balanced on 2026-03-01. Found ",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/bank-clearance.test.tsx",
+  "test": "on screen: the summary and each entry with its clearing day",
+  "err": "The input did not match the regular expression /The bank should show on .*\\$1,500\\.00/. Input:",
+  "expected": "actual: 'Bank clearance summaryBank accountCheckingFromToBook balance on Sep 30, 2026KWD 140.000Deposits not yet on the ",
+  "actual": "'Bank clearance summaryBank accountCheckingFromToBook balance on Sep 30, 2026KWD 140.000Deposits not yet on the statemen",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "BAI2 review preserves existing duplicate fingerprints and keeps duplicates unselected",
+  "err": "Unable to find an element with the text: Duplicate Detected. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make yo",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "E-26 the Israeli bank reader refuses a three-decimal workspace currency and an unreadable layout",
+  "err": "The input did not match the regular expression /No date column/. Input:",
+  "expected": "actual: 'Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.'",
+  "actual": "'Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.'",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "E-26/E-43 an Israeli bank CSV needs its date order, reviews the rows, and never imports a closing balance",
+  "err": "Unable to find an element with the text: העברה לספק שכירות. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make you",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "PREV-6: a semicolon CSV with comma decimals reviews exact amounts; a garbled (non-UTF-8) file is refused",
+  "err": "Unable to find an element with the text: -$1,250.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your match",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "QIF requires date order, offers retry, reviews signed amounts and imports only selected entries",
+  "err": "The expression evaluated to a falsy value:",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "\\#101: CSV keeps O'Brien's amount, reads a quoted line break as one row, and never turns a missing amount into $0",
+  "err": "Unable to find an element with the text: -$12.50. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "\\#110: a refused import keeps the review open with the selection; a stored one closes it",
+  "err": "Unable to find an element with the text: שכירות Office - October rent. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/bank-statement-import-ui.test.tsx",
+  "test": "malformed BAI2 and currency mismatch remain in input with visible line errors and no import",
+  "err": "The input did not match the regular expression /BAI2 line 8: Account control/. Input:",
+  "expected": "actual: 'BAI2 line 3: Statement currency USD differs from workspace currency KWD; no exchange rate will be guessed.'",
+  "actual": "'BAI2 line 3: Statement currency USD differs from workspace currency KWD; no exchange rate will be guessed.'",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/budget-actual-ui.test.tsx",
+  "test": "budget actual report opens the actual account impact, changes months, and clears selection on period change",
+  "err": "Unable to find an element with the text: +$50.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/budget-actual-ui.test.tsx",
+  "test": "full-history load replaces capped cache; failed refresh retains figures and explains refusal",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'$75.00'",
+  "actual": "'KWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/budgets-inline.test.tsx",
+  "test": "budget cards edit the name and planning amount through a confirmed partial save",
+  "err": "the planning amount travels in cents",
+  "expected": "25025",
+  "actual": "250250",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/bulk-documents.test.tsx",
+  "test": "records one payment per customer into the chosen bank account and reports the invoices paid",
+  "err": "Unable to find an element with the text: Total $190.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your ma",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/cash-basis-ui.test.tsx",
+  "test": "cash asks the server for it, shows its figures and what it counts; no entries listed behind a figure",
+  "err": "Unable to find an element with the text: $1,000.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matche",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/cash-movement-ui.test.tsx",
+  "test": "money in is posted as one balanced entry: the account against what it is for",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'USD'",
+  "actual": "'KWD'",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/cash-movement-ui.test.tsx",
+  "test": "money out asks the other questions and posts the mirrored entry",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/chart-comforts.test.tsx",
+  "test": "recent volume table retains the last 20 records, original order, full labels and absolute amounts",
+  "err": "The input did not match the regular expression /123.45/. Input:",
+  "expected": "actual: 'Recent Transaction Volume dataRecordTransaction amount2026-01-01 — ספק 1KWD 0.1002026-01-01 — ספק 2KWD 0.100202",
+  "actual": "'Recent Transaction Volume dataRecordTransaction amount2026-01-01 — ספק 1KWD 0.1002026-01-01 — ספק 2KWD 0.1002026-01-01 ",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/chart-drill-shapes.test.tsx",
+  "test": "guest account balances use demo scope even after logout leaves a real workspace selected",
+  "err": "The input did not match the regular expression /123\\.45/. Input:",
+  "expected": "actual: 'Signed account balances and parent sharesAccount or groupBalanceShare of parentAll accountsKWD 12.345—All accou",
+  "actual": "'Signed account balances and parent sharesAccount or groupBalanceShare of parentAll accountsKWD 12.345—All accounts / DE",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/construction-in-progress.test.tsx",
+  "test": "it shows as being built; Add cost adds to what it cost",
+  "err": "Expected values to be strictly equal:",
+  "expected": "125050",
+  "actual": "1250500",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/contact-reports.test.tsx",
+  "test": "customer aging searches Hebrew names, opens unpaid documents and closes the ledger",
+  "err": "The input did not match the regular expression /\\$75\\.00/. Input:",
+  "expected": "actual: 'לקוח Acme----KWD 7.500KWD 7.500'",
+  "actual": "'לקוח Acme----KWD 7.500KWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/contact-reports.test.tsx",
+  "test": "customer detail displays mixed-language identity and excludes draft/void amounts",
+  "err": "The input did not match the regular expression /\\$75\\.00/. Input:",
+  "expected": "actual: 'Outstanding BalanceKWD 7.500'",
+  "actual": "'Outstanding BalanceKWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/contact-reports.test.tsx",
+  "test": "statement switches customer/vendor activity and applies the selected period",
+  "err": "The input did not match the regular expression /\\$75\\.00/. Input:",
+  "expected": "actual: 'Ending Outstanding BalanceKWD 7.500'",
+  "actual": "'Ending Outstanding BalanceKWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/contact-reports.test.tsx",
+  "test": "vendor aging searches Hebrew names, opens unpaid documents and closes the ledger",
+  "err": "The input did not match the regular expression /\\$75\\.00/. Input:",
+  "expected": "actual: 'ספק Supply----KWD 7.500KWD 7.500'",
+  "actual": "'ספק Supply----KWD 7.500KWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/contact-reports.test.tsx",
+  "test": "vendor detail displays mixed-language identity and excludes draft/void amounts",
+  "err": "The input did not match the regular expression /\\$75\\.00/. Input:",
+  "expected": "actual: 'Outstanding PayableKWD 7.500'",
+  "actual": "'Outstanding PayableKWD 7.500'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/credit-notes-view.test.tsx",
+  "test": "a new credit note takes the next number of the series; without one nothing is saved",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/currencies-settings.test.tsx",
+  "test": "the table of currencies, and the revaluation only with something open",
+  "err": "Unable to find an accessible element with the role \"table\" and name \"Currencies used besides USD\"",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/customer-quotes-view.test.tsx",
+  "test": "lists open quotes with the /e/<signToken> link, separates optional proposal items, and starts a recurring schedule at its next date",
+  "err": "The input did not match the regular expression /Total: 1000\\.00 USD/. Input:",
+  "expected": "actual: |-",
+  "actual": "|-",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/cycle-count-view.test.tsx",
+  "test": "a typed count shows the difference and its value at the item’s cost",
+  "err": "'the 2 units at the item’s own $4.00 cost are shown'",
+  "expected": "actual: 'Count sheet and varianceItemExpectedCountedDifferenceUnit costValueExpected figureWidget (W-1)10-2KWD 0.400-KWD",
+  "actual": "'Count sheet and varianceItemExpectedCountedDifferenceUnit costValueExpected figureWidget (W-1)10-2KWD 0.400-KWD 0.800Ye",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/data-checks.test.ts",
+  "test": "a balanced foreign entry is not called unbalanced because of rounding (L-164)",
+  "err": "The input did not match the regular expression /\\$2\\.50/. Input:",
+  "expected": "actual: 'Its debits exceed its credits by KWD 0.250 (2026-09-01).'",
+  "actual": "'Its debits exceed its credits by KWD 0.250 (2026-09-01).'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/data-checks.test.ts",
+  "test": "a payment without its entry, or with another amount; void and older payments are not checked (CB-23)",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'Payment PAY-2 (Acme) is $250.00, its entry $300.00'",
+  "actual": "0: 'Payment PAY-2 (Acme) is KWD 25.000, its entry KWD 30.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/data-checks.test.ts",
+  "test": "unbalanced entries are found using each line's exchange rate",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'bad'",
+  "actual": "0: 'bad'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/depreciation-ledger.test.tsx",
+  "test": "on screen: each asset and the totals",
+  "err": "The input did not match the regular expression /\\$12,000\\.00\\$1,200\\.00\\$400\\.00\\$1,600\\.00\\$10,400\\.00/. Input:",
+  "expected": "actual: 'Van2 months runKWD 1,200.000KWD 120.000KWD 40.000KWD 160.000KWD 1,040.000'",
+  "actual": "'Van2 months runKWD 1,200.000KWD 120.000KWD 40.000KWD 160.000KWD 1,040.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/depreciation-schedule.test.tsx",
+  "test": "on the register: Schedule opens the yearly table for that asset",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'2026 (11 mo)$2,200.00$2,200.00$9,800.00not yet'",
+  "actual": "'2026 (11 mo)KWD 220.000KWD 220.000KWD 980.000not yet'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/dim2d-stock-sources-uses.test.tsx",
+  "test": "the report shows each item's sources, uses and the check",
+  "err": "'LineUnitsValue | Opening0KWD 0.000 | Came from | Bought from Supplier A100KWD 220.000 | Went to | Sold to Acme Ltd · Harbour tower40KWD 88.000 | Adjusted down: Property A construction30KWD 66.000 | A",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/dim3-label-roles.test.tsx",
+  "test": "self-balancing: A off by 20.00 is an alert that points to Data Health",
+  "err": "The input did not match the regular expression /does not balance by \\$20\\.00, and Property is self-balancing/. Input:",
+  "expected": "actual: 'This sheet does not balance by KWD 2.000, and Property is self-balancing: some entries label one side with Harb",
+  "actual": "'This sheet does not balance by KWD 2.000, and Property is self-balancing: some entries label one side with Harbour flat",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/dimension-inline-workflow.test.tsx",
+  "test": "Editing a bill draft while an inline label save is pending preserves intervening edits, and failed auto-registration shows a toast error",
+  "err": "Expected values to be strictly equal:",
+  "expected": "20000",
+  "actual": "200000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/eg6-landed-cost-post-view.test.tsx",
+  "test": "a manual charge keeps its allocation id for a retry and gets a fresh one once it has posted",
+  "err": "Expected values to be strictly equal:",
+  "expected": "1200",
+  "actual": "12000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/eg6-landed-cost-post-view.test.tsx",
+  "test": "a plan that changed since the review is shown again, not posted",
+  "err": "'the new plan is on screen'",
+  "expected": "actual: 'Post landed costCharge to landF-1 · Freight · KWD 20.000A manual amountSpread byValueQuantityReceipts the charg",
+  "actual": "'Post landed costCharge to landF-1 · Freight · KWD 20.000A manual amountSpread byValueQuantityReceipts the charge is for",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/eg6-landed-cost-post-view.test.tsx",
+  "test": "an owner reviews what will post, then posts it",
+  "err": "The input did not match the regular expression /Freight in.*-\\$200\\.00|Freight in.*−\\$200\\.00|Freight in.*\\(\\$200\\.00\\)/. Input:",
+  "expected": "actual: 'Post landed costCharge to landF-1 · Freight · KWD 20.000A manual amountSpread byValueQuantityReceipts the charg",
+  "actual": "'Post landed costCharge to landF-1 · Freight · KWD 20.000A manual amountSpread byValueQuantityReceipts the charge is for",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/employee-creation.test.tsx",
+  "test": "new employees are durably saved; a refused creation retains its draft for retry",
+  "err": "Expected values to be strictly equal:",
+  "expected": "8000000",
+  "actual": "80000000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/estimate-deposit-ui.test.tsx",
+  "test": "half by default, quick shares, says where it waits, and sends one linked payment",
+  "err": "Unable to find a label with the text of: Deposit (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/estimate-deposit-ui.test.tsx",
+  "test": "the estimate shows the deposit received and offers Deposit while open",
+  "err": "The input did not match the regular expression /Deposit received \\$300\\.00/. Input:",
+  "expected": "actual: 'Estimates & QuotesCreate proposals, track client approvals, and convert quotes directly into invoicesNew Estima",
+  "actual": "'Estimates & QuotesCreate proposals, track client approvals, and convert quotes directly into invoicesNew EstimateAll (2",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/estimates-view.test.tsx",
+  "test": "estimate creation preserves mixed-language fields in the persisted request",
+  "err": "Unable to find a label with the text of: Amount ($) *",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/estimates-view.test.tsx",
+  "test": "estimate validation and Cancel send no create request",
+  "err": "Unable to find a label with the text of: Amount ($) *",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/estimates-view.test.tsx",
+  "test": "without a number from the series nothing is saved (no random EST-1234 that could repeat; L-189)",
+  "err": "Unable to find a label with the text of: Amount ($) *",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+  "test": "saves the photo, then a draft bill for it, then links the two",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+  "test": "the signed-in receipt flow links the original file through document.save",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'draft'",
+  "actual": "0: 'draft'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/eu-e4-report-label-filter.test.tsx",
+  "test": "EU-E4: the chart opening balance (whole company, no label) is left out of a label-scoped ledger",
+  "err": "unfiltered: the company opening balance",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/expected-bills.test.tsx",
+  "test": "shows what is late and lets you record it or stop expecting it",
+  "err": "The input did not match the regular expression /usually \\$45\\.00–\\$51\\.00, every month .* days late/. Input:",
+  "expected": "actual: 'Phone Co usually KWD 4.500–KWD 5.100, every month · last Sep 03, 2025 expected Oct 03, 2025, 422 days late'",
+  "actual": "'Phone Co usually KWD 4.500–KWD 5.100, every month · last Sep 03, 2025 expected Oct 03, 2025, 422 days late'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/financial-accounting.test.ts",
+  "test": "Currency formatting produces clean Intl representations",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'$1,234.56'",
+  "actual": "'KWD 123.456'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/fx-posting.test.ts",
+  "test": "finds missing, doubled, left-over and wrong-amount entries; a correct one is fine",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/fx-revaluation-ui.test.tsx",
+  "test": "a month end whose reversal already happened offers no undo and says why (AUP-34)",
+  "err": "Unable to find a label with the text of: 1 EUR in USD on 2026-10-31",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/fx-revaluation-ui.test.tsx",
+  "test": "historical month-end asks for that day’s rates and tolerates an incomplete preview payload",
+  "err": "Unable to find a label with the text of: 1 EUR in USD on 2026-10-31",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/fx-revaluation-ui.test.tsx",
+  "test": "the preview says what moves, in money and in the rates behind it",
+  "err": "'what is in the books, and what today gives'",
+  "expected": "actual: 'INV-1Acme€1,000.001.081.2KWD 108.000 → KWD 120.000KWD 12.000'",
+  "actual": "'INV-1Acme€1,000.001.081.2KWD 108.000 → KWD 120.000KWD 12.000'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/gross-margin-by-group-view.test.tsx",
+  "test": "the group shows its January margin and the estimate mark",
+  "err": "'January margin $60 on $100'",
+  "expected": "actual: 'Widgets *96.0%———————————KWD 100.000KWD 96.00096.0%'",
+  "actual": "'Widgets *96.0%———————————KWD 100.000KWD 96.00096.0%'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "'the save was sent'",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find an element with the text: Payment to credit card. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to mak",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'50.00'",
+  "actual": "'5.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "no connection: no success, an error in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'40.00'",
+  "actual": "'4.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "quick entry (MagicEntry): when the save does not go through",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
+  "err": "Unable to find an element with the text: Payment to credit card. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to mak",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
+  "err": "Unable to find an element with the text: Payment to credit card. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to mak",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "'the save was sent'",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find an element with the text: Payment to credit card. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to mak",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'50.00'",
+  "actual": "'5.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server fails: no success, an error in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'40.00'",
+  "actual": "'4.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "'the save was sent'",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "Unable to find an element with the text: Payment to credit card. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to mak",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'50.00'",
+  "actual": "'5.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/helpers/failureHarness.ts",
+  "test": "the server refuses: no success, the reason in words, nothing written, the draft kept",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'40.00'",
+  "actual": "'4.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/hooks.test.tsx",
+  "test": "the search total is in the base currency",
+  "err": "Expected values to be strictly equal:",
+  "expected": "2500",
+  "actual": "250",
+  "category": "bug:lineAmount-usd-home"
+ },
+ {
+  "file": "src/tests/inline-entry-row.test.tsx",
+  "test": "type a description: the category and money in/out follow; Enter saves through the normal path and clears",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/inventory-details.test.tsx",
+  "test": "each item with its opening, movements and closing; a movement opens its entry",
+  "err": "The input did not match the regular expression /Opening10\\$100\\.00.*Sold.*-37.*Bought.*\\+512.*Closing \\(in 5, out 3\\)12\\$130\\.00/. Input:",
+  "expected": "actual: 'ChairDateMovementQuantityOn hand afterValueOpening10KWD 10.000Feb 3, 2026Sold on Feb 3, 2026: open its entry-37",
+  "actual": "'ChairDateMovementQuantityOn hand afterValueOpening10KWD 10.000Feb 3, 2026Sold on Feb 3, 2026: open its entry-37-KWD 3.0",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/inventory-turnover-view.test.tsx",
+  "test": "asks the server for the stock history and shows the turnover by hand",
+  "err": "'cost of what sold'",
+  "expected": "actual: 'Widget100511091153668KWD 43.600KWD 27.2001.601.60207.7'",
+  "actual": "'Widget100511091153668KWD 43.600KWD 27.2001.601.60207.7'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/invoice-approval-ui.test.tsx",
+  "test": "a saved rule comes back with its amount as money a person typed",
+  "err": "'the limit shown is the money, not the cents'",
+  "expected": "actual: 'Invoices above KWD 100.000 wait for a signature. Their payment reminders wait too.'",
+  "actual": "'Invoices above KWD 100.000 wait for a signature. Their payment reminders wait too.'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/invoice-approval-ui.test.tsx",
+  "test": "it says the invoice is being held, and for an accountant the button approves as it sends",
+  "err": "The input did not match the regular expression /\\$1,000\\.00/. Input:",
+  "expected": "actual: 'Waiting for an owner or an accountant to approve it: the invoice is over the KWD 100.000 limit, so it is not em",
+  "actual": "'Waiting for an owner or an accountant to approve it: the invoice is over the KWD 100.000 limit, so it is not emailed ye",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/invoice-approval.test.ts",
+  "test": "the sentence names the limit, in the workspace currency, and never a raw cent figure",
+  "err": "'the number is the money amount a person reads'",
+  "expected": "actual: 'Waiting for an owner or an accountant to approve it: the invoice is over the KWD 100.000 limit, so it is not em",
+  "actual": "'Waiting for an owner or an accountant to approve it: the invoice is over the KWD 100.000 limit, so it is not emailed ye",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/item-register.test.tsx",
+  "test": "on screen: sold lines, then bought ones; a document opens",
+  "err": "The input did not match the regular expression /2\\$100\\.00/. Input:",
+  "expected": "actual: 'Total Chair2KWD 10.000'",
+  "actual": "'Total Chair2KWD 10.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/item-reports.test.ts",
+  "test": "debits and credits in the base currency, with account names",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "bug:lineAmount-usd-home"
+ },
+ {
+  "file": "src/tests/item-reports.test.ts",
+  "test": "totals and the unbalanced list",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "debitCents: 7100",
+  "actual": "debitCents: 6110",
+  "category": "bug:lineAmount-usd-home"
+ },
+ {
+  "file": "src/tests/l123-step3-balances.test.tsx",
+  "test": "step 3b: computedAccounts (the Sidebar and every reader) and the dashboard cash total are the server's",
+  "err": "Expected values to be strictly equal:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/l123-step3c-balance-screens.test.tsx",
+  "test": "petty cash: the box holds $165.00 by the books (−$35.00 from the loaded entries alone)",
+  "err": "The expression evaluated to a falsy value:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/l123-step4h-depreciation-ledger.test.tsx",
+  "test": "screen: the server's ledger when the entries are capped, with a note",
+  "err": "The input did not match the regular expression /\\$12,000\\.00\\$1,200\\.00\\$400\\.00\\$1,600\\.00\\$10,400\\.00/. Input:",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/l123-step4j-customer-gross-profit.test.tsx",
+  "test": "screen: the server's rows for both periods when the invoices are capped, with a note and no provisional alert",
+  "err": "Expected values to be strictly equal:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/l123-step5c-query-and-years.test.tsx",
+  "test": "QueryView: a minimum too large to hold exactly is refused visibly and the last good minimum stays (CodeRabbit on \\#516)",
+  "err": "Unable to find a label with the text of: Min Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/loans-view.test.tsx",
+  "test": "Record payment posts one balanced entry: principal and interest against the bank",
+  "err": "Unable to find an element with the text: Payment 1 of 3 recorded: $396.03 off the loan, $12.00 interest.. This could be because the text is broken up by multiple elements. In this case, you can provid",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/loans-view.test.tsx",
+  "test": "a loan shows its schedule to the cent and the balance the ledger says is owed",
+  "err": "Unable to find an element with the text: /\\$1,200\\.00 from Northwind Bank at 12% a year, 3 monthly payments\\. \\$1,200\\.00 still owed\\./. This could be because the text is broken up by multiple element",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/loans-view.test.tsx",
+  "test": "the money arriving is posted once, and only until it is in the books",
+  "err": "Unable to find an accessible element with the role \"button\" and name `/Record the \\$1,200\\.00 arriving/`",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "a dollar sign with a prefix names its own currency (R$ is reais, not dollars)",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "a parsed sentence posts two balanced lines (expense debit, cash credit) and says added only after the server",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "a save that finishes after the user opened other books does not close or clear the window",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "a sentence with no amount is not sent; the user is told to enter one",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "an amount in another currency than the books is not posted under the books' currency",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "an inactive account is never chosen for the entry",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "any ISO currency code next to the amount is checked, not only a short list (80 SEK in USD books)",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "books in a currency without two decimals (JPY) are sent to the full form, never scaled by 100",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "quick entry: what it sends",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "saving again after a failed reply sends the identical request (same id and time), so the server replays it instead of posting twice",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "the entry is posted in the books' currency",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "two currencies in one sentence are refused; a bare $ fits any dollar books",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/magic-entry-lines.test.tsx",
+  "test": "without a cash account nothing is posted (never both sides on one account)",
+  "err": "'Promise resolution is still pending but the event loop has already resolved'",
+  "expected": "",
+  "actual": "",
+  "category": "triage:hang"
+ },
+ {
+  "file": "src/tests/opening-documents.test.tsx",
+  "test": "confirm sends exactly the file that was previewed, and the dialog itself creates nothing",
+  "err": "The input did not match the regular expression /Preview: 3 to add · \\$1,655\\.00/. Input:",
+  "expected": "actual: 'Preview: 3 to add · KWD 165.500LineCustomerNumberDateDueOwed2Acme LtdINV-09122026-08-142026-09-13KWD 125.0003Ne",
+  "actual": "'Preview: 3 to add · KWD 165.500LineCustomerNumberDateDueOwed2Acme LtdINV-09122026-08-142026-09-13KWD 125.0003New Client",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/opening-documents.test.tsx",
+  "test": "the server preview is shown row by row; an unknown contact is refused and nothing can be added",
+  "err": "The input did not match the regular expression /Preview: 2 to add · \\$1,255\\.00 · 1 with a problem/. Input:",
+  "expected": "actual: 'Preview: 2 to add · KWD 125.500 · 1 with a problem: fix it or take it out, nothing is added until every line is",
+  "actual": "'Preview: 2 to add · KWD 125.500 · 1 with a problem: fix it or take it out, nothing is added until every line is rightLi",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/operational-reports-server.test.tsx",
+  "test": "M-1: capped browser collections upgrade Aging, Contact Balance, Payment Method, and Budget Actual views from server endpoints",
+  "err": "Expected values to be strictly equal:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/order-items.test.tsx",
+  "test": "a quote with lines: picking a stock item links it, and the quote saves its lines and total",
+  "err": "Unable to find a label with the text of: Price, line 2 (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/party-opening-balance.test.tsx",
+  "test": "type the amount and date, Enter: the bill is created through the normal posting",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'POST'",
+  "actual": "0: 'POST'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/party-report-layout.test.tsx",
+  "test": "a totals row adds up the chosen money columns over the rows shown",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'Total (2)'",
+  "actual": "0: 'Total (2)'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/pay-run-ui.test.tsx",
+  "test": "an owner approves a waiting run: the server posts it and the list shows it posted",
+  "err": "The input did not match the regular expression /costs \\$5,382\\.50/. Input:",
+  "expected": "actual: 'Pay run of Oct 20, 2026: 1 personGross KWD 500.000 · paid out KWD 400.000 · costs KWD 538.250 · prepared by acc",
+  "actual": "'Pay run of Oct 20, 2026: 1 personGross KWD 500.000 · paid out KWD 400.000 · costs KWD 538.250 · prepared by acct@exampl",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/payment-method-flows-view.test.tsx",
+  "test": "receipt totals and payment flows wait for their own sources; neither mistakes the old workspace for empty books",
+  "err": "Unable to find an element with the text: $125.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/payment-run.test.tsx",
+  "test": "ticks the overdue bills, warns about missing bank details, pays one payment per vendor",
+  "err": "Unable to find an accessible element with the role \"alert\"",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "a count that comes up short posts the difference to the over/short account",
+  "err": "Unable to find an element with the text: $1.03 short of the $164.53 the books say.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "a top-up is a transfer from the bank into the box",
+  "err": "Expected values to be strictly equal:",
+  "expected": "5000",
+  "actual": "50000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "a viewer sees the balance and the movements, and none of the buttons",
+  "err": "Unable to find an element with the text: $164.53. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "counting exactly what the books say posts nothing",
+  "err": "Unable to find an element with the text: The count agrees with the books — nothing to post.. This could be because the text is broken up by multiple elements. In this case, you can provide a function ",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "spending posts one balanced entry: the category debited, the box credited",
+  "err": "Expected values to be strictly equal:",
+  "expected": "1200",
+  "actual": "12000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/petty-cash-view.test.tsx",
+  "test": "the box shows what the ledger says is in it, and its movements, without fetching",
+  "err": "Unable to find an element with the text: $164.53. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/pl-label-filter-ui.test.tsx",
+  "test": "all lines count until a label is chosen; then only that label's lines do",
+  "err": "income 300.00 + 200.00",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/projects-inline.test.tsx",
+  "test": "project client, budget and status can be edited; viewers read only",
+  "err": "Unable to find an element with the text: $12.50. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher m",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/pto-accrual.test.tsx",
+  "test": "the directory shows the balance; recording time off saves it on the employee",
+  "err": "Unable to find an element with the text: worth $645.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your ma",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/purchase-item-trends.test.tsx",
+  "test": "a failed refresh keeps the last good item rows but closes both CSV routes until retry succeeds",
+  "err": "Unable to find an element with the text: $37.65. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher m",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/purchase-orders-inline.test.tsx",
+  "test": "a line can be a stock item: its name and cost fill in, and the order keeps the item (J-08)",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'450.00'",
+  "actual": "'45.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/purchase-requisitions.test.tsx",
+  "test": "a bookkeeper sends a new order for approval",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 'pending_approval'",
+  "actual": "0: 'pending_approval'",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/pure-financial-utils-equivalence.test.ts",
+  "test": "2-decimal and 3-decimal currency minor units, formatting, and parsing match browser utils",
+  "err": "Expected values to be strictly equal:",
+  "expected": "123.45",
+  "actual": "12.345",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/registration-thresholds.test.ts",
+  "test": "posted-sales watch uses dated calendar windows, node aliases, FX base cents and excludes non-posted revenue",
+  "err": "stored transaction rate converts -500,000 cents to ₪10,000 of base-currency sales",
+  "expected": "1000000",
+  "actual": "100000",
+  "category": "bug:lineAmount-usd-home"
+ },
+ {
+  "file": "src/tests/report-failure-ui.test.tsx",
+  "test": "BUG-02: P&L success then next-period failure removes old figures and server badge",
+  "err": "The expression evaluated to a falsy value:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/report-failure-ui.test.tsx",
+  "test": "BUG-02: trial balance success then next-date failure removes old figures and server badge",
+  "err": "The expression evaluated to a falsy value:",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/report-harness-exit.test.ts",
+  "test": "workspace report harness completes and exits without force-exit flags",
+  "err": "(node:178098) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time",
+  "expected": "true,",
+  "actual": "false,",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/report-pack-ui.test.tsx",
+  "test": "a refused section keeps choices and blocks print; retry prints only a fully prepared pack",
+  "err": "The input did not match the regular expression /123\\.45/. Input:",
+  "expected": "actual: 'Total outstandingKWD 12.345'",
+  "actual": "'Total outstandingKWD 12.345'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-provenance-ui.test.tsx",
+  "test": "Profit and loss: the capped figures are the loaded entries' own ($1,000.00), not changed by the note",
+  "err": "Unable to find an element with the text: $1,000.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matche",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-views.test.tsx",
+  "test": "Expense by Category: totals per category, the reversed charge gone, the refund taken off",
+  "err": "The input did not match the regular expression /\\$2,400\\.00/. Input:",
+  "expected": "actual: 'Total ExpensesKWD 240.000'",
+  "actual": "'Total ExpensesKWD 240.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-views.test.tsx",
+  "test": "Income by Source: per customer, net of credits",
+  "err": "The input did not match the regular expression /Acme.*\\$4,500\\.00/. Input:",
+  "expected": "actual: 'Acme381.8%KWD 450.000'",
+  "actual": "'Acme381.8%KWD 450.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-views.test.tsx",
+  "test": "Monthly Averages: net per month",
+  "err": "The input did not match the regular expression /\\$2,750\\.00/. Input:",
+  "expected": "actual: 'Monthly Average RevenueKWD 275.000 / mo'",
+  "actual": "'Monthly Average RevenueKWD 275.000 / mo'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-views.test.tsx",
+  "test": "Tag Breakdown: net per tag",
+  "err": "The input did not match the regular expression /\\$2,000\\.00/. Input:",
+  "expected": "actual: 'office6KWD 200.000KWD 200.000KWD 0.000'",
+  "actual": "'office6KWD 200.000KWD 200.000KWD 0.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/report-views.test.tsx",
+  "test": "Top Line Items: the reversed charge and its reversal are not listed",
+  "err": "The input did not match the regular expression /\\$3,000\\.00/. Input:",
+  "expected": "actual: 'Jan 15, 2026Test TransactionAcmesalesKWD 300.000'",
+  "actual": "'Jan 15, 2026Test TransactionAcmesalesKWD 300.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/revenue-spread-ui.test.tsx",
+  "test": "proposes the income without the tax over 12 months and posts it once",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/sales-by-item-inputs.test.tsx",
+  "test": "waits for accounts, explains its failure, retries the read, and only then shows a true empty period",
+  "err": "The input did not match the regular expression /\\$0\\.00/. Input:",
+  "expected": "actual: 'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and ",
+  "actual": "'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and margin.S",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/sales-by-item-inputs.test.tsx",
+  "test": "waits for inventory, explains its failure, retries the read, and only then shows a true empty period",
+  "err": "The input did not match the regular expression /\\$0\\.00/. Input:",
+  "expected": "actual: 'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and ",
+  "actual": "'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and margin.S",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/sales-by-item-inputs.test.tsx",
+  "test": "waits for invoices, explains its failure, retries the read, and only then shows a true empty period",
+  "err": "The input did not match the regular expression /\\$0\\.00/. Input:",
+  "expected": "actual: 'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and ",
+  "actual": "'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and margin.S",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/sales-by-item-inputs.test.tsx",
+  "test": "waits for transactions, explains its failure, retries the read, and only then shows a true empty period",
+  "err": "The input did not match the regular expression /\\$0\\.00/. Input:",
+  "expected": "actual: 'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and ",
+  "actual": "'Sales by Item & Profit MarginItems sold on issued invoices, in your base currency, with cost of goods sold and margin.S",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/sales-orders.test.tsx",
+  "test": "an order shows what is invoiced and left; a part becomes a draft invoice",
+  "err": "The input did not match the regular expression /Invoiced \\$400\\.00 \\(INV-1\\)/. Input:",
+  "expected": "actual: 'Estimates & QuotesCreate proposals, track client approvals, and convert quotes directly into invoicesNew Estima",
+  "actual": "'Estimates & QuotesCreate proposals, track client approvals, and convert quotes directly into invoicesNew EstimateAll (1",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/sandbox-review-screen.test.tsx",
+  "test": "lists the steps as the server describes them, shows the books with the draft applied through the sandbox tool, and flags the conflicts",
+  "err": "The input did not match the regular expression /1200 Accounts receivable.*\\$120\\.00/. Input:",
+  "expected": "actual: 'Trial balance with the draft appliedAccountDebitCredit1200 Accounts receivableKWD 12.000KWD 0.000TotalKWD 12.00",
+  "actual": "'Trial balance with the draft appliedAccountDebitCredit1200 Accounts receivableKWD 12.000KWD 0.000TotalKWD 12.000KWD 12.",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/spread-bill.test.tsx",
+  "test": "more than the bill, one month, or a month before the bill cannot be sent",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/spread-bill.test.tsx",
+  "test": "proposes the insurance line over 12 months, shows the share, and posts it once",
+  "err": "Unable to find a label with the text of: Amount (USD)",
+  "expected": "",
+  "actual": "",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/spread-waterfall.test.tsx",
+  "test": "shows the invoices by month with totals, and switches to bills",
+  "err": "The input did not match the regular expression /Invoice INV-1 · Acme\\$100\\.00\\$100\\.00\\$300\\.00\\$100\\.11/. Input:",
+  "expected": "actual: 'Deferred revenue waterfall2026-10-01 – 2026-11-30. Invoices spread over the months their income is earned in (S",
+  "actual": "'Deferred revenue waterfall2026-10-01 – 2026-11-30. Invoices spread over the months their income is earned in (Sales → S",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/stable-editor-keys.test.tsx",
+  "test": "an appended split row survives earlier deletion and saves only transaction line data",
+  "err": "UI row identifiers must not be persisted on legacy or appended transaction lines",
+  "expected": "0:",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/stable-editor-keys.test.tsx",
+  "test": "saving the transaction dialog preserves legacy line fields without UI row identifiers",
+  "err": "saving must preserve the line payload without adding UI-only identifiers",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/statement-change-view.test.tsx",
+  "test": "a label is sent to the explanation read and an answer for a different book arriving later is ignored",
+  "err": "Unable to find an element with the text: $50.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher m",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/statement-change-view.test.tsx",
+  "test": "bs: the actual comparison lists entry contributions largest first, with record links",
+  "err": "The input did not match the regular expression /\\$130\\.00/. Input:",
+  "expected": "actual: 'February saleFeb 1, 2026 · KWD 13.000'",
+  "actual": "'February saleFeb 1, 2026 · KWD 13.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/statement-change-view.test.tsx",
+  "test": "pl: the actual comparison lists entry contributions largest first, with record links",
+  "err": "The input did not match the regular expression /\\$130\\.00/. Input:",
+  "expected": "actual: 'February saleFeb 1, 2026 · KWD 13.000'",
+  "actual": "'February saleFeb 1, 2026 · KWD 13.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/stock-aging.test.tsx",
+  "test": "on screen: asks the server for the day, and shows each item by age",
+  "err": "The input did not match the regular expression /11\\$119\\.0056.*Mar 1, 2026 \\(60 days ago\\)/. Input:",
+  "expected": "actual: 'Chair11KWD 11.90056Mar 1, 2026 (60 days ago)'",
+  "actual": "'Chair11KWD 11.90056Mar 1, 2026 (60 days ago)'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/stock-project-schedules.test.tsx",
+  "test": "an opening balance with no movements still has a closing balance, not an empty movement or a purchase",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/stock-value-by-location-lot-view.test.tsx",
+  "test": "untagged payloads belong to the confirmed book, not a foreign tag or the next book",
+  "err": "The input did not match the regular expression /\\$35\\.00/. Input:",
+  "expected": "actual: 'Total value of the items the history explainsKWD 3.500L11 item lines3KWD 1.500L21 item lines4KWD 2.000'",
+  "actual": "'Total value of the items the history explainsKWD 3.500L11 item lines3KWD 1.500L21 item lines4KWD 2.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/tax-recompute.test.ts",
+  "test": "foreign currency: compared in the home currency at the document rate",
+  "err": "Expected values to be strictly equal:",
+  "expected": "2200",
+  "actual": "22000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/top-parties-view.test.tsx",
+  "test": "the biggest customer is first with its invoiced amount and a labelled trend",
+  "err": "The input did not match the regular expression /\\$1,000\\.00/. Input:",
+  "expected": "actual: '1Big LtdKWD 1,000.000KWD 0.000KWD 0.000KWD 1,000.000Highest month KWD 1,000.000 · latest month KWD 0.000'",
+  "actual": "'1Big LtdKWD 1,000.000KWD 0.000KWD 0.000KWD 1,000.000Highest month KWD 1,000.000 · latest month KWD 0.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/transaction-row-inline.test.tsx",
+  "test": "an entry from an invoice payment keeps its accounts and amount; a typed-in one gets the new amount",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 4000",
+  "actual": "0: 40000",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/transaction-row-inline.test.tsx",
+  "test": "type a new amount, date or description on a typed-in entry",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0: 3050",
+  "actual": "0: 30500",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/transaction-totals-row.test.tsx",
+  "test": "the totals row presents supplied filtered amounts, including an empty result and truncation",
+  "err": "Unable to find an element with the text: KWD 12.345 (normalized from 'KWD 12.345'). This could be because the text is broken up by multiple elements. In this case, you can provide a function for your ",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/transfer-modal.test.tsx",
+  "test": "a new transfer is saved through the server as one balanced entry between the two accounts",
+  "err": "Expected values to be strictly equal:",
+  "expected": "'USD'",
+  "actual": "'KWD'",
+  "category": "test:usd-literal"
+ },
+ {
+  "file": "src/tests/unbilled-goods.test.tsx",
+  "test": "on screen: both lists with their totals",
+  "err": "The input did not match the regular expression /\\$150\\.00/. Input:",
+  "expected": "actual: 'Delivered, not invoiced: KWD 15.000'",
+  "actual": "'Delivered, not invoiced: KWD 15.000'",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/ux-modernization-workstreams.test.tsx",
+  "test": "InvoiceRecordPage displays U-9 steps, KPIs, next action, links, and handles draft vs sent vs missing",
+  "err": "Unable to find an element with the text: $150.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "test:expects-usd-text"
+ },
+ {
+  "file": "src/tests/vendor-quotes-compare.test.tsx",
+  "test": "a refused quote keeps its draft; repeat submit is single-flight and a late reply cannot clear a new workspace",
+  "err": "Expected values to be strictly equal:",
+  "expected": "1875",
+  "actual": "18750",
+  "category": "test:typed-major-scaled-by-currency"
+ },
+ {
+  "file": "src/tests/vendor-returns-ui.test.tsx",
+  "test": "2 of the 4 chairs go back: their cost is the credit, saved with it, off Inventory",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/vendor-withholding-report.test.tsx",
+  "test": "a refused full read retains preview; complete read enables CSV, while invalid rows or in-flight edits block it",
+  "err": "Unable to find an element with the text: ספק Old. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher ",
+  "expected": "",
+  "actual": "",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/w5bs-balance-sheet-by-label.test.tsx",
+  "test": "the screen shows A's sheet beside the not labelled column, and says when it does not balance",
+  "err": "'AccountHarbour flatsNot labelled | Assets | 1000 CashKWD 7.185 | 1100 Accounts receivableKWD 3.704 | Total assetsKWD 10.889 | Liabilities | 2100 Accounts payableKWD 3.334KWD 2.000 | 2200 Net tax paya",
+  "expected": "true",
+  "actual": "false",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/workspace-exports.test.tsx",
+  "test": "bank files keep repeated posted lines, exact base amounts and English QIF fields with Hebrew text",
+  "err": "The input did not match the regular expression /T2.00/. Input:",
+  "expected": "actual: |-",
+  "actual": "|-",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/workspace-exports.test.tsx",
+  "test": "posted ledger CSV keeps every line, unknown account, boundary dates and exact shared FX",
+  "err": "Expected values to be strictly deep-equal:",
+  "expected": "0:",
+  "actual": "0:",
+  "category": "triage:unclassified"
+ },
+ {
+  "file": "src/tests/write-off-modal.test.tsx",
+  "test": "writes off what is still owed (80.00) to the bad debt account",
+  "err": "The input did not match the regular expression /\\$80\\.00/. Input:",
+  "expected": "actual: 'Bad Debt Write-offInvoice #INV-2Customer:Acme LtdOutstanding Balance:KWD 8.000Bad Debt Expense Account1000 - Re",
+  "actual": "'Bad Debt Write-offInvoice #INV-2Customer:Acme LtdOutstanding Balance:KWD 8.000Bad Debt Expense Account1000 - Rent1000 -",
+  "category": "test:expects-usd-text"
+ }
+]
