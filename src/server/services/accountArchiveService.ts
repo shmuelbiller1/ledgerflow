@@ -156,16 +156,17 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
     if (hit) ids.set(old, `${old.slice(0, old.length - hit[0].length).replace(oldWorkspace, targetWorkspaceId)}${hit[1]}`);
     else ids.set(old, mapped);
   }
-  // every id is remapped (Codex #1072); a short id ("7") is rewritten only where an id belongs (a field named
-  // id/…Id/…Ids), so a quantity or code that happens to read "7" is left alone
-  const ID_FIELD = /(?:^id|Id|Ids|ID)$/;
+  // every id is remapped (Codex #1072), and rewritten only where a reference belongs (a field named id/…Id/…Ids/…Ref,
+  // or a settings map of ids), so a quantity, code or name that happens to read the same is left alone
+  const ID_FIELD = /(?:^id|Id|Ids|ID|Ref|Refs)$/;
   // a settings map whose values are ids (defaultAccountMappings: { ar: "1100" }) is rewritten whatever its keys are called (Codex #1072)
   const ID_MAP = /(?:Mappings?|AccountIds|IdMap)$/;
   const rewrite = (v: unknown, key = '', inIdMap = false): unknown => {
     if (typeof v === 'string') {
       if (v === oldWorkspace) return targetWorkspaceId;
       const mapped = ids.get(v);
-      return mapped !== undefined && (v.length >= 8 || inIdMap || ID_FIELD.test(key)) ? mapped : v;
+      // only where a reference belongs, whatever the id's length: a code or name that reads the same as an id keeps its text (Codex #1072)
+      return mapped !== undefined && (inIdMap || ID_FIELD.test(key)) ? mapped : v;
     }
     if (Array.isArray(v)) return v.map(x => rewrite(x, key, inIdMap));
     // public-link credentials (an invoice's paymentToken, a customer's portalToken) are never copied: two records

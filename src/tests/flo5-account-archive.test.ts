@@ -104,6 +104,11 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.equal(inv.customerId, ids.get('cus_bbbb'));
     assert.equal(inv.workspaceId, 'w2');
     assert.equal((backup.workspace as { id: string }).id, 'w2');
+    // a long id that is also an account's code keeps the code (Codex #1072)
+    const coded = remapBackupIds({ workspace: { id: 'w1' }, accounts: [{ id: '11000000', code: '11000000', name: 'AR' }] }, 'w2').backup;
+    const [acct] = coded.accounts as Array<Record<string, unknown>>;
+    assert.notEqual(acct.id, '11000000');
+    assert.equal(acct.code, '11000000');
   });
 
   test('export → delete the account → sign up again → import: everything comes back', async () => {
