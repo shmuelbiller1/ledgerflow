@@ -115,7 +115,8 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
   }
   // Flo's memory (issue #1067), in every workspace
   const memoryPool = (db as { pool?: Runner }).pool;
-  if (memoryPool) await forgetPerson(memoryPool, user.uid).catch((err: unknown) => console.warn('[accountDeletion] memory cleanup warning:', err instanceof Error ? err.message : String(err)));
+  // a failure stops the deletion before the sign-in goes, so it can be retried; never leaves saved conversations behind (Codex #1071)
+  if (memoryPool) await forgetPerson(memoryPool, user.uid);
   // DA-01: their own groups of books (the workspaces in them are not touched)
   for (const d of (await db.collection('workspaceGroups').where('ownerUid', '==', user.uid).get()).docs) await d.ref.delete();
   // DA-01: groups others shared with this person no longer name them

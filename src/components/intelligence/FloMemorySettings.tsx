@@ -28,7 +28,12 @@ export function FloMemorySettings({ base }: { base: string }) {
 
   const save = async (next: Settings) => {
     setBusy(true); setError('');
-    try { await runCommand({ path: `${base}/memory`, method: 'PUT', body: next }); setTick(t => t + 1); }
+    try {
+      // the saved values are shown before the controls come back, so a quick second change never sends old ones (Codex #1071)
+      const saved = await runCommand<{ settings?: Settings }>({ path: `${base}/memory`, method: 'PUT', body: next });
+      setMemory(m => m ? { ...m, settings: saved?.settings ?? next } : m);
+      setTick(t => t + 1);
+    }
     catch { setError('The memory setting could not be saved.'); }
     finally { setBusy(false); }
   };
