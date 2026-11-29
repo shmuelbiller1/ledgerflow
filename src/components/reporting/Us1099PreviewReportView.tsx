@@ -74,7 +74,13 @@ export default function Us1099PreviewReportView() {
     return [...map.values()];
   }, [payments, vendors, home, usdBook, workspaceId, taxYear, form, box, usePosted]);
 
-  const [manualEdits, setManualEdits] = useState<TotalsInput[] | null>(null);
+  // review #1062: manual totals belong to the workspace, currency, year, form, box and basis they were typed
+  // for; any change shows that selection's own payments again. In a book not kept in USD there is nothing
+  // to compare with the US-dollar thresholds, typed or derived.
+  const editKey = `${workspaceId || ''}|${home}|${taxYear}|${form}|${box}|${usePosted}`;
+  const [edited, setEdited] = useState<{ key: string; rows: TotalsInput[] } | null>(null);
+  const manualEdits = usdBook && edited?.key === editKey ? edited.rows : null;
+  const setManualEdits = (rows: TotalsInput[] | null) => setEdited(rows && usdBook ? { key: editKey, rows } : null);
   const totals = manualEdits || derivedTotals;
 
   const preview = useMemo(() => {
@@ -154,8 +160,8 @@ export default function Us1099PreviewReportView() {
         />
       </ReportTableScroll>
 
-      {/* Manual totals editor for demo/review */}
-      <details className="rounded border border-[var(--line)] p-2">
+      {/* Manual totals editor for demo/review (US-dollar books only) */}
+      {usdBook && <details className="rounded border border-[var(--line)] p-2">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">{reportText('r.edit-totals-for-this-preview-review-only-not-sav', 'Edit totals for this preview (review only, not saved)')}</summary>
         <p className="text-xs text-[var(--muted)]">{reportText('r.totals-here-are-the-aggregated-vendor-payments-f', 'Totals here are the aggregated vendor payments for the chosen form/box/year. Editing does not change payments; it previews what the 1099 check sees. TIN shows last 4 only.')}</p>
         <div className="space-y-2 mt-2">
@@ -173,7 +179,7 @@ export default function Us1099PreviewReportView() {
           </div>)}
           <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
         </div>
-      </details>
+      </details>}
     </>}
 
     {!preview && <p role="alert" className="text-sm text-amber-700">{reportText('r.preview-error-check-tax-year-2020-2099-form-box', 'Preview error: check tax year (2020–2099), form/box pairing and that each total is a whole-cent non-negative number with a vendor name. This screen never files.')}</p>}
