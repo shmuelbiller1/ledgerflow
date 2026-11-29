@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, KeyRound, Pause, Play, Plus, RefreshCw, RotateCcw, Send, Trash2, Webhook } from 'lucide-react';
 import { toast } from 'sonner';
 import { BRAND } from '../../config/brand';
 import { copyText } from '../../lib/clipboard';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
+import { workspaceScope } from '../../lib/serverAction';
 import { cn } from '../../lib/utils';
-import type { CommandInput } from '../../../sdk/commands.generated';
 
 async function invokeWebhookCommand<T>(
   command: string,
@@ -23,7 +23,20 @@ async function invokeWebhookCommand<T>(
   return (envelope?.data ?? envelope) as T;
 }
 
-type WebhookEventChoice = CommandInput<'webhook.create'>['events'][number];
+export type WebhookEventChoice =
+  | '*'
+  | 'invoice.posted'
+  | 'invoice.updated'
+  | 'bill.posted'
+  | 'payment.received'
+  | 'payment.made'
+  | 'payment.applied'
+  | 'payment.voided'
+  | 'journal.posted'
+  | 'period.closed'
+  | 'reconciliation.completed'
+  | 'payroll.posted'
+  | (string & {});
 
 const COMMON_WEBHOOK_EVENTS: ReadonlyArray<{ id: WebhookEventChoice; label: string }> = [
   { id: '*', label: 'All Events (*)' },
@@ -77,6 +90,11 @@ interface OutboxCounts {
 }
 
 export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) {
+  const workspaceIdRef = useRef(workspaceId);
+  useEffect(() => {
+    workspaceIdRef.current = workspaceId;
+  }, [workspaceId]);
+
   const [subscriptions, setSubscriptions] = useState<ClientWebhookSubscription[]>([]);
   const [deliveries, setDeliveries] = useState<ClientWebhookDelivery[]>([]);
   const [outboxCounts, setOutboxCounts] = useState<OutboxCounts>({ pending: 0, retry: 0, deadLetter: 0 });
@@ -90,8 +108,9 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
 
-  const loadWebhooks = useCallback(async () => {
-    if (!workspaceId) return;
+  const loadWebhooks = useCallback(async (): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setIsLoading(true);
     try {
       const data = await runCommand<{
@@ -101,13 +120,16 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       }>({
         path: `/api/v1/webhooks?workspaceId=${encodeURIComponent(workspaceId)}`,
       });
+      if (!scope.isCurrent()) return false;
       setSubscriptions(Array.isArray(data?.subscriptions) ? data.subscriptions : []);
       setDeliveries(Array.isArray(data?.deliveries) ? data.deliveries : []);
       if (data?.outboxCounts) setOutboxCounts(data.outboxCounts);
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setIsLoading(false);
+      if (scope.isCurrent()) setIsLoading(false);
     }
   }, [workspaceId]);
 
@@ -146,9 +168,10 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     });
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
-    if (!workspaceId || !url.trim() || selectedEvents.length === 0) return;
+    if (!workspaceId || !url.trim() || selectedEvents.length === 0) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setIsSubmitting(true);
     try {
       const res = await invokeWebhookCommand<{ subscription: ClientWebhookSubscription; signingSecret?: string }>(
@@ -160,6 +183,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
           events: selectedEvents,
         },
       );
+      if (!scope.isCurrent()) return false;
       if (res.signingSecret) {
         setRevealedSecret(res.signingSecret);
         setCopiedSecret(false);
@@ -168,15 +192,18 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       setDescription('');
       toast.success('Webhook endpoint registered');
       await loadWebhooks();
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setIsSubmitting(false);
+      if (scope.isCurrent()) setIsSubmitting(false);
     }
   };
 
-  const handleToggleEnabled = async (sub: ClientWebhookSubscription) => {
-    if (!workspaceId) return;
+  const handleToggleEnabled = async (sub: ClientWebhookSubscription): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setBusyActionId(sub.id);
     try {
       await invokeWebhookCommand(
@@ -184,17 +211,21 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         workspaceId,
         { subscriptionId: sub.id, enabled: !sub.enabled },
       );
+      if (!scope.isCurrent()) return false;
       toast.success(sub.enabled ? 'Webhook paused' : 'Webhook resumed');
       await loadWebhooks();
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setBusyActionId(null);
+      if (scope.isCurrent()) setBusyActionId(null);
     }
   };
 
-  const handleTestPing = async (sub: ClientWebhookSubscription) => {
-    if (!workspaceId) return;
+  const handleTestPing = async (sub: ClientWebhookSubscription): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setBusyActionId(sub.id);
     try {
       const res = await invokeWebhookCommand<{ ping?: { delivered: boolean; httpStatus: number | null; durationMs: number; error: string | null } }>(
@@ -202,27 +233,31 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         workspaceId,
         { subscriptionId: sub.id },
       );
+      if (!scope.isCurrent()) return false;
       if (res.ping?.delivered) {
         toast.success(`Test ping delivered (HTTP ${res.ping.httpStatus ?? 200} in ${res.ping.durationMs}ms)`);
       } else {
         toast.error(`Test ping failed (${res.ping?.error ?? 'No 2xx response'})`);
       }
       await loadWebhooks();
+      return Boolean(res.ping?.delivered);
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setBusyActionId(null);
+      if (scope.isCurrent()) setBusyActionId(null);
     }
   };
 
-  const handleRotateSecret = async (sub: ClientWebhookSubscription) => {
-    if (!workspaceId) return;
+  const handleRotateSecret = async (sub: ClientWebhookSubscription): Promise<boolean> => {
+    if (!workspaceId) return false;
     const confirmKey = `rotate:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
       toast.info('Click Rotate Secret again to confirm secret rotation');
-      return;
+      return false;
     }
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setArmedConfirmKey(null);
     setBusyActionId(sub.id);
     try {
@@ -231,27 +266,31 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         workspaceId,
         { subscriptionId: sub.id },
       );
+      if (!scope.isCurrent()) return false;
       if (res.signingSecret) {
         setRevealedSecret(res.signingSecret);
         setCopiedSecret(false);
       }
       toast.success('Signing secret rotated');
       await loadWebhooks();
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setBusyActionId(null);
+      if (scope.isCurrent()) setBusyActionId(null);
     }
   };
 
-  const handleDelete = async (sub: ClientWebhookSubscription) => {
-    if (!workspaceId) return;
+  const handleDelete = async (sub: ClientWebhookSubscription): Promise<boolean> => {
+    if (!workspaceId) return false;
     const confirmKey = `delete:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
       toast.info('Click Delete again to permanently remove this endpoint');
-      return;
+      return false;
     }
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setArmedConfirmKey(null);
     setBusyActionId(sub.id);
     try {
@@ -260,17 +299,21 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         workspaceId,
         { subscriptionId: sub.id },
       );
+      if (!scope.isCurrent()) return false;
       toast.success('Webhook deleted');
       await loadWebhooks();
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setBusyActionId(null);
+      if (scope.isCurrent()) setBusyActionId(null);
     }
   };
 
-  const handleReplay = async (eventId?: string) => {
-    if (!workspaceId) return;
+  const handleReplay = async (eventId?: string): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     setBusyActionId(eventId ?? 'sweep');
     try {
       await invokeWebhookCommand(
@@ -278,22 +321,28 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         workspaceId,
         eventId ? { eventId } : {},
       );
+      if (!scope.isCurrent()) return false;
       toast.success(eventId ? `Requeued event ${eventId}` : 'Swept pending webhook retries');
       await loadWebhooks();
+      return true;
     } catch (err) {
-      toast.error(commandErrorMessage(err));
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
     } finally {
-      setBusyActionId(null);
+      if (scope.isCurrent()) setBusyActionId(null);
     }
   };
 
-  const handleCopySecret = async () => {
-    if (!revealedSecret) return;
+  const handleCopySecret = async (): Promise<boolean> => {
+    if (!revealedSecret) return false;
+    const scope = workspaceScope(() => workspaceIdRef.current);
     const ok = await copyText(revealedSecret);
+    if (!scope.isCurrent()) return false;
     if (ok) {
       setCopiedSecret(true);
       toast.success('Signing secret copied');
     }
+    return ok;
   };
 
   return (

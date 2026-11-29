@@ -271,13 +271,9 @@ describe('EVT-1 Registered Webhook Commands & API Hub UI (#1073)', () => {
     assert.equal(nonOwnerAttempt.ok, false);
     if (!nonOwnerAttempt.ok) assert.equal(nonOwnerAttempt.code, 'ROLE_REQUIRED');
 
-    const apiKeyReq = fakeRequest(
-      { ...owner, usedApiKeyId: 'lf_id_test_1', developerWorkspaceId: workspaceId } as unknown as typeof owner,
-      { workspaceId },
-      'op-wh-apikey',
-    );
-    const apiKeyAttempt = await runRegisteredCommand(
-      apiKeyReq,
+    const scopedCaller = { ...owner, developerWorkspaceId: workspaceId };
+    const scopedAttempt = await runRegisteredCommand(
+      fakeRequest(scopedCaller, { workspaceId }, 'op-wh-scoped'),
       {
         definition: webhookCreateCommand,
         workspaceId,
@@ -285,8 +281,8 @@ describe('EVT-1 Registered Webhook Commands & API Hub UI (#1073)', () => {
       },
       runnerDeps,
     );
-    assert.equal(apiKeyAttempt.ok, false);
-    if (!apiKeyAttempt.ok) assert.equal(apiKeyAttempt.code, 'PERSON_ONLY');
+    assert.equal(scopedAttempt.ok, false);
+    if (!scopedAttempt.ok) assert.equal(scopedAttempt.code, 'PERSON_ONLY');
 
     // 1b. High-risk webhook.create without two-step verification (aal1) returns TWO_STEP_REQUIRED.
     const aal1Attempt = await runRegisteredCommand(

@@ -26,15 +26,6 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           Auth Keys
         </button>
         <button
-          onClick={() => setActiveTab('webhooks')}
-          className={cn(
-            "flex-1 py-1 px-3 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'webhooks' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold" : "text-[var(--muted)] hover:text-[var(--text)]"
-          )}
-        >
-          Webhooks
-        </button>
-        <button
           onClick={() => setActiveTab('docs')}
           className={cn(
             "flex-1 py-1 px-3 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",

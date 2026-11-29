@@ -78,6 +78,14 @@ export class DomainEventBus {
   subscriberIds(): string[] {
     return [...this.subscribers.keys()];
   }
+
+  /** True when any subscriber beyond the two built-in handlers is registered on this bus. */
+  hasCustomSubscribers(): boolean {
+    for (const id of this.subscribers.keys()) {
+      if (id !== 'internal.report_cache_watermark' && id !== 'webhooks.outbound') return true;
+    }
+    return false;
+  }
 }
 
 export const domainEventBus = new DomainEventBus();
@@ -224,8 +232,13 @@ export function stageDomainEventsInTx(
 }
 
 /**
- * Stages domain events in the command's database transaction and schedules detached post-commit
- * delivery once the transaction commits. No-ops inside assistant sandboxes (`db.sandboxId`).
+ * Stages domain events in the command's database transaction and dispatches post-commit delivery:
+ * - When the workspace has active outbound webhooks (or custom async subscribers), detaches network
+ *   delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`) so slow endpoints never
+ *   block the command HTTP response.
+ * - When no outbound webhooks are enabled for the workspace, completes the in-memory watermark and
+ *   outbox status transition inline (<1 ms, zero network I/O) so no background DB transactions
+ *   overlap subsequent commands on shared connection pools.
  */
 export function publishCommandOutbox(
   ctx: { db: Firestore; afterCommit(callback: () => Promise<void> | void): void },
@@ -235,8 +248,22 @@ export function publishCommandOutbox(
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
   const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
   if (ids.length > 0) {
-    ctx.afterCommit(() => {
-      schedulePostCommitOutboxDrain(ctx.db, ids);
+    const workspaceId = envelopes[0].workspaceId;
+    ctx.afterCommit(async () => {
+      if (domainEventBus.hasCustomSubscribers()) {
+        schedulePostCommitOutboxDrain(ctx.db, ids);
+        return;
+      }
+      const activeSubs = await ctx.db
+        .collection('webhookSubscriptions')
+        .where('workspaceId', '==', workspaceId)
+        .where('enabled', '==', true)
+        .get();
+      if (activeSubs.docs.length > 0) {
+        schedulePostCommitOutboxDrain(ctx.db, ids);
+        return;
+      }
+      await drainStagedOutboxEvents(ctx.db, ids);
     });
   }
   return ids;
