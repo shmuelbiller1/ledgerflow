@@ -184,3 +184,14 @@ test('when the strong model is unbacked too, the answer is shown with a warning 
   assert.equal(turn.metric.figuresUntraced, 1);
   assert.equal(turn.metric.ok, true);
 });
+
+test('a written minus must match the sign in the books (audit 29 Nov)', () => {
+  assert.equal(checkFigures('Your balance is -$500.', [{ balanceCents: 50000 }], 'balance?', 'USD').untraced.length, 1);
+  assert.equal(checkFigures('Your balance is -$500.', [{ balanceCents: -50000 }], 'balance?', 'USD').untraced.length, 0);
+  assert.equal(checkFigures('You owe $500.', [{ balanceCents: -50000 }], 'balance?', 'USD').untraced.length, 0);
+});
+
+test('a derived negative difference and a range keep tracing (Codex #1077)', () => {
+  assert.deepEqual(checkFigures('Net cash flow is -$50.', [{ inflowCents: 10000, outflowCents: 15000 }], 'net?', 'USD').untraced, []);
+  assert.deepEqual(checkFigures('Payments range from $100-$500.', [{ minimumCents: 10000, maximumCents: 50000 }], 'range?', 'USD').untraced, []);
+});
