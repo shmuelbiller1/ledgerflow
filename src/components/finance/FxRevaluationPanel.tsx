@@ -8,6 +8,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
+import { formatRate } from '../../lib/rateFormat';
 
 /**
  * The month-end currency revaluation (R-07), shown in the currency tool.
@@ -241,8 +242,8 @@ function ScopedFxRevaluationPanel() {
                 columns={[
                   { header: "Document", className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
                   { header: "Open", className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => money(d.openCents, d.currency) },
-                  { header: "Booked at", align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => d.bookedRate.toFixed(4) },
-                  { header: historical ? `Rate on ${valuationDate}` : 'Today at', align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => d.todayRate.toFixed(4) },
+                  { header: "Booked at", align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
+                  { header: historical ? `Rate on ${valuationDate}` : 'Today at', align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
                   { header: (<>In {base}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },
                   { header: "Moves by", align: 'right', className: "py-1 font-semibold tabular-nums text-[var(--text)]", headClassName: "py-1 font-semibold", cell: (d) => money(d.deltaCents) },
                 ]}

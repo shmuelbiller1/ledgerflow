@@ -25,6 +25,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import AsyncButton from '../ui/AsyncButton';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { isLockedDate } from '../../lib/periodLock';
+import { formatRate } from '../../lib/rateFormat';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -353,7 +354,7 @@ const TransactionRow = React.memo(({
           </span>
           {tx.originalCurrency && tx.exchangeRate && (
             <span className={cn("text-[9px] font-sans font-bold uppercase tracking-wider text-[var(--muted)] mt-0.5 truncate whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
-              {tx.originalCurrency} @ {tx.exchangeRate.toFixed(4)}
+              {tx.originalCurrency} @ {formatRate(tx.exchangeRate)}
             </span>
           )}
         </div>

@@ -601,7 +601,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               <div className="space-y-2">
                   <label htmlFor="inv-exchange-rate" className="micro-label">Exchange Rate</label>
                   <input id="inv-exchange-rate" aria-invalid={Boolean(fieldErrors["inv-exchange-rate"])} aria-describedby={fieldErrors["inv-exchange-rate"] ? 'inv-exchange-rate-error' : undefined}
-                    type="number" step="0.0001" min="0.0001" value={invoice.exchangeRate || 1}
+                    type="number" step="any" min="0.0000000001" value={invoice.exchangeRate || 1}
                     onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setInvoice({ ...invoice, exchangeRate: rate, metadata: { ...invoice.metadata, rateUsed: { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } } }); }}
                     className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
                   />{fieldError("inv-exchange-rate")}

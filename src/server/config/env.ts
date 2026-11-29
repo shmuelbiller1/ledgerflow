@@ -20,7 +20,7 @@ export function loadServerEnv(): void {
   if (process.env.NODE_ENV !== "production") {
     process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_dev_dummy_stripe_key_12345";
     process.env.SESSION_SECRET = process.env.SESSION_SECRET || "dev_session_secret_32bytes_long_123456789";
-    process.env.CURRENCY_API_KEY = process.env.CURRENCY_API_KEY || "dev_currency_api_key_12345";
+    // no CURRENCY_API_KEY default: without a key the currency routes use the free public rates (freeFxRates.ts)
     process.env.TAX_API_KEY = process.env.TAX_API_KEY || "dev_tax_api_key_12345";
     process.env.SYSTEM_SALT = process.env.SYSTEM_SALT || "dev_system_salt_12345";
     process.env.INVITE_SECRET = process.env.INVITE_SECRET || "dev_invite_secret_12345";
