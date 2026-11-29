@@ -1,6 +1,6 @@
 # Large-file clean-up: checked list (29 Nov 2026, AI #1)
 
-Step 3 of the coordination clean-up. **Nothing here is deleted yet.** Each group below says what it is, what
+Step 3 of the coordination clean-up. **Update 29 Nov: groups A–D were removed with the owner's OK** (they are in Git history before this change). The rest is unchanged. Each group below says what it is, what
 reads it, and the verdict. Removal happens only for the groups marked **Remove**, in a small PR each, after the
 owner's OK. Removing a file from `main` shrinks the checkout; the bytes stay in Git history.
 
@@ -22,7 +22,7 @@ docs). A file named anywhere stays unless the group's note says why the mention 
 | `audit/api-ui-verification-matrix.json`, `audit/api-ui-parity-review.json` | 0.7 MB | Cited by `docs/RELEASE_GATE.md` as evidence. |
 | `docs/verification/*.md` and the images they name | — | Evidence cited by the release gate and by open items. |
 
-## Remove (after the owner's OK)
+## Removed 29 Nov (owner's OK)
 
 | Group | Size | Evidence it is not needed |
 |---|---|---|
