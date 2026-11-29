@@ -30,7 +30,11 @@ export default function AccountArchive() {
   const download = async () => {
     setBusy(true); setError('');
     try {
+      // the person who asked; if someone else is signed in by the time it arrives, nothing is saved (Codex #1072)
+      const askedBy = useAuthStore.getState().user?.uid;
       const archive = await runCommand<unknown>({ path: '/api/v1/account/archive' });
+      const now = useAuthStore.getState();
+      if (!askedBy || now.user?.uid !== askedBy || now.isGuest) return;
       saveBlob(new Blob([JSON.stringify(archive)], { type: 'application/json' }), `${BRAND.fileSlug}-archive-${getLocalDateISO()}.json`);
       toast.success('Your full archive was downloaded. Keep it somewhere safe.');
     } catch (err) {

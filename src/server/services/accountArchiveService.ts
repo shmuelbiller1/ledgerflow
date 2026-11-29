@@ -19,7 +19,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
-import { appendMessages, clearMessages, exportMessages, readMemorySettings, saveMemorySettings } from './conversationStore';
+import { clearMessages, exportMessages, importMessages, readMemorySettings, saveMemorySettings } from './conversationStore';
 
 export const ARCHIVE_KIND = 'ledgerflow-account-archive';
 export const ARCHIVE_VERSION = 1;
@@ -192,7 +192,9 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
     if (!verifyWorkspacePart(ws)) throw new ArchiveError(400, 'This is not an unchanged archive exported by this server; nothing was imported.');
     if (targets.has(target)) throw new ArchiveError(400, 'Each archived workspace needs its own target workspace.');
     targets.add(target);
-    const data = (await db.collection('workspaces').doc(target).get()).data();
+    // read through the command's own transaction when there is one, never a second connection (Codex #1072)
+    const ref = db.collection('workspaces').doc(target);
+    const data = (tx ? await tx.get(ref) : await ref.get()).data();
     if (!data || !ownsWorkspace(data, user.uid)) throw new ArchiveError(403, `You do not own workspace ${target}; create it first, then import into it.`);
   }
   for (const [from, target] of Object.entries(into)) {
@@ -219,7 +221,8 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
       // the archive's messages replace what this person has saved in the target, so importing twice never doubles them
       await clearMessages(pool, target, user.uid);
       const msgs = [...ws.floMemory.messages].sort((a, b) => a.seq - b.seq);
-      for (let i = 0; i < msgs.length; i += 100) await appendMessages(pool, target, user.uid, msgs.slice(i, i + 100).map(m => ({ role: m.role, content: m.content })));
+      // each message keeps its own date, so retention and shortening count from when it was written (Codex #1072)
+      await importMessages(pool, target, user.uid, msgs);
       floMessages = msgs.length;
     }
     result.workspaces.push({ from, into: target, name: ws.name, restored, files: fileDocs.length, floMessages });

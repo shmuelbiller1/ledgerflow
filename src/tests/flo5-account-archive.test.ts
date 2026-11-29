@@ -155,6 +155,8 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.equal(((await db.collection('workspaces').doc(wsNew).get()).data() || {}).uid, NEW, 'the importer owns it');
     assert.deepEqual(await readMemorySettings(db.pool, wsNew, NEW), { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
     assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.content), ['INV-1 is $330', 'Yes, paid in full.']);
+    // each message keeps its original date (Codex #1072)
+    assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.createdAt), archive.workspaces[0].floMemory.messages.map((m: { createdAt: string }) => m.createdAt));
     const templates = (await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.map(d => d.data().name);
     assert.deepEqual(templates, ['My blue invoice']);
     // public links are not copied, so the old invoice can never answer the new one's link (Codex #1072)
