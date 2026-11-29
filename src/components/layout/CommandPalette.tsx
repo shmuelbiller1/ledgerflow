@@ -62,13 +62,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const { addEntity } = useEntityOperations();
 
   // Parse natural language intent live from search query
-  const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return parseNaturalLanguageEntry(query);
-  }, [query]);
-
   // EU-B6: the account comes from the bank rules or the payee's history, never "the first expense account"; the
   // preview is in the workspace currency and is confirmed before anything posts
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in
+  const parsedIntent: ParsedCommandIntent = useMemo(() => {
+    return parseNaturalLanguageEntry(query, workspace?.currency || 'USD');
+  }, [query, workspace?.currency]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   const [confirming, setConfirming] = useState(false);

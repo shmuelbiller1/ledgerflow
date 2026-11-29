@@ -277,7 +277,7 @@ columnScope="fixed-assets"
 columnLabel={"Fixed assets"}
 rowHeaderColumn="asset"
 hidePaginationOnSinglePage
-renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} />))}
+renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || 'USD'} />))}
 columns={[
 { id: 'asset', header: "Asset", accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
                     <div className="text-[11px] text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>

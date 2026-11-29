@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { amountStep, minorToMajor } from '../../lib/currencyMinorUnits';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { motion, AnimatePresence } from 'motion/react';
@@ -115,7 +116,7 @@ export default function IntercompanyManager() {
         <div className="p-8 bg-white rounded-[32px] border-2 border-[var(--line)] shadow-sm">
            <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1">Total Cross-Entity Volume</p>
            <h2 className="text-3xl font-black text-[var(--text)]">
-             {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + (t.totalAmountCents || 0), 0))}
+             {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + (t.totalAmountCents || 0), 0), sourceCurrency)}
            </h2>
            <div className="flex items-center gap-1.5 mt-3 text-xs font-bold text-emerald-600">
              <CheckCircle2 aria-hidden="true" size={14} />
@@ -183,7 +184,7 @@ export default function IntercompanyManager() {
                          {workspaces.find(w => w.id === t.metadata?.targetWorkspaceId)?.name || 'Unknown'}
                        </span> },
               { header: "Description", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <p className="text-sm font-medium text-slate-600 truncate max-w-xs">{t.description}</p> },
-              { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCents || 0)}</span> },
+              { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCents || 0, t.currency || sourceCurrency)}</span> },
               { header: "Status", className: "px-6 py-4", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="flex justify-center">
                          <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100">
                            Synchronized
@@ -257,12 +258,13 @@ export default function IntercompanyManager() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-3">
-                    <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label="Transfer Amount ($)">
+                    <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label={`Transfer Amount (${sourceCurrency})`}>
                       <input 
                         type="number" 
-                        placeholder="0.00"
-                        value={formData.amountCents / 100}
-                        onChange={e => setFormData({...formData, amountCents: Math.round(Number.parseFloat(e.target.value || '0') * 100)})}
+                        step={amountStep(sourceCurrency)}
+                        placeholder="0"
+                        value={minorToMajor(formData.amountCents, sourceCurrency)}
+                        onChange={e => setFormData({...formData, amountCents: readAmountCents(e.target.value, { currency: sourceCurrency }) ?? 0})}
                         className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[#0047AB] outline-none transition-all"
                       />
                     </Labelled>
@@ -270,9 +272,10 @@ export default function IntercompanyManager() {
                       <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label={`Arrives as (${targetCurrency})`}>
                         <input
                           type="number"
-                          placeholder="0.00"
-                          value={formData.targetAmountCents / 100}
-                          onChange={e => setFormData({...formData, targetAmountCents: Math.round(Number.parseFloat(e.target.value || '0') * 100)})}
+                          step={amountStep(targetCurrency)}
+                          placeholder="0"
+                          value={minorToMajor(formData.targetAmountCents, targetCurrency)}
+                          onChange={e => setFormData({...formData, targetAmountCents: readAmountCents(e.target.value, { currency: targetCurrency }) ?? 0})}
                           className="w-full p-3 bg-white rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[#0047AB] outline-none transition-all"
                         />
                       </Labelled>

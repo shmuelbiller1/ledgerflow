@@ -16,6 +16,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
+import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
   processed: 'Posted to the ledger', undone: 'Undone', awaiting_approval: 'Waiting for approval', rejected: 'Sent back', withdrawn: 'Withdrawn',
@@ -84,6 +85,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         renderDetail={(run) =>
           slipsOf === run.id ? (
             <div className="px-4 pb-3 bg-[var(--panel)]">
+              <LocalTaxNotCalculatedNote people={(run.employees || []).map(e => ({ id: e.employeeId, name: e.name, notCalculated: e.localTaxNotCalculated }))} />
               <ul className="flex flex-wrap gap-2 pt-2">
                 {(run.employees || []).map((e) => (
                   <li key={e.employeeId}>

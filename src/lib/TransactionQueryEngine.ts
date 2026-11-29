@@ -4,6 +4,7 @@ import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { jaroWinklerSimilarity } from '../lib/algorithms';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
+import { currencyDigits } from './currencyMinorUnits';
 import { format } from 'date-fns';
 import { parseLocalDate, resolveAccountName } from '../lib/utils';
 import { isSimulationTransaction, isTransactionInDateRange } from './txFilters';
@@ -58,6 +59,8 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
     };
   };
   userUid?: string;
+  /** MU-01: the books' currency, so a typed "> 5000" is ¥5,000 or 5,000 dinars, not 5,000 × 100 minor units */
+  currency?: string;
 }
 
 export class TransactionQueryEngine {
@@ -71,8 +74,13 @@ export class TransactionQueryEngine {
       dimensionNodes,
       reverseDimensionIndex,
       thresholds,
-      userUid
+      userUid,
+      currency
     } = options;
+    // MU-01: absAmount is the entry's size in base minor units over 100, so a typed amount is read in the
+    // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
+    const typedAmount = (text: string) => TruthEngine.parseAmountToCents(text, currency) / 100;
+    const typedNumber = (text: string) => Number.parseFloat(text) * 10 ** currencyDigits(currency) / 100;
 
     const hasFilter = filterCriteria && Object.keys(filterCriteria).length > 0;
     
@@ -264,11 +272,11 @@ export class TransactionQueryEngine {
     };
 
     // Intent Resolution & Sub-Hot-Loop Pre-computation (CRITICAL FOR PERFORMANCE AT 100k RECORDS)
-    const opVal = opMatch ? { op: opMatch[1], val: TruthEngine.parseAmountToCents(opMatch[2]) / 100 } : null;
+    const opVal = opMatch ? { op: opMatch[1], val: typedAmount(opMatch[2]) } : null;
     let textOp = null;
     if (textOpMatch) {
       const phrase = textOpMatch[1];
-      const val = TruthEngine.parseAmountToCents(textOpMatch[2]) / 100;
+      const val = typedAmount(textOpMatch[2]);
       if (phrase.includes('greater') || phrase.includes('more') || phrase.includes('over') || phrase.includes('above')) textOp = { op: '>', val };
       else if (phrase.includes('less') || phrase.includes('under') || phrase.includes('below')) textOp = { op: '<', val };
       else if (phrase.includes('least')) textOp = { op: '>=', val };
@@ -277,8 +285,8 @@ export class TransactionQueryEngine {
     }
 
     // Precalculate parsed parameters for Range Logic
-    const rangeMin = rangeMatch ? TruthEngine.parseAmountToCents(rangeMatch[1]) / 100 : 0;
-    const rangeMax = rangeMatch ? TruthEngine.parseAmountToCents(rangeMatch[2]) / 100 : 0;
+    const rangeMin = rangeMatch ? typedAmount(rangeMatch[1]) : 0;
+    const rangeMax = rangeMatch ? typedAmount(rangeMatch[2]) : 0;
 
     // Precalculate Month Logic
     const parsedMonthIdx = (() => {
@@ -447,12 +455,12 @@ export class TransactionQueryEngine {
         }
 
         if (isMatch && keyValues['min']) {
-          const minVal = Number.parseFloat(keyValues['min']);
+          const minVal = typedNumber(keyValues['min']);
           if (!Number.isNaN(minVal) && t._normalized.absAmount < minVal) isMatch = false;
         }
 
         if (isMatch && keyValues['max']) {
-          const maxVal = Number.parseFloat(keyValues['max']);
+          const maxVal = typedNumber(keyValues['max']);
           if (!Number.isNaN(maxVal) && t._normalized.absAmount > maxVal) isMatch = false;
         }
 

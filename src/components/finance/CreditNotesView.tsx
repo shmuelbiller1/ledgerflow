@@ -10,7 +10,7 @@ import type { CreditActionTarget } from './CreditActionDialog';
 import { EmptyState } from '../ui/EmptyState';
 import { Money } from '../ui/Money';
 import { Plus, Users, Building2, RotateCcw, Eye, Download, Paperclip } from 'lucide-react';
-import { getLocalDateISO } from '../../lib/utils';
+import { formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { toast } from 'sonner';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
@@ -92,9 +92,14 @@ export default function CreditNotesView() {
     try { await save(e); } catch { /* already reported; the form stays open */ } finally { setSaving(false); }
   };
 
+  // MU-01: a credit is typed in its own currency (the credited invoice's or bill's, else the books'), so a
+  // yen credit is whole yen and a dinar credit has three decimals, not a fixed two
+  const creditCurrency = (activeTab === 'customer' ? invoices.find(i => i.id === invoiceId)?.currency : bills.find(b => b.id === billId)?.currency) || workspaceCurrency;
+  const typedCents = () => readAmountCents(amountStr, { currency: creditCurrency }) ?? Number.NaN;
+
   const handleCreateCustomerCreditNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountCents = Math.round(Number.parseFloat(amountStr || '0') * 100);
+    const amountCents = typedCents();
     if (!customerId) {
       toast.error('Please select a customer');
       return;
@@ -138,7 +143,7 @@ export default function CreditNotesView() {
 
   const handleCreateVendorCredit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountCents = Math.round(Number.parseFloat(amountStr || '0') * 100);
+    const amountCents = typedCents();
     if (!vendorId) {
       toast.error('Please select a vendor');
       return;
@@ -420,7 +425,7 @@ columns={[
                         const invoice = invoices.find(i => i.id === invoiceId);
                         return invoice ? (
                           <ReturnedGoodsFields lines={returnableLines(invoice, transactions)} value={returned} onChange={setReturned}
-                            currency={invoice.currency || workspaceCurrency} onUsePrice={cents => setAmountStr((cents / 100).toFixed(2))} />
+                            currency={invoice.currency || workspaceCurrency} onUsePrice={cents => setAmountStr(formatDecimal(cents, invoice.currency || workspaceCurrency))} />
                         ) : null;
                       })()}
                     </div>
@@ -457,7 +462,7 @@ columns={[
                     return bill ? (
                       <div className="mt-3">
                         <VendorReturnFields lines={returnableBillLines(bill, vendorCredits)} value={sentBack} onChange={setSentBack}
-                          currency={bill.currency || workspaceCurrency} onUseCost={cents => setAmountStr((cents / 100).toFixed(2))} />
+                          currency={bill.currency || workspaceCurrency} onUseCost={cents => setAmountStr(formatDecimal(cents, bill.currency || workspaceCurrency))} />
                       </div>
                     ) : null;
                   })()}
@@ -466,13 +471,13 @@ columns={[
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label={`Amount (${workspaceCurrency})`}>
+                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label={`Amount (${creditCurrency})`}>
                     <input
-                      type="number"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={amountStr}
                       onChange={(e) => setAmountStr(e.target.value)}
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, creditCurrency)}
                       required
                       className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
                     />

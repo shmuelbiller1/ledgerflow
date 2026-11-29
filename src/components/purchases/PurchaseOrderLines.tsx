@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import type { PurchaseOrder } from '../../types';
 import { addOrderItem, changeOrderItem, removeOrderItem } from '../../lib/purchaseOrders';
 import { inBackground } from '../../lib/inBackground';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, readAmountCents } from '../../lib/utils';
 import InlineEdit from '../ui/InlineEdit';
 import ReportSchedule from '../reporting/ReportSchedule';
 
@@ -21,7 +21,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
   const positive = (x: string | number) => (Number(x) > 0 ? null : 'Enter more than 0');
   const add = async () => {
     const quantity = Number(qty);
-    const unitPriceCents = Math.round(Number(price) * 100);
+    const unitPriceCents = readAmountCents(price, { currency: po.currency }) ?? 0; // MU-01: the order's minor units
     if (!desc.trim() || !(quantity > 0) || !(unitPriceCents > 0)) return;
     const saved = await onSave(po, addOrderItem(po, { id: crypto.randomUUID(), description: desc.trim(), quantity, unitPriceCents, receivedQuantity: 0 }), 'Line added');
     if (saved) { setDesc(''); setQty('1'); setPrice(''); }
@@ -130,6 +130,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
             <InlineEdit
               kind="money"
               value={item.unitPriceCents}
+              currency={po.currency}
               display={formatCurrency(item.unitPriceCents, po.currency)}
               label={`Unit price of ${item.description}`}
               canEdit={canEdit}

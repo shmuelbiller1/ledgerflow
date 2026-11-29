@@ -106,14 +106,15 @@ export function parseCardStatementDate(raw: string): string | null {
   return null;
 }
 
-function parseSignedAmountCents(raw: string): number | null {
+// MU-01: in the claim currency's minor units (a row in another currency is refused below)
+function parseSignedAmountCents(raw: string, currency?: string): number | null {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return null;
   const parenNeg = /^\(.*\)$/.test(trimmed);
   const stripped = trimmed.replace(/[()]/g, '').replace(/[$€£₪,\s]/g, '');
   if (!/^[+-]?\d+(\.\d{1,4})?$/.test(stripped)) return null;
   const neg = parenNeg || stripped.startsWith('-');
-  const absCents = parseAmountToCents(stripped.replace(/^[+-]/, ''));
+  const absCents = parseAmountToCents(stripped.replace(/^[+-]/, ''), { currency });
   return neg ? -absCents : absCents;
 }
 
@@ -194,15 +195,15 @@ export function parseCorporateCardCsv(
     if (debitCol >= 0 && ((cols[debitCol] ?? '').trim() !== '' || (creditCol >= 0 && (cols[creditCol] ?? '').trim() !== ''))) {
       const dRaw = (cols[debitCol] ?? '').trim();
       const cRaw = creditCol >= 0 ? (cols[creditCol] ?? '').trim() : '';
-      const dVal = dRaw ? parseSignedAmountCents(dRaw) : 0;
-      const cVal = cRaw ? parseSignedAmountCents(cRaw) : 0;
+      const dVal = dRaw ? parseSignedAmountCents(dRaw, expectedCurrency) : 0;
+      const cVal = cRaw ? parseSignedAmountCents(cRaw, expectedCurrency) : 0;
       if (dVal === null || cVal === null) {
         problems.push(`Row ${lineNo}: unreadable debit/credit amount`);
         continue;
       }
       signedCents = Math.abs(dVal) - Math.abs(cVal);
     } else {
-      const parsed = parseSignedAmountCents(cols[amountCol] ?? '');
+      const parsed = parseSignedAmountCents(cols[amountCol] ?? '', expectedCurrency);
       if (parsed === null) {
         problems.push(`Row ${lineNo}: invalid amount "${String(cols[amountCol] ?? '').trim() || '(empty)'}"`);
         continue;

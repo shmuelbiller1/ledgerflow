@@ -3,16 +3,18 @@
  */
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { isEmailShape } from './textShape';
+import { formatDecimal } from './moneyFormat';
 
 export type InlineKind = 'text' | 'email' | 'tel' | 'number' | 'money' | 'date' | 'textarea' | 'select';
 
 /** What a typed value becomes: money → integer cents, number → number, else trimmed text. Null when invalid. */
-export function parseInlineValue(kind: InlineKind, raw: string): string | number | null {
+export function parseInlineValue(kind: InlineKind, raw: string, currency?: string | null): string | number | null {
   const text = raw.trim();
   if (kind === 'money') {
     if (!text) return 0;
     if (!/^-?[\d.,\s]+$/.test(text.replace(/[^\d.,\s-]/g, '')) || !/\d/.test(text)) return null;
-    return TruthEngine.parseAmountToCents(text);
+    // MU-01: in the currency's own minor units (whole yen, three-decimal dinars); cents when none is given
+    return TruthEngine.parseAmountToCents(text, currency);
   }
   if (kind === 'number') {
     if (!text) return 0;
@@ -24,10 +26,10 @@ export function parseInlineValue(kind: InlineKind, raw: string): string | number
   return text;
 }
 
-/** The text put in the box when editing starts (money in cents → "12.50"). */
-export function inlineEditText(kind: InlineKind, value: unknown): string {
+/** The text put in the box when editing starts (money in minor units → "12.50"; ¥1,250 → "1250"). */
+export function inlineEditText(kind: InlineKind, value: unknown, currency?: string | null): string {
   if (value === null || value === undefined) return '';
-  if (kind === 'money' && typeof value === 'number') return (value / 100).toFixed(2);
+  if (kind === 'money' && typeof value === 'number') return formatDecimal(value, currency);
   return String(value);
 }
 

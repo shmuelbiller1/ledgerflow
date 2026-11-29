@@ -31,8 +31,9 @@ function projectNameFromCommand(text: string): string | null {
   return name && !/[\r\n\u2028\u2029]/.test(name) ? name.trim() : null;
 }
 
-// Deterministic PEG-lite parsing for natural language entries and commands
-export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
+// Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
+// minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
+export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
   
@@ -79,7 +80,7 @@ export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
     // Amount extraction
     const amtMatch = firstAmountText(lower);
     if (amtMatch !== undefined) {
-      amountCents = parseAmountToCents(amtMatch);
+      amountCents = parseAmountToCents(amtMatch, { currency });
     }
 
     // Payment method

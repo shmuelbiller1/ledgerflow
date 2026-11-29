@@ -10,7 +10,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import {
   BLANKET_CSV_HEADERS, blanketAgreementProblem, blanketCsvRows, blanketOrderReview, blanketStateLabel,
 } from '../../lib/blanketOrders';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { inBackground } from '../../lib/inBackground';
 import { downloadCsv } from '../../lib/csvExport';
 import InlineEdit from '../ui/InlineEdit';
@@ -87,7 +87,8 @@ export function BlanketOrdersPanel({
   };
 
   const mark = async (order: PurchaseOrder, validUntil: string, cap: string) => {
-    const capCents = cap === '' ? undefined : Math.round(Number(cap) * 100);
+    // MU-01: the agreed total is in the order's currency (whole yen, three-decimal dinars)
+    const capCents = cap === '' ? undefined : (readAmountCents(cap, { currency: order.currency || homeCurrency }) ?? Number.NaN);
     const problem = blanketAgreementProblem({ validUntil, capCents, issueDate: String(order.issueDate || '').slice(0, 10) });
     setProblemFor(problem ? { id: order.id, problem } : null);
     if (problem) return;
@@ -172,6 +173,7 @@ export function BlanketOrdersPanel({
               <InlineEdit
                 kind="money"
                 value={row.capCents}
+                currency={row.currency && row.currency !== '—' ? row.currency : homeCurrency}
                 canEdit={canEdit}
                 label={fill(reportText('r.agreed-total-of-0', 'Agreed total of {0}'), { 0: row.poNumber })}
                 onSave={(next) => {

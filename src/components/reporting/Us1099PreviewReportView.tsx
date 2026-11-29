@@ -8,6 +8,8 @@ import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { importedPayrollDates } from '../../lib/payrollImportYears';
+import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/lib/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
@@ -27,7 +29,8 @@ export default function Us1099PreviewReportView() {
   const payments = useLedgerStore(s => s.payments);
   const vendors = useLedgerStore(s => s.vendors);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const { loading } = useLedgerCollections('payments', 'vendors');
+  const transactions = useLedgerStore(s => s.transactions);
+  const { loading } = useLedgerCollections('payments', 'vendors', 'transactions');
 
   const [taxYear, setTaxYear] = useState<number>(new Date().getFullYear());
   const [form, setForm] = useState<'1099-NEC' | '1099-MISC'>('1099-NEC');
@@ -91,6 +94,10 @@ export default function Us1099PreviewReportView() {
     }
   }, [totals, taxYear]);
 
+  // review #1062: a year whose payroll came from a provider's import: contractors the provider paid are not
+  // vendor payments here, so the worksheet may be missing them
+  const importDates = useMemo(() => importedPayrollDates(transactions || [], taxYear, workspaceId), [transactions, taxYear, workspaceId]);
+
   const threshold = useMemo(() => {
     try { return threshold1099Cents(taxYear, form, box); } catch { return null; }
   }, [taxYear, form, box]);
@@ -103,6 +110,10 @@ export default function Us1099PreviewReportView() {
       </p>
       <p className="text-xs text-[var(--muted)]">{reportText('r.sources', 'Sources:')} <a className="underline" href="https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c1}</a> {reportText('r.and', 'and')} <a className="underline" href="https://www.irs.gov/instructions/i1099mec" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c2}</a>{reportText('r.box-2-royalties-10-box-10-attorney-600-otherwise', '. Box 2 royalties $10, box 10 attorney $600, otherwise')} {taxYear <= 2025 ? '$600' : taxYear === 2026 ? '$2,000' : reportText('r.inflation-adjusted-not-yet-published', 'inflation-adjusted (not yet published)')} {reportText('r.see', '— see')} <code>{CODE_NAMES.c3}</code>.</p>
       <p className="text-xs text-[var(--muted)]">{reportText('r.1099-card-and-unclassified', 'Card payments are left out (the card processor reports them on Form 1099-K). Every other payment to a 1099 vendor is counted in the chosen form and box: check the nature of each payment, corporate payees and other exceptions before relying on a total.')}</p>
+      {importDates.length > 0 && <div role="note" data-testid="1099-imported-payroll" className="text-sm rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2">
+        {reportText('r.1099-imported-payroll', 'Payroll for this year was imported from a payroll provider')} ({importDates.slice(0, 3).join(', ')}{importDates.length > 3 ? ', …' : ''}){reportText('r.1099-imported-payroll-rest', '. An import holds the provider\'s totals, not each person, so contractors the provider paid are not listed here; take their 1099 figures from the provider, which usually files them.')}
+        <LoadedEntriesOnlyNote testId="1099-imported-payroll-loaded" what="the imported pay dates" />
+      </div>}
       {!usdBook && <p role="alert" className="text-sm">{reportText('r.1099-non-usd-book', 'These books are kept in')} {home}{reportText('r.1099-non-usd-book-rest', '. The 1099 thresholds are US-dollar amounts and no documented conversion is recorded, so no payments are compared with them here.')}</p>}
     </div>
 
