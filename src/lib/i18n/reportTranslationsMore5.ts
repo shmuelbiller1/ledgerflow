@@ -581,6 +581,7 @@ export const REPORT_STRINGS_5: ScreenStringEntry[] = [
   { key: 'r.form856-excluded-currency', en: 'in another currency, kept apart and not converted:', he: 'במטבע אחר, מוצגים בנפרד וללא המרה:' },
   { key: 'r.1099-imported-payroll', en: 'Payroll for this year was imported from a payroll provider', he: 'השכר לשנה זו יובא מספק שכר' },
   { key: 'r.1099-imported-payroll-rest', en: '. An import holds the provider\'s totals, not each person, so contractors the provider paid are not listed here; take their 1099 figures from the provider, which usually files them.', he: '. ייבוא מכיל את הסכומים הכוללים של הספק ולא כל אדם בנפרד, ולכן קבלנים ששולמו דרך הספק אינם מופיעים כאן; קחו את נתוני ה-1099 שלהם מהספק, שבדרך כלל מגיש אותם.' },
+  { key: 'r.1099-imported-pay-dates', en: 'the imported pay dates', he: 'תאריכי השכר שיובאו' },
   { key: 'r.allocation-status', en: 'Status', he: 'סטטוס' },
   { key: 'r.allocation-required', en: 'Required', he: 'נדרש' },
   { key: 'r.allocation-review', en: 'Review with a tax adviser', he: 'לבדוק עם יועץ מס' },

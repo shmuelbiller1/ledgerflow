@@ -112,7 +112,7 @@ export default function Us1099PreviewReportView() {
       <p className="text-xs text-[var(--muted)]">{reportText('r.1099-card-and-unclassified', 'Card payments are left out (the card processor reports them on Form 1099-K). Every other payment to a 1099 vendor is counted in the chosen form and box: check the nature of each payment, corporate payees and other exceptions before relying on a total.')}</p>
       {importDates.length > 0 && <div role="note" data-testid="1099-imported-payroll" className="text-sm rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2">
         {reportText('r.1099-imported-payroll', 'Payroll for this year was imported from a payroll provider')} ({importDates.slice(0, 3).join(', ')}{importDates.length > 3 ? ', …' : ''}){reportText('r.1099-imported-payroll-rest', '. An import holds the provider\'s totals, not each person, so contractors the provider paid are not listed here; take their 1099 figures from the provider, which usually files them.')}
-        <LoadedEntriesOnlyNote testId="1099-imported-payroll-loaded" what="the imported pay dates" />
+        <LoadedEntriesOnlyNote testId="1099-imported-payroll-loaded" what={reportText('r.1099-imported-pay-dates', 'the imported pay dates')} />
       </div>}
       {!usdBook && <p role="alert" className="text-sm">{reportText('r.1099-non-usd-book', 'These books are kept in')} {home}{reportText('r.1099-non-usd-book-rest', '. The 1099 thresholds are US-dollar amounts and no documented conversion is recorded, so no payments are compared with them here.')}</p>}
     </div>
