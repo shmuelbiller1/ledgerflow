@@ -79,7 +79,7 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
 /** Explicit bulk import and backup-restore routes allowed up to 50 MB JSON; file-ingestion AI routes cap at 15 MB; all other routes cap at 1 MB (M-8). */
 export const LARGE_JSON_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/api\/v1\/workspaces\/[^/]+\/restore\/?$/,
-  /^\/api\/v1\/account\/archive\/import\/?$/,
+  /^\/api\/v1\/commands\/account\.importarchive\/?$/,
   /^\/api\/v1\/workspaces\/[^/]+\/import-records\/?$/,
   /^\/api\/v1\/workspaces\/[^/]+\/pay-runs\/imports(?:\/|$)/,
   /^\/api\/v1\/commands\/payroll\.import(?:\/preview)?\/?$/,

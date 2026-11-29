@@ -12,7 +12,11 @@
  * Ownership, membership and permissions are never taken from the file: the importer owns what they import.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { Firestore } from '../db/firestore';
+import { z } from 'zod';
+import { transactionRunner } from '../db/pg/commandStage';
+import type { CommandDefinition } from '../commands/types';
+import { CommandRefusal } from '../utils/commandExecutor';
+import type { Firestore, Transaction } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
 import { appendMessages, exportMessages, readMemorySettings, saveMemorySettings } from './conversationStore';
@@ -133,7 +137,7 @@ export interface ImportResult {
  * workspace the importer owns (made beforehand); archived workspaces left out are not imported.
  */
 export async function importAccountArchive(db: Firestore, pool: Runner | undefined, user: { uid: string; email?: string }, archive: unknown,
-  into: Record<string, string>): Promise<ImportResult> {
+  into: Record<string, string>, tx?: Transaction): Promise<ImportResult> {
   if (!verifyArchive(archive)) throw new ArchiveError(400, 'This is not an unchanged archive exported by this server; nothing was imported.');
   const result: ImportResult = { workspaces: [], templates: 0, notRestored: NOT_IN_ARCHIVE };
   const targets = new Set<string>();
@@ -160,7 +164,7 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
     }
     const documentRecords = [...((backup.documentRecords as unknown[]) || []), ...fileDocs];
     const { attachments: _list, ...withoutList } = backup;
-    const restored = await restoreWorkspaceBackup(db, target, { ...withoutList, documentRecords }, user, undefined, { files: true });
+    const restored = await restoreWorkspaceBackup(db, target, { ...withoutList, documentRecords }, user, tx, { files: true });
     let floMessages = 0;
     if (pool && ws.floMemory) {
       const settings = ws.floMemory.settings as Parameters<typeof saveMemorySettings>[3];
@@ -173,8 +177,43 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
   }
   for (const t of archive.templates) {
     const { id: _id, ...rest } = t;
-    await db.collection('customTemplates').doc(newId()).set({ ...rest, uid: user.uid });
+    const ref = db.collection('customTemplates').doc(newId());
+    if (tx) tx.set(ref, { ...rest, uid: user.uid }); else await ref.set({ ...rest, uid: user.uid });
     result.templates++;
   }
   return result;
 }
+
+// ---- the import is a registered command (POST /api/v1/commands/account.importarchive): the workspace it fills is
+// the command's workspace, so the command door checks that the caller owns it, audits it and makes it idempotent ----
+export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200) }).strict();
+
+export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
+  name: 'account.importarchive',
+  peopleOnly: true,
+  input: importArchiveInput,
+  roles: ['owner'],
+  async handler(ctx, tx, input) {
+    const runner = (tx as unknown as { [transactionRunner]?: () => Runner })[transactionRunner]?.();
+    try {
+      return await importAccountArchive(ctx.db, runner, { uid: ctx.actor, email: ctx.email }, input.archive, { [input.from]: ctx.workspaceId }, tx);
+    } catch (err) {
+      if (err instanceof ArchiveError) throw new CommandRefusal(err.message, err.status, err.status === 403 ? 'FORBIDDEN' : 'INVALID_INPUT');
+      throw err;
+    }
+  },
+  async preview(_ctx, input) {
+    return { title: 'Import a workspace from your archive', lines: [`Replace this workspace's records with archived workspace ${input.from}`, 'Its files, your Flo memory and your templates come back too; members, keys and bank connections do not'] };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'high',
+  describe: {
+    sentence: 'Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.',
+    example: { archive: { kind: ARCHIVE_KIND, schemaVersion: 1 }, from: 'ws_old' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The archive was changed after export, or has no such workspace.', next: 'Use the unchanged file from "Download full archive".' },
+      { code: 'ROLE_REQUIRED', when: 'The caller does not own this workspace.', next: 'Create a workspace, then import into it.' },
+    ],
+  },
+};

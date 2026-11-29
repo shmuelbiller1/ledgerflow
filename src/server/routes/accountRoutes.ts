@@ -13,7 +13,7 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { collectPersonalData } from '../services/personalDataService';
-import { ArchiveError, exportAccountArchive, importAccountArchive } from '../services/accountArchiveService';
+import { exportAccountArchive } from '../services/accountArchiveService';
 import type { Runner } from '../db/pg/sql';
 import type { AuthenticatedRequest } from './workspaceRoutes';
 import { recoveryStatus, RecoveryError } from '../services/recoveryCodeService';
@@ -147,21 +147,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       res.status(500).json({ error: err instanceof Error ? err.message : 'Could not build your archive' });
     }
   });
-  router.post('/archive/import', async (req, res) => {
-    const user = personOnly(req, res);
-    if (!user) return;
-    const body = (req.body ?? {}) as { archive?: unknown; into?: unknown };
-    const into = body.into && typeof body.into === 'object' && !Array.isArray(body.into)
-      ? Object.fromEntries(Object.entries(body.into as Record<string, unknown>).filter(([, v]) => typeof v === 'string')) as Record<string, string> : null;
-    if (!into || !Object.keys(into).length) return res.status(400).json({ error: 'Choose which of your workspaces each archived workspace goes into' });
-    try {
-      const db = getDb();
-      res.json(await importAccountArchive(db, (db as { pool?: Runner }).pool, { uid: user.uid, email: user.email }, body.archive, into));
-    } catch (err) {
-      const status = err instanceof ArchiveError ? err.status : typeof (err as { status?: unknown }).status === 'number' ? (err as { status: number }).status : 500;
-      res.status(status).json({ error: err instanceof Error ? err.message : 'Could not import the archive' });
-    }
-  });
+  // importing is the registered command account.importarchive (it fills the command's workspace)
 
   const recoveryFail = (res: express.Response, err: unknown) => {
     if (err instanceof RecoveryError) return res.status(err.status).json({ status: 'error', message: err.message });
