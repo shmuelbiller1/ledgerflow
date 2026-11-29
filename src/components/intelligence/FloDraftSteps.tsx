@@ -24,6 +24,9 @@ function parseReview(raw: unknown): Review {
 }
 
 // a step the server could not rebuild stays listed with its reason, so an accept never makes it vanish (Codex #1075)
+/** No draft yet (404) is an empty list, not a failed load. */
+const isMissing = (err: unknown) => err instanceof ServerCommandError && err.status === 404;
+
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
 export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD' }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string }) {
@@ -39,9 +42,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
     try {
       const next = await runCommand({ path, parse: parseReview });
       if (isCurrent()) setReview(next);
-    } catch {
+    } catch (err) {
       // the draft on the server is not lost: keep what is shown and offer to try again (review of #1075)
-      if (isCurrent()) setLoadFailed(true);
+      if (isCurrent()) setLoadFailed(!isMissing(err));
       return;
     }
     if (isCurrent()) setLoadFailed(false);
@@ -50,7 +53,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
     let current = true;
     runCommand({ path, parse: parseReview })
       .then(next => { if (current) { setReview(next); setLoadFailed(false); } })
-      .catch(() => { if (current) setLoadFailed(true); });
+      .catch(err => { if (current) setLoadFailed(!isMissing(err)); });
     return () => { current = false; };
   }, [path, tick]);
 
@@ -80,8 +83,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
   const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
   const ready = open.filter(s => s.state !== 'failed');
   // a failed reload only matters when there are changes on screen to keep
-  const reloadFailed = loadFailed && open.length > 0;
-  if (!open.length && !confirming && !error) return null;
+  // a failed load always shows, with Try again: the changes may still be saved even when none are on screen (Codex #1075)
+  const reloadFailed = loadFailed;
+  if (!open.length && !confirming && !error && !reloadFailed) return null;
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
   return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +95,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
     {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
-    {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. They are still saved in the draft.
+    {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. Anything Flo drafted is still saved.
       <button type="button" className="ms-2 underline" onClick={() => void load()}>Try again</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">

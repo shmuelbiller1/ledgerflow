@@ -138,3 +138,11 @@ test('a failed reload keeps the listed changes and offers Try again (review of #
   await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
   assert.ok(screen.getByText('New invoice for Acme'), 'the change is still listed');
 });
+
+test('a failed first load still shows Try again, so a saved change is never invisible (Codex #1075)', async () => {
+  setComponentWorkspace('owner');
+  const { FloDraftSteps } = await import('../components/intelligence/FloDraftSteps');
+  globalThis.fetch = (async () => Response.json({ message: 'down' }, { status: 503 })) as typeof fetch;
+  render(<FloDraftSteps base="/b" sandboxId="d" tick={0} />);
+  await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
+});

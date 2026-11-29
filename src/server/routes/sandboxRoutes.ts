@@ -236,9 +236,10 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       }
       case 'plan_my_day': {
         parse(planMyDayInput, input);
+        // bank lines are for the people who may see them: everyone but a viewer, whichever assistant asks (Codex #1075)
         // today in the workspace's own time zone, never a date the model makes up
         return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'),
-          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: policy !== 'live-assistant' }));
+          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: roleInWorkspace(workspace, user.uid) !== 'viewer' }));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);
