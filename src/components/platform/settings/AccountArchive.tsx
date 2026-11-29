@@ -3,7 +3,7 @@
  * files, Flo memory and your templates in one signed file; import one archived workspace into the workspace
  * that is open now (you must own it). What is never carried (members, keys, bank connections, sign-in) is listed.
  */
-import { useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { Archive, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../../lib/runCommand';
@@ -25,6 +25,8 @@ export default function AccountArchive() {
   const [loaded, setLoaded] = useState<{ archive: unknown; parsed: ArchiveFile } | null>(null);
   const [from, setFrom] = useState('');
   const [error, setError] = useState('');
+  // each file choice gets a number; an older read that finishes later is dropped (CodeRabbit #1072)
+  const readGeneration = useRef(0);
   if (!signedIn) return null;
 
   const download = async () => {
@@ -44,16 +46,21 @@ export default function AccountArchive() {
 
   const choose = async (e: ChangeEvent<HTMLInputElement>) => {
     setError(''); setLoaded(null);
+    const generation = ++readGeneration.current;
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     try {
       const archive = JSON.parse(await file.text()) as unknown;
+      if (generation !== readGeneration.current) return;
       const parsed = archive as ArchiveFile;
-      if (parsed.kind !== 'ledgerflow-account-archive' || !Array.isArray(parsed.workspaces)) throw new Error('not an archive');
+      if (parsed?.kind !== 'ledgerflow-account-archive' || !Array.isArray(parsed.workspaces)) throw new Error('not an archive');
+      // every listed workspace must be a real entry, or the chooser below could not show it (CodeRabbit #1072)
+      if (!parsed.workspaces.every(w => w !== null && typeof w === 'object' && typeof w.id === 'string' && typeof w.name === 'string')) throw new Error('not an archive');
       setLoaded({ archive, parsed });
       setFrom(parsed.workspaces[0]?.id ?? '');
     } catch {
+      if (generation !== readGeneration.current) return;
       setError('This file is not a full account archive. Use the file from “Download full archive”.');
     }
   };

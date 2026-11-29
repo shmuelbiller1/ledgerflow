@@ -119,6 +119,11 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     const [je] = proj.backup.journalEntries as Array<{ lines: Array<{ project: string }> }>;
     assert.deepEqual(je.lines.map(l => l.project), [newProject, 'Kitchen']);
     assert.equal((proj.backup.automationRules as Array<{ targetProject: string }>)[0].targetProject, newProject);
+    // a name that reads the same as the old workspace id keeps its text (CodeRabbit #1072)
+    const named = remapBackupIds({ workspace: { id: 'ws_old', name: 'ws_old' }, invoices: [{ id: 'inv_1', workspaceId: 'ws_old', memo: 'ws_old' }] }, 'ws_new').backup;
+    assert.equal((named.workspace as { name: string }).name, 'ws_old');
+    const [namedInvoice] = named.invoices as Array<{ workspaceId: string; memo: string }>;
+    assert.deepEqual([namedInvoice.workspaceId, namedInvoice.memo], ['ws_new', 'ws_old']);
   });
 
   test('export → delete the account → sign up again → import: everything comes back', async () => {

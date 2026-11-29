@@ -89,6 +89,8 @@ interface ArchiveBody {
 
 /** The import upload limit (the 50 MB body limit, with room for the request around it). */
 export const IMPORT_LIMIT_BYTES = 48 * 1024 * 1024;
+/** Room left in the request for the part's signature, the templates and the JSON envelope. */
+const IMPORT_ENVELOPE_BYTES = 2 * 1024 * 1024;
 
 const ownsWorkspace = (data: Record<string, unknown>, uid: string) =>
   data.uid === uid || ((data.roles || {}) as Record<string, string>)[uid] === 'owner';
@@ -116,7 +118,8 @@ export async function exportAccountArchive(db: Firestore, pool: Runner | undefin
     if (missing.length) throw new ArchiveError(409, `${missing.length} attached file(s) changed while the archive was being made; nothing was downloaded. Try again.`);
     const floMemory = pool ? { settings: await readMemorySettings(pool, id, uid), messages: await exportMessages(pool, id, uid) } : undefined;
     const part: ArchivedWorkspace = { id, name: String(data.name || id), backup, files, ...(floMemory ? { floMemory } : {}) };
-    if (JSON.stringify(part).length > IMPORT_LIMIT_BYTES) part.tooLargeToImport = true;
+    // measured in UTF-8 bytes as the request carries it, with room for the signature, templates and envelope (CodeRabbit #1072)
+    if (Buffer.byteLength(JSON.stringify(part), 'utf8') + IMPORT_ENVELOPE_BYTES > IMPORT_LIMIT_BYTES) part.tooLargeToImport = true;
     workspaces.push({ ...part, signature: signArchive(part as unknown as Record<string, unknown>) });
   }
   const templates = (await db.collection('customTemplates').where('uid', '==', uid).get()).docs.map(d => {
@@ -170,7 +173,8 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   const PROJECT_FIELD = /^(?:project|targetProject)$/;
   const rewrite = (v: unknown, key = '', inIdMap = false): unknown => {
     if (typeof v === 'string') {
-      if (v === oldWorkspace) return targetWorkspaceId;
+      // the old workspace id is rewritten only where a reference belongs: a name that reads the same stays (CodeRabbit #1072)
+      if (v === oldWorkspace && (inIdMap || ID_FIELD.test(key))) return targetWorkspaceId;
       if (PROJECT_FIELD.test(key) && projectIds.has(v)) return ids.get(v) ?? v;
       const mapped = ids.get(v);
       // only where a reference belongs, whatever the id's length: a code or name that reads the same as an id keeps its text (Codex #1072)
