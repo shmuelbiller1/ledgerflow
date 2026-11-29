@@ -162,3 +162,32 @@ test('a turn that fails after saving a change still shows the change (Codex #107
   fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
   await waitFor(() => screen.getByText('New invoice for Acme'));
 });
+
+test('FLO-10: an attached receipt is read into the question box for the person to check, and nothing is sent yet', async () => {
+  setComponentWorkspace('owner');
+  const calls: Array<{ path: string; body?: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/api/ai/process')) return Response.json({ draft: { vendorName: 'Power Co', documentNumber: null, date: '2026-11-28', dueDate: null, currency: 'JPY', totalMinor: 12000, taxMinor: null, lines: [], needsReview: ['date'] } });
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  const input = await waitFor(() => screen.getByLabelText(/Attach a receipt or bill/) as HTMLInputElement);
+  fireEvent.change(input, { target: { files: [new window.File(['receipt-bytes'], 'r.jpg', { type: 'image/jpeg' })] } });
+  await waitFor(() => assert.match((screen.getByLabelText('Your question') as HTMLTextAreaElement).value, /Total: 12000 JPY/));
+  const ocr = calls.find(c => c.path.endsWith('/api/ai/process'));
+  assert.equal(ocr?.body?.task, 'read-document');
+  assert.equal((ocr?.body?.payload as Record<string, unknown>)?.workspaceId, 'component-workspace', 'the read is tied to the books it was attached in');
+  assert.ok(!calls.some(c => c.path.endsWith('/assistant/turn')), 'the person sends it, not the attach');
+});
+
+test('FLO-10: a viewer gets no attach button (viewers cannot draft)', async () => {
+  setComponentWorkspace('viewer');
+  globalThis.fetch = (async () => Response.json({ message: 'missing' }, { status: 404 })) as typeof fetch;
+  render(<Copilot />);
+  await waitFor(() => screen.getByLabelText('Your question'));
+  assert.ok(!screen.queryByLabelText(/Attach a receipt or bill/));
+});

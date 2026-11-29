@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Paperclip, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { runCommand } from '../../lib/runCommand';
@@ -10,6 +10,8 @@ import { AssistantMessage, AssistantThinking, AssistantWelcome, type ChatMessage
 import { ASSISTANT_TITLE, answerSource } from '../../config/assistantIdentity';
 import { FloMemorySettings } from './FloMemorySettings';
 import { FloDraftSteps } from './FloDraftSteps';
+import { aiService } from '../../services/aiService';
+import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 
 interface Sandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
 type Message = ChatMessage;
@@ -148,6 +150,21 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
     }
   };
 
+  /** FLO-10: read an attached receipt or bill into the question box; the person checks it, then sends. Nothing is saved here. */
+  const attach = async (file: File | undefined) => {
+    if (!file || sending.current) return;
+    if (file.size > RECEIPT_READ_MAX_BYTES) { setError('That file is too large. Attach a photo or PDF under 10 MB.'); return; }
+    sending.current = true; setBusy(true); setError('');
+    try {
+      const draft = await aiService.readDocument(file, currency, workspaceId);
+      // the person moved to other books meanwhile: this chat is gone, drop the result
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      if (!draft) { setError('Flo could not read that document. Try a clearer photo, or type the details.'); return; }
+      setQuestion(receiptRequest(draft, currency));
+      document.getElementById(`${id}-question`)?.focus();
+    } finally { sending.current = false; setBusy(false); }
+  };
+
   const openReview = () => {
     if (sandboxId && !rememberAssistantDraft(workspaceId, sandboxId)) {
       setError('Could not select this draft automatically. Open Assistant drafts from All tools and select the draft there.');
@@ -201,7 +218,15 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
           </>}
         </>}
       </div>}
-      <button type="submit" disabled={busy || !question.trim()} className="min-h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white disabled:opacity-50">Send question</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={busy || !question.trim()} className="min-h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white disabled:opacity-50">Send question</button>
+        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brass)] ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+          <Paperclip aria-hidden="true" size={16} /> Attach a receipt or bill
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy} className="sr-only"
+            onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void attach(file); }} />
+        </label>}
+      </div>
+      {canOpenDraft && <p className="text-xs text-[var(--muted)]">Flo reads the document into your question so you can check it before sending. The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change.</p>}
     </form>
   </section>;
 }
