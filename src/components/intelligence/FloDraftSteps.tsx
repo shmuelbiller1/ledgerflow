@@ -48,10 +48,11 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
   }, [path]);
   useEffect(() => {
     let current = true;
-    setReview(previous => (previous?.id === sandboxId ? previous : null));
-    void load(() => current);
+    runCommand({ path, parse: parseReview })
+      .then(next => { if (current) { setReview(next); setLoadFailed(false); } })
+      .catch(() => { if (current) setLoadFailed(true); });
     return () => { current = false; };
-  }, [load, tick, sandboxId]);
+  }, [path, tick]);
 
   /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
   const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
