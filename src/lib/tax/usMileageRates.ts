@@ -10,15 +10,15 @@
  * a medical/moving/charitable rate, or a decision that a particular trip is deductible — business purpose, substantiation
  * and the rest of the rules are the taxpayer's and the accountant's call.
  *
- * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is provisional until the
- * 2026 IRS Notice is checked — the screen says so.
+ * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is the published 72.5¢
+ * (Notice 2026-10); a later year has no row until the IRS publishes it, and `mileageRateOn` returns undefined.
  */
 
 export interface UsMileageRateRow {
   /** first day this rate was in force */
   validFrom: string;
   validTo?: string;
-  /** cents per mile (or per km where noted) — whole cents, e.g. 6550 = $0.655 = 65.5¢ */
+  /** hundredths of a cent per mile (or per km where noted), e.g. 6550 = $0.655 = 65.5¢ */
   rateCentsPerMile: number;
   /** rate in thousandths of a dollar for the existing expenseClaims helpers (655 = $0.655) */
   rateThousandths: number;
