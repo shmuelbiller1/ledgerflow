@@ -53,7 +53,9 @@ export function answerAmounts(text: string, workspace?: string | null): AnswerAm
       if (found.has(index) || (code && !getIsoCurrency(code)) || isRateContext(text, index, index + m[0].length)) continue;
       const before = text.slice(Math.max(0, index - 12), index).toLowerCase();
       spans.push([index, end]);
-      found.set(index, { text: m[0].trim(), value: parse(number, scale), currency: currencyOf(sign, code && getIsoCurrency(code) ? code : undefined, workspace),
+      // "-$500" / "−€20": a minus written before the sign belongs to the amount
+      const minus = sign && /[-−]$/.test(text.slice(Math.max(0, index - 1), index)) ? -1 : 1;
+      found.set(index, { text: m[0].trim(), value: minus * parse(number, scale), currency: currencyOf(sign, code && getIsoCurrency(code) ? code : undefined, workspace),
         step: 10 ** -(number.split('.')[1]?.length ?? 0) * (scale ? MULTIPLIER[scale] : 1),
         approximate: Boolean(scale) || /(about|around|roughly|approx|~|כ־|בערך)\s*$/.test(before) });
     }
@@ -154,7 +156,8 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
  * Within rounding of what was printed: half the last printed digit, plus about one minor unit. "$5,777" backs
  * 5,777.40, "$1.2 million" backs 1,234,567, but "$10,004" does not back 10,000 and "about" widens nothing.
  */
-const close = (a: number, b: number, step: number, unit: number) => Math.abs(Math.abs(a) - Math.abs(b)) <= step / 2 + unit * 1.1;
+// an amount written without a sign may state a credit as positive ("you owe $500" for -500); a written minus must match the books' sign
+const close = (a: number, b: number, step: number, unit: number) => Math.abs((a < 0 ? b : Math.abs(b)) - Math.abs(a) * (a < 0 ? -1 : 1)) <= step / 2 + unit * 1.1;
 
 export interface FigureCheck { checked: number; untraced: string[] }
 
