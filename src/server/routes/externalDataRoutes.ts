@@ -3,11 +3,12 @@ import crypto from 'crypto';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { errorMessage } from '../auth/requestUser';
+import { FREE_FX_HOSTS, freeCurrencyAnswer, freeFxUrls, ratesFromFile } from '../services/freeFxRates';
 
 /**
  * Currency rates and tax-rate lookups from apilayer.com, cached in external_api_cache (moved out of
- * server.ts, F-01). Mounted with sign-in at /api/v1/currency and /api/v1/tax. Without the API key
- * they answer 503 "not set up yet".
+ * server.ts, F-01). Mounted with sign-in at /api/v1/currency and /api/v1/tax. Without CURRENCY_API_KEY
+ * the live, historical and timeframe rates come from the free public currency API; the rest answer 503.
  */
 export const currencyRouter = express.Router();
 export const taxDataRouter = express.Router();
@@ -17,13 +18,14 @@ function sendError(res: express.Response, message: string, status: number, detai
 }
 
 /** GET through the cache: a stored answer younger than ttlMs, otherwise the API (errors aren't cached). */
-async function fetchWithCache(url: string, headers: Record<string, string>, cacheKey: string, ttlMs: number): Promise<unknown> {
+async function fetchWithCache(url: string, headers: Record<string, string>, cacheKey: string, ttlMs: number,
+  allowedHostnames: string[] = ['api.apilayer.com']): Promise<unknown> {
   const cacheRef = getDb().collection('external_api_cache').doc(cacheKey);
   const snap = await cacheRef.get();
   const cached = snap.exists ? snap.data() : undefined;
   if (cached && Date.now() - (cached.timestamp || 0) < ttlMs) return cached.payload;
 
-  const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames: ['api.apilayer.com'] });
+  const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames });
   if (!response.ok) throw new Error(`API responded with ${response.status}: ${await response.text()}`);
   const payload = await response.json() as { success?: boolean };
   if (payload.success === false) return payload; // an application-level error: don't cache
@@ -44,7 +46,13 @@ currencyRouter.get('/:endpoint', async (req, res) => {
       return sendError(res, 'Invalid currency API endpoint', 400);
     }
     const apiKey = process.env.CURRENCY_API_KEY;
-    if (!apiKey) return sendError(res, 'Currency rates are not set up yet (CURRENCY_API_KEY)', 503);
+    if (!apiKey) {
+      // no key: today's and past daily rates from the free public currency API (freeFxRates.ts)
+      if (!['live', 'historical', 'timeframe'].includes(endpoint)) {
+        return sendError(res, 'Currency rates are not set up yet (CURRENCY_API_KEY)', 503);
+      }
+      return res.json(await freeCurrencyAnswer(endpoint, req.query as Record<string, unknown>, freeDayRates));
+    }
     const url = `https://api.apilayer.com/currency_data/${endpoint}?${new URLSearchParams(req.query as Record<string, string>).toString()}`;
     // live rates for 6 hours; history and the currency list don't change
     const ttlMs = ['historical', 'list', 'timeframe'].includes(endpoint) ? 1000 * 60 * 60 * 24 * 365 : 1000 * 60 * 60 * 6;
@@ -54,6 +62,20 @@ currencyRouter.get('/:endpoint', async (req, res) => {
     sendError(res, 'Failed to fetch currency data', 500, errorMessage(error));
   }
 });
+
+/** One day's rates for a base currency from the free API, trying both mirrors; cached like the paid answers. */
+async function freeDayRates(date: string, base: string): Promise<Record<string, number> | undefined> {
+  const ttlMs = date === 'latest' ? 1000 * 60 * 60 * 6 : 1000 * 60 * 60 * 24 * 365;
+  for (const url of freeFxUrls(date, base)) {
+    try {
+      const rates = ratesFromFile(await fetchWithCache(url, {}, `freefx_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS), base);
+      if (rates) return rates;
+    } catch (err) {
+      console.warn('[Currency] free rates mirror failed:', errorMessage(err));
+    }
+  }
+  return undefined;
+}
 
 taxDataRouter.get('/:endpoint', async (req, res) => {
   try {
