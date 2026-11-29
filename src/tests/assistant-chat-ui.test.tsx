@@ -66,7 +66,8 @@ test('a failed answer stays visible and warns to check the draft before retrying
   await screen.findByLabelText('Draft workspace');
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Make a bill' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  assert.match((await screen.findByRole('alert')).textContent || '', /model is not configured.*check Assistant drafts/i);
+  // the drafts list fails to load here too, so its own warning may show beside this one
+  await waitFor(() => assert.ok(screen.getAllByRole('alert').some(el => /model is not configured.*check Assistant drafts/i.test(el.textContent || ''))));
   assert.equal((screen.getByLabelText('Your question') as HTMLTextAreaElement).value, 'Make a bill');
 });
 

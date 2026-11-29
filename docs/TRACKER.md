@@ -1262,7 +1262,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] L-84 Custom SMTP sender for sign-up / reset emails
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] L-123 Later: balances and reports need every entry in the browser. Move them to the server (opening balances per closed year) so the browser can load only open years (with C-19)
+- [x] L-123 Later: balances and reports need every entry in the browser. Move them to the server (opening balances per closed year) so the browser can load only open years (with C-19) — ✅ 29 Nov check (AI #1): steps merged through PR #602 (browser loads only open years)
 
 # SECTION AA–AI — DEFECTS FOUND BY EXECUTION
 
@@ -1688,7 +1688,7 @@ Each is fixed with the acceptance test its section names. Server, posting, resto
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [x] CON-2 *(AI #9; merged with review #241; ticked 11 Nov)* US nexus watch (138) on a screen from posted invoices, for the supported states.
-- [ ] DIM-2 *(→ AI #9 from 20 Oct)* Stock moves keep where an item came from (vendor/bill/receipt line) and where it went (customer, project, label) — with issue #132 / P2-36.
+- [x] DIM-2 *(→ AI #9 from 20 Oct)* Stock moves keep where an item came from (vendor/bill/receipt line) and where it went (customer, project, label) — with issue #132 / P2-36. — ✅ 29 Nov check (AI #1): phases 1–4 merged in PRs #276, #277
 
 ## Audit of 18 Oct (audit/VERIFIED_BUG_REPORT.md) — AI #1 fixes these, each with the test the report names
 
@@ -1734,3 +1734,13 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 - [~] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed.
 - [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
 - [ ] FLO-6 Flo tool: resolve a customer's address (and later ship-to) on the server instead of Flo passing it.
+
+Owner (29 Nov): "a user should be able to work a whole day basically just through the AI agent."
+- [~] FLO-7 No "Start assistant" gate: the first question opens a draft by itself.
+- [~] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen.
+- [~] FLO-9 `plan_my_day` read tool + "What should I do today?" starter: overdue invoices, bills due in 7 days, unsent drafts, unmatched bank lines.
+- [ ] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense.
+- [ ] FLO-11 Flo opens any screen and record ("show INV-1042") with a link in its answer, not only six page shortcuts.
+- [ ] FLO-12 Batch work in one turn: "match these 12 bank lines", "send all overdue reminders" as one reviewable draft.
+- [ ] FLO-13 Flo on every page (the floating panel) keeps the same conversation and drafts as the full page.
+- [ ] FLO-14 Voice input on phones.

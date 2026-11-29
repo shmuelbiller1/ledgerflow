@@ -1,0 +1,140 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, X } from 'lucide-react';
+import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
+import { failed, ok, type ActionResult } from '../../lib/serverAction';
+import { useDialog } from '../../hooks/useDialog';
+import { formatCurrency } from '../../lib/moneyFormat';
+import { formatDate } from '../../lib/utils';
+
+/**
+ * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
+ * through the day without leaving the conversation. Same server review as the Assistant drafts screen: each
+ * acceptance is the server's own replay, and a high-risk step is applied alone and asked about twice.
+ */
+type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
+interface StepPreview { title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
+interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
+interface Review { id: string; revision: string; steps: Step[] }
+
+function parseReview(raw: unknown): Review {
+  const body = raw as Review;
+  if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new Error('The draft could not be read');
+  return body;
+}
+
+// a step the server could not rebuild stays listed with its reason, so an accept never makes it vanish (Codex #1075)
+/** No draft yet (404) is an empty list, not a failed load. */
+const isMissing = (err: unknown) => err instanceof ServerCommandError && err.status === 404;
+
+const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
+
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD' }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string }) {
+  const [review, setReview] = useState<Review | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
+  const path = `${base}/${encodeURIComponent(sandboxId)}`;
+
+  // a late answer for a draft that is no longer selected is dropped (Codex #1075)
+  const load = useCallback(async (isCurrent: () => boolean = () => true) => {
+    try {
+      const next = await runCommand({ path, parse: parseReview });
+      if (isCurrent()) setReview(next);
+    } catch (err) {
+      // the draft on the server is not lost: keep what is shown and offer to try again (review of #1075)
+      if (isCurrent()) setLoadFailed(!isMissing(err));
+      return;
+    }
+    if (isCurrent()) setLoadFailed(false);
+  }, [path]);
+  useEffect(() => {
+    let current = true;
+    runCommand({ path, parse: parseReview })
+      .then(next => { if (current) { setReview(next); setLoadFailed(false); } })
+      .catch(err => { if (current) setLoadFailed(!isMissing(err)); });
+    return () => { current = false; };
+  }, [path, tick]);
+
+  /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
+  const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
+    if (!review || review.id !== sandboxId) return failed('No draft is open');
+    setBusy(true); setError('');
+    try {
+      const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
+      const next = await runCommand({ path: `${path}/${kind}`, method: 'POST', parse: parseReview,
+        body: { revision: review.revision, ...(stepIds ? { stepIds } : {}), ...(kind === 'accept' && rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
+      setReview(next); setConfirming(null); onChanged?.();
+      return ok(undefined);
+    } catch (err) {
+      const body = err instanceof ServerCommandError ? err.body as { code?: string; details?: { stepId?: string; preview?: StepPreview } } : undefined;
+      if (body?.code === 'SANDBOX_HIGH_RISK_CONFIRM' && body.details?.stepId && body.details.preview) {
+        setConfirming({ stepId: body.details.stepId, preview: body.details.preview });
+      } else {
+        setError(commandErrorMessage(err));
+        void load();
+      }
+      return failed(err);
+    } finally { setBusy(false); }
+  };
+
+  const shown = review && review.id === sandboxId ? review : null;
+  const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
+  const ready = open.filter(s => s.state !== 'failed');
+  // a failed reload only matters when there are changes on screen to keep
+  // a failed load always shows, with Try again: the changes may still be saved even when none are on screen (Codex #1075)
+  const reloadFailed = loadFailed;
+  if (!open.length && !confirming && !error && !reloadFailed) return null;
+  const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
+  return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold text-[var(--text)]">Waiting for you: {open.length} change{open.length === 1 ? '' : 's'}</h2>
+      {ready.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept')}>
+        <Check aria-hidden="true" size={16} /> Accept all</button>}
+    </div>
+    <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
+    {/* the same warning as the drafts screen: the server accepts what a step depends on with it (Codex #1075) */}
+    {open.length > 1 && <p className="text-xs text-[var(--muted)]">Accepting a change also accepts the earlier changes it depends on.</p>}
+    {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. Anything Flo drafted is still saved.
+      <button type="button" className="ms-2 underline" onClick={() => void load()}>Try again</button></p>}
+    <ul className="space-y-2">
+      {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
+        <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
+        {step.state === 'needs-recheck' && <p className="text-amber-700 dark:text-amber-400">The books changed since Flo drafted this. Check it before accepting.</p>}
+        {step.state === 'failed' && <p role="status" className="text-rose-700 dark:text-rose-400">Nothing was applied: this change can no longer be made{step.failureReason ? ` (${step.failureReason})` : ''}. Remove it, or ask Flo to draft it again.</p>}
+        <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
+        {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">Dated {formatDate(step.preview.effectiveDate)}</p>}
+        {step.preview.accounts?.length ? <ul aria-label="Posting lines" className="mt-1 space-y-0.5 text-xs">
+          {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
+            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
+        </ul> : null}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {step.state !== 'failed' && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> Accept</button>}
+          <button type="button" className={button} disabled={busy} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> Remove</button>
+        </div>
+      </li>)}
+    </ul>
+    {confirming && <HighRiskConfirm preview={confirming.preview} busy={busy} button={button}
+      onApply={() => void act('accept', [confirming.stepId], confirming.stepId)} onClose={() => setConfirming(null)} />}
+  </section>;
+}
+
+/** The second ask for a high-risk change, with the shared dialog behaviour: focus moves in, Tab stays, Escape closes (Codex #1075). */
+function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview: StepPreview; busy: boolean; button: string; onApply: () => void; onClose: () => void }) {
+  const { dialogProps, titleId } = useDialog(onClose);
+  // drawn on the page itself, so a companion panel that hides while a modal is open cannot hide this one (Codex #1075)
+  return createPortal(<div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="w-full max-w-md rounded-lg border border-amber-400 bg-[var(--surface)] p-3 text-sm">
+    <p id={titleId} className="font-semibold">Confirm a high-risk change</p>
+    <p className="font-medium">{preview.title}</p>
+    <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+    <div className="mt-2 flex flex-wrap gap-2">
+      <button type="button" className={button} disabled={busy} onClick={onApply}>Apply this change</button>
+      <button type="button" className={button} disabled={busy} onClick={onClose}>Not now</button>
+    </div>
+    </div>
+  </div>, document.body);
+}

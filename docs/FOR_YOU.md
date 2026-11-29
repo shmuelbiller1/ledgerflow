@@ -9,8 +9,8 @@ Last updated: 2026-11-29.
 
 ## Flo memory and the US tax lookup (29 Nov, issue #1067)
 
-- **Migration to apply after its PR merges:** `20261129120000_assistant_conversation_memory.sql` (two private tables in the
-  `assistant` schema). Until it is applied, Flo works as before and memory simply stays off.
+- **Migration applied (29 Nov):** `20261129120000_assistant_conversation_memory.sql` (two private tables in the
+  `assistant` schema) is on the live database. Nothing for you to do.
 - **Defaults Claude used:** memory is off for everyone; messages are kept 365 days; shortening old messages is done on the
   server without an AI call (free), so no AI summary is bought. Say if you want an AI-written summary instead (costs credits).
 - **Paid tax lookups:** at most 200 a day for everyone together (about $0.39). Change with `OPENTAXRATE_PAID_PER_DAY` in
@@ -21,9 +21,12 @@ Last updated: 2026-11-29.
 - **Was next:** the full restorable archive (all workspaces, file bytes, settings and Flo memory, signed by the server),
   tested end to end: export → delete account → sign up again → import → compare.
 
-## Flo: should risky requests start on Luna too? (27 Nov, docs/eval/ROUTED-104-2026-11-27.md)
+## Flo: should risky requests start on Luna too? (27 Nov, docs/eval/ROUTED-104-2026-11-27.md) — DECIDED 29 Nov: yes
 
-Right now requests marked "high-risk" (deleting, voiding, merging, moving money) start on Terra, the strong model.
+**Done:** high-risk requests now start on Luna too; Terra is the fallback (`assistantModels.chooseModel`). The text below is
+the original question, kept for the record.
+
+Then, requests marked "high-risk" (deleting, voiding, merging, moving money) started on Terra, the strong model.
 The tests show Terra is no safer on them: it made the same risky drafts as Luna. Safety comes from the server's
 refusals, the merge confirmation and your approval step. On 104 test questions, Luna alone scored 103/104 for
 17.5¢. With the current rule, the score was 99/104 for 47.6¢, and the 4 extra misses were ordinary run-to-run variation.
