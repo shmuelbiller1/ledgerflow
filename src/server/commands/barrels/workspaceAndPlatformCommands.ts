@@ -66,6 +66,7 @@ import {
 } from '../time';
 import { userPreferencesCommand } from '../userPreferences';
 import { watchCreateCommand, watchRemoveCommand } from '../watches';
+import { webhookCommands } from '../webhooks';
 import {
   workspaceApplyTemplateCommand,
   workspaceImportRecordsCommand,
@@ -185,4 +186,5 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   ...CLIENT_QUERY_COMMANDS,
   ...WORKSPACE_HOUSEKEEPING_COMMANDS,
   ...WORKSPACE_API_COMMANDS,
+  ...webhookCommands,
 ];

@@ -1,0 +1,297 @@
+import crypto from 'node:crypto';
+import { SecurityService } from '../../services/securityService';
+import type { Firestore } from '../db/firestore';
+import type { IntegrationConnectionRecord, IntegrationProvider } from './connectionVault';
+import type { ExternalLinkEntityType } from './externalLinks';
+
+export type SyncRunStatus = 'running' | 'succeeded' | 'partial' | 'failed';
+
+export interface IntegrationSyncRunRecord {
+  id: string;
+  workspaceId: string;
+  connectionId: string;
+  provider: IntegrationProvider;
+  status: SyncRunStatus;
+  cursorBefore: string | null;
+  cursorAfter: string | null;
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  quarantinedCount: number;
+  errorSummary: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  durationMs: number | null;
+}
+
+export type SyncExceptionReasonCode =
+  | 'UNMAPPED_ACCOUNT'
+  | 'UNMAPPED_TAX_RATE'
+  | 'MISSING_COUNTERPARTY'
+  | 'UNBALANCED_DOCUMENT'
+  | 'CURRENCY_MISMATCH'
+  | 'PERIOD_LOCKED'
+  | 'VALIDATION_REFUSED';
+
+export type SyncExceptionStatus = 'open' | 'resolved' | 'ignored';
+
+export interface SyncExceptionRecord {
+  id: string;
+  workspaceId: string;
+  connectionId: string;
+  provider: IntegrationProvider;
+  entityType: ExternalLinkEntityType;
+  externalId: string;
+  reasonCode: SyncExceptionReasonCode;
+  message: string;
+  sanitizedPayload: Record<string, unknown>;
+  status: SyncExceptionStatus;
+  occurrences: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  resolutionNote: string | null;
+}
+
+export function syncExceptionDocId(key: {
+  workspaceId: string;
+  connectionId: string;
+  entityType: ExternalLinkEntityType;
+  externalId: string;
+  reasonCode: SyncExceptionReasonCode;
+}): string {
+  const tuple = [
+    key.workspaceId.trim(),
+    key.connectionId.trim(),
+    key.entityType,
+    key.externalId.trim(),
+    key.reasonCode,
+  ].join('\u001f');
+  const digest = crypto.createHash('sha256').update(tuple, 'utf8').digest('hex').slice(0, 40);
+  return `syncexc_${digest}`;
+}
+
+function scrubPayloadRecord(payload: Record<string, unknown>): Record<string, unknown> {
+  const serialized = JSON.stringify(payload).slice(0, 8_192);
+  const scrubbed = SecurityService.scrubPII(serialized);
+  try {
+    const parsed = JSON.parse(scrubbed);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : { raw: scrubbed };
+  } catch {
+    return { raw: scrubbed };
+  }
+}
+
+export async function startIntegrationSyncRun(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    connectionId: string;
+    now?: () => Date;
+  },
+): Promise<IntegrationSyncRunRecord> {
+  const startedAt = (input.now?.() ?? new Date()).toISOString();
+  const id = `syncrun_${crypto.randomUUID().replace(/-/g, '')}`;
+
+  return db.runTransaction(async tx => {
+    const connRef = db.collection('integrationConnections').doc(input.connectionId);
+    const connSnap = await tx.get(connRef);
+    const conn = connSnap.data() as IntegrationConnectionRecord | undefined;
+    if (!conn || conn.workspaceId !== input.workspaceId) {
+      throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+    const run: IntegrationSyncRunRecord = {
+      id,
+      workspaceId: input.workspaceId,
+      connectionId: input.connectionId,
+      provider: conn.provider,
+      status: 'running',
+      cursorBefore: conn.syncCursor,
+      cursorAfter: conn.syncCursor,
+      importedCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      quarantinedCount: 0,
+      errorSummary: null,
+      startedAt,
+      completedAt: null,
+      durationMs: null,
+    };
+    tx.set(db.collection('integrationSyncRuns').doc(id), run);
+    return run;
+  });
+}
+
+export async function completeIntegrationSyncRun(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    runId: string;
+    status: Exclude<SyncRunStatus, 'running'>;
+    nextCursor?: string | null;
+    importedCount?: number;
+    updatedCount?: number;
+    skippedCount?: number;
+    quarantinedCount?: number;
+    errorSummary?: string | null;
+    now?: () => Date;
+  },
+): Promise<IntegrationSyncRunRecord> {
+  const finishedDate = input.now?.() ?? new Date();
+  const finishedIso = finishedDate.toISOString();
+
+  return db.runTransaction(async tx => {
+    const runRef = db.collection('integrationSyncRuns').doc(input.runId);
+    const runSnap = await tx.get(runRef);
+    const run = runSnap.data() as IntegrationSyncRunRecord | undefined;
+    if (!run || run.workspaceId !== input.workspaceId) {
+      throw Object.assign(new Error('Integration sync run not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+
+    const connRef = db.collection('integrationConnections').doc(run.connectionId);
+    const connSnap = await tx.get(connRef);
+    const conn = connSnap.data() as IntegrationConnectionRecord | undefined;
+
+    const shouldAdvanceCursor = input.status !== 'failed' && input.nextCursor !== undefined;
+    const cursorAfter = shouldAdvanceCursor ? input.nextCursor! : run.cursorBefore;
+    const startedMs = Date.parse(run.startedAt);
+    const durationMs = Number.isFinite(startedMs) ? Math.max(0, finishedDate.getTime() - startedMs) : 0;
+    const cleanedError = input.errorSummary ? SecurityService.scrubPII(input.errorSummary).slice(0, 500) : null;
+
+    const updatedRun: IntegrationSyncRunRecord = {
+      ...run,
+      status: input.status,
+      cursorAfter,
+      importedCount: input.importedCount ?? run.importedCount,
+      updatedCount: input.updatedCount ?? run.updatedCount,
+      skippedCount: input.skippedCount ?? run.skippedCount,
+      quarantinedCount: input.quarantinedCount ?? run.quarantinedCount,
+      errorSummary: cleanedError,
+      completedAt: finishedIso,
+      durationMs,
+    };
+    tx.set(runRef, updatedRun);
+
+    if (conn && conn.workspaceId === input.workspaceId) {
+      tx.set(connRef, {
+        ...conn,
+        ...(shouldAdvanceCursor ? { syncCursor: cursorAfter } : {}),
+        ...(input.status !== 'failed' ? { lastSyncedAt: finishedIso, lastError: null } : { lastError: cleanedError }),
+        updatedAt: finishedIso,
+      } satisfies IntegrationConnectionRecord);
+    }
+
+    return updatedRun;
+  });
+}
+
+/**
+ * Quarantines an unmapped or invalid external record for operator review, deduplicating repeated
+ * sync encounters on the same `(workspaceId, connectionId, entityType, externalId, reasonCode)` tuple.
+ */
+export async function quarantineSyncException(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    connectionId: string;
+    provider: IntegrationProvider;
+    entityType: ExternalLinkEntityType;
+    externalId: string;
+    reasonCode: SyncExceptionReasonCode;
+    message: string;
+    payload?: Record<string, unknown>;
+    now?: () => Date;
+  },
+): Promise<SyncExceptionRecord> {
+  const nowIso = (input.now?.() ?? new Date()).toISOString();
+  const id = syncExceptionDocId(input);
+  const sanitizedPayload = scrubPayloadRecord(input.payload ?? {});
+  const message = SecurityService.scrubPII(input.message).slice(0, 500);
+
+  return db.runTransaction(async tx => {
+    const ref = db.collection('syncExceptions').doc(id);
+    const snap = await tx.get(ref);
+    const existing = snap.data() as SyncExceptionRecord | undefined;
+
+    if (existing && existing.workspaceId === input.workspaceId && existing.status === 'open') {
+      const updated: SyncExceptionRecord = {
+        ...existing,
+        message,
+        sanitizedPayload,
+        occurrences: existing.occurrences + 1,
+        lastSeenAt: nowIso,
+      };
+      tx.set(ref, updated);
+      return updated;
+    }
+
+    const created: SyncExceptionRecord = {
+      id,
+      workspaceId: input.workspaceId,
+      connectionId: input.connectionId,
+      provider: input.provider,
+      entityType: input.entityType,
+      externalId: input.externalId,
+      reasonCode: input.reasonCode,
+      message,
+      sanitizedPayload,
+      status: 'open',
+      occurrences: existing ? existing.occurrences + 1 : 1,
+      firstSeenAt: existing?.firstSeenAt ?? nowIso,
+      lastSeenAt: nowIso,
+      resolvedAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+    };
+    tx.set(ref, created);
+    return created;
+  });
+}
+
+export async function resolveSyncException(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    exceptionId: string;
+    actorUid: string;
+    status: 'resolved' | 'ignored';
+    resolutionNote?: string;
+    now?: () => Date;
+  },
+): Promise<SyncExceptionRecord> {
+  const nowIso = (input.now?.() ?? new Date()).toISOString();
+  return db.runTransaction(async tx => {
+    const ref = db.collection('syncExceptions').doc(input.exceptionId);
+    const snap = await tx.get(ref);
+    const existing = snap.data() as SyncExceptionRecord | undefined;
+    if (!existing || existing.workspaceId !== input.workspaceId) {
+      throw Object.assign(new Error('Sync exception not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+    const updated: SyncExceptionRecord = {
+      ...existing,
+      status: input.status,
+      resolvedAt: nowIso,
+      resolvedBy: input.actorUid,
+      resolutionNote: input.resolutionNote ? SecurityService.scrubPII(input.resolutionNote).slice(0, 500) : null,
+    };
+    tx.set(ref, updated);
+    return updated;
+  });
+}
+
+export async function listSyncExceptions(
+  db: Firestore,
+  workspaceId: string,
+  options: { status?: SyncExceptionStatus; connectionId?: string } = {},
+): Promise<SyncExceptionRecord[]> {
+  let query = db.collection('syncExceptions').where('workspaceId', '==', workspaceId);
+  if (options.status) query = query.where('status', '==', options.status);
+  if (options.connectionId) query = query.where('connectionId', '==', options.connectionId);
+  const snap = await query.get();
+  return snap.docs
+    .map(doc => doc.data() as SyncExceptionRecord)
+    .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+}

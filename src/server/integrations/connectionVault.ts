@@ -1,0 +1,230 @@
+import crypto from 'node:crypto';
+import { SecurityService } from '../../services/securityService';
+import type { Firestore } from '../db/firestore';
+
+export const INTEGRATION_PROVIDERS = [
+  'stripe',
+  'quickbooks',
+  'xero',
+  'shopify',
+  'plaid',
+  'gocardless',
+  'custom',
+] as const;
+
+export type IntegrationProvider = typeof INTEGRATION_PROVIDERS[number];
+export type IntegrationConnectionStatus = 'connected' | 'reauth_required' | 'disconnected' | 'error';
+
+export interface IntegrationCredentialMaterial {
+  accessToken?: string;
+  refreshToken?: string;
+  apiKey?: string;
+  webhookSecret?: string;
+  expiresAt?: string | null;
+  tokenType?: string;
+  extra?: Record<string, string>;
+}
+
+export interface IntegrationConnectionRecord {
+  id: string;
+  workspaceId: string;
+  provider: IntegrationProvider;
+  displayName: string;
+  externalAccountId: string | null;
+  status: IntegrationConnectionStatus;
+  scopes: string[];
+  credentialsEncrypted: string | null;
+  credentialLastFour: string | null;
+  tokenExpiresAt: string | null;
+  syncCursor: string | null;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicIntegrationConnection = Omit<IntegrationConnectionRecord, 'credentialsEncrypted'>;
+
+function redactConnection(record: IntegrationConnectionRecord): PublicIntegrationConnection {
+  const { credentialsEncrypted: _redacted, ...rest } = record;
+  void _redacted;
+  return rest;
+}
+
+function extractCredentialLastFour(credentials: IntegrationCredentialMaterial): string | null {
+  const primary = credentials.accessToken || credentials.apiKey || credentials.refreshToken || credentials.webhookSecret;
+  if (!primary || primary.length < 4) return null;
+  return primary.slice(-4);
+}
+
+export function isCredentialExpired(
+  credentials: Pick<IntegrationCredentialMaterial, 'expiresAt'>,
+  options: { now?: Date; skewSeconds?: number } = {},
+): boolean {
+  if (!credentials.expiresAt) return false;
+  const expiresMs = Date.parse(credentials.expiresAt);
+  if (!Number.isFinite(expiresMs)) return false;
+  const nowMs = (options.now ?? new Date()).getTime();
+  const skewMs = (options.skewSeconds ?? 60) * 1000;
+  return nowMs + skewMs >= expiresMs;
+}
+
+export async function upsertIntegrationConnection(
+  db: Firestore,
+  input: {
+    connectionId?: string;
+    workspaceId: string;
+    actorUid: string;
+    provider: IntegrationProvider;
+    displayName: string;
+    externalAccountId?: string | null;
+    scopes?: string[];
+    credentials: IntegrationCredentialMaterial;
+    now?: () => Date;
+  },
+): Promise<PublicIntegrationConnection> {
+  if (!input.workspaceId.trim()) {
+    throw Object.assign(new Error('workspaceId is required'), { status: 400, code: 'INVALID_INPUT' });
+  }
+  if (!input.displayName.trim()) {
+    throw Object.assign(new Error('displayName is required'), { status: 400, code: 'INVALID_INPUT' });
+  }
+
+  const nowIso = (input.now?.() ?? new Date()).toISOString();
+  const id = input.connectionId?.trim() || `intconn_${crypto.randomUUID().replace(/-/g, '')}`;
+  const encryptedPayload = SecurityService.encryptSensitiveField(JSON.stringify(input.credentials));
+  const lastFour = extractCredentialLastFour(input.credentials);
+
+  const saved = await db.runTransaction(async tx => {
+    const ref = db.collection('integrationConnections').doc(id);
+    const snap = await tx.get(ref);
+    const existing = snap.data() as IntegrationConnectionRecord | undefined;
+    if (existing && existing.workspaceId !== input.workspaceId) {
+      throw Object.assign(new Error('Integration connection belongs to another workspace'), { status: 403, code: 'FORBIDDEN' });
+    }
+
+    const next: IntegrationConnectionRecord = {
+      id,
+      workspaceId: input.workspaceId,
+      provider: input.provider,
+      displayName: input.displayName.trim().slice(0, 120),
+      externalAccountId: input.externalAccountId ?? existing?.externalAccountId ?? null,
+      status: 'connected',
+      scopes: [...new Set(input.scopes ?? existing?.scopes ?? [])],
+      credentialsEncrypted: encryptedPayload,
+      credentialLastFour: lastFour,
+      tokenExpiresAt: input.credentials.expiresAt ?? null,
+      syncCursor: existing?.syncCursor ?? null,
+      lastSyncedAt: existing?.lastSyncedAt ?? null,
+      lastError: null,
+      createdBy: existing?.createdBy ?? input.actorUid,
+      createdAt: existing?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+    };
+    tx.set(ref, next);
+    return next;
+  });
+
+  return redactConnection(saved);
+}
+
+/**
+ * Server-only credential unsealing for connector jobs/handlers. Enforces strict workspace ownership
+ * and refuses disconnected connections.
+ */
+export async function getIntegrationCredentials(
+  db: Firestore,
+  workspaceId: string,
+  connectionId: string,
+): Promise<{
+  connection: PublicIntegrationConnection;
+  credentials: IntegrationCredentialMaterial;
+  expired: boolean;
+}> {
+  const snap = await db.collection('integrationConnections').doc(connectionId).get();
+  const record = snap.data() as IntegrationConnectionRecord | undefined;
+  if (!record || record.workspaceId !== workspaceId) {
+    throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
+  }
+  if (record.status === 'disconnected' || !record.credentialsEncrypted) {
+    throw Object.assign(new Error('Integration connection is disconnected'), { status: 409, code: 'CONNECTION_DISCONNECTED' });
+  }
+  const decryptedJson = SecurityService.decryptSensitiveField(record.credentialsEncrypted);
+  const credentials = JSON.parse(decryptedJson) as IntegrationCredentialMaterial;
+  return {
+    connection: redactConnection(record),
+    credentials,
+    expired: isCredentialExpired(credentials),
+  };
+}
+
+export async function markConnectionReauthRequired(
+  db: Firestore,
+  workspaceId: string,
+  connectionId: string,
+  reason: string,
+  now: () => Date = () => new Date(),
+): Promise<PublicIntegrationConnection> {
+  const nowIso = now().toISOString();
+  const updated = await db.runTransaction(async tx => {
+    const ref = db.collection('integrationConnections').doc(connectionId);
+    const snap = await tx.get(ref);
+    const record = snap.data() as IntegrationConnectionRecord | undefined;
+    if (!record || record.workspaceId !== workspaceId) {
+      throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+    const next: IntegrationConnectionRecord = {
+      ...record,
+      status: 'reauth_required',
+      lastError: SecurityService.scrubPII(reason).slice(0, 500),
+      updatedAt: nowIso,
+    };
+    tx.set(ref, next);
+    return next;
+  });
+  return redactConnection(updated);
+}
+
+/**
+ * Revokes and wipes stored encrypted credentials while keeping connection lineage so historical
+ * `externalEntityLinks` and `integrationSyncRuns` remain auditable.
+ */
+export async function disconnectIntegrationConnection(
+  db: Firestore,
+  workspaceId: string,
+  connectionId: string,
+  now: () => Date = () => new Date(),
+): Promise<PublicIntegrationConnection> {
+  const nowIso = now().toISOString();
+  const updated = await db.runTransaction(async tx => {
+    const ref = db.collection('integrationConnections').doc(connectionId);
+    const snap = await tx.get(ref);
+    const record = snap.data() as IntegrationConnectionRecord | undefined;
+    if (!record || record.workspaceId !== workspaceId) {
+      throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+    const next: IntegrationConnectionRecord = {
+      ...record,
+      status: 'disconnected',
+      credentialsEncrypted: null,
+      credentialLastFour: null,
+      tokenExpiresAt: null,
+      updatedAt: nowIso,
+    };
+    tx.set(ref, next);
+    return next;
+  });
+  return redactConnection(updated);
+}
+
+export async function listIntegrationConnections(
+  db: Firestore,
+  workspaceId: string,
+): Promise<PublicIntegrationConnection[]> {
+  const snap = await db.collection('integrationConnections').where('workspaceId', '==', workspaceId).get();
+  return snap.docs
+    .map(doc => doc.data() as IntegrationConnectionRecord)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map(redactConnection);
+}

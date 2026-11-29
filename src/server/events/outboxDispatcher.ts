@@ -2,6 +2,7 @@ import { SecurityService } from '../../services/securityService';
 import type { Firestore, Transaction } from '../db/firestore';
 import { logger } from '../utils/logger';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
+import { registerInternalDomainSubscribers } from './internalSubscribers';
 import { deliverDomainEventToWebhooks, type WebhookDeliveryDependencies } from './webhookDeliveryService';
 
 export type OutboxStatus = 'pending' | 'processing' | 'delivered' | 'retry' | 'dead_letter';
@@ -81,10 +82,107 @@ export class DomainEventBus {
 
 export const domainEventBus = new DomainEventBus();
 
+// Built-in internal subscriber: workspace report/read-model watermark invalidation.
+registerInternalDomainSubscribers(domainEventBus);
+
 // Built-in subscriber: signed outbound webhooks per workspace.
 domainEventBus.subscribe('*', 'webhooks.outbound', async (envelope, ctx) => {
   await deliverDomainEventToWebhooks(ctx.db, envelope, ctx.webhookDeps);
 });
+
+/** Minimum interval between opportunistic background retry sweeps on a single server process. */
+const OPPORTUNISTIC_SWEEP_INTERVAL_MS = 30_000;
+const inFlightOutboxTasks = new Set<Promise<void>>();
+let lastOpportunisticSweepAtMs = 0;
+
+/**
+ * Registers a background outbox promise with the hosting platform's request-context `waitUntil`
+ * hook when available (e.g. Vercel Serverless Functions), without introducing any runtime dependency.
+ */
+function attachServerlessWaitUntil(task: Promise<void>): void {
+  try {
+    const ctxHolder = (globalThis as Record<symbol, unknown>)[Symbol.for('@vercel/request-context')] as
+      | { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined }
+      | undefined;
+    ctxHolder?.get?.()?.waitUntil?.(task);
+  } catch {
+    // Best-effort serverless extension; the committed outboxEvents row remains durable in PostgreSQL.
+  }
+}
+
+function trackBackgroundOutboxTask(work: () => Promise<void>): void {
+  const task = Promise.resolve()
+    .then(work)
+    .catch((err) => {
+      logger.warn('background outbox task deferred to sweep', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    })
+    .finally(() => {
+      inFlightOutboxTasks.delete(task);
+    });
+  inFlightOutboxTasks.add(task);
+  attachServerlessWaitUntil(task);
+}
+
+/**
+ * Awaits all detached post-commit and opportunistic outbox tasks currently in flight.
+ * Used by tests and graceful shutdown hooks to assert deterministic post-commit completion.
+ */
+export async function flushScheduledOutboxDrains(): Promise<void> {
+  while (inFlightOutboxTasks.size > 0) {
+    await Promise.allSettled([...inFlightOutboxTasks]);
+  }
+}
+
+export function resetOpportunisticOutboxSweepThrottle(): void {
+  lastOpportunisticSweepAtMs = 0;
+}
+
+/**
+ * Schedules a non-blocking post-commit drain for newly staged outbox events plus an opportunistic
+ * due-retry check, returning synchronously so slow webhook endpoints never delay command HTTP responses.
+ */
+export function schedulePostCommitOutboxDrain(
+  db: Firestore,
+  eventIds: readonly string[],
+  options: OutboxDispatchOptions = {},
+): void {
+  if (db.sandboxId || eventIds.length === 0) return;
+  trackBackgroundOutboxTask(async () => {
+    await drainStagedOutboxEvents(db, eventIds, options);
+    await runThrottledOpportunisticSweep(db, options);
+  });
+}
+
+async function runThrottledOpportunisticSweep(
+  db: Firestore,
+  options: OutboxDispatchOptions & { workspaceId?: string } = {},
+): Promise<void> {
+  if (db.sandboxId) return;
+  const nowMs = (options.now?.() ?? new Date()).getTime();
+  if (nowMs - lastOpportunisticSweepAtMs < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return;
+  lastOpportunisticSweepAtMs = nowMs;
+  await sweepPendingOutboxEvents(db, {
+    ...options,
+    limit: 25,
+  });
+}
+
+/**
+ * Piggybacks a throttled, detached sweep of due `retry` and stale `processing` outbox events onto
+ * normal server traffic so transient webhook failures retry on their 30s/2m/10m schedule instead of
+ * waiting up to 24 hours for the daily backup cron. Uses zero timers (`AUD-05` compliant).
+ */
+export function maybeScheduleOpportunisticOutboxSweep(
+  db: Firestore,
+  options: OutboxDispatchOptions & { workspaceId?: string } = {},
+): void {
+  if (db.sandboxId) return;
+  const nowMs = (options.now?.() ?? new Date()).getTime();
+  if (nowMs - lastOpportunisticSweepAtMs < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return;
+  trackBackgroundOutboxTask(() => runThrottledOpportunisticSweep(db, options));
+}
 
 /**
  * Stages one or more domain event envelopes into `outboxEvents` inside the caller's active database
@@ -126,7 +224,7 @@ export function stageDomainEventsInTx(
 }
 
 /**
- * Stages domain events in the command's database transaction and schedules best-effort post-commit
+ * Stages domain events in the command's database transaction and schedules detached post-commit
  * delivery once the transaction commits. No-ops inside assistant sandboxes (`db.sandboxId`).
  */
 export function publishCommandOutbox(
@@ -137,7 +235,9 @@ export function publishCommandOutbox(
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
   const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
   if (ids.length > 0) {
-    ctx.afterCommit(() => drainStagedOutboxEvents(ctx.db, ids));
+    ctx.afterCommit(() => {
+      schedulePostCommitOutboxDrain(ctx.db, ids);
+    });
   }
   return ids;
 }

@@ -131,14 +131,18 @@ const COMMAND_EVENT_MAP: Readonly<Record<string, DomainEventType>> = {
   'asset.transfer': 'asset.transferred',
   'asset.depreciate': 'asset.depreciated',
   'payroll.run': 'payroll.posted',
+  'payroll.approve': 'payroll.posted',
+  'payroll.undo': 'journal.reversed',
   'payroll.posting': 'payroll.posted',
   'payroll.import': 'payroll.posted',
   'payroll.post': 'payroll.posted',
+  'period.fxrevaluation': 'journal.posted',
+  'period.fxrevaluationundo': 'journal.reversed',
   'tax.file': 'tax_return.filed',
   'taxreturn.file': 'tax_return.filed',
 };
 
-/** Ephemeral telemetry and credential-lifecycle commands that should never stage outbox events. */
+/** Ephemeral telemetry, meta-webhook, and credential-lifecycle commands that should never stage outbox events. */
 const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'presence.beat',
   'presence.leave',
@@ -148,6 +152,14 @@ const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'apikey.revokepersonal',
   'user.aikeyset',
   'user.aikeyremove',
+  'payroll.posting',
+  'payroll.approval',
+  'webhook.create',
+  'webhook.update',
+  'webhook.delete',
+  'webhook.test',
+  'webhook.replay',
+  'webhook.rotatesecret',
 ]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -192,28 +204,32 @@ function resolveDynamicEventType(
 
 /**
  * Handles registered commands whose underlying service writes its own audit log (returning `null`
- * from `command.audit`), such as `document.post` deletions and `contact.delete` removals.
+ * from `command.audit`), including payment applications/voids, period closes/reopens/depreciation/FX,
+ * fixed-asset lifecycle commands, document adjustments, payroll runs, tax filings, and batch journal updates.
  */
 function deriveAuditlessCommandEvents(
   commandName: string,
   input: unknown,
   result: unknown,
 ): CommandEmittedEvent[] {
-  if (commandName === 'document.post' && isPlainRecord(input) && isPlainRecord(result) && result.committed === true) {
-    const collection = String(input.collection ?? '');
-    const docId = String(input.docId ?? '');
+  const inp = isPlainRecord(input) ? input : {};
+  const res = isPlainRecord(result) ? result : {};
+
+  if (commandName === 'document.post' && res.committed === true) {
+    const collection = String(inp.collection ?? '');
+    const docId = String(inp.docId ?? '');
     if (!docId) return [];
     const type = resolveDynamicEventType(commandName, input, result);
     return [{
       type,
       entityType: collection || 'document',
       entityId: docId,
-      payload: { action: String(input.action ?? 'post') },
+      payload: { action: String(inp.action ?? 'post') },
     }];
   }
-  if (commandName === 'contact.delete' && isPlainRecord(input) && !input.checkOnly) {
-    const side = String(input.side ?? '');
-    const entityId = String(input.id ?? '');
+  if (commandName === 'contact.delete' && !inp.checkOnly) {
+    const side = String(inp.side ?? '');
+    const entityId = String(inp.id ?? '');
     if (!entityId || (side !== 'customer' && side !== 'vendor')) return [];
     return [{
       type: side === 'customer' ? 'customer.deleted' : 'vendor.deleted',
@@ -222,6 +238,242 @@ function deriveAuditlessCommandEvents(
       payload: { action: `${side.toUpperCase()}_DELETED` },
     }];
   }
+
+  // Payments & credits (`src/server/commands/payments.ts`)
+  if (commandName === 'payment.apply') {
+    const paymentId = String(inp.paymentId ?? res.paymentId ?? '');
+    if (!paymentId) return [];
+    return [{
+      type: 'payment.applied',
+      entityType: 'payment',
+      entityId: paymentId,
+      payload: { allocationsCount: Array.isArray(inp.allocations) ? inp.allocations.length : 0 },
+    }];
+  }
+  if (commandName === 'payment.creditapply') {
+    const creditId = String(inp.creditId ?? '');
+    if (!creditId) return [];
+    return [{
+      type: 'payment.applied',
+      entityType: 'credit',
+      entityId: creditId,
+      payload: { kind: inp.kind, documentId: inp.documentId, amountCents: inp.amountCents },
+    }];
+  }
+  if (commandName === 'payment.creditrefund') {
+    const creditId = String(inp.creditId ?? '');
+    if (!creditId) return [];
+    return [{
+      type: 'payment.applied',
+      entityType: 'credit',
+      entityId: creditId,
+      payload: { kind: inp.kind, amountCents: inp.amountCents, refund: true },
+    }];
+  }
+  if (commandName === 'payment.creditsautoapply') {
+    const apps = Array.isArray(res.applications) ? res.applications : [];
+    const totalCents = typeof res.totalCents === 'number' ? res.totalCents : 0;
+    if (apps.length === 0 || totalCents <= 0) return [];
+    return [{
+      type: 'payment.applied',
+      entityType: 'credit',
+      entityId: String(inp.partyId ?? 'workspace'),
+      payload: { kind: inp.kind, applicationsCount: apps.length, totalCents },
+    }];
+  }
+  if (commandName === 'payment.deposit') {
+    const entityId = String(res.depositId ?? res.transactionId ?? inp.bankAccountId ?? '');
+    if (!entityId) return [];
+    return [{
+      type: 'payment.applied',
+      entityType: 'deposit',
+      entityId,
+      payload: { paymentCount: Array.isArray(inp.paymentIds) ? inp.paymentIds.length : 0 },
+    }];
+  }
+  if (commandName === 'payment.void') {
+    const paymentId = String(inp.paymentId ?? '');
+    if (!paymentId) return [];
+    return [{
+      type: 'payment.voided',
+      entityType: 'payment',
+      entityId: paymentId,
+      payload: { ...(typeof inp.reason === 'string' && inp.reason ? { reason: inp.reason } : {}) },
+    }];
+  }
+
+  // Accounting periods (`src/server/commands/periods.ts`)
+  if (commandName === 'period.close') {
+    const month = String(inp.month ?? res.month ?? '');
+    if (!month) return [];
+    return [{
+      type: 'period.closed',
+      entityType: 'period',
+      entityId: month,
+      payload: { month, mode: inp.mode },
+    }];
+  }
+  if (commandName === 'period.reopen') {
+    const month = String(inp.month ?? res.month ?? '');
+    if (!month) return [];
+    return [{
+      type: 'period.reopened',
+      entityType: 'period',
+      entityId: month,
+      payload: { month, reason: inp.reason },
+    }];
+  }
+  if (commandName === 'period.unlock') {
+    const fromDate = String(inp.fromDate ?? '');
+    const toDate = String(inp.toDate ?? '');
+    if (!fromDate || !toDate) return [];
+    return [{
+      type: 'period.reopened',
+      entityType: 'period',
+      entityId: `${fromDate}..${toDate}`,
+      payload: { fromDate, toDate },
+    }];
+  }
+  if (commandName === 'period.relock') {
+    return [{
+      type: 'period.closed',
+      entityType: 'period',
+      entityId: 'relock',
+      payload: { action: 'PERIOD_RELOCKED' },
+    }];
+  }
+  if (commandName === 'period.depreciation') {
+    const txId = typeof res.transactionId === 'string' && res.transactionId ? res.transactionId : null;
+    if (!txId) return [];
+    return [{
+      type: 'asset.depreciated',
+      entityType: 'period',
+      entityId: String(inp.month ?? res.month ?? txId),
+      payload: { transactionId: txId, totalCents: res.totalCents, assets: res.assets },
+    }];
+  }
+  if (commandName === 'period.fxrevaluation') {
+    if (res.posted !== true) return [];
+    const date = String(res.date ?? inp.date ?? 'fx');
+    return [{
+      type: 'journal.posted',
+      entityType: 'fxRevaluation',
+      entityId: String(res.transactionId ?? date),
+      payload: { date },
+    }];
+  }
+  if (commandName === 'period.fxrevaluationundo') {
+    const date = String(inp.date ?? res.date ?? 'fx');
+    return [{
+      type: 'journal.reversed',
+      entityType: 'fxRevaluation',
+      entityId: String(res.transactionId ?? date),
+      payload: { date },
+    }];
+  }
+
+  // Fixed assets (`src/server/commands/assets.ts`)
+  if (commandName === 'asset.dispose' || commandName === 'asset.transfer' || commandName === 'asset.placeservice' || commandName === 'asset.costaddition') {
+    const assetId = String(inp.assetId ?? res.assetId ?? '');
+    if (!assetId) return [];
+    return [{
+      type: COMMAND_EVENT_MAP[commandName] ?? 'command.committed',
+      entityType: 'asset',
+      entityId: assetId,
+      payload: { command: commandName, ...(typeof res.transactionId === 'string' ? { transactionId: res.transactionId } : {}) },
+    }];
+  }
+
+  // Document adjustments (`src/server/commands/documentAdjustments.ts`)
+  if (commandName === 'invoice.writeoff' || commandName === 'invoice.writeoffreverse' || commandName === 'invoice.spread' || commandName === 'invoice.spreadundo') {
+    const invoiceId = String(inp.invoiceId ?? '');
+    if (!invoiceId) return [];
+    return [{
+      type: 'invoice.updated',
+      entityType: 'invoice',
+      entityId: invoiceId,
+      payload: { adjustment: commandName },
+    }];
+  }
+  if (commandName === 'bill.spread' || commandName === 'bill.spreadundo') {
+    const billId = String(inp.billId ?? '');
+    if (!billId) return [];
+    return [{
+      type: 'bill.updated',
+      entityType: 'bill',
+      entityId: billId,
+      payload: { adjustment: commandName },
+    }];
+  }
+
+  // Payroll (`src/server/commands/payroll.ts`) & Tax (`src/server/commands/tagAndTax.ts`)
+  if (commandName === 'payroll.run') {
+    if (res.awaitingApproval === true) return [];
+    const payRunId = String(res.payRunId ?? inp.date ?? '');
+    if (!payRunId) return [];
+    return [{
+      type: 'payroll.posted',
+      entityType: 'payRun',
+      entityId: payRunId,
+      payload: { date: inp.date, grossCents: res.grossCents, netCents: res.netCents },
+    }];
+  }
+  if (commandName === 'payroll.approve') {
+    const payRunId = String(inp.payRunId ?? res.payRunId ?? '');
+    if (!payRunId) return [];
+    return [{
+      type: 'payroll.posted',
+      entityType: 'payRun',
+      entityId: payRunId,
+      payload: { approved: true },
+    }];
+  }
+  if (commandName === 'payroll.undo') {
+    if (res.withdrawn === true) return [];
+    const payRunId = String(inp.payRunId ?? '');
+    if (!payRunId) return [];
+    return [{
+      type: 'journal.reversed',
+      entityType: 'payRun',
+      entityId: payRunId,
+      payload: { undone: true },
+    }];
+  }
+  if (commandName === 'tax.file') {
+    const returnId = String(res.id ?? res.returnId ?? `${inp.startDate ?? ''}..${inp.endDate ?? ''}`);
+    return [{
+      type: 'tax_return.filed',
+      entityType: 'taxReturn',
+      entityId: returnId,
+      payload: { startDate: inp.startDate, endDate: inp.endDate, registration: inp.registration },
+    }];
+  }
+
+  // Multi-entry journal operations (`src/server/commands/transactions.ts`)
+  if (commandName === 'journal.recategorize') {
+    const changes = Array.isArray(inp.changes) ? inp.changes : [];
+    if (changes.length === 0) return [];
+    const firstId = isPlainRecord(changes[0]) ? String(changes[0].id ?? 'batch') : 'batch';
+    return [{
+      type: 'journal.edited',
+      entityType: 'transaction',
+      entityId: firstId,
+      payload: { count: changes.length },
+    }];
+  }
+  if (commandName === 'journal.batchupdate') {
+    const updated = typeof res.updated === 'number' ? res.updated : 0;
+    if (updated <= 0) return [];
+    const updates = Array.isArray(inp.updates) ? inp.updates : [];
+    const firstId = isPlainRecord(updates[0]) ? String(updates[0].id ?? 'batch') : 'batch';
+    return [{
+      type: 'journal.edited',
+      entityType: 'transaction',
+      entityId: firstId,
+      payload: { updated },
+    }];
+  }
+
   return [];
 }
 

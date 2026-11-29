@@ -10386,6 +10386,216 @@
       }
     },
     {
+      "name": "propose_webhook_create",
+      "description": "Propose webhook.create for review; never apply it to the live books. Register an HTTPS webhook endpoint to receive HMAC-signed workspace domain events; do not use for private or internal network URLs.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"url\":\"https://hooks.example.com/accounting-events\",\"description\":\"ERP invoice sync\",\"events\":[\"invoice.posted\",\"payment.received\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nUNSAFE_WEBHOOK_TARGET: The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range. Supply a publicly routable HTTPS endpoint.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 1024
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "events": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_delete",
+      "description": "Propose webhook.delete for review; never apply it to the live books. Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Refresh the webhooks list and verify the subscription ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_replay",
+      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    {
+      "name": "propose_webhook_rotatesecret",
+      "description": "Propose webhook.rotatesecret for review; never apply it to the live books. Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Choose an active webhook subscription in this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_test",
+      "description": "Propose webhook.test for review; never apply it to the live books. Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Create a webhook subscription first.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_update",
+      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. List workspace webhooks and pass an existing subscriptionId.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "url": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 1024
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "events": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
+      }
+    },
+    {
       "name": "propose_workspace_addmember",
       "description": "Propose workspace.addmember for review; never apply it to the live books. Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nINVALID_INPUT: Neither user id nor email is given. Send one of them.",
       "parametersJsonSchema": {

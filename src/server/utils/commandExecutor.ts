@@ -9,7 +9,7 @@ import { requirePlanCapacity } from '../middleware/planCapacity';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
-import { publishCommandOutbox } from '../events/outboxDispatcher';
+import { maybeScheduleOpportunisticOutboxSweep, publishCommandOutbox } from '../events/outboxDispatcher';
 import type { AnyCommandDefinition, CommandAuditResult, CommandContext as RegisteredContext, CommandDefinition, CommandExecutionOutcome, CommandInvocation, CommandPreviewOutcome, CommandRole } from '../commands/types';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
 import { getDb } from '../db/firestore';
@@ -614,6 +614,9 @@ export async function runRegisteredCommand(
     if (didRunHandler) {
       const fields = await runCommandAfterCommit(afterCommitCallbacks);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
+      if (dependencies.outboxWriter === undefined && !personScope) {
+        maybeScheduleOpportunisticOutboxSweep(db);
+      }
     }
     return { ok: true, status: 200, command: command.name, data: result, replayed: Boolean(operationId && !didRunHandler) };
   } catch (error) {

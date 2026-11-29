@@ -1,13 +1,14 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { ChartAccount, Employee } from '../../types';
-import type { PayrollCalculationResult, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import type { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
 import { formatCurrency } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
 import { RowTable } from '../ui/RowTable';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 
+type PayrollCalculationResult = ReturnType<typeof computePeriodPayroll>;
 type RegionalTaxLookup = (typeof REGIONAL_TAX_LOOKUPS)[string];
 
 export interface CalculatedPayRunPreview {

@@ -1,6 +1,7 @@
 import { ApiHubNavigation } from './ApiHubNavigation';
 import { ApiHubArchitecture } from './ApiHubArchitecture';
 import { ApiHubKeys } from './ApiHubKeys';
+import { ApiHubWebhooks } from './ApiHubWebhooks';
 import { ApiHubSandbox } from './ApiHubSandbox';
 import { ApiHubLogs } from './ApiHubLogs';
 import { ApiHubBilling } from './ApiHubBilling';
@@ -56,6 +57,10 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
 
       {activeTab === 'keys' && (
         <ApiHubKeys model={model} />
+      )}
+
+      {activeTab === 'webhooks' && (
+        <ApiHubWebhooks workspaceId={currentWorkspaceId} />
       )}
 
       {activeTab === 'docs' && (

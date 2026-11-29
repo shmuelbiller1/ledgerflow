@@ -33,7 +33,7 @@ export function useApiHubModel() {
   // bumped when a new key replaces the shown one: a copy of the old key must not mark the new one copied
   const keyGeneration = useRef(0);
   const { setSafeTimeout } = useTimeout();
-  const [activeTab, setActiveTab] = useState<'overview' | 'keys' | 'logs' | 'docs' | 'billing' | 'sandbox'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'keys' | 'webhooks' | 'logs' | 'docs' | 'billing' | 'sandbox'>('overview');
   const [activeDoc, setActiveDoc] = useState('post-transaction');
   const [docLang, setDocLang] = useState<'curl' | 'python' | 'node'>('curl');
 

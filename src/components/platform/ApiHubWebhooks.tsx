@@ -1,0 +1,604 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Check, Copy, KeyRound, Pause, Play, Plus, RefreshCw, RotateCcw, Send, Trash2, Webhook } from 'lucide-react';
+import { toast } from 'sonner';
+import { BRAND } from '../../config/brand';
+import { copyText } from '../../lib/clipboard';
+import { commandErrorMessage, runCommand } from '../../lib/runCommand';
+import { cn } from '../../lib/utils';
+import type { CommandInput } from '../../../sdk/commands.generated';
+
+async function invokeWebhookCommand<T>(
+  command: string,
+  workspaceId: string,
+  input: Record<string, unknown>,
+): Promise<T> {
+  const envelope = await runCommand<{ ok?: boolean; data?: T }>({
+    path: `/api/v1/commands/${command}`,
+    method: 'POST',
+    body: {
+      workspaceId,
+      input,
+    },
+  });
+  return (envelope?.data ?? envelope) as T;
+}
+
+type WebhookEventChoice = CommandInput<'webhook.create'>['events'][number];
+
+const COMMON_WEBHOOK_EVENTS: ReadonlyArray<{ id: WebhookEventChoice; label: string }> = [
+  { id: '*', label: 'All Events (*)' },
+  { id: 'invoice.posted', label: 'invoice.posted' },
+  { id: 'invoice.updated', label: 'invoice.updated' },
+  { id: 'bill.posted', label: 'bill.posted' },
+  { id: 'payment.received', label: 'payment.received' },
+  { id: 'payment.made', label: 'payment.made' },
+  { id: 'payment.applied', label: 'payment.applied' },
+  { id: 'payment.voided', label: 'payment.voided' },
+  { id: 'journal.posted', label: 'journal.posted' },
+  { id: 'period.closed', label: 'period.closed' },
+  { id: 'reconciliation.completed', label: 'reconciliation.completed' },
+  { id: 'payroll.posted', label: 'payroll.posted' },
+];
+
+export interface ClientWebhookSubscription {
+  id: string;
+  workspaceId: string;
+  url: string;
+  description: string;
+  events: WebhookEventChoice[];
+  enabled: boolean;
+  secretLastFour: string;
+  consecutiveFailures: number;
+  createdAt: string;
+  updatedAt: string;
+  lastDeliveredAt?: string | null;
+  lastFailureReason?: string | null;
+}
+
+export interface ClientWebhookDelivery {
+  id: string;
+  subscriptionId: string;
+  eventId: string;
+  eventType: string;
+  url: string;
+  status: 'pending' | 'succeeded' | 'failed';
+  attempts: number;
+  httpStatus: number | null;
+  durationMs: number | null;
+  responseSnippet: string | null;
+  lastError: string | null;
+  createdAt: string;
+}
+
+interface OutboxCounts {
+  pending: number;
+  retry: number;
+  deadLetter: number;
+}
+
+export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) {
+  const [subscriptions, setSubscriptions] = useState<ClientWebhookSubscription[]>([]);
+  const [deliveries, setDeliveries] = useState<ClientWebhookDelivery[]>([]);
+  const [outboxCounts, setOutboxCounts] = useState<OutboxCounts>({ pending: 0, retry: 0, deadLetter: 0 });
+  const [isLoading, setIsLoading] = useState(false);
+  const [url, setUrl] = useState('');
+  const [description, setDescription] = useState('');
+  const [selectedEvents, setSelectedEvents] = useState<WebhookEventChoice[]>(['invoice.posted', 'payment.received']);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
+  const [armedConfirmKey, setArmedConfirmKey] = useState<string | null>(null);
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
+
+  const loadWebhooks = useCallback(async () => {
+    if (!workspaceId) return;
+    setIsLoading(true);
+    try {
+      const data = await runCommand<{
+        subscriptions?: ClientWebhookSubscription[];
+        deliveries?: ClientWebhookDelivery[];
+        outboxCounts?: OutboxCounts;
+      }>({
+        path: `/api/v1/webhooks?workspaceId=${encodeURIComponent(workspaceId)}`,
+      });
+      setSubscriptions(Array.isArray(data?.subscriptions) ? data.subscriptions : []);
+      setDeliveries(Array.isArray(data?.deliveries) ? data.deliveries : []);
+      if (data?.outboxCounts) setOutboxCounts(data.outboxCounts);
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [workspaceId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!workspaceId) return;
+    void runCommand<{
+      subscriptions?: ClientWebhookSubscription[];
+      deliveries?: ClientWebhookDelivery[];
+      outboxCounts?: OutboxCounts;
+    }>({
+      path: `/api/v1/webhooks?workspaceId=${encodeURIComponent(workspaceId)}`,
+    })
+      .then(data => {
+        if (cancelled) return;
+        setSubscriptions(Array.isArray(data?.subscriptions) ? data.subscriptions : []);
+        setDeliveries(Array.isArray(data?.deliveries) ? data.deliveries : []);
+        if (data?.outboxCounts) setOutboxCounts(data.outboxCounts);
+      })
+      .catch(err => {
+        if (!cancelled) toast.error(commandErrorMessage(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId]);
+
+  const toggleEvent = (choice: WebhookEventChoice) => {
+    setSelectedEvents(prev => {
+      if (choice === '*') return prev.includes('*') ? ['invoice.posted'] : ['*'];
+      const withoutStar = prev.filter(item => item !== '*');
+      if (withoutStar.includes(choice)) {
+        return withoutStar.length > 1 ? withoutStar.filter(item => item !== choice) : withoutStar;
+      }
+      return [...withoutStar, choice];
+    });
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspaceId || !url.trim() || selectedEvents.length === 0) return;
+    setIsSubmitting(true);
+    try {
+      const res = await invokeWebhookCommand<{ subscription: ClientWebhookSubscription; signingSecret?: string }>(
+        'webhook.create',
+        workspaceId,
+        {
+          url: url.trim(),
+          ...(description.trim() ? { description: description.trim() } : {}),
+          events: selectedEvents,
+        },
+      );
+      if (res.signingSecret) {
+        setRevealedSecret(res.signingSecret);
+        setCopiedSecret(false);
+      }
+      setUrl('');
+      setDescription('');
+      toast.success('Webhook endpoint registered');
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleEnabled = async (sub: ClientWebhookSubscription) => {
+    if (!workspaceId) return;
+    setBusyActionId(sub.id);
+    try {
+      await invokeWebhookCommand(
+        'webhook.update',
+        workspaceId,
+        { subscriptionId: sub.id, enabled: !sub.enabled },
+      );
+      toast.success(sub.enabled ? 'Webhook paused' : 'Webhook resumed');
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleTestPing = async (sub: ClientWebhookSubscription) => {
+    if (!workspaceId) return;
+    setBusyActionId(sub.id);
+    try {
+      const res = await invokeWebhookCommand<{ ping?: { delivered: boolean; httpStatus: number | null; durationMs: number; error: string | null } }>(
+        'webhook.test',
+        workspaceId,
+        { subscriptionId: sub.id },
+      );
+      if (res.ping?.delivered) {
+        toast.success(`Test ping delivered (HTTP ${res.ping.httpStatus ?? 200} in ${res.ping.durationMs}ms)`);
+      } else {
+        toast.error(`Test ping failed (${res.ping?.error ?? 'No 2xx response'})`);
+      }
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleRotateSecret = async (sub: ClientWebhookSubscription) => {
+    if (!workspaceId) return;
+    const confirmKey = `rotate:${sub.id}`;
+    if (armedConfirmKey !== confirmKey) {
+      setArmedConfirmKey(confirmKey);
+      toast.info('Click Rotate Secret again to confirm secret rotation');
+      return;
+    }
+    setArmedConfirmKey(null);
+    setBusyActionId(sub.id);
+    try {
+      const res = await invokeWebhookCommand<{ signingSecret?: string }>(
+        'webhook.rotatesecret',
+        workspaceId,
+        { subscriptionId: sub.id },
+      );
+      if (res.signingSecret) {
+        setRevealedSecret(res.signingSecret);
+        setCopiedSecret(false);
+      }
+      toast.success('Signing secret rotated');
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleDelete = async (sub: ClientWebhookSubscription) => {
+    if (!workspaceId) return;
+    const confirmKey = `delete:${sub.id}`;
+    if (armedConfirmKey !== confirmKey) {
+      setArmedConfirmKey(confirmKey);
+      toast.info('Click Delete again to permanently remove this endpoint');
+      return;
+    }
+    setArmedConfirmKey(null);
+    setBusyActionId(sub.id);
+    try {
+      await invokeWebhookCommand(
+        'webhook.delete',
+        workspaceId,
+        { subscriptionId: sub.id },
+      );
+      toast.success('Webhook deleted');
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleReplay = async (eventId?: string) => {
+    if (!workspaceId) return;
+    setBusyActionId(eventId ?? 'sweep');
+    try {
+      await invokeWebhookCommand(
+        'webhook.replay',
+        workspaceId,
+        eventId ? { eventId } : {},
+      );
+      toast.success(eventId ? `Requeued event ${eventId}` : 'Swept pending webhook retries');
+      await loadWebhooks();
+    } catch (err) {
+      toast.error(commandErrorMessage(err));
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleCopySecret = async () => {
+    if (!revealedSecret) return;
+    const ok = await copyText(revealedSecret);
+    if (ok) {
+      setCopiedSecret(true);
+      toast.success('Signing secret copied');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {revealedSecret && (
+        <div
+          role="region"
+          aria-label="New webhook signing secret"
+          className="ledger-card p-5 border-amber-500/40 bg-amber-500/5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-wider text-amber-700">
+                Copy Signing Secret Now (Shown Once)
+              </h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">
+                Verify incoming payloads with HMAC-SHA256 using header <code className="font-mono">{`X-${BRAND.name}-Signature`}</code>.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRevealedSecret(null)}
+              className="text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-mono select-all overflow-x-auto">
+              {revealedSecret}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopySecret}
+              className="btn-secondary px-3 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0"
+            >
+              {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
+              {copiedSecret ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form onSubmit={handleCreate} className="ledger-card p-6 space-y-4 lg:col-span-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
+              <Webhook size={16} />
+              Register Outbound Webhook
+            </h2>
+            <span className="text-[10px] font-black uppercase tracking-wider text-[var(--muted)]">
+              HTTPS + SSRF-guarded
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="webhook-target-url" className="block text-[11px] font-bold text-[var(--muted)] mb-1">
+                Destination URL (HTTPS)
+              </label>
+              <input
+                id="webhook-target-url"
+                type="url"
+                required
+                placeholder="https://hooks.example.com/events"
+                value={url}
+                onChange={e => setUrl(e.target.value)}
+                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs font-mono text-[var(--text)]"
+              />
+            </div>
+            <div>
+              <label htmlFor="webhook-description" className="block text-[11px] font-bold text-[var(--muted)] mb-1">
+                Description
+              </label>
+              <input
+                id="webhook-description"
+                type="text"
+                maxLength={240}
+                placeholder="ERP / CRM / Slack bridge"
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-[11px] font-bold text-[var(--muted)] mb-2">Subscribed Domain Events</span>
+            <div className="flex flex-wrap gap-1.5">
+              {COMMON_WEBHOOK_EVENTS.map(ev => {
+                const active = selectedEvents.includes(ev.id);
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => toggleEvent(ev.id)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-md text-[11px] font-mono border transition-all cursor-pointer',
+                      active
+                        ? 'bg-[var(--surface)] border-[var(--text)] text-[var(--text)] font-bold'
+                        : 'bg-[var(--ink)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]',
+                    )}
+                  >
+                    {ev.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-1 flex justify-end">
+            <button
+              type="submit"
+              disabled={isSubmitting || !workspaceId || !url.trim()}
+              className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              {isSubmitting ? 'Registering…' : 'Create Endpoint'}
+            </button>
+          </div>
+        </form>
+
+        <div className="ledger-card p-6 space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[var(--text)]">Outbox Queue Health</h3>
+              <button
+                type="button"
+                onClick={() => void loadWebhooks()}
+                disabled={isLoading}
+                aria-label="Refresh webhooks"
+                className="p-1.5 rounded-md border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <RefreshCw size={13} className={cn(isLoading && 'animate-spin')} />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              Events stage inside the same database transaction as each accounting command and retry with exponential backoff.
+            </p>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
+                <div className="text-base font-black text-[var(--text)]">{outboxCounts.pending}</div>
+                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Pending</div>
+              </div>
+              <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
+                <div className="text-base font-black text-amber-600">{outboxCounts.retry}</div>
+                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Retrying</div>
+              </div>
+              <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
+                <div className="text-base font-black text-rose-600">{outboxCounts.deadLetter}</div>
+                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Dead-Letter</div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={busyActionId === 'sweep'}
+            onClick={() => void handleReplay()}
+            className="btn-secondary w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <RotateCcw size={13} />
+            {busyActionId === 'sweep' ? 'Sweeping…' : 'Sweep Pending Retries'}
+          </button>
+        </div>
+      </div>
+
+      <div className="ledger-card p-6 space-y-4">
+        <h3 className="text-sm font-bold text-[var(--text)]">Configured Endpoints ({subscriptions.length})</h3>
+        {subscriptions.length === 0 ? (
+          <p className="text-xs text-[var(--muted)] py-4">
+            No outbound webhook endpoints registered for this workspace yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--line)]">
+            {subscriptions.map(sub => {
+              const busy = busyActionId === sub.id;
+              return (
+                <div key={sub.id} className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={cn(
+                          'px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider',
+                          sub.enabled ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-500/15 text-[var(--muted)]',
+                        )}
+                      >
+                        {sub.enabled ? 'Enabled' : 'Paused'}
+                      </span>
+                      <code className="text-xs font-mono font-bold text-[var(--text)] break-all">{sub.url}</code>
+                      <span className="text-[11px] font-mono text-[var(--muted)]">
+                        secret ••••{sub.secretLastFour}
+                      </span>
+                    </div>
+                    {sub.description && (
+                      <p className="text-xs text-[var(--muted)]">{sub.description}</p>
+                    )}
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {sub.events.map(ev => (
+                        <span key={ev} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--ink)] border border-[var(--line)] text-[var(--muted)]">
+                          {ev}
+                        </span>
+                      ))}
+                      {sub.consecutiveFailures > 0 && (
+                        <span className="text-[10px] font-bold text-rose-600 ml-1">
+                          {sub.consecutiveFailures} consecutive failure{sub.consecutiveFailures === 1 ? '' : 's'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleTestPing(sub)}
+                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                    >
+                      <Send size={12} />
+                      Test Ping
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleToggleEnabled(sub)}
+                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                    >
+                      {sub.enabled ? <Pause size={12} /> : <Play size={12} />}
+                      {sub.enabled ? 'Pause' : 'Resume'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleRotateSecret(sub)}
+                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                    >
+                      <KeyRound size={12} />
+                      Rotate Secret
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDelete(sub)}
+                      aria-label={`Delete webhook ${sub.url}`}
+                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold text-rose-600 flex items-center gap-1"
+                    >
+                      <Trash2 size={12} />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="ledger-card p-6 space-y-4">
+        <h3 className="text-sm font-bold text-[var(--text)]">Recent Delivery Attempts ({deliveries.length})</h3>
+        {deliveries.length === 0 ? (
+          <p className="text-xs text-[var(--muted)] py-3">
+            No webhook deliveries recorded yet. Send a test ping or post an accounting transaction to inspect signed deliveries.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--line)]">
+            {deliveries.map(d => (
+              <div key={d.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                  <span
+                    className={cn(
+                      'px-2 py-0.5 rounded text-[10px] font-black uppercase',
+                      d.status === 'succeeded'
+                        ? 'bg-emerald-500/15 text-emerald-700'
+                        : d.status === 'failed'
+                          ? 'bg-rose-500/15 text-rose-700'
+                          : 'bg-amber-500/15 text-amber-700',
+                    )}
+                  >
+                    {d.status}
+                  </span>
+                  <span className="font-mono font-bold text-[var(--text)]">{d.eventType}</span>
+                  <span className="font-mono text-[var(--muted)]">{d.httpStatus !== null ? `HTTP ${d.httpStatus}` : '—'}</span>
+                  <span className="font-mono text-[var(--muted)]">{d.durationMs !== null ? `${d.durationMs}ms` : '—'}</span>
+                  <span className="text-[var(--muted)] max-w-xs truncate">
+                    {d.lastError || d.responseSnippet || d.eventId}
+                  </span>
+                </div>
+                <div className="shrink-0">
+                  {d.status === 'failed' && !d.eventId.startsWith('evt_ping_') && (
+                    <button
+                      type="button"
+                      disabled={busyActionId === d.eventId}
+                      onClick={() => void handleReplay(d.eventId)}
+                      className="btn-secondary px-2 py-1 text-[10px] font-bold inline-flex items-center gap-1"
+                    >
+                      <RotateCcw size={11} />
+                      Replay
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
