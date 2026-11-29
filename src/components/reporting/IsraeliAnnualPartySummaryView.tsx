@@ -174,21 +174,24 @@ export default function IsraeliAnnualPartySummaryView() {
                 { header: reportText('r.gross-billed', 'Gross billed'), className: "px-4 py-3 text-end tabular-nums font-semibold", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.grossBilledCents, baseCurrency) },
                 { header: reportText('r.collected', 'Collected'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.collectionsInYearCents, baseCurrency) },
                 { header: reportText('r.closing-open', 'Closing open'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.closingOpenCents, baseCurrency) },
-                { header: reportText('r.allocation-check-2', 'Allocation # check'), className: "px-4 py-3 text-xs", headClassName: "px-4 py-3 text-start", cell: (r) => r.allocationMissingCount > 0 ? (
-                        <span className="font-semibold text-rose-700 dark:text-rose-300">
-                          {r.allocationMissingCount} {reportText('r.missing-of', 'missing of')} {r.allocationRequiredCount}
-                        </span>
-                      ) : r.allocationRequiredCount > 0 ? (
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                          {r.allocationRecordedCount}/{r.allocationRequiredCount} {reportText('r.recorded', 'recorded')}
-                        </span>
-                      ) : r.allocationOpenCount > 0 ? (
-                        <span className="font-semibold text-amber-700 dark:text-amber-300">
-                          {r.allocationOpenCount} {reportText('r.allocation-to-check', 'to check (a fact is missing or the invoice is part zero-rated)')}
-                        </span>
-                      ) : (
-                        '—'
-                      ) },
+                { header: reportText('r.allocation-check-2', 'Allocation # check'), className: "px-4 py-3 text-xs", headClassName: "px-4 py-3 text-start", cell: (r) => {
+                  // the required result and the open cases are separate facts: a customer with both shows both
+                  const required = r.allocationMissingCount > 0 ? (
+                    <span className="font-semibold text-rose-700 dark:text-rose-300">
+                      {r.allocationMissingCount} {reportText('r.missing-of', 'missing of')} {r.allocationRequiredCount}
+                    </span>
+                  ) : r.allocationRequiredCount > 0 ? (
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                      {r.allocationRecordedCount}/{r.allocationRequiredCount} {reportText('r.recorded', 'recorded')}
+                    </span>
+                  ) : null;
+                  const open = r.allocationOpenCount > 0 ? (
+                    <span className="block font-semibold text-amber-700 dark:text-amber-300">
+                      {r.allocationOpenCount} {reportText('r.allocation-to-check', 'to check (a fact is missing or the invoice is part zero-rated)')}
+                    </span>
+                  ) : null;
+                  return required || open ? <>{required}{open}</> : '—';
+                } },
               ]}
             />
           </div>

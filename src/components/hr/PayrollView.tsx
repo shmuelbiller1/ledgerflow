@@ -13,7 +13,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
-import { contractorsToReport, necThresholdCents, yearToDate } from '../../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
 import { 
   Users, 
@@ -141,17 +141,16 @@ const PayrollViewContent: React.FC = () => {
 
     const breakdownItems = [];
     const year = Number(runPayDate.slice(0, 4)) || new Date().getFullYear();
+    // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
+    const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
     for (const emp of activeEmployees) {
-      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, year);
+      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, year, ficaYtd.get(emp.id) || 0);
       totalGrossCents += calc.grossPayCents;
       totalNetCents += calc.netPayCents;
       totalTaxWithheldCents += calc.totalWithholdingCents;
       totalEmployerTaxesCents += calc.totalEmployerTaxCents;
 
-      breakdownItems.push({
-        employee: emp,
-        calc
-      });
+      breakdownItems.push({ employee: emp, calc });
     }
 
     return {
@@ -162,7 +161,7 @@ const PayrollViewContent: React.FC = () => {
       totalEmployerTaxesCents,
       totalCostCents: totalGrossCents + totalEmployerTaxesCents
     };
-  }, [employees, runPayDate, runSchedule, payableTime]);
+  }, [employees, runPayDate, runSchedule, payableTime, payRuns]);
 
   const handleSaveEmployee = async () => {
     if (!empName || !empSalary || employeeBusy.current) return;

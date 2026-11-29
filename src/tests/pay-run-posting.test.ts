@@ -281,4 +281,27 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.equal((await setRule('owner-1', false)).status, 200);
     assert.equal(typeof (await call('owner-1', 'POST', '', monthly('2026-10-29'))).body.transactionId, 'string', 'off: an owner posts straight away again');
   });
+
+  test('PY-01 (Codex #1062): a waiting run is not approved on a year to date that changed after it was prepared', async () => {
+    const monthly = (date: string) => ({ ...body(), date, schedule: 'Monthly' });
+    assert.equal((await call('owner-1', 'PUT', '/approval', { required: true })).status, 200);
+    try {
+      // two runs prepared together: each was worked out on the year to date without the other
+      const first = String((await call('acct-1', 'POST', '', monthly('2026-10-30'))).body.payRunId);
+      const second = String((await call('acct-1', 'POST', '', monthly('2026-10-31'))).body.payRunId);
+      const basis = (await db.collection('payRuns').doc(second).get()).data()?.ytdBasis as Record<string, number>;
+      assert.ok(basis[id('ann')] > 0, 'the basis the run was calculated on is kept with it');
+      assert.equal((await call('owner-1', 'POST', `/${first}/approve`, {})).status, 200);
+      const stale = await call('owner-1', 'POST', `/${second}/approve`, {});
+      assert.equal(stale.status, 409);
+      assert.match(String(stale.body.error ?? stale.body.message ?? JSON.stringify(stale.body)), /prepare it again/);
+      assert.equal((await db.collection('payRuns').doc(second).get()).data()?.status, 'awaiting_approval', 'nothing was posted');
+      // sent back and prepared again on today's year to date, it is approved
+      assert.equal((await call('owner-1', 'POST', `/${second}/reject`, { note: 'Recalculate' })).status, 200);
+      const redone = String((await call('acct-1', 'POST', '', monthly('2026-10-31'))).body.payRunId);
+      assert.equal((await call('owner-1', 'POST', `/${redone}/approve`, {})).status, 200);
+    } finally {
+      await call('owner-1', 'PUT', '/approval', { required: false });
+    }
+  });
 });

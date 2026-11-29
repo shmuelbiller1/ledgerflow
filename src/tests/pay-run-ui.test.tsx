@@ -15,6 +15,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import { makeChartAccount } from './fixtures';
 import type { Employee, PayRun } from '../types';
+import { computePeriodPayroll } from '../lib/payroll-engine';
+import { formatCurrency } from '../lib/utils';
 import { useAuthStore } from '../stores/useAuthStore';
 
 const accounts = [
@@ -65,6 +67,26 @@ describe('Posting a pay run', () => {
   test('a bookkeeper sees the run but cannot post it', () => {
     open('bookkeeper');
     assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+  });
+
+  test('PY-01 (Codex #1062): the preview withholds on the year to date the server posts on', () => {
+    // $240,000 a year, already at the 2026 Social Security wage base ($184,500) by the October run
+    const big = { ...ann, id: 'big', name: 'Big', salaryCents: 24_000_000 } as Employee;
+    const october = { id: 'oct', uid: 'u', workspaceId: 'component-workspace', date: '2026-10-01', status: 'processed', totalAmountCents: 1, employeeCount: 1, createdAt: '2026-10-01',
+      employees: [{ employeeId: 'big', name: 'Big', grossCents: 18_450_000, ficaWagesCents: 18_450_000, deductionsCents: 0, withheldCents: 0, employerTaxCents: 0, netCents: 0 }] } as unknown as PayRun;
+    const ws = setComponentWorkspace('accountant');
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: true }] });
+    useLedgerStore.setState({ employees: [big], payRuns: [october], accounts } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    fireEvent.click(screen.getByRole('button', { name: /Generate Pay Run/ }));
+    fireEvent.change(screen.getByLabelText('Disbursement Date'), { target: { value: '2026-11-30' } });
+    const shown = screen.getByText('Employee Withholdings').nextElementSibling?.textContent;
+    const atCap = computePeriodPayroll(big, 2026, 18_450_000).totalWithholdingCents;
+    const fromZero = computePeriodPayroll(big, 2026, 0).totalWithholdingCents;
+    // $1,240 less Social Security above the wage base, $40.50 more Additional Medicare (0.9% of the $4,500 over $200,000)
+    assert.equal(fromZero - atCap, 124_000 - 4_050);
+    assert.equal(shown, formatCurrency(atCap));
   });
 });
 

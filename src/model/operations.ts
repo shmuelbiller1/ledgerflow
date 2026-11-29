@@ -229,6 +229,8 @@ export interface PayRun {
   rejectedAt?: string;
   rejectionNote?: string;
   withdrawnAt?: string;
+  /** PY-01: each employee's year-to-date FICA wages the waiting run was calculated on; approval re-checks them */
+  ytdBasis?: Record<string, number>;
 }
 
 export interface CloudDocument {

@@ -49,8 +49,11 @@ export const US1099_THRESHOLDS = [
  * one answer. Special 1099-MISC royalty and attorney gross-proceeds boxes do not use the ordinary threshold.
  * AR-05 (audit #1002): a year with no published threshold throws — it is never extrapolated.
  */
-export function threshold1099Cents(year: number, form: Form1099Kind, box: Form1099Box): number {
+function assertTaxYear(year: number): void {
   if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error('Unsupported 1099 tax year.');
+}
+export function threshold1099Cents(year: number, form: Form1099Kind, box: Form1099Box): number {
+  assertTaxYear(year);
   if (form === '1099-NEC') {
     if (box !== '1a') throw new Error('1099-NEC box must be 1a.');
     return threshold1099CentsFor('1099-NEC', year);
@@ -61,8 +64,9 @@ export function threshold1099Cents(year: number, form: Form1099Kind, box: Form10
   return threshold1099CentsFor('1099-MISC-ordinary', year);
 }
 export function build1099Preview(totals: readonly Form1099Total[], taxYear: number): Form1099Preview {
-  // validate year even for empty input
-  threshold1099Cents(taxYear, '1099-NEC', '1a');
+  // validate the year even for empty input; a threshold is required only for the boxes actually present
+  // (a 2027 royalty-only preview has its $10 floor while the ordinary NEC floor is not yet published)
+  assertTaxYear(taxYear);
   const grouped = new Map<string, Form1099Total>();
   for (const total of totals) {
     if (!total.vendorId || !total.vendorName.trim() || !Number.isSafeInteger(total.paidCents) || total.paidCents < 0)

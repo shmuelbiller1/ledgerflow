@@ -37,7 +37,12 @@ test('AR-05: the ordinary 1099 floor is $600 for 2025, $2,000 for 2026, and unkn
   assert.equal(threshold1099Cents(2026, '1099-NEC', '1a'), 200_000);
   assert.equal(threshold1099Cents(2026, '1099-MISC', '2'), 1_000);
   assert.throws(() => threshold1099Cents(2027, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2027/);
-  assert.throws(() => build1099Preview([], 2027), /2027/);
+  assert.throws(() => build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-NEC', box: '1a', paidCents: 300_000 }], 2027), /2027/);
+  // only the boxes present need a threshold: a royalty-only 2027 preview still works
+  const royalties = build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-MISC', box: '2', paidCents: 5_000 }], 2027);
+  assert.equal(royalties.forms.length, 1);
+  assert.equal(royalties.forms[0].thresholdCents, 1_000);
+  assert.throws(() => build1099Preview([], 2019), /Unsupported 1099 tax year/);
 });
 
 test('AR-06: one payee with rent and royalties on 1099-MISC is one form on the 1096', () => {

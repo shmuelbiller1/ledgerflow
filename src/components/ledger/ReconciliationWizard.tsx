@@ -91,9 +91,9 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
     return account?.balanceCents || 0;
   }, [lastReconciliation, account]);
 
-  // MU-01: the statement balance is typed in the account's currency (¥ whole, KWD three decimals)
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
-  const reconCurrency = account?.currency || workspaceCurrency || 'USD';
+  // MU-01: the statement balance is read in the books' currency minor units (¥ whole, KWD three decimals),
+  // the same units as the cleared movements (lineAmount, home currency) and the server's completion check
+  const reconCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
 
   // BR-01: the transactions eligible for this account and statement date, with no search filter —
   // the search only hides rows from the screen, it must never change what the reconciliation adds up.

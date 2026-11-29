@@ -121,14 +121,10 @@ export function formatSignedAmount(
  * used (JPY 1005 -> "1005", KWD 1005 -> "1.005"); without one, cents.
  */
 export function formatDecimal(cents: number, currency?: string | null): string {
-  const digits = currency ? currencyDigits(currency) : 2;
-  if (cents === null || cents === undefined || Number.isNaN(cents)) return digits ? `0.${'0'.repeat(digits)}` : '0';
-  const isNegative = cents < 0;
-  const absCents = Math.abs(Math.round(cents));
-  const scale = 10 ** digits;
-  const whole = Math.floor(absCents / scale);
-  const remainder = absCents % scale;
-  return `${isNegative && absCents > 0 ? '-' : ''}${whole}${digits ? `.${remainder.toString().padStart(digits, '0')}` : ''}`;
+  const digits = currencyDigits(currency); // 2 when no currency is given
+  const n = Math.round(cents) || 0; // NaN, null and -0 read as 0
+  const text = `${Math.abs(n)}`.padStart(digits + 1, '0');
+  return (n < 0 ? '-' : '') + (digits ? text.slice(0, -digits) + '.' + text.slice(-digits) : text);
 }
 
 /** Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made plain. */
