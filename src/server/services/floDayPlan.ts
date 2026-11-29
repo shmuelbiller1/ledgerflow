@@ -5,6 +5,7 @@
  */
 import type { Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { addDaysYMD } from '../../lib/calendarDate';
 
 const LIMIT = 10;
 const DONE_BANK_LINE = new Set(['matched', 'reconciled', 'completed', 'posted', 'excluded', 'ignored']);
@@ -22,11 +23,6 @@ export interface DayPlan {
   unmatchedBankLines?: { count: number; items: DayPlanItem[] };
 }
 
-const addDays = (iso: string, days: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined);
 // the same statuses documentPostService treats as not posted, plus the old void flags (Codex #1075)
 // `paid` with no payment amount is settled by hand (documentMath treats it as fully settled), never owed (Codex #1075)
@@ -56,7 +52,7 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
   const owed = invoices.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate < today)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
     .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));
-  const weekEnd = addDays(today, 7);
+  const weekEnd = addDaysYMD(today, 7);
   const toPay = bills.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate <= weekEnd)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
     .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));

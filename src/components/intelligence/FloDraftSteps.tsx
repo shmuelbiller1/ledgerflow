@@ -120,8 +120,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
 function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview: StepPreview; busy: boolean; button: string; onApply: () => void; onClose: () => void }) {
   const { dialogProps, titleId } = useDialog(onClose);
   // drawn on the page itself, so a companion panel that hides while a modal is open cannot hide this one (Codex #1075)
-  return createPortal(<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="w-full max-w-md rounded-lg border border-amber-400 bg-[var(--surface)] p-3 text-sm">
+  return createPortal(<div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="w-full max-w-md rounded-lg border border-amber-400 bg-[var(--surface)] p-3 text-sm">
     <p id={titleId} className="font-semibold">Confirm a high-risk change</p>
     <p className="font-medium">{preview.title}</p>
     <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
