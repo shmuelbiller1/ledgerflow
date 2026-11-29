@@ -12,7 +12,7 @@ import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCom
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { assistantLimitRefusal, type AssistantUsage } from '../server/middleware/planCapacity';
-import { assistantToolsFor, defaultAssistantTools, findAssistantCommands, questionAreas } from '../server/services/assistantCatalog';
+import { assistantToolsFor, defaultAssistantTools, findAssistantCommands, questionAreas, readToolsFor } from '../server/services/assistantCatalog';
 import { assistantModels, chooseModel, DEFAULT_ASSISTANT_MODELS, routedModelClient } from '../server/services/assistantModels';
 import { booksVersion, cacheDay, canonicalJson, memoryToolCache, ReadCache, sandboxToolCache, tablesRead } from '../server/services/assistantReadCache';
 import { AI_TASK_FIELDS } from '../server/services/aiGateway';
@@ -48,8 +48,11 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
     for (const q of questions) {
       const tools = assistantToolsFor(owners, q)[0].functionDeclarations;
       assert.ok(tools.length <= 25, `${q}: ${tools.length} tools`);
-      assert.deepEqual(tools.slice(0, geminiReadTools.length), geminiReadTools, 'byte-identical start for the provider prompt cache');
-      for (const tool of tools.slice(geminiReadTools.length)) {
+      // the always-offered read tools are a fixed prefix; the day plan joins at their end only for questions about the day
+      const reads = readToolsFor(q);
+      assert.deepEqual(tools.slice(0, reads.length), reads, 'byte-identical start for the provider prompt cache');
+      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day'), q);
+      for (const tool of tools.slice(reads.length)) {
         const command = owners.find(c => proposedToolName(c.name) === tool.name)!;
         assert.ok(tool.description.startsWith(`Propose ${command.name} for review; never apply it to the live books. ${command.describe.sentence}`), tool.name);
       }
@@ -81,7 +84,7 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
   test('a read-only or vague question is offered only the read tools and find_command', () => {
     for (const q of ['What is my cash balance?', 'Fix the books.', 'Can I afford to hire someone next quarter?']) {
       assert.deepEqual(questionAreas(q), [], q);
-      assert.deepEqual(names(assistantToolsFor(owners, q)), geminiReadTools.map(t => t.name), q);
+      assert.deepEqual(names(assistantToolsFor(owners, q)), readToolsFor(q).map(t => t.name), q);
     }
     assert.ok(names(assistantToolsFor(owners, 'x')).includes('find_command'));
   });
