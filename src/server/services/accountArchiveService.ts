@@ -130,6 +130,8 @@ export async function exportAccountArchive(db: Firestore, pool: Runner | undefin
 const newId = () => randomBytes(10).toString('hex');
 const PUBLIC_TOKEN = /^(?:payment|portal|public|share|view|access)Token$/i;
 const CONNECTION_FIELD = /^(?:stripe|plaid|connect|payout|bankFeed)/i;
+/** Permissions granted to people (approval delegations) belong to the old business and are never copied (Codex #1072). */
+const PERMISSION_FIELD = /delegat/i;
 
 /** Every record id in a backup gets a new one; every string equal to an old id is rewritten (references too). */
 export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceId: string): { backup: Record<string, unknown>; ids: Map<string, string> } {
@@ -179,10 +181,16 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
     return v;
   };
   const { metadata: _metadata, ...rest } = backup;
+  // the stock-cost repost queue names its inventory item in `key`, not an …Id field: remap it too, or the pending
+  // corrections would be marked done against an item that is not there (Codex #1072)
+  if (Array.isArray(rest.repostQueue)) {
+    rest.repostQueue = (rest.repostQueue as Array<Record<string, unknown>>).map(row =>
+      typeof row?.key === 'string' && ids.has(row.key) ? { ...row, key: ids.get(row.key) } : row);
+  }
   const out = rewrite(rest) as Record<string, unknown>;
   // payment and bank connections belong to the old business and are never carried (Codex #1072): a copied Stripe
   // payout account would send the new workspace's invoice payments to it
-  const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k)));
+  const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k) && !PERMISSION_FIELD.test(k)));
   out.workspace = { ...ws, id: targetWorkspaceId };
   // ...and its row is stored under the key the dimension command uses for the new workspace
   if (Array.isArray(out.dimensionNodes)) {
@@ -270,7 +278,8 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
 
 // ---- the import is a registered command (POST /api/v1/commands/account.importarchive): the workspace it fills is
 // the command's workspace, so the command door checks that the caller owns it, audits it and makes it idempotent ----
-export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200) }).strict();
+/** `from` names the archived workspace to fill this one with; left out, only the personal templates are restored (Codex #1072). */
+export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200).optional() }).strict();
 
 export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
   name: 'account.importarchive',
@@ -280,14 +289,16 @@ export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, 
   async handler(ctx, tx, input) {
     const runner = (tx as unknown as { [transactionRunner]?: () => Runner })[transactionRunner]?.();
     try {
-      return await importAccountArchive(ctx.db, runner, { uid: ctx.actor, email: ctx.email }, input.archive, { [input.from]: ctx.workspaceId }, tx);
+      return await importAccountArchive(ctx.db, runner, { uid: ctx.actor, email: ctx.email }, input.archive, input.from ? { [input.from]: ctx.workspaceId } : {}, tx);
     } catch (err) {
       if (err instanceof ArchiveError) throw new CommandRefusal(err.message, err.status, err.status === 403 ? 'FORBIDDEN' : 'INVALID_INPUT');
       throw err;
     }
   },
   async preview(_ctx, input) {
-    return { title: 'Import a workspace from your archive', lines: [`Replace this workspace's records with archived workspace ${input.from}`, 'Its files, your Flo memory and your templates come back too; members, keys and bank connections do not'] };
+    return input.from
+      ? { title: 'Import a workspace from your archive', lines: [`Replace this workspace's records with archived workspace ${input.from}`, 'Its files, your Flo memory and your templates come back too; members, keys and bank connections do not'] }
+      : { title: 'Import your templates from your archive', lines: ['Only your personal templates are restored; no workspace records change'] };
   },
   audit() { return null; },
   inverse() { return null; },

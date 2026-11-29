@@ -59,17 +59,21 @@ export default function AccountArchive() {
   };
 
   const importNow = async (): Promise<ActionResult> => {
-    if (!loaded || !from || !workspaceId) return failed('Choose an archived workspace first');
+    if (!loaded || !workspaceId) return failed('Choose an archive first');
+    // an archive with no workspaces of its own (only personal templates) restores the templates alone (Codex #1072)
+    const templatesOnly = !(loaded.parsed.workspaces?.length);
+    if (!templatesOnly && !from) return failed('Choose an archived workspace first');
     const name = loaded.parsed.workspaces?.find(w => w.id === from)?.name ?? from;
-    if (!window.confirm(`Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
+    if (!window.confirm(templatesOnly ? 'Restore your personal templates from the archive?'
+      : `Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
     setBusy(true); setError('');
     try {
       // only the chosen workspace (it carries its own signature) and the templates are sent, so a big account still fits
       const { parsed } = loaded;
-      const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: (parsed.workspaces ?? []).filter(w => w.id === from),
+      const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: templatesOnly ? [] : (parsed.workspaces ?? []).filter(w => w.id === from),
         templates: parsed.templates, templatesSignature: parsed.templatesSignature };
       const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }>; templates: number }>('account.importarchive',
-        { archive, from }, { workspaceId });
+        templatesOnly ? { archive } : { archive, from }, { workspaceId });
       const w = result.workspaces[0];
       toast.success(`Imported: the books, ${w?.files ?? 0} file(s), ${w?.floMessages ?? 0} Flo message(s) and ${result.templates} template(s). Reload to see them.`);
       setLoaded(null);
@@ -100,7 +104,8 @@ export default function AccountArchive() {
         </select></label>
       {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-rose-700 dark:text-rose-400">
         This workspace is larger than one upload can carry (about 48 MB, mostly attached files). It is saved in the archive, but it cannot be imported in one piece yet.</p>}
-      <button type="button" onClick={importNow} disabled={busy || !from || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
+      {!loaded.parsed.workspaces?.length && <p>This archive holds no workspaces you owned, only your personal templates. Import restores the templates.</p>}
+      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
     </div>}
   </section>;
 }
