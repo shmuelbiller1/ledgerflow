@@ -32,6 +32,8 @@ import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { planContext, renderHistory } from './conversationMemory';
+import { appendMessages, readMemorySettings, readMessages } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 
 export const assistantTurnBody = z.object({ question: z.string().trim().min(1).max(2000) }).strict();
@@ -134,6 +136,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const commands = helpers.readOnly ? [] : draftableCommands(workspace, user)
       .filter(command => !/^(employee|payroll)\./.test(command.name));
 
+    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
+    // never stops the turn; the turn simply runs without history.
+    const memory = await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
+    const history = memory?.enabled
+      ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
+      : null;
+    const historyText = history ? renderHistory(history) : '';
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
@@ -212,9 +221,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
       tools, question, callTool, discover,
-      facts: assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
+      facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
-        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null }),
+        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
       cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
@@ -241,8 +250,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // the balance after this turn: a successful turn's settled credits are used; a failed one is free
       ...(usage.credits ? { credits: settleCredits(usage.credits, metric.ok ? creditsForCostCents(metric.costCents ?? 0, markupFor(workspace)) : 0) } : {}),
     };
+    if (memory?.enabled && metric.ok) {
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }])
+        .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
+    }
     res.json({
       status: metric.ok ? 'success' : 'error', answer,
+      ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
       usage: after,

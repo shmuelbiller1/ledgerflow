@@ -1,0 +1,73 @@
+/**
+ * Storage for Flo's optional memory: assistant."memorySettings" and assistant."conversationMessages".
+ * Every read, write and delete names the workspace AND the person; nothing reaches across either.
+ * Messages older than MEMORY_RETENTION_DAYS are deleted when that person's memory is next read.
+ */
+import type { Runner } from '../db/pg/sql';
+import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
+
+export const MEMORY_RETENTION_DAYS = 365;
+/** At most this many originals are read for one turn's context. */
+const CONTEXT_ROWS = 400;
+
+export async function readMemorySettings(db: Runner, workspaceId: string, userId: string): Promise<MemorySettings> {
+  const { rows } = await db.query<{ enabled: boolean; compress_after_days: number; budget_tokens: number }>(
+    'select enabled, compress_after_days, budget_tokens from assistant."memorySettings" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
+  const r = rows[0];
+  return r ? { enabled: r.enabled, compressAfterDays: r.compress_after_days as MemorySettings['compressAfterDays'], budgetTokens: r.budget_tokens as MemorySettings['budgetTokens'] }
+    : { ...DEFAULT_MEMORY_SETTINGS };
+}
+
+export async function saveMemorySettings(db: Runner, workspaceId: string, userId: string, s: MemorySettings): Promise<void> {
+  await db.query(`insert into assistant."memorySettings" (workspace_id, user_id, enabled, compress_after_days, budget_tokens, updated_at)
+    values ($1, $2, $3, $4, $5, now())
+    on conflict (workspace_id, user_id) do update set enabled = excluded.enabled, compress_after_days = excluded.compress_after_days,
+      budget_tokens = excluded.budget_tokens, updated_at = now()`, [workspaceId, userId, s.enabled, s.compressAfterDays, s.budgetTokens]);
+}
+
+/** Appends messages in order; the next number is taken inside the insert so two turns never share one. */
+export async function appendMessages(db: Runner, workspaceId: string, userId: string, messages: Array<{ role: MemoryRole; content: string }>): Promise<void> {
+  for (const m of messages) {
+    const content = redactSecrets(m.content).slice(0, 20000);
+    if (!content.trim()) continue;
+    await db.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content)
+      select $1, $2, coalesce(max(seq), 0) + 1, $3, $4 from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
+      on conflict do nothing`, [workspaceId, userId, m.role, content]);
+  }
+}
+
+/** The newest originals for a turn's context, oldest first; also applies the retention limit. */
+export async function readMessages(db: Runner, workspaceId: string, userId: string, limit = CONTEXT_ROWS): Promise<StoredMessage[]> {
+  await db.query(`delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and created_at < now() - make_interval(days => $3)`,
+    [workspaceId, userId, MEMORY_RETENTION_DAYS]);
+  const { rows } = await db.query<{ seq: string | number; role: MemoryRole; content: string; created_at: Date | string }>(
+    `select seq, role, content, created_at from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 order by seq desc limit $3`,
+    [workspaceId, userId, limit]);
+  return rows.reverse().map(r => ({ seq: Number(r.seq), role: r.role, content: r.content, createdAt: new Date(r.created_at).toISOString() }));
+}
+
+/** Every saved message, for the person's export. */
+export async function exportMessages(db: Runner, workspaceId: string, userId: string): Promise<Array<StoredMessage & { version: number; provenance: string }>> {
+  const { rows } = await db.query<{ seq: string | number; role: MemoryRole; content: string; created_at: Date | string; version: number; provenance: string }>(
+    `select seq, role, content, created_at, version, provenance from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 order by seq`,
+    [workspaceId, userId]);
+  return rows.map(r => ({ seq: Number(r.seq), role: r.role, content: r.content, createdAt: new Date(r.created_at).toISOString(), version: r.version, provenance: r.provenance }));
+}
+
+/** Deletes this person's saved conversation in this workspace. Returns how many messages went. */
+export async function clearMessages(db: Runner, workspaceId: string, userId: string): Promise<number> {
+  const res = await db.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
+  return res.rowCount ?? 0;
+}
+
+/** Account deletion: everything this person saved, in every workspace. */
+export async function forgetPerson(db: Runner, userId: string): Promise<void> {
+  await db.query('delete from assistant."conversationMessages" where user_id = $1', [userId]);
+  await db.query('delete from assistant."memorySettings" where user_id = $1', [userId]);
+}
+
+/** Workspace purge: everyone's memory in that workspace. */
+export async function forgetWorkspace(db: Runner, workspaceId: string): Promise<void> {
+  await db.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
+  await db.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);
+}

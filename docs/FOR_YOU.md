@@ -5,7 +5,18 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-29.
+
+## Flo memory and the US tax lookup (29 Nov, issue #1067)
+
+- **Migration to apply after its PR merges:** `20261129120000_assistant_conversation_memory.sql` (two private tables in the
+  `assistant` schema). Until it is applied, Flo works as before and memory simply stays off.
+- **Defaults Claude used:** memory is off for everyone; messages are kept 365 days; shortening old messages is done on the
+  server without an AI call (free), so no AI summary is bought. Say if you want an AI-written summary instead (costs credits).
+- **Paid tax lookups:** at most 200 a day for everyone together (about $0.39). Change with `OPENTAXRATE_PAID_PER_DAY` in
+  Vercel, or turn the paid backup off with `OPENTAXRATE_PAID_FALLBACK=off`.
+- **Next after this:** the full restorable archive (all workspaces, file bytes, settings and Flo memory, signed by the server),
+  tested end to end: export → delete account → sign up again → import → compare.
 
 ## Flo: should risky requests start on Luna too? (27 Nov, docs/eval/ROUTED-104-2026-11-27.md)
 

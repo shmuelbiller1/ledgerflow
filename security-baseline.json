@@ -25,7 +25,9 @@
     "POST /api/v1/math/kpi",
     "POST /api/v1/math/valuation"
   ],
-  "viewerWriteRoutes": [],
+  "viewerWriteRoutes": [
+    "DELETE /api/v1/workspaces/:workspaceId/sandboxes/memory/messages"
+  ],
   "serverErrors": {
     "GET /api/activity-feed": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to fetch activity feed\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
     "GET /api/reports/balance-sheet": "stranger: 500 {\"status\":\"error\",\"message\":\"Internal Reporting Error\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",

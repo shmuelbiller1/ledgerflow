@@ -1,0 +1,87 @@
+import React, { useEffect, useId, useState } from 'react';
+import { runCommand } from '../../lib/runCommand';
+
+type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
+type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
+
+/**
+ * "Remember conversations across sessions" (issue #1067): OFF by default, for this person in this workspace only.
+ * Shows what memory stores and costs, and lets the person export or delete what was saved.
+ */
+export function FloMemorySettings({ base }: { base: string }) {
+  const id = useId();
+  const [memory, setMemory] = useState<Memory | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  // loaded only when the panel is opened: no extra call for people who never look
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    runCommand<Memory>({ path: `${base}/memory` })
+      .then(m => { if (live && m?.settings && m.extraTokensPerQuestion) setMemory(m); })
+      .catch(() => { if (live) setError('Memory settings could not be loaded.'); });
+    return () => { live = false; };
+  }, [base, tick, open]);
+
+  const save = async (next: Settings) => {
+    setBusy(true); setError('');
+    try { await runCommand({ path: `${base}/memory`, method: 'PUT', body: next }); setTick(t => t + 1); }
+    catch { setError('The memory setting could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  const exportAll = async () => {
+    try {
+      const data = await runCommand<unknown>({ path: `${base}/memory/export` });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'flo-memory.json'; a.click();
+      URL.revokeObjectURL(url);
+    } catch { setError('The saved conversation could not be exported.'); }
+  };
+  const clearAll = async () => {
+    if (!window.confirm('Delete every saved message with Flo in this workspace? This cannot be undone.')) return;
+    setBusy(true);
+    try { await runCommand({ path: `${base}/memory/messages`, method: 'DELETE' }); setTick(t => t + 1); }
+    catch { setError('The saved conversation could not be deleted.'); }
+    finally { setBusy(false); }
+  };
+
+  const s = memory?.settings;
+  return <details className="rounded-lg border border-[var(--line)] p-3 text-sm" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[var(--text)]">
+      Memory{memory ? `: ${s?.enabled ? `on (${memory.savedMessages} saved messages)` : 'off'}` : ' (off unless you turn it on)'}
+    </summary>
+    <div className="mt-2 space-y-3 text-[var(--muted)]">
+      {error && <p role="status" className="text-rose-700 dark:text-rose-400">{error}</p>}
+      <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
+        <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
+        Remember conversations across sessions
+      </label>
+      <p>Off by default. When on, your questions and Flo&apos;s answers in this workspace are saved for you only, so you can say
+        “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review.
+        Keys and card numbers are removed before saving. Messages are kept {memory?.retentionDays ?? 365} days.</p>
+      {memory && <p>Cost: each question may send up to about {memory.extraTokensPerQuestion.maxTokens.toLocaleString()} extra tokens of history,
+        which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.</p>}
+      {s && <div className="flex flex-wrap gap-4">
+        <label htmlFor={`${id}-days`} className="flex items-center gap-2">Shorten messages older than
+          <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}
+            className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+            <option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option>
+          </select></label>
+        <label htmlFor={`${id}-budget`} className="flex items-center gap-2">or when history passes
+          <select id={`${id}-budget`} value={s.budgetTokens} disabled={busy} onChange={e => save({ ...s, budgetTokens: Number(e.target.value) as Settings['budgetTokens'] })}
+            className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+            <option value={8000}>8k tokens</option><option value={16000}>16k tokens</option><option value={32000}>32k tokens</option>
+          </select></label>
+      </div>}
+      <p>Shortened messages stay saved word for word; only what Flo sees is shorter.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={exportAll} disabled={!memory} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold text-[var(--text)]">Export saved messages</button>
+        <button type="button" onClick={clearAll} disabled={!memory || busy} className="min-h-11 rounded-lg border border-rose-300 px-4 font-semibold text-rose-700 dark:text-rose-400">Delete saved messages</button>
+      </div>
+    </div>
+  </details>;
+}
