@@ -54,7 +54,8 @@ export function answerAmounts(text: string, workspace?: string | null): AnswerAm
       const before = text.slice(Math.max(0, index - 12), index).toLowerCase();
       spans.push([index, end]);
       // "-$500" / "−€20": a minus written before the sign belongs to the amount
-      const minus = sign && /[-−]$/.test(text.slice(Math.max(0, index - 1), index)) ? -1 : 1;
+      // but not the hyphen of a range ("$100-$500"): the minus must follow a space, an opening bracket or the start
+      const minus = sign && /(^|[\s(:])[-−]$/.test(text.slice(Math.max(0, index - 2), index)) ? -1 : 1;
       found.set(index, { text: m[0].trim(), value: minus * parse(number, scale), currency: currencyOf(sign, code && getIsoCurrency(code) ? code : undefined, workspace),
         step: 10 ** -(number.split('.')[1]?.length ?? 0) * (scale ? MULTIPLIER[scale] : 1),
         approximate: Boolean(scale) || /(about|around|roughly|approx|~|כ־|בערך)\s*$/.test(before) });
@@ -145,7 +146,7 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
     const group = new Set(values);
     const base = values.filter(n => n !== 0).slice(0, MAX_LEAVES);
     for (let i = 0; i < base.length; i++)
-      for (let j = i + 1; j < base.length; j++) { group.add(base[i] + base[j]); group.add(Math.abs(base[i] - base[j])); }
+      for (let j = i + 1; j < base.length; j++) { group.add(base[i] + base[j]); group.add(base[i] - base[j]); group.add(base[j] - base[i]); }
     out.set(cur, [...group]);
   }
   return out;
