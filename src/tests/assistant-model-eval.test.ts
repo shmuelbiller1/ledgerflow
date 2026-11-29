@@ -229,14 +229,14 @@ test('routed model evaluation uses the live tier choice and code answers', async
   const routed = { simple: 'gpt-6-luna', strong: 'gpt-6.1-terra' };
   const run = (question: string) => runCase('https://model.test/v1', fake, routed.simple, 'sys', question, 5000, routed);
 
-  // a vague question starts on the simple model (26 Nov model test); only a high-risk one starts on the strong model
+  // every question starts on the simple model (26 Nov model test; high-risk too, owner 29 Nov)
   const vague = await run('Something looks wrong.');
   assert.deepEqual(requested.splice(0), [routed.simple]);
   assert.equal(vague.metric?.modelTier, 'simple');
   assert.equal(vague.metric?.modelReason, 'ambiguous');
   const risky = await run('Delete invoice INV-1001.');
-  assert.deepEqual(requested.splice(0), [routed.strong]);
-  assert.equal(risky.metric?.modelTier, 'strong');
+  assert.deepEqual(requested.splice(0), [routed.simple]);
+  assert.equal(risky.metric?.modelTier, 'simple');
   assert.equal(risky.metric?.modelReason, 'high-risk');
 
   const simple = await run('Record a payment of 500 from Acme Ltd for INV-1001.');
@@ -324,7 +324,8 @@ test('the routed CLI writes tier, reason, billed cost and tier shares', async ()
     const saved = JSON.parse(await readFile(resolve(folder, file), 'utf8')) as { turns: Array<{ tier: string; reason: string; billedCents: number; metric: { modelCalls: number } }> };
     assert.equal(saved.turns.length, CASES.length);
     assert.ok(saved.turns.some(t => t.tier === 'simple'));
-    assert.ok(saved.turns.some(t => t.tier === 'strong'));
+    // every question starts simple (owner 29 Nov); this fake model never fails, so nothing falls back to strong
+    assert.ok(saved.turns.every(t => t.tier !== 'strong'));
     assert.ok(saved.turns.every(t => t.reason && t.billedCents === 0.1 && t.metric.modelCalls === 1));
     // 0.1¢ billed per question
     assert.match(stdout, new RegExp(`${(CASES.length * 0.1).toFixed(2).replace('.', '\\.')}¢`));
