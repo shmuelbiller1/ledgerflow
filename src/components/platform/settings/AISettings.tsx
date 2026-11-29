@@ -17,7 +17,10 @@ export default function AISettings() {
 
 function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean }) {
   const [threshold, setThreshold] = useState(initialThreshold);
-  const [aiOff, setAiOff] = useState(initialAiOff);
+  // what this panel saved, tied to the value it was saved over: when the workspace's value changes
+  // (another owner, or the snapshot catching up) the saved workspace value is shown instead
+  const [savedHere, setSavedHere] = useState<{ over: boolean; off: boolean } | null>(null);
+  const aiOff = savedHere && savedHere.over === initialAiOff ? savedHere.off : initialAiOff;
   const [savingAi, setSavingAi] = useState(false);
   // one write at a time (runOnce), and the radios are disabled while it runs, so a later choice
   // never races an earlier one still in flight
@@ -27,7 +30,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { wo
     const result = await attempt(() => runOnce(`ai-answers:${workspaceId}`, () => saveWorkspaceSettings(workspaceId, { aiAnswers: off ? 'off' : 'on' })));
     setSavingAi(false);
     if (!result.ok) { toast.error(result.error || 'Could not save the AI setting.'); return failed(result.error); }
-    setAiOff(off);
+    setSavedHere({ over: initialAiOff, off });
     toast.success(off ? 'AI answers turned off.' : 'AI answers turned on.');
     return ok(undefined);
   };
