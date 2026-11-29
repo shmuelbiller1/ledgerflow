@@ -1,0 +1,104 @@
+import { useEffect } from 'react';
+import { applyLayout, resetLayout, snapshotLayout } from './layoutPreferences';
+import { runNamedCommand } from './commandByName';
+import { doc, getDoc } from './db/firestore';
+import { db } from '../firebase';
+
+const LAYOUT_RESET_EVENT = 'ledgerflow:layout-reset';
+
+/**
+ * Keeps the person's screen setup on their profile, so it survives signing out and follows them to
+ * another browser (src/lib/layoutPreferences.ts). On sign-in the saved setup is put back (the page
+ * reloads once if anything changed, so every screen reads it); after that, changes are saved every
+ * few seconds and when the page is hidden or closed.
+
+ * It is mounted by the signed-in layout (RootLayout), so none of it is in the first screen's bundle.
+ */
+const STAMP = 'lf_layout_synced_at';
+const RELOADED = 'lf_layout_reloaded';
+/** Set by a reset until it reaches the profile: the next load saves this browser's setup instead of restoring the old one */
+const RESET_PENDING = 'lf_layout_reset_pending';
+// short, because the sign-out itself does not wait for a save (that would grow the first screen's bundle)
+const EVERY_MS = 3_000;
+
+let uidNow: string | undefined;
+let lastSaved: string | undefined;
+let ready = false;
+let loading = false;
+
+const readLocal = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
+const writeLocal = (key: string, value: string | null) => {
+  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); }
+  catch { /* best-effort: storage blocked, the setup stays for this visit */ }
+};
+
+async function saveIfChanged(): Promise<void> {
+  if (!ready || !uidNow) return;
+  const values = snapshotLayout(uidNow);
+  const json = JSON.stringify(values);
+  if (json === lastSaved) return;
+  await runNamedCommand('user.preferences', { layoutPreferences: { values } });
+  lastSaved = json;
+  writeLocal(RESET_PENDING, null);
+}
+
+/** Settings → Appearance → Reset layout: clear, save to the profile, reload. */
+async function onReset(event: Event): Promise<void> {
+  const reload = (event as CustomEvent<{ reload?: () => void }>).detail?.reload ?? (() => window.location.reload());
+  // kept until the reset reaches the profile, so a reload or a failed save cannot bring the old setup back
+  writeLocal(RESET_PENDING, '1');
+  resetLayout(uidNow);
+  try { await saveIfChanged(); }
+  catch (err) { /* best-effort: the reset is kept here (RESET_PENDING) and saved on the next load */ console.warn('[layout] reset not saved yet', err instanceof Error ? err.message : err); }
+  // pins are saved by report preferences on their own; give that a moment before the reload
+  await new Promise(resolve => setTimeout(resolve, 1_000));
+  reload();
+}
+const handleReset = (event: Event) => { void onReset(event); };
+
+/** Reads the saved setup once; true when saving may start. A failed read is tried again on the next tick. */
+async function load(uid: string, isCancelled: () => boolean): Promise<void> {
+  if (loading) return;
+  loading = true;
+  try {
+    const profile = (await getDoc(doc(db, 'users', uid))).data();
+    if (isCancelled()) return;
+    const saved = (profile as { layoutPreferences?: { values?: Record<string, string>; updatedAt?: string } } | undefined)?.layoutPreferences;
+    // a reset that has not reached the profile yet wins over the copy saved before it
+    if (saved?.values && typeof saved.values === 'object' && readLocal(RESET_PENDING) === null) {
+      if (saved.updatedAt && saved.updatedAt !== readLocal(STAMP)) {
+        const changed = applyLayout(saved.values, uid);
+        writeLocal(STAMP, saved.updatedAt);
+        let reloaded = true;
+        try { reloaded = sessionStorage.getItem(RELOADED) === saved.updatedAt; sessionStorage.setItem(RELOADED, saved.updatedAt); }
+        catch { /* best-effort: without session storage, never reload */ }
+        if (changed && !reloaded) { window.location.reload(); return; }
+      }
+      lastSaved = JSON.stringify(snapshotLayout(uid));
+    }
+    ready = true;
+    await saveIfChanged();
+  } finally { loading = false; }
+}
+
+/** Starts keeping `uid`'s setup in sync; returns the function that stops it. */
+export function startLayoutSync(uid: string): () => void {
+  let cancelled = false;
+  uidNow = uid; ready = false; lastSaved = undefined;
+  const tick = () => {
+    const work = ready ? saveIfChanged() : load(uid, () => cancelled);
+    // best-effort: a failed read or save is tried again on the next tick
+    work.catch(err => console.warn('[layout] sync will retry', err instanceof Error ? err.message : err));
+  };
+  tick();
+  const timer = window.setInterval(tick, EVERY_MS);
+  const onHide = () => { if (ready) tick(); };
+  window.addEventListener('pagehide', onHide);
+  window.addEventListener(LAYOUT_RESET_EVENT, handleReset);
+  return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener('pagehide', onHide); window.removeEventListener(LAYOUT_RESET_EVENT, handleReset); ready = false; lastSaved = undefined; uidNow = undefined; };
+}
+
+/** Mounted in the signed-in layout: keeps this person's screen setup on their profile. */
+export function useLayoutSync(uid: string | null | undefined): void {
+  useEffect(() => (uid ? startLayoutSync(uid) : undefined), [uid]);
+}

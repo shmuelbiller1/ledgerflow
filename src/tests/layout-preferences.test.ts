@@ -17,7 +17,7 @@ class Mem {
 test('the keys each screen writes are recognised as layout; book data and session keys are not', () => {
   assert.ok(isLayoutKey(buttonOrderStorageKey('u', 'w')));
   assert.ok(isLayoutKey(bookmarkStorageKey('u', 'w')));
-  for (const k of ['lf_pinned_pages', 'lf_hidden_tabs_w', 'lf_dashboard_layout_v1:u:w', 'lf_columns:pl', 'lf_tx_layout_u', JSON.stringify(['lf_list_columns_v1', 'u', 'w', 'Bills'])]) assert.ok(isLayoutKey(k), k);
+  for (const k of ['lf_speed_dials', 'lf_hidden_tabs_w', 'lf_dashboard_layout_v1:u:w', 'lf_columns:pl', 'lf_tx_layout_u', JSON.stringify(['lf_list_columns_v1', 'u', 'w', 'Bills'])]) assert.ok(isLayoutKey(k), k);
   assert.equal(isLayoutKey('lf_font_size_scale'), false);
   assert.ok(isSyncedKey('lf_font_size_scale'));
   for (const k of ['ledgerflow_current_workspace', 'ledgerflow_identity_email', 'lf_form_draft:x']) assert.equal(isSyncedKey(k), false, k);
@@ -25,22 +25,24 @@ test('the keys each screen writes are recognised as layout; book data and sessio
 
 test('reset removes the layout and keeps appearance and everything else', () => {
   const s = new Mem();
-  s.setItem('lf_pinned_pages', '["a"]'); s.setItem(buttonOrderStorageKey('u', 'w'), '{}');
+  s.setItem('lf_speed_dials', '{}'); s.setItem(buttonOrderStorageKey('u', 'w'), '{}'); s.setItem(buttonOrderStorageKey('other', 'w'), '{}');
   s.setItem('lf_theme', 'dark'); s.setItem('ledgerflow_current_workspace', 'w');
-  assert.equal(resetLayout(s), 2);
-  assert.deepEqual([...s.m.keys()].sort(), ['ledgerflow_current_workspace', 'lf_theme']);
+  assert.equal(resetLayout('u', s), 2);
+  assert.deepEqual([...s.m.keys()].sort(), [buttonOrderStorageKey('other', 'w'), 'ledgerflow_current_workspace', 'lf_theme'].sort(), 'another person\'s layout is kept');
 });
 
 test('a saved setup is put back exactly, and keys reset on another device are removed here', () => {
   const a = new Mem();
-  a.setItem('lf_pinned_pages', '["a"]'); a.setItem('lf_theme', 'dark'); a.setItem('ledgerflow_current_workspace', 'w');
-  const saved = snapshotLayout(a);
-  assert.deepEqual(saved, { lf_pinned_pages: '["a"]', lf_theme: 'dark' });
+  a.setItem('lf_speed_dials', '{"a":1}'); a.setItem('lf_theme', 'dark'); a.setItem(bookmarkStorageKey('other', 'w'), '[]'); a.setItem('ledgerflow_current_workspace', 'w');
+  const saved = snapshotLayout('u', a);
+  assert.deepEqual(saved, { lf_speed_dials: '{"a":1}', lf_theme: 'dark' }, 'another person\'s bookmarks are not copied');
   const b = new Mem();
-  b.setItem('lf_speed_dials', '{"x":1}'); b.setItem('ledgerflow_current_workspace', 'other');
-  assert.equal(applyLayout(saved, b), true);
-  assert.deepEqual(snapshotLayout(b), saved);
+  b.setItem('lf_chart_kind_v1:x', 'bar'); b.setItem('ledgerflow_current_workspace', 'other'); b.setItem(bookmarkStorageKey('other', 'w'), '[]');
+  assert.equal(applyLayout(saved, 'u', b), true);
+  assert.deepEqual(snapshotLayout('u', b), saved);
+  assert.equal(b.getItem(bookmarkStorageKey('other', 'w')), '[]', 'another person\'s bookmarks are not removed');
   assert.equal(b.getItem('ledgerflow_current_workspace'), 'other');
-  assert.equal(applyLayout(saved, b), false, 'nothing to change the second time');
-  assert.equal(applyLayout({ ledgerflow_identity_email: 'x' }, b) && b.getItem('ledgerflow_identity_email'), null, 'only setup keys are written');
+  assert.equal(applyLayout(saved, 'u', b), false, 'nothing to change the second time');
+  applyLayout({ ...saved, ledgerflow_identity_email: 'x' }, 'u', b);
+  assert.equal(b.getItem('ledgerflow_identity_email'), null, 'only setup keys are written');
 });

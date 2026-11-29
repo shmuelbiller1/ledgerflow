@@ -33,7 +33,6 @@ import CookieConsent from './components/legal/CookieConsent';
 import { canOpenShortcutHelp } from './lib/shortcutOverlay';
 import { createRetryableLazy } from './lib/lazyWithRetry';
 import { LazyOverlayBoundary } from './components/ui/LazyOverlayBoundary';
-import { useLayoutSync } from './hooks/useLayoutSync';
 
 const loadRootLayout = () => import('./core/layout/RootLayout').then(m => ({ default: m.RootLayout }));
 const RootLayout = lazy(loadRootLayout);
@@ -382,8 +381,6 @@ const shortcutMap = useMemo(() => {
     }
   }, [user, isGuest]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
-  // the screen setup (button order, pinned pages, columns…) follows the person across sign-outs and devices
-  useLayoutSync(user?.uid, Boolean(user) && !user?.isAnonymous && !isGuest);
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
 
   const handleGuest = () => {

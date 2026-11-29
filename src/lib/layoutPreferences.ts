@@ -22,7 +22,11 @@ const LAYOUT_PREFIXES = [
   'lf_chart_kind_v1:',
   'lf_hidden_tabs',
 ] as const;
-const LAYOUT_KEYS = ['lf_pinned_pages', 'lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
+const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
+/** Families whose key names the person they belong to; another person's are never copied, put back or reset. */
+const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:'] as const;
+// Pinned pages are not here: they already follow the person through report preferences
+// (useReportPreferencesSync), and the reset clears them there.
 
 /** How the screen looks; copied to the profile but kept by the reset. */
 const APPEARANCE_KEYS = [
@@ -39,6 +43,11 @@ export function isLayoutKey(key: string): boolean {
 export function isSyncedKey(key: string): boolean {
   return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key);
 }
+/** A person-scoped key belongs to `uid` only when it names them; unscoped keys are this browser's. */
+export function belongsTo(key: string, uid: string | undefined): boolean {
+  if (!PERSON_SCOPED.some(p => key.startsWith(p))) return true;
+  return Boolean(uid) && (key.includes(JSON.stringify(uid)) || key.includes(`:${uid}:`) || key.endsWith(`_${uid}`));
+}
 
 type Store = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;
 const browserStore = (): Store | undefined => { try { return typeof localStorage === 'undefined' ? undefined : localStorage; } catch { return undefined; } };
@@ -50,10 +59,10 @@ function keysOf(store: Store, match: (key: string) => boolean): string[] {
 }
 
 /** The setup kept in this browser, as the profile stores it (too-large values are left out). */
-export function snapshotLayout(store: Store | undefined = browserStore()): Record<string, string> {
+export function snapshotLayout(uid?: string, store: Store | undefined = browserStore()): Record<string, string> {
   if (!store) return {};
   const values: Record<string, string> = {};
-  for (const key of keysOf(store, isSyncedKey).slice(0, MAX_LAYOUT_KEYS)) {
+  for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid)).slice(0, MAX_LAYOUT_KEYS)) {
     const value = store.getItem(key);
     if (value !== null && value.length <= MAX_LAYOUT_VALUE && key.length <= 300) values[key] = value;
   }
@@ -61,24 +70,24 @@ export function snapshotLayout(store: Store | undefined = browserStore()): Recor
 }
 
 /** Puts a saved setup back. Returns true when anything in this browser changed. */
-export function applyLayout(values: Record<string, string>, store: Store | undefined = browserStore()): boolean {
+export function applyLayout(values: Record<string, string>, uid?: string, store: Store | undefined = browserStore()): boolean {
   if (!store) return false;
   let changed = false;
   // a setup key this browser has but the saved setup does not was reset on another device
-  for (const key of keysOf(store, isSyncedKey)) {
+  for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid))) {
     if (!(key in values)) { store.removeItem(key); changed = true; }
   }
   for (const [key, value] of Object.entries(values)) {
-    if (!isSyncedKey(key) || typeof value !== 'string') continue;
+    if (!isSyncedKey(key) || !belongsTo(key, uid) || typeof value !== 'string') continue;
     if (store.getItem(key) !== value) { store.setItem(key, value); changed = true; }
   }
   return changed;
 }
 
 /** Removes every layout choice in this browser, so each screen falls back to its default. */
-export function resetLayout(store: Store | undefined = browserStore()): number {
+export function resetLayout(uid?: string, store: Store | undefined = browserStore()): number {
   if (!store) return 0;
-  const keys = keysOf(store, isLayoutKey);
+  const keys = keysOf(store, k => isLayoutKey(k) && belongsTo(k, uid));
   for (const key of keys) store.removeItem(key);
   return keys.length;
 }
