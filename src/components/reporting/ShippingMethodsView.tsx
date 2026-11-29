@@ -57,12 +57,12 @@ export default function ShippingMethodsView() {
   );
 
   // null while the subtotal is not an amount: no fee is shown for an amount that was never read
-  const calcSubtotalCents = readAmountCents(calcSubtotalInput);
+  const calcSubtotalCents = readAmountCents(calcSubtotalInput, { currency: calcCurrency });
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    const rateCents = readAmountCents(rateInput);
-    const freeAboveCents = freeAboveInput.trim() === '' ? null : readAmountCents(freeAboveInput);
+    const rateCents = readAmountCents(rateInput, { currency });
+    const freeAboveCents = freeAboveInput.trim() === '' ? null : readAmountCents(freeAboveInput, { currency });
     setAmountError(null);
     if (rateCents === null) {
       const message = 'Enter the rate as an amount, for example 12.50';

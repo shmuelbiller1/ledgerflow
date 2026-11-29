@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount, Project } from '../../types';
 import { Plus, Trash2, Save, X, AlertCircle, Layers } from 'lucide-react';
 import { motion } from 'motion/react';
-import { resolveAccountName, cn, parseAmountToCents } from '../../lib/utils';
+import { amountStep, cn, formatCurrency, minorToMajor, parseAmountToCents, resolveAccountName } from '../../lib/utils';
 import { DEFAULT_WORKSPACE_DIMENSIONS, getLineDimension } from '../../lib/dimensionUtils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -134,7 +134,7 @@ export default function SplitEditor({
                <Layers aria-hidden="true" className="text-indigo-600" size={20} />
                Split Transaction Lines
             </h2>
-            <p className="text-[10px] text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {new Intl.NumberFormat('en-US', { style: 'currency', currency: transaction.currency }).format(transaction.totalAmountCents / 100)}</p>
+            <p className="text-[10px] text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
           </div>
           <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors text-slate-500 hover:text-white"><X aria-hidden="true" size={20} /></button>
         </div>
@@ -199,8 +199,9 @@ export default function SplitEditor({
                       aria-label={`Unit price for split line ${idx + 1}`}
                       type="number"
                       placeholder="Price"
-                      value={line.unitPriceCents ? line.unitPriceCents / 100 : ''}
-                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0') })}
+                      step={amountStep(transaction.currency)}
+                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
+                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
                       className="w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-indigo-600 outline-none"
                     />
                   </div>
@@ -210,10 +211,11 @@ export default function SplitEditor({
                     <input 
                       aria-label={`Amount for split line ${idx + 1}`}
                       type="number"
-                      step="0.01"
-                      value={line.amountCents / 100}
+                      step={amountStep(transaction.currency)}
+                      value={minorToMajor(line.amountCents, transaction.currency)}
                       onChange={(e) => {
-                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value) });
+                        // MU-01: minor units of the transaction's own currency
+                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency: transaction.currency }) });
                       }}
                       className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-all"
                     />
@@ -383,7 +385,7 @@ export default function SplitEditor({
               ) : (
                 <>
                   <AlertCircle aria-hidden="true" size={14} className="animate-bounce" />
-                  Discrepancy: {new Intl.NumberFormat('en-US', { style: 'currency', currency: transaction.currency }).format(diff / 100)}
+                  Discrepancy: {formatCurrency(diff, transaction.currency)}
                 </>
               )}
             </div>

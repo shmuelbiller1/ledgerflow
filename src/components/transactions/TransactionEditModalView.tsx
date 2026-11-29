@@ -4,7 +4,7 @@ import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Slid
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { auth } from '../../firebase';
-import { formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
+import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
@@ -432,12 +432,13 @@ export function TransactionEditModalView({ transaction, accounts, lockDate, onCl
                         <input
                           aria-label={`Amount for line ${idx + 1}`}
                           type="number"
-                          step="0.01"
-                          placeholder="0.00"
+                          step={amountStep(displayCurrency)}
+                          placeholder={formatDecimal(0, displayCurrency)}
                           disabled={isLocked}
-                          value={line.amountCents === 0 ? '' : formatDecimal(line.amountCents)}
+                          value={line.amountCents === 0 ? '' : formatDecimal(line.amountCents, displayCurrency)}
                           onChange={(e) => {
-                            handleLineChange(idx, { amountCents: parseAmountToCents(e.target.value) });
+                            // MU-01: the line's own currency decides the minor units (¥ whole, KWD three decimals)
+                            handleLineChange(idx, { amountCents: parseAmountToCents(e.target.value, { currency: displayCurrency }) });
                           }}
                           className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl pl-6 pr-2.5 py-1.5 text-xs text-right text-[var(--text)] font-mono font-bold outline-none"
                         />

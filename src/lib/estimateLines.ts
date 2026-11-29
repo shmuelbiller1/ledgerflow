@@ -5,7 +5,7 @@
  * quantity (src/lib/salesOrders.ts).
  */
 import type { InvoiceLineDraft } from './invoiceLines';
-import { parseAmountToCents, readAmountCents } from './utils';
+import { readAmountCents } from './utils';
 import type { Estimate } from '../types';
 
 export interface EstimateLineDraft extends InvoiceLineDraft {
@@ -14,21 +14,22 @@ export interface EstimateLineDraft extends InvoiceLineDraft {
 }
 
 let made = 0;
-export function blankEstimateLine(description = '', priceText = ''): EstimateLineDraft {
+/** MU-01: `currency` scales the typed price by its own minor units (¥ whole, KWD three decimals). */
+export function blankEstimateLine(description = '', priceText = '', currency?: string): EstimateLineDraft {
   made += 1;
-  const rateCents = parseAmountToCents(priceText);
+  const rateCents = readAmountCents(priceText, { currency }) ?? (priceText.trim() ? -1 : 0);
   return { id: `line-${Date.now().toString(36)}-${made}`, description, quantity: 1, quantityText: '1', rateCents, priceText, amountCents: rateCents, accountId: '' };
 }
 
 const hundredths = (n: number) => Math.round(n * 100) / 100;
 
-/** Why these lines cannot be saved, or null. */
-export function estimateLinesProblem(lines: EstimateLineDraft[]): string | null {
+/** Why these lines cannot be saved, or null. MU-01: prices are read in `currency`'s minor units. */
+export function estimateLinesProblem(lines: EstimateLineDraft[], currency?: string): string | null {
   for (const [i, line] of lines.entries()) {
     const which = line.description.trim() || `line ${i + 1}`;
     if (!line.description.trim()) return `Describe line ${i + 1}`;
     if (!Number.isFinite(line.quantity) || line.quantity <= 0 || hundredths(line.quantity) !== line.quantity) return `Enter how many for ${which} (more than zero, two decimals at most)`;
-    if (line.priceText.trim() === '' || line.rateCents < 0 || readAmountCents(line.priceText) === null) return `Enter the price of ${which}`;
+    if (line.priceText.trim() === '' || line.rateCents < 0 || readAmountCents(line.priceText, { currency }) === null) return `Enter the price of ${which}`;
   }
   if (lines.reduce((s, l) => s + l.amountCents, 0) <= 0) return 'The quote must come to more than zero';
   return null;

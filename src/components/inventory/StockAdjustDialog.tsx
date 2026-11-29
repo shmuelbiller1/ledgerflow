@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import {
   STOCK_CHANGE_LABELS, defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices, stockChangeValueCents,
@@ -43,7 +43,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
   const [kind, setKind] = useState<AdjustKind>(initialKind);
   const [direction, setDirection] = useState<'add' | 'remove'>('remove');
   const [quantity, setQuantity] = useState(initialQuantity ? String(initialQuantity) : '');
-  const [unitCost, setUnitCost] = useState(item.unitCostCents ? (item.unitCostCents / 100).toFixed(2) : '');
+  const [unitCost, setUnitCost] = useState(item.unitCostCents ? formatDecimal(item.unitCostCents, currency || 'USD') : '');
   const [inventoryAccountId, setInventoryAccountId] = useState(inventoryChoices[0]?.id || '');
   const [offsetAccountId, setOffsetAccountId] = useState(defaultOffsetAccount(accounts, initialKind)?.id || '');
   const [date, setDate] = useState(getLocalDateISO());
@@ -64,7 +64,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
   const amount = Number(quantity);
   const sign = kind === 'adjustment' && direction === 'remove' ? -1 : 1;
   const quantityChange = Number.isFinite(amount) && amount > 0 ? sign * amount : 0;
-  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0') : item.unitCostCents || 0;
+  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0', currency || 'USD') : item.unitCostCents || 0;
   const valueCents = stockChangeValueCents(quantityChange, costCents);
   const after = (item.quantityAtHand || 0) + quantityChange;
   const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'

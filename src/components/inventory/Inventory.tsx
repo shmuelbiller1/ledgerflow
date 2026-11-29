@@ -131,8 +131,8 @@ export default function Inventory() {
       name: formData.get('name') as string,
       sku: formData.get('sku') as string,
       description: formData.get('description') as string,
-      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string),
-      ...((Number(editingItem.quantityAtHand) || 0) > 0 ? {} : { unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string) }),
+      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string, baseCurrency),
+      ...((Number(editingItem.quantityAtHand) || 0) > 0 ? {} : { unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string, baseCurrency) }),
       reorderPoint: Number.parseInt(formData.get('reorderPoint') as string, 10) || 0,
       measurementUnit: formData.get('measurementUnit') as string || undefined,
       unitsPerPackage: formData.get('unitsPerPackage') ? Number.parseInt(formData.get('unitsPerPackage') as string, 10) || 1 : undefined,
@@ -185,8 +185,8 @@ export default function Inventory() {
       name: formData.get('name') as string,
       sku: formData.get('sku') as string,
       description: formData.get('description') as string,
-      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string),
-      unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string),
+      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string, baseCurrency),
+      unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string, baseCurrency),
       quantityAtHand: 0,
       reorderPoint: Number.parseInt(formData.get('reorderPoint') as string, 10) || 0,
       measurementUnit: formData.get('measurementUnit') as string || undefined,
@@ -603,7 +603,7 @@ export default function Inventory() {
         </div>
       )}
 
-      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest}
+      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} currency={baseCurrency} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest}
         onClose={closeItemDialog} onSubmit={editingItem ? handleUpdate : handleAdd}
         onItemImageChange={itemId => setImageRefresh(current => ({ ...current, [itemId]: (current[itemId] || 0) + 1 }))}
         onAdjust={it => { if (canPostStock) { setEditingItem(null); setAdjustItem(it); } }}

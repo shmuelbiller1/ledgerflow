@@ -6,7 +6,7 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { toast } from 'sonner';
@@ -100,13 +100,14 @@ export default function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
-    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines) : null;
+    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) : null;
     if (linesProblem) {
       toast.error(linesProblem);
       return;
     }
-    const dollars = Number.parseFloat(amountDollars);
-    if (lines.length === 0 && (Number.isNaN(dollars) || dollars <= 0)) {
+    // MU-01: the amount is typed in the workspace currency, so its own minor units
+    const typedCents = readAmountCents(amountDollars, { currency: workspaceCurrency });
+    if (lines.length === 0 && (typedCents === null || typedCents <= 0)) {
       toast.error('Please enter a valid amount');
       return;
     }
@@ -135,7 +136,7 @@ export default function EstimatesView() {
         customerName: customerObj?.name || 'Customer',
         date: getLocalDateISO(),
         expiryDate: expiryDate || getLocalDateISO(),
-        amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : Math.round(dollars * 100),
+        amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : (typedCents ?? 0),
         ...(lines.length > 0 ? { lines: toEstimateLines(lines) } : {}),
         currency: workspaceCurrency,
         status: 'draft' as const,
@@ -326,7 +327,7 @@ export default function EstimatesView() {
           {lines.length > 0 ? (
             <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
           ) : (
-            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars)])}
+            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
               Add lines (items, quantities, prices)
             </button>

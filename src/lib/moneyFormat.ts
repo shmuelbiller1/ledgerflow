@@ -116,16 +116,19 @@ export function formatSignedAmount(
 }
 
 /**
- * Accurately formats a cents value into a string representing decimal dollars without binary float issues.
- * Used for CSV exports. Example: 1005 -> "10.05"
+ * Accurately formats minor units as a plain decimal string without binary float issues, for CSV exports
+ * and amount inputs. Example: 1005 -> "10.05". MU-01: with a currency, its own minor-unit exponent is
+ * used (JPY 1005 -> "1005", KWD 1005 -> "1.005"); without one, cents.
  */
-export function formatDecimal(cents: number): string {
-  if (cents === null || cents === undefined || Number.isNaN(cents)) return '0.00';
+export function formatDecimal(cents: number, currency?: string | null): string {
+  const digits = currency ? currencyDigits(currency) : 2;
+  if (cents === null || cents === undefined || Number.isNaN(cents)) return digits ? `0.${'0'.repeat(digits)}` : '0';
   const isNegative = cents < 0;
   const absCents = Math.abs(Math.round(cents));
-  const dollars = Math.floor(absCents / 100);
-  const remainder = absCents % 100;
-  return `${isNegative && absCents > 0 ? '-' : ''}${dollars}.${remainder.toString().padStart(2, '0')}`;
+  const scale = 10 ** digits;
+  const whole = Math.floor(absCents / scale);
+  const remainder = absCents % scale;
+  return `${isNegative && absCents > 0 ? '-' : ''}${whole}${digits ? `.${remainder.toString().padStart(digits, '0')}` : ''}`;
 }
 
 /** Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made plain. */

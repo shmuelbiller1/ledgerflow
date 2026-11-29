@@ -94,7 +94,7 @@ function ScopedVendorQuotesCompareView() {
       toast.error(reportText('r.pick-quote-item', 'Choose an item first.'));
       return;
     }
-    const unitPriceCents = readAmountCents(priceInput);
+    const unitPriceCents = readAmountCents(priceInput, { currency });
     if (unitPriceCents === null) {
       toast.error(reportText('r.enter-quote-price', 'Enter the unit price, for example 4.20'));
       return;

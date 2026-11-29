@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { amountChange, isDocumentEntry, isHandEntered } from '../../lib/transactionEdits';
 import { recategorizeLines, soleCategoryLine } from '../../lib/accountChoices';
 
-import { resolveAccountName } from '../../lib/utils';
+import { minorToMajor, resolveAccountName } from '../../lib/utils';
 
 import { ListChildComponentProps } from 'react-window';
 
@@ -214,12 +214,12 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
             <div data-editor-column="amount" style={editorStyle('amount')} className="relative z-[70] pointer-events-auto">
               <GridEditor
                 label="Transaction amount"
-                value={tx.totalAmountCents / 100}
+                value={minorToMajor(tx.totalAmountCents, tx.currency || 'USD')}
                 type="number"
                 onSave={(v) => {
                   // the server works the total out from the lines: change both lines (L-147); only
                   // entries typed in by hand (I-22), the same rule as editing in the row
-                  const next = amountChange(tx, TruthEngine.parseAmountToCents(v || '0'));
+                  const next = amountChange(tx, TruthEngine.parseAmountToCents(v || '0', tx.currency || 'USD'));
                   if (next) data.onUpdate?.(tx.id, next);
                   else if (!isHandEntered(tx)) toast.info('This entry comes from an invoice, bill, payment or bank line: change it there.');
                   else toast.info('Enter an amount above 0. An entry with several lines is changed in the entry itself.');

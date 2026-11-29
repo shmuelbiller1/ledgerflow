@@ -7,12 +7,14 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { advanceAccount } from '../../lib/advancePayments';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import type { Estimate } from '../../types';
 import { runCommand } from '../../lib/runCommand';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 const SHARES = [25, 50, 100];
+/** `share` per cent of an amount in minor units, rounded to a whole minor unit. */
+const percentOf = (minorUnits: number, share: number) => Math.round((minorUnits * share) / 100);
 
 /**
  * Take a deposit for an estimate (BE-05): a payment from the estimate's customer, linked to it and
@@ -28,13 +30,13 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
   const depositsAccount = useMemo(() => advanceAccount(accounts || [], 'received', workspace?.defaultAccountMappings), [accounts, workspace]);
   // #114: the same payment retried after a lost reply is recorded once (server idempotency)
   const paymentOps = useRef(new Map<string, string>());
-  const [amount, setAmount] = useState(((Math.round(estimate.amountCents * 0.5)) / 100).toFixed(2));
+  const [amount, setAmount] = useState(formatDecimal(Math.round(estimate.amountCents * 0.5), currency));
   const [date, setDate] = useState(getLocalDateISO());
   const [cashAccountId, setCashAccountId] = useState(bankAccounts[0]?.id || '');
   const [method, setMethod] = useState('bank_transfer');
   const [saving, setSaving] = useState(false);
   const { dialogProps, titleId } = useDialog(onClose, true);
-  const cents = readAmountCents(amount) ?? 0;
+  const cents = readAmountCents(amount, { currency }) ?? 0; // MU-01: the estimate's minor units
   const problem = cents <= 0 ? 'Enter the deposit' : cents > estimate.amountCents ? 'That is more than the estimate' : !cashAccountId ? 'Choose the bank account it came into' : null;
 
   const save = async () => {
@@ -82,7 +84,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
             <input id="deposit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${field} font-mono text-right`} />
             <div className="mt-1 flex gap-2">
               {SHARES.map(share => (
-                <button key={share} type="button" onClick={() => setAmount((Math.round(estimate.amountCents * share / 100) / 100).toFixed(2))}
+                <button key={share} type="button" onClick={() => setAmount(formatDecimal(percentOf(estimate.amountCents, share), currency))}
                   className="px-2 py-0.5 text-xs rounded border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]">
                   {share === 100 ? 'All of it' : `${share}%`}
                 </button>
