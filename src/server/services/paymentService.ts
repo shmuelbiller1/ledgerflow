@@ -2,7 +2,7 @@ import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { createHash } from 'node:crypto';
-import { ledgerCreate } from './ledgerDoor';
+import { ledgerCreate, ledgerWrite } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { isWithholdingAccount } from '../../lib/tax/withholding';
 import { calculateAmountDue, depositAppliedCents, settledStatus } from '../../lib/documentMath';
@@ -559,7 +559,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
     }
     tx.set(paymentRef, paymentData);
-    tx.set(ledgerTxRef, ledgerTxData);
+    await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
     if (ledgerReady) {
       // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
       // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
