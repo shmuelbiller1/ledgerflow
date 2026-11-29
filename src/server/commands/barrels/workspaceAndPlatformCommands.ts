@@ -1,0 +1,188 @@
+import type { AnyCommandDefinition } from '../types';
+import { importArchiveCommand } from '../../services/accountArchiveService';
+import { forgetRememberedCommand } from '../../services/rememberedDecisions';
+import { accountMakeRecoveryCodesCommand, accountSetNotificationEmailCommand, accountUseRecoveryCodeCommand } from '../account';
+import { alertSettingsUpdateCommand } from '../alerts';
+import {
+  apiKeyProvisionCommand,
+  apiKeyRevokeCommand,
+  apiKeyRevokePersonalCommand,
+  userAiKeyRemoveCommand,
+  userAiKeySetCommand,
+} from '../apiKeys';
+import { auditAppendCommand } from '../audit';
+import {
+  autoRuleCreateCommand,
+  autoRuleDeleteCommand,
+  autoRuleGroupCommand,
+  autoRuleRecordHitsCommand,
+  autoRuleUpdateCommand,
+} from '../autoRules';
+import { bankReconnectCommand } from '../bankFeeds';
+import { billingRecordComputeCommand } from '../billingCompute';
+import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
+import { workspaceBudgetControlCommand } from '../budgetControl';
+import { CLIENT_QUERY_COMMANDS } from '../clientQueries';
+import { dimensionAxesCommand, dimensionNodeCommand, dimensionNodesCommand, dimensionNodesMigrateCommand } from '../dimensions';
+import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../entryLinks';
+import { forgetMemoryCommand, setMemoryCommand } from '../floMemory';
+import {
+  groupCreateCommand,
+  groupDeleteCommand,
+  groupKeepRatesCommand,
+  groupSetLineMergesCommand,
+  groupShareCommand,
+  groupUnshareCommand,
+  groupUpdateCommand,
+} from '../groups';
+import { importMapRestoreCommand, importMapSaveCommand } from '../importMaps';
+import { inviteAcceptCommand } from '../invites';
+import { notificationsReadCommand } from '../notifications';
+import { recordDeleteCommand, recordSaveCommand } from '../plainRecords';
+import { presenceBeatCommand, presenceLeaveCommand } from '../presence';
+import { recordFieldsCommand } from '../records';
+import { autoRuleLearnCommand, autoRuleResetCommand } from '../rulePatterns';
+import {
+  allocationRulesSaveCommand,
+  approvalDelegateSaveCommand,
+  customerGroupsChangeCommand,
+  paymentTypesChangeCommand,
+  priceListsSaveCommand,
+  roleDashboardSaveCommand,
+  salesRepsSaveCommand,
+  taxProfilesSaveCommand,
+} from '../savedLists';
+import { stageDefineCommand, stageMoveCommand } from '../stages';
+import { supportMessageCommand, supportStatusCommand, supportTicketCommand } from '../support';
+import { supportPlatformStatusCommand, supportThreadReplyCommand } from '../supportThreads';
+import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../tasks';
+import {
+  timeInvoiceCommand,
+  timeLogCommand,
+  timeMoveCommand,
+  timeRatesCommand,
+  timeRemoveCommand,
+  timeUpdateCommand,
+} from '../time';
+import { userPreferencesCommand } from '../userPreferences';
+import { watchCreateCommand, watchRemoveCommand } from '../watches';
+import {
+  workspaceApplyTemplateCommand,
+  workspaceImportRecordsCommand,
+  workspaceInviteCommand,
+  workspaceSaveTemplateCommand,
+  workspaceScheduleDeletionCommand,
+  workspaceUndoImportCommand,
+  workspaceUpdateRoleCommand,
+} from '../workspaceAdmin';
+import { WORKSPACE_API_COMMANDS } from '../workspaceApi';
+import { WORKSPACE_HOUSEKEEPING_COMMANDS } from '../workspaceHousekeeping';
+import { workspaceInviteRevokeCommand } from '../workspaceInvites';
+import { workspaceCancelDeletionCommand } from '../workspaceLifecycle';
+import {
+  workspaceModulesCommand,
+  workspaceNextNumberCommand,
+  workspaceOpeningBalancesCommand,
+  workspaceRetentionCommand,
+  workspaceSetupCompleteCommand,
+  workspaceStandardCostingCommand,
+} from '../workspaceSettings';
+import { workspaceSettingsCommand } from '../workspaceSettingsPanel';
+
+/** Workspace administration, collaboration, API keys, dimensions, assistant memory, and housekeeping commands. */
+export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = [
+  alertSettingsUpdateCommand,
+  importMapSaveCommand,
+  importMapRestoreCommand,
+  userProvisionCommand,
+  userPreferencesCommand,
+  workspaceCreateCommand,
+  dimensionNodesCommand,
+  dimensionNodesMigrateCommand,
+  dimensionNodeCommand,
+  dimensionAxesCommand,
+  workspaceBudgetControlCommand,
+  workspaceModulesCommand,
+  bankReconnectCommand,
+  autoRuleResetCommand,
+  autoRuleCreateCommand,
+  autoRuleUpdateCommand,
+  autoRuleDeleteCommand,
+  autoRuleGroupCommand,
+  autoRuleLearnCommand,
+  autoRuleRecordHitsCommand,
+  notificationsReadCommand,
+  supportTicketCommand,
+  supportMessageCommand,
+  supportStatusCommand,
+  supportThreadReplyCommand,
+  supportPlatformStatusCommand,
+  billingRecordComputeCommand,
+  inviteAcceptCommand,
+  auditAppendCommand,
+  recordFieldsCommand,
+  recordSaveCommand,
+  recordDeleteCommand,
+  presenceBeatCommand,
+  presenceLeaveCommand,
+  workspaceSettingsCommand,
+  workspaceNextNumberCommand,
+  workspaceOpeningBalancesCommand,
+  workspaceRetentionCommand,
+  workspaceSetupCompleteCommand,
+  workspaceStandardCostingCommand,
+  workspaceInviteRevokeCommand,
+  workspaceCancelDeletionCommand,
+  entryLinkCreateCommand,
+  entryLinkRemoveCommand,
+  stageDefineCommand,
+  stageMoveCommand,
+  taskCreateCommand,
+  taskRemoveCommand,
+  taskStatusCommand,
+  timeInvoiceCommand,
+  timeLogCommand,
+  timeMoveCommand,
+  timeRatesCommand,
+  timeRemoveCommand,
+  timeUpdateCommand,
+  watchCreateCommand,
+  watchRemoveCommand,
+  accountMakeRecoveryCodesCommand,
+  accountSetNotificationEmailCommand,
+  accountUseRecoveryCodeCommand,
+  groupCreateCommand,
+  groupUpdateCommand,
+  groupDeleteCommand,
+  groupShareCommand,
+  groupUnshareCommand,
+  groupSetLineMergesCommand,
+  groupKeepRatesCommand,
+  workspaceApplyTemplateCommand,
+  workspaceSaveTemplateCommand,
+  workspaceImportRecordsCommand,
+  workspaceUndoImportCommand,
+  workspaceUpdateRoleCommand,
+  forgetRememberedCommand,
+  setMemoryCommand,
+  forgetMemoryCommand,
+  importArchiveCommand,
+  workspaceInviteCommand,
+  workspaceScheduleDeletionCommand,
+  apiKeyProvisionCommand,
+  apiKeyRevokeCommand,
+  apiKeyRevokePersonalCommand,
+  userAiKeySetCommand,
+  userAiKeyRemoveCommand,
+  allocationRulesSaveCommand,
+  priceListsSaveCommand,
+  salesRepsSaveCommand,
+  taxProfilesSaveCommand,
+  roleDashboardSaveCommand,
+  approvalDelegateSaveCommand,
+  paymentTypesChangeCommand,
+  customerGroupsChangeCommand,
+  ...CLIENT_QUERY_COMMANDS,
+  ...WORKSPACE_HOUSEKEEPING_COMMANDS,
+  ...WORKSPACE_API_COMMANDS,
+];
