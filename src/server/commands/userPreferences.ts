@@ -40,7 +40,7 @@ export const userPreferencesInput = z.object({
    * replaced as one value so a reset on one device is a reset everywhere.
    */
   layoutPreferences: z.object({
-    values: z.record(z.string().min(1).max(300), z.string().max(20_000))
+    values: z.record(z.string().min(1).max(1_000), z.string().max(20_000))
       .refine(v => Object.keys(v).length <= 300, 'At most 300 layout settings'),
   }).strict().optional(),
 }).strict();

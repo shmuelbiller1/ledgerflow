@@ -38,7 +38,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "properties": {
         "values": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part105,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part108,
           "additionalProperties": {
             "type": "string",
             "maxLength": 20000

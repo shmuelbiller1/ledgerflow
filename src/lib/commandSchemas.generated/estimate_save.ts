@@ -36,7 +36,11 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "itemId": COMMAND_SCHEMA_PARTS.part60,
           "dropShip": COMMAND_SCHEMA_PARTS.part27,
-          "description": COMMAND_SCHEMA_PARTS.part105,
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
           "quantity": COMMAND_SCHEMA_PARTS.part132,
           "unitPriceCents": COMMAND_SCHEMA_PARTS.part135,
           "amountCents": COMMAND_SCHEMA_PARTS.part135

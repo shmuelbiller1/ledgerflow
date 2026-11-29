@@ -33,14 +33,23 @@ const writeLocal = (key: string, value: string | null) => {
   catch { /* best-effort: storage blocked, the setup stays for this visit */ }
 };
 
-async function saveIfChanged(): Promise<void> {
+/** Saves run one after another, so an older snapshot can never land after a newer one (a reset above all). */
+let saving: Promise<void> = Promise.resolve();
+function saveIfChanged(): Promise<void> {
+  const next = saving.catch(() => undefined).then(saveNow);
+  saving = next;
+  return next;
+}
+
+async function saveNow(): Promise<void> {
   if (!ready || !uidNow) return;
   const values = snapshotLayout(uidNow);
   const json = JSON.stringify(values);
   if (json === lastSaved) return;
   await runNamedCommand('user.preferences', { layoutPreferences: { values } });
   lastSaved = json;
-  writeLocal(resetPendingKey(uidNow), null);
+  // the reset is done only when what was saved is still what this browser holds
+  if (uidNow && JSON.stringify(snapshotLayout(uidNow)) === json) writeLocal(resetPendingKey(uidNow), null);
 }
 
 /** Settings → Appearance → Reset layout: clear, save to the profile, reload. */

@@ -38,6 +38,9 @@ const APPEARANCE_KEYS = [
 
 export const MAX_LAYOUT_KEYS = 300;
 export const MAX_LAYOUT_VALUE = 20_000;
+export const MAX_LAYOUT_KEY = 1_000;
+/** Whether an entry fits what the profile keeps; one that does not is never copied, and so never treated as reset */
+const fits = (key: string, value: string | null) => value !== null && key.length <= MAX_LAYOUT_KEY && value.length <= MAX_LAYOUT_VALUE;
 
 export function isLayoutKey(key: string): boolean {
   return (LAYOUT_KEYS as readonly string[]).includes(key) || LAYOUT_PREFIXES.some(p => key.startsWith(p));
@@ -66,7 +69,7 @@ export function snapshotLayout(uid?: string, store: Store | undefined = browserS
   const values: Record<string, string> = {};
   for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid)).slice(0, MAX_LAYOUT_KEYS)) {
     const value = store.getItem(key);
-    if (value !== null && value.length <= MAX_LAYOUT_VALUE && key.length <= 300) values[key] = value;
+    if (value !== null && fits(key, value)) values[key] = value;
   }
   return values;
 }
@@ -77,7 +80,8 @@ export function applyLayout(values: Record<string, string>, uid?: string, store:
   let changed = false;
   // a setup key this browser has but the saved setup does not was reset on another device
   for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid))) {
-    if (!(key in values)) { store.removeItem(key); changed = true; }
+    // only an entry the profile could have held is gone because of a reset; a full profile proves nothing
+    if (!(key in values) && fits(key, store.getItem(key)) && Object.keys(values).length < MAX_LAYOUT_KEYS) { store.removeItem(key); changed = true; }
   }
   for (const [key, value] of Object.entries(values)) {
     if (!isSyncedKey(key) || !belongsTo(key, uid) || typeof value !== 'string') continue;

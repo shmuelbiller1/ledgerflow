@@ -7,11 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "candidate": {
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 1000
-        },
+        "id": COMMAND_SCHEMA_PARTS.part108,
         "workspaceId": COMMAND_SCHEMA_PARTS.part104,
         "customerId": COMMAND_SCHEMA_PARTS.part104,
         "invoiceId": COMMAND_SCHEMA_PARTS.part104,

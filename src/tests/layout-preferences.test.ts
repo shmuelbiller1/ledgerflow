@@ -55,3 +55,12 @@ test('report column orders and statement periods are layout, and belong only to 
   assert.equal(belongsTo(order, 'other'), false);
   assert.equal(belongsTo(periods, 'other'), false);
 });
+
+test('an entry too large for the profile is never copied, and so is not removed when the saved setup is put back', () => {
+  const s = new Mem();
+  const big = 'x'.repeat(30_000);
+  s.setItem('lf_speed_dials', big);
+  assert.deepEqual(snapshotLayout('u', s), {});
+  applyLayout({}, 'u', s);
+  assert.equal(s.getItem('lf_speed_dials'), big);
+});
