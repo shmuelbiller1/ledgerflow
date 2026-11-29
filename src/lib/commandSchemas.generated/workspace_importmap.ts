@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "signature": COMMAND_SCHEMA_PARTS.part133,
-    "columns": COMMAND_SCHEMA_PARTS.part277,
+    "signature": COMMAND_SCHEMA_PARTS.part134,
+    "columns": COMMAND_SCHEMA_PARTS.part278,
     "skipRows": COMMAND_SCHEMA_PARTS.part86
   },
   "required": [

@@ -13,9 +13,9 @@ export const COMMAND_INPUT_SCHEMA = {
         "delete"
       ]
     },
-    "data": COMMAND_SCHEMA_PARTS.part158,
+    "data": COMMAND_SCHEMA_PARTS.part159,
     "postingDay": COMMAND_SCHEMA_PARTS.part51,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part220,
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part221,
     "collection": {
       "type": "string",
       "enum": [

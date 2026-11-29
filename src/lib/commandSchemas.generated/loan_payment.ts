@@ -10,7 +10,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": 1,
       "maximum": 600
     },
-    "date": COMMAND_SCHEMA_PARTS.part123,
+    "date": COMMAND_SCHEMA_PARTS.part124,
     "transactionId": COMMAND_SCHEMA_PARTS.part60
   },
   "required": [

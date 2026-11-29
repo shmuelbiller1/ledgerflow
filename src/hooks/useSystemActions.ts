@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { toast } from 'sonner';
 import { auth } from '../firebase';
 import { signOut } from '../lib/db/auth';
+import { flushLayout } from './useLayoutSync';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -38,7 +39,8 @@ export function useSystemActions() {
       });
     }
     
-    if (!wasGuest) signOut(auth).catch((err) => { console.warn('[useSystemActions] Sign-out warning:', err); });
+    // the screen setup is saved to the profile first, so it is there at the next sign-in
+    if (!wasGuest) void flushLayout().then(() => signOut(auth)).catch((err) => { console.warn('[useSystemActions] Sign-out warning:', err); });
     toast.success('Returned to login screen');
   }, []);
 

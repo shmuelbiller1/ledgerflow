@@ -5,8 +5,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part104,
-    "transactionIds": COMMAND_SCHEMA_PARTS.part163,
-    "clearanceDate": COMMAND_SCHEMA_PARTS.part123,
+    "transactionIds": COMMAND_SCHEMA_PARTS.part164,
+    "clearanceDate": COMMAND_SCHEMA_PARTS.part124,
     "cleared": COMMAND_SCHEMA_PARTS.part27
   },
   "required": [

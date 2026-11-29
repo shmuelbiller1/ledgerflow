@@ -9,7 +9,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "from": COMMAND_SCHEMA_PARTS.part60,
     "to": COMMAND_SCHEMA_PARTS.part60,
     "quantity": COMMAND_SCHEMA_PARTS.part77,
-    "date": COMMAND_SCHEMA_PARTS.part123,
+    "date": COMMAND_SCHEMA_PARTS.part124,
     "note": COMMAND_SCHEMA_PARTS.part60
   },
   "required": [

@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "requestedWorkspaceId": COMMAND_SCHEMA_PARTS.part24,
     "reversalDate": COMMAND_SCHEMA_PARTS.part24,
     "reason": COMMAND_SCHEMA_PARTS.part24,
-    "replacement": COMMAND_SCHEMA_PARTS.part158
+    "replacement": COMMAND_SCHEMA_PARTS.part159
   },
   "required": COMMAND_SCHEMA_PARTS.part2,
   "additionalProperties": false

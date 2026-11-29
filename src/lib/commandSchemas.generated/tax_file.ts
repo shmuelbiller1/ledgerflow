@@ -5,8 +5,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part104,
-    "startDate": COMMAND_SCHEMA_PARTS.part123,
-    "endDate": COMMAND_SCHEMA_PARTS.part123,
+    "startDate": COMMAND_SCHEMA_PARTS.part124,
+    "endDate": COMMAND_SCHEMA_PARTS.part124,
     "reference": COMMAND_SCHEMA_PARTS.part58,
     "registration": {
       "type": "string",

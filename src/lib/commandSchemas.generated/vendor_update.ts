@@ -24,15 +24,15 @@ export const COMMAND_INPUT_SCHEMA = {
         "is1099": COMMAND_SCHEMA_PARTS.part27,
         "isForeign": COMMAND_SCHEMA_PARTS.part27,
         "rating": COMMAND_SCHEMA_PARTS.part23,
-        "tags": COMMAND_SCHEMA_PARTS.part152,
-        "metadata": COMMAND_SCHEMA_PARTS.part158,
+        "tags": COMMAND_SCHEMA_PARTS.part153,
+        "metadata": COMMAND_SCHEMA_PARTS.part159,
         "address": COMMAND_SCHEMA_PARTS.part70,
         "currency": COMMAND_SCHEMA_PARTS.part51,
         "deliveryMethod": COMMAND_SCHEMA_PARTS.part53,
         "contacts": COMMAND_SCHEMA_PARTS.part82,
         "noteLog": COMMAND_SCHEMA_PARTS.part82,
         "notes": COMMAND_SCHEMA_PARTS.part73,
-        "bankDetails": COMMAND_SCHEMA_PARTS.part251
+        "bankDetails": COMMAND_SCHEMA_PARTS.part252
       },
       "additionalProperties": false
     }

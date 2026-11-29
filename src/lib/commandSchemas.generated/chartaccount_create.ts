@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "category": COMMAND_SCHEMA_PARTS.part59,
     "description": COMMAND_SCHEMA_PARTS.part70,
-    "parentId": COMMAND_SCHEMA_PARTS.part139,
+    "parentId": COMMAND_SCHEMA_PARTS.part140,
     "asOfDate": COMMAND_SCHEMA_PARTS.part53
   },
   "required": [

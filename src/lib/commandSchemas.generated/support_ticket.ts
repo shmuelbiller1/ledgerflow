@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "id": COMMAND_SCHEMA_PARTS.part104,
     "subject": COMMAND_SCHEMA_PARTS.part104,
-    "body": COMMAND_SCHEMA_PARTS.part108,
+    "body": COMMAND_SCHEMA_PARTS.part109,
     "priority": {
       "type": "string",
       "enum": [
@@ -16,7 +16,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "urgent"
       ]
     },
-    "errorDiagnostics": COMMAND_SCHEMA_PARTS.part158,
+    "errorDiagnostics": COMMAND_SCHEMA_PARTS.part159,
     "errorLogId": COMMAND_SCHEMA_PARTS.part60
   },
   "required": [

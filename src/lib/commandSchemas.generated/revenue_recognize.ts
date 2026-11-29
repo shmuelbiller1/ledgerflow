@@ -7,10 +7,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "workspaceId": COMMAND_SCHEMA_PARTS.part49,
     "contractId": COMMAND_SCHEMA_PARTS.part24,
     "periodId": COMMAND_SCHEMA_PARTS.part24,
-    "amountCents": COMMAND_SCHEMA_PARTS.part146,
+    "amountCents": COMMAND_SCHEMA_PARTS.part147,
     "deferredAccountId": COMMAND_SCHEMA_PARTS.part49,
     "revenueAccountId": COMMAND_SCHEMA_PARTS.part49,
-    "date": COMMAND_SCHEMA_PARTS.part123
+    "date": COMMAND_SCHEMA_PARTS.part124
   },
   "required": [
     "amountCents",

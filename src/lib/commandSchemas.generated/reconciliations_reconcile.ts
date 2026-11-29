@@ -21,7 +21,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "createTransaction"
             ]
           },
-          "data": COMMAND_SCHEMA_PARTS.part158
+          "data": COMMAND_SCHEMA_PARTS.part159
         },
         "required": [
           "id",

@@ -9469,6 +9469,27 @@
               "preferences"
             ],
             "additionalProperties": false
+          },
+          "layoutPreferences": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 20000
+                }
+              }
+            },
+            "required": [
+              "values"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

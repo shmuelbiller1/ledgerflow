@@ -8,10 +8,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "name": COMMAND_SCHEMA_PARTS.part104,
     "sku": COMMAND_SCHEMA_PARTS.part59,
     "description": COMMAND_SCHEMA_PARTS.part70,
-    "unitPriceCents": COMMAND_SCHEMA_PARTS.part134,
-    "unitCostCents": COMMAND_SCHEMA_PARTS.part134,
-    "standardCostCents": COMMAND_SCHEMA_PARTS.part134,
-    "reorderPoint": COMMAND_SCHEMA_PARTS.part109,
+    "unitPriceCents": COMMAND_SCHEMA_PARTS.part135,
+    "unitCostCents": COMMAND_SCHEMA_PARTS.part135,
+    "standardCostCents": COMMAND_SCHEMA_PARTS.part135,
+    "reorderPoint": COMMAND_SCHEMA_PARTS.part110,
     "measurementUnit": COMMAND_SCHEMA_PARTS.part53,
     "unitsPerPackage": {
       "type": "integer",
@@ -61,8 +61,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "min": COMMAND_SCHEMA_PARTS.part109,
-          "max": COMMAND_SCHEMA_PARTS.part109
+          "min": COMMAND_SCHEMA_PARTS.part110,
+          "max": COMMAND_SCHEMA_PARTS.part110
         },
         "required": [
           "min",
@@ -73,7 +73,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "documentDefaults": {
       "anyOf": [
-        COMMAND_SCHEMA_PARTS.part158,
+        COMMAND_SCHEMA_PARTS.part159,
         COMMAND_SCHEMA_PARTS.part19
       ]
     },

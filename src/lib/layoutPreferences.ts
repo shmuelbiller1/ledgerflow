@@ -1,0 +1,84 @@
+/**
+ * The person's screen setup: where each button sits, pinned pages, bookmarks, the dashboard's
+ * widgets, which columns show, chart kinds and speed dials. Each piece is kept in this browser's
+ * localStorage by its own screen; this module names those keys so the whole setup can be
+ *  - reset to the defaults in one step (Settings → Appearance), and
+ *  - copied to the person's profile (`user.preferences` → `layoutPreferences`) so it comes back
+ *    after signing out, in another browser or on another device.
+ *
+ * Only setup is copied, never book data: every key here holds an order, a list of page ids or
+ * column choices. Appearance (font size, theme, density) is copied too but is not part of the reset.
+ */
+
+/** Keys that hold where things are; the reset removes these. */
+const LAYOUT_PREFIXES = [
+  'ledgerflow:button-order:v1:',
+  'ledgerflow:bookmarks:v1:',
+  'lf_dashboard_layout_v1:',
+  'lf_columns',
+  '["lf_list_columns_v1"',
+  'lf_tx_layout_',
+  'lf_tx_hidden_columns_',
+  'lf_chart_kind_v1:',
+  'lf_hidden_tabs',
+] as const;
+const LAYOUT_KEYS = ['lf_pinned_pages', 'lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
+
+/** How the screen looks; copied to the profile but kept by the reset. */
+const APPEARANCE_KEYS = [
+  'lf_font_size_scale', 'lf_font_size_preset', 'lf_font_family', 'lf_row_density', 'lf_accent_color',
+  'lf_high_contrast', 'lf_reduce_motion', 'lf_theme', 'lf_date_format', 'lf_number_decimals', 'lf_default_landing',
+] as const;
+
+export const MAX_LAYOUT_KEYS = 300;
+export const MAX_LAYOUT_VALUE = 20_000;
+
+export function isLayoutKey(key: string): boolean {
+  return (LAYOUT_KEYS as readonly string[]).includes(key) || LAYOUT_PREFIXES.some(p => key.startsWith(p));
+}
+export function isSyncedKey(key: string): boolean {
+  return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key);
+}
+
+type Store = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;
+const browserStore = (): Store | undefined => { try { return typeof localStorage === 'undefined' ? undefined : localStorage; } catch { return undefined; } };
+
+function keysOf(store: Store, match: (key: string) => boolean): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k !== null && match(k)) keys.push(k); }
+  return keys.sort();
+}
+
+/** The setup kept in this browser, as the profile stores it (too-large values are left out). */
+export function snapshotLayout(store: Store | undefined = browserStore()): Record<string, string> {
+  if (!store) return {};
+  const values: Record<string, string> = {};
+  for (const key of keysOf(store, isSyncedKey).slice(0, MAX_LAYOUT_KEYS)) {
+    const value = store.getItem(key);
+    if (value !== null && value.length <= MAX_LAYOUT_VALUE && key.length <= 300) values[key] = value;
+  }
+  return values;
+}
+
+/** Puts a saved setup back. Returns true when anything in this browser changed. */
+export function applyLayout(values: Record<string, string>, store: Store | undefined = browserStore()): boolean {
+  if (!store) return false;
+  let changed = false;
+  // a setup key this browser has but the saved setup does not was reset on another device
+  for (const key of keysOf(store, isSyncedKey)) {
+    if (!(key in values)) { store.removeItem(key); changed = true; }
+  }
+  for (const [key, value] of Object.entries(values)) {
+    if (!isSyncedKey(key) || typeof value !== 'string') continue;
+    if (store.getItem(key) !== value) { store.setItem(key, value); changed = true; }
+  }
+  return changed;
+}
+
+/** Removes every layout choice in this browser, so each screen falls back to its default. */
+export function resetLayout(store: Store | undefined = browserStore()): number {
+  if (!store) return 0;
+  const keys = keysOf(store, isLayoutKey);
+  for (const key of keys) store.removeItem(key);
+  return keys.length;
+}

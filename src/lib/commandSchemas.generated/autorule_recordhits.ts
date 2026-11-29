@@ -12,7 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "type": "object",
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part104,
-          "hits": COMMAND_SCHEMA_PARTS.part146
+          "hits": COMMAND_SCHEMA_PARTS.part147
         },
         "required": [
           "id",

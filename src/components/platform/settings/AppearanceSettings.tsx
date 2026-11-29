@@ -24,6 +24,7 @@ import { PaymentTermsSettings } from './PaymentTermsSettings';
 import { PaymentTypesSettings } from './PaymentTypesSettings';
 import { CustomerGroupsSettings } from './CustomerGroupsSettings';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
+import ResetLayoutPanel from './ResetLayoutPanel';
 
 export default function AppearanceSettings() {
   const settingsId = useId();
@@ -143,6 +144,7 @@ export default function AppearanceSettings() {
 
   return (
     <div className="space-y-10">
+      <ResetLayoutPanel />
       {/* Text Sizing & Font Scaling */}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[var(--line)] pb-6">

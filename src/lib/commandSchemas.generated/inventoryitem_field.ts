@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "value": {
       "anyOf": [
         COMMAND_SCHEMA_PARTS.part60,
-        COMMAND_SCHEMA_PARTS.part134
+        COMMAND_SCHEMA_PARTS.part135
       ]
     }
   },

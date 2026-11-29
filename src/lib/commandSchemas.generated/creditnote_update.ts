@@ -12,20 +12,20 @@ export const COMMAND_INPUT_SCHEMA = {
         "customerName": COMMAND_SCHEMA_PARTS.part24,
         "number": COMMAND_SCHEMA_PARTS.part24,
         "invoiceId": COMMAND_SCHEMA_PARTS.part24,
-        "amountCents": COMMAND_SCHEMA_PARTS.part146,
-        "remainingCents": COMMAND_SCHEMA_PARTS.part134,
-        "date": COMMAND_SCHEMA_PARTS.part123,
+        "amountCents": COMMAND_SCHEMA_PARTS.part147,
+        "remainingCents": COMMAND_SCHEMA_PARTS.part135,
+        "date": COMMAND_SCHEMA_PARTS.part124,
         "reason": COMMAND_SCHEMA_PARTS.part69,
-        "status": COMMAND_SCHEMA_PARTS.part160,
+        "status": COMMAND_SCHEMA_PARTS.part161,
         "currency": COMMAND_SCHEMA_PARTS.part24,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part77,
         "tags": COMMAND_SCHEMA_PARTS.part81,
-        "metadata": COMMAND_SCHEMA_PARTS.part158,
-        "taxAmountCents": COMMAND_SCHEMA_PARTS.part134,
+        "metadata": COMMAND_SCHEMA_PARTS.part159,
+        "taxAmountCents": COMMAND_SCHEMA_PARTS.part135,
         "taxInclusive": COMMAND_SCHEMA_PARTS.part27,
         "taxVersion": COMMAND_SCHEMA_PARTS.part44,
-        "taxTreatment": COMMAND_SCHEMA_PARTS.part171,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part267
+        "taxTreatment": COMMAND_SCHEMA_PARTS.part172,
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part268
       }
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part24

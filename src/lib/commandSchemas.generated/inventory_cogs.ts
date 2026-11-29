@@ -6,10 +6,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part49,
     "itemId": COMMAND_SCHEMA_PARTS.part49,
-    "quantitySold": COMMAND_SCHEMA_PARTS.part146,
+    "quantitySold": COMMAND_SCHEMA_PARTS.part147,
     "inventoryAccountId": COMMAND_SCHEMA_PARTS.part49,
     "cogsAccountId": COMMAND_SCHEMA_PARTS.part49,
-    "date": COMMAND_SCHEMA_PARTS.part123
+    "date": COMMAND_SCHEMA_PARTS.part124
   },
   "required": [
     "itemId",

@@ -85,3 +85,17 @@ test('the change is audited as the person’s own, and names which half changed'
   assert.equal(summary.entityId, 'self', 'the row is the caller’s own, not a workspace’s');
   assert.deepEqual(summary.details, { changed: ['notificationPrefs'] });
 });
+
+test('the screen layout is saved whole on the caller’s profile, so a reset elsewhere clears the old keys', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid, notificationPrefs: { mentions: true },
+    layoutPreferences: { values: { lf_pinned_pages: '["a"]', lf_speed_dials: '{}' }, updatedAt: '2020-01-01T00:00:00.000Z' } });
+  const result = await run({ layoutPreferences: { values: { lf_pinned_pages: '["b"]' } } }, db);
+  assert.equal(result.ok, true);
+  const row = db.read(`users/${owner.uid}`)!;
+  assert.deepEqual((row.layoutPreferences as { values: unknown }).values, { lf_pinned_pages: '["b"]' });
+  assert.notEqual((row.layoutPreferences as { updatedAt: string }).updatedAt, '2020-01-01T00:00:00.000Z');
+  assert.deepEqual(row.notificationPrefs, { mentions: true });
+  const tooMany = Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`lf_columns:${i}`, '[]']));
+  assert.equal(userPreferencesInput.safeParse({ layoutPreferences: { values: tooMany } }).success, false);
+});

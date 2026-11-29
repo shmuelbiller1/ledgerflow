@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "fromDate": COMMAND_SCHEMA_PARTS.part24,
     "toDate": COMMAND_SCHEMA_PARTS.part24,
-    "reason": COMMAND_SCHEMA_PARTS.part107
+    "reason": COMMAND_SCHEMA_PARTS.part108
   },
   "required": [
     "fromDate",
