@@ -58,18 +58,18 @@ test('UT-02 (review #1062): the invoice and use-tax rule packs carry the dated s
   const { composeFacts } = await import('../lib/rules/facts');
   const { evaluateRules } = await import('../lib/rules/rules');
   const invoiceRate = (state: string, date: string) => (ruleRateTable()({ country: 'US', state } as never, date) || []).filter(c => c.level === 'state').reduce((s, c) => s + c.rate, 0);
-  const useRate = (state: string, date: string) => {
+  const taxRateOnUse = (state: string, date: string) => {
     const facts = composeFacts({ books: [{ attribute: 'country', value: 'US' }, { attribute: 'state', value: state }, { attribute: 'taxCollectedBySeller', value: 'no' }] as never }, {}, [], date);
     const applied = evaluateRules(usUseTaxPack().rules, facts, { date, scope: 'line' }).applied;
     return applied.map(a => (a.rule.effect as { rate: number }).rate);
   };
   for (const [date, rate] of [['2021-06-01', 0.045], ['2022-06-01', 0.045], ['2023-06-30', 0.045], ['2023-07-01', 0.042], ['2026-03-01', 0.042]] as const) {
     assert.equal(invoiceRate('SD', date), rate, `SD invoice ${date}`);
-    assert.deepEqual(useRate('SD', date), [rate], `SD use tax ${date}: exactly one state rule`);
+    assert.deepEqual(taxRateOnUse('SD', date), [rate], `SD use tax ${date}: exactly one state rule`);
   }
   for (const [date, rate] of [['2021-06-01', 0.05125], ['2022-07-01', 0.05], ['2023-07-01', 0.04875]] as const) {
     assert.equal(invoiceRate('NM', date), rate, `NM ${date}`);
-    assert.deepEqual(useRate('NM', date), [rate], `NM use tax ${date}`);
+    assert.deepEqual(taxRateOnUse('NM', date), [rate], `NM use tax ${date}`);
   }
   // no two rows of one state are in force on the same day (a rule would add to another)
   for (const a of US_STATE_SALES_TAX_DATED) for (const b of US_STATE_SALES_TAX_DATED) {
