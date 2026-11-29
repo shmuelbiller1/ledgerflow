@@ -143,6 +143,12 @@ test('no currencies named asks the full blend, not the ECB subset (Codex #1064)'
   assert.deepEqual(seen, ['/v2/rates?base=USD&date=2026-03-02']);
 });
 
+test('currencies observed on different days are all kept, the latest rate of each (Codex #1064)', async () => {
+  const mixed = async () => [row('2026-11-26', 'EUR', 0.94), row('2026-11-27', 'EUR', 0.95), row('2026-11-29', 'AED', 3.6725)];
+  const answer = await freeCurrencyAnswer('live', { source: 'USD' }, dayRates, mixed) as { quotes: Record<string, number> };
+  assert.deepEqual(answer.quotes, { USDEUR: 0.95, USDAED: 3.6725 });
+});
+
 test('boiByDay ignores malformed rows', () => {
   assert.deepEqual(boiByDay([{ date: '2026-03-02', quote: 'usd', rate: 0.325 }, { date: 'x', quote: 'EUR', rate: 1 }, { date: '2026-03-02', quote: 'EUR', rate: -1 }]), { '2026-03-02': { USD: 0.325 } });
   assert.deepEqual(boiByDay({ message: 'not found' }), {});

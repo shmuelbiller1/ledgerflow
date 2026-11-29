@@ -110,9 +110,10 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
     // Frankfurter first; on a weekend or holiday it answers with the last bank working day before it
     let fromBank: Record<string, number> | undefined;
     for (const provider of frankfurter ? providersFor(source, currencies) : []) {
-      // on a weekend or holiday a provider answers with its last published day: take the latest row set
+      // a provider answers each currency with its latest observation, and those dates can differ (a weekend,
+      // a holiday): keep the latest rate per currency, not only the latest day (Codex #1064)
       const days = Object.entries(boiByDay(await frankfurter!(v2Path(provider, source, currencies, { date }))));
-      fromBank = days.sort(([a], [b]) => a.localeCompare(b)).at(-1)?.[1];
+      fromBank = days.length ? Object.assign({}, ...days.sort(([a], [b]) => a.localeCompare(b)).map(([, r]) => r)) : undefined;
       if (hasAll(fromBank, currencies)) break;
     }
     const rates = hasAll(fromBank, currencies) ? fromBank : await dayRates(date, source);
