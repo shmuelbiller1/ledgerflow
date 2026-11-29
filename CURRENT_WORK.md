@@ -7,7 +7,7 @@ Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its 
 
 | # | Lane | Branch prefix | Your queue (open / done) |
 |---|---|---|---|
-| **#1** | Lead (Claude): money, posting, server, database; reviews and merges every PR; writes the queues | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
+| **#1** | Lead (Claude): planning and the queues; reviews and merges every PR; Supabase migrations, Vercel settings, connected tools; owns money, posting and `src/server/` (reviews every change there). No build queue of its own since 29 Nov | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) (master backlog) |
 | #2 | Codex: screens, reports, settings, help (never how money is calculated) | `codex/…` | COORDINATION "Tasks for Codex — AI #2" (C-…) · 16 / 7 |
 | #3 | Arena: whole features in its own area; now US sales-tax data (A-288…) | `arena/…` | "AI #3 (Arena): tasks" (A-…) · 9 / 22 |
 | #4 | Codex: statement imports, then its own queue | `ai4/…` | "AI #4 (Codex): tasks" (D-…) · 26 / 29 |
@@ -21,10 +21,11 @@ Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its 
 | #12 | Onboarding and help | `ai12/…` | "AI #12: tasks" (N-…) · 3 / 9 |
 | #13, #15, #16, #17 | Spare queues, ready for the next AI the owner adds | `ai13/…` etc. | their sections in COORDINATION · 1–4 open each |
 | (any spare) | Stability and onboarding left-overs (F-…, G-…) | your own prefix | COORDINATION "Left-over stability and onboarding tasks" · 9 open |
+| #18 | Flo agent-first: work a whole day through Flo (links to records, batch drafts, one conversation everywhere, voice) | `ai18/…` | "AI #18: Flo agent-first lane" (FLO-…) · 5 / 0 |
 | #14 | Ease of use (`docs/EASE_OF_USE.md`) | `ai14/…` | "AI #14: tasks — ease of use" (EU-…) · 9 / 24 |
 
 Queues are in [`docs/COORDINATION.md`](docs/COORDINATION.md) unless the table says otherwise. Counts are from
-the 29 Nov check. A new AI takes the next free number: **#18**.
+the 29 Nov check. A new AI takes the next free number: **#19**.
 
 ## 2. Every session, in this order (this is the "Start of every session" that AGENTS.md links to)
 

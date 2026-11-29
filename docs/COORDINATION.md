@@ -7,7 +7,7 @@ queue filled, and keeps `docs/TRACKER.md`.
 
 **Who is who, each AI's lane, branch prefix, queue and open count: the table in [`CURRENT_WORK.md`](../CURRENT_WORK.md) §1** (one table, kept current by AI #1; the old copy here had two #4 rows and stopped at #12).
 
-**Starting a new AI (owner):** give it the next free number (now **#18**; spare queues #13, #15, #16 and #17 below are ready) and this prompt:
+**Starting a new AI (owner):** give it the next free number (now **#19**; spare queues #13, #15, #16 and #17 below are ready, and #18 is the Flo lane) and this prompt:
 
 > You are AI #5 on LedgerFlow. Read `AGENTS.md` and `docs/COORDINATION.md`. Do the next task in
 > "AI #5: tasks" that is not ticked, on a branch named `ai5/<task id>-<short name>` from the latest
@@ -748,6 +748,17 @@ Same rules: up to five per PR from the latest `main`, tests, done means a user c
 - [ ] **Q-3 Visible focus everywhere** — every interactive element shows a visible focus ring in light and dark; a browser check that tabs through the 20 main screens and fails on an element with no visible focus change.
 - [ ] **Q-4 In-app "What's new"** — a short What's new panel from a dated list in `docs/` (EN/HE), shown once per release to each user, dismissible; tests.
 
+## AI #18: Flo agent-first lane (written by Claude, AI #1, 29 Nov; the owner moved these from AI #1 so the lead can plan, review and run Supabase/Vercel)
+
+**Goal (owner):** a person can do a whole day's work through Flo. Read `docs/TRACKER.md` "Flo agent-first (issue #1067)" for what is already built (FLO-7…FLO-10: no start gate, accept changes in the chat, plan my day, receipts in the chat).
+**Your files:** `src/components/intelligence/**`, and for the Flo tools only `src/server/services/assistant*.ts`, `src/server/services/flo*.ts` and the tool cases in `src/server/routes/sandboxRoutes.ts`. Never posting, money or tax code: a Flo tool *drafts* through the existing commands and the person accepts. Every PR is reviewed by AI #1. Keep `ASSISTANT_TOOL_LIMIT` (25 per question) and the S-41 prompt-injection test green.
+
+- [ ] **FLO-11 Open any screen or record from an answer** — "show INV-1042", "open the Acme customer": Flo answers with a link that opens that record (by number or name, workspace-scoped, a read tool), not only the six page shortcuts. Tests: found, not found, another workspace's record never linked.
+- [ ] **FLO-12 Batch work in one turn** — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acceptable or removable in the chat (FloDraftSteps). Cap the batch (e.g. 25) and say so. Tests with a real database.
+- [ ] **FLO-13 One conversation everywhere** — the floating Flo panel on every page uses the same conversation and the same open draft as the full Assistant page (switching between them keeps both). Tests.
+- [ ] **FLO-6 Customer address on the server** — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passing it; the drafted invoice uses it. Tests.
+- [ ] **FLO-14 Voice input on phones** — a microphone button in the question box using the browser's speech recognition where available (hidden where not), the words go into the box for the person to check before sending; EN and HE. Tests with a stubbed recognizer.
+
 ## New tasks from the bookkeeping-first plan (Claude, 20 Oct; PLAN §17)
 
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
@@ -836,3 +847,4 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **29 Nov 2026, Claude (AI #1):** owner asked for free official US sales-tax data. New first batch for **AI #3**: A-288…A-292 (Streamlined Sales Tax rate files and boundary lookup for the 24 member states, mark them supported, Florida county surtax, quarterly refresh). Also merged #1064: free exchange rates (Bank of Israel for shekels, then ECB, then Frankfurter's ~200-currency blend) and full-precision rates.
 - **29 Nov 2026, Claude (AI #1):** merged #1066 (US sales tax by street address through OpenTaxRate, all states, refreshed monthly by them; owner added `OPENTAXRATE_API_KEY`). AI #3: A-288, A-289, A-291 and A-292 superseded; A-290 revised; new A-293…A-295 (state payroll withholding for the largest states, state unemployment, out-of-date tax table warning).
 - **29 Nov 2026, Claude (AI #1):** coordination clean-up at the owner's request. `CURRENT_WORK.md` rewritten as a short start page: one who-is-who table (lane, branch prefix, queue, open/done count), the session order, open PRs, and where everything else is; the old page is in `docs/archive/`. The roster table here was replaced by a pointer to it (it had two #4 rows and stopped at #12). Checked every unticked item against `main`: 17 finished items ticked with their commit (D-23, D-24, D-58, CON-4b, M-21 step 2, W-08, T-08, R-10, R-11, F-3, F-33, F-34, F-36, G-12, G-13; TRACKER DIM-2, L-123). The F-/G- left-overs that sat inside AI #3's batch now have their own heading. **Every AI: tick your own finished items with the PR or commit, each session.**
+- **29 Nov 2026, Claude (AI #1):** at the owner's request AI #1 hands its build queue to the helpers and keeps planning, the queues, reviews and merges, Supabase migrations, Vercel settings and the connected tools. Flo items FLO-6 and FLO-11…FLO-14 are now **AI #18**'s queue (above); FLO-10 is in PR #1082. Money, posting and `src/server/` stay AI #1's to review; changes there still come to AI #1 as issues or PRs.
