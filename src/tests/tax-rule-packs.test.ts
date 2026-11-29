@@ -13,7 +13,7 @@ import {
 } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+import { US_STATE_SALES_TAX_DATED } from '../lib/tax/usStateSalesTax';
 import { IL_VAT_STANDARD } from '../lib/tax/ilVatRates';
 import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../lib/tax/usProductTaxability';
 import { US_NEXUS_THRESHOLDS } from '../lib/tax/usNexus';
@@ -32,7 +32,7 @@ test('every pack holds to its own promises', () => {
 });
 
 test('the packs carry the tables row for row', () => {
-  assert.equal(usSalesTaxPack().rules.length, US_STATE_SALES_TAX.length);
+  assert.equal(usSalesTaxPack().rules.length, US_STATE_SALES_TAX_DATED.length, 'current and dated history rows (UT-02)');
   assert.equal(usNexusPack().rules.length, US_NEXUS_THRESHOLDS.length);
   assert.equal(ilVatPack().rules.length, IL_VAT_STANDARD.length + 4, 'the standard rows plus the four zero areas');
   assert.equal(canadaVatPack().rules.length, 26, '13 GST rows + 13 provincial/HST rows (NB and NL carry their 13% era, CA-01)');

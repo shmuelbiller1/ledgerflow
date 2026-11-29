@@ -126,6 +126,12 @@ export const US_STATE_SALES_TAX_HISTORY: UsStateSalesTaxRow[] = [
 const inForce = (r: UsStateSalesTaxRow, date: string) => r.validFrom <= date && (!r.validTo || date <= r.validTo);
 const ALL_ROWS = [...US_STATE_SALES_TAX_HISTORY, ...US_STATE_SALES_TAX].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
 
+/**
+ * Every dated state row, current and history, oldest first. The rule packs (invoice sales tax, use tax,
+ * category exemptions, holidays) are built from this so a dated invoice uses the rate in force on its date.
+ */
+export const US_STATE_SALES_TAX_DATED: readonly UsStateSalesTaxRow[] = ALL_ROWS;
+
 /** The earliest date a state's rate is known from, or undefined for a state not in the table. */
 export function stateSalesTaxKnownFrom(state: string): string | undefined {
   const code = state.toUpperCase();

@@ -5,12 +5,12 @@
  * listed under `unmapped` so a person confirms them, which is what the table's own note says.
  */
 import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../../tax/usProductTaxability';
-import { US_STATE_SALES_TAX } from '../../tax/usStateSalesTax';
+import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 
 /** The state's sales-tax rule(s) in force on a date — the rules an exemption switches off. */
 export function stateSalesRuleIds(state: string, date: string): string[] {
-  return US_STATE_SALES_TAX
+  return US_STATE_SALES_TAX_DATED
     .filter(r => r.state === state && r.validFrom <= date && (!r.validTo || date <= r.validTo))
     .map(r => `us-sales-${slug(r.state)}-${slug(r.validFrom)}`);
 }
@@ -20,7 +20,7 @@ export function stateSalesRuleIds(state: string, date: string): string[] {
  * with no end), so a later general-rate row is also switched off or replaced, never added to the category's rate.
  */
 export function overlappingStateSalesRuleIds(state: string, validFrom: string, validTo?: string): string[] {
-  return US_STATE_SALES_TAX
+  return US_STATE_SALES_TAX_DATED
     .filter(r => r.state === state && (!r.validTo || r.validTo >= validFrom) && (!validTo || r.validFrom <= validTo))
     .map(r => `us-sales-${slug(r.state)}-${slug(r.validFrom)}`);
 }
