@@ -575,5 +575,10 @@ export const REPORT_STRINGS_5: ScreenStringEntry[] = [
   { key: 'r.uniform-lists-failed', en: 'A bookkeeping list failed to load; refresh and try again.', he: 'טעינת רשימת הנהלת חשבונות נכשלה; רעננו ונסו שוב.' },
   { key: 'r.uniform-list-hit-limit', en: 'A bookkeeping list hit its limit; older records may be missing.', he: 'רשימת הנהלת חשבונות הגיעה לגבול שלה; רשומות ישנות עלולות להיעדר.' },
   { key: 'r.uniform-cache-other-workspace', en: 'The bookkeeping cache contains records from a different workspace.', he: 'מטמון הנהלת החשבונות מכיל רשומות מסביבת עבודה אחרת.' },
+  { key: 'r.form856-excluded-heading', en: 'Left out of these totals', he: 'לא נכלל בסכומים אלה' },
+  { key: 'r.form856-excluded-payments', en: 'payment(s)', he: 'תשלומים' },
+  { key: 'r.form856-excluded-unposted', en: 'not posted (draft or no recorded status):', he: 'שלא נרשמו (טיוטה או ללא סטטוס רשום):' },
+  { key: 'r.form856-excluded-currency', en: 'in another currency, kept apart and not converted:', he: 'במטבע אחר, מוצגים בנפרד וללא המרה:' },
+  { key: 'r.form856-excluded-invalid', en: 'with an invalid date or amounts:', he: 'עם תאריך או סכומים לא תקינים:' },
   { key: 'r.uniform-nothing-to-write', en: 'No journal entries or documents in this year — there is nothing to write.', he: 'אין תנועות יומן או מסמכים בשנה זו — אין מה לכתוב בקובץ.' },
 ];
