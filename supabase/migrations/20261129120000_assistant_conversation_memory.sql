@@ -10,6 +10,8 @@ create table if not exists assistant."memorySettings" (
   enabled boolean not null default false,
   compress_after_days integer not null default 1 check (compress_after_days in (1, 7, 30)),
   budget_tokens integer not null default 16000 check (budget_tokens in (8000, 16000, 32000)),
+  -- set when the person deletes their saved messages; a turn that started earlier saves nothing (Codex #1071)
+  cleared_at timestamptz,
   updated_at timestamptz not null default now(),
   primary key (workspace_id, user_id)
 );

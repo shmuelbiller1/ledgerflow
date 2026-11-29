@@ -139,6 +139,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
     // never stops the turn; the turn simply runs without history.
     const memory = await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
+    // the database's own clock, the same one the settings and delete times are written with
+    const turnStartedAt = memory?.enabled
+      ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
+      : undefined;
     const history = memory?.enabled
       ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
       : null;
@@ -250,8 +254,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // the balance after this turn: a successful turn's settled credits are used; a failed one is free
       ...(usage.credits ? { credits: settleCredits(usage.credits, metric.ok ? creditsForCostCents(metric.costCents ?? 0, markupFor(workspace)) : 0) } : {}),
     };
-    if (memory?.enabled && metric.ok) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }])
+    if (memory?.enabled && metric.ok && turnStartedAt) {
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
     res.json({

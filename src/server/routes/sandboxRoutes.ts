@@ -12,7 +12,7 @@ import { defaultAssistantTools, draftableCommands, findAssistantCommands } from 
 import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
 import { memoryCostRange } from '../services/conversationMemory';
-import { exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
+import { countMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
 import { listRemembered, suggestFor, suggestionFrom } from '../services/rememberedDecisions';
 import { storedSandboxProposal } from '../services/storedSandboxProposal';
 import { sandboxToolCache, type ToolCache } from '../services/assistantReadCache';
@@ -352,7 +352,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     const workspaceId = await memberWorkspace(req);
     const uid = requestUser(req).uid;
     const settings = await readMemorySettings(live.pool, workspaceId, uid);
-    const saved = (await exportMessages(live.pool, workspaceId, uid)).length;
+    const saved = await countMessages(live.pool, workspaceId, uid);
     res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
   }));
   // turning memory on/off and deleting saved messages are the commands assistant.setmemory / assistant.forgetmemory
