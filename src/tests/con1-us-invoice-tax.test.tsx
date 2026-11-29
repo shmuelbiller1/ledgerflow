@@ -142,12 +142,13 @@ describe('CON-1 on the invoice screen', () => {
       const { useAuthStore } = await import('../stores/useAuthStore');
       const ws = setComponentWorkspace('owner');
       useAuthStore.setState({ workspaces: [{ ...ws, taxProfiles: profiles }] });
-      const used: number[] = [];
-      render(<TaxExemptionNotice customer={{ metadata: { taxPlace: austin }, address: '301 W 2nd St, Austin TX 78701' }} date={DATE} charging={false} onNoTax={() => {}} lineCategories={['general']} currentRate={0} onUseRate={r => { used.push(r); }} />);
+      const used: unknown[] = [];
+      render(<TaxExemptionNotice customer={{ metadata: { taxPlace: austin }, address: '301 W 2nd St, Austin TX 78701' }} date={DATE} charging={false} onNoTax={() => {}} lineCategories={['general']} currentRate={0} onUseRate={(r, _t, parts) => { used.push(r, parts); }} />);
       await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /expected sales tax 8\.25% for the customer's address \(Texas 6\.25% \+ Austin 1% \+ Austin MTA 1%\)/));
       assert.match(asked[0], /\/api\/v1\/tax\/address-rate\?state=TX&address=301\+W\+2nd\+St%2C\+Austin\+TX\+78701&date=2026-08-10/);
       fireEvent.click(screen.getByRole('button', { name: 'Use 8.25%' }));
-      assert.deepEqual(used, [0.0825]);
+      // the parts go with the rate, in percent, so the saved breakdown keeps each jurisdiction
+      assert.deepEqual(used, [0.0825, [{ name: 'Texas', rate: 6.25 }, { name: 'Austin', rate: 1 }, { name: 'Austin MTA', rate: 1 }]]);
     } finally { globalThis.fetch = realFetch; }
   });
 

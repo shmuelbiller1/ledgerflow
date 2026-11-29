@@ -150,9 +150,18 @@ export function taxCodeFromRate(rate: { id: string; name: string; rate?: number;
 }
 
 /** A one-off rate typed on the document (older documents and "custom rate"). */
-export function customRateCode(percent: number): TaxCode | null {
+/**
+ * A typed rate as a tax code. `parts` (percent, e.g. Texas 6.25 + Austin 1 + Austin MTA 1) keep where the tax
+ * goes, so the saved breakdown and the US return by jurisdiction stay right; they are used only when they add
+ * up to the rate, otherwise the rate is one "Tax" part as before.
+ */
+export function customRateCode(percent: number, parts?: Array<{ name: string; rate: number }> | null): TaxCode | null {
   if (!(percent > 0)) return null;
-  return { id: 'custom', name: `Tax ${percent}%`, treatment: 'standard', components: [{ name: 'Tax', rate: percent > 0 && percent <= 1 ? percent * 100 : percent }] };
+  const rate = percent > 0 && percent <= 1 ? percent * 100 : percent;
+  const clean = (parts || []).filter(p => p && typeof p.name === 'string' && p.name && Number.isFinite(p.rate) && p.rate >= 0);
+  const sum = clean.reduce((s, p) => s + p.rate, 0);
+  const components = clean.length && Math.abs(sum - rate) < 1e-6 ? clean.map(p => ({ name: p.name, rate: p.rate })) : [{ name: 'Tax', rate }];
+  return { id: 'custom', name: `Tax ${percent}%`, treatment: 'standard', components };
 }
 
 export interface DocumentTotals extends TaxBreakdown {

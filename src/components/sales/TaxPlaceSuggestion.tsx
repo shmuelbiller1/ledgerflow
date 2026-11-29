@@ -27,6 +27,9 @@ const TREATMENT_NAME = { zero_rated: 'zero-rated', exempt: 'exempt' } as const;
 // 44px touch targets on phones (UI_GUIDE), still reading as inline links
 const ACTION = 'inline-flex min-h-11 items-center px-1 underline font-semibold text-[var(--text)]';
 
+/** States with no state sales tax whose local governments still charge one. */
+const LOCAL_ONLY_STATES = new Set(['AK']);
+
 const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
 
 /**
@@ -46,7 +49,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   currentTreatment?: string;
   salesTreatments?: string[];
   exempt: boolean;
-  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt') => void;
+  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: Array<{ name: string; rate: number }>) => void;
 }) {
   const profiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
@@ -111,14 +114,15 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, address, da
   answer: Exclude<UsInvoiceTax, { kind: 'none' }>;
   who: string;
   currentRate: number;
-  onUseRate: (rate: number) => void;
+  onUseRate: (rate: number, treatment?: undefined, parts?: Array<{ name: string; rate: number }>) => void;
   /** the customer's street address, for the full local rate (OpenTaxRate) */
   address?: string;
   date?: string;
 }) {
   // only a fully taxed sale at the state's general rate, with no local rates loaded, asks for the address rate:
   // a reduced category (food, clothing) has its own rate that the address service does not know
-  const wantsAddress = answer.kind === 'rate' && answer.rate > 0 && !answer.localIncluded && answer.components.every(c => c.level === 'state');
+  // Alaska has no state sales tax but its boroughs and cities charge one, so a 0% state answer there still asks
+  const wantsAddress = answer.kind === 'rate' && (answer.rate > 0 || LOCAL_ONLY_STATES.has(answer.state)) && !answer.localIncluded && answer.components.every(c => c.level === 'state');
   const addressRate = useAddressRate(wantsAddress ? answer.state : undefined, address, date);
   if (answer.kind === 'rate' && addressRate.ok) {
     const same = Math.abs(addressRate.rate - currentRate) < 1e-6;
@@ -126,7 +130,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, address, da
       <p role="status" className="text-xs text-[var(--muted)]">
         {who}expected sales tax {pct(addressRate.rate)} for the customer's address ({addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}), from the state's published tax areas.
         {answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : ''}
-        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate)} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
+        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ name: c.name, rate: Math.round(c.rate * 1e8) / 1e6 })))} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
       </p>
     );
   }

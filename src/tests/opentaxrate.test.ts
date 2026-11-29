@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressQuery, lookupAddressRate, openTaxRatePath, parseOpenTaxRate, type OpenTaxRateGet } from '../server/services/openTaxRate';
+import { addressQuery, lookupAddressRate, openTaxRatePath, parseOpenTaxRate, stateInAddress, type OpenTaxRateGet } from '../server/services/openTaxRate';
 
 // a real answer from api.opentaxrate.com (29 Nov 2026): 301 W 2nd St, Austin TX 78701
 const austin = { state: 'TX', rate: 0.0825, stateRate: 0.0625, localRate: 0.02, parts: [
@@ -49,4 +49,20 @@ test('without a key nothing is sent and the invoice keeps the state rate', async
   const a = await lookupAddressRate(q, undefined, async () => { called = true; return { status: 200, body: austin }; });
   assert.equal(!a.ok && a.reason, 'not-set-up');
   assert.equal(called, false);
+});
+
+test('an address written in another state is refused before any lookup (review 29 Nov)', async () => {
+  assert.equal(stateInAddress('301 W 2nd St, Austin TX 78701'), 'TX');
+  assert.equal(stateInAddress('90 W Broad St, Columbus, OH 43215-1234'), 'OH');
+  assert.equal(stateInAddress('90 W Broad St, Columbus'), undefined);
+  let called = false;
+  const a = await lookupAddressRate({ state: 'TX', address: '90 W Broad St, Columbus, OH 43215' }, 'k', async () => { called = true; return { status: 200, body: austin }; });
+  assert.equal(!a.ok && a.reason, 'other-state');
+  assert.match(!a.ok ? a.message : '', /in OH, but their tax place is TX/);
+  assert.equal(called, false);
+});
+
+test('an answer for another state than asked is refused', async () => {
+  const a = await lookupAddressRate({ state: 'OH', address: '301 W 2nd St, Austin 78701' }, 'k', async () => ({ status: 200, body: austin }));
+  assert.equal(!a.ok && a.reason, 'other-state');
 });
