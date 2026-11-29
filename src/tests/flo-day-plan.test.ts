@@ -3,14 +3,24 @@ import assert from 'node:assert/strict';
 import type { Firestore } from '../server/db/firestore';
 import { planMyDay } from '../server/services/floDayPlan';
 
+type Where = [string, string, unknown];
+const reads: Array<{ name: string; filters: Where[] }> = [];
 function books(data: Record<string, Array<Record<string, unknown>>>): Firestore {
-  return {
-    collection: (name: string) => ({
-      where: (_f: string, _op: string, ws: string) => ({
-        get: async () => ({ docs: (data[name] ?? []).filter(r => r.workspaceId === ws).map(r => ({ id: String(r.id), data: () => r })) }),
-      }),
-    }),
-  } as unknown as Firestore;
+  const match = (r: Record<string, unknown>, [f, op, v]: Where) => {
+    const x = r[f];
+    if (op === '==') return x === v;
+    // like the database: a range filter only matches a stored string
+    if (typeof x !== 'string') return false;
+    return op === '<' ? x < String(v) : op === '<=' ? x <= String(v) : false;
+  };
+  const query = (name: string, filters: Where[]) => ({
+    where: (f: string, op: string, v: unknown) => query(name, [...filters, [f, op, v]]),
+    get: async () => {
+      reads.push({ name, filters });
+      return { docs: (data[name] ?? []).filter(r => filters.every(w => match(r, w))).map(r => ({ id: String(r.id), data: () => r })) };
+    },
+  });
+  return { collection: (name: string) => query(name, []) } as unknown as Firestore;
 }
 
 test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and unmatched bank lines, oldest first', async () => {
@@ -65,4 +75,13 @@ test('the day plan is offered only for questions about the day, so other questio
   const names = (q: string) => readToolsFor(q).map(t => t.name);
   assert.ok(names('What should I do today?').includes('plan_my_day'));
   assert.ok(!names('Should we record a payment?').includes('plan_my_day'));
+});
+
+test('the day plan asks the database only for past-due and draft invoices and bills due this week (audit 29 Nov)', async () => {
+  reads.length = 0;
+  await planMyDay(books({}), 'w', '2026-11-29', 'USD', { bankLines: false });
+  const filters = (name: string) => reads.filter(r => r.name === name).map(r => r.filters.filter(([f]) => f !== 'workspaceId'));
+  assert.deepEqual(filters('invoices'), [[['dueDate', '<', '2026-11-29']], [['status', '==', 'draft']]]);
+  assert.deepEqual(filters('bills'), [[['dueDate', '<=', '2026-12-06']]]);
+  assert.ok(reads.every(r => r.filters.some(([f, , v]) => f === 'workspaceId' && v === 'w')), 'every read stays in the workspace');
 });

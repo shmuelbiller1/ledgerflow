@@ -29,15 +29,24 @@ const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 const NOT_OPEN = new Set(['draft', 'void', 'voided', 'cancelled', 'rejected', 'paid']);
 const isVoid = (r: Row) => (r.status !== 'draft' && NOT_OPEN.has(String(r.status))) || r.voided === true || r.deleted === true;
 
-async function rows(books: Firestore, collection: string, workspaceId: string): Promise<Row[]> {
-  return (await books.collection(collection).where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
+type Filter = [field: string, op: '<' | '<=' | '==', value: string];
+/** Only the rows the plan can use are read: past-due or due-soon dates and drafts, not whole collections (audit 29 Nov). */
+async function rows(books: Firestore, collection: string, workspaceId: string, ...filters: Filter[]): Promise<Row[]> {
+  let query = books.collection(collection).where('workspaceId', '==', workspaceId);
+  for (const [field, op, value] of filters) query = query.where(field, op, value);
+  return (await query.get()).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
 }
 
 /** `bankLines: false` for the read-only assistant, which may not read bank lines (Codex #1075). */
 export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD', options: { bankLines?: boolean } = {}): Promise<DayPlan> {
   const withBank = options.bankLines !== false;
-  const [invoices, bills, bankLines] = await Promise.all([
-    rows(books, 'invoices', workspaceId), rows(books, 'bills', workspaceId), withBank ? rows(books, 'bankLines', workspaceId) : Promise.resolve([] as Row[]),
+  const weekEnd = addDaysYMD(today, 7);
+  // a bank line with no status is unmatched, and a query cannot ask for "no status", so bank lines are still read whole
+  const [pastDue, draftInvoices, bills, bankLines] = await Promise.all([
+    rows(books, 'invoices', workspaceId, ['dueDate', '<', today]),
+    rows(books, 'invoices', workspaceId, ['status', '==', 'draft']),
+    rows(books, 'bills', workspaceId, ['dueDate', '<=', weekEnd]),
+    withBank ? rows(books, 'bankLines', workspaceId) : Promise.resolve([] as Row[]),
   ]);
   const item = (r: Row, date: unknown, amountCents: number): DayPlanItem => ({
     id: r.id, number: text(r.number), name: text(r.customerName) ?? text(r.vendorName) ?? text(r.description), date: text(date), amountCents,
@@ -49,14 +58,13 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
     return out;
   };
 
-  const owed = invoices.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate < today)
+  const owed = pastDue.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate < today)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
     .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));
-  const weekEnd = addDaysYMD(today, 7);
   const toPay = bills.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate <= weekEnd)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
     .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));
-  const drafts = invoices.filter(r => r.status === 'draft' && !isVoid(r));
+  const drafts = draftInvoices.filter(r => r.status === 'draft' && !isVoid(r));
   const unmatched = bankLines.filter(r => !DONE_BANK_LINE.has(String(r.status ?? 'pending')))
     .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')));
 
