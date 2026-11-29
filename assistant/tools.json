@@ -478,6 +478,37 @@
       }
     },
     {
+      "name": "lookup_us_sales_tax",
+      "description": "Read-only: the US sales tax rate for a street address (two-letter state, full address, optional YYYY-MM-DD date and item taxability code), with its jurisdiction parts, source and whether it came from the cache, the free tier or the paid fallback. Never posts tax or edits an invoice; propose changes for review. A refusal or a taxability \"review\" means ask the person, never guess a rate.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          }
+        },
+        "required": [
+          "state",
+          "address"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "find_command",
       "description": "Find additional commands that can be proposed here by their name or purpose. Discovery does not run a command.",
       "parametersJsonSchema": {

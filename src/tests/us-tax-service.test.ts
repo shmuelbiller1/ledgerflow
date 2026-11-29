@@ -146,3 +146,12 @@ test('the cache key holds no key and the paid budget reads the environment', () 
   assert.deepEqual(paidBudget({}), { enabled: true, perDay: 200 });
   assert.deepEqual(paidBudget({ OPENTAXRATE_PAID_FALLBACK: 'off', OPENTAXRATE_PAID_PER_DAY: '10' }), { enabled: false, perDay: 10 });
 });
+
+test('Flo\'s lookup_us_sales_tax input is validated: no URLs, keys or extra fields', async () => {
+  const { lookupUsSalesTaxInput } = await import('../server/services/assistantToolDefinitions');
+  assert.ok(lookupUsSalesTaxInput.safeParse({ state: 'tx', address: '301 W 2nd St, Austin, TX 78701', code: 'grocery' }).success);
+  assert.equal(lookupUsSalesTaxInput.safeParse({ ...Q, apiKey: 'x' }).success, false);
+  assert.equal(lookupUsSalesTaxInput.safeParse({ ...Q, state: 'Texas' }).success, false);
+  assert.equal(lookupUsSalesTaxInput.safeParse({ ...Q, date: 'tomorrow' }).success, false);
+  assert.equal(lookupUsSalesTaxInput.safeParse({ ...Q, code: 'https://evil' }).success, false);
+});
