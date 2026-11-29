@@ -8,9 +8,9 @@ export const COMMAND_INPUT_SCHEMA = {
     "number": COMMAND_SCHEMA_PARTS.part53,
     "customerId": COMMAND_SCHEMA_PARTS.part104,
     "customerName": COMMAND_SCHEMA_PARTS.part104,
-    "date": COMMAND_SCHEMA_PARTS.part123,
-    "expiryDate": COMMAND_SCHEMA_PARTS.part123,
-    "amountCents": COMMAND_SCHEMA_PARTS.part134,
+    "date": COMMAND_SCHEMA_PARTS.part124,
+    "expiryDate": COMMAND_SCHEMA_PARTS.part124,
+    "amountCents": COMMAND_SCHEMA_PARTS.part135,
     "currency": {
       "type": "string",
       "minLength": 3,
@@ -41,9 +41,9 @@ export const COMMAND_INPUT_SCHEMA = {
             "minLength": 1,
             "maxLength": 300
           },
-          "quantity": COMMAND_SCHEMA_PARTS.part131,
-          "unitPriceCents": COMMAND_SCHEMA_PARTS.part134,
-          "amountCents": COMMAND_SCHEMA_PARTS.part134
+          "quantity": COMMAND_SCHEMA_PARTS.part132,
+          "unitPriceCents": COMMAND_SCHEMA_PARTS.part135,
+          "amountCents": COMMAND_SCHEMA_PARTS.part135
         },
         "required": [
           "description",
@@ -62,8 +62,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part101,
           "label": COMMAND_SCHEMA_PARTS.part97,
-          "percent": COMMAND_SCHEMA_PARTS.part120,
-          "due": COMMAND_SCHEMA_PARTS.part123,
+          "percent": COMMAND_SCHEMA_PARTS.part121,
+          "due": COMMAND_SCHEMA_PARTS.part124,
           "invoicedAt": COMMAND_SCHEMA_PARTS.part53
         },
         "required": [

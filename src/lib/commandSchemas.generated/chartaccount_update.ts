@@ -9,12 +9,12 @@ export const COMMAND_INPUT_SCHEMA = {
     "code": COMMAND_SCHEMA_PARTS.part53,
     "description": COMMAND_SCHEMA_PARTS.part70,
     "category": COMMAND_SCHEMA_PARTS.part59,
-    "parentId": COMMAND_SCHEMA_PARTS.part139,
+    "parentId": COMMAND_SCHEMA_PARTS.part140,
     "archived": COMMAND_SCHEMA_PARTS.part27,
     "workpapers": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part93,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part158
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part159
     }
   },
   "required": COMMAND_SCHEMA_PARTS.part2,

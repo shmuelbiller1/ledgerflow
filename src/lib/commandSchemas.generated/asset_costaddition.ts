@@ -5,8 +5,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "assetId": COMMAND_SCHEMA_PARTS.part104,
-    "date": COMMAND_SCHEMA_PARTS.part123,
-    "amountCents": COMMAND_SCHEMA_PARTS.part146,
+    "date": COMMAND_SCHEMA_PARTS.part124,
+    "amountCents": COMMAND_SCHEMA_PARTS.part147,
     "note": COMMAND_SCHEMA_PARTS.part59
   },
   "required": [

@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "kind": COMMAND_SCHEMA_PARTS.part95,
     "creditId": COMMAND_SCHEMA_PARTS.part49,
     "documentId": COMMAND_SCHEMA_PARTS.part49,
-    "amountCents": COMMAND_SCHEMA_PARTS.part146,
+    "amountCents": COMMAND_SCHEMA_PARTS.part147,
     "date": COMMAND_SCHEMA_PARTS.part24
   },
   "required": [

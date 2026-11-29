@@ -15,7 +15,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "type": "object",
         "properties": {
           "documentId": COMMAND_SCHEMA_PARTS.part49,
-          "amountCents": COMMAND_SCHEMA_PARTS.part146
+          "amountCents": COMMAND_SCHEMA_PARTS.part147
         },
         "required": [
           "documentId",

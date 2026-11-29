@@ -35,6 +35,14 @@ export const userPreferencesInput = z.object({
     workspaceId: text(200).min(1),
     preferences: z.record(z.string().trim().min(1).max(80), z.unknown()),
   }).strict().optional(),
+  /**
+   * The person's whole screen setup (button order, pinned pages, columns, …: src/lib/layoutPreferences.ts),
+   * replaced as one value so a reset on one device is a reset everywhere.
+   */
+  layoutPreferences: z.object({
+    values: z.record(z.string().min(1).max(1_000), z.string().max(20_000))
+      .refine(v => Object.keys(v).length <= 300, 'At most 300 layout settings'),
+  }).strict().optional(),
 }).strict();
 type UserPreferencesInput = z.output<typeof userPreferencesInput>;
 
@@ -47,7 +55,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
   scope: 'person',
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
-    if (input.notificationPrefs === undefined && input.reportPreferences === undefined) {
+    if (input.notificationPrefs === undefined && input.reportPreferences === undefined && input.layoutPreferences === undefined) {
       throw Object.assign(new Error(
         'Nothing was sent to save: name the notices you want, or one report’s layout.',
       ), { code: 'INVALID_INPUT' });
@@ -63,6 +71,11 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
       const existing = (current.notificationPrefs || {}) as Record<string, unknown>;
       patch.notificationPrefs = { ...existing, ...input.notificationPrefs };
       changed.push('notificationPrefs');
+    }
+
+    if (input.layoutPreferences !== undefined) {
+      patch.layoutPreferences = { values: input.layoutPreferences.values, updatedAt: now };
+      changed.push('layoutPreferences');
     }
 
     if (input.reportPreferences !== undefined) {
@@ -88,6 +101,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
   async preview(ctx, input: UserPreferencesInput) {
     const lines: string[] = [];
     if (input.notificationPrefs) lines.push(`${Object.keys(input.notificationPrefs).length} notice setting(s)`);
+    if (input.layoutPreferences) lines.push('your screen layout');
     if (input.reportPreferences) lines.push(`the layout of the report kept as “${input.reportPreferences.scopeKey}”`);
     const snapshot = await ctx.db.collection('users').doc(ctx.actor).get();
     return {

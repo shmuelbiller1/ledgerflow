@@ -32,6 +32,23 @@ export const COMMAND_INPUT_SCHEMA = {
         "preferences"
       ],
       "additionalProperties": false
+    },
+    "layoutPreferences": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object",
+          "propertyNames": COMMAND_SCHEMA_PARTS.part108,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

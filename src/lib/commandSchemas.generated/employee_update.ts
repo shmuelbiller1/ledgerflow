@@ -6,12 +6,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "id": COMMAND_SCHEMA_PARTS.part101,
     "name": COMMAND_SCHEMA_PARTS.part103,
-    "email": COMMAND_SCHEMA_PARTS.part238,
+    "email": COMMAND_SCHEMA_PARTS.part239,
     "role": COMMAND_SCHEMA_PARTS.part59,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part134,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part150,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part135,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part151,
     "filingStatus": COMMAND_SCHEMA_PARTS.part53,
-    "workerType": COMMAND_SCHEMA_PARTS.part114,
+    "workerType": COMMAND_SCHEMA_PARTS.part115,
     "state": COMMAND_SCHEMA_PARTS.part53,
     "status": {
       "type": "string",
@@ -24,7 +24,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "hourly"
       ]
     },
-    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part134,
+    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part135,
     "timeUid": COMMAND_SCHEMA_PARTS.part59,
     "deductions": {
       "maxItems": 40,
@@ -42,7 +42,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "garnishment"
             ]
           },
-          "amountCents": COMMAND_SCHEMA_PARTS.part134,
+          "amountCents": COMMAND_SCHEMA_PARTS.part135,
           "percent": COMMAND_SCHEMA_PARTS.part85,
           "maxPercent": COMMAND_SCHEMA_PARTS.part85
         },
@@ -80,7 +80,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "type": "object",
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part101,
-          "date": COMMAND_SCHEMA_PARTS.part123,
+          "date": COMMAND_SCHEMA_PARTS.part124,
           "hours": {
             "type": "number",
             "minimum": -1000,

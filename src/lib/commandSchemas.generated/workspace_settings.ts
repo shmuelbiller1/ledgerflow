@@ -26,7 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "down"
       ]
     },
-    "moneyDisplay": COMMAND_SCHEMA_PARTS.part158,
+    "moneyDisplay": COMMAND_SCHEMA_PARTS.part159,
     "paymentTermDays": {
       "type": "integer",
       "minimum": 0,
@@ -37,7 +37,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part158,
+    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part159,
     "scheduledReports": {
       "maxItems": 50,
       "type": "array",
@@ -52,9 +52,9 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "aiModel": COMMAND_SCHEMA_PARTS.part56,
-    "emailTemplates": COMMAND_SCHEMA_PARTS.part158,
-    "reminderSettings": COMMAND_SCHEMA_PARTS.part158,
-    "invoiceApproval": COMMAND_SCHEMA_PARTS.part158,
+    "emailTemplates": COMMAND_SCHEMA_PARTS.part159,
+    "reminderSettings": COMMAND_SCHEMA_PARTS.part159,
+    "invoiceApproval": COMMAND_SCHEMA_PARTS.part159,
     "reportNotes": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part24,

@@ -6,11 +6,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "maps": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part133,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part134,
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "columns": COMMAND_SCHEMA_PARTS.part277,
+          "columns": COMMAND_SCHEMA_PARTS.part278,
           "skipRows": COMMAND_SCHEMA_PARTS.part86,
           "savedAt": COMMAND_SCHEMA_PARTS.part24
         },

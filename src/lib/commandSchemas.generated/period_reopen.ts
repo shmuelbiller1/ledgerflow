@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "reason": COMMAND_SCHEMA_PARTS.part107,
-    "month": COMMAND_SCHEMA_PARTS.part128
+    "month": COMMAND_SCHEMA_PARTS.part129
   },
   "required": [
     "reason",

@@ -6,10 +6,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part49,
     "leaseName": COMMAND_SCHEMA_PARTS.part24,
-    "pvAmountCents": COMMAND_SCHEMA_PARTS.part146,
+    "pvAmountCents": COMMAND_SCHEMA_PARTS.part147,
     "rouAssetAccountId": COMMAND_SCHEMA_PARTS.part49,
     "leaseLiabilityAccountId": COMMAND_SCHEMA_PARTS.part49,
-    "date": COMMAND_SCHEMA_PARTS.part123
+    "date": COMMAND_SCHEMA_PARTS.part124
   },
   "required": [
     "pvAmountCents",

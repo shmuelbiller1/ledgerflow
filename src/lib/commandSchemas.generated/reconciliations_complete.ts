@@ -6,8 +6,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part104,
     "accountId": COMMAND_SCHEMA_PARTS.part49,
-    "statementDate": COMMAND_SCHEMA_PARTS.part123,
-    "statementBalanceCents": COMMAND_SCHEMA_PARTS.part155,
+    "statementDate": COMMAND_SCHEMA_PARTS.part124,
+    "statementBalanceCents": COMMAND_SCHEMA_PARTS.part156,
     "reconciledTransactionIds": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "maxItems": 5000,

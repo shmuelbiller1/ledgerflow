@@ -5,8 +5,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "id": COMMAND_SCHEMA_PARTS.part104,
-    "transaction": COMMAND_SCHEMA_PARTS.part158,
-    "partialUpdate": COMMAND_SCHEMA_PARTS.part158,
+    "transaction": COMMAND_SCHEMA_PARTS.part159,
+    "partialUpdate": COMMAND_SCHEMA_PARTS.part159,
     "expectedUpdatedAt": COMMAND_SCHEMA_PARTS.part1,
     "ifMatch": COMMAND_SCHEMA_PARTS.part27
   },

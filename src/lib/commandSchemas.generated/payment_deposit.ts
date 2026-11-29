@@ -7,7 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "workspaceId": COMMAND_SCHEMA_PARTS.part104,
     "bankAccountId": COMMAND_SCHEMA_PARTS.part49,
     "date": COMMAND_SCHEMA_PARTS.part24,
-    "paymentIds": COMMAND_SCHEMA_PARTS.part163,
+    "paymentIds": COMMAND_SCHEMA_PARTS.part164,
     "memo": COMMAND_SCHEMA_PARTS.part64
   },
   "required": [

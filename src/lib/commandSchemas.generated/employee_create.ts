@@ -6,12 +6,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "id": COMMAND_SCHEMA_PARTS.part101,
     "name": COMMAND_SCHEMA_PARTS.part103,
-    "email": COMMAND_SCHEMA_PARTS.part238,
+    "email": COMMAND_SCHEMA_PARTS.part239,
     "role": COMMAND_SCHEMA_PARTS.part59,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part134,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part150,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part135,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part151,
     "filingStatus": COMMAND_SCHEMA_PARTS.part53,
-    "workerType": COMMAND_SCHEMA_PARTS.part114,
+    "workerType": COMMAND_SCHEMA_PARTS.part115,
     "state": COMMAND_SCHEMA_PARTS.part53,
     "status": {
       "default": "Active",

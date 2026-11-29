@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part49,
-    "amountCents": COMMAND_SCHEMA_PARTS.part146,
+    "amountCents": COMMAND_SCHEMA_PARTS.part147,
     "paymentDate": COMMAND_SCHEMA_PARTS.part24,
     "cashAccountId": COMMAND_SCHEMA_PARTS.part49,
     "paymentMethod": COMMAND_SCHEMA_PARTS.part24,
@@ -19,10 +19,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part265
+      "items": COMMAND_SCHEMA_PARTS.part266
     },
     "sendRemittance": COMMAND_SCHEMA_PARTS.part27,
-    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part131,
+    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part132,
     "paymentRateSource": {
       "type": "string",
       "enum": [
@@ -33,7 +33,7 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "estimateId": COMMAND_SCHEMA_PARTS.part104,
-    "withheldCents": COMMAND_SCHEMA_PARTS.part134,
+    "withheldCents": COMMAND_SCHEMA_PARTS.part135,
     "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part85,
     "withholdingCertificate": COMMAND_SCHEMA_PARTS.part53
   },
