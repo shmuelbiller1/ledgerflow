@@ -59,6 +59,8 @@ test('page text is opt-in, editable, sent only after review, and cleared on navi
   globalThis.fetch = (async (input, init) => {
     const path = String(input);
     if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: [{ id: 'draft', createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-24T00:00:00Z', pendingSteps: 0 }] });
+    // the drafted-changes list (a GET with no body): this draft has none yet
+    if (!init?.body) return Response.json({ message: 'no draft' }, { status: 404 });
     requests.push({ path, body: JSON.parse(String(init?.body)) });
     return Response.json({ status: 'success', answer: 'Check the invoice.', path: 'model' });
   }) as typeof fetch;
