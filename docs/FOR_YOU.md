@@ -1234,3 +1234,31 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 2. **New-country alert.** Needs a source that turns an IP address into a country (a paid lookup service,
    or Vercel's `x-vercel-ip-country` header). **Default used: the new-network alert stays; no country alert.**
    Say "use the Vercel header" and I'll add it (free, no new service).
+
+## 29 Nov — ready to start testing: database, Vercel settings, and keys to back up
+
+**Live database (Supabase project `ledgerflow`, `sbxxbbscuwmlkvcvkbxi`): up to date.** Five merged changes had not been
+applied; applied 29 Nov: restore keeps stock-move order, invoice unit cost precision, purchase-order approval details,
+payroll hidden from view-only members, standard costing. The other four the code lists were already there under other names.
+
+**Vercel: the assistant is now fully set.** `ASSISTANT_MODEL_STRONG = gpt-6.1-terra` and `ASSISTANT_MODEL_OCR = gpt-6-luna`
+were missing (hard questions and receipt reading would have fallen back to Google with no key and failed); added 29 Nov.
+Your key, base URL and `ASSISTANT_MODEL_SIMPLE` were already there.
+
+**Still missing in Vercel (only if you want the feature):**
+- **Email** (invites, password reset from the app, statements, report emails): one of `RESEND_API_KEY` /
+  `SENDGRID_API_KEY` / `POSTMARK_SERVER_TOKEN`, plus `EMAIL_FROM`. Without it, nothing is emailed. Supabase's own sign-up /
+  reset emails still work.
+- `DATABASE_CA_CERT` (L-83): the connection is encrypted already; this adds certificate checking.
+- `ADMIN_ALERT_EMAIL`: where server alerts go.
+
+**Keys to save somewhere safe (a password manager), copied from Vercel → Settings → Environment Variables:**
+1. **`SYSTEM_SALT` — the important one.** Recovery codes and backup-file signatures are made with it. If it is lost or
+   changed, everyone's recovery codes stop working and old backup files are refused. Never change it; copy it as-is to any
+   new server.
+2. `INVITE_SECRET`: losing it only breaks invites that are still unanswered.
+3. `SESSION_SECRET`: losing it only signs out assistant sessions.
+4. The Supabase database password (Supabase → Project Settings → Database).
+
+Users' books are **not** encrypted with a key of ours: Supabase encrypts the disk itself. Moving to another database is
+a normal database copy (`pg_dump` / restore, or the app's own backup files) plus the same `SYSTEM_SALT`; nothing is lost.
