@@ -144,7 +144,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
       {canOpenDraft && (preservePage ? <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Assistant drafts (new tab)</a> : <button type="button" onClick={openReview} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Assistant drafts</button>)}
     </div>
     <p className="text-sm text-[var(--muted)]">Flo remembers earlier messages only if you turn on memory below. Check AI answers before acting.</p>
-    <FloMemorySettings base={base} />
+    <FloMemorySettings base={base} workspaceId={workspaceId} />
     {preservePage && <details className="group text-sm text-[var(--muted)]">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-[var(--text)]"><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />How this assistant works</summary>
       <p>{canOpenDraft && 'Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there. '}The assistant cannot see page content unless you choose to share text below. It does not read form values. For a page shortcut, try “open sales” or “open reports”; it opens in a new tab.</p>

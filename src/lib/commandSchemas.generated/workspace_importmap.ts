@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "signature": COMMAND_SCHEMA_PARTS.part135,
-    "columns": COMMAND_SCHEMA_PARTS.part282,
+    "columns": COMMAND_SCHEMA_PARTS.part283,
     "skipRows": COMMAND_SCHEMA_PARTS.part87
   },
   "required": [
