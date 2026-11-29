@@ -59,3 +59,10 @@ test('the read-only assistant gets no bank lines in the day plan (Codex #1075)',
   const plan = await planMyDay(books({ bankLines: [{ id: 'l', workspaceId: 'w', description: 'CARD', amountCents: -1 }] }), 'w', '2026-11-29', 'USD', { bankLines: false });
   assert.equal(plan.unmatchedBankLines, undefined);
 });
+
+test('the day plan is offered only for questions about the day, so other questions keep their tools (#1067)', async () => {
+  const { readToolsFor } = await import('../server/services/assistantCatalog');
+  const names = (q: string) => readToolsFor(q).map(t => t.name);
+  assert.ok(names('What should I do today?').includes('plan_my_day'));
+  assert.ok(!names('Should we record a payment?').includes('plan_my_day'));
+});

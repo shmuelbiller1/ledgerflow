@@ -509,15 +509,6 @@
       }
     },
     {
-      "name": "plan_my_day",
-      "description": "Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.",
-      "parametersJsonSchema": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      }
-    },
-    {
       "name": "find_command",
       "description": "Find additional commands that can be proposed here by their name or purpose. Discovery does not run a command.",
       "parametersJsonSchema": {
@@ -537,6 +528,15 @@
         "required": [
           "words"
         ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plan_my_day",
+      "description": "Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {},
         "additionalProperties": false
       }
     },
