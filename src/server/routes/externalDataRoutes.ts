@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { errorMessage } from '../auth/requestUser';
+import { addressQuery, lookupAddressRate, OPENTAXRATE_HOST, type OpenTaxRateGet } from '../services/openTaxRate';
 import { FREE_FX_HOSTS, freeCurrencyAnswer, freeFxUrls, ratesFromFile } from '../services/freeFxRates';
 
 /**
@@ -91,6 +92,35 @@ async function freeDayRates(date: string, base: string): Promise<Record<string, 
   }
   return undefined;
 }
+
+/** OpenTaxRate over the network: the status and JSON body (undefined when the body is not JSON). */
+const openTaxRateGet: OpenTaxRateGet = async (path, apiKey) => {
+  const response = await safeFetch(`https://${OPENTAXRATE_HOST}${path}`, { method: 'GET', headers: { 'x-api-key': apiKey }, allowedHostnames: [OPENTAXRATE_HOST] });
+  let body: unknown;
+  try { body = await response.json(); } catch { body = undefined; }
+  return { status: response.status, body };
+};
+
+// US sales tax for a street address (OpenTaxRate, owner 29 Nov). Answers are cached per address and date:
+// a dated (past) lookup for a year, today's for a week, since the states refresh their tables monthly.
+// Refusals are never cached and never become a rate.
+taxDataRouter.get('/address-rate', async (req, res) => {
+  const q = addressQuery(req.query as Record<string, unknown>);
+  if (typeof q === 'string') return sendError(res, q, 400);
+  try {
+    const cacheRef = getDb().collection('external_api_cache').doc(`opentaxrate_${urlKey(JSON.stringify(q))}`);
+    const ttlMs = q.date && q.date < new Date().toISOString().slice(0, 10) ? 1000 * 60 * 60 * 24 * 365 : 1000 * 60 * 60 * 24 * 7;
+    const snap = await cacheRef.get();
+    const cached = snap.exists ? snap.data() : undefined;
+    if (cached && Date.now() - (cached.timestamp || 0) < ttlMs) return res.json(cached.payload);
+    const answer = await lookupAddressRate(q, process.env.OPENTAXRATE_API_KEY, openTaxRateGet);
+    if (answer.ok) await cacheRef.set({ timestamp: Date.now(), payload: answer }).catch((err: unknown) => console.error('Cache save error:', err));
+    res.json(answer);
+  } catch (error) {
+    console.error('[Tax] address rate error:', error);
+    sendError(res, 'Failed to look up the address rate', 500, errorMessage(error));
+  }
+});
 
 taxDataRouter.get('/:endpoint', async (req, res) => {
   try {
