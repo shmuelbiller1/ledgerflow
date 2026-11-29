@@ -15,7 +15,7 @@ import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
 import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
 import { IL_VAT_STANDARD } from '../lib/tax/ilVatRates';
-import { US_PRODUCT_TAXABILITY } from '../lib/tax/usProductTaxability';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../lib/tax/usProductTaxability';
 import { US_NEXUS_THRESHOLDS } from '../lib/tax/usNexus';
 
 const DATE = '2026-10-11';
@@ -39,7 +39,8 @@ test('the packs carry the tables row for row', () => {
   assert.equal(ukVatPack().id, 'uk-vat');
   assert.ok(ukVatPack().rules.length >= 4, 'the standard-rate history plus the reduced rows whose words name a category');
 
-  assert.equal(productTaxabilityPack().rules.length, US_PRODUCT_TAXABILITY.filter(r => r.treatment === 'exempt' || r.treatment === 'reduced').length);
+  // UT-01: the dated history rows price their own dates too
+  assert.equal(productTaxabilityPack().rules.length, [...US_PRODUCT_TAXABILITY, ...US_PRODUCT_TAXABILITY_HISTORY].filter(r => r.treatment === 'exempt' || r.treatment === 'reduced').length);
 });
 
 test('only exemptions and reduced rates become product rules; unclear rows are reported', () => {

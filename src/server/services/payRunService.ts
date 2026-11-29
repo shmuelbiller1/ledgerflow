@@ -158,6 +158,15 @@ function refuseChangedYtd(run: StoredRun, ytd: Map<string, number>) {
   if (changed.length) throw new PayRunError(409, `Pay posted since this run was prepared changes the year to date of ${changed.map(l => l.name).join(', ')}; send it back and prepare it again`);
 }
 
+/**
+ * Codex #1062: net pay below zero would post as money coming into the bank. Deductions and taxes that are
+ * more than someone's pay are a setup to fix (lower the deduction), never a payment to record.
+ */
+function refuseNegativeNet(lines: PayRunEmployeeLine[]) {
+  const short = lines.filter(l => l.netCents < 0);
+  if (short.length) throw new PayRunError(400, `Deductions and taxes are more than the pay of ${short.map(l => l.name).join(', ')}; lower their deductions before running payroll`);
+}
+
 /** U-11: the workspace's time entries that could be paid (read before anything is written). */
 async function payableTime(t: Tx, db: Firestore, workspaceId: string): Promise<PayableTime[]> {
   const snap = await t.get(db.collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', TIME_KIND));
@@ -189,6 +198,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     const ytd = await standingYtd(t, db, input.workspaceId, input.date);
     const totals = payRunTotals(employees, Number(input.date.slice(0, 4)), schedule, hours, ytd);
     if (totals.employees.length === 0) throw new PayRunError(400, schedule === 'all' ? 'There is nobody on the payroll' : `Nobody is paid ${schedule.toLowerCase()}`);
+    refuseNegativeNet(totals.employees);
     await refuseSameDay(t, db, input.workspaceId, input.date, totals, Boolean(input.again));
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (input.date > addDaysYMD(today, 31)) throw new PayRunError(400, 'The pay date is more than a month away');
@@ -252,6 +262,7 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
     const chosen = await chooseAccounts(t, db, input.workspaceId, run.accountIds);
     const totals = totalsOfLines(run.employees);
     refuseChangedYtd(run, await standingYtd(t, db, input.workspaceId, run.date));
+    refuseNegativeNet(run.employees);
     await refuseSameDay(t, db, input.workspaceId, run.date, totals, Boolean(run.again || input.again), runRef.id);
     const now = new Date().toISOString();
     const posted = await postRun(t, db, workspace, {

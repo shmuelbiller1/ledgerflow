@@ -63,8 +63,11 @@ describe('Deductions in the pay period', () => {
     assert.equal(p.netPayCents, 0);
     assert.deepEqual(p.deductionLines.map(l => l.name), ['Child support', 'Union dues']);
     const tooBig = computePeriodPayroll(ann({ deductions: [ded({ name: 'Health', kind: 'pre_tax', percent: 100 }), ded({ name: 'HSA', kind: 'pre_tax', amountCents: 5_000 })] }));
-    assert.deepEqual(tooBig.deductionLines.map(l => l.cents), [500_000, 0], 'the second pre-tax deduction has nothing left to take');
-    assert.equal(tooBig.taxableGrossCents, 0);
+    // Codex #1062: the deduction is not a section 125 one, so FICA stays on the whole $5,000 ($382.50) and is
+    // kept back first; taking all $5,000 used to leave net pay at -$382.50
+    assert.deepEqual(tooBig.deductionLines.map(l => l.cents), [461_750, 0], 'the second pre-tax deduction has nothing left to take');
+    assert.equal(tooBig.taxableGrossCents, 38_250);
+    assert.equal(tooBig.netPayCents, 0);
   });
 
   test('the pay run still balances; every deduction goes to payroll liabilities; the payslip lists each by name', () => {

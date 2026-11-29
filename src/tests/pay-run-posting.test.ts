@@ -282,6 +282,20 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.equal(typeof (await call('owner-1', 'POST', '', monthly('2026-10-29'))).body.transactionId, 'string', 'off: an owner posts straight away again');
   });
 
+  test('Codex #1062: a run whose deductions and taxes exceed someone\'s pay is refused, nothing is posted', async () => {
+    // the single legacy pre-tax amount is taken whole: $4,000 a month deferred in full still owes FICA on it
+    await db.collection('employees').doc(id('cy')).set({ ...employee('Cy', 4_800_000, { preTaxDeductionsCents: 400_000 }), id: undefined, workspaceId: ws, payFrequency: 'Weekly' });
+    try {
+      const before = (await db.collection('transactions').where('workspaceId', '==', ws).get()).size;
+      const res = await call('owner-1', 'POST', '', { ...body(), date: '2026-10-09', schedule: 'Weekly' });
+      assert.equal(res.status, 400);
+      assert.match(JSON.stringify(res.body), /more than the pay of Cy/);
+      assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).size, before);
+    } finally {
+      await db.collection('employees').doc(id('cy')).delete();
+    }
+  });
+
   test('PY-01 (Codex #1062): a waiting run is not approved on a year to date that changed after it was prepared', async () => {
     const monthly = (date: string) => ({ ...body(), date, schedule: 'Monthly' });
     assert.equal((await call('owner-1', 'PUT', '/approval', { required: true })).status, 200);

@@ -43,3 +43,10 @@ test('UT-02: New Mexico GRT state rate steps 5.125% → 5% (1 Jul 2022) → 4.87
   assert.equal(stateSalesTaxRate('NM', '2022-07-01'), 0.05);
   assert.equal(stateSalesTaxRate('NM', '2023-07-01'), 0.04875);
 });
+
+test('UT-01 (Codex #1062): invoice pricing from the rule packs uses the dated grocery row, not the current one', async () => {
+  const { ruleRateTable } = await import('../lib/tax/ruleRateTable');
+  const rate = (date: string) => (ruleRateTable()({ country: 'US', state: 'IL' } as never, date, 'groceries') || []).reduce((s, c) => s + c.rate, 0);
+  assert.equal(rate('2025-11-01'), 0.01, 'qualifying food at the 1% state rate in 2025');
+  assert.equal(rate('2026-03-01'), 0, 'exempt from 2026');
+});

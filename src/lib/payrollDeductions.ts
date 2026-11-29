@@ -58,8 +58,9 @@ const requested = (d: EmployeeDeduction, baseCents: number) =>
   d.amountCents !== undefined ? Math.max(0, d.amountCents) : Math.round(baseCents * Math.max(0, d.percent || 0) / 100);
 
 /** The pre-tax deductions taken from a period's gross pay (each cut to what is left of it). */
-export function preTaxLines(deductions: EmployeeDeduction[], grossCents: number, alreadyCents = 0): DeductionLine[] {
-  let left = Math.max(0, grossCents - alreadyCents);
+export function preTaxLines(deductions: EmployeeDeduction[], grossCents: number, alreadyCents = 0, reservedCents = 0): DeductionLine[] {
+  // `reservedCents`: what must stay in the pay whatever is deferred (the employee's Social Security and Medicare)
+  let left = Math.max(0, grossCents - alreadyCents - reservedCents);
   return deductions.filter(d => d.kind === 'pre_tax').map(d => {
     const want = requested(d, grossCents);
     const cents = Math.min(want, left);

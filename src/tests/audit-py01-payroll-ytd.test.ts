@@ -79,3 +79,13 @@ test('PY-01: the posting path carries each employee year to date from the runs t
   assert.equal(totals.employees[0].taxes?.socialSecurityCents, 58_900, '6.2% × the $9,500 left under the base');
   assert.equal(totals.employees[0].ficaWagesCents, 2_000_000);
 });
+
+test('PY-01 (Codex #1062): a 100% deferral keeps the employee\'s FICA back, so net pay is never below zero', () => {
+  // $1,000 a month in Texas (no state tax), all of it asked for as a 401(k)-type deferral
+  const calc = computePeriodPayroll(emp({ salaryCents: 1_200_000, deductions: [{ id: 'k', name: '401(k)', kind: 'pre_tax', percent: 100 }] }), 2026);
+  assert.equal(calc.employeeFicaSocialSecurityCents + calc.employeeFicaMedicareCents, 7_650, 'FICA stays on the whole $1,000');
+  assert.equal(calc.preTaxDeductionsCents, 92_350, 'the deferral is capped at what is left after FICA');
+  assert.equal(calc.netPayCents, 0);
+  const totals = payRunTotals([emp({ salaryCents: 1_200_000, deductions: [{ id: 'k', name: '401(k)', kind: 'pre_tax', percent: 100 }] })], 2026);
+  assert.ok(totals.employees.every(l => l.netCents >= 0));
+});

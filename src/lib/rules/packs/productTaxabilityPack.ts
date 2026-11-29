@@ -4,7 +4,7 @@
  * default the state rule already says. Rows marked `unclear` are never turned into rules: they are
  * listed under `unmapped` so a person confirms them, which is what the table's own note says.
  */
-import { US_PRODUCT_TAXABILITY } from '../../tax/usProductTaxability';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../../tax/usProductTaxability';
 import { US_STATE_SALES_TAX } from '../../tax/usStateSalesTax';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 
@@ -27,7 +27,9 @@ export function overlappingStateSalesRuleIds(state: string, validFrom: string, v
 
 export function productTaxabilityPack(): TaxRulePack {
   const unmapped: UnmappedRow[] = [];
-  const rules = US_PRODUCT_TAXABILITY.flatMap(row => {
+  // UT-01: the dated history too, so a date the table answers (Illinois groceries at 1% in 2025) is priced
+  // by that row and never by the current one
+  const rules = [...US_PRODUCT_TAXABILITY, ...US_PRODUCT_TAXABILITY_HISTORY].flatMap(row => {
     if (row.treatment === 'taxable') return [];
     if (row.treatment === 'unclear') {
       unmapped.push({ row: `${row.state} ${row.category}`, reason: 'the state’s answer is not established in this table; confirm before relying on it' });
