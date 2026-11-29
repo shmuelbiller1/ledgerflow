@@ -123,10 +123,10 @@ export function formatSignedAmount(
  * in an export.
  */
 export function formatDecimal(cents: number, currency?: string | null): string {
-  if (cents === Infinity || cents === -Infinity) throw new RangeError('Amount is not a finite number');
   const digits = currencyDigits(currency); // 2 when no currency is given
-  const n = Math.round(cents) || 0; // NaN, null and -0 read as 0
-  const text = `${Math.abs(n)}`.padStart(digits + 1, '0');
+  // NaN, null and -0 read as 0; BigInt throws a RangeError for Infinity and never writes exponent form.
+  const n = BigInt(Math.round(cents) || 0);
+  const text = `${n < 0 ? -n : n}`.padStart(digits + 1, '0');
   return (n < 0 ? '-' : '') + (digits ? text.slice(0, -digits) + '.' + text.slice(-digits) : text);
 }
 
