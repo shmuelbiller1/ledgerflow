@@ -258,6 +258,7 @@ export function runnerDependencies(db: MemoryDb, counters?: TestCounters): Comma
   return {
     getDb: () => db as unknown as Firestore,
     auditWriter: async () => { if (counters) counters.audits++; return 'audit-test'; },
+    outboxWriter: false,
     checkCapacity: async () => {},
   };
 }

@@ -71,6 +71,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     commandStageReader(db, undefined, tx);
     afterCommit(callback);
   } }, tx, input,
+    db.sandboxId ? false : undefined,
     db.sandboxId ? false : undefined);
   return { result, summary, date, input, inverse: db.sandboxId ? null : command.inverse?.(input, result) ?? null };
 }

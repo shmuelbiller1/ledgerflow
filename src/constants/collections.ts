@@ -73,6 +73,9 @@ export const WORKSPACE_PURGE_EXTRA = [
   'repostQueue', // EG-1 repost marks: server-written, derived from the entries
   'paymentAllocations', // EG-2 payment ledger rows: server-written with each settlement
   'allocationOperations', // EG-2 idempotency keys of later applications: server-written
+  'outboxEvents', // EVT-1 transactional domain event outbox: server-only
+  'webhookSubscriptions', // EVT-1 outbound webhook registrations + encrypted secrets: server-only
+  'webhookDeliveries', // EVT-1 outbound webhook delivery attempts: server-only
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

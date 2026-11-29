@@ -33,6 +33,14 @@ export interface CommandAuditSummary {
   details?: Record<string, unknown>;
 }
 
+/** Optional explicit domain event emitted by a command into the transactional outbox (#1073 EVT-1). */
+export interface CommandEmittedEvent {
+  type: string;
+  entityType: string;
+  entityId: string;
+  payload?: Record<string, unknown>;
+}
+
 export type CommandAuditResult = CommandAuditSummary | CommandAuditSummary[] | null;
 
 export interface CommandDescription {
@@ -118,6 +126,11 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
   preview(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>): Promise<CommandPreview>;
   /** A batch can keep one audit entry per record. Return null for an idempotent no-op that made no change. */
   audit(input: z.output<Schema>, result: Result): Audit;
+  /**
+   * Optional explicit domain event(s) staged into `outboxEvents` in the same DB transaction (#1073 EVT-1).
+   * When omitted, the command runner derives typed domain events deterministically from `name` + `audit()`.
+   */
+  emits?(input: z.output<Schema>, result: Result): CommandEmittedEvent | CommandEmittedEvent[] | null;
   inverse?(input: z.output<Schema>, result: Result): { command: string; input: unknown } | null;
   risk: CommandRisk;
   describe: CommandDescription;
