@@ -8,6 +8,7 @@ import { Archive, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
+import { failed, ok, type ActionResult } from '../../../lib/serverAction';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { saveBlob } from '../../../hooks/useServerExport';
@@ -53,10 +54,10 @@ export default function AccountArchive() {
     }
   };
 
-  const importNow = async () => {
-    if (!loaded || !from || !workspaceId) return;
+  const importNow = async (): Promise<ActionResult> => {
+    if (!loaded || !from || !workspaceId) return failed('Choose an archived workspace first');
     const name = loaded.parsed.workspaces?.find(w => w.id === from)?.name ?? from;
-    if (!window.confirm(`Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return;
+    if (!window.confirm(`Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
     setBusy(true); setError('');
     try {
       const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }> }>('account.importarchive',
@@ -64,8 +65,10 @@ export default function AccountArchive() {
       const w = result.workspaces[0];
       toast.success(`Imported: the books, ${w?.files ?? 0} file(s) and ${w?.floMessages ?? 0} Flo message(s). Reload to see them.`);
       setLoaded(null);
+      return ok(undefined);
     } catch (err) {
       setError(`The archive could not be imported; nothing was changed: ${commandErrorMessage(err)}`);
+      return failed(err);
     } finally { setBusy(false); }
   };
 
