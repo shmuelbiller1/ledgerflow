@@ -118,9 +118,12 @@ export function formatSignedAmount(
 /**
  * Accurately formats minor units as a plain decimal string without binary float issues, for CSV exports
  * and amount inputs. Example: 1005 -> "10.05". MU-01: with a currency, its own minor-unit exponent is
- * used (JPY 1005 -> "1005", KWD 1005 -> "1.005"); without one, cents.
+ * used (JPY 1005 -> "1005", KWD 1005 -> "1.005"); without one, cents. NaN, null and -0 read as 0;
+ * Infinity is refused (AF-010-F6): it is never a real amount, and writing it out would put a wrong figure
+ * in an export.
  */
 export function formatDecimal(cents: number, currency?: string | null): string {
+  if (cents === Infinity || cents === -Infinity) throw new RangeError('Amount is not a finite number');
   const digits = currencyDigits(currency); // 2 when no currency is given
   const n = Math.round(cents) || 0; // NaN, null and -0 read as 0
   const text = `${Math.abs(n)}`.padStart(digits + 1, '0');

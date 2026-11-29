@@ -279,6 +279,16 @@ export const TAX_TABLES: readonly TableSpec[] = [
     ]
   },
   {
+    "file": "usStateSalesTax.ts",
+    "name": "US_STATE_SALES_TAX_DATED",
+    "keys": [
+      "state"
+    ],
+    "fractions": [
+      "rate"
+    ]
+  },
+  {
     "file": "usW2Review.ts",
     "name": "US_W2_REVIEW_YEARS",
     "keys": [],
