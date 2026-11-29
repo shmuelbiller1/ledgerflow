@@ -58,9 +58,19 @@ const WORD_FACTS = [
   new RegExp('^' + NUM + '$'),
 ];
 const CURRENCY_WORD = /^(?:USD|EUR|GBP|ILS)$/;
+const LEADING = new Set(['(', '"', "'", '[']);
+const TRAILING = new Set([')', '"', "'", ']', ',', ';', ':', '!', '?']);
+/** Quotes and brackets off the front, punctuation and one full stop off the end; a plain loop, no backtracking. */
+function trimPunctuation(word: string): string {
+  let start = 0, end = word.length;
+  while (start < end && LEADING.has(word[start])) start++;
+  while (end > start && TRAILING.has(word[end - 1])) end--;
+  if (end > start && word[end - 1] === '.') end--;
+  return word.slice(start, end);
+}
 /** The facts in a message that a summary must keep: amounts, dates, document numbers, IDs and other numbers. */
 export function extractFacts(text: string): string[] {
-  const words = text.split(/\s+/).map(w => w.replace(/^[("'[]+|[)"'\],;:!?]+$|\.$/g, ''));
+  const words = text.split(/\s+/).map(trimPunctuation);
   const facts = new Set<string>();
   words.forEach((w, i) => {
     if (!w || w.length > 40) return;
