@@ -166,8 +166,8 @@ function latestDate(a: unknown, b: unknown): string {
 
 export interface RestoreActor { uid: string; email?: string }
 
-/** `files`: only for a server-signed account archive whose file checksums were verified (accountArchiveService). */
-export interface RestoreOptions { files?: boolean }
+/** `files` and `trusted`: only for a server-signed account archive whose signature and file checksums were verified (accountArchiveService). */
+export interface RestoreOptions { files?: boolean; trusted?: boolean }
 
 export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction, options: RestoreOptions = {}): Promise<RestoreResult> {
   if (!isRecord(backup)) throw new RestoreError(400, 'Invalid backup payload');
@@ -225,7 +225,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
 
   // A8-017: verify backup checksum and server HMAC lockSignature when present so a modified export
   // cannot forge workspace.lockDate to overwrite closed periods.
-  let hasVerifiedLockSignature = false;
+  let hasVerifiedLockSignature = options.trusted === true;
   if (isRecord(backup.metadata)) {
     const rawChecksum = typeof backup.metadata.checksum === 'string' ? backup.metadata.checksum : '';
     const rawSig = typeof backup.metadata.lockSignature === 'string' ? backup.metadata.lockSignature : '';

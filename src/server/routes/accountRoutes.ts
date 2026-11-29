@@ -13,7 +13,7 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { collectPersonalData } from '../services/personalDataService';
-import { exportAccountArchive } from '../services/accountArchiveService';
+import { ArchiveError, exportAccountArchive } from '../services/accountArchiveService';
 import type { Runner } from '../db/pg/sql';
 import type { AuthenticatedRequest } from './workspaceRoutes';
 import { recoveryStatus, RecoveryError } from '../services/recoveryCodeService';
@@ -144,7 +144,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       res.setHeader('Cache-Control', 'no-store');
       res.json(archive);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not build your archive' });
+      res.status(err instanceof ArchiveError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Could not build your archive' });
     }
   });
   // importing is the registered command account.importarchive (it fills the command's workspace)

@@ -15,7 +15,7 @@ import { saveBlob } from '../../../hooks/useServerExport';
 import { getLocalDateISO } from '../../../lib/utils';
 import { BRAND } from '../../../config/brand';
 
-type ArchiveFile = { kind?: string; workspaces?: Array<{ id: string; name: string }>; notInArchive?: Record<string, string> };
+type ArchiveFile = { kind?: string; schemaVersion?: number; workspaces?: Array<{ id: string; name: string; tooLargeToImport?: boolean }>; templates?: unknown; templatesSignature?: string; notInArchive?: Record<string, string> };
 
 export default function AccountArchive() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -60,8 +60,12 @@ export default function AccountArchive() {
     if (!window.confirm(`Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
     setBusy(true); setError('');
     try {
+      // only the chosen workspace (it carries its own signature) and the templates are sent, so a big account still fits
+      const { parsed } = loaded;
+      const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: (parsed.workspaces ?? []).filter(w => w.id === from),
+        templates: parsed.templates, templatesSignature: parsed.templatesSignature };
       const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }> }>('account.importarchive',
-        { archive: loaded.archive, from }, { workspaceId });
+        { archive, from }, { workspaceId });
       const w = result.workspaces[0];
       toast.success(`Imported: the books, ${w?.files ?? 0} file(s) and ${w?.floMessages ?? 0} Flo message(s). Reload to see them.`);
       setLoaded(null);
@@ -90,7 +94,9 @@ export default function AccountArchive() {
         <select value={from} onChange={e => setFrom(e.target.value)} className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2">
           {loaded.parsed.workspaces?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select></label>
-      <button type="button" onClick={importNow} disabled={busy || !from} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
+      {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-rose-700 dark:text-rose-400">
+        This workspace is larger than one upload can carry (about 48 MB, mostly attached files). It is saved in the archive, but it cannot be imported in one piece yet.</p>}
+      <button type="button" onClick={importNow} disabled={busy || !from || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
     </div>}
   </section>;
 }

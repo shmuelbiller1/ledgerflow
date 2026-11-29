@@ -60,10 +60,12 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await entry('e1', [['Bank', 100000], ['Capital', -100000]]);
     await entry('e2', [['Receivables', 33000], ['Sales', -30000], ['Taxpayable', -3000]]);
     await entry('e3', [['Bank', 33000], ['Receivables', -33000]]);
-    await db.collection('customers').doc(id('c1')).set({ workspaceId: wsOld, name: 'Acme' });
+    await db.collection('customers').doc(id('c1')).set({ workspaceId: wsOld, name: 'Acme', portalToken: 'portal-secret-old' });
+    await db.collection('periods').doc(`${wsOld}_2026-03`).set({ workspaceId: wsOld, periodId: '2026-03', status: 'open' });
     await db.collection('invoices').doc(id('inv1')).set({
       workspaceId: wsOld, number: 'INV-1', customerId: id('c1'), status: 'paid', date: '2026-03-10', taxRate: 10,
       items: [{ description: 'Widget', quantity: 2, unitPriceCents: 15000 }], taxAmountCents: 3000, amountCents: 33000, amountPaidCents: 33000,
+      paymentToken: 'pay-link-old',
     });
     await db.collection('payments').doc(id('p1')).set({ workspaceId: wsOld, invoiceId: id('inv1'), amountCents: 33000, date: '2026-03-10' });
     await db.collection('documents').doc(id('att')).set({
@@ -74,7 +76,9 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await saveMemorySettings(db.pool, wsOld, OLD, { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
     await appendMessages(db.pool, wsOld, OLD, [{ role: 'user', content: 'INV-1 is $330' }, { role: 'assistant', content: 'Yes, paid in full.' }]);
     // the new account's empty workspace, and one it does not own
-    await db.collection('workspaces').doc(wsNew).set({ uid: NEW, name: 'New books', plan: 'starter', currency: 'USD' });
+    // the new workspace already has its books closed through February (an archive must still import: Codex #1072)
+    await db.collection('workspaces').doc(wsNew).set({ uid: NEW, name: 'New books', plan: 'starter', currency: 'USD', lockDate: '2026-02-28' });
+    await db.collection('workspaces').doc(wsOld).set({ lockDate: '2026-02-28' }, { merge: true });
     await db.collection('workspaces').doc(wsOther).set({ uid: STRANGER, name: 'Not yours', plan: 'starter', currency: 'USD' });
   });
 
@@ -84,6 +88,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
       await forgetWorkspace(db.pool, ws);
     }
     await db.pool.query(`delete from public."customTemplates" where data->>'uid' = any($1)`, [[OLD, NEW]]);
+    await db.pool.query(`delete from public."periods" where id = any($1)`, [[`${wsOld}_2026-03`, `${wsNew}_2026-03`]]);
   });
 
   test('ids are remapped everywhere, including references and the workspace', () => {
@@ -118,7 +123,9 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await assert.rejects(importAccountArchive(db, db.pool, { uid: NEW }, archive, { [wsOld]: wsOther }), /do not own/);
     assert.equal((await rows(wsNew, 'transactions')).length, 0);
 
-    const result = await importAccountArchive(db, db.pool, { uid: NEW }, archive, { [wsOld]: wsNew });
+    // only the chosen workspace and the templates are sent, as the screen does
+    const part = { kind: archive.kind, schemaVersion: archive.schemaVersion, workspaces: archive.workspaces, templates: archive.templates, templatesSignature: archive.templatesSignature };
+    const result = await importAccountArchive(db, db.pool, { uid: NEW }, part, { [wsOld]: wsNew });
     assert.equal(result.workspaces[0].files, 1);
     assert.equal(result.workspaces[0].floMessages, 2);
     assert.equal(result.templates, 1);
@@ -148,5 +155,14 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.content), ['INV-1 is $330', 'Yes, paid in full.']);
     const templates = (await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.map(d => d.data().name);
     assert.deepEqual(templates, ['My blue invoice']);
+    // public links are not copied, so the old invoice can never answer the new one's link (Codex #1072)
+    assert.equal(invoice.paymentToken, undefined);
+    assert.equal((customer as Record<string, unknown>).portalToken, undefined);
+    // a month's period keeps its "<workspace>_<month>" id in the new workspace (Codex #1072)
+    assert.ok((await db.collection('periods').doc(`${wsNew}_2026-03`).get()).exists);
+    // importing again (the same or another workspace) does not copy the templates a second time (Codex #1072)
+    await importAccountArchive(db, db.pool, { uid: NEW }, part, { [wsOld]: wsNew });
+    assert.equal((await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.length, 1);
+    assert.equal((await readMessages(db.pool, wsNew, NEW)).length, 2, 'Flo memory is replaced, not doubled');
   });
 });
