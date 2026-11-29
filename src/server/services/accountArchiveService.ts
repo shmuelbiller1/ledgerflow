@@ -143,19 +143,37 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
     for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id) ids.set(item.id, nextId(item.id));
   }
   for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, nextId(a.id));
+  // a compound id ("<ws>_stage_invoice_<invoiceId>") also carries a record's id: rebuild it with that record's new id,
+  // so the services that build the same id from the new record find it (Codex #1072)
+  const firstPass = new Map(ids);
+  for (const [old, mapped] of firstPass) {
+    if (!(oldWorkspace && old.startsWith(`${oldWorkspace}_`))) continue;
+    // the longest other record id this one ends with is the record it is built from
+    let hit: [string, string] | undefined;
+    for (const [inner, innerMapped] of firstPass) {
+      if (inner !== old && inner.length >= 4 && old.endsWith(`_${inner}`) && (!hit || inner.length > hit[0].length)) hit = [inner, innerMapped];
+    }
+    if (hit) ids.set(old, `${old.slice(0, old.length - hit[0].length).replace(oldWorkspace, targetWorkspaceId)}${hit[1]}`);
+    else ids.set(old, mapped);
+  }
   // every id is remapped (Codex #1072); a short id ("7") is rewritten only where an id belongs (a field named
   // id/…Id/…Ids), so a quantity or code that happens to read "7" is left alone
   const ID_FIELD = /(?:^id|Id|Ids|ID)$/;
-  const rewrite = (v: unknown, key = ''): unknown => {
+  // a settings map whose values are ids (defaultAccountMappings: { ar: "1100" }) is rewritten whatever its keys are called (Codex #1072)
+  const ID_MAP = /(?:Mappings?|AccountIds|IdMap)$/;
+  const rewrite = (v: unknown, key = '', inIdMap = false): unknown => {
     if (typeof v === 'string') {
       if (v === oldWorkspace) return targetWorkspaceId;
       const mapped = ids.get(v);
-      return mapped !== undefined && (v.length >= 8 || ID_FIELD.test(key)) ? mapped : v;
+      return mapped !== undefined && (v.length >= 8 || inIdMap || ID_FIELD.test(key)) ? mapped : v;
     }
-    if (Array.isArray(v)) return v.map(x => rewrite(x, key));
+    if (Array.isArray(v)) return v.map(x => rewrite(x, key, inIdMap));
     // public-link credentials (an invoice's paymentToken, a customer's portalToken) are never copied: two records
     // with one link would let the old invoice answer the new one's link (Codex #1072); new ones are made when sent
-    if (isRecord(v)) return Object.fromEntries(Object.entries(v).filter(([k]) => !PUBLIC_TOKEN.test(k)).map(([k, x]) => [ids.get(k) ?? k, rewrite(x, k)]));
+    if (isRecord(v)) {
+      const childInMap = inIdMap || ID_MAP.test(key);
+      return Object.fromEntries(Object.entries(v).filter(([k]) => !PUBLIC_TOKEN.test(k)).map(([k, x]) => [ids.get(k) ?? k, rewrite(x, k, childInMap)]));
+    }
     return v;
   };
   const { metadata: _metadata, ...rest } = backup;
@@ -184,6 +202,10 @@ export interface ImportResult {
 export async function importAccountArchive(db: Firestore, pool: Runner | undefined, user: { uid: string; email?: string }, archive: unknown,
   into: Record<string, string>, tx?: Transaction): Promise<ImportResult> {
   if (!verifyArchive(archive)) throw new ArchiveError(400, 'This is not an archive exported by this server; nothing was imported.');
+  // a changed template list is refused before anything is written, never quietly skipped (Codex #1072)
+  if (archive.templates !== undefined && !verifyTemplates(archive.templates, archive.templatesSignature)) {
+    throw new ArchiveError(400, 'The templates in this archive were changed after export; nothing was imported.');
+  }
   const result: ImportResult = { workspaces: [], templates: 0, notRestored: NOT_IN_ARCHIVE };
   const targets = new Set<string>();
   for (const [from, target] of Object.entries(into)) {
@@ -229,7 +251,7 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
   }
   // templates come back once per account: a fixed id per (person, template), so importing a second workspace
   // rewrites the same rows instead of adding copies (Codex #1072)
-  const templates = verifyTemplates(archive.templates, archive.templatesSignature) ? archive.templates : [];
+  const templates = archive.templates ?? [];
   for (const t of templates) {
     const { id: oldId, ...rest } = t;
     const ref = db.collection('customTemplates').doc(`tpl_${sha256(`${user.uid}|${String(oldId)}`).slice(0, 24)}`);

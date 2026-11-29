@@ -50,6 +50,9 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     db = getDb() as unknown as Firestore;
     await db.collection('workspaces').doc(wsOld).set({ uid: OLD, name: 'Old books', plan: 'starter', currency: 'USD', settings: { invoicePrefix: 'INV-' }, stripeConnectAccountId: 'acct_old_business' });
     await db.collection('vendors').doc('v7').set({ workspaceId: wsOld, name: 'Short-id vendor', code: 'v7' });
+    await db.collection('chartAccounts').doc('1100').set({ workspaceId: wsOld, name: 'Short AR', code: '1100x', type: 'asset' });
+    await db.collection('workspaces').doc(wsOld).set({ defaultAccountMappings: { ar: '1100' } }, { merge: true });
+    await db.collection('documents').doc(`${wsOld}_stage_invoice_${id('inv1')}`).set({ workspaceId: wsOld, kind: 'stage', record: { id: id('inv1'), collection: 'invoices' }, stage: 'Sent' });
     for (const [n, type, code] of [['Bank', 'asset', '1000'], ['Receivables', 'asset', '1100'], ['Tax payable', 'liability', '2200'], ['Capital', 'equity', '3000'], ['Sales', 'income', '4000']]) {
       await db.collection('chartAccounts').doc(id(n.replace(' ', ''))).set({ workspaceId: wsOld, name: n, code, type });
     }
@@ -91,6 +94,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await db.pool.query(`delete from public."customTemplates" where data->>'uid' = any($1)`, [[OLD, NEW]]);
     await db.pool.query(`delete from public."periods" where id = any($1)`, [[`${wsOld}_2026-03`, `${wsNew}_2026-03`]]);
     await db.pool.query(`delete from public."vendors" where id = 'v7'`);
+    await db.pool.query(`delete from public."chartAccounts" where id = '1100'`);
   });
 
   test('ids are remapped everywhere, including references and the workspace', () => {
@@ -176,5 +180,13 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     const [vendor] = await rows(wsNew, 'vendors') as Array<Record<string, unknown>>;
     assert.notEqual(vendor.id, 'v7');
     assert.equal(vendor.code, 'v7');
+    // a settings map of ids points at the new account (Codex #1072)
+    const newAr = (await rows(wsNew, 'chartAccounts') as Array<Record<string, unknown>>).find(a => a.name === 'Short AR')!;
+    assert.equal((((await db.collection('workspaces').doc(wsNew).get()).data() || {}).defaultAccountMappings as Record<string, string>).ar, newAr.id);
+    // a stage record's id is rebuilt from the new invoice id (Codex #1072)
+    const [currentInvoice] = await rows(wsNew, 'invoices');
+    assert.ok((await db.collection('documents').doc(`${wsNew}_stage_invoice_${currentInvoice.id}`).get()).exists);
+    // a changed template list is refused before anything is written (Codex #1072)
+    await assert.rejects(importAccountArchive(db, db.pool, { uid: NEW }, { ...part, templates: [{ id: 'x', name: 'forged' }] }, { [wsOld]: wsNew }), /templates in this archive were changed/);
   });
 });

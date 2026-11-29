@@ -68,10 +68,10 @@ export default function AccountArchive() {
       const { parsed } = loaded;
       const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: (parsed.workspaces ?? []).filter(w => w.id === from),
         templates: parsed.templates, templatesSignature: parsed.templatesSignature };
-      const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }> }>('account.importarchive',
+      const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }>; templates: number }>('account.importarchive',
         { archive, from }, { workspaceId });
       const w = result.workspaces[0];
-      toast.success(`Imported: the books, ${w?.files ?? 0} file(s) and ${w?.floMessages ?? 0} Flo message(s). Reload to see them.`);
+      toast.success(`Imported: the books, ${w?.files ?? 0} file(s), ${w?.floMessages ?? 0} Flo message(s) and ${result.templates} template(s). Reload to see them.`);
       setLoaded(null);
       return ok(undefined);
     } catch (err) {
