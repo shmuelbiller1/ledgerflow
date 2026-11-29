@@ -150,6 +150,7 @@ export const documentRemoveCommand: CommandDefinition<typeof documentRemoveInput
   name: 'document.remove',
   input: documentRemoveInput,
   peopleOnly: true,
+  apiKeyScope: 'write:workspaces',
   roles: [...ROLES, 'viewer'],
   async handler(ctx, tx, { id }) {
     const ref = ctx.db.collection('documents').doc(id);

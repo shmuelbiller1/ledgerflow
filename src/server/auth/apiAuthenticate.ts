@@ -6,6 +6,8 @@ import { verifyIdToken } from "./supabaseAuth";
 import { globalAdminConfig, refreshGlobalAdminConfigIfStale } from "../http/serverKit";
 import { apiKeyLimit, apiKeyRateLimiter } from "../middleware/rateLimiters";
 import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
+import { commandRegistry } from "../commands/defaultRegistry";
+import type { CommandRegistry } from "../commands/registry";
 
 import { BRAND_NAME } from '../../config/brand';
 
@@ -46,7 +48,11 @@ export function isPersonOnlyPath(path: string): boolean {
   return name.split('.')[0] === 'account';
 }
 
-export function requiredApiKeyScope(method: string, path: string): string {
+export function requiredApiKeyScope(
+  method: string,
+  path: string,
+  registry: Pick<CommandRegistry, 'get'> = commandRegistry,
+): string {
   const cleanPath = path.toLowerCase().split('?')[0].replace(/\/$/, '');
   const isWrite = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method.toUpperCase());
 
@@ -59,13 +65,13 @@ export function requiredApiKeyScope(method: string, path: string): string {
     const match = /\/commands\/([^/]+)/.exec(cleanPath);
     let name = match?.[1] || '';
     try { name = decodeURIComponent(name); } catch { /* an invalid name will be refused by the command router */ }
-    if (name === 'audit.deep' || name === 'consolidation.verify' || name === 'billing.recordcompute') return 'write:transactions';
-    if (name === 'estimate.signlink' || name === 'document.remove') return 'write:workspaces';
+    const explicitScope = registry.get(name)?.apiKeyScope;
+    if (explicitScope) return explicitScope;
     const area = name.split('.')[0];
-    // #823: every command area is named here. One that is not listed — a new area, or settings, payroll
-    // governance, portal links, audit entries and the record/contact commands that reach any collection —
-    // needs `write:workspaces`, which no API key is issued with, instead of falling through to
-    // `write:transactions` (the fallback that let a transactions-only key rewrite customers and settings).
+    // #823: every command area is named here (or on the command's own `apiKeyScope`). One that is not listed —
+    // a new area, or settings, payroll governance, portal links, audit entries and the record/contact commands
+    // that reach any collection — needs `write:workspaces`, which no API key is issued with, instead of falling
+    // through to `write:transactions`.
     // own keys only: `constructor.x` or `__proto__.x` must not find an inherited property instead of failing closed
     return Object.hasOwn(COMMAND_AREA_SCOPE, area) ? COMMAND_AREA_SCOPE[area] : 'write:workspaces';
   }

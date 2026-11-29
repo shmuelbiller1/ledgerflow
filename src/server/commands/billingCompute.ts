@@ -33,7 +33,7 @@ type ComputeResult = {
 };
 
 const compute: Omit<CommandDefinition<typeof legacyInput, ComputeResult>, 'input'> = {
-  name: 'billing.recordcompute', roles: COMMAND_ROLES, allowPlatformAdmin: true,
+  name: 'billing.recordcompute', roles: COMMAND_ROLES, allowPlatformAdmin: true, apiKeyScope: 'write:transactions',
   async handler({ db, workspace, workspaceId, actor, email }, tx, fields) {
     const weightScore = weight(fields.weightScore);
     const executionTimeMs = normalized(fields.executionTimeMs, 50, 60_000);

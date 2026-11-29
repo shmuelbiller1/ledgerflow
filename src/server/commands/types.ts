@@ -7,6 +7,16 @@ import type { z } from 'zod';
 export const COMMAND_ROLES = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
 export type CommandRole = typeof COMMAND_ROLES[number];
 export type CommandRisk = 'normal' | 'high';
+export type ApiKeyCommandScope =
+  | 'write:transactions'
+  | 'write:ledger'
+  | 'write:customers'
+  | 'write:vendors'
+  | 'write:rules'
+  | 'write:projects'
+  | 'write:workspaces'
+  | 'read:transactions'
+  | 'brain:analyze';
 
 export interface CommandPreview {
   title: string;
@@ -90,6 +100,11 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
    * it was built for keys (creating a workspace through the API).
    */
   apiKeyAllowed?: boolean;
+  /**
+   * Explicit API-key scope required to invoke or preview this command (#1073). When omitted,
+   * `requiredApiKeyScope` falls back to `COMMAND_AREA_SCOPE[area] ?? 'write:workspaces'` (fail-closed).
+   */
+  apiKeyScope?: ApiKeyCommandScope;
   /** Dot path into the validated input; the runner checks this date against the workspace period lock. */
   dated?: string;
   /** Resolve an effective date when the command's input omits one (for example, today's workspace-local date). */
