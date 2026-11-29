@@ -139,7 +139,8 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   // that address them by it still find them (Codex #1072); every other id is new
   const nextId = (old: string) => oldWorkspace && old.startsWith(`${oldWorkspace}_`) ? `${targetWorkspaceId}${old.slice(oldWorkspace.length)}` : newId();
   for (const [key, value] of Object.entries(backup)) {
-    if (!Array.isArray(value) || key === 'attachments') continue;
+    // a dimension node's id is its code ("L1"), which entries carry as their label: it stays as it is (Codex #1072)
+    if (!Array.isArray(value) || key === 'attachments' || key === 'dimensionNodes') continue;
     for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id) ids.set(item.id, nextId(item.id));
   }
   for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, nextId(a.id));
@@ -183,6 +184,11 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   // payout account would send the new workspace's invoice payments to it
   const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k)));
   out.workspace = { ...ws, id: targetWorkspaceId };
+  // ...and its row is stored under the key the dimension command uses for the new workspace
+  if (Array.isArray(out.dimensionNodes)) {
+    out.dimensionNodes = (out.dimensionNodes as Array<Record<string, unknown>>).map(node => typeof node.id === 'string' && typeof node.dimensionId === 'string'
+      ? { ...node, __rowId: `${targetWorkspaceId}_${node.dimensionId}_${node.id}` } : node);
+  }
   return { backup: out, ids };
 }
 

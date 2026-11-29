@@ -187,8 +187,12 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (!Array.isArray(items)) throw new RestoreError(400, `Backup field "${key}" must be a list`);
     for (const item of items) {
       if (!isRecord(item)) throw new RestoreError(400, `Backup field "${key}" contains an invalid record`);
-      const { id: rawId, ...data } = item;
-      const id = rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId;
+      // a trusted archive may name the row key separately (`__rowId`) when the record's own `id` is a logical code
+      // that readers use, such as a dimension node's (accountArchiveService)
+      const { id: rawId, __rowId: rowKey, ...fields } = item;
+      const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
+      const data = ownRowKey ? { ...fields, id: rawId } : fields;
+      const id = ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
       if (typeof id !== 'string' || !VALID_ID.test(id)) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
