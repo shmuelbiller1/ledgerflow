@@ -11,8 +11,8 @@ import { answerCents, calculate, explainNumberInput, getRecord, listRecords, rea
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
-import { memoryCostRange, parseMemorySettings } from '../services/conversationMemory';
-import { clearMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings, saveMemorySettings } from '../services/conversationStore';
+import { memoryCostRange } from '../services/conversationMemory';
+import { exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
 import { listRemembered, suggestFor, suggestionFrom } from '../services/rememberedDecisions';
 import { storedSandboxProposal } from '../services/storedSandboxProposal';
 import { sandboxToolCache, type ToolCache } from '../services/assistantReadCache';
@@ -355,13 +355,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     const saved = (await exportMessages(live.pool, workspaceId, uid)).length;
     res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
   }));
-  router.put('/memory', guarded(async (req, res) => {
-    const workspaceId = await memberWorkspace(req);
-    const settings = parseMemorySettings(req.body);
-    if (typeof settings === 'string') throw new CommandRefusal(settings, 400, 'INVALID_INPUT');
-    await saveMemorySettings(live.pool, workspaceId, requestUser(req).uid, settings);
-    res.json({ settings, extraTokensPerQuestion: memoryCostRange(settings) });
-  }));
+  // turning memory on/off and deleting saved messages are the commands assistant.setmemory / assistant.forgetmemory
   router.get('/memory/export', guarded(async (req, res) => {
     const workspaceId = await memberWorkspace(req);
     const uid = requestUser(req).uid;
@@ -369,10 +363,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid),
       messages: await exportMessages(live.pool, workspaceId, uid) });
   }));
-  router.delete('/memory/messages', guarded(async (req, res) => {
-    const workspaceId = await memberWorkspace(req);
-    res.json({ deleted: await clearMessages(live.pool, workspaceId, requestUser(req).uid) });
-  }));
+
   // forgetting is the registered command assistant.forgetremembered (POST /api/v1/commands/assistant.forgetremembered)
   router.post('/', guarded(async (req, res) => {
     const workspaceId = param(req, 'workspaceId');

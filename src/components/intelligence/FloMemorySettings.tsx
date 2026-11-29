@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { runCommand } from '../../lib/runCommand';
+import { runNamedCommand } from '../../lib/commandByName';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
 type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
@@ -8,7 +9,7 @@ type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestio
  * "Remember conversations across sessions" (issue #1067): OFF by default, for this person in this workspace only.
  * Shows what memory stores and costs, and lets the person export or delete what was saved.
  */
-export function FloMemorySettings({ base }: { base: string }) {
+export function FloMemorySettings({ base, workspaceId }: { base: string; workspaceId: string }) {
   const id = useId();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [error, setError] = useState('');
@@ -30,7 +31,7 @@ export function FloMemorySettings({ base }: { base: string }) {
     setBusy(true); setError('');
     try {
       // the saved values are shown before the controls come back, so a quick second change never sends old ones (Codex #1071)
-      const saved = await runCommand<{ settings?: Settings }>({ path: `${base}/memory`, method: 'PUT', body: next });
+      const saved = await runNamedCommand<{ settings?: Settings }>('assistant.setmemory', next, { workspaceId });
       setMemory(m => m ? { ...m, settings: saved?.settings ?? next } : m);
       setTick(t => t + 1);
     }
@@ -49,7 +50,7 @@ export function FloMemorySettings({ base }: { base: string }) {
   const clearAll = async () => {
     if (!window.confirm('Delete every saved message with Flo in this workspace? This cannot be undone.')) return;
     setBusy(true);
-    try { await runCommand({ path: `${base}/memory/messages`, method: 'DELETE' }); setTick(t => t + 1); }
+    try { await runNamedCommand('assistant.forgetmemory', {}, { workspaceId }); setTick(t => t + 1); }
     catch { setError('The saved conversation could not be deleted.'); }
     finally { setBusy(false); }
   };

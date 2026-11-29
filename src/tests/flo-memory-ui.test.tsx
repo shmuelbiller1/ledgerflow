@@ -17,11 +17,11 @@ test('memory is off, loads only when opened, and the switch saves for this works
     const path = String(input), method = init?.method || 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ path, method, body });
-    if (path === `${base}/memory` && method === 'PUT') { settings = body; return Response.json({ settings }); }
+    if (path.endsWith('/assistant.setmemory') && method === 'POST') { settings = body.input; return Response.json({ status: 'success', data: { settings } }); }
     if (path === `${base}/memory`) return Response.json({ settings, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: settings.budgetTokens / 2 }, retentionDays: 365 });
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
-  const { container } = render(<FloMemorySettings base={base} />);
+  const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
   assert.equal(calls.length, 0, 'nothing is asked until the panel is opened');
   const details = container.querySelector('details')!;
   details.open = true;
@@ -31,8 +31,8 @@ test('memory is off, loads only when opened, and the switch saves for this works
   assert.equal(box.checked, false);
   assert.ok(screen.getByText(/8,000 extra tokens/));
   fireEvent.click(box);
-  await waitFor(() => assert.ok(calls.some(c => c.method === 'PUT')));
-  assert.deepEqual(calls.find(c => c.method === 'PUT')?.body, { enabled: true, compressAfterDays: 1, budgetTokens: 16000 });
+  await waitFor(() => assert.ok(calls.some(c => c.method === 'POST')));
+  assert.deepEqual(calls.find(c => c.method === 'POST')?.body, { workspaceId: 'component-workspace', input: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 } });
   await waitFor(() => assert.equal((screen.getByRole('checkbox', { name: 'Remember conversations across sessions' }) as HTMLInputElement).checked, true));
 });
 
@@ -42,12 +42,12 @@ test('a quick second change keeps the first one, even before the settings reload
   let gets = 0;
   globalThis.fetch = (async (input, init) => {
     const method = init?.method || 'GET';
-    if (method === 'PUT') { const body = JSON.parse(String(init?.body)); puts.push(body); return Response.json({ settings: body }); }
+    if (method === 'POST') { const body = JSON.parse(String(init?.body)).input; puts.push(body); return Response.json({ status: 'success', data: { settings: body } }); }
     // only the first load answers; the reloads after each save hang, as on a slow connection
     if (gets++ === 0) return Response.json({ settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 }, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: 8000 }, retentionDays: 365 });
     return new Promise<Response>(() => {});
   }) as typeof fetch;
-  const { container } = render(<FloMemorySettings base={base} />);
+  const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
   const details = container.querySelector('details')!;
   details.open = true;
   fireEvent(details, new window.Event('toggle'));

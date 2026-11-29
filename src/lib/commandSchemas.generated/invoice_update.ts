@@ -17,7 +17,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "settledByRecordsCents": COMMAND_SCHEMA_PARTS.part136,
         "currency": COMMAND_SCHEMA_PARTS.part52,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part78,
-        "status": COMMAND_SCHEMA_PARTS.part222,
+        "status": COMMAND_SCHEMA_PARTS.part223,
         "date": COMMAND_SCHEMA_PARTS.part25,
         "dueDate": COMMAND_SCHEMA_PARTS.part25,
         "paymentToken": COMMAND_SCHEMA_PARTS.part25,
@@ -39,7 +39,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "paymentDate": COMMAND_SCHEMA_PARTS.part25,
         "paidAt": COMMAND_SCHEMA_PARTS.part25,
         "posted": COMMAND_SCHEMA_PARTS.part28,
-        "approval": COMMAND_SCHEMA_PARTS.part283,
+        "approval": COMMAND_SCHEMA_PARTS.part284,
         "discountCents": COMMAND_SCHEMA_PARTS.part136,
         "retainageCents": COMMAND_SCHEMA_PARTS.part136,
         "depositCents": COMMAND_SCHEMA_PARTS.part136,
@@ -50,12 +50,12 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part157,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part61,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part174,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part268,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part269,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part28
       }
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part25,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part224
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part225
   },
   "required": COMMAND_SCHEMA_PARTS.part15,
   "additionalProperties": false
