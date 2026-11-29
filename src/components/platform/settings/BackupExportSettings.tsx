@@ -16,6 +16,7 @@ import { saveBlob } from '../../../hooks/useServerExport';
 import AsyncButton from '../../ui/AsyncButton';
 import WorkspaceExportDialog from './WorkspaceExportDialog';
 import WorkspaceArchiveExport from './WorkspaceArchiveExport';
+import AccountArchive from './AccountArchive';
 import YearEndArchiveExport from './YearEndArchiveExport';
 import IifListExport from './IifListExport';
 import { backupChecksum, backupFromWorkspaceArchive, verifiedBackupCollections, type JsonObject } from '../../../lib/workspaceArchive';
@@ -339,6 +340,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         </div>
 
         <WorkspaceArchiveExport />
+        <AccountArchive />
 
         <YearEndArchiveExport />
 

@@ -1,0 +1,93 @@
+/**
+ * FLO-5: the whole-account archive on Settings → Backup & Export. Download every workspace you own, its
+ * files, Flo memory and your templates in one signed file; import one archived workspace into the workspace
+ * that is open now (you must own it). What is never carried (members, keys, bank connections, sign-in) is listed.
+ */
+import { useState, type ChangeEvent } from 'react';
+import { Archive, Download, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { saveBlob } from '../../../hooks/useServerExport';
+import { getLocalDateISO } from '../../../lib/utils';
+import { BRAND } from '../../../config/brand';
+
+type ArchiveFile = { kind?: string; workspaces?: Array<{ id: string; name: string }>; notInArchive?: Record<string, string> };
+
+export default function AccountArchive() {
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const signedIn = useAuthStore(s => Boolean(s.user?.uid) && !s.isGuest);
+  const owner = useCurrentRole() === 'owner';
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState<{ archive: unknown; parsed: ArchiveFile } | null>(null);
+  const [from, setFrom] = useState('');
+  const [error, setError] = useState('');
+  if (!signedIn) return null;
+
+  const download = async () => {
+    setBusy(true); setError('');
+    try {
+      const archive = await runCommand<unknown>({ path: '/api/v1/account/archive' });
+      saveBlob(new Blob([JSON.stringify(archive)], { type: 'application/json' }), `${BRAND.fileSlug}-archive-${getLocalDateISO()}.json`);
+      toast.success('Your full archive was downloaded. Keep it somewhere safe.');
+    } catch (err) {
+      setError(`The archive could not be made: ${commandErrorMessage(err)}`);
+    } finally { setBusy(false); }
+  };
+
+  const choose = async (e: ChangeEvent<HTMLInputElement>) => {
+    setError(''); setLoaded(null);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const archive = JSON.parse(await file.text()) as unknown;
+      const parsed = archive as ArchiveFile;
+      if (parsed.kind !== 'ledgerflow-account-archive' || !Array.isArray(parsed.workspaces)) throw new Error('not an archive');
+      setLoaded({ archive, parsed });
+      setFrom(parsed.workspaces[0]?.id ?? '');
+    } catch {
+      setError('This file is not a full account archive. Use the file from “Download full archive”.');
+    }
+  };
+
+  const importNow = async () => {
+    if (!loaded || !from || !workspaceId) return;
+    const name = loaded.parsed.workspaces?.find(w => w.id === from)?.name ?? from;
+    if (!window.confirm(`Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return;
+    setBusy(true); setError('');
+    try {
+      const result = await runCommand<{ workspaces: Array<{ files: number; floMessages: number }> }>({
+        path: '/api/v1/account/archive/import', method: 'POST', body: { archive: loaded.archive, into: { [from]: workspaceId } },
+      });
+      const w = result.workspaces[0];
+      toast.success(`Imported: the books, ${w?.files ?? 0} file(s) and ${w?.floMessages ?? 0} Flo message(s). Reload to see them.`);
+      setLoaded(null);
+    } catch (err) {
+      setError(`The archive could not be imported; nothing was changed: ${commandErrorMessage(err)}`);
+    } finally { setBusy(false); }
+  };
+
+  return <section className="rounded-xl border border-[var(--line)] p-4 space-y-3" aria-labelledby="account-archive-title">
+    <h3 id="account-archive-title" className="flex items-center gap-2 font-semibold text-[var(--text)]"><Archive aria-hidden="true" size={18} /> Full account archive</h3>
+    <p className="text-sm text-[var(--muted)]">One file with every workspace you own: the books, attached files, settings, your Flo memory and your templates,
+      signed by {BRAND.name} so a changed file is refused. You can delete your account, sign up again and import it.
+      Not carried: members and invitations, API keys, bank and payment connections, your password and two-step sign-in, and workspaces you only belong to.</p>
+    {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={download} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
+        <Download aria-hidden="true" size={16} /> Download full archive</button>
+      {owner && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
+        <Upload aria-hidden="true" size={16} /> Import into this workspace
+        <input type="file" accept="application/json,.json" className="sr-only" onChange={choose} disabled={busy} /></label>}
+    </div>
+    {loaded && <div className="space-y-2 text-sm">
+      <label className="flex flex-wrap items-center gap-2">Archived workspace
+        <select value={from} onChange={e => setFrom(e.target.value)} className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2">
+          {loaded.parsed.workspaces?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select></label>
+      <button type="button" onClick={importNow} disabled={busy || !from} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
+    </div>}
+  </section>;
+}

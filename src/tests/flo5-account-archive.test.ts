@@ -1,0 +1,152 @@
+/**
+ * FLO-5 end to end: export the whole account archive → the original account is deleted (its workspace stays
+ * in the 30-day recovery window, so every old id is still taken) → a NEW account creates a workspace →
+ * imports the archive → the same reports, records, attachment (its bytes), settings and Flo memory.
+ * An edited archive, or importing into a workspace the person does not own, is refused.
+ *
+ * Figures, worked by hand (USD, cents in the code):
+ *   E1 owner's capital  Dr Bank 1,000.00 / Cr Capital 1,000.00
+ *   E2 invoice INV-1    Dr Receivables 330.00 / Cr Sales 300.00, Cr Tax payable 30.00
+ *   E3 payment of INV-1 Dr Bank 330.00 / Cr Receivables 330.00
+ * Trial balance: Bank 1,330.00 Dr · Capital 1,000.00 Cr · Sales 300.00 Cr · Tax payable 30.00 Cr; totals 1,660.00.
+ * Profit and loss: income 300.00, expenses 0, net income 300.00.
+ */
+import test, { after, before, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'crypto';
+import type { Firestore } from '../server/db/pgFirestore';
+import { ARCHIVE_KIND, exportAccountArchive, importAccountArchive, NOT_IN_ARCHIVE, remapBackupIds } from '../server/services/accountArchiveService';
+import { appendMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
+import { computeProfitAndLoss, computeTrialBalance } from '../server/reports/computeReports';
+import { WORKSPACE_PURGE_ORDER } from '../constants/collections';
+import type { ChartAccount, Transaction } from '../types';
+
+const url = process.env.LF_TEST_DATABASE_URL;
+
+describe('FLO-5 account archive: export → delete → new account → import (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const s = crypto.randomBytes(4).toString('hex');
+  const OLD = `old-${s}`, NEW = `new-${s}`, STRANGER = `stranger-${s}`;
+  const wsOld = `ws_flo5_old_${s}`, wsNew = `ws_flo5_new_${s}`, wsOther = `ws_flo5_other_${s}`;
+  const id = (n: string) => `${wsOld}_${n}`;
+  const FILE_URL = 'data:application/pdf;base64,JVBERi0xLjQK';
+  let db: Firestore;
+
+  const rows = async (ws: string, coll: string) => (await db.collection(coll).where('workspaceId', '==', ws).get()).docs.map(d => ({ ...d.data(), id: d.id }));
+  const reports = async (ws: string) => {
+    const accounts = await rows(ws, 'chartAccounts') as unknown as ChartAccount[];
+    const entries = await rows(ws, 'transactions') as unknown as Transaction[];
+    const tb = computeTrialBalance(accounts, entries, '2026-03-31');
+    const name = new Map(accounts.map(a => [a.id, a.name]));
+    return {
+      tb: Object.fromEntries(tb.accounts.map(a => [name.get(a.id), a.netSigned])),
+      totals: [tb.totalDebit, tb.totalCredit],
+      pl: (({ income, expense, netIncome }) => [income.total, expense.total, netIncome])(computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31')),
+    };
+  };
+
+  before(async () => {
+    process.env.DATABASE_URL = url;
+    const { getDb } = await import('../server/db/firestore');
+    db = getDb() as unknown as Firestore;
+    await db.collection('workspaces').doc(wsOld).set({ uid: OLD, name: 'Old books', plan: 'starter', currency: 'USD', settings: { invoicePrefix: 'INV-' } });
+    for (const [n, type, code] of [['Bank', 'asset', '1000'], ['Receivables', 'asset', '1100'], ['Tax payable', 'liability', '2200'], ['Capital', 'equity', '3000'], ['Sales', 'income', '4000']]) {
+      await db.collection('chartAccounts').doc(id(n.replace(' ', ''))).set({ workspaceId: wsOld, name: n, code, type });
+    }
+    const entry = (n: string, lines: [string, number][]) => db.collection('transactions').doc(id(n)).set({
+      workspaceId: wsOld, date: '2026-03-10', description: n, status: 'completed', type: 'actual',
+      totalAmountCents: lines.reduce((sum, [, c]) => sum + Math.max(0, c), 0),
+      lines: lines.map(([a, amountCents]) => ({ accountId: id(a), amountCents })),
+    });
+    await entry('e1', [['Bank', 100000], ['Capital', -100000]]);
+    await entry('e2', [['Receivables', 33000], ['Sales', -30000], ['Taxpayable', -3000]]);
+    await entry('e3', [['Bank', 33000], ['Receivables', -33000]]);
+    await db.collection('customers').doc(id('c1')).set({ workspaceId: wsOld, name: 'Acme' });
+    await db.collection('invoices').doc(id('inv1')).set({
+      workspaceId: wsOld, number: 'INV-1', customerId: id('c1'), status: 'paid', date: '2026-03-10', taxRate: 10,
+      items: [{ description: 'Widget', quantity: 2, unitPriceCents: 15000 }], taxAmountCents: 3000, amountCents: 33000, amountPaidCents: 33000,
+    });
+    await db.collection('payments').doc(id('p1')).set({ workspaceId: wsOld, invoiceId: id('inv1'), amountCents: 33000, date: '2026-03-10' });
+    await db.collection('documents').doc(id('att')).set({
+      workspaceId: wsOld, uid: OLD, name: 'contract.pdf', fileUrl: FILE_URL, mimeType: 'application/pdf', sizeBytes: 9,
+      linkedCollection: 'invoices', linkedId: id('inv1'), linkedLabel: 'Invoice INV-1',
+    });
+    await db.collection('customTemplates').doc(`tpl_${s}`).set({ uid: OLD, name: 'My blue invoice', layout: 'blue' });
+    await saveMemorySettings(db.pool, wsOld, OLD, { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
+    await appendMessages(db.pool, wsOld, OLD, [{ role: 'user', content: 'INV-1 is $330' }, { role: 'assistant', content: 'Yes, paid in full.' }]);
+    // the new account's empty workspace, and one it does not own
+    await db.collection('workspaces').doc(wsNew).set({ uid: NEW, name: 'New books', plan: 'starter', currency: 'USD' });
+    await db.collection('workspaces').doc(wsOther).set({ uid: STRANGER, name: 'Not yours', plan: 'starter', currency: 'USD' });
+  });
+
+  after(async () => {
+    for (const ws of [wsOld, wsNew, wsOther]) {
+      for (const table of [...WORKSPACE_PURGE_ORDER, 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+      await forgetWorkspace(db.pool, ws);
+    }
+    await db.pool.query(`delete from public."customTemplates" where data->>'uid' = any($1)`, [[OLD, NEW]]);
+  });
+
+  test('ids are remapped everywhere, including references and the workspace', () => {
+    const { backup, ids } = remapBackupIds({ workspace: { id: 'w1' }, invoices: [{ id: 'inv_aaaa', customerId: 'cus_bbbb', workspaceId: 'w1' }], customers: [{ id: 'cus_bbbb' }] }, 'w2');
+    const [inv] = backup.invoices as Array<Record<string, unknown>>;
+    assert.equal(inv.id, ids.get('inv_aaaa'));
+    assert.equal(inv.customerId, ids.get('cus_bbbb'));
+    assert.equal(inv.workspaceId, 'w2');
+    assert.equal((backup.workspace as { id: string }).id, 'w2');
+  });
+
+  test('export → delete the account → sign up again → import: everything comes back', async () => {
+    const before = await reports(wsOld);
+    assert.deepEqual(before.totals, [166000, 166000]);
+    assert.deepEqual(before.pl, [30000, 0, 30000]);
+
+    const archive = JSON.parse(JSON.stringify(await exportAccountArchive(db, db.pool, OLD)));
+    assert.equal(archive.kind, ARCHIVE_KIND);
+    assert.equal(archive.workspaces.length, 1);
+    assert.equal(archive.workspaces[0].files[id('att')], FILE_URL, 'the file itself is in the archive');
+    assert.ok(archive.notInArchive.banks && archive.notInArchive.members && archive.notInArchive.signIn, 'what is not restored is named');
+
+    // the account is deleted: its workspace waits out the 30-day window (old ids stay taken), memory and templates go
+    await db.collection('workspaces').doc(wsOld).set({ status: 'pending_deletion' }, { merge: true });
+    await forgetPerson(db.pool, OLD);
+    await db.pool.query(`delete from public."customTemplates" where data->>'uid' = $1`, [OLD]);
+
+    // a tampered archive and someone else's workspace are refused, and nothing is written
+    const tampered = JSON.parse(JSON.stringify(archive));
+    tampered.workspaces[0].backup.invoices[0].amountCents = 1;
+    await assert.rejects(importAccountArchive(db, db.pool, { uid: NEW }, tampered, { [wsOld]: wsNew }), /not an unchanged archive/);
+    await assert.rejects(importAccountArchive(db, db.pool, { uid: NEW }, archive, { [wsOld]: wsOther }), /do not own/);
+    assert.equal((await rows(wsNew, 'transactions')).length, 0);
+
+    const result = await importAccountArchive(db, db.pool, { uid: NEW }, archive, { [wsOld]: wsNew });
+    assert.equal(result.workspaces[0].files, 1);
+    assert.equal(result.workspaces[0].floMessages, 2);
+    assert.equal(result.templates, 1);
+    assert.deepEqual(result.notRestored, NOT_IN_ARCHIVE);
+
+    // the same books
+    assert.deepEqual(await reports(wsNew), before);
+    for (const coll of ['chartAccounts', 'transactions', 'customers', 'invoices', 'payments']) {
+      assert.equal((await rows(wsNew, coll)).length, (await rows(wsOld, coll)).length, coll);
+    }
+    // references point at the new records, not the old ones
+    const [invoice] = await rows(wsNew, 'invoices') as Array<Record<string, unknown>>;
+    const [customer] = await rows(wsNew, 'customers');
+    assert.equal(invoice.customerId, customer.id);
+    assert.notEqual(invoice.id, id('inv1'));
+    const [payment] = await rows(wsNew, 'payments') as Array<Record<string, unknown>>;
+    assert.equal(payment.invoiceId, invoice.id);
+    // the attachment, with its bytes, on the new invoice
+    const files = (await rows(wsNew, 'documents') as Array<Record<string, unknown>>).filter(d => d.fileUrl);
+    assert.equal(files.length, 1);
+    assert.equal(files[0].fileUrl, FILE_URL);
+    assert.equal(files[0].linkedId, invoice.id);
+    // settings, Flo memory and the personal template
+    assert.deepEqual(((await db.collection('workspaces').doc(wsNew).get()).data() || {}).settings, { invoicePrefix: 'INV-' });
+    assert.equal(((await db.collection('workspaces').doc(wsNew).get()).data() || {}).uid, NEW, 'the importer owns it');
+    assert.deepEqual(await readMemorySettings(db.pool, wsNew, NEW), { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
+    assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.content), ['INV-1 is $330', 'Yes, paid in full.']);
+    const templates = (await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.map(d => d.data().name);
+    assert.deepEqual(templates, ['My blue invoice']);
+  });
+});
