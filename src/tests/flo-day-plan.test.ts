@@ -40,7 +40,7 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
   assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 60000 });
   assert.deepEqual(plan.billsDueSoon.next.map(b => b.name), ['Power Co'], 'only bills due within 7 days');
   assert.deepEqual(plan.draftInvoices.items.map(i => i.number), ['INV-5']);
-  assert.deepEqual(plan.unmatchedBankLines.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
+  assert.deepEqual(plan.unmatchedBankLines!.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
   assert.ok(!JSON.stringify(plan).includes('NOT-MINE'), 'another workspace never shows');
 });
 
@@ -53,4 +53,9 @@ test('day plan totals stay per currency and each item carries its currency (Code
   ] }), 'w', '2026-11-29', 'USD');
   assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 10000, EUR: 10000 });
   assert.deepEqual(plan.overdueInvoices.oldest.map(i => i.currency), ['USD', 'EUR']);
+});
+
+test('the read-only assistant gets no bank lines in the day plan (Codex #1075)', async () => {
+  const plan = await planMyDay(books({ bankLines: [{ id: 'l', workspaceId: 'w', description: 'CARD', amountCents: -1 }] }), 'w', '2026-11-29', 'USD', { bankLines: false });
+  assert.equal(plan.unmatchedBankLines, undefined);
 });

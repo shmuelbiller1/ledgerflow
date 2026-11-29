@@ -10,7 +10,7 @@ import { getSupabase } from '../lib/db/client';
 afterEach(async () => { cleanup(); sessionStorage.clear(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
 const draft = { id: 'draft-1', createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-24T00:00:00Z', pendingSteps: 0 };
-const step = { id: 'st1', command: 'invoice.create', preview: { title: 'New invoice for Acme', lines: ['2 hours consulting · $300.00'] }, state: 'pending', failureReason: null };
+const step = { id: 'st1', command: 'invoice.create', preview: { title: 'New invoice for Acme', lines: ['2 hours consulting · $300.00'], effectiveDate: '2026-11-29', accounts: [{ accountId: '1100', accountName: 'Accounts receivable', amountCents: 30000 }, { accountId: '4000', accountName: 'Sales', amountCents: -30000 }] }, state: 'pending', failureReason: null };
 
 test('Flo agent-first (#1067): the first question opens a draft by itself and its change is listed in the chat', async () => {
   setComponentWorkspace('owner');
@@ -40,6 +40,9 @@ test('Flo agent-first (#1067): the first question opens a draft by itself and it
   // the drafted change shows up under the answer, waiting for the person
   await waitFor(() => screen.getByText('New invoice for Acme'));
   assert.ok(screen.getByText(/Nothing changes in your books until you accept/));
+  // the posting itself is shown before accepting (Codex #1075)
+  assert.ok(screen.getByRole('list', { name: 'Posting lines' }));
+  assert.ok(screen.getByText('Accounts receivable'));
 });
 
 test('a high-risk change is asked about a second time before it is applied', async () => {

@@ -58,6 +58,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
   const [draftTick, setDraftTick] = useState(0);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/sandboxes`;
   const navigate = useUIStore(s => s.setActiveTab);
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   useEffect(() => useUIStore.subscribe((state, previous) => {
     if (state.activeTab !== previous.activeTab) setPageText(null);
   }), []);
@@ -178,7 +179,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
       {messages.map(message => <AssistantMessage key={message.id} message={message} />)}
       {busy && <AssistantThinking />}
     </div>
-    {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} onChanged={() => setListTick(t => t + 1)} />}
+    {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency} onChanged={() => setListTick(t => t + 1)} />}
     <form onSubmit={event => void ask(event)} className="space-y-2">
       <label htmlFor={`${id}-question`} className="text-sm font-semibold">Your question</label>
       <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} maxLength={2000} rows={3} disabled={busy} placeholder={canOpenDraft ? 'Ask about your books, or describe a draft…' : 'Ask about your books…'} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />

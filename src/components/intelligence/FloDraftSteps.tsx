@@ -4,6 +4,8 @@ import { Check, X } from 'lucide-react';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
 import { useDialog } from '../../hooks/useDialog';
+import { formatCurrency } from '../../lib/moneyFormat';
+import { formatDate } from '../../lib/utils';
 
 /**
  * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
@@ -11,7 +13,7 @@ import { useDialog } from '../../hooks/useDialog';
  * acceptance is the server's own replay, and a high-risk step is applied alone and asked about twice.
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
-interface StepPreview { title: string; lines: string[] }
+interface StepPreview { title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface Review { id: string; revision: string; steps: Step[] }
 
@@ -24,7 +26,7 @@ function parseReview(raw: unknown): Review {
 // a step the server could not rebuild stays listed with its reason, so an accept never makes it vanish (Codex #1075)
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: string; sandboxId: string; tick: number; onChanged?: () => void }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD' }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string }) {
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,7 +78,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
   const shown = review && review.id === sandboxId ? review : null;
   const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
   const ready = open.filter(s => s.state !== 'failed');
-  if (!open.length && !confirming && !error && !loadFailed) return null;
+  // a failed reload only matters when there are changes on screen to keep
+  const reloadFailed = loadFailed && open.length > 0;
+  if (!open.length && !confirming && !error) return null;
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
   return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +90,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
     {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
-    {loadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. They are still saved in the draft.
+    {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. They are still saved in the draft.
       <button type="button" className="ms-2 underline" onClick={() => void load()}>Try again</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
@@ -94,6 +98,12 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
         {step.state === 'needs-recheck' && <p className="text-amber-700 dark:text-amber-400">The books changed since Flo drafted this. Check it before accepting.</p>}
         {step.state === 'failed' && <p role="status" className="text-rose-700 dark:text-rose-400">Nothing was applied: this change can no longer be made{step.failureReason ? ` (${step.failureReason})` : ''}. Remove it, or ask Flo to draft it again.</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
+        {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">Dated {formatDate(step.preview.effectiveDate)}</p>}
+        {step.preview.accounts?.length ? <ul aria-label="Posting lines" className="mt-1 space-y-0.5 text-xs">
+          {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
+            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
+        </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {step.state !== 'failed' && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> Accept</button>}
           <button type="button" className={button} disabled={busy} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> Remove</button>

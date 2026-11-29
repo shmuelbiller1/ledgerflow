@@ -18,7 +18,8 @@ export interface DayPlan {
   overdueInvoices: { count: number; totalsByCurrency: CurrencyTotals; oldest: DayPlanItem[] };
   billsDueSoon: { count: number; totalsByCurrency: CurrencyTotals; next: DayPlanItem[] };
   draftInvoices: { count: number; items: DayPlanItem[] };
-  unmatchedBankLines: { count: number; items: DayPlanItem[] };
+  /** Left out when the reader may not see bank lines. */
+  unmatchedBankLines?: { count: number; items: DayPlanItem[] };
 }
 
 const addDays = (iso: string, days: number) => {
@@ -36,9 +37,11 @@ async function rows(books: Firestore, collection: string, workspaceId: string): 
   return (await books.collection(collection).where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
 }
 
-export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD'): Promise<DayPlan> {
+/** `bankLines: false` for the read-only assistant, which may not read bank lines (Codex #1075). */
+export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD', options: { bankLines?: boolean } = {}): Promise<DayPlan> {
+  const withBank = options.bankLines !== false;
   const [invoices, bills, bankLines] = await Promise.all([
-    rows(books, 'invoices', workspaceId), rows(books, 'bills', workspaceId), rows(books, 'bankLines', workspaceId),
+    rows(books, 'invoices', workspaceId), rows(books, 'bills', workspaceId), withBank ? rows(books, 'bankLines', workspaceId) : Promise.resolve([] as Row[]),
   ]);
   const item = (r: Row, date: unknown, amountCents: number): DayPlanItem => ({
     id: r.id, number: text(r.number), name: text(r.customerName) ?? text(r.vendorName) ?? text(r.description), date: text(date), amountCents,
@@ -66,6 +69,6 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
     overdueInvoices: { count: owed.length, totalsByCurrency: totals(owed), oldest: owed.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
     billsDueSoon: { count: toPay.length, totalsByCurrency: totals(toPay), next: toPay.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
     draftInvoices: { count: drafts.length, items: drafts.slice(0, LIMIT).map(r => item(r, r.date, Math.max(0, Number(r.amountCents) || 0))) },
-    unmatchedBankLines: { count: unmatched.length, items: unmatched.slice(0, LIMIT).map(r => item(r, r.date, Math.round(Number(r.amountCents) || 0))) },
+    ...(withBank ? { unmatchedBankLines: { count: unmatched.length, items: unmatched.slice(0, LIMIT).map(r => item(r, r.date, Math.round(Number(r.amountCents) || 0))) } } : {}),
   };
 }
