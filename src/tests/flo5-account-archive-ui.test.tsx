@@ -50,3 +50,34 @@ test('a file whose workspace list holds a broken entry is refused, not shown (Co
   await waitFor(() => screen.getByRole('alert'));
   assert.match(screen.getByRole('alert').textContent ?? '', /not a full account archive/);
 });
+
+test('an older file read that finishes last never replaces the newer choice (CodeRabbit #1072)', async () => {
+  setComponentWorkspace('owner');
+  render(<AccountArchive />);
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  const held = (name: string) => {
+    let release: () => void = () => {};
+    const text = JSON.stringify({ kind: 'ledgerflow-account-archive', workspaces: [{ id: name, name: `Books ${name}` }] });
+    const file = new File([text], `${name}.json`, { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => new Promise<string>(resolve => { release = () => resolve(text); }) });
+    return { file, release: () => release() };
+  };
+  const a = held('A'), b = held('B');
+  fireEvent.change(input, { target: { files: [a.file] } });
+  fireEvent.change(input, { target: { files: [b.file] } });
+  await act(async () => { b.release(); });
+  await waitFor(() => screen.getByText(/Books B/));
+  await act(async () => { a.release(); });
+  await new Promise(r => setTimeout(r, 20));
+  assert.ok(screen.queryByText(/Books B/), 'the newer file stays chosen');
+  assert.ok(!screen.queryByText(/Books A/), 'the older read was dropped');
+});
+
+test('the whole import request is measured in UTF-8 bytes against the limit, templates included (CodeRabbit #1072)', async () => {
+  const { importRequestBytes, importRequestFits } = await import('../lib/archiveImportSize');
+  const body = { archive: { workspaces: [], templates: [{ name: 'שלום' }] } };
+  const bytes = importRequestBytes(body);
+  assert.ok(bytes > JSON.stringify(body).length, 'Hebrew counts as more than one byte per letter');
+  assert.equal(importRequestFits(body, bytes), true, 'exactly at the limit fits');
+  assert.equal(importRequestFits(body, bytes - 1), false, 'one byte over is refused');
+});

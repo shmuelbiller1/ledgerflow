@@ -7,6 +7,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Archive, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../../lib/runCommand';
+import { importRequestFits } from '../../../lib/archiveImportSize';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { failed, ok, type ActionResult } from '../../../lib/serverAction';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -70,19 +71,26 @@ export default function AccountArchive() {
     // an archive with no workspaces of its own (only personal templates) restores the templates alone (Codex #1072)
     const templatesOnly = !(loaded.parsed.workspaces?.length);
     if (!templatesOnly && !from) return failed('Choose an archived workspace first');
+    // only the chosen workspace (it carries its own signature) and the templates are sent, so a big account still fits
+    const { parsed } = loaded;
+    const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: templatesOnly ? [] : (parsed.workspaces ?? []).filter(w => w.id === from),
+      templates: parsed.templates, templatesSignature: parsed.templatesSignature };
+    const body = templatesOnly ? { archive } : { archive, from };
+    // the whole request, templates included, must fit the server's limit (CodeRabbit #1072)
+    if (!importRequestFits(body)) {
+      const message = 'This import is larger than the 50 MB that can be sent at once (the workspace and your templates together). Nothing was changed.';
+      setError(message);
+      return failed(message);
+    }
     const name = loaded.parsed.workspaces?.find(w => w.id === from)?.name ?? from;
     if (!window.confirm(templatesOnly ? 'Restore your personal templates from the archive?'
       : `Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
     setBusy(true); setError('');
     let sent = false;
     try {
-      // only the chosen workspace (it carries its own signature) and the templates are sent, so a big account still fits
-      const { parsed } = loaded;
-      const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: templatesOnly ? [] : (parsed.workspaces ?? []).filter(w => w.id === from),
-        templates: parsed.templates, templatesSignature: parsed.templatesSignature };
       sent = true;
       const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }>; templates: number }>('account.importarchive',
-        templatesOnly ? { archive } : { archive, from }, { workspaceId });
+        body, { workspaceId });
       const w = result.workspaces[0];
       toast.success(`Imported: the books, ${w?.files ?? 0} file(s), ${w?.floMessages ?? 0} Flo message(s) and ${result.templates} template(s). Reload to see them.`);
       setLoaded(null);
