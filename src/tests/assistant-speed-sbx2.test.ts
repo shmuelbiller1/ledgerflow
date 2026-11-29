@@ -163,7 +163,7 @@ describe('Part 6: two models by a written rule, priced from the provider page; O
     const d = routeQuestion(q);
     return chooseModel(q, d.path === 'model' ? d.reason : 'code-answer-incomplete', owners);
   };
-  test('pinned: only high-risk turns start on the strong model; ambiguous, multi-step and long ones start simple (26 Nov model test)', () => {
+  test('pinned: every turn starts on the simple model, labelled by kind (26 Nov model test; high-risk too, owner 29 Nov)', () => {
     const SIMPLE = ['Create an invoice for Acme Ltd for two hours of consulting.', 'Record a payment of 500 from Acme Ltd for INV-1001.',
       'Make a bill from the electricity company for 320.', 'Who owes me money?', 'Which bills are due this week?', 'Run the profit and loss for this year.'];
     const STRONG: Array<[string, string]> = [
@@ -179,7 +179,7 @@ describe('Part 6: two models by a written rule, priced from the provider page; O
       ['Can I afford to hire someone next quarter?', 'several-steps'], [`Create an invoice for Acme with these lines: ${'consulting hours, '.repeat(20)}`, 'long'],
     ];
     for (const q of SIMPLE) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason: 'simple' }, q);
-    for (const [q, reason] of STRONG) assert.deepEqual(pick(q), { tier: 'strong', model: DEFAULT_ASSISTANT_MODELS.strong, reason }, q);
+    for (const [q, reason] of STRONG) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason }, q);
     for (const [q, reason] of SIMPLE_LABELLED) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason }, q);
   });
 
