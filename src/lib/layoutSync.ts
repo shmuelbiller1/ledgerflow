@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { applyLayout, belongsTo, isSyncedKey, resetLayout, snapshotLayout } from './layoutPreferences';
 import { runNamedCommand } from './commandByName';
+import { hasUnsavedDocumentWork } from './pwaUpdateManager';
 import { doc, getDoc } from './db/firestore';
 import { db } from '../firebase';
 
@@ -52,7 +53,10 @@ async function saveNow(): Promise<void> {
   if (!values) return;
   const json = JSON.stringify(values);
   if (json === lastSaved) return;
+  const owner = uidNow;
   await runNamedCommand('user.preferences', { layoutPreferences: { values } });
+  // the account changed while this was saving: its answer says nothing about the new account's state
+  if (uidNow !== owner) return;
   lastSaved = json;
   if (uidNow) { writeLocal(savedCopyKey(uidNow), json); writeLocal(OWNER, uidNow); }
   // the reset is done only when what was saved is still what this browser holds
@@ -106,7 +110,8 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
         let reloaded = true;
         try { reloaded = sessionStorage.getItem(RELOADED) === saved.updatedAt; sessionStorage.setItem(RELOADED, saved.updatedAt); }
         catch { /* best-effort: without session storage, never reload */ }
-        if (changed && !reloaded) { window.location.reload(); return; }
+        // never reload over a form with unsaved work; the restored setup shows on the next load instead
+        if (changed && !reloaded && !hasUnsavedDocumentWork()) { window.location.reload(); return; }
       }
       // what the profile holds, so a local change that never reached it is still sent
       lastSaved = JSON.stringify(Object.fromEntries(Object.entries(saved.values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => a.localeCompare(b))));
