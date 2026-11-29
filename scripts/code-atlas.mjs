@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Offline code intelligence: committed Git blobs are the input, JSONL is the canonical store.
- * No production modules are imported/executed. See docs/CODE_ATLAS.md for limits and review rules.
+ * No production modules are imported/executed. See docs/archive/CODE_ATLAS.md (the atlas is generated on demand, not committed) for limits and review rules.
  */
 import fs from 'node:fs';
 import os from 'node:os';

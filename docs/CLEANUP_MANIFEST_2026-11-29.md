@@ -37,7 +37,7 @@ Groups A–D together: about **13.4 MB**.
 
 | What | Size | Choice |
 |---|---|---|
-| `docs/CODE_ATLAS.jsonl` | 34 MB | (1) keep as is; (2) move the hand-written `manual` records into a small file, stop committing the generated part, and change `code-atlas.yml` to generate it; (3) regenerate it for today's code (≈3× bigger). **Default: (1) keep** until someone works on the atlas. |
+| ~~`docs/CODE_ATLAS.jsonl`~~ **done 29 Nov: option (2)** | 34 MB | (1) keep as is; (2) move the hand-written `manual` records into a small file, stop committing the generated part, and change `code-atlas.yml` to generate it; (3) regenerate it for today's code (≈3× bigger). **Default: (1) keep** until someone works on the atlas. |
 | `docs/eval/runs/*.json` (6 runs) | 5.5 MB | `scripts/assistant-model-eval.ts` says only the newest three are kept, but the 26–27 Nov reports in `docs/eval/` cite the older runs. **Default: keep** while those reports are current. |
 | `audit/ai12/AI12_PR897_FULL.patch` | 252 KB | A saved patch of PR #897; remove once #897 is confirmed merged. |
 

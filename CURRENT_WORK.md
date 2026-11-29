@@ -81,6 +81,6 @@ Rules that never change:
 | What the owner must do (secrets, settings, decisions) | [`docs/FOR_YOU.md`](docs/FOR_YOU.md) |
 | How close the product is to launch | [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md) |
 | The plan | [`docs/PLAN.md`](docs/PLAN.md) §15–§17, [`docs/ROADMAP.md`](docs/ROADMAP.md) |
-| How the code is laid out | [`AGENTS.md`](AGENTS.md), [`docs/CODE_ATLAS.md`](docs/CODE_ATLAS.md) |
+| How the code is laid out | [`AGENTS.md`](AGENTS.md) and the scoped `src/*/AGENTS.md` files |
 | How screens should look | [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md) |
 | Finished tasks and old messages | [`docs/archive/`](docs/archive/) (`TRACKER_DONE.md`, `COORDINATION_ARCHIVE.md`) |

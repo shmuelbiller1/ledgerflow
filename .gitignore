@@ -22,3 +22,7 @@ cleanup_*.py
 # AI #4 mutation reports and instrumented sandboxes are local artifacts.
 work/
 audit/agent11/*.patch
+
+# Code atlas: generated on demand (node scripts/code-atlas.mjs generate --revision HEAD), never committed (29 Nov 2026)
+/docs/CODE_ATLAS.jsonl
+/docs/CODE_ATLAS_VALIDATION.md

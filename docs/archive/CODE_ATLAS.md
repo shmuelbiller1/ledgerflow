@@ -1,3 +1,5 @@
+> **Retired 29 Nov 2026 (owner's OK).** The 34 MB `CODE_ATLAS.jsonl` was frozen at 16 Oct (2,141 of today's ~6,000 files) and is no longer committed; its CI workflow was removed. The 126 reviewer notes and 18 workflow traces are kept in [`CODE_ATLAS_NOTES_2026-10-16.jsonl`](CODE_ATLAS_NOTES_2026-10-16.jsonl). Generate a current atlas with `node scripts/code-atlas.mjs generate --revision HEAD` (git-ignored).
+
 # LedgerFlow — Code Intelligence Atlas
 
 A commit-pinned engineering reference for **where to change something, what depends on it, which data/contracts matter, and how to verify it**. This is navigation and evidence, not certification that every indexed feature works.
