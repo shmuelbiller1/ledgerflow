@@ -120,3 +120,18 @@ test('Accept all lets the server pick the ready steps, so a high-risk one never 
   await waitFor(() => assert.equal(bodies.length, 1));
   assert.deepEqual(bodies[0], { revision: 'r1' }, 'no explicit step list');
 });
+
+test('a failed reload keeps the listed changes and offers Try again (review of #1075)', async () => {
+  setComponentWorkspace('owner');
+  const { FloDraftSteps } = await import('../components/intelligence/FloDraftSteps');
+  let reads = 0;
+  globalThis.fetch = (async () => {
+    reads++;
+    return reads === 1 ? Response.json({ id: 'd', revision: 'r1', steps: [step] }) : Response.json({ message: 'down' }, { status: 503 });
+  }) as typeof fetch;
+  const view = render(<FloDraftSteps base="/b" sandboxId="d" tick={0} />);
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  view.rerender(<FloDraftSteps base="/b" sandboxId="d" tick={1} />);
+  await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
+  assert.ok(screen.getByText('New invoice for Acme'), 'the change is still listed');
+});

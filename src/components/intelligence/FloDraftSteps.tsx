@@ -28,6 +28,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
   const path = `${base}/${encodeURIComponent(sandboxId)}`;
 
@@ -36,7 +37,12 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
     try {
       const next = await runCommand({ path, parse: parseReview });
       if (isCurrent()) setReview(next);
-    } catch { if (isCurrent()) setReview(null); }
+    } catch {
+      // the draft on the server is not lost: keep what is shown and offer to try again (review of #1075)
+      if (isCurrent()) setLoadFailed(true);
+      return;
+    }
+    if (isCurrent()) setLoadFailed(false);
   }, [path]);
   useEffect(() => {
     let current = true;
@@ -70,7 +76,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
   const shown = review && review.id === sandboxId ? review : null;
   const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
   const ready = open.filter(s => s.state !== 'failed');
-  if (!open.length && !confirming && !error) return null;
+  if (!open.length && !confirming && !error && !loadFailed) return null;
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
   return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,6 +86,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
     {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    {loadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. They are still saved in the draft.
+      <button type="button" className="ms-2 underline" onClick={() => void load()}>Try again</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
