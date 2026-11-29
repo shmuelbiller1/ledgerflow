@@ -35,6 +35,8 @@ export interface PayRunEmployeeLine {
   deductions?: Array<{ name: string; kind: DeductionKind; cents: number }>;
   /** PY-01: wages subject to Social Security, Medicare and FUTA, the next run's year-to-date (older runs: gross) */
   ficaWagesCents?: number;
+  /** review #1062: local taxes not in the figures because the employee's records cannot place them */
+  localTaxNotCalculated?: string[];
 }
 
 export interface PayRunTotals {
@@ -67,12 +69,12 @@ export function ytdFicaWages(runs: Array<{ date?: string; status?: string; emplo
   return ytd;
 }
 
-export function payRunTotals(employees: Employee[], year: number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>, ytd?: Map<string, number>): PayRunTotals {
+export function payRunTotals(employees: Employee[], payDate: string | number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>, ytd?: Map<string, number>): PayRunTotals {
   // U-07: a run pays one schedule (weekly, every two weeks, monthly) or everyone
   // U-11: hourly employees are paid for their approved time, and only when they have some
   const lines = employees.filter(e => e.status !== 'Terminated' && (schedule === 'all' || e.payFrequency === schedule) && (!isHourly(e) || (hours?.get(e.id)?.minutes || 0) > 0)).map(e => {
     const worked = isHourly(e) ? hours?.get(e.id) : undefined;
-    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, year, ytd?.get(e.id) || 0);
+    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, payDate, ytd?.get(e.id) || 0);
     return {
       employeeId: e.id, name: e.name, ...(e.workerType === 'contractor' ? { contractor: true } : {}), grossCents: calc.grossPayCents,
       ...(worked ? { minutes: worked.minutes, timeEntryIds: worked.entryIds } : {}),
@@ -80,6 +82,7 @@ export function payRunTotals(employees: Employee[], year: number, schedule: PayS
       ...(calc.deductionLines.some(l => l.cents) ? { deductions: calc.deductionLines.filter(l => l.cents).map(l => ({ name: l.name, kind: l.kind, cents: l.cents })) } : {}),
       withheldCents: calc.totalWithholdingCents, employerTaxCents: calc.totalEmployerTaxCents, netCents: calc.netPayCents,
       ...(e.workerType === 'contractor' ? {} : { ficaWagesCents: calc.ficaWagesCents }),
+      ...(calc.localTaxNotCalculated.length ? { localTaxNotCalculated: calc.localTaxNotCalculated } : {}),
       taxes: {
         federalCents: calc.employeeFederalTaxCents, stateCents: calc.employeeStateTaxCents,
         localCents: calc.employeeCityTaxCents + calc.employeeCountyTaxCents,

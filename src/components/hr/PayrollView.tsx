@@ -11,7 +11,7 @@ import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -140,11 +140,10 @@ const PayrollViewContent: React.FC = () => {
     let totalEmployerTaxesCents = 0;
 
     const breakdownItems = [];
-    const year = Number(runPayDate.slice(0, 4)) || new Date().getFullYear();
     // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
     const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
     for (const emp of activeEmployees) {
-      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, year, ficaYtd.get(emp.id) || 0);
+      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, runPayDate, ficaYtd.get(emp.id) || 0);
       totalGrossCents += calc.grossPayCents;
       totalNetCents += calc.netPayCents;
       totalTaxWithheldCents += calc.totalWithholdingCents;
@@ -168,7 +167,7 @@ const PayrollViewContent: React.FC = () => {
     const session = inlineRecordAdapter.session();
     if (!session?.writable) { setEmployeeError('Your workspace role cannot add employees.'); return; }
 
-    const salaryCents = Math.round(Number.parseFloat(empSalary) * 100);
+    const salaryCents = readAmountCents(empSalary, { currency: currentWorkspace?.currency }) ?? Number.NaN; // review #1062: the books' minor units
     if (!Number.isSafeInteger(salaryCents) || salaryCents < 0) { setEmployeeError('Enter a valid annual salary.'); return; }
     if (empEmail && !isEmailShape(empEmail)) { setEmployeeError('Enter a valid email address.'); return; }
     if (!employeeDraftIdentity.current) {

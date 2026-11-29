@@ -121,6 +121,25 @@ describe('Deductions on the Payroll screen', () => {
     await waitFor(() => assert.match(screen.getByRole('list', { name: 'Deductions of Ann' }).textContent || '', /This period takes .* of .*: the limit or the pay left allows no more/));
   });
 
+  test('review #1062: an amount is read in the books\' currency (whole yen), not multiplied by 100', async () => {
+    const calls = stubFetchWithBodies(200, null);
+    const workspace = setComponentWorkspace('owner');
+    const { useAuthStore } = await import('../stores/useAuthStore');
+    useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'JPY' }] });
+    useLedgerStore.setState({ employees: [ann()], payRuns: [], accounts: [] } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    fireEvent.click(screen.getByRole('button', { name: /Employee Directory/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deductions of Ann' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Dues' } });
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'post_tax' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add' })); });
+    await waitFor(() => assert.equal(calls.filter(c => c.url.includes('/commands/employee.update')).length, 1));
+    const body = calls.find(c => c.url.includes('/commands/employee.update'))!.body as { input: { deductions: EmployeeDeduction[] } };
+    assert.equal(body.input.deductions[0].amountCents, 5000, '¥5,000 is 5,000 minor units (it was saved as 500,000)');
+  });
+
   test('a bad entry is refused before anything is saved', () => {
     const calls = stubFetchWithBodies(200, null);
     setComponentWorkspace('owner');

@@ -45,12 +45,44 @@ test('PY-01 example 3: Additional Medicare is withheld above $200,000 YTD for a 
   assert.equal(computePeriodPayroll(married, 2026, 22_000_000).employeeAdditionalMedicareCents, 18_000);
 });
 
-test('PY-01 example 4: NYC and Kings County tax only for an employee whose locality is NYC', () => {
+test('PY-01 example 4: NYC tax only for an employee whose locality is NYC; the city never brings a county with it', () => {
   const buffalo = computePeriodPayroll(emp({ state: 'NY', salaryCents: 6_000_000 }), 2026);
   assert.equal(buffalo.employeeCityTaxCents, 0);
   assert.equal(buffalo.employeeCountyTaxCents, 0);
+  assert.deepEqual(buffalo.localTaxNotCalculated, []);
   const nyc = computePeriodPayroll(emp({ state: 'NY', salaryCents: 6_000_000, localTaxCode: 'NYC' }), 2026);
-  assert.ok(nyc.employeeCityTaxCents > 0);
+  assert.equal(nyc.employeeCityTaxCents, Math.round(nyc.taxableGrossCents * 0.03876));
+  // review #1062: one locality flag used to switch on Kings County's 1% as well
+  assert.equal(nyc.employeeCountyTaxCents, 0, 'a city fact is not a county fact');
+  assert.equal(nyc.localTaxNotCalculated.length, 1);
+  assert.match(nyc.localTaxNotCalculated[0], /Kings County.*not recorded/);
+  const line = payRunTotals([emp({ state: 'NY', salaryCents: 6_000_000, localTaxCode: 'NYC' })], '2026-03-31').employees[0];
+  assert.equal(line.taxes?.localCents, nyc.employeeCityTaxCents, 'the run posts the city tax only');
+  assert.deepEqual(line.localTaxNotCalculated, nyc.localTaxNotCalculated, 'and keeps what was left out with the run');
+});
+
+test('review #1062: the rates are read on the pay date, so a rate that changes on 1 July applies from that pay date', async () => {
+  const { REGIONAL_TAX_LOOKUPS, payrollRateDate } = await import('../lib/payroll-engine');
+  REGIONAL_TAX_LOOKUPS.ZZ = { stateCode: 'ZZ', stateName: 'Testland', sutaRate: 0.02, sutaWageBaseCents: 1_000_000, stateRateSeries: [
+    { validFrom: '0000-01-01', validTo: '2026-06-30', value: 0.05 }, { validFrom: '2026-07-01', validTo: '9999-12-31', value: 0.04 },
+  ] };
+  try {
+    const zz = emp({ state: 'ZZ', salaryCents: 6_000_000 });
+    const june = computePeriodPayroll(zz, '2026-06-30');
+    const july = computePeriodPayroll(zz, '2026-07-01');
+    assert.equal(june.employeeStateTaxCents, Math.round(june.taxableGrossCents * 0.05), 'June pay at the old rate (it used to read 1 July for every pay date)');
+    assert.equal(july.employeeStateTaxCents, Math.round(july.taxableGrossCents * 0.04));
+    assert.deepEqual([june.rateDate, july.rateDate], ['2026-06-30', '2026-07-01']);
+    // the posting path passes the pay date through
+    assert.equal(payRunTotals([zz], '2026-03-31').employees[0].taxes?.stateCents, june.employeeStateTaxCents);
+    assert.equal(payRunTotals([zz], '2026-10-31').employees[0].taxes?.stateCents, july.employeeStateTaxCents);
+    // a bare year is a forecast and still reads 1 July; a year without tables reads the same day of the nearest one
+    assert.equal(computePeriodPayroll(zz, 2026).rateDate, '2026-07-01');
+    assert.deepEqual(payrollRateDate('2027-03-15'), { year: 2027, taxYear: 2026, date: '2026-03-15' });
+    assert.deepEqual(payrollRateDate('2028-02-29'), { year: 2028, taxYear: 2026, date: '2026-02-28' });
+  } finally {
+    delete REGIONAL_TAX_LOOKUPS.ZZ;
+  }
 });
 
 test('PY-01: federal income tax follows Pub 15-T, and an unsupported year is not extrapolated', () => {

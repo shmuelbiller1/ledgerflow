@@ -11,7 +11,8 @@ import { useDialog } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { DEFAULT_GARNISHMENT_PERCENT, deductionProblem, KIND_LABEL, type DeductionKind, type EmployeeDeduction } from '../../lib/payrollDeductions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 
@@ -37,6 +38,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   const [section125, setSection125] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
 
   if (employee.workerType === 'contractor') return null;
   const list = employee.deductions || [];
@@ -70,11 +72,12 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   };
 
   const add = async () => {
-    const number = Number(value);
+    // review #1062: an amount is read in the books' currency (whole yen, three-decimal dinars), not times 100
+    const number = how === 'amount' ? readAmountCents(value, { currency }) ?? Number.NaN : Number(value);
     const entry: EmployeeDeduction = {
       id: `ded_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       name: name.trim(), kind,
-      ...(how === 'amount' ? { amountCents: Math.round(number * 100) } : { percent: number }),
+      ...(how === 'amount' ? { amountCents: number } : { percent: number }),
       ...(kind === 'garnishment' ? { maxPercent: Number(limit) } : {}),
       ...(kind === 'pre_tax' && section125 ? { ficaExempt: true } : {}) };
     if (!value.trim() || !Number.isFinite(number)) { setError(how === 'amount' ? 'Enter the amount a pay period' : 'Enter the percent'); return; }

@@ -185,10 +185,14 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
 
   test('a second run on the same date needs saying so; undo voids the entry but not in a closed period', async () => {
     assert.equal((await call('acct-1', 'POST', '', body())).status, 409);
-    assert.equal((await call('acct-1', 'POST', '', { ...body(), again: true })).status, 200);
+    const bonus = await call('acct-1', 'POST', '', { ...body(), again: true });
+    assert.equal(bonus.status, 200);
     await db.collection('workspaces').doc(ws).update({ lockDate: '2026-10-31' });
-    assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 409);
+    assert.equal((await call('acct-1', 'DELETE', `/${String(bonus.body.payRunId)}`)).status, 409);
     await db.collection('workspaces').doc(ws).update({ lockDate: null });
+    // review #1062: the bonus run was worked out on the first run's wages, so it is undone first
+    assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 409);
+    assert.equal((await call('acct-1', 'DELETE', `/${String(bonus.body.payRunId)}`)).status, 200);
     assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 200);
     const run = (await db.collection('payRuns').doc(runId).get()).data()!;
     assert.equal(run.status, 'undone');

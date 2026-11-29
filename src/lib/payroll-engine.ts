@@ -34,6 +34,13 @@ export interface PayPeriodBreakdown {
   ficaWagesCents: number;
   /** PY-01: the year whose federal tables were used, and whether that is the pay year itself */
   taxYear: number;
+  /** review #1062: the date every dated rate was read on (the pay date; a bare year reads 1 July) */
+  rateDate: string;
+  /**
+   * review #1062: local taxes the region has but this employee's records cannot place, so they are not in
+   * the figures (a city fact says nothing about a county). Empty when every local tax is known.
+   */
+  localTaxNotCalculated: string[];
   taxTablesVerified: boolean;
   disclaimer: string;
 }
@@ -136,16 +143,32 @@ export function getRegionalTaxConfig(stateCode: string = 'NY', targetDateStr: st
   };
 }
 
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 /**
- * One pay period of an employee. `ytdFicaWagesCents` is what this employer already paid them this
+ * Review #1062: the date the period's rates are read on. A pay date reads the rates in force that day (a
+ * rate that changes on 1 July applies from that pay date on); in a year without verified tables the same
+ * day of the nearest verified year is read. A bare year (forecasts) reads 1 July of it.
+ */
+export function payrollRateDate(payDateOrYear: string | number): { year: number; taxYear: number; date: string } {
+  const payDate = typeof payDateOrYear === 'string' && DAY.test(payDateOrYear) ? payDateOrYear : undefined;
+  const year = payDate ? Number(payDate.slice(0, 4)) : Number(payDateOrYear) || 2026;
+  const taxYear = tablesYear(year);
+  const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const monthDay = payDate ? payDate.slice(4) : '-07-01';
+  return { year, taxYear, date: `${taxYear}${monthDay === '-02-29' && !leap(taxYear) ? '-02-28' : monthDay}` };
+}
+
+/**
+ * One pay period of an employee, on its pay date (a bare year is accepted for forecasts). `ytdFicaWagesCents` is what this employer already paid them this
  * calendar year in wages subject to Social Security/Medicare/FUTA (0 for the first run of the year):
  * the Social Security wage base, the $7,000 FUTA and the state SUTA bases, and the $200,000 Additional
  * Medicare threshold are all applied to the running total, as the IRS requires, not spread evenly.
  */
-export function computePeriodPayroll(employee: Employee, year: number = 2026, ytdFicaWagesCents = 0): PayPeriodBreakdown {
+export function computePeriodPayroll(employee: Employee, payDateOrYear: string | number = 2026, ytdFicaWagesCents = 0): PayPeriodBreakdown {
   const payPeriods = getPeriodsPerYear(employee.payFrequency);
   const grossPayCents = Math.round(employee.salaryCents / payPeriods);
-  const taxYear = tablesYear(year);
+  const { year, taxYear, date } = payrollRateDate(payDateOrYear);
   const taxTablesVerified = isVerifiedPayrollYear(year);
   // U-08: a contractor is paid the agreed amount in full: nothing withheld, no employer taxes
   if (employee.workerType === 'contractor') {
@@ -155,10 +178,9 @@ export function computePeriodPayroll(employee: Employee, year: number = 2026, yt
       employeeFederalTaxCents: 0, employeeStateTaxCents: 0, employeeCityTaxCents: 0, employeeCountyTaxCents: 0,
       netPayCents: grossPayCents, employerFicaSocialSecurityCents: 0, employerFicaMedicareCents: 0, employerFutaCents: 0, employerSutaCents: 0,
       totalWithholdingCents: 0, totalEmployerTaxCents: 0, totalPeriodLiabilityCents: grossPayCents,
-      postTaxDeductionsCents: 0, garnishmentsCents: 0, deductionLines: [], taxYear, taxTablesVerified, disclaimer: PAYROLL_DISCLAIMER,
+      postTaxDeductionsCents: 0, garnishmentsCents: 0, deductionLines: [], taxYear, rateDate: date, localTaxNotCalculated: [], taxTablesVerified, disclaimer: PAYROLL_DISCLAIMER,
     };
   }
-  const date = `${taxYear}-07-01`;
   const ytd = Math.max(0, ytdFicaWagesCents);
 
   // Pre-tax deductions (401k, health, HSA): the one amount kept before, plus the named ones (U-05)
@@ -191,13 +213,17 @@ export function computePeriodPayroll(employee: Employee, year: number = 2026, yt
     taxableGrossCents, FILING_STATUS[employee.filingStatus || 'Single'], false, FREQUENCY[employee.payFrequency] || 'monthly', date,
   );
 
-  // 4. State, and a city/county only where the employee's own locality says so (PY-01: the state
-  // alone is not a NYC residency or work-location fact)
+  // 4. State, and a city only where the employee's own locality says so (PY-01: the state alone is not a
+  // NYC residency or work-location fact). Review #1062: the city and the county are separate facts. The
+  // employee records hold a city only, so a county tax is never inferred from it (NYC residence used to
+  // add Kings County too): it is reported as not calculated instead.
   const regionalConfig = getRegionalTaxConfig(employee.state || 'NY', date);
-  const localApplies = Boolean(employee.localTaxCode && regionalConfig.cityCode && employee.localTaxCode === regionalConfig.cityCode);
+  const cityApplies = Boolean(employee.localTaxCode && regionalConfig.cityCode && employee.localTaxCode === regionalConfig.cityCode);
   const employeeStateTaxCents = Math.round(taxableGrossCents * regionalConfig.stateRate);
-  const employeeCityTaxCents = localApplies ? Math.round(taxableGrossCents * (regionalConfig.cityRate || 0)) : 0;
-  const employeeCountyTaxCents = localApplies ? Math.round(taxableGrossCents * (regionalConfig.countyRate || 0)) : 0;
+  const employeeCityTaxCents = cityApplies ? Math.round(taxableGrossCents * (regionalConfig.cityRate || 0)) : 0;
+  const employeeCountyTaxCents = 0;
+  const localTaxNotCalculated = cityApplies && (regionalConfig.countyRate || 0) > 0 && regionalConfig.countyName
+    ? [`${regionalConfig.countyName}: the county is not recorded for this employee, so no county tax is included`] : [];
 
   // 5. FUTA: 0.6% on the first $7,000 of the year's wages
   const employerFutaCents = calculateFutaTax(ficaWagesCents, ytd, date).futaTaxCents;
@@ -258,6 +284,8 @@ export function computePeriodPayroll(employee: Employee, year: number = 2026, yt
     deductionLines,
     ficaWagesCents,
     taxYear,
+    rateDate: date,
+    localTaxNotCalculated,
     taxTablesVerified,
     disclaimer: PAYROLL_DISCLAIMER
   };

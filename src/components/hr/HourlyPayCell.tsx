@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { hourlyProblem, isHourly } from '../../lib/hourlyPay';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import type { Employee } from '../../types';
@@ -20,12 +22,14 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
   const setEmployees = useLedgerStore(s => s.setEmployees);
   const { people } = useHandOvers();
   const [hourly, setHourly] = useState(isHourly(employee));
-  const [rate, setRate] = useState(employee.hourlyRateCents ? String(employee.hourlyRateCents / 100) : '');
+  // review #1062: the rate is in the books' currency and its minor units (whole yen, three-decimal dinars)
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const [rate, setRate] = useState(employee.hourlyRateCents ? String(employee.hourlyRateCents / 10 ** currencyDigits(currency)) : '');
   const [timeUid, setTimeUid] = useState(employee.timeUid || '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (employee.workerType === 'contractor') return null;
-  const draft = { payType: hourly ? 'hourly' as const : 'salary' as const, hourlyRateCents: Math.round(Number(rate.replace(',', '.')) * 100), timeUid };
+  const draft = { payType: hourly ? 'hourly' as const : 'salary' as const, hourlyRateCents: readAmountCents(rate.replace(',', '.'), { currency }) ?? Number.NaN, timeUid };
   const problem = hourlyProblem(draft);
   // U-12: one person's time pays one employee — a run with two of them refuses
   const alsoPaid = hourly && timeUid ? employees.filter(e => e.id !== employee.id && isHourly(e) && e.timeUid === timeUid && e.status !== 'Terminated') : [];
