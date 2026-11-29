@@ -164,9 +164,14 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   const ID_FIELD = /(?:^id|Id|Ids|ID|Ref|Refs)$/;
   // a settings map whose values are ids (defaultAccountMappings: { ar: "1100" }) is rewritten whatever its keys are called (Codex #1072)
   const ID_MAP = /(?:Mappings?|AccountIds|IdMap)$/;
+  // entries and rules name their project in `project` / `targetProject` (no Id suffix): rewritten only when the value
+  // is an archived project's id, so a project typed as a plain label stays as it is (Codex #1072)
+  const projectIds = new Set(((backup.projects as Array<{ id?: unknown }>) || []).map(p => p?.id).filter((x): x is string => typeof x === 'string'));
+  const PROJECT_FIELD = /^(?:project|targetProject)$/;
   const rewrite = (v: unknown, key = '', inIdMap = false): unknown => {
     if (typeof v === 'string') {
       if (v === oldWorkspace) return targetWorkspaceId;
+      if (PROJECT_FIELD.test(key) && projectIds.has(v)) return ids.get(v) ?? v;
       const mapped = ids.get(v);
       // only where a reference belongs, whatever the id's length: a code or name that reads the same as an id keeps its text (Codex #1072)
       return mapped !== undefined && (inIdMap || ID_FIELD.test(key)) ? mapped : v;

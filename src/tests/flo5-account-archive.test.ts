@@ -111,6 +111,14 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     const [acct] = coded.accounts as Array<Record<string, unknown>>;
     assert.notEqual(acct.id, '11000000');
     assert.equal(acct.code, '11000000');
+    // entries and rules name their project without an Id suffix; a plain project label stays (Codex #1072)
+    const proj = remapBackupIds({ workspace: { id: 'w1' }, projects: [{ id: 'prj_aaaa' }],
+      journalEntries: [{ id: 'je_1', lines: [{ project: 'prj_aaaa' }, { project: 'Kitchen' }] }],
+      automationRules: [{ id: 'r_1', targetProject: 'prj_aaaa' }] }, 'w2');
+    const newProject = proj.ids.get('prj_aaaa');
+    const [je] = proj.backup.journalEntries as Array<{ lines: Array<{ project: string }> }>;
+    assert.deepEqual(je.lines.map(l => l.project), [newProject, 'Kitchen']);
+    assert.equal((proj.backup.automationRules as Array<{ targetProject: string }>)[0].targetProject, newProject);
   });
 
   test('export → delete the account → sign up again → import: everything comes back', async () => {

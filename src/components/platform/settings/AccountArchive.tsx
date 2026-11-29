@@ -6,7 +6,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { Archive, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
+import { runCommand, commandErrorMessage, ServerCommandError } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { failed, ok, type ActionResult } from '../../../lib/serverAction';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -67,11 +67,13 @@ export default function AccountArchive() {
     if (!window.confirm(templatesOnly ? 'Restore your personal templates from the archive?'
       : `Replace the records of the workspace open now with “${name}” from the archive? Its files and your Flo memory come back too.`)) return failed('Import cancelled');
     setBusy(true); setError('');
+    let sent = false;
     try {
       // only the chosen workspace (it carries its own signature) and the templates are sent, so a big account still fits
       const { parsed } = loaded;
       const archive = { kind: parsed.kind, schemaVersion: parsed.schemaVersion, workspaces: templatesOnly ? [] : (parsed.workspaces ?? []).filter(w => w.id === from),
         templates: parsed.templates, templatesSignature: parsed.templatesSignature };
+      sent = true;
       const result = await runNamedCommand<{ workspaces: Array<{ files: number; floMessages: number }>; templates: number }>('account.importarchive',
         templatesOnly ? { archive } : { archive, from }, { workspaceId });
       const w = result.workspaces[0];
@@ -79,7 +81,11 @@ export default function AccountArchive() {
       setLoaded(null);
       return ok(undefined);
     } catch (err) {
-      setError(`The archive could not be imported; nothing was changed: ${commandErrorMessage(err)}`);
+      // the import may have finished even when its answer was lost: only a refusal means nothing changed (Codex #1072)
+      const refused = err instanceof ServerCommandError && err.status >= 400 && err.status < 500;
+      setError(sent && !refused
+        ? 'Could not confirm whether the import finished. Reload and check this workspace before trying again.'
+        : `The archive could not be imported; nothing was changed: ${commandErrorMessage(err)}`);
       return failed(err);
     } finally { setBusy(false); }
   };
