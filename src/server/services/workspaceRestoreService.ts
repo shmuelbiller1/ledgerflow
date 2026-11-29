@@ -14,7 +14,7 @@ const DERIVED_RESTORE_TABLES = [
   'stockClosings',
 ] as const;
 
-function backupHmacSecret(): string {
+export function backupHmacSecret(): string {
   return process.env.SYSTEM_SALT || 'ledgerflow-backup-hmac';
 }
 
@@ -166,7 +166,10 @@ function latestDate(a: unknown, b: unknown): string {
 
 export interface RestoreActor { uid: string; email?: string }
 
-export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction): Promise<RestoreResult> {
+/** `files` and `trusted`: only for a server-signed account archive whose signature and file checksums were verified (accountArchiveService). */
+export interface RestoreOptions { files?: boolean; trusted?: boolean }
+
+export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction, options: RestoreOptions = {}): Promise<RestoreResult> {
   if (!isRecord(backup)) throw new RestoreError(400, 'Invalid backup payload');
   const backupWorkspace = backup.workspace;
   if (backupWorkspace !== undefined && (!isRecord(backupWorkspace) || backupWorkspace.id !== workspaceId)) {
@@ -184,12 +187,16 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (!Array.isArray(items)) throw new RestoreError(400, `Backup field "${key}" must be a list`);
     for (const item of items) {
       if (!isRecord(item)) throw new RestoreError(400, `Backup field "${key}" contains an invalid record`);
-      const { id: rawId, ...data } = item;
-      const id = rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId;
+      // a trusted archive may name the row key separately (`__rowId`) when the record's own `id` is a logical code
+      // that readers use, such as a dimension node's (accountArchiveService)
+      const { id: rawId, __rowId: rowKey, ...fields } = item;
+      const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
+      const data = ownRowKey ? { ...fields, id: rawId } : fields;
+      const id = ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
       if (typeof id !== 'string' || !VALID_ID.test(id)) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
-      if (coll === 'documents' && isStoredFile(data)) {
+      if (coll === 'documents' && isStoredFile(data) && !options.files) {
         throw new RestoreError(400, `Backup field "${key}" carries a file (${id}); files are not restored from a backup`);
       }
       records.set(`${coll}/${id}`, { coll, id, data: { ...data, workspaceId } });
@@ -222,7 +229,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
 
   // A8-017: verify backup checksum and server HMAC lockSignature when present so a modified export
   // cannot forge workspace.lockDate to overwrite closed periods.
-  let hasVerifiedLockSignature = false;
+  let hasVerifiedLockSignature = options.trusted === true;
   if (isRecord(backup.metadata)) {
     const rawChecksum = typeof backup.metadata.checksum === 'string' ? backup.metadata.checksum : '';
     const rawSig = typeof backup.metadata.lockSignature === 'string' ? backup.metadata.lockSignature : '';
@@ -307,7 +314,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
         if (foreign) {
           throw new RestoreError(409, `Backup record ${coll}/${foreign.id} belongs to another workspace; nothing was restored`);
         }
-        const file = coll === 'documents' && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
+        const file = coll === 'documents' && !options.files && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
         if (file) {
           throw new RestoreError(409, `Backup record documents/${file.id} would replace a stored file; nothing was restored`);
         }
@@ -321,7 +328,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     const existing = [];
     for (const coll of colls) {
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
-      const holds = tables.find(c => c.coll === coll)?.holds;
+      // a signed account archive carries its files, so its restore replaces the stored files too (Codex #1072)
+      const holds = options.files && coll === 'documents' ? undefined : tables.find(c => c.coll === coll)?.holds;
       const docs = holds ? snap.docs.filter(doc => holds(doc.data() || {})) : snap.docs;
       existing.push(docs);
     }

@@ -51,6 +51,23 @@ export async function appendMessages(db: Runner, workspaceId: string, userId: st
   }
 }
 
+/** Restores archived messages in order, each with its original date (secrets removed again on the way in). */
+export async function importMessages(db: Runner, workspaceId: string, userId: string,
+  messages: Array<{ role: MemoryRole; content: string; createdAt: string }>): Promise<void> {
+  const rows = messages
+    .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && !Number.isNaN(Date.parse(m.createdAt)))
+    .map(m => ({ role: m.role, content: redactSecrets(m.content).slice(0, 20000), createdAt: new Date(m.createdAt).toISOString() }))
+    .filter(m => m.content.trim());
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = rows.slice(i, i + 200);
+    await db.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content, created_at)
+      select $1, $2, base.m + r.ord, r.role, r.content, r.created_at
+      from (select coalesce(max(seq), 0) as m from assistant."conversationMessages" where workspace_id = $1 and user_id = $2) base,
+           unnest($3::text[], $4::text[], $5::timestamptz[]) with ordinality as r(role, content, created_at, ord)`,
+      [workspaceId, userId, batch.map(r => r.role), batch.map(r => r.content), batch.map(r => r.createdAt)]);
+  }
+}
+
 /** The newest originals for a turn's context, oldest first; also applies the retention limit. */
 /** Removes this person's messages older than the retention limit; run before every read (Codex #1071). */
 async function applyRetention(db: Runner, workspaceId: string, userId: string): Promise<void> {

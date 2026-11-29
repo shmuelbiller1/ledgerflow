@@ -6,6 +6,7 @@
  * is what makes it a guard: a command added without a thought for the list is caught by the diff).
  */
 export const REGISTERED_COMMAND_NAMES: readonly string[] = [
+  'account.importarchive',
   'account.makerecoverycodes',
   'account.merge',
   'account.mergepreview',

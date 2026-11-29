@@ -532,6 +532,25 @@
       }
     },
     {
+      "name": "propose_account_importarchive",
+      "description": "Propose account.importarchive for review; never apply it to the live books. Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"archive\":{\"kind\":\"ledgerflow-account-archive\",\"schemaVersion\":1},\"from\":\"ws_old\"}\nINVALID_INPUT: The archive was changed after export, or has no such workspace. Use the unchanged file from \"Download full archive\".\nROLE_REQUIRED: The caller does not own this workspace. Create a workspace, then import into it.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "archive": {},
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "archive"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_account_makerecoverycodes",
       "description": "Propose account.makerecoverycodes for review; never apply it to the live books. Make ten new one-time recovery codes for two-step login, replacing any earlier ones; do not use it to sign in — that is account.userecoverycode.\nExample input: {}\nCONFLICT: Two-step login is off, so there is no authenticator to recover from. Turn on two-step login first, then make recovery codes.\nINVALID_INPUT: The input carries unexpected fields. Send an empty input object.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
       "parametersJsonSchema": {
