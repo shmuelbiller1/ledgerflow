@@ -21,7 +21,7 @@ export default function TaxExemptionNotice({ customer, date, charging, onNoTax, 
   /** CON-3: the current code's treatment and the treatments the workspace has sales codes for */
   currentTreatment?: string;
   salesTreatments?: string[];
-  onUseRate?: (rate: number, treatment?: 'zero_rated' | 'exempt') => void;
+  onUseRate?: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: Array<{ name: string; rate: number }>) => void;
   /** IL-6: the invoice's figures and its allocation number */
   allocation?: { netCents: number; taxCents: number; currency: string; exchangeRate?: number; value: string; onChange: (value: string) => void };
 }) {

@@ -12,7 +12,7 @@ export interface AddressRate { rate: number; components: TaxComponent[]; source?
 
 export type AddressRateAnswer =
   | ({ ok: true } & AddressRate)
-  | { ok: false; reason: 'not-set-up' | 'bad-request' | 'declined' | 'no-credit' | 'busy' | 'failed'; message: string };
+  | { ok: false; reason: 'not-set-up' | 'bad-request' | 'declined' | 'other-state' | 'daily-limit' | 'no-credit' | 'busy' | 'failed'; message: string };
 
 /** The plain fields the caller sends; anything else is dropped. */
 export interface AddressQuery { state: string; address: string; date?: string }
@@ -59,9 +59,22 @@ export function parseOpenTaxRate(body: unknown): AddressRate | undefined {
   return { rate, components, ...(source ? { source } : {}) };
 }
 
+/** The state written in the address ("… Austin, TX 78701"), when there is one: a two-letter code before a ZIP. */
+export function stateInAddress(address: string): string | undefined {
+  const m = /\b([A-Za-z]{2})\.?,?\s+\d{5}(?:-\d{4})?\b/.exec(address);
+  return m ? m[1].toUpperCase() : undefined;
+}
+
+const otherState = (q: AddressQuery, found: string): AddressRateAnswer =>
+  ({ ok: false, reason: 'other-state', message: `The customer's address is in ${found}, but their tax place is ${q.state}; fix one of them first.` });
+
 /** Asks OpenTaxRate for the address; never throws, and never turns a refusal into a rate. */
 export async function lookupAddressRate(q: AddressQuery, apiKey: string | undefined, get: OpenTaxRateGet): Promise<AddressRateAnswer> {
   if (!apiKey) return { ok: false, reason: 'not-set-up', message: 'Address rates are not set up (OPENTAXRATE_API_KEY).' };
+  // the address must be in the state the sale is taxed in (Codex/owner review 29 Nov): a billing address in
+  // another state would otherwise price the sale at the wrong place
+  const written = stateInAddress(q.address);
+  if (written && written !== q.state) return otherState(q, written);
   let res: { status: number; body: unknown };
   try {
     res = await get(openTaxRatePath(q), apiKey);
@@ -69,6 +82,8 @@ export async function lookupAddressRate(q: AddressQuery, apiKey: string | undefi
     return { ok: false, reason: 'failed', message: 'The address rate service did not answer.' };
   }
   if (res.status === 200) {
+    const answered = String((res.body as { state?: unknown } | null)?.state ?? '').toUpperCase();
+    if (answered && answered !== q.state) return otherState(q, answered);
     const parsed = parseOpenTaxRate(res.body);
     return parsed ? { ok: true, ...parsed } : { ok: false, reason: 'failed', message: 'The address rate service gave an answer that does not add up.' };
   }
