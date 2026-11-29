@@ -756,6 +756,8 @@ const schemaPart298 = [
   "payment.received",
   "payment.made",
   "payment.applied",
+  "payment.refunded",
+  "payment.deposited",
   "payment.voided",
   "journal.posted",
   "journal.edited",
@@ -780,9 +782,9 @@ const schemaPart298 = [
   "tax_return.filed",
   "command.committed"
 ] as const;
-const schemaPart299 = { "type": "string", "enum": schemaPart298 } as const;
-const schemaPart300 = [schemaPart261, schemaPart259, schemaPart255, schemaPart242] as const;
-const schemaPart301 = { "minItems": 1, "maxItems": 50, "type": "array", "items": schemaPart299 } as const;
+const schemaPart299 = [schemaPart261, schemaPart259, schemaPart255, schemaPart242] as const;
+const schemaPart300 = { "type": "string", "enum": schemaPart298 } as const;
+const schemaPart301 = { "minItems": 1, "maxItems": 50, "type": "array", "items": schemaPart300 } as const;
 const schemaPart302 = {
   "type": schemaPart79,
   "targetAccountId": schemaPart108,

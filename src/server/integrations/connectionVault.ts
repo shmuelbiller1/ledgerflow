@@ -103,6 +103,24 @@ export async function upsertIntegrationConnection(
     if (existing && existing.workspaceId !== input.workspaceId) {
       throw Object.assign(new Error('Integration connection belongs to another workspace'), { status: 403, code: 'FORBIDDEN' });
     }
+    if (existing && existing.provider !== input.provider) {
+      throw Object.assign(
+        new Error(`Cannot change provider of existing connection from ${existing.provider} to ${input.provider}`),
+        { status: 409, code: 'CONNECTION_IDENTITY_MISMATCH' },
+      );
+    }
+    const requestedExternalAccountId = input.externalAccountId !== undefined ? input.externalAccountId : undefined;
+    if (
+      existing
+      && existing.externalAccountId
+      && requestedExternalAccountId !== undefined
+      && requestedExternalAccountId !== existing.externalAccountId
+    ) {
+      throw Object.assign(
+        new Error('Cannot rebind an existing integration connection to a different external account; create a new connection instead'),
+        { status: 409, code: 'CONNECTION_IDENTITY_MISMATCH' },
+      );
+    }
 
     const next: IntegrationConnectionRecord = {
       id,

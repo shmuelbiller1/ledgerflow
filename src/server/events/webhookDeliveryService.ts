@@ -421,10 +421,12 @@ export async function listWebhookDeliveries(
   db: Firestore,
   workspaceId: string,
   subscriptionId?: string,
+  limit = 50,
 ): Promise<WebhookDeliveryRecord[]> {
   let query = db.collection('webhookDeliveries').where('workspaceId', '==', workspaceId);
   if (subscriptionId) query = query.where('subscriptionId', '==', subscriptionId);
-  const snap = await query.get();
+  const capped = Math.max(1, Math.min(limit, 500));
+  const snap = await query.orderBy('createdAt', 'desc').limit(capped).get();
   return snap.docs
     .map(doc => doc.data() as WebhookDeliveryRecord)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

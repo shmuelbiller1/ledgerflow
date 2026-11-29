@@ -138,22 +138,22 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
 
       maybeScheduleOpportunisticOutboxSweep(db, { workspaceId });
 
-      const [subscriptions, deliveries, pendingSnap, retrySnap, deadLetterSnap] = await Promise.all([
+      const [subscriptions, deliveries, pendingCountSnap, retryCountSnap, deadLetterCountSnap] = await Promise.all([
         listWebhookSubscriptions(db, workspaceId),
-        listWebhookDeliveries(db, workspaceId, subscriptionId),
-        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'pending').get(),
-        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'retry').get(),
-        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'dead_letter').get(),
+        listWebhookDeliveries(db, workspaceId, subscriptionId, 50),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'pending').count().get(),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'retry').count().get(),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'dead_letter').count().get(),
       ]);
 
       res.json({
         status: 'success',
         subscriptions,
-        deliveries: deliveries.slice(0, 50),
+        deliveries,
         outboxCounts: {
-          pending: pendingSnap.docs.length,
-          retry: retrySnap.docs.length,
-          deadLetter: deadLetterSnap.docs.length,
+          pending: pendingCountSnap.data().count,
+          retry: retryCountSnap.data().count,
+          deadLetter: deadLetterCountSnap.data().count,
         },
       });
     } catch (err) {

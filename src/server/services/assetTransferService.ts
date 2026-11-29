@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -31,9 +31,10 @@ export interface TransferInput extends Actor {
   accumulatedAccountId?: string;
 }
 
-export async function transferAsset(db: Firestore, input: TransferInput) {
+export async function transferAsset(db: Firestore, input: TransferInput, outerTx?: DbTransaction) {
   if (!DAY.test(input.date)) throw new TransferError(400, 'Choose the day it moved');
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new TransferError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new TransferError(403, 'Viewers cannot move assets');
@@ -104,8 +105,9 @@ export async function transferAsset(db: Firestore, input: TransferInput) {
 }
 
 /** Undo the latest move: its entry is voided and the asset is where it was, while the date is open. */
-export async function undoTransfer(db: Firestore, input: Actor) {
-  return db.runTransaction(async t => {
+export async function undoTransfer(db: Firestore, input: Actor, outerTx?: DbTransaction) {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new TransferError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new TransferError(403, 'Viewers cannot move assets');

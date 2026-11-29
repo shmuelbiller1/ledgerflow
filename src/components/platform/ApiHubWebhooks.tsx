@@ -32,6 +32,8 @@ export type WebhookEventChoice =
   | 'payment.made'
   | 'payment.applied'
   | 'payment.voided'
+  | 'payment.refunded'
+  | 'payment.deposited'
   | 'journal.posted'
   | 'period.closed'
   | 'reconciliation.completed'
@@ -47,6 +49,8 @@ const COMMON_WEBHOOK_EVENTS: ReadonlyArray<{ id: WebhookEventChoice; label: stri
   { id: 'payment.made', label: 'payment.made' },
   { id: 'payment.applied', label: 'payment.applied' },
   { id: 'payment.voided', label: 'payment.voided' },
+  { id: 'payment.refunded', label: 'payment.refunded' },
+  { id: 'payment.deposited', label: 'payment.deposited' },
   { id: 'journal.posted', label: 'journal.posted' },
   { id: 'period.closed', label: 'period.closed' },
   { id: 'reconciliation.completed', label: 'reconciliation.completed' },
@@ -93,8 +97,12 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
   const workspaceIdRef = useRef(workspaceId);
   useEffect(() => {
     workspaceIdRef.current = workspaceId;
+    return () => {
+      workspaceIdRef.current = null;
+    };
   }, [workspaceId]);
 
+  const [trackedWorkspaceId, setTrackedWorkspaceId] = useState(workspaceId);
   const [subscriptions, setSubscriptions] = useState<ClientWebhookSubscription[]>([]);
   const [deliveries, setDeliveries] = useState<ClientWebhookDelivery[]>([]);
   const [outboxCounts, setOutboxCounts] = useState<OutboxCounts>({ pending: 0, retry: 0, deadLetter: 0 });
@@ -107,6 +115,24 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
   const [armedConfirmKey, setArmedConfirmKey] = useState<string | null>(null);
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
+
+  // Immediately wipe all workspace-scoped state (including any one-time signing secret banner)
+  // on the exact render where `workspaceId` changes so secrets or endpoints never bleed across workspaces.
+  if (trackedWorkspaceId !== workspaceId) {
+    setTrackedWorkspaceId(workspaceId);
+    setSubscriptions([]);
+    setDeliveries([]);
+    setOutboxCounts({ pending: 0, retry: 0, deadLetter: 0 });
+    setIsLoading(false);
+    setUrl('');
+    setDescription('');
+    setSelectedEvents(['invoice.posted', 'payment.received']);
+    setIsSubmitting(false);
+    setBusyActionId(null);
+    setArmedConfirmKey(null);
+    setRevealedSecret(null);
+    setCopiedSecret(false);
+  }
 
   const loadWebhooks = useCallback(async (): Promise<boolean> => {
     if (!workspaceId) return false;

@@ -82,6 +82,7 @@ const WHAT: Record<string, [string, string]> = {
   bills: ['bill', 'bills'], payments: ['payment', 'payments'], creditNotes: ['credit note', 'credit notes'], vendorCredits: ['vendor credit', 'vendor credits'],
   autoRules: ['rule', 'rules'], budgets: ['budget', 'budgets'], inventory: ['item', 'items'], chartAccounts: ['sub-account', 'sub-accounts'],
   recurring: ['recurring schedule', 'recurring schedules'], bankLines: ['bank line', 'bank lines'], loans: ['loan', 'loans'], assets: ['fixed asset', 'fixed assets'],
+  externalEntityLinks: ['external account link', 'external account links'],
   settings: ['workspace setting', 'workspace settings'],
 };
 

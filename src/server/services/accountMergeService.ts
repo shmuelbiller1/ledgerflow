@@ -47,6 +47,8 @@ async function mentioning(db: Firestore, workspaceId: string, accountId: string)
 }
 
 async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<MergePreview> {
+  const existingTables = await db.tables();
+  const hasExternalEntityLinks = existingTables.has('externalEntityLinks');
   const candidates = (await mentioning(db, input.workspaceId, input.fromId)).filter(c => !(c.table === 'chartAccounts' && (c.id === input.fromId || c.id === input.intoId)));
   return db.runTransaction(async t => {
     const wsRef = db.collection('workspaces').doc(input.workspaceId);
@@ -67,6 +69,14 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<M
 
     const refs = candidates.map(c => db.collection(c.table).doc(c.id) as DocumentReference);
     const snaps = refs.length ? await t.getAll(...refs) : [];
+    const externalLinkDocs = hasExternalEntityLinks
+      ? (await t.get(
+          db.collection('externalEntityLinks')
+            .where('workspaceId', '==', input.workspaceId)
+            .where('entityType', '==', 'chartAccount')
+            .where('internalId', '==', from!.id),
+        )).docs
+      : [];
     const writes: Array<{ ref: DocumentReference; data: Record<string, unknown> }> = [];
     const changes: Record<string, number> = {};
     const closed: string[] = [];
@@ -81,6 +91,9 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<M
       changes[table] = (changes[table] || 0) + 1;
       writes.push({ ref: refs[i], data: value as Record<string, unknown> });
     });
+    if (externalLinkDocs.length > 0) {
+      changes.externalEntityLinks = externalLinkDocs.length;
+    }
     // the workspace's own settings (default accounts and the like)
     const wsReplaced = replaceAccountId(ws as Record<string, unknown>, from!.id, into!.id, into!.name);
     const wsFields = Object.fromEntries(Object.entries(wsReplaced.value).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((ws as Record<string, unknown>)[k])));
@@ -91,9 +104,20 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<M
     const preview: MergePreview = { from: from!.name, into: into!.name, changes, total: Object.values(changes).reduce((s, n) => s + n, 0) };
     if (!apply) return preview;
 
+    const nowIso = new Date().toISOString();
     for (const w of writes) t.set(w.ref, w.data);
+    for (const linkSnap of externalLinkDocs) {
+      const linkData = linkSnap.data();
+      if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === 'chartAccount' && linkData.internalId === from!.id) {
+        t.set(db.collection('externalEntityLinks').doc(linkSnap.id), {
+          ...linkData,
+          internalId: into!.id,
+          updatedAt: nowIso,
+        });
+      }
+    }
     if (Object.keys(wsFields).length) t.update(wsRef, wsFields);
-    t.update(intoRef, { ...mergedAccount(from!, into!), updatedAt: new Date().toISOString() });
+    t.update(intoRef, { ...mergedAccount(from!, into!), updatedAt: nowIso });
     t.delete(fromRef);
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ACCOUNT_MERGED', entityType: 'chartAccounts', entityId: into!.id,
@@ -117,18 +141,35 @@ export function previewAccountMerge(db: Firestore, input: Input): Promise<MergeP
  */
 export async function mergeAccounts(db: Firestore, input: Input): Promise<MergePreview> {
   const result = await mergeOnce(db, input, true);
+  const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
   for (let pass = 0; pass < 2; pass++) {
     const left = await mentioning(db, input.workspaceId, input.fromId);
-    if (!left.length) break;
+    const remainingLinks = hasExternalEntityLinks
+      ? (await db.collection('externalEntityLinks')
+          .where('workspaceId', '==', input.workspaceId)
+          .where('entityType', '==', 'chartAccount')
+          .where('internalId', '==', input.fromId)
+          .get()).docs
+      : [];
+    if (!left.length && !remainingLinks.length) break;
     await db.runTransaction(async t => {
       const intoName = String((await t.get(db.collection('chartAccounts').doc(input.intoId))).data()?.name || '');
       const refs = left.map(c => db.collection(c.table).doc(c.id) as DocumentReference);
-      const snaps = await t.getAll(...refs);
+      const snaps = refs.length ? await t.getAll(...refs) : [];
+      const linkRefs = remainingLinks.map(doc => db.collection('externalEntityLinks').doc(doc.id));
+      const linkSnaps = linkRefs.length ? await t.getAll(...linkRefs) : [];
+      const nowIso = new Date().toISOString();
       snaps.forEach((snap, i) => {
         const data = snap.data();
         if (!data || data.workspaceId !== input.workspaceId) return;
         const { value, changes } = replaceAccountId(data, input.fromId, input.intoId, intoName);
         if (changes) t.set(refs[i], value as Record<string, unknown>);
+      });
+      linkSnaps.forEach((linkSnap, i) => {
+        const linkData = linkSnap.data();
+        if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === 'chartAccount' && linkData.internalId === input.fromId) {
+          t.set(linkRefs[i], { ...linkData, internalId: input.intoId, updatedAt: nowIso });
+        }
       });
     });
   }

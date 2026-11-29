@@ -5,6 +5,7 @@ import { commandStageId } from '../db/pg/commandStage';
 import { DOMAIN_EVENT_TYPES } from '../events/domainEvents';
 import {
   dispatchOutboxEventById,
+  hasActiveOutboxLease,
   schedulePostCommitOutboxDrain,
   sweepPendingOutboxEvents,
   type OutboxDispatchOptions,
@@ -191,7 +192,7 @@ export const webhookUpdateCommand: CommandDefinition<
   roles: ['owner'],
   peopleOnly: true,
   apiKeyScope: 'write:workspaces',
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.',
     example: {
@@ -206,6 +207,11 @@ export const webhookUpdateCommand: CommandDefinition<
         code: 'NOT_FOUND',
         when: 'No webhook subscription with that ID exists in this workspace.',
         next: 'List workspace webhooks and pass an existing subscriptionId.',
+      },
+      {
+        code: 'UNSAFE_WEBHOOK_TARGET',
+        when: 'A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range.',
+        next: 'Use an https:// URL pointing to a public hostname.',
       },
     ],
   },
@@ -452,6 +458,11 @@ export const webhookReplayCommand: CommandDefinition<
         when: 'An eventId was provided that does not belong to this workspace.',
         next: 'Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.',
       },
+      {
+        code: 'EVENT_IN_FLIGHT',
+        when: 'The target outbox event is currently held by an active processing lease (< 5 minutes old).',
+        next: 'Wait for the in-flight webhook delivery attempt to complete before replaying.',
+      },
     ],
   },
   async preview(_ctx, input) {
@@ -484,19 +495,30 @@ export const webhookReplayCommand: CommandDefinition<
       throw new CommandRefusal('Outbox event not found in workspace', 404, 'NOT_FOUND');
     }
 
-    const deliveriesSnap = await ctx.db
-      .collection('webhookDeliveries')
-      .where('workspaceId', '==', ctx.workspaceId)
-      .where('eventId', '==', input.eventId)
-      .get();
+    const nowDate = runtimeOverrides.dispatchOptions?.now?.() ?? new Date();
+    if (hasActiveOutboxLease(record, nowDate)) {
+      throw new CommandRefusal(
+        'Outbox event is actively being delivered; wait for the current attempt to finish before replaying.',
+        409,
+        'EVENT_IN_FLIGHT',
+      );
+    }
 
-    const nowIso = new Date().toISOString();
+    const deliveriesSnap = await tx.get(
+      ctx.db
+        .collection('webhookDeliveries')
+        .where('workspaceId', '==', ctx.workspaceId)
+        .where('eventId', '==', input.eventId),
+    );
+
+    const nowIso = nowDate.toISOString();
     tx.set(eventRef, {
       ...record,
       status: 'pending',
       attempts: 0,
       nextAttemptAt: nowIso,
       processingStartedAt: null,
+      leaseToken: null,
       completedSubscribers: record.completedSubscribers.filter(id => id !== 'webhooks.outbound'),
       lastError: null,
       deadLetteredAt: null,

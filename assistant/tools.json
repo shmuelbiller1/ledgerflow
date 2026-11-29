@@ -10430,6 +10430,8 @@
                 "payment.received",
                 "payment.made",
                 "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
                 "payment.voided",
                 "journal.posted",
                 "journal.edited",
@@ -10482,7 +10484,7 @@
     },
     {
       "name": "propose_webhook_replay",
-      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.",
+      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.\nEVENT_IN_FLIGHT: The target outbox event is currently held by an active processing lease (< 5 minutes old). Wait for the in-flight webhook delivery attempt to complete before replaying.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10530,7 +10532,7 @@
     },
     {
       "name": "propose_webhook_update",
-      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. List workspace webhooks and pass an existing subscriptionId.",
+      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. List workspace webhooks and pass an existing subscriptionId.\nUNSAFE_WEBHOOK_TARGET: A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range. Use an https:// URL pointing to a public hostname.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10569,6 +10571,8 @@
                 "payment.received",
                 "payment.made",
                 "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
                 "payment.voided",
                 "journal.posted",
                 "journal.edited",

@@ -1,5 +1,5 @@
 import type { DomainEventBus } from './outboxDispatcher';
-import type { DomainEventType } from './domainEvents';
+import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
 
 /** Accounting mutation events that invalidate cached workspace report / balance read models. */
 const LEDGER_AFFECTING_EVENTS = new Set<DomainEventType>([
@@ -17,6 +17,8 @@ const LEDGER_AFFECTING_EVENTS = new Set<DomainEventType>([
   'payment.made',
   'payment.applied',
   'payment.voided',
+  'payment.refunded',
+  'payment.deposited',
   'journal.posted',
   'journal.edited',
   'journal.reversed',
@@ -57,6 +59,22 @@ export function clearWorkspaceEventWatermarks(): void {
   workspaceWatermarks.clear();
 }
 
+export function recordWorkspaceEventWatermark(envelope: DomainEventEnvelope): void {
+  if (!LEDGER_AFFECTING_EVENTS.has(envelope.type)) return;
+  const prev = workspaceWatermarks.get(envelope.workspaceId);
+  if (prev?.lastEventId === envelope.id) return;
+  if (!prev && workspaceWatermarks.size >= MAX_TRACKED_WORKSPACES) {
+    const oldestKey = workspaceWatermarks.keys().next().value;
+    if (oldestKey !== undefined) workspaceWatermarks.delete(oldestKey);
+  }
+  workspaceWatermarks.set(envelope.workspaceId, {
+    lastEventId: envelope.id,
+    lastEventType: envelope.type,
+    occurredAt: envelope.occurredAt,
+    generation: (prev?.generation ?? 0) + 1,
+  });
+}
+
 /**
  * Registers built-in internal domain event subscribers on a `DomainEventBus`.
  * Because each subscriber has its own checkpoint in `outboxEvents.completedSubscribers`, a slow or
@@ -64,17 +82,6 @@ export function clearWorkspaceEventWatermarks(): void {
  */
 export function registerInternalDomainSubscribers(bus: DomainEventBus): () => void {
   return bus.subscribe('*', 'internal.report_cache_watermark', (envelope) => {
-    if (!LEDGER_AFFECTING_EVENTS.has(envelope.type)) return;
-    const prev = workspaceWatermarks.get(envelope.workspaceId);
-    if (!prev && workspaceWatermarks.size >= MAX_TRACKED_WORKSPACES) {
-      const oldestKey = workspaceWatermarks.keys().next().value;
-      if (oldestKey !== undefined) workspaceWatermarks.delete(oldestKey);
-    }
-    workspaceWatermarks.set(envelope.workspaceId, {
-      lastEventId: envelope.id,
-      lastEventType: envelope.type,
-      occurredAt: envelope.occurredAt,
-      generation: (prev?.generation ?? 0) + 1,
-    });
+    recordWorkspaceEventWatermark(envelope);
   });
 }

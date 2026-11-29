@@ -4,7 +4,7 @@
 import { formatTzDate } from '../../lib/calendarDate';
 import { settledStatus } from '../../lib/documentMath';
 import { assertPostingOpen, postingLock, workspaceRole } from '../../lib/periodLock';
-import type { DocumentReference, Firestore } from '../db/firestore';
+import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
@@ -56,9 +56,10 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
  * void payment posts nothing and returns the first result (`replayed: true`).
  */
-export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string }) {
-  const ledgerReady = await allocationLedgerReady(db);
-  return db.runTransaction(async (tx) => {
+export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string }, outerTx?: DbTransaction) {
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
+  const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (tx) => {
     const { workspaceId, uid, paymentId } = input;
     const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
     if (!wsSnap.exists) throw new PaymentApplyError(404, 'Workspace not found');

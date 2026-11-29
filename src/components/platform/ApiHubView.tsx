@@ -86,7 +86,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
           {keysSubTab === 'keys' ? (
             <ApiHubKeys model={model} />
           ) : (
-            <ApiHubWebhooks workspaceId={currentWorkspaceId} />
+            <ApiHubWebhooks key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
           )}
         </div>
       )}

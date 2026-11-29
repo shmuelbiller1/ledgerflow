@@ -66,6 +66,13 @@ create index if not exists "syncExceptions_ws_status_idx"
   on public."syncExceptions" (workspace_id, (data->>'status'), (data->>'lastSeenAt') desc);
 alter table public."syncExceptions" enable row level security;
 
+create index if not exists "webhookDeliveries_ws_sub_created_idx"
+  on public."webhookDeliveries" (workspace_id, (data->>'subscriptionId'), (data->>'createdAt') desc);
+create index if not exists "outboxEvents_status_processing_idx"
+  on public."outboxEvents" ((data->>'status'), (data->>'processingStartedAt'));
+create index if not exists "outboxEvents_ws_status_processing_idx"
+  on public."outboxEvents" (workspace_id, (data->>'status'), (data->>'processingStartedAt'));
+
 insert into public.lf_rules (table_name, allowed_keys) values
   ('integrationConnections', '{}'),
   ('externalEntityLinks', '{}'),

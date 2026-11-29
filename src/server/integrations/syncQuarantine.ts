@@ -72,17 +72,82 @@ export function syncExceptionDocId(key: {
   return `syncexc_${digest}`;
 }
 
-function scrubPayloadRecord(payload: Record<string, unknown>): Record<string, unknown> {
-  const serialized = JSON.stringify(payload).slice(0, 8_192);
-  const scrubbed = SecurityService.scrubPII(serialized);
-  try {
-    const parsed = JSON.parse(scrubbed);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : { raw: scrubbed };
-  } catch {
-    return { raw: scrubbed };
+const SENSITIVE_PAYLOAD_KEY_PATTERN =
+  /(?:token|secret|password|passwd|authorization|auth[_-]?header|cookie|credential|api[_-]?key|private[_-]?key|client[_-]?secret|refresh[_-]?token|access[_-]?token|iban|routing[_-]?number|account[_-]?number|bank[_-]?account|ssn|tax[_-]?id|ein|card[_-]?number|cvv|cvc|pan)/i;
+
+const ALLOWED_DIAGNOSTIC_KEYS = new Set([
+  'id',
+  'externalId',
+  'type',
+  'entityType',
+  'status',
+  'code',
+  'reason',
+  'currency',
+  'amount',
+  'amountCents',
+  'totalCents',
+  'date',
+  'dueDate',
+  'issuedAt',
+  'createdAt',
+  'updatedAt',
+  'number',
+  'reference',
+  'accountCode',
+  'externalAccountCode',
+  'category',
+  'taxCode',
+  'lineCount',
+  'provider',
+  'cursor',
+  'field',
+  'errorCode',
+]);
+
+const MAX_SCRUB_DEPTH = 3;
+const MAX_SCRUB_KEYS = 25;
+const MAX_SCRUB_ARRAY_ITEMS = 10;
+const MAX_SCRUB_STRING_LENGTH = 240;
+
+function sanitizeQuarantineValue(value: unknown, depth: number): unknown {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') {
+    return SecurityService.scrubPII(value).slice(0, MAX_SCRUB_STRING_LENGTH);
   }
+  if (depth >= MAX_SCRUB_DEPTH) return '[TRUNCATED]';
+  if (Array.isArray(value)) {
+    return value.slice(0, MAX_SCRUB_ARRAY_ITEMS).map(item => sanitizeQuarantineValue(item, depth + 1));
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).slice(0, MAX_SCRUB_KEYS);
+    const out: Record<string, unknown> = {};
+    for (const [key, entryValue] of entries) {
+      const safeKey = key.slice(0, 64);
+      if (SENSITIVE_PAYLOAD_KEY_PATTERN.test(safeKey)) {
+        out[safeKey] = '[REDACTED]';
+      } else if (depth === 0 || ALLOWED_DIAGNOSTIC_KEYS.has(safeKey)) {
+        if (depth === 0 && !ALLOWED_DIAGNOSTIC_KEYS.has(safeKey) && typeof entryValue === 'object' && entryValue !== null) {
+          out[safeKey] = '[OMITTED_OBJECT]';
+        } else {
+          out[safeKey] = sanitizeQuarantineValue(entryValue, depth + 1);
+        }
+      } else {
+        out[safeKey] = '[OMITTED]';
+      }
+    }
+    return out;
+  }
+  return String(value).slice(0, MAX_SCRUB_STRING_LENGTH);
+}
+
+function scrubPayloadRecord(payload: Record<string, unknown>): Record<string, unknown> {
+  const sanitized = sanitizeQuarantineValue(payload, 0);
+  return sanitized && typeof sanitized === 'object' && !Array.isArray(sanitized)
+    ? (sanitized as Record<string, unknown>)
+    : {};
 }
 
 export async function startIntegrationSyncRun(
@@ -150,6 +215,10 @@ export async function completeIntegrationSyncRun(
     if (!run || run.workspaceId !== input.workspaceId) {
       throw Object.assign(new Error('Integration sync run not found'), { status: 404, code: 'NOT_FOUND' });
     }
+    // Idempotent terminal guard: never overwrite an already-completed/failed run or re-mutate connection cursor.
+    if (run.status !== 'running') {
+      return run;
+    }
 
     const connRef = db.collection('integrationConnections').doc(run.connectionId);
     const connSnap = await tx.get(connRef);
@@ -176,10 +245,19 @@ export async function completeIntegrationSyncRun(
     tx.set(runRef, updatedRun);
 
     if (conn && conn.workspaceId === input.workspaceId) {
+      // Compare-and-swap cursor progression: only advance `conn.syncCursor` if no newer sync run
+      // has already moved the connection cursor away from `run.cursorBefore`.
+      const cursorStillMatchesRunStart = (conn.syncCursor ?? null) === (run.cursorBefore ?? null);
+      const canCommitCursor = shouldAdvanceCursor && cursorStillMatchesRunStart;
       tx.set(connRef, {
         ...conn,
-        ...(shouldAdvanceCursor ? { syncCursor: cursorAfter } : {}),
-        ...(input.status !== 'failed' ? { lastSyncedAt: finishedIso, lastError: null } : { lastError: cleanedError }),
+        ...(canCommitCursor ? { syncCursor: cursorAfter } : {}),
+        ...(input.status !== 'failed'
+          ? {
+              ...(cursorStillMatchesRunStart ? { lastSyncedAt: finishedIso } : {}),
+              lastError: null,
+            }
+          : { lastError: cleanedError }),
         updatedAt: finishedIso,
       } satisfies IntegrationConnectionRecord);
     }
@@ -285,12 +363,13 @@ export async function resolveSyncException(
 export async function listSyncExceptions(
   db: Firestore,
   workspaceId: string,
-  options: { status?: SyncExceptionStatus; connectionId?: string } = {},
+  options: { status?: SyncExceptionStatus; connectionId?: string; limit?: number } = {},
 ): Promise<SyncExceptionRecord[]> {
   let query = db.collection('syncExceptions').where('workspaceId', '==', workspaceId);
   if (options.status) query = query.where('status', '==', options.status);
   if (options.connectionId) query = query.where('connectionId', '==', options.connectionId);
-  const snap = await query.get();
+  const capped = Math.max(1, Math.min(options.limit ?? 100, 500));
+  const snap = await query.orderBy('lastSeenAt', 'desc').limit(capped).get();
   return snap.docs
     .map(doc => doc.data() as SyncExceptionRecord)
     .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));

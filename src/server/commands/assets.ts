@@ -49,10 +49,10 @@ export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, Di
   name: 'asset.dispose',
   input: assetDisposeInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetDisposeInput) {
+  async handler(ctx, tx, input: AssetDisposeInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the date it was sold or scrapped'), { status: 400 });
-    return disposeAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<DisposalResult>;
+    return disposeAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<DisposalResult>;
   },
   async preview(ctx, input: AssetDisposeInput) {
     return {
@@ -85,9 +85,9 @@ export const assetUndoDisposalCommand: CommandDefinition<typeof assetUndoDisposa
   name: 'asset.undispose',
   input: assetUndoDisposalInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, assetId } = input;
-    return undoDisposal(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+    return undoDisposal(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return { title: 'Undo the latest disposal', lines: [`Takes back the sale recorded on ${input.assetId}`, 'Its entry is voided while its date is open'] };
@@ -120,10 +120,10 @@ export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, 
   name: 'asset.transfer',
   input: assetTransferInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetTransferInput) {
+  async handler(ctx, tx, input: AssetTransferInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the day it moved'), { status: 400 });
-    return transferAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<Record<string, unknown>>;
+    return transferAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -150,8 +150,8 @@ export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransfe
   name: 'asset.undotransfer',
   input: assetUndoTransferInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
-    return undoTransfer(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoTransfer(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo the latest move', lines: ['Its entry is voided while its date is open'] };
@@ -181,10 +181,10 @@ export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInSe
   name: 'asset.placeservice',
   input: assetPlaceInServiceInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetPlaceInServiceInput) {
+  async handler(ctx, tx, input: AssetPlaceInServiceInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the day and the account it belongs in'), { status: 400 });
-    return placeInService(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<Record<string, unknown>>;
+    return placeInService(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -211,8 +211,8 @@ export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoP
   name: 'asset.undoplaceservice',
   input: assetUndoPlaceInServiceInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
-    return undoPlaceInService(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoPlaceInService(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo placing it in service', lines: ['Only while nothing happened to the asset since'] };

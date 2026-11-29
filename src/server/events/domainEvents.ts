@@ -22,6 +22,8 @@ export const DOMAIN_EVENT_TYPES = [
   'payment.received',
   'payment.made',
   'payment.applied',
+  'payment.refunded',
+  'payment.deposited',
   'payment.voided',
   'journal.posted',
   'journal.edited',
@@ -215,6 +217,11 @@ function deriveAuditlessCommandEvents(
   const inp = isPlainRecord(input) ? input : {};
   const res = isPlainRecord(result) ? result : {};
 
+  // Service-level idempotent replays or explicit no-ops never emit duplicate domain events.
+  if (res.replayed === true || res.noop === true || res.unchanged === true) {
+    return [];
+  }
+
   if (commandName === 'document.post' && res.committed === true) {
     const collection = String(inp.collection ?? '');
     const docId = String(inp.docId ?? '');
@@ -264,10 +271,15 @@ function deriveAuditlessCommandEvents(
     const creditId = String(inp.creditId ?? '');
     if (!creditId) return [];
     return [{
-      type: 'payment.applied',
+      type: 'payment.refunded',
       entityType: 'credit',
       entityId: creditId,
-      payload: { kind: inp.kind, amountCents: inp.amountCents, refund: true },
+      payload: {
+        kind: inp.kind,
+        amountCents: inp.amountCents,
+        cashAccountId: inp.cashAccountId,
+        ...(typeof res.transactionId === 'string' ? { transactionId: res.transactionId } : {}),
+      },
     }];
   }
   if (commandName === 'payment.creditsautoapply') {
@@ -285,10 +297,14 @@ function deriveAuditlessCommandEvents(
     const entityId = String(res.depositId ?? res.transactionId ?? inp.bankAccountId ?? '');
     if (!entityId) return [];
     return [{
-      type: 'payment.applied',
+      type: 'payment.deposited',
       entityType: 'deposit',
       entityId,
-      payload: { paymentCount: Array.isArray(inp.paymentIds) ? inp.paymentIds.length : 0 },
+      payload: {
+        paymentCount: Array.isArray(inp.paymentIds) ? inp.paymentIds.length : 0,
+        ...(typeof res.totalCents === 'number' ? { totalCents: res.totalCents } : {}),
+        ...(typeof inp.bankAccountId === 'string' ? { bankAccountId: inp.bankAccountId } : {}),
+      },
     }];
   }
   if (commandName === 'payment.void') {
