@@ -562,7 +562,7 @@ Owner (29 Nov): "a user should be able to work a whole day basically just throug
 - [~] FLO-7 No "Start assistant" gate: the first question opens a draft by itself.
 - [~] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen.
 - [~] FLO-9 `plan_my_day` read tool + "What should I do today?" starter: overdue invoices, bills due in 7 days, unsent drafts, unmatched bank lines.
-- [ ] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense.
+- [x] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense. — ✅ PR #1082 (29 Nov): attach button in the chat; OCR draft into the question for the person to check.
 - [ ] FLO-11 Flo opens any screen and record ("show INV-1042") with a link in its answer, not only six page shortcuts. *(→ AI #18, 29 Nov)*
 - [ ] FLO-12 Batch work in one turn: "match these 12 bank lines", "send all overdue reminders" as one reviewable draft. *(→ AI #18, 29 Nov)*
 - [ ] FLO-13 Flo on every page (the floating panel) keeps the same conversation and drafts as the full page. *(→ AI #18, 29 Nov)*
