@@ -2,6 +2,11 @@
  * Canonical monetary allocation module.
  * Implements largest-remainder method (Hare-Niemeyer) for distributing
  * exact cent values without losing or gaining single cents.
+ *
+ * AF-010-F1: the one allocator. A weight set that cannot share anything out (a negative, NaN or infinite weight,
+ * or weights adding up to 0) is an error here; the posting-template family states its own policy on top of this
+ * function (`allocateCents` in src/kernel/templates/TransactionTemplates.ts: such weights count as 0 and the
+ * whole total goes to the first slot). Either way the total is a safe integer and the parts add up to it exactly.
  */
 
 export function allocateCents(totalCents: number, weights: number[]): number[] {

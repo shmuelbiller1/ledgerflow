@@ -1,0 +1,101 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { z } from 'zod';
+import { CommandRegistry } from '../server/commands/registry';
+import { requiredApiKeyScope } from '../server/auth/apiAuthenticate';
+import { layersViolationsForSource } from './layers-guard.test';
+
+describe('#1073 extensibility guardrails', () => {
+  test('CommandDefinition.apiKeyScope overrides area defaults and fails closed when omitted', () => {
+    const registry = new CommandRegistry();
+    registry.register({
+      name: 'webhook.deliver',
+      input: z.object({ id: z.string() }),
+      roles: ['owner'],
+      apiKeyScope: 'write:rules',
+      risk: 'normal',
+      describe: {
+        sentence: 'Deliver a test webhook event for this workspace; do not use outside webhook setup.',
+        example: { id: 'wh-1' },
+        refusals: [{ code: 'NOT_FOUND', when: 'Subscription does not exist.', next: 'Check subscription ID.' }],
+      },
+      async preview() { return { title: 'Deliver webhook', lines: [] }; },
+      async handler() { return { ok: true }; },
+      audit(input) {
+        return { action: 'WEBHOOK_DELIVER', entityType: 'webhook', entityId: input.id, description: 'Deliver webhook' };
+      },
+    });
+
+    assert.equal(requiredApiKeyScope('POST', '/api/v1/commands/webhook.deliver', registry), 'write:rules');
+    assert.equal(requiredApiKeyScope('POST', '/api/v1/commands/webhook.deliver/preview', registry), 'write:rules');
+    assert.equal(requiredApiKeyScope('POST', '/api/v1/commands/webhook.unknown', registry), 'write:workspaces');
+  });
+
+  test('layers-guard enforces hooks, stores, services, and DA-04 extensions boundaries', () => {
+    assert.deepEqual(
+      layersViolationsForSource('src/hooks/useSample.ts', "import Modal from '../components/sales/InvoiceModal';\n"),
+      ['src/hooks/useSample.ts:1 — hooks/ must not import components/ (../components/sales/InvoiceModal)'],
+    );
+    assert.deepEqual(
+      layersViolationsForSource('src/stores/useSampleStore.ts', "import { getDb } from '../server/db/firestore';\n"),
+      ['src/stores/useSampleStore.ts:1 — stores/ must not import server/ outside src/server/reports (../server/db/firestore)'],
+    );
+    assert.deepEqual(
+      layersViolationsForSource('src/services/sampleService.ts', "import { createPaymentAtomic } from '../server/services/paymentService';\n"),
+      ['src/services/sampleService.ts:1 — services/ must not import server/ outside src/server/reports (../server/services/paymentService)'],
+    );
+    assert.deepEqual(
+      layersViolationsForSource('src/extensions/loans/index.ts', "import { getDb } from '../../server/db/firestore';\n"),
+      ['src/extensions/loans/index.ts:1 — extensions/ must not import server/db or ledgerDoor directly (../../server/db/firestore)'],
+    );
+    assert.deepEqual(
+      layersViolationsForSource('src/extensions/loans/index.ts', "import { ledgerCreate } from '../../server/services/ledgerDoor';\n"),
+      ['src/extensions/loans/index.ts:1 — extensions/ must not import server/db or ledgerDoor directly (../../server/services/ledgerDoor)'],
+    );
+    // Type-only imports of CommandDefinition inside extensions are allowed:
+    assert.deepEqual(
+      layersViolationsForSource('src/extensions/loans/index.ts', "import type { CommandDefinition } from '../../server/commands/types';\n"),
+      [],
+    );
+  });
+
+  test('scripts/scaffold.js generates valid command and extension files that pass layer checks', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-scaffold-'));
+    try {
+      execFileSync(process.execPath, ['scripts/scaffold.js', 'command', 'invoice.remind'], {
+        cwd: process.cwd(),
+        env: { ...process.env, LF_SCAFFOLD_ROOT: tmp },
+      });
+      execFileSync(process.execPath, ['scripts/scaffold.js', 'extension', 'retainage-pack'], {
+        cwd: process.cwd(),
+        env: { ...process.env, LF_SCAFFOLD_ROOT: tmp },
+      });
+
+      const cmdPath = path.join(tmp, 'src/server/commands/invoiceRemind.ts');
+      const cmdTestPath = path.join(tmp, 'src/tests/invoice-remind-command.test.ts');
+      const extIndexPath = path.join(tmp, 'src/extensions/retainage-pack/index.ts');
+      const extCmdPath = path.join(tmp, 'src/extensions/retainage-pack/retainagePackCommands.ts');
+      const extTestPath = path.join(tmp, 'src/tests/retainage-pack-extension.test.ts');
+
+      for (const p of [cmdPath, cmdTestPath, extIndexPath, extCmdPath, extTestPath]) {
+        assert.ok(fs.existsSync(p), `expected scaffolded file ${p}`);
+      }
+      assert.match(fs.readFileSync(cmdPath, 'utf8'), /name: 'invoice\.remind'/);
+      assert.match(fs.readFileSync(cmdPath, 'utf8'), /apiKeyScope: 'write:workspaces'/);
+      assert.deepEqual(
+        layersViolationsForSource('src/extensions/retainage-pack/index.ts', fs.readFileSync(extIndexPath, 'utf8')),
+        [],
+      );
+      assert.deepEqual(
+        layersViolationsForSource('src/extensions/retainage-pack/retainagePackCommands.ts', fs.readFileSync(extCmdPath, 'utf8')),
+        [],
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

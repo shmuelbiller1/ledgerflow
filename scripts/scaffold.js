@@ -24,10 +24,12 @@ function write(relPath, content) {
 }
 
 function usage() {
-  console.log('Usage: node scripts/scaffold.js <plugin|algo|report> <Name>');
-  console.log('  plugin MyCustomView   → src/plugins/MyCustomView.tsx');
-  console.log('  algo my-new-math      → src/lib/algorithms/my-new-math.ts');
-  console.log('  report SalesByRegion  → report math + screen + test, and the 2 registry lines to add');
+  console.log('Usage: node scripts/scaffold.js <plugin|algo|report|command|extension> <Name>');
+  console.log('  plugin MyCustomView        → src/plugins/MyCustomView.tsx');
+  console.log('  algo my-new-math           → src/lib/algorithms/my-new-math.ts');
+  console.log('  report SalesByRegion       → report math + screen + test, and the registry lines to add');
+  console.log('  command invoice.remind     → typed CommandDefinition + unit test');
+  console.log('  extension retainage-pack   → isolated src/extensions/<slug>/ module + unit test');
   process.exit(1);
 }
 
@@ -193,6 +195,160 @@ test('${title}: posted amounts per account, drafts and other periods left out', 
   console.log(`  REPORT_COMPONENTS:     '${name}View': lazy(() => import('../components/reporting/${name}View')),`);
   console.log(`  REPORT_TABS_REGISTRY:  { id: '${kebab}', label: { en: '${title}', he: '${title}' }, componentName: '${name}View', icon: FileText },`);
   console.log(`  REPORT_TAB_IDS:        append '${kebab}' in src/config/routeIds.ts`);
+} else if (type === 'command') {
+  if (!/^[a-z][a-z0-9]*\.[a-z][a-z0-9]*$/.test(name)) {
+    console.error('✖ Command names must match <area>.<action> in lowercase alphanumeric, e.g. invoice.remind.');
+    process.exit(1);
+  }
+  const [area, action] = name.split('.');
+  const pascalAction = action[0].toUpperCase() + action.slice(1);
+  const symbolBase = `${area}${pascalAction}`;
+
+  write(`src/server/commands/${symbolBase}.ts`, `import { z } from 'zod';
+import type { CommandDefinition } from './types';
+
+export const ${symbolBase}Input = z.object({
+  id: z.string().min(1),
+});
+
+export interface ${area[0].toUpperCase() + area.slice(1)}${pascalAction}Result {
+  id: string;
+}
+
+export const ${symbolBase}Command: CommandDefinition<typeof ${symbolBase}Input, ${area[0].toUpperCase() + area.slice(1)}${pascalAction}Result> = {
+  name: '${name}',
+  input: ${symbolBase}Input,
+  roles: ['owner', 'accountant', 'bookkeeper'],
+  apiKeyScope: 'write:workspaces',
+  risk: 'normal',
+  describe: {
+    sentence: 'Run ${name} on a record in the current workspace; do not use for cross-workspace changes.',
+    example: { id: 'rec-1' },
+    refusals: [
+      { code: 'NOT_FOUND', when: 'The target record does not exist in this workspace.', next: 'Check the record ID.' },
+    ],
+  },
+  async preview(_ctx, input) {
+    return {
+      title: '${name}',
+      lines: [\`Target: \${input.id}\`],
+    };
+  },
+  async handler(ctx, tx, input) {
+    const snap = await tx.get(ctx.db.collection('${area}s').doc(input.id));
+    if (!snap.exists || snap.data()?.workspaceId !== ctx.workspaceId) {
+      throw Object.assign(new Error('Record not found in workspace'), { status: 404, code: 'NOT_FOUND' });
+    }
+    return { id: input.id };
+  },
+  audit(input) {
+    return {
+      action: '${area.toUpperCase()}_${action.toUpperCase()}',
+      entityType: '${area}',
+      entityId: input.id,
+      description: \`Executed ${name} for \${input.id}\`,
+    };
+  },
+};
+`);
+
+  write(`src/tests/${area}-${action}-command.test.ts`, `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CommandRegistry } from '../server/commands/registry';
+import { requiredApiKeyScope } from '../server/auth/apiAuthenticate';
+import { ${symbolBase}Command } from '../server/commands/${symbolBase}';
+
+test('${name}: registers cleanly and declares its API-key scope', () => {
+  const registry = new CommandRegistry();
+  registry.register(${symbolBase}Command);
+  assert.equal(registry.get('${name}')?.name, '${name}');
+  assert.equal(requiredApiKeyScope('POST', '/api/v1/commands/${name}', registry), 'write:workspaces');
+});
+`);
+
+  console.log('\nRegister the command in src/server/commands/defaultRegistry.ts and run: npm run commands:generate');
+} else if (type === 'extension') {
+  if (!/^[a-z][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
+    console.error('✖ Extension slugs must be kebab-case, e.g. retainage-pack.');
+    process.exit(1);
+  }
+  const camel = name.replace(/-([a-z0-9])/g, (_, ch) => ch.toUpperCase());
+  const pascal = camel[0].toUpperCase() + camel.slice(1);
+  const area = name.replace(/-/g, '');
+  const title = name.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+
+  write(`src/extensions/${name}/index.ts`, `import { z } from 'zod';
+import type { AnyCommandDefinition } from '../../server/commands/types';
+import { ${camel}PingCommand } from './${camel}Commands';
+
+export const ${camel}SettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+});
+
+/**
+ * Isolated vertical extension manifest (${title}).
+ * Extensions must never import src/server/db/* or ledgerDoor directly (enforced by layers-guard).
+ */
+export const ${camel}Extension = {
+  id: '${name}',
+  title: '${title}',
+  settingsSchema: ${camel}SettingsSchema,
+  commands: [${camel}PingCommand] as readonly AnyCommandDefinition[],
+} as const;
+
+export type ${pascal}Settings = z.infer<typeof ${camel}SettingsSchema>;
+`);
+
+  write(`src/extensions/${name}/${camel}Commands.ts`, `import { z } from 'zod';
+import type { CommandDefinition } from '../../server/commands/types';
+
+export const ${camel}PingInput = z.object({
+  note: z.string().trim().min(1).max(200),
+});
+
+export const ${camel}PingCommand: CommandDefinition<typeof ${camel}PingInput, { echoed: string }> = {
+  name: '${area}.ping',
+  input: ${camel}PingInput,
+  roles: ['owner', 'accountant', 'bookkeeper'],
+  apiKeyScope: 'write:workspaces',
+  risk: 'normal',
+  describe: {
+    sentence: 'Verify the ${title} extension command boundary inside the current workspace; do not use for ledger postings.',
+    example: { note: 'ready' },
+    refusals: [
+      { code: 'EXTENSION_DISABLED', when: 'The extension is not enabled for this workspace.', next: 'Enable ${title} in workspace settings.' },
+    ],
+  },
+  async preview(_ctx, input) {
+    return { title: '${title}', lines: [input.note] };
+  },
+  async handler(_ctx, _tx, input) {
+    return { echoed: input.note };
+  },
+  audit(input) {
+    return {
+      action: '${area.toUpperCase()}_PING',
+      entityType: '${area}',
+      entityId: 'ping',
+      description: \`${title}: \${input.note}\`,
+    };
+  },
+};
+`);
+
+  write(`src/tests/${name}-extension.test.ts`, `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CommandRegistry } from '../server/commands/registry';
+import { ${camel}Extension } from '../extensions/${name}';
+
+test('${name} extension registers its commands cleanly', () => {
+  const registry = new CommandRegistry();
+  for (const cmd of ${camel}Extension.commands) registry.register(cmd);
+  assert.equal(registry.names('${area}').length, 1);
+});
+`);
+
+  console.log(`\nExtension scaffolded under src/extensions/${name}/ (checked by layers-guard.test.ts).`);
 } else {
   usage();
 }

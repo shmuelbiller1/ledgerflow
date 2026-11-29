@@ -12,6 +12,7 @@ export const deepAuditCommand: CommandDefinition<typeof inputSchema, { jobId: st
   input: inputSchema,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,
+  apiKeyScope: 'write:transactions',
   async authorizeInput(ctx) {
     if (!ctx.user.admin) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace);
   },

@@ -1,4 +1,5 @@
 import { TransactionLine } from '../../types';
+import { allocateCents as allocateMinorUnits } from '../../lib/Allocation';
 
 export interface AccountRef {
   id: string;
@@ -21,15 +22,12 @@ export const labelKey = (dimensions?: Record<string, string>) =>
  * revenue / expense to the accounts chosen on the document's lines (L-115).
  */
 export function allocateCents(totalCents: number, weights: number[]): number[] {
-  const positive = weights.map(w => Math.max(0, w));
-  const sum = positive.reduce((s, w) => s + w, 0);
-  if (sum <= 0 || weights.length === 0) return weights.map((_, i) => (i === 0 ? totalCents : 0));
-  const exact = positive.map(w => (totalCents * w) / sum);
-  const parts = exact.map(x => Math.floor(x));
-  let remainder = totalCents - parts.reduce((s, p) => s + p, 0);
-  const order = exact.map((x, i) => ({ i, frac: x - Math.floor(x) })).sort((a, b) => b.frac - a.frac);
-  for (let k = 0; remainder > 0; k = (k + 1) % order.length, remainder--) parts[order[k].i] += 1;
-  return parts;
+  // AF-010-F1: the one allocator (src/lib/Allocation.ts) with this family's policy for weights that cannot share
+  // anything out, stated here: a weight that is not a positive finite number counts as 0, and when nothing counts
+  // the whole total goes to the first slot. The total is integer minor units either way.
+  if (!Number.isSafeInteger(totalCents)) throw new Error('allocateCents: totalCents must be a safe integer.');
+  const usable = weights.map(w => (Number.isFinite(w) && w > 0 ? w : 0));
+  return usable.some(w => w > 0) ? allocateMinorUnits(totalCents, usable) : usable.map((_, i) => (i === 0 ? totalCents : 0));
 }
 
 /**
