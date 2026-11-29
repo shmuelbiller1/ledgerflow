@@ -10,7 +10,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../../lib/payroll-engine';
+import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { contractorsToReport, necThresholdCents, yearToDate } from '../../lib/payRunPosting';
@@ -65,6 +65,8 @@ const PayrollViewContent: React.FC = () => {
   const canWrite = role !== 'viewer';
   // U-02: owners and accountants post pay runs (the server checks too)
   const canRunPayroll = role === 'owner' || role === 'accountant';
+  // PY-01: estimated pay runs are posted only once an owner turned that on (Payroll → Approval)
+  const postingOn = currentWorkspace?.payrollPosting === true;
   // U-10: with approval on, an accountant's run waits for an owner instead of posting
   const needsApproval = (currentWorkspace?.payrollApproval === true && role !== 'owner') || currentWorkspace?.twoPersonRule === true;
   const [employeeSaving, setEmployeeSaving] = useState(false);
@@ -81,6 +83,8 @@ const PayrollViewContent: React.FC = () => {
   const [empStatus, setEmpStatus] = useState<Employee['filingStatus']>('Single');
   const [empWorkerType, setEmpWorkerType] = useState<'employee' | 'contractor'>('employee');
   const [empState, setEmpState] = useState('CA');
+  const [empLocalTax, setEmpLocalTax] = useState(''); // PY-01: a city's income tax applies only by residency or work location
+  const localTaxCity = REGIONAL_TAX_LOOKUPS[empState]?.cityCode ? REGIONAL_TAX_LOOKUPS[empState] : undefined;
 
   // Pay run generation form
   const [runPayDate, setRunPayDate] = useState(getLocalDateISO());
@@ -186,6 +190,7 @@ const PayrollViewContent: React.FC = () => {
       filingStatus: empStatus,
       workerType: empWorkerType,
       state: empState,
+      ...(localTaxCity && empLocalTax === localTaxCity.cityCode ? { localTaxCode: empLocalTax } : {}),
       status: 'Active',
       createdAt: identity.createdAt
     };
@@ -612,6 +617,12 @@ const PayrollViewContent: React.FC = () => {
                     />
                   </Labelled>
                 </div>
+                {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Local income tax">
+                  <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
+                    <option value="">None (does not live or work in a taxing city)</option>
+                    <option value={localTaxCity.cityCode}>{localTaxCity.cityName} (estimate)</option>
+                  </select>
+                </Labelled></div>}
               </div>}
 
               {employeeError && <p role="alert" className="text-sm text-red-700">{employeeError}</p>}
@@ -736,6 +747,7 @@ const PayrollViewContent: React.FC = () => {
               </div>
             </div>
 
+            {!postingOn && <p role="note" className="px-4 pt-3 text-xs text-[var(--muted)]">These figures are estimates, so posting pay runs is off. {role === 'owner' ? 'Turn on posting estimated pay runs under Approval' : 'An owner can turn on posting estimated pay runs'} after checking them, or import the pay run from your payroll provider.</p>}
             <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
               <button
                 onClick={() => setIsGeneratingRun(false)}
@@ -746,8 +758,8 @@ const PayrollViewContent: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handlePostPayRunToLedger()}
-                disabled={posting || !canRunPayroll}
-                title={canRunPayroll ? undefined : 'Owners and accountants post pay runs'}
+                disabled={posting || !canRunPayroll || !postingOn}
+                title={!canRunPayroll ? 'Owners and accountants post pay runs' : postingOn ? undefined : 'Posting estimated pay runs is off'}
                 className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Check aria-hidden="true" className="w-3.5 h-3.5" />

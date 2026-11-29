@@ -10,7 +10,7 @@
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
 import { z } from 'zod';
-import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, undoPayRun } from '../services/payRunService';
+import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
 import { ledgerWrite } from '../services/ledgerDoor';
@@ -116,6 +116,39 @@ export const payRunUndoCommand: CommandDefinition<typeof payRunUndoInput, Record
     refusals: [
       { code: 'NOT_FOUND', when: 'The run is not in this workspace.', next: 'Check the run in this workspace.' },
       { code: 'CONFLICT', when: 'The pay date is in a closed period, or the run was already undone.', next: 'Reopen the period first, or undo a run that stands.' },
+    ],
+  },
+};
+
+// --------------------------------------------------------------------------- estimated posting setting
+
+export const payrollPostingInput = z.object({ workspaceId: workspaceField, enabled: z.boolean() }).strict();
+
+/** PY-01 (audit #1002): estimated pay runs are posted only once an owner turns this on. */
+export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput, Record<string, unknown>> = {
+  name: 'payroll.posting',
+  input: payrollPostingInput,
+  roles: [...OWNERS],
+  async handler(ctx, _tx, input) {
+    return setPayrollPosting(ctx.db, { enabled: input.enabled, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  },
+  async preview(_ctx, input) {
+    return {
+      title: input.enabled ? 'Post estimated pay runs to the ledger' : 'Stop posting estimated pay runs',
+      lines: [input.enabled
+        ? 'The figures are estimates (flat state and local rates); check them with a payroll provider before paying'
+        : 'Pay runs go into the books through the payroll provider import instead'],
+    };
+  },
+  audit() { return null; },
+  inverse(input) { return { command: 'payroll.posting', input: { enabled: !input.enabled } }; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Turn posting of estimated pay runs on or off for the workspace; do not use it to post a run — that is payroll.run.',
+    example: { enabled: true },
+    refusals: [
+      { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask a workspace owner to change it.' },
+      { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' },
     ],
   },
 };
@@ -302,5 +335,5 @@ export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, 
 };
 
 export const PAYROLL_COMMANDS: AnyCommandDefinition[] = [
-  payRunPostCommand, payRunUndoCommand, payRunApprovalCommand, payRunApproveCommand, payRunRejectCommand, payrollImportCommand,
+  payRunPostCommand, payRunUndoCommand, payRunApprovalCommand, payrollPostingCommand, payRunApproveCommand, payRunRejectCommand, payrollImportCommand,
 ];

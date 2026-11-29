@@ -65,7 +65,7 @@ describe('A pay run pays approved time (database)', { skip: !url && 'LF_TEST_DAT
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Hourly Co', currency: 'USD', members: ['owner-1', 'member-h'], roles: { 'member-h': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Hourly Co', currency: 'USD', payrollPosting: true, members: ['owner-1', 'member-h'], roles: { 'member-h': 'bookkeeper' } });
     const acc = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(id(n)).set({ workspaceId: ws, uid: 'owner-1', balanceCents: 0, isActive: true, ...fields });
     await acc('bank', { code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
     await acc('wages', { code: '6000', name: 'Wages', type: 'expense' });

@@ -6,7 +6,8 @@ import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../../lib/hourlyPay';
 import { TIME_KIND } from '../../lib/timeEntries';
-import { payRunLines, payRunTotals, totalsOfLines, type PayRunAccounts, type PayRunEmployeeLine, type PayRunTotals, type PaySchedule } from '../../lib/payRunPosting';
+import { isVerifiedPayrollYear, VERIFIED_PAYROLL_YEARS } from '../../lib/payroll-engine';
+import { payRunLines, payRunTotals, totalsOfLines, ytdFicaWages, type PayRunAccounts, type PayRunEmployeeLine, type PayRunTotals, type PaySchedule } from '../../lib/payRunPosting';
 import { isCashAccount } from '../../lib/txFilters';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -66,6 +67,19 @@ async function chooseAccounts(t: Tx, db: Firestore, workspaceId: string, ids: Ac
     taxExpense: pick(ids.taxExpenseAccountId, 'the payroll tax expense account', a => ['expense', 'cost_of_goods'].includes(type(a))),
     liabilities: pick(ids.liabilitiesAccountId, 'the payroll liabilities account', a => type(a) === 'liability'),
   };
+}
+
+/**
+ * PY-01 (audit #1002): the payroll engine is an estimate (flat state and local rates, no W-4 Step 3/4
+ * inputs), so a pay run is only posted — or sent for approval — once an owner has turned on posting
+ * estimated payroll for the workspace, and only for a year whose federal tables are verified. Without
+ * that, payroll goes into the books through the provider import (independently calculated figures).
+ */
+export const PAYROLL_POSTING_OFF = 'Pay runs here are estimates (flat state and local rates), so posting them is off. An owner can turn on posting estimated payroll after checking the figures, or import the pay run from your payroll provider';
+function refuseEstimatedPosting(workspace: DocumentData, date: string) {
+  if (workspace.payrollPosting !== true) throw new PayRunError(409, PAYROLL_POSTING_OFF);
+  const year = Number(date.slice(0, 4));
+  if (!isVerifiedPayrollYear(year)) throw new PayRunError(409, `There are no verified federal payroll tables for ${year} (only ${VERIFIED_PAYROLL_YEARS.join(' and ')}); import this pay run from your payroll provider`);
 }
 
 /** The same people paid twice on one date is the mistake to catch; another schedule on that date is not. */
@@ -141,6 +155,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) throw new PayRunError(403, 'Only owners and accountants run payroll');
+    refuseEstimatedPosting(workspace, input.date);
     const chosen = await chooseAccounts(t, db, input.workspaceId, input);
     const employees = (await t.get(db.collection('employees').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as Employee);
     const schedule: PaySchedule = input.schedule || 'all';
@@ -149,7 +164,9 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     const shared = sharedTime(employees, time, input.date, schedule);
     if (shared.length > 0) throw new PayRunError(409, sharedTimeMessage(shared));
     const hours = hoursToPay(employees, time, input.date);
-    const totals = payRunTotals(employees, Number(input.date.slice(0, 4)), schedule, hours);
+    // PY-01: the capped taxes (Social Security, FUTA, SUTA, Additional Medicare) run on each person's year to date
+    const standing = (await t.get(db.collection('payRuns').where('workspaceId', '==', input.workspaceId).where('status', '==', 'processed'))).docs.map(d => d.data());
+    const totals = payRunTotals(employees, Number(input.date.slice(0, 4)), schedule, hours, ytdFicaWages(standing, input.date));
     if (totals.employees.length === 0) throw new PayRunError(400, schedule === 'all' ? 'There is nobody on the payroll' : `Nobody is paid ${schedule.toLowerCase()}`);
     await refuseSameDay(t, db, input.workspaceId, input.date, totals, Boolean(input.again));
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -209,6 +226,7 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
 export async function approvePayRun(db: Firestore, input: Actor & { payRunId: string; again?: boolean }) {
   const result = await db.runTransaction(async t => {
     const { workspace, runRef, run } = await waitingRun(t, db, input, true);
+    refuseEstimatedPosting(workspace, run.date);
     if (!run.accountIds || !Array.isArray(run.employees) || run.employees.length === 0) throw new PayRunError(409, 'This pay run is incomplete; send it back and prepare it again');
     const chosen = await chooseAccounts(t, db, input.workspaceId, run.accountIds);
     const totals = totalsOfLines(run.employees);
@@ -242,6 +260,22 @@ export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: str
   });
   await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
   return { payRunId: input.payRunId };
+}
+
+/** PY-01: owners decide whether estimated pay runs may be posted at all (off until they turn it on). */
+export async function setPayrollPosting(db: Firestore, input: Actor & { enabled: boolean }) {
+  return db.runTransaction(async t => {
+    const ref = db.collection('workspaces').doc(input.workspaceId);
+    const workspace = (await t.get(ref)).data();
+    if (!workspace) throw new PayRunError(404, 'Workspace not found');
+    if (workspaceRole(workspace, input.uid) !== 'owner') throw new PayRunError(403, 'Only owners decide whether estimated payroll is posted');
+    t.update(ref, { payrollPosting: input.enabled, updatedAt: new Date().toISOString() });
+    await writeServerAuditLog({
+      workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAYROLL_POSTING_SET', entityType: 'workspaces', entityId: input.workspaceId,
+      details: { description: input.enabled ? 'Estimated pay runs may now be posted to the ledger (the owner checks the figures)' : 'Estimated pay runs are no longer posted; import pay runs from the payroll provider' },
+    }, { db, tx: t });
+    return { enabled: input.enabled };
+  });
 }
 
 /** U-10: owners decide whether pay runs prepared by others need their approval. */

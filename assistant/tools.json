@@ -3547,6 +3547,10 @@
             "type": "string",
             "maxLength": 40
           },
+          "localTaxCode": {
+            "type": "string",
+            "maxLength": 20
+          },
           "status": {
             "default": "Active",
             "type": "string",
@@ -3627,6 +3631,10 @@
             "type": "string",
             "maxLength": 40
           },
+          "localTaxCode": {
+            "type": "string",
+            "maxLength": 20
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -3689,6 +3697,9 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 100
+                },
+                "ficaExempt": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -7504,6 +7515,27 @@
           "provider",
           "csv",
           "accounts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_payroll_posting",
+      "description": "Propose payroll.posting for review; never apply it to the live books. Turn posting of estimated pay runs on or off for the workspace; do not use it to post a run — that is payroll.run.\nExample input: {\"enabled\":true}\nFORBIDDEN: The caller is not an owner. Ask a workspace owner to change it.\nNOT_FOUND: The workspace does not exist. Check the workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "additionalProperties": false
       }

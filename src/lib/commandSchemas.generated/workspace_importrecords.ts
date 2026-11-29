@@ -19,12 +19,12 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "propertyNames": COMMAND_SCHEMA_PARTS.part24,
-        "additionalProperties": COMMAND_SCHEMA_PARTS.part71
+        "propertyNames": COMMAND_SCHEMA_PARTS.part25,
+        "additionalProperties": COMMAND_SCHEMA_PARTS.part72
       }
     },
-    "openingDate": COMMAND_SCHEMA_PARTS.part124,
-    "dryRun": COMMAND_SCHEMA_PARTS.part27
+    "openingDate": COMMAND_SCHEMA_PARTS.part125,
+    "dryRun": COMMAND_SCHEMA_PARTS.part28
   },
   "required": [
     "kind",

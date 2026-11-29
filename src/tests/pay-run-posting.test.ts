@@ -114,7 +114,7 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Payroll Co', currency: 'USD', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Payroll Co', currency: 'USD', payrollPosting: true, members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
     const acc = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(id(n)).set({ workspaceId: ws, uid: 'owner-1', balanceCents: 0, isActive: true, ...fields });
     await acc('bank', { code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
     await acc('wages', { code: '6000', name: 'Wages', type: 'expense' });
@@ -136,6 +136,20 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     server?.close();
     for (const table of ['transactions', 'payRuns', 'employees', 'chartAccounts', 'auditLogs', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
+  });
+
+  test('PY-01: with posting estimated pay runs off nothing is posted; only an owner turns it on', async () => {
+    await db.collection('workspaces').doc(ws).update({ payrollPosting: false });
+    const off = await call('acct-1', 'POST', '', body());
+    assert.equal(off.status, 409);
+    assert.match(String(off.body.message), /estimates/);
+    assert.equal((await db.collection('payRuns').where('workspaceId', '==', ws).get()).size, 0);
+    assert.equal((await call('acct-1', 'PUT', '/posting', { enabled: true })).status, 403);
+    assert.equal((await call('owner-1', 'PUT', '/posting', { enabled: true })).status, 200);
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.payrollPosting, true);
+    // a year without verified federal tables is refused, not extrapolated
+    const y2027 = await call('acct-1', 'POST', '', { ...body(), date: '2027-01-15' });
+    assert.ok([400, 409].includes(y2027.status));
   });
 
   test('refused: a bookkeeper, a wrong kind of account', async () => {

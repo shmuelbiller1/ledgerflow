@@ -11,7 +11,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "hard"
       ]
     },
-    "month": COMMAND_SCHEMA_PARTS.part129
+    "month": COMMAND_SCHEMA_PARTS.part130
   },
   "required": [
     "mode",

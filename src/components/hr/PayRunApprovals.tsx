@@ -50,6 +50,18 @@ export default function PayRunApprovals() {
   const currency = workspace.currency || 'USD';
   const change = (runId: string, patch: Partial<PayRun>) => setPayRuns(payRuns.map(r => (r.id === runId ? { ...r, ...patch } : r)));
 
+  const posting = workspace.payrollPosting === true;
+  // PY-01: pay runs are estimates; an owner decides whether they may be posted at all
+  const togglePosting = async (next: boolean) => {
+    if (next && !safeConfirm('Pay runs here are estimates: federal tax follows the IRS tables, but state and local tax are flat rates and W-4 credits are not asked for. Post them to the ledger only after checking the figures. Turn on posting?')) return;
+    setBusy('setting');
+    try {
+      await call(workspace.id, '/posting', 'PUT', { enabled: next });
+      setWorkspaces(workspaces.map(w => (w.id === workspace.id ? { ...w, payrollPosting: next } : w)));
+      toast.success(next ? 'Estimated pay runs can now be posted' : 'Estimated pay runs are no longer posted');
+    } catch (err) { toast.error(errorText(err)); } finally { setBusy(''); }
+  };
+
   const toggle = async (next: boolean) => {
     setBusy('setting');
     try {
@@ -104,6 +116,12 @@ export default function PayRunApprovals() {
   return (
     <section aria-labelledby={`${id}-title`} className="bg-white border border-neutral-200 rounded-lg p-4 space-y-3">
       <h2 id={`${id}-title`} className="text-sm font-bold text-neutral-900">Approval</h2>
+      {isOwner && (
+        <label className="flex items-start gap-2 text-xs text-neutral-800">
+          <input type="checkbox" className="mt-0.5" checked={posting} disabled={busy === 'setting'} onChange={e => void togglePosting(e.target.checked)} />
+          <span>Post estimated pay runs to the ledger (off: payroll goes into the books through the payroll provider import; the figures here are estimates — state and local tax are flat rates)</span>
+        </label>
+      )}
       {isOwner && (
         <label className="flex items-start gap-2 text-xs text-neutral-800">
           <input type="checkbox" className="mt-0.5" checked={required} disabled={busy === 'setting'} onChange={e => void toggle(e.target.checked)} />

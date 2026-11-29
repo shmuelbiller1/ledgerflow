@@ -172,6 +172,8 @@ export interface Employee {
   status: 'Active' | 'On Leave' | 'Terminated';
   department?: string;
   state?: string;
+  /** PY-01: the city whose income tax applies to this employee (residency or work location), e.g. 'NYC'; none when unset */
+  localTaxCode?: string;
   filingStatus?: 'Single' | 'Married' | 'Head of Household';
   preTaxDeductionsCents?: number;
   allowances?: number;

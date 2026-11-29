@@ -28,8 +28,9 @@ const ann = { id: 'ann', uid: 'u', workspaceId: 'component-workspace', name: 'An
 describe('Posting a pay run', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
-  const open = (role: 'accountant' | 'bookkeeper') => {
-    setComponentWorkspace(role);
+  const open = (role: 'accountant' | 'bookkeeper', posting = true) => {
+    const ws = setComponentWorkspace(role);
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: posting }] });
     useLedgerStore.setState({ employees: [ann], payRuns: [], accounts } as never);
     markComponentCollectionsLoaded('employees', 'payRuns');
     render(<PayrollView />);
@@ -53,6 +54,12 @@ describe('Posting a pay run', () => {
     assert.match(calls[0].url, /\/api\/v1\/workspaces\/component-workspace\/pay-runs$/);
     assert.deepEqual({ ...calls[0].body, date: 'd' }, { date: 'd', bankAccountId: 'bank', wagesAccountId: 'wages', taxExpenseAccountId: 'ptax', liabilitiesAccountId: 'liab' });
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
+  });
+
+  test('PY-01: with posting estimated pay runs off, the run is shown but cannot be posted, and says why', () => {
+    open('accountant', false);
+    assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+    assert.ok(screen.getByText(/These figures are estimates, so posting pay runs is off/));
   });
 
   test('a bookkeeper sees the run but cannot post it', () => {
@@ -79,7 +86,7 @@ describe('Payroll approval (U-10)', () => {
   };
   const open = (role: 'owner' | 'accountant', payRuns: PayRun[], approval = true) => {
     const ws = setComponentWorkspace(role);
-    useAuthStore.setState({ workspaces: [{ ...ws, payrollApproval: approval }] });
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollApproval: approval, payrollPosting: true }] });
     useLedgerStore.setState({ employees: [ann], payRuns, accounts } as never);
     markComponentCollectionsLoaded('employees', 'payRuns');
     render(<PayrollView />);
@@ -136,5 +143,16 @@ describe('Payroll approval (U-10)', () => {
     assert.match(calls[0].url, /\/pay-runs\/approval$/);
     fireEvent.click(screen.getByRole('button', { name: /Generate First Pay Run/ }));
     assert.ok(screen.getByRole('button', { name: 'Post the pay run to the ledger' }));
+  });
+
+  test('PY-01: an owner turns off posting estimated pay runs', async () => {
+    answer(() => ({ enabled: false }));
+    open('owner', [], false);
+    const box = screen.getByRole('checkbox', { name: /Post estimated pay runs to the ledger/ }) as HTMLInputElement;
+    assert.equal(box.checked, true);
+    await act(async () => { fireEvent.click(box); });
+    await waitFor(() => assert.equal(useAuthStore.getState().workspaces[0].payrollPosting, false));
+    assert.deepEqual([calls[0].method, calls[0].body], ['PUT', { enabled: false }]);
+    assert.match(calls[0].url, /\/pay-runs\/posting$/);
   });
 });

@@ -4,9 +4,9 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part104,
-    "subject": COMMAND_SCHEMA_PARTS.part104,
-    "body": COMMAND_SCHEMA_PARTS.part109,
+    "id": COMMAND_SCHEMA_PARTS.part105,
+    "subject": COMMAND_SCHEMA_PARTS.part105,
+    "body": COMMAND_SCHEMA_PARTS.part110,
     "priority": {
       "type": "string",
       "enum": [
@@ -16,8 +16,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "urgent"
       ]
     },
-    "errorDiagnostics": COMMAND_SCHEMA_PARTS.part159,
-    "errorLogId": COMMAND_SCHEMA_PARTS.part60
+    "errorDiagnostics": COMMAND_SCHEMA_PARTS.part160,
+    "errorLogId": COMMAND_SCHEMA_PARTS.part61
   },
   "required": [
     "id",

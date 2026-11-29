@@ -4,12 +4,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part104,
-    "kind": COMMAND_SCHEMA_PARTS.part95,
-    "creditId": COMMAND_SCHEMA_PARTS.part49,
-    "documentId": COMMAND_SCHEMA_PARTS.part49,
-    "amountCents": COMMAND_SCHEMA_PARTS.part147,
-    "date": COMMAND_SCHEMA_PARTS.part24
+    "workspaceId": COMMAND_SCHEMA_PARTS.part105,
+    "kind": COMMAND_SCHEMA_PARTS.part96,
+    "creditId": COMMAND_SCHEMA_PARTS.part50,
+    "documentId": COMMAND_SCHEMA_PARTS.part50,
+    "amountCents": COMMAND_SCHEMA_PARTS.part148,
+    "date": COMMAND_SCHEMA_PARTS.part25
   },
   "required": [
     "kind",

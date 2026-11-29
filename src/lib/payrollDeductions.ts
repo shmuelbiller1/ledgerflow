@@ -22,6 +22,9 @@ export interface EmployeeDeduction {
   percent?: number;
   /** garnishments: the most the order allows, as a percent of disposable earnings (default 25) */
   maxPercent?: number;
+  /** PY-01: a pre-tax section 125 (cafeteria plan) deduction, e.g. health insurance, is also outside Social
+   *  Security, Medicare and FUTA wages; unset, a pre-tax deduction is treated as a 401(k)-type deferral, which is not */
+  ficaExempt?: boolean;
 }
 
 export interface DeductionLine { id: string; name: string; kind: DeductionKind; cents: number; requestedCents: number }
@@ -47,6 +50,7 @@ export function deductionProblem(d: Partial<EmployeeDeduction>): string | null {
     if (d.kind !== 'garnishment') return 'Only a garnishment has a limit';
     if (!Number.isFinite(d.maxPercent) || d.maxPercent <= 0 || d.maxPercent > MAX_GARNISHMENT_PERCENT || !twoDecimals(d.maxPercent)) return `The limit is more than 0% and at most ${MAX_GARNISHMENT_PERCENT}% of disposable earnings`;
   }
+  if (d.ficaExempt && d.kind !== 'pre_tax') return 'Only a pre-tax deduction can be outside Social Security and Medicare';
   return null;
 }
 
