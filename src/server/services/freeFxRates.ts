@@ -1,7 +1,7 @@
 /**
- * Frankfurter (frankfurter.dev, owner 29 Nov) is asked first: central-bank reference rates (ECB), free and
- * allowed for commercial use; it covers about 30 currencies on bank working days. A currency it does not
- * carry, or a failed call, falls back to the daily files below.
+ * Frankfurter (frankfurter.dev, owner 29 Nov) is asked first: official central-bank rates, free and allowed for
+ * commercial use: the Bank of Israel when shekels are involved, then the ECB, then Frankfurter's blend of about
+ * 200 currencies. A currency none of them carries, or a failed call, falls back to the daily files below.
  *
  * Keyless exchange rates for /api/v1/currency when CURRENCY_API_KEY is not set (owner, 29 Nov): the free,
  * public-domain currency API published at github.com/fawazahmed0/exchange-api, daily rates since March 2024.
@@ -16,15 +16,36 @@ export const FREE_FX_MAX_DAYS = 366;
 export const FREE_FX_PARALLEL = 16;
 
 export type DayRates = (date: string, base: string) => Promise<Record<string, number> | undefined>;
-/** GET a Frankfurter path (e.g. `/v1/latest?base=USD`), the parsed JSON, or undefined when the call failed. */
+/** GET a Frankfurter path (e.g. `/v2/rates?providers=ecb&base=USD`), the parsed JSON, or undefined when the call failed. */
 export type FrankfurterGet = (path: string) => Promise<unknown>;
 
-/** Frankfurter's path for one day ('latest' or YYYY-MM-DD) or a range (`start..end`). */
-export function frankfurterPath(when: string, base: string, currencies: string[]): string {
-  const q = new URLSearchParams({ base });
-  if (currencies.length) q.set('symbols', currencies.join(','));
-  return `/v1/${when}?${q.toString()}`;
+/**
+ * When shekels are involved the Bank of Israel representative rate is the official one (VAT and accounting in
+ * Israel), so it is asked first through Frankfurter's provider route; the answer is a list of rows.
+ */
+export function v2Path(provider: string | undefined, base: string, currencies: string[], when: { date?: string; from?: string; to?: string }): string {
+  const q = new URLSearchParams(provider ? { providers: provider, base } : { base });
+  if (currencies.length) q.set('quotes', currencies.join(','));
+  for (const [k, v] of Object.entries(when)) if (v && v !== 'latest') q.set(k, v);
+  return `/v2/rates?${q.toString()}`;
 }
+
+/** Frankfurter v2 rows ({ date, base, quote, rate }) grouped by day. */
+export function boiByDay(payload: unknown): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  if (!Array.isArray(payload)) return out;
+  for (const row of payload as Array<Record<string, unknown>>) {
+    const { date, quote, rate } = row;
+    if (typeof date === 'string' && ISO.test(date) && typeof quote === 'string' && typeof rate === 'number' && Number.isFinite(rate) && rate > 0) {
+      (out[date] ??= {})[quote.toUpperCase()] = rate;
+    }
+  }
+  return out;
+}
+
+const usesShekel = (source: string, currencies: string[]) => source === 'ILS' || currencies.includes('ILS');
+/** Most official first: Bank of Israel for shekels, then the ECB (about 45 currencies), then Frankfurter's blend (about 200). */
+const providersFor = (source: string, currencies: string[]) => [...(usesShekel(source, currencies) ? ['boi'] : []), 'ecb', undefined];
 
 function cleanRates(table: unknown): Record<string, number> | undefined {
   if (!table || typeof table !== 'object') return undefined;
@@ -85,7 +106,13 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
     const date = endpoint === 'live' ? 'latest' : String(query.date ?? '');
     if (endpoint === 'historical' && !ISO.test(date)) return failure('date must be YYYY-MM-DD.');
     // Frankfurter first; on a weekend or holiday it answers with the last bank working day before it
-    const fromBank = frankfurter ? cleanRates((await frankfurter(frankfurterPath(date, source, currencies)) as { rates?: unknown } | undefined)?.rates) : undefined;
+    let fromBank: Record<string, number> | undefined;
+    for (const provider of frankfurter ? providersFor(source, currencies) : []) {
+      // on a weekend or holiday a provider answers with its last published day: take the latest row set
+      const days = Object.entries(boiByDay(await frankfurter!(v2Path(provider, source, currencies, { date }))));
+      fromBank = days.sort(([a], [b]) => a.localeCompare(b)).at(-1)?.[1];
+      if (hasAll(fromBank, currencies)) break;
+    }
     const rates = hasAll(fromBank, currencies) ? fromBank : await dayRates(date, source);
     if (!rates) return failure(`No rates published for ${source} on ${date}.`);
     return endpoint === 'live'
@@ -98,11 +125,10 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
     const days = ISO.test(start) && ISO.test(end) ? daysBetween(start, end) : undefined;
     if (!days) return failure(`start_date and end_date must be YYYY-MM-DD, in order, at most ${FREE_FX_MAX_DAYS} days.`);
     // Frankfurter answers a range in one call, bank working days only (weekends are not missing days)
-    if (frankfurter) {
-      const range = await frankfurter(frankfurterPath(`${start}..${end}`, source, currencies)) as { rates?: Record<string, unknown> } | undefined;
-      const byDay = Object.entries(range?.rates ?? {}).map(([day, table]) => [day, cleanRates(table)] as const);
-      if (byDay.length && byDay.every(([day, r]) => ISO.test(day) && hasAll(r, currencies))) {
-        const quotes = Object.fromEntries(byDay.map(([day, r]) => [day, quotesFor(r!, source, currencies)]));
+    for (const provider of frankfurter ? providersFor(source, currencies) : []) {
+      const byDay = Object.entries(boiByDay(await frankfurter!(v2Path(provider, source, currencies, { from: start, to: end }))));
+      if (byDay.length && byDay.every(([, r]) => hasAll(r, currencies))) {
+        const quotes = Object.fromEntries(byDay.map(([day, r]) => [day, quotesFor(r, source, currencies)]));
         return { success: true, timeframe: true, start_date: start, end_date: end, source, quotes };
       }
     }

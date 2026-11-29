@@ -68,7 +68,7 @@ async function frankfurterGet(path: string): Promise<unknown> {
   const url = `https://api.frankfurter.dev${path}`;
   // a range or day within the last week can still change (today's rate, a late bank update): keep it 6 hours
   const recent = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
-  const fresh = path.startsWith('/v1/latest') || (path.match(/\d{4}-\d{2}-\d{2}/g) ?? []).some(day => day >= recent);
+  const fresh = !/[?&](date|to)=/.test(path) || (path.match(/\d{4}-\d{2}-\d{2}/g) ?? []).some(day => day >= recent);
   const ttlMs = fresh ? 1000 * 60 * 60 * 6 : 1000 * 60 * 60 * 24 * 365;
   try {
     return await fetchWithCache(url, {}, `frankfurter_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS);

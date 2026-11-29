@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
+import { boiByDay, v2Path, FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
 import { rateFromQuote } from '../lib/translationRates';
 
 // the published file shape: { date, usd: { eur: ..., ils: ... } }
@@ -81,37 +81,61 @@ test('a day with no published file is a clear failure, not a zero rate', async (
   assert.equal(answer.success, false);
 });
 
-// Frankfurter (owner 29 Nov): asked first, ECB reference rates; the daily files are the fallback
+// Frankfurter (owner 29 Nov), real answers from 2 and 6–9 March 2026: Bank of Israel for shekels, then the ECB,
+// then Frankfurter's blend; the daily files only when none of them has the currency
+const row = (date: string, quote: string, rate: number) => ({ date, base: 'USD', quote, rate });
 const bank: Record<string, unknown> = {
-  '/v1/2026-03-02?base=USD&symbols=EUR%2CILS': { amount: 1, base: 'USD', date: '2026-03-02', rates: { EUR: 0.921, ILS: 3.65 } },
-  '/v1/latest?base=USD&symbols=EUR': { amount: 1, base: 'USD', date: '2026-11-27', rates: { EUR: 0.95 } },
-  '/v1/2026-03-06..2026-03-09?base=USD&symbols=EUR': { amount: 1, base: 'USD', start_date: '2026-03-06', end_date: '2026-03-09',
-    rates: { '2026-03-06': { EUR: 0.93 }, '2026-03-09': { EUR: 0.94 } } },
+  [v2Path('boi', 'USD', ['ILS'], { date: '2026-03-02' })]: [row('2026-03-02', 'ILS', 3.073)],
+  [v2Path('boi', 'USD', ['ILS'], { from: '2026-03-06', to: '2026-03-09' })]: [row('2026-03-06', 'ILS', 3.077), row('2026-03-09', 'ILS', 3.115)],
+  [v2Path('ecb', 'USD', ['EUR'], { date: '2026-03-02' })]: [row('2026-03-02', 'EUR', 0.85485)],
+  [v2Path('ecb', 'USD', ['AED'], { date: '2026-03-02' })]: [],
+  [v2Path(undefined, 'USD', ['AED'], { date: '2026-03-02' })]: [row('2026-03-02', 'AED', 3.6725)],
+  [v2Path('ecb', 'USD', ['EUR'], { from: '2026-03-06', to: '2026-03-09' })]: [row('2026-03-06', 'EUR', 0.86498), row('2026-03-09', 'EUR', 0.86543)],
+  [v2Path('ecb', 'USD', ['EUR'], { date: 'latest' })]: [row('2026-11-27', 'EUR', 0.95)],
 };
 const asked: string[] = [];
 const frankfurter = async (path: string) => { asked.push(path); return bank[path]; };
+const ask = async (endpoint: string, q: Record<string, unknown>) => freeCurrencyAnswer(endpoint, q, dayRates, frankfurter) as Promise<{ quotes: Record<string, unknown> }>;
 
-test('Frankfurter answers first when it carries every asked currency', async () => {
-  calls.length = 0;
-  const answer = await freeCurrencyAnswer('historical', { date: '2026-03-02', source: 'USD', currencies: 'EUR,ILS' }, dayRates, frankfurter) as { quotes: Record<string, number> };
-  assert.deepEqual(answer.quotes, { USDEUR: 0.921, USDILS: 3.65 });
+test('shekels use the Bank of Israel representative rate first', async () => {
+  asked.length = 0; calls.length = 0;
+  assert.deepEqual((await ask('historical', { date: '2026-03-02', source: 'USD', currencies: 'ILS' })).quotes, { USDILS: 3.073 });
+  assert.deepEqual(asked, ['/v2/rates?providers=boi&base=USD&quotes=ILS&date=2026-03-02']);
+  assert.deepEqual((await ask('timeframe', { start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD', currencies: 'ILS' })).quotes,
+    { '2026-03-06': { USDILS: 3.077 }, '2026-03-09': { USDILS: 3.115 } });
   assert.deepEqual(calls, [], 'the daily files are not asked');
-  const live = await freeCurrencyAnswer('live', { source: 'USD', currencies: 'EUR' }, dayRates, frankfurter) as { quotes: Record<string, number> };
-  assert.deepEqual(live.quotes, { USDEUR: 0.95 });
 });
 
-test('a currency Frankfurter does not carry, or a failed call, falls back to the daily files', async () => {
+test('other currencies use the ECB, without asking the Bank of Israel', async () => {
+  asked.length = 0;
+  assert.deepEqual((await ask('historical', { date: '2026-03-02', source: 'USD', currencies: 'EUR' })).quotes, { USDEUR: 0.85485 });
+  assert.deepEqual(asked, ['/v2/rates?providers=ecb&base=USD&quotes=EUR&date=2026-03-02']);
+  assert.deepEqual((await ask('live', { source: 'USD', currencies: 'EUR' })).quotes, { USDEUR: 0.95 });
+  assert.equal(asked.at(-1), '/v2/rates?providers=ecb&base=USD&quotes=EUR', 'latest has no date');
+});
+
+test('a currency the ECB lacks comes from Frankfurter\'s blend', async () => {
+  asked.length = 0; calls.length = 0;
+  assert.deepEqual((await ask('historical', { date: '2026-03-02', source: 'USD', currencies: 'AED' })).quotes, { USDAED: 3.6725 });
+  assert.deepEqual(asked, ['/v2/rates?providers=ecb&base=USD&quotes=AED&date=2026-03-02', '/v2/rates?base=USD&quotes=AED&date=2026-03-02']);
+  assert.deepEqual(calls, []);
+});
+
+test('when Frankfurter has nothing, the daily files answer', async () => {
   calls.length = 0;
-  const answer = await freeCurrencyAnswer('historical', { date: '2026-03-03', source: 'USD', currencies: 'EUR' }, dayRates, frankfurter) as { quotes: Record<string, number> };
-  assert.deepEqual(answer.quotes, { USDEUR: 0.93 });
+  assert.deepEqual((await ask('historical', { date: '2026-03-03', source: 'USD', currencies: 'EUR' })).quotes, { USDEUR: 0.93 });
   assert.deepEqual(calls, ['2026-03-03:USD']);
 });
 
-test('a Frankfurter range is one call and its weekends are not missing days', async () => {
+test('a range is one call per provider and weekends are not missing days', async () => {
   asked.length = 0; calls.length = 0;
-  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD', currencies: 'EUR' }, dayRates, frankfurter);
-  assert.deepEqual(answer, { success: true, timeframe: true, start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD',
-    quotes: { '2026-03-06': { USDEUR: 0.93 }, '2026-03-09': { USDEUR: 0.94 } } });
-  assert.deepEqual(asked, ['/v1/2026-03-06..2026-03-09?base=USD&symbols=EUR']);
+  assert.deepEqual((await ask('timeframe', { start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD', currencies: 'EUR' })).quotes,
+    { '2026-03-06': { USDEUR: 0.86498 }, '2026-03-09': { USDEUR: 0.86543 } });
+  assert.deepEqual(asked, ['/v2/rates?providers=ecb&base=USD&quotes=EUR&from=2026-03-06&to=2026-03-09']);
   assert.deepEqual(calls, []);
+});
+
+test('boiByDay ignores malformed rows', () => {
+  assert.deepEqual(boiByDay([{ date: '2026-03-02', quote: 'usd', rate: 0.325 }, { date: 'x', quote: 'EUR', rate: 1 }, { date: '2026-03-02', quote: 'EUR', rate: -1 }]), { '2026-03-02': { USD: 0.325 } });
+  assert.deepEqual(boiByDay({ message: 'not found' }), {});
 });
