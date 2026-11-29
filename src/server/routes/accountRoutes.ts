@@ -13,6 +13,8 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { collectPersonalData } from '../services/personalDataService';
+import { exportAccountArchive } from '../services/accountArchiveService';
+import type { Runner } from '../db/pg/sql';
 import type { AuthenticatedRequest } from './workspaceRoutes';
 import { recoveryStatus, RecoveryError } from '../services/recoveryCodeService';
 import { workspacesRequiringTwoStep } from '../auth/supabaseAuth';
@@ -123,6 +125,29 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       res.status(500).json({ error: err instanceof Error ? err.message : 'Could not collect your data' });
     }
   });
+
+  // FLO-5: the full restorable archive (every workspace the person owns, its files, Flo memory, templates),
+  // signed by this server. A signed-in person only: never an API key or an assistant token.
+  const personOnly = (req: express.Request, res: express.Response) => {
+    const user = (req as unknown as AuthenticatedRequest).user as AuthenticatedRequest['user'] & { usedApiKeyId?: string; assistantSandboxId?: string; developerWorkspaceId?: string };
+    if (!user?.uid) { res.status(401).json({ error: 'Sign in required' }); return null; }
+    if (user.usedApiKeyId || user.assistantSandboxId || user.developerWorkspaceId) { res.status(403).json({ error: 'Only a signed-in person can export or import their archive' }); return null; }
+    return user;
+  };
+  router.get('/archive', async (req, res) => {
+    const user = personOnly(req, res);
+    if (!user) return;
+    try {
+      const db = getDb();
+      const archive = await exportAccountArchive(db, (db as { pool?: Runner }).pool, user.uid);
+      res.setHeader('Content-Disposition', `attachment; filename="${BRAND.fileSlug}-archive-${new Date().toISOString().slice(0, 10)}.json"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(archive);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not build your archive' });
+    }
+  });
+  // importing is the registered command account.importarchive (it fills the command's workspace)
 
   const recoveryFail = (res: express.Response, err: unknown) => {
     if (err instanceof RecoveryError) return res.status(err.status).json({ status: 'error', message: err.message });

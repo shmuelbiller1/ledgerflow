@@ -1,0 +1,219 @@
+/**
+ * FLO-5: one restorable archive of a person's business history (owner's request, 29 Nov).
+ *
+ * Export: every workspace the person owns (the full server backup), the uploaded files themselves (their
+ * data, checked against the backup's checksums), Flo's memory and settings for each of those workspaces,
+ * and the person's own templates. Signed by this server (HMAC with SYSTEM_SALT), so an edited archive is
+ * refused. The archive says plainly what is NOT in it and why (members, keys, bank connections, ...).
+ *
+ * Import, into a NEW account: the person first creates the workspaces they want filled; each archived
+ * workspace is restored into one they own. Every record gets a new id (and every reference to it is
+ * rewritten), because the deleted account's workspaces keep their ids for the 30-day recovery window.
+ * Ownership, membership and permissions are never taken from the file: the importer owns what they import.
+ */
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
+import { transactionRunner } from '../db/pg/commandStage';
+import type { CommandDefinition } from '../commands/types';
+import { CommandRefusal } from '../utils/commandExecutor';
+import type { Firestore, Transaction } from '../db/firestore';
+import type { Runner } from '../db/pg/sql';
+import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
+import { appendMessages, exportMessages, readMemorySettings, saveMemorySettings } from './conversationStore';
+
+export const ARCHIVE_KIND = 'ledgerflow-account-archive';
+export const ARCHIVE_VERSION = 1;
+
+/** What an archive never carries, and why; shown to the person before export and after import. */
+export const NOT_IN_ARCHIVE: Record<string, string> = {
+  ...NOT_IN_BACKUP,
+  signIn: 'your password, two-step sign-in and recovery codes: set them up again in the new account',
+  sessions: 'signed-in devices and sessions',
+  sharedWorkspaces: 'workspaces you only belong to (someone else owns them): ask their owner for access again',
+  billing: 'your plan, payments and AI credits stay with the billing system',
+  payments: 'online payment (Stripe) connections: connect them again',
+};
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The signature over everything in the archive except the signature itself. */
+export function signArchive(body: Record<string, unknown>): string {
+  return createHmac('sha256', backupHmacSecret()).update(`${ARCHIVE_KIND}|${sha256(JSON.stringify(body))}`, 'utf8').digest('hex');
+}
+
+export function verifyArchive(archive: unknown): archive is ArchiveBody & { signature: string } {
+  if (!isRecord(archive) || archive.kind !== ARCHIVE_KIND || archive.schemaVersion !== ARCHIVE_VERSION || typeof archive.signature !== 'string') return false;
+  const { signature, ...body } = archive;
+  const a = Buffer.from(signature, 'utf8');
+  const b = Buffer.from(signArchive(body), 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+interface ArchivedWorkspace {
+  id: string;
+  name: string;
+  backup: Record<string, unknown>;
+  /** document id → the stored file (data URI or URL), each matching the backup's fileSha256 */
+  files: Record<string, string>;
+  floMemory?: { settings: unknown; messages: Array<{ seq: number; role: 'user' | 'assistant'; content: string; createdAt: string }> };
+}
+interface ArchiveBody {
+  kind: typeof ARCHIVE_KIND;
+  schemaVersion: typeof ARCHIVE_VERSION;
+  exportedAt: string;
+  workspaces: ArchivedWorkspace[];
+  templates: Array<Record<string, unknown>>;
+  notInArchive: Record<string, string>;
+}
+
+const ownsWorkspace = (data: Record<string, unknown>, uid: string) =>
+  data.uid === uid || ((data.roles || {}) as Record<string, string>)[uid] === 'owner';
+
+/** The whole archive for one person: every workspace they own, its files and Flo memory, their templates. */
+export async function exportAccountArchive(db: Firestore, pool: Runner | undefined, uid: string): Promise<ArchiveBody & { signature: string }> {
+  const owned = new Map<string, Record<string, unknown>>();
+  for (const snap of [
+    await db.collection('workspaces').where('uid', '==', uid).get(),
+    await db.collection('workspaces').where('members', 'array-contains', uid).get(),
+  ]) for (const d of snap.docs) if (ownsWorkspace(d.data() || {}, uid) && d.data()?.status !== 'pending_deletion') owned.set(d.id, d.data() || {});
+
+  const workspaces: ArchivedWorkspace[] = [];
+  for (const [id, data] of owned) {
+    const backup = await exportWorkspaceBackup(db, id, uid);
+    const files: Record<string, string> = {};
+    const listed = new Map(((backup.attachments as Array<{ id: string; fileSha256?: string }>) || []).map(a => [a.id, a.fileSha256]));
+    for (const d of (await db.collection('documents').where('workspaceId', '==', id).get()).docs) {
+      const doc = d.data() || {};
+      // only files the backup listed, unchanged since (the same checksum)
+      if (isStoredFile(doc) && listed.get(d.id) === sha256(String(doc.fileUrl))) files[d.id] = String(doc.fileUrl);
+    }
+    const floMemory = pool ? { settings: await readMemorySettings(pool, id, uid), messages: await exportMessages(pool, id, uid) } : undefined;
+    workspaces.push({ id, name: String(data.name || id), backup, files, ...(floMemory ? { floMemory } : {}) });
+  }
+  const templates = (await db.collection('customTemplates').where('uid', '==', uid).get()).docs.map(d => {
+    const { uid: _owner, ...rest } = d.data() || {};
+    return { id: d.id, ...rest };
+  });
+  const body: ArchiveBody = { kind: ARCHIVE_KIND, schemaVersion: ARCHIVE_VERSION, exportedAt: new Date().toISOString(), workspaces, templates, notInArchive: NOT_IN_ARCHIVE };
+  return { ...body, signature: signArchive(body as unknown as Record<string, unknown>) };
+}
+
+const newId = () => randomBytes(10).toString('hex');
+
+/** Every record id in a backup gets a new one; every string equal to an old id is rewritten (references too). */
+export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceId: string): { backup: Record<string, unknown>; ids: Map<string, string> } {
+  const ids = new Map<string, string>();
+  for (const [key, value] of Object.entries(backup)) {
+    if (!Array.isArray(value) || key === 'attachments') continue;
+    for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id.length >= 4) ids.set(item.id, newId());
+  }
+  for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, newId());
+  const oldWorkspace = isRecord(backup.workspace) ? String(backup.workspace.id) : '';
+  const rewrite = (v: unknown): unknown => {
+    if (typeof v === 'string') return v === oldWorkspace ? targetWorkspaceId : ids.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(rewrite);
+    if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [ids.get(k) ?? k, rewrite(x)]));
+    return v;
+  };
+  const { metadata: _metadata, ...rest } = backup;
+  const out = rewrite(rest) as Record<string, unknown>;
+  out.workspace = { ...(isRecord(out.workspace) ? out.workspace : {}), id: targetWorkspaceId };
+  return { backup: out, ids };
+}
+
+export class ArchiveError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+export interface ImportResult {
+  workspaces: Array<{ from: string; into: string; name: string; restored: RestoreResult; files: number; floMessages: number }>;
+  templates: number;
+  notRestored: Record<string, string>;
+}
+
+/**
+ * Restores a signed archive into the importer's account. `into` maps each archived workspace id to a
+ * workspace the importer owns (made beforehand); archived workspaces left out are not imported.
+ */
+export async function importAccountArchive(db: Firestore, pool: Runner | undefined, user: { uid: string; email?: string }, archive: unknown,
+  into: Record<string, string>, tx?: Transaction): Promise<ImportResult> {
+  if (!verifyArchive(archive)) throw new ArchiveError(400, 'This is not an unchanged archive exported by this server; nothing was imported.');
+  const result: ImportResult = { workspaces: [], templates: 0, notRestored: NOT_IN_ARCHIVE };
+  const targets = new Set<string>();
+  for (const [from, target] of Object.entries(into)) {
+    const ws = archive.workspaces.find(w => w.id === from);
+    if (!ws) throw new ArchiveError(400, `The archive has no workspace ${from}.`);
+    if (targets.has(target)) throw new ArchiveError(400, 'Each archived workspace needs its own target workspace.');
+    targets.add(target);
+    const data = (await db.collection('workspaces').doc(target).get()).data();
+    if (!data || !ownsWorkspace(data, user.uid)) throw new ArchiveError(403, `You do not own workspace ${target}; create it first, then import into it.`);
+  }
+  for (const [from, target] of Object.entries(into)) {
+    const ws = archive.workspaces.find(w => w.id === from)!;
+    const { backup, ids } = remapBackupIds(ws.backup, target);
+    // the files go back as the document records they were, each checked against the archived checksum
+    const listed = new Map(((ws.backup.attachments as Array<Record<string, unknown>>) || []).map(a => [String(a.id), a]));
+    const fileDocs: Array<Record<string, unknown>> = [];
+    for (const [docId, fileUrl] of Object.entries(ws.files)) {
+      const entry = listed.get(docId);
+      if (!entry || entry.fileSha256 !== sha256(fileUrl)) throw new ArchiveError(400, `File ${docId} does not match its checksum; nothing was imported.`);
+      const { fileSha256: _sum, fileInBackup: _in, id: _id, ...details } = entry;
+      const remapped = remapBackupIds({ workspace: { id: ws.id }, x: [details] }, target).backup.x as Array<Record<string, unknown>>;
+      fileDocs.push({ ...Object.fromEntries(Object.entries(remapped[0]).map(([k, v]) => [k, typeof v === 'string' ? ids.get(v) ?? v : v])), id: ids.get(docId) ?? newId(), fileUrl });
+    }
+    const documentRecords = [...((backup.documentRecords as unknown[]) || []), ...fileDocs];
+    const { attachments: _list, ...withoutList } = backup;
+    const restored = await restoreWorkspaceBackup(db, target, { ...withoutList, documentRecords }, user, tx, { files: true });
+    let floMessages = 0;
+    if (pool && ws.floMemory) {
+      const settings = ws.floMemory.settings as Parameters<typeof saveMemorySettings>[3];
+      if (isRecord(settings)) await saveMemorySettings(pool, target, user.uid, settings);
+      const msgs = [...ws.floMemory.messages].sort((a, b) => a.seq - b.seq);
+      for (let i = 0; i < msgs.length; i += 100) await appendMessages(pool, target, user.uid, msgs.slice(i, i + 100).map(m => ({ role: m.role, content: m.content })));
+      floMessages = msgs.length;
+    }
+    result.workspaces.push({ from, into: target, name: ws.name, restored, files: fileDocs.length, floMessages });
+  }
+  for (const t of archive.templates) {
+    const { id: _id, ...rest } = t;
+    const ref = db.collection('customTemplates').doc(newId());
+    if (tx) tx.set(ref, { ...rest, uid: user.uid }); else await ref.set({ ...rest, uid: user.uid });
+    result.templates++;
+  }
+  return result;
+}
+
+// ---- the import is a registered command (POST /api/v1/commands/account.importarchive): the workspace it fills is
+// the command's workspace, so the command door checks that the caller owns it, audits it and makes it idempotent ----
+export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200) }).strict();
+
+export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
+  name: 'account.importarchive',
+  peopleOnly: true,
+  input: importArchiveInput,
+  roles: ['owner'],
+  async handler(ctx, tx, input) {
+    const runner = (tx as unknown as { [transactionRunner]?: () => Runner })[transactionRunner]?.();
+    try {
+      return await importAccountArchive(ctx.db, runner, { uid: ctx.actor, email: ctx.email }, input.archive, { [input.from]: ctx.workspaceId }, tx);
+    } catch (err) {
+      if (err instanceof ArchiveError) throw new CommandRefusal(err.message, err.status, err.status === 403 ? 'FORBIDDEN' : 'INVALID_INPUT');
+      throw err;
+    }
+  },
+  async preview(_ctx, input) {
+    return { title: 'Import a workspace from your archive', lines: [`Replace this workspace's records with archived workspace ${input.from}`, 'Its files, your Flo memory and your templates come back too; members, keys and bank connections do not'] };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'high',
+  describe: {
+    sentence: 'Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.',
+    example: { archive: { kind: ARCHIVE_KIND, schemaVersion: 1 }, from: 'ws_old' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The archive was changed after export, or has no such workspace.', next: 'Use the unchanged file from "Download full archive".' },
+      { code: 'ROLE_REQUIRED', when: 'The caller does not own this workspace.', next: 'Create a workspace, then import into it.' },
+    ],
+  },
+};

@@ -15,7 +15,10 @@ Last updated: 2026-11-29.
   server without an AI call (free), so no AI summary is bought. Say if you want an AI-written summary instead (costs credits).
 - **Paid tax lookups:** at most 200 a day for everyone together (about $0.39). Change with `OPENTAXRATE_PAID_PER_DAY` in
   Vercel, or turn the paid backup off with `OPENTAXRATE_PAID_FALLBACK=off`.
-- **Next after this:** the full restorable archive (all workspaces, file bytes, settings and Flo memory, signed by the server),
+- **Full archive (built):** Settings → Backup & Export → "Full account archive". Size limit to know about: Vercel answers at most
+  about 4.5 MB per download, so a workspace with many large attached files may be too big to download in one piece; Claude's default
+  is to stream it in a later step.
+- **Was next:** the full restorable archive (all workspaces, file bytes, settings and Flo memory, signed by the server),
   tested end to end: export → delete account → sign up again → import → compare.
 
 ## Flo: should risky requests start on Luna too? (27 Nov, docs/eval/ROUTED-104-2026-11-27.md)

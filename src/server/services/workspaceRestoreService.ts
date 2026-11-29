@@ -14,7 +14,7 @@ const DERIVED_RESTORE_TABLES = [
   'stockClosings',
 ] as const;
 
-function backupHmacSecret(): string {
+export function backupHmacSecret(): string {
   return process.env.SYSTEM_SALT || 'ledgerflow-backup-hmac';
 }
 
@@ -166,7 +166,10 @@ function latestDate(a: unknown, b: unknown): string {
 
 export interface RestoreActor { uid: string; email?: string }
 
-export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction): Promise<RestoreResult> {
+/** `files`: only for a server-signed account archive whose file checksums were verified (accountArchiveService). */
+export interface RestoreOptions { files?: boolean }
+
+export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction, options: RestoreOptions = {}): Promise<RestoreResult> {
   if (!isRecord(backup)) throw new RestoreError(400, 'Invalid backup payload');
   const backupWorkspace = backup.workspace;
   if (backupWorkspace !== undefined && (!isRecord(backupWorkspace) || backupWorkspace.id !== workspaceId)) {
@@ -189,7 +192,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       if (typeof id !== 'string' || !VALID_ID.test(id)) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
-      if (coll === 'documents' && isStoredFile(data)) {
+      if (coll === 'documents' && isStoredFile(data) && !options.files) {
         throw new RestoreError(400, `Backup field "${key}" carries a file (${id}); files are not restored from a backup`);
       }
       records.set(`${coll}/${id}`, { coll, id, data: { ...data, workspaceId } });
@@ -307,7 +310,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
         if (foreign) {
           throw new RestoreError(409, `Backup record ${coll}/${foreign.id} belongs to another workspace; nothing was restored`);
         }
-        const file = coll === 'documents' && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
+        const file = coll === 'documents' && !options.files && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
         if (file) {
           throw new RestoreError(409, `Backup record documents/${file.id} would replace a stored file; nothing was restored`);
         }
