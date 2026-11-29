@@ -84,7 +84,7 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
       const results = await Promise.all(batch.map(day => dayRates(day, source)));
       results.forEach((rates, j) => { if (rates) quotes[batch[j]] = quotesFor(rates, source, currencies); else missing.push(batch[j]); });
     }
-    if (missing.length) return failure(`Rates could not be fetched for ${missing.length} day(s), first ${missing.sort()[0]}; try again.`);
+    if (missing.length) return failure(`Rates could not be fetched for ${missing.length} day(s), first ${missing[0]}; try again.`);
     return { success: true, timeframe: true, start_date: start, end_date: end, source, quotes };
   }
 
