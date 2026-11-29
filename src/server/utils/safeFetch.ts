@@ -313,3 +313,69 @@ export async function safeFetch(inputUrl: string, options: SafeFetchOptions = {}
     clearTimeout(timeoutId);
   }
 }
+
+export interface BoundedResponseReadOptions {
+  maxBytes?: number;
+  timeoutMs?: number;
+}
+
+/**
+ * Reads up to `maxBytes` of a `Response` body under a strict `timeoutMs` wall-clock deadline,
+ * cancelling the underlying stream immediately when either limit is reached so slowloris or
+ * oversized upstream bodies cannot stall post-commit workers or exhaust memory.
+ */
+export async function readBoundedResponseText(
+  response: Response,
+  options: BoundedResponseReadOptions = {},
+): Promise<{ text: string; truncated: boolean; timedOut: boolean }> {
+  const maxBytes = Math.max(1, options.maxBytes ?? 2048);
+  const timeoutMs = Math.max(1, options.timeoutMs ?? 3000);
+  if (!response.body) return { text: '', truncated: false, timedOut: false };
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  let truncated = false;
+  let timedOut = false;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const deadline = new Promise<{ done: true; value: undefined }>(resolve => {
+    timerId = setTimeout(() => {
+      timedOut = true;
+      void reader.cancel('Response body deadline exceeded').catch(() => {});
+      resolve({ done: true, value: undefined });
+    }, timeoutMs);
+  });
+
+  try {
+    while (totalBytes < maxBytes && !timedOut) {
+      const step = await Promise.race([
+        reader.read().catch(() => ({ done: true as const, value: undefined })),
+        deadline,
+      ]);
+      if (step.done || !step.value) break;
+      const remaining = maxBytes - totalBytes;
+      if (step.value.byteLength >= remaining) {
+        chunks.push(step.value.subarray(0, remaining));
+        totalBytes += remaining;
+        truncated = true;
+        void reader.cancel('Response body byte cap reached').catch(() => {});
+        break;
+      }
+      chunks.push(step.value);
+      totalBytes += step.value.byteLength;
+    }
+  } finally {
+    if (timerId !== undefined) clearTimeout(timerId);
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(merged);
+  return { text, truncated, timedOut };
+}
+

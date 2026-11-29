@@ -3,9 +3,12 @@
  *
  * The rule the repository actually keeps, and what this test enforces:
  *
- *   components/  →  lib/, components/, and `src/server/reports/` only
+ *   components/  →  lib/, hooks/, stores/, services/, components/, and `src/server/reports/` only
  *   lib/         →  lib/, and `src/server/reports/` only
- *   lib/         ↛  components/
+ *   hooks/       →  lib/, hooks/, stores/, services/, and `src/server/reports/` only (never components/ or server/)
+ *   stores/      →  lib/, stores/, services/, and `src/server/reports/` only (never components/ or server/)
+ *   services/    →  lib/, stores/, services/, and `src/server/reports/` only (never components/ or server/)
+ *   extensions/  ↛  `src/server/db/` and `src/server/services/ledgerDoor` (DA-04 boundary)
  *
  * `src/server/reports/` is allowed on purpose: it holds the pure statement functions
  * (`computeProfitAndLoss`, `computeStatement`, …) that the browser screens and the
@@ -49,49 +52,83 @@ export function importsOf(source: string): Array<{ specifier: string; line: numb
   return found;
 }
 
-/** Where a specifier points, in repository terms: `components`, `server-reports`, `server`, `lib`, or `outside`. */
-export function layerOf(file: string, specifier: string): 'components' | 'server-reports' | 'server' | 'lib' | 'outside' {
+/** Where a specifier points, in repository terms. */
+export function layerOf(
+  file: string,
+  specifier: string,
+): 'components' | 'server-reports' | 'server-db' | 'server-ledger-door' | 'server' | 'lib' | 'outside' {
   if (!specifier.startsWith('.')) return 'outside';
   const resolved = path.relative(process.cwd(), path.resolve(path.dirname(file), specifier)).split(path.sep).join('/');
   if (resolved.startsWith('src/components/')) return 'components';
   if (resolved === 'src/server/reports' || resolved.startsWith('src/server/reports/')) return 'server-reports';
+  if (resolved === 'src/server/db' || resolved.startsWith('src/server/db/')) return 'server-db';
+  if (resolved === 'src/server/services/ledgerDoor' || resolved.startsWith('src/server/services/ledgerDoor.')) {
+    return 'server-ledger-door';
+  }
   if (resolved === 'src/server' || resolved.startsWith('src/server/')) return 'server';
   if (resolved === 'src/lib' || resolved.startsWith('src/lib/')) return 'lib';
   return 'outside';
 }
 
-export function layersViolations(files: string[]): string[] {
+function isServerLayer(layer: ReturnType<typeof layerOf>): boolean {
+  return layer === 'server' || layer === 'server-db' || layer === 'server-ledger-door';
+}
+
+export function layersViolationsForSource(file: string, source: string): string[] {
   const violations: string[] = [];
-  for (const file of files) {
-    const isLib = file.startsWith('src/lib/');
-    const isComponent = file.startsWith('src/components/');
-    if (!isLib && !isComponent) continue;
-    for (const { specifier, line } of importsOf(fs.readFileSync(file, 'utf8'))) {
-      const layer = layerOf(file, specifier);
-      if (isLib && layer === 'components') {
-        violations.push(`${file}:${line} — lib/ must not import components/ (${specifier})`);
+  const clientNonUiPrefix = ['src/lib/', 'src/hooks/', 'src/stores/', 'src/services/'].find(p => file.startsWith(p));
+  const isComponent = file.startsWith('src/components/');
+  const isExtension = file.startsWith('src/extensions/');
+  if (!clientNonUiPrefix && !isComponent && !isExtension) return violations;
+
+  for (const { specifier, line } of importsOf(source)) {
+    const layer = layerOf(file, specifier);
+    if (clientNonUiPrefix) {
+      const label = clientNonUiPrefix.slice('src/'.length);
+      if (layer === 'components') {
+        violations.push(`${file}:${line} — ${label} must not import components/ (${specifier})`);
       }
-      if (isLib && layer === 'server') {
-        violations.push(`${file}:${line} — lib/ must not import server/ outside src/server/reports (${specifier})`);
+      if (isServerLayer(layer)) {
+        violations.push(`${file}:${line} — ${label} must not import server/ outside src/server/reports (${specifier})`);
       }
-      if (isComponent && layer === 'server') {
-        violations.push(`${file}:${line} — components/ must not import server/ outside src/server/reports (${specifier})`);
-      }
+    }
+    if (isComponent && isServerLayer(layer)) {
+      violations.push(`${file}:${line} — components/ must not import server/ outside src/server/reports (${specifier})`);
+    }
+    if (isExtension && (layer === 'server-db' || layer === 'server-ledger-door')) {
+      violations.push(`${file}:${line} — extensions/ must not import server/db or ledgerDoor directly (${specifier})`);
     }
   }
   return violations;
 }
 
-const scoped = [...filesIn('src/lib'), ...filesIn('src/components')];
+export function layersViolations(files: string[]): string[] {
+  const violations: string[] = [];
+  for (const file of files) {
+    violations.push(...layersViolationsForSource(file, fs.readFileSync(file, 'utf8')));
+  }
+  return violations;
+}
+
+const optionalFilesIn = (dir: string) => (fs.existsSync(dir) ? filesIn(dir) : []);
+
+const scoped = [
+  ...filesIn('src/lib'),
+  ...filesIn('src/hooks'),
+  ...filesIn('src/stores'),
+  ...filesIn('src/services'),
+  ...filesIn('src/components'),
+  ...optionalFilesIn('src/extensions'),
+];
 
 describe('F-40 architecture layers', () => {
-  test('lib/ never imports components/ or server/ (reports/ excepted); components/ never imports server/ (reports/ excepted)', () => {
+  test('client layers (lib, hooks, stores, services, components) and extensions respect layer boundaries', () => {
     const violations = layersViolations(scoped);
     assert.deepEqual(violations, [], `Layer violations:\n${violations.join('\n')}`);
   });
 
   test('the guard sees the whole tree, and the rule is not vacuous', () => {
-    assert.ok(scoped.length > 400, `only ${scoped.length} files scanned`);
+    assert.ok(scoped.length > 500, `only ${scoped.length} files scanned`);
     // A screen using the shared report functions is allowed, and must stay allowed:
     const allowed = importsOf(fs.readFileSync('src/components/reporting/StatementView.tsx', 'utf8'));
     assert.ok(allowed.some(i => i.specifier.includes('/server/reports/')), 'the reports exception is exercised');
@@ -115,7 +152,9 @@ describe('F-40 architecture layers', () => {
   test('a wrong import is classified with its file and the rule it breaks', () => {
     const file = 'src/lib/pretend.ts';
     assert.equal(layerOf(file, '../components/Thing'), 'components');
-    assert.equal(layerOf(file, '../server/db/firestore'), 'server');
+    assert.equal(layerOf(file, '../server/db/firestore'), 'server-db');
+    assert.equal(layerOf(file, '../server/services/paymentService'), 'server');
+    assert.equal(layerOf(file, '../server/services/ledgerDoor'), 'server-ledger-door');
     assert.equal(layerOf(file, '../server/reports/partyReports'), 'server-reports', 'the pure report functions are shared on purpose');
     assert.equal(layerOf(file, './money'), 'lib');
     assert.equal(layerOf(file, 'react'), 'outside');
@@ -123,10 +162,6 @@ describe('F-40 architecture layers', () => {
     const parsed = importsOf("import { x } from '../server/db/firestore';\nimport { y } from '../components/Thing';\nexport const z = () => import('./local');\n");
     assert.deepEqual(parsed.map(p => p.specifier), ['../server/db/firestore', '../components/Thing', './local']);
     assert.deepEqual(parsed.map(p => p.line), [1, 2, 3]);
-    // and the real scan would report both of the first two
-    const violations = parsed
-      .map(({ specifier, line }) => ({ specifier, line, layer: layerOf(file, specifier) }))
-      .filter(i => i.layer === 'server' || i.layer === 'components');
-    assert.deepEqual(violations.map(v => v.specifier), ['../server/db/firestore', '../components/Thing']);
+    assert.equal(layersViolationsForSource(file, "import { x } from '../server/db/firestore';\nimport { y } from '../components/Thing';\n").length, 2);
   });
 });

@@ -116,7 +116,7 @@ function validateWrites(writes: readonly RecordRef[], options: StageOptions): vo
   }
   if (!options.expectedLive) return;
   const expected = new Set(options.expectedLive.writes.map(refKey));
-  const actual = new Set(writes.filter(ref => ref.collectionId !== 'auditLogs').map(refKey));
+  const actual = new Set(writes.filter(ref => ref.collectionId !== 'auditLogs' && ref.collectionId !== 'outboxEvents').map(refKey));
   if (actual.size !== expected.size || [...actual].some(path => !expected.has(path))) {
     throw Object.assign(new Error('The live step would change a different set of records. Review the draft again.'), {
       status: 409, code: 'SANDBOX_WRITE_CHANGED',

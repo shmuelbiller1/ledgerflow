@@ -53,6 +53,7 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
   input: eliminateInput,
   roles,
   allowPlatformAdmin: true,
+  apiKeyScope: 'write:transactions',
   async authorizeInput(ctx, input) {
     // Check secondary books even on a replay; the cached result contains their figures.
     for (const id of entityIdsOf(ctx.workspaceId, input)) {

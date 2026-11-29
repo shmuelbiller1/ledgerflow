@@ -163,7 +163,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, active: S
   for (const step of rows.filter(row => accepted.has(row.id))) {
     const command = stepCommand(step.command);
     // exactly the tables the reviewed draft wrote; `expectedLive` then holds the replay to the same records
-    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs']);
+    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents']);
     try {
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },

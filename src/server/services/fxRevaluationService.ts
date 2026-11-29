@@ -387,7 +387,7 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     ledgerMark(t, db.collection('transactions').doc(String(found.id)), { reversalEventId: reversal.id, updatedAt: now });
     // The active scheduled entry was checked above and is voided in the same transaction as this
     // mirror. It stays in the audit trail; isPostable drops it so it cannot reverse the entry twice.
-    t.update(scheduled, { status: 'void', voidedReason: `Undone early, with an entry dated ${today}`, updatedAt: now });
+    ledgerMark(t, scheduled, { status: 'void', voidedReason: `Undone early, with an entry dated ${today}`, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.user.uid, email: input.user.email,
       action: 'FX_REVALUATION_UNDONE', entityType: 'workspace', entityId: input.workspaceId,

@@ -11,6 +11,7 @@ import { runDailyBookAlerts } from '../services/bookAlertService';
 import { runDailyAssetReminders } from '../services/assetReminderService';
 import { runDailyWatches } from '../services/watchService';
 import { runDailyNotificationDigest } from '../services/notificationEmailService';
+import { runDailyOutboxSweep } from '../services/outboxSweepService';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -68,6 +69,10 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'assetReminders', cron: 'daily', run: runDailyAssetReminders },
   { id: 'watches', cron: 'daily', run: runDailyWatches },
   { id: 'notificationDigest', cron: 'daily', run: runDailyNotificationDigest },
+  {
+    id: 'outboxSweep', cron: 'daily', run: runDailyOutboxSweep,
+    standaloneBootReason: 'queued updates and connected-tool deliveries that were waiting while the server was stopped are retried at once instead of the next morning; each delivery is keyed by event id, so an extra pass cannot duplicate',
+  },
   { id: 'retention', cron: 'daily', run: runDailyRetention },
 ];
 
