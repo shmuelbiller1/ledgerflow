@@ -3,6 +3,12 @@
 import type { RateUsed } from '../../lib/rateUsed';
 import type { ChartAccount } from '../../types';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
+import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import type { DocumentData, Firestore, Transaction } from '../db/firestore';
+import { liveStoredRowsOf } from './allocationLedger';
+import { allocateCents, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
 
 interface RetainageSplit { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }
 interface RetainageAccount { trade?: { accountId: string; name: string }; retainage?: { accountId: string; name: string } }
@@ -93,5 +99,79 @@ export function assertPaymentAllocation(opts: { seenDocumentType: 'invoice' | 'b
     throw new Error(`This payment identifies a different customer than the invoice it settles (${docPartyId})`);
   if (opts.vendorId && opts.documentType === 'bill' && docPartyId && docPartyId !== opts.vendorId)
     throw new Error(`This payment identifies a different vendor than the bill it settles (${docPartyId})`);
+}
+
+/**
+ * DIM-1: the labels of a paid invoice's items (or a bill's splits), as weights that add up to the
+ * amount this payment puts on it. Unlabelled lines keep an unlabelled share.
+ */
+export function documentLabelWeights(doc: Record<string, unknown>, type: string, paidCents: number): Array<{ cents: number; dimensions?: Record<string, string> }> {
+  const lines = (type === 'invoice' ? doc.items : doc.splits) as Array<{ amountCents?: number; dimensions?: Record<string, string> }> | undefined;
+  if (!Array.isArray(lines) || lines.length === 0) return [{ cents: paidCents }];
+  const parts = allocateCents(paidCents, lines.map(l => Math.max(0, Number(l.amountCents) || 0)));
+  return lines.map((l, i) => {
+    const labels = Object.fromEntries(Object.entries(l.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+    return { cents: parts[i], ...(Object.keys(labels).length ? { dimensions: labels } : {}) };
+  }).filter(w => w.cents > 0);
+}
+
+/**
+ * DIM-1: spreads a separately recorded payment's lines (bank, offset, deposit, withholding, FX) over the paid
+ * documents' labels in proportion, so each label's part of the entry balances; the part not applied to a
+ * document stays unlabelled. Amounts are in the payment's currency; only the proportions matter.
+ */
+export function payeeLabels<T extends { accountId: string; amountCents: number }>(weights: Array<{ cents: number; dimensions?: Record<string, string> }>, paymentCents: number, lines: T[]): T[] {
+  const applied = weights.reduce((s, w) => s + w.cents, 0);
+  const all: LineAccountWeight[] = [
+    ...weights.map(w => ({ account: { id: '', name: '' }, weightCents: w.cents, ...(w.dimensions ? { dimensions: w.dimensions } : {}) })),
+    ...(paymentCents > applied ? [{ account: { id: '', name: '' }, weightCents: paymentCents - applied }] : []),
+  ];
+  return spreadLabels(lines as never, all) as unknown as T[];
+}
+
+/**
+ * Final foreign settlement must clear the actual remaining home balance, not a nominal estimate.
+ * A document's own deposit and manual payment were posted separately at its recorded rate.
+ * Missing settlement history is not evidence of what the ledger cleared.
+ */
+export async function documentClearing(
+  db: Firestore, tx: Transaction, workspaceId: string, doc: DocumentData,
+  alloc: { documentId: string; documentType: 'invoice' | 'bill'; amountCents: number },
+  currency: string, base: string, rate: number, ledgerReady: boolean,
+): Promise<number> {
+  const home = (cents: number) => Math.round(cents * minorUnitRate(rate, currency, base));
+  const plain = home(alloc.amountCents);
+  if (currency === base || alloc.amountCents !== calculateAmountDue(doc)) return plain;
+  const paid = Number(doc.amountPaidCents) || 0;
+  const deposit = depositAppliedCents(doc);
+  const rows = ledgerReady && paid > 0
+    ? (await liveStoredRowsOf(db, tx, workspaceId, alloc.documentId)).filter(r =>
+      r.data.documentType === alloc.documentType && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
+    : [];
+  const recorded = rows.reduce((sum, r) => sum + Number(r.data.amountCents), 0);
+  const cleared = rows.reduce((sum, r) => sum + Number(r.data.baseClearedCents), 0);
+  const expected = typeof doc.settledByRecordsCents === 'number' ? doc.settledByRecordsCents : paid;
+  if (!Number.isSafeInteger(expected) || expected < 0 || expected > paid ||
+      !Number.isSafeInteger(recorded) || recorded !== expected || !Number.isSafeInteger(cleared)) {
+    return plain;
+  }
+  const remainder = home(Number(doc.amountCents) || 0) - home(deposit) - home(paid - expected) - cleared;
+  if (!Number.isSafeInteger(remainder) || Math.abs(remainder - plain) > rows.length + 2) {
+    return plain;
+  }
+  return remainder;
+}
+
+export class PaymentApplyError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = 'PaymentApplyError';
+  }
+}
+
+export function paymentFxAccount(accounts: ChartAccount[], sameRate: boolean): ChartAccount | undefined {
+  const eligible = accounts.filter(a => !a.isArchived && ['income', 'expense', 'revenue'].includes(String(a.type).toLowerCase()));
+  return (sameRate ? eligible.find(a => resolveAccountRole(a) === 'fx_rounding') : undefined) ||
+    eligible.find(a => resolveAccountRole(a) === 'fx_rounding' || /exchange|fx/i.test(String(a.name || '')));
 }
 

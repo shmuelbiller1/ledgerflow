@@ -4,6 +4,49 @@
  */
 import type { DocumentData } from '../db/firestore';
 import type { ReconcileInput } from './reconciliationWriteService';
+import { lineAmount } from '../../lib/txFilters';
+import type { ChartAccount } from '../../types';
+import { resolveAccountRole } from '../../lib/accountUtils';
+
+/**
+ * #891 (A10-H1-01): a bank line is cleared only against a cash movement. The entry must have a leg in
+ * the line's own bank account (or, when the line names no account, in some cash account), and that
+ * leg must go the same way as the line: a withdrawal is not cleared by a deposit, and a bill accrual
+ * that only moves A/P and expense never moved money at the bank. Returns the refusal, or null.
+ */
+export function cashMovementRefusal(
+  line: { accountId?: unknown; amountCents?: unknown },
+  entryLines: unknown,
+  accountsById: ReadonlyMap<string, DocumentData>,
+  entry: { exchangeRate?: unknown; currency?: unknown } = {},
+): string | null {
+  const amount = Number(line.amountCents);
+  const lines = Array.isArray(entryLines) ? entryLines as Array<{ accountId?: unknown; amountCents?: unknown }> : [];
+  const home = (l: { amountCents?: unknown }) => lineAmount(l as Parameters<typeof lineAmount>[0], entry as Parameters<typeof lineAmount>[1]);
+  const ownAccount = typeof line.accountId === 'string' && line.accountId ? line.accountId : null;
+  const isCash = (id: string) => resolveAccountRole(accountsById.get(id) as ChartAccount | undefined) === 'cash';
+  const legs = new Map<string, number>();
+  for (const l of lines) {
+    const id = typeof l?.accountId === 'string' ? l.accountId : '';
+    if (!id || (ownAccount ? id !== ownAccount : !isCash(id))) continue;
+    legs.set(id, (legs.get(id) || 0) + (home(l) || 0));
+  }
+  const moved = [...legs.values()].filter(leg => leg !== 0);
+  if (moved.length === 0) {
+    return ownAccount
+      ? 'This entry moved no money in the bank line\'s account, so it cannot clear it. Record the payment first.'
+      : 'This entry moved no money in a bank or cash account, so it cannot clear a bank line. Record the payment first.';
+  }
+  if (Number.isFinite(amount) && amount !== 0 && !moved.some(leg => Math.sign(leg) === Math.sign(amount))) {
+    return amount < 0
+      ? 'This entry put money into the account; it cannot clear a withdrawal.'
+      : 'This entry took money out of the account; it cannot clear a deposit.';
+  }
+  if (Number.isFinite(amount) && amount !== 0 && !moved.some(leg => leg === amount)) {
+    return 'This entry\'s bank movement is not the bank line\'s amount, so it cannot clear it. Match the entry that moved this amount, or correct the entry first.';
+  }
+  return null;
+}
 
 export function reconcileAudit(input: ReconcileInput, actor: { uid: string; email?: string }) {
   return {
