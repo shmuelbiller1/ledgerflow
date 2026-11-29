@@ -48,6 +48,7 @@ test('day plan totals stay per currency and each item carries its currency (Code
   const plan = await planMyDay(books({ invoices: [
     { id: 'u', workspaceId: 'w', status: 'sent', dueDate: '2026-11-01', amountCents: 10000, currency: 'USD' },
     { id: 'e', workspaceId: 'w', status: 'sent', dueDate: '2026-11-02', amountCents: 10000, currency: 'eur' },
+    { id: 'p', workspaceId: 'w', status: 'paid', dueDate: '2026-11-02', amountCents: 7000 },
     { id: 'r', workspaceId: 'w', status: 'rejected', dueDate: '2026-11-02', amountCents: 5000 },
   ] }), 'w', '2026-11-29', 'USD');
   assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 10000, EUR: 10000 });

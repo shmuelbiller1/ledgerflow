@@ -102,3 +102,21 @@ test('a step the server could not rebuild stays listed with its reason and can b
   assert.ok(!screen.queryByRole('button', { name: 'Accept' }), 'a failed step cannot be accepted');
   assert.ok(screen.getByRole('button', { name: 'Remove' }));
 });
+
+test('Accept all lets the server pick the ready steps, so a high-risk one never blocks the rest (Codex #1075)', async () => {
+  setComponentWorkspace('owner');
+  const bodies: Array<Record<string, unknown>> = [];
+  const two = [step, { ...step, id: 'st2', preview: { title: 'Delete account 6100', lines: [] } }];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/draft-1/accept')) { bodies.push(JSON.parse(String(init?.body))); return Response.json({ id: 'draft-1', revision: 'r2', steps: [{ ...two[0], state: 'accepted' }, two[1]] }); }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: two });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await waitFor(() => screen.getByRole('button', { name: /Accept all/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Accept all/ }));
+  await waitFor(() => assert.equal(bodies.length, 1));
+  assert.deepEqual(bodies[0], { revision: 'r1' }, 'no explicit step list');
+});

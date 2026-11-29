@@ -28,7 +28,8 @@ const addDays = (iso: string, days: number) => {
 };
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined);
 // the same statuses documentPostService treats as not posted, plus the old void flags (Codex #1075)
-const NOT_OPEN = new Set(['draft', 'void', 'voided', 'cancelled', 'rejected']);
+// `paid` with no payment amount is settled by hand (documentMath treats it as fully settled), never owed (Codex #1075)
+const NOT_OPEN = new Set(['draft', 'void', 'voided', 'cancelled', 'rejected', 'paid']);
 const isVoid = (r: Row) => (r.status !== 'draft' && NOT_OPEN.has(String(r.status))) || r.voided === true || r.deleted === true;
 
 async function rows(books: Firestore, collection: string, workspaceId: string): Promise<Row[]> {

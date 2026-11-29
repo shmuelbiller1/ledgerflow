@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
@@ -30,18 +31,28 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
   const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
   const path = `${base}/${encodeURIComponent(sandboxId)}`;
 
-  const load = useCallback(async () => {
-    try { setReview(await runCommand({ path, parse: parseReview })); } catch { setReview(null); }
+  // a late answer for a draft that is no longer selected is dropped (Codex #1075)
+  const load = useCallback(async (isCurrent: () => boolean = () => true) => {
+    try {
+      const next = await runCommand({ path, parse: parseReview });
+      if (isCurrent()) setReview(next);
+    } catch { if (isCurrent()) setReview(null); }
   }, [path]);
-  useEffect(() => { void load(); }, [load, tick]);
+  useEffect(() => {
+    let current = true;
+    setReview(previous => (previous?.id === sandboxId ? previous : null));
+    void load(() => current);
+    return () => { current = false; };
+  }, [load, tick, sandboxId]);
 
-  const act = async (kind: 'accept' | 'reject', stepIds: string[], confirmHighRisk?: string): Promise<ActionResult> => {
-    if (!review) return failed('No draft is open');
+  /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
+  const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
+    if (!review || review.id !== sandboxId) return failed('No draft is open');
     setBusy(true); setError('');
     try {
-      const rechecked = stepIds.filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
+      const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
       const next = await runCommand({ path: `${path}/${kind}`, method: 'POST', parse: parseReview,
-        body: { revision: review.revision, stepIds, ...(kind === 'accept' && rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
+        body: { revision: review.revision, ...(stepIds ? { stepIds } : {}), ...(kind === 'accept' && rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
       setReview(next); setConfirming(null); onChanged?.();
       return ok(undefined);
     } catch (err) {
@@ -56,14 +67,15 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
     } finally { setBusy(false); }
   };
 
-  const open = review?.steps.filter(s => OPEN.has(s.state)) ?? [];
+  const shown = review && review.id === sandboxId ? review : null;
+  const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
   const ready = open.filter(s => s.state !== 'failed');
   if (!open.length && !confirming && !error) return null;
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
   return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">Waiting for you: {open.length} change{open.length === 1 ? '' : 's'}</h2>
-      {ready.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', ready.map(s => s.id))}>
+      {ready.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept')}>
         <Check aria-hidden="true" size={16} /> Accept all</button>}
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
@@ -88,7 +100,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
 /** The second ask for a high-risk change, with the shared dialog behaviour: focus moves in, Tab stays, Escape closes (Codex #1075). */
 function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview: StepPreview; busy: boolean; button: string; onApply: () => void; onClose: () => void }) {
   const { dialogProps, titleId } = useDialog(onClose);
-  return <div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="rounded-lg border border-amber-400 p-2 text-sm">
+  // drawn on the page itself, so a companion panel that hides while a modal is open cannot hide this one (Codex #1075)
+  return createPortal(<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="w-full max-w-md rounded-lg border border-amber-400 bg-[var(--surface)] p-3 text-sm">
     <p id={titleId} className="font-semibold">Confirm a high-risk change</p>
     <p className="font-medium">{preview.title}</p>
     <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
@@ -96,5 +110,6 @@ function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview:
       <button type="button" className={button} disabled={busy} onClick={onApply}>Apply this change</button>
       <button type="button" className={button} disabled={busy} onClick={onClose}>Not now</button>
     </div>
-  </div>;
+    </div>
+  </div>, document.body);
 }
