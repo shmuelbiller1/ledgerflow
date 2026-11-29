@@ -3,6 +3,7 @@ import { unquoteSearchValue } from '../textNormalization';
 import { AlgorithmDefinition } from './types';
 import { addToDateISO, getLocalDateISO } from '../utils';
 import { firstAmountText, restAfterCommandWord } from '../textShape';
+import { currencyDigits } from '../currencyMinorUnits';
 
 export interface ParsedCommandIntent {
   type: 'transaction' | 'project' | 'query' | 'unknown';
@@ -31,8 +32,9 @@ function projectNameFromCommand(text: string): string | null {
   return name && !/[\r\n\u2028\u2029]/.test(name) ? name.trim() : null;
 }
 
-// Deterministic PEG-lite parsing for natural language entries and commands
-export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
+// Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
+// minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
+export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
   
@@ -79,7 +81,13 @@ export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
     // Amount extraction
     const amtMatch = firstAmountText(lower);
     if (amtMatch !== undefined) {
-      amountCents = parseAmountToCents(amtMatch);
+      // review on #1070: firstAmountText keeps two decimals; a three-decimal currency keeps all of its own
+      // (KWD "1.234" is 1234 fils, not 1230). The first amount starts at the text's first digit.
+      const places = Math.max(2, currencyDigits(currency));
+      const m = /^(\d+)(?:\.(\d+))?/.exec(lower.slice(lower.indexOf(amtMatch)));
+      const fraction = m?.[2] ? '.' + m[2].slice(0, places) : '';
+      const full = m ? m[1] + fraction : amtMatch;
+      amountCents = parseAmountToCents(full, { currency });
     }
 
     // Payment method

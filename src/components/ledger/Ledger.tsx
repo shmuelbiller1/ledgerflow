@@ -9,7 +9,8 @@ import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
-import { cn, reportError, OperationType, formatCurrency } from '../../lib/utils';
+import { cn, reportError, OperationType, formatCurrency, readAmountCents } from '../../lib/utils';
+import { amountStep, minorToMajor } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
 import { format } from 'date-fns';
@@ -77,6 +78,7 @@ const Ledger = React.memo(() => {
   const formId = useId();
   const user = useAuthStore(s => s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -584,14 +586,14 @@ const Ledger = React.memo(() => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Opening Balance ($)">
+                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={`Opening Balance (${bookCurrency})`}>
                       <input 
                         type="number" 
-                        step="0.01"
-                        value={newAccount.openingBalanceCents / 100}
+                        step={amountStep(bookCurrency)}
+                        value={minorToMajor(newAccount.openingBalanceCents, bookCurrency)}
                         onChange={(e) => {
-                          const val = Number.parseFloat(e.target.value || '0');
-                          setNewAccount({ ...newAccount, openingBalanceCents: Math.round((Math.round(val * 100) / 100) * 100) });
+                          // MU-01: in the books' currency's minor units (whole yen, three-decimal dinars)
+                          setNewAccount({ ...newAccount, openingBalanceCents: readAmountCents(e.target.value, { currency: bookCurrency }) ?? 0 });
                         }}
                         className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
                       />

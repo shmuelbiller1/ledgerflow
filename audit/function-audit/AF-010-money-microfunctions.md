@@ -149,3 +149,39 @@ Executed evidence: `src/tests/audit-af010d-currency-period.test.ts` (4/4).
 - **MT940 / CAMT.053 parsers:** direction comes from the D/C / `CdtDbtInd` marker, never from the
   amount string's sign, so parser quirks cannot flip a bank line's direction; malformed captures
   can't reach `Decimal` because the amount regexes are numeric-only.
+
+## Status update — 2026-11-22 (audit #1002 remediation, after PR #1062 and the follow-up PR)
+
+Re-checked on the working tree (not the pin) by calling the helpers directly. "Fixed" means the call now
+behaves as the fix direction above asks.
+
+| ID | Now | Evidence |
+|---|---|---|
+| AF-010-F1 | **Open (design).** Both allocators still exist with their own contracts; no numeric divergence known. | not changed in this pass |
+| AF-010-F2 | **Fixed.** `parseAmountToCents('(100.00)')` → `-10000`. | `src/lib/moneyFormat.ts` |
+| AF-010-F3 | **Fixed for render paths.** Malformed text raises a named error (`"1.2.3" is not an amount`) instead of a raw `DecimalError`, and `readAmountCents` returns `null`; the screens changed in the MU-01 passes read typed text through `readAmountCents`. | `audit-mu01-minor-unit-callers.test.tsx`, `mu01-remaining-inputs.test.tsx` |
+| AF-010-F4 | **Partly fixed.** `Infinity` now returns `0` (an integer), but Arabic-Indic digits (`'۱۲۳'`) still read as `0` instead of being refused or converted. | open |
+| AF-010-F5 | **Fixed.** `sanitizeCsvCell(' =1+1')` neutralises the whitespace-prefixed formula. | `src/lib/utils.ts` |
+| AF-010-F6 | **Fixed.** `formatDecimal(±Infinity)` throws `RangeError`; `formatDecimal(cents, currency)` writes the currency's own decimals. | PR #1062 |
+| AF-010-F7 | Not re-tested in this pass. | — |
+
+**Minor units (MU-01 / IM-01, audit #1002).** `parseAmountToCents` / `readAmountCents` scale by the
+currency's ISO 4217 exponent when given one (`'5000'` JPY → 5000; `'1.25'` KWD → 1250) and keep cents only
+when no currency is passed. Three passes moved the money inputs onto it:
+
+1. Opening balances, loans and the CAMT.053 importer.
+2. About 30 document, asset, inventory, bank and reconciliation screens (PR #1062).
+3. The follow-up PR, covering:
+   - edit in place (`InlineEdit` / `parseInlineValue` / `inlineEditText` take a currency);
+   - credit notes, intercompany transfers, purchase orders and their lines, and blanket-order caps;
+   - the new-account opening balance, party opening balances, and the quick entry row;
+   - price lists, the maintenance log, hourly rates, and Time Machine scenarios;
+   - saved-view, query and close-comparison bounds;
+   - the search box (`TransactionQueryEngine` reads typed amounts on the books' scale);
+   - command-palette quick entries (`parseNaturalLanguageEntry(text, currency)`);
+   - corporate card statements, pasted opening rows, and the depreciation CSV.
+
+   Magic Entry still refuses books whose currency does not use two decimals.
+
+Inputs that stay fixed at two decimals on purpose: Israeli NI / advance tax (always ILS), GSA per diem,
+sales-tax holidays and the workspace policy quota (always USD).

@@ -6,7 +6,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import {
   IL_MONTH_JOURNEY_CSV_HEADERS, israelMonthJourney, ilMonthJourneyCsvRows, israelMonthOf, israelMonthProblem,
-  ilPcn874Preview, ilReturnForDealer, type IlJourneyDocument, type IlJourneyParty, type IsraelMonth,
+  ilPcn874Preview, ilReturnForDealer, type IlJourneyDocument, type IlJourneyParty, type IsraelMonth, type IlAllocationCase,
 } from '../../lib/israelMonthJourney';
 import { downloadCsv } from '../../lib/csvExport';
 import { monthCloseState, workspaceRole } from '../../lib/periodLock';
@@ -467,6 +467,13 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
   </ReportTableScroll>;
 }
 
+/** AR-02/03: the allocation answer in words; `unknown` and `review` are open questions, never "not required". */
+function allocationStatusLabel(status: IlAllocationCase['status'], reportText: ReturnType<typeof useReportText>): string {
+  if (status === 'required') return reportText('r.allocation-required', 'Required');
+  if (status === 'review') return reportText('r.allocation-review', 'Review with a tax adviser');
+  return reportText('r.allocation-unknown', 'Unknown: a fact is missing');
+}
+
 function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][number]['allocation']; currency: string }) {
   const reportText = useReportText();
   return <ReportTableScroll>
@@ -485,6 +492,8 @@ function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][numb
         { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
         { header: reportText('r.before-vat', 'Before VAT'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatCurrency(c.netCents, currency) },
         { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatCurrency(c.thresholdCents, currency) },
+        // AR-02/03: whether the number is required, or the answer is open (a missing fact, or mixed tax to review)
+        { header: reportText('r.allocation-status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => allocationStatusLabel(c.status, reportText) },
         { header: reportText('r.recorded-number', 'Recorded number'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.recorded || 'none' },
         { header: reportText('r.what-to-do', 'What to do'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.problem || 'Recorded and 9 digits.' },
       ]}

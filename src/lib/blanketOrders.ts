@@ -20,6 +20,7 @@
  * its receipts and its bills keep their own screens and their own posting paths.
  */
 import type { Bill, PurchaseOrder } from '../types';
+import { formatDecimal } from './moneyFormat';
 
 export interface BlanketAgreement {
   /** the last day the agreement is valid (YYYY-MM-DD) */
@@ -195,6 +196,7 @@ export function blanketOrderReview(input: BlanketOrderInput): BlanketOrderReview
 
 export const BLANKET_CSV_HEADERS: string[] = ['Order', 'Vendor', 'Issued', 'Valid until', 'Currency', 'Cap', 'Received', 'Billed', 'Used (higher of the two)', 'Left', 'State', 'Receipts', 'Bills', 'Bills in another currency'];
 
+/** Amounts in each order's own currency's minor units (whole yen, three-decimal dinars; review on #1070). */
 export function blanketCsvRows(review: BlanketOrderReview): string[][] {
   return review.rows.map(row => [
     row.poNumber,
@@ -202,11 +204,11 @@ export function blanketCsvRows(review: BlanketOrderReview): string[][] {
     row.issueDate,
     row.validUntil,
     row.currency,
-    (row.capCents / 100).toFixed(2),
-    (row.receivedCents / 100).toFixed(2),
-    (row.billedCents / 100).toFixed(2),
-    (row.usedCents / 100).toFixed(2),
-    (row.leftCents / 100).toFixed(2),
+    formatDecimal(row.capCents, row.currency),
+    formatDecimal(row.receivedCents, row.currency),
+    formatDecimal(row.billedCents, row.currency),
+    formatDecimal(row.usedCents, row.currency),
+    formatDecimal(row.leftCents, row.currency),
     row.state,
     String(row.receipts),
     String(row.bills),

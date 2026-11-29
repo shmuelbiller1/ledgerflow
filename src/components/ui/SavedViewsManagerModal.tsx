@@ -3,6 +3,8 @@ import React, { useState, useMemo, useId } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, parseAmountToCents, cn } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { 
   X, Plus, Star, Check, Trash2, Edit3, Copy, Search, Filter, Eye,
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, Building, FolderKanban, DollarSign, Sparkles, AlertCircle
@@ -65,6 +67,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const [editingView, setEditingView] = useState<SavedView | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
+  // MU-01: the bounds are compared with an entry's size in the books' currency, so they are typed in its minor units
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -386,15 +390,15 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label="Min Amount ($)">
+                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label={`Min Amount (${bookCurrency})`}>
                         <input
                           type="number"
-                          value={formData.filter.minAmountCents !== undefined ? formData.filter.minAmountCents / 100 : ''}
+                          value={formData.filter.minAmountCents !== undefined ? minorToMajor(formData.filter.minAmountCents, bookCurrency) : ''}
                           onChange={(e) => setFormData(prev => ({
                             ...prev,
                             filter: { 
                               ...prev.filter, 
-                              minAmountCents: e.target.value ? parseAmountToCents(e.target.value) : undefined 
+                              minAmountCents: e.target.value ? parseAmountToCents(e.target.value, { currency: bookCurrency }) : undefined 
                             }
                           }))}
                           placeholder="0.00"
@@ -404,15 +408,15 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     </div>
 
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label="Max Amount ($)">
+                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label={`Max Amount (${bookCurrency})`}>
                         <input
                           type="number"
-                          value={formData.filter.maxAmountCents !== undefined ? formData.filter.maxAmountCents / 100 : ''}
+                          value={formData.filter.maxAmountCents !== undefined ? minorToMajor(formData.filter.maxAmountCents, bookCurrency) : ''}
                           onChange={(e) => setFormData(prev => ({
                             ...prev,
                             filter: { 
                               ...prev.filter, 
-                              maxAmountCents: e.target.value ? parseAmountToCents(e.target.value) : undefined 
+                              maxAmountCents: e.target.value ? parseAmountToCents(e.target.value, { currency: bookCurrency }) : undefined 
                             }
                           }))}
                           placeholder="Unlimited"
@@ -559,7 +563,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                               <span>Query: <strong className="text-[var(--text)]">"{view.filter.searchTerm}"</strong></span>
                             )}
                             {view.filter.minAmountCents !== undefined && (
-                              <span>Min: <strong className="text-[var(--text)]">{formatCurrency(view.filter.minAmountCents)}</strong></span>
+                              <span>Min: <strong className="text-[var(--text)]">{formatCurrency(view.filter.minAmountCents, bookCurrency)}</strong></span>
                             )}
                             {view.filter.type && view.filter.type !== 'all' && (
                               <span>Type: <strong className="text-[var(--text)] uppercase">{view.filter.type}</strong></span>

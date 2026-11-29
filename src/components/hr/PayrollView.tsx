@@ -5,6 +5,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
+import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
@@ -724,6 +725,7 @@ const PayrollViewContent: React.FC = () => {
                 </div>
               </div>
 
+              <LocalTaxNotCalculatedNote people={calculatedPayRun.items.map(i => ({ id: i.employee.id, name: i.employee.name, notCalculated: i.calc.localTaxNotCalculated }))} />
               {/* Employee Breakdown */}
               <div className="border border-[var(--line)] rounded-lg overflow-hidden">
                 <RowTable
