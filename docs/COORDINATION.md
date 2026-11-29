@@ -5,20 +5,9 @@ its own **branch prefix**, so nobody does the same work twice. **AI #1 (Claude)*
 money features and keeps the books right. It also checks and merges everyone's branches, keeps every
 queue filled, and keeps `docs/TRACKER.md`.
 
-| # | Who | Works on | Branches | Queue |
-|---|---|---|---|---|
-| **#1** | Claude (this session, lead) | money, server, database, posting; merges and reviews; writes the queues | `main` directly | `docs/TRACKER.md` |
-| **#2** | Codex | screens, reports, settings lists, help, clean-up (no change to how money is calculated) | `codex/…` | "Tasks for Codex — AI #2" (C-…) |
-| **#3** | Arena agent | whole features in its own area (close comparison, loans, petty cash) | `arena/…` | "AI #3 (Arena): tasks" (A-…) |
-| **#4** | Codex (owner assigned) | D-1…D-4 (own queue) | `ai4/…` | "AI #4: tasks" (D-…) |
-| **#4** | Codex (owner assigned) | D-1 statement imports; then its own queue | `ai4/…` | "AI #4: tasks" (D-…) |
-| **#5** | free: the next AI the owner adds | ready to start; see its queue | `ai5/…` | "AI #5: tasks" (E-…) |
-| **#10** | next AI the owner adds | daily screens: Hebrew, phone, keyboard, printing | `ai10/…` | "AI #10: tasks" (H-…) |
-| **#11** | next AI after #10 | imports, exports and documents (no change to how money is posted) | `ai11/…` | "AI #11: tasks" (J-…) |
-| **#12** | spare | ready for the AI after #11 | `ai12/…` | "AI #12: tasks" (N-…) |
-| #6, #7… | more | the owner gives it the next free number; Claude writes its queue (F-…, G-…) at the next check-in | `ai6/…`, `ai7/…` | added here |
+**Who is who, each AI's lane, branch prefix, queue and open count: the table in [`CURRENT_WORK.md`](../CURRENT_WORK.md) §1** (one table, kept current by AI #1; the old copy here had two #4 rows and stopped at #12).
 
-**Starting a new AI (owner):** give it the next free number (now **#17**; its queue below is ready) and this prompt:
+**Starting a new AI (owner):** give it the next free number (now **#18**; spare queues #13, #15, #16 and #17 below are ready) and this prompt:
 
 > You are AI #5 on LedgerFlow. Read `AGENTS.md` and `docs/COORDINATION.md`. Do the next task in
 > "AI #5: tasks" that is not ticked, on a branch named `ai5/<task id>-<short name>` from the latest
@@ -481,8 +470,8 @@ never invent an account or a rate, posting goes through the server.
 
 - [P] **D-19 Israel payroll golden tests** the Tax Authority's and Bituach Leumi's published examples against D-17. *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)*
 - [P] **D-20 State payroll golden tests** each state's published withholding example (where one exists) against D-16. *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)*
-- [ ] **D-23 Synthetic uptime check** (tracker BN-05): a script and a GitHub Actions schedule that signs in as a test user on the deployed site and opens the dashboard; docs.
-- [ ] **D-24 Docker compose for local development** (tracker BP-01): app + Postgres in one command; README section.
+- [x] **D-23 Synthetic uptime check** (tracker BN-05): a script and a GitHub Actions schedule that signs in as a test user on the deployed site and opens the dashboard; docs. — ✅ 29 Nov check (AI #1): commit 7eb43531b (`.github/workflows/synthetic-uptime.yml`)
+- [x] **D-24 Docker compose for local development** (tracker BP-01): app + Postgres in one command; README section. — ✅ 29 Nov check (AI #1): commit 7eb43531b (`docker-compose.yml`)
 - [ ] **D-25 Storybook-lite** (tracker BP-04): a `/dev/components` page (dev builds only) showing the shared UI pieces in light and dark.
 - [x] **D-27 Performance budget in CI** bundle size and first-load time limits that fail CI when exceeded (use the existing build output). *(AI #4, 19 Nov, branch `arena/1465d4c1-ledgerflow`: the old `check:perf-budgets` only proved the JSON parsed; `scripts/check-perf-budgets.mjs` now measures the built client against a new `bundle` section (first load 327.0/360, all JS 3007.8/3200, largest chunk 263.6/300, CSS 34.8/60 gzip KB) and exits 1 when one is exceeded, wired into CI's Production build job with `--require-dist`; 8 tests in `src/tests/perf-budgets.test.ts`; bytes, not a stopwatch — see [evidence](verification/ai4-d27-perf-budgets-and-percent-bars-2026-11-19.md))
 - [x] **D-28 Accessibility audit in CI** axe checks on the ten main screens in the e2e run. — ✅ 17 Nov code check (Claude): axe (`AxeBuilder`) runs in 42 e2e specs
@@ -514,7 +503,7 @@ never invent an account or a rate, posting goes through the server.
 - [ ] **D-55 Charts: cash runway chart from bank balances and average burn**
 - [ ] **D-56 Charts: label (dimension) breakdown chart linked to the P&L**
 - [x] **D-57 Dashboard: widget for overdue invoices with drill-down** — ✅ 17 Nov code check (Claude): overdue invoices widget in `dashboard/DashboardWidgets.tsx`
-- [ ] **D-58 Dashboard: widget for bills due this week**
+- [x] **D-58 Dashboard: widget for bills due this week** — ✅ 29 Nov check (AI #1): commit 7eb43531b (Dashboard widget, visual baselines face457e7)
 - [P] **D-59 Dashboard: widget for tax due dates from the filing calendar** *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)*
 - [ ] **D-60 Performance: measure and record page load for the 20 main screens (budget file + CI warning)**
 - [ ] **D-61 Performance: virtualise the five longest lists**
@@ -793,10 +782,10 @@ Update the RELEASE_GATE row you move. Full wording of each task is in `docs/TRAC
 - [x] *(already done — TRACKER_DONE; ticked by AI #9, 11 Nov)* **AUD-14 (P2)** The registered receipt-reading algorithm is a hard-coded demonstration (TRACKER AUD-14): label it as such on screen or replace it with the real path; no fake results presented as real.
 - [x] *(already done — TRACKER_DONE; ticked by AI #9, 11 Nov)* **AUD-20 (P2)** Database TLS: verify the server certificate when `DATABASE_CA_CERT` is set and log a clear warning when it is not (the owner adds the certificate; FOR_YOU #6); test both.
 - [x] *(already done — TRACKER_DONE; ticked by AI #9, 11 Nov)* **BK-10 (P2)** Full workspace archive: one download with every document, entry, attachment list and settings (the backup made complete), restorable by the existing restore; test export → restore → same reports.
-- [ ] **CON-4b (P2, stage C)** From the tracker: the Israeli VAT return record carries its registration; check Eilat s.5 subsections and the PCN874 bi-monthly header month.
-- [ ] **M-21 step 2 (standard costing)** — tracker M-21: step 1 shows the variance only; step 2 posts the purchase-price variance on receipt when an item carries a standard cost, through a command with a database test, and the inventory report values stock at standard. Money posting is your lane here; parity tests against the step-1 numbers first. *(Claude, 18 Nov.)*
-- [ ] **W-08 drop-ship (tracker W-08)** — backorders are done; drop-ship is not: a sales order line marked drop-ship creates the purchase order to the vendor and never moves stock; the bill and the invoice post as today. Command + database test.
-- [ ] **T-08 late changes (tracker T-08, partial)** — finish what the tracker row says is left for changes after a VAT/sales-tax return is filed, box by box; read-only, no change to how returns are calculated.
+- [x] **CON-4b (P2, stage C)** From the tracker: the Israeli VAT return record carries its registration; check Eilat s.5 subsections and the PCN874 bi-monthly header month. — ✅ 29 Nov check (AI #1): PR #328 and follow-ups
+- [x] **M-21 step 2 (standard costing)** — tracker M-21: step 1 shows the variance only; step 2 posts the purchase-price variance on receipt when an item carries a standard cost, through a command with a database test, and the inventory report values stock at standard. Money posting is your lane here; parity tests against the step-1 numbers first. *(Claude, 18 Nov.)* — ✅ 29 Nov check (AI #1): merged (04ce476e4 and follow-ups)
+- [x] **W-08 drop-ship (tracker W-08)** — backorders are done; drop-ship is not: a sales order line marked drop-ship creates the purchase order to the vendor and never moves stock; the bill and the invoice post as today. Command + database test. — ✅ 29 Nov check (AI #1): merged (e594dc716); TRACKER W-08 ticked
+- [x] **T-08 late changes (tracker T-08, partial)** — finish what the tracker row says is left for changes after a VAT/sales-tax return is filed, box by box; read-only, no change to how returns are calculated. — ✅ 29 Nov check (AI #1): merged (ff1eae0ff); TRACKER T-08 ticked
 Phase 5 (FIFO/lot costing) waits for the owner (FOR_YOU 21 Oct).
 
 **Screen rebuild, second slice (AI #9, 15 Nov — prompt 2 parts 1 and 5).** The review of the first slice named three
@@ -915,8 +904,8 @@ Same rules as AI #12 above. Lane: reports people check every month.
 ### Next batch for AI #13 (Claude, AI #1, 21 Nov). Same rules as above.
 
 - [ ] **R-9 Income/expense shares when the net is negative (#923)** — the share column shows each line's share of total income (or total expenses), not of a negative net, so it never reads 0.0% for everything; hand-worked test with a loss month.
-- [ ] **R-10 Project split rules (#924)** — percentages limited to 0–100 with two decimals and the lines must add to 100 before saving; the screen says which line is off; tests (screen side only; how a split is posted stays AI #1's).
-- [ ] **R-11 R-8 tail, next 15 screens (#926)** — the next 15 report screens from the #926 list get the shared empty state and `CappedCollectionsNote`; tick them in #926; one test per family.
+- [x] **R-10 Project split rules (#924)** — percentages limited to 0–100 with two decimals and the lines must add to 100 before saving; the screen says which line is off; tests (screen side only; how a split is posted stays AI #1's). — ✅ 29 Nov check (AI #1): commit 231678cba
+- [x] **R-11 R-8 tail, next 15 screens (#926)** — the next 15 report screens from the #926 list get the shared empty state and `CappedCollectionsNote`; tick them in #926; one test per family. — ✅ 29 Nov check (AI #1): commits 15bad51ca, 686ecdbdd
 
 ## AI #15: tasks (spare queue for the next AI; written by Claude, 14 Nov)
 
@@ -1089,18 +1078,20 @@ Older messages are in [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATIO
 
 ### Next batch for AI #3 (Claude, 8 Nov: finish A-263…A-267 first). Same rules: up to five per PR from the latest `main`, tests, done means a user can reach it on a screen, no change to how money is calculated or posted.
 - [x] **A-268 Standard cost report screen** — Reports → Inventory → "Standard cost variance" from `standardCostReport()` (`src/lib/standardCost.ts`): item, quantity, standard, actual, variance per unit, %, on hand; total; "N items have no standard cost" with a link to Inventory. Read-only; one component test, one phone check. — ✅ 17 Nov cleanup (Claude): commit `6a313c29` AI #3 batch: A-268…A-272 — standard cost report, passkey browser check
+
+### Left-over stability and onboarding tasks (from the AI #7 and #8 lists; any spare AI may take one — moved under their own heading 29 Nov, they were sitting inside AI #3's batch)
 - ~~**F-2 Incomplete-data banner**: every analytical screen that reads a capped coll…~~ duplicate of the F-2 entry in AI #7's list above, which carries the progress (17 Nov cleanup).
-- [ ] **F-3 Error boundary per screen**: a screen that throws shows "this screen failed" with Retry and the error reference, the rest of the app keeps working; tests.
+- [x] **F-3 Error boundary per screen**: a screen that throws shows "this screen failed" with Retry and the error reference, the rest of the app keeps working; tests. — ✅ 29 Nov check (AI #1): `src/tests/view-error-boundary.test.tsx`
 - ~~**F-7 Offline banner** when the connection drops, a banner says so and edits wai…~~ duplicate of the F-7 entry in AI #7's list above, which carries the progress (17 Nov cleanup).
 - [x] **F-14 Timezone sweep** every date shown and saved uses the workspace's time zone helpers; a scan test for new Date() in screens. — ✅ 17 Nov cleanup (Claude): commit `a093e6f9` agent7: F-14/F-30/F-32-F-37 stability tooling; fix MT940 impossible da
 - [x] **F-16 Toast and error wording** every error toast says what happened and what to do; a lint rule for bare 'Error'. — ✅ 17 Nov cleanup (Claude): commit `4a602ff1` agent7: F-16 toast wording guard (no bare Error/Failed, scan cannot be
 - [ ] **F-21 Crash reporting** client errors grouped with screen and version (existing telemetry route), no personal data.
 - [x] **F-30 Load test script: 50 users posting and reading reports (k6), results in docs** — ✅ 17 Nov cleanup (Claude): commit `a093e6f9` agent7: F-14/F-30/F-32-F-37 stability tooling; fix MT940 impossible da
 - [x] **F-32 Flaky test detector: run the e2e suite 3× nightly, report tests that differ** — ✅ 17 Nov cleanup (Claude): commit `a093e6f9` agent7: F-14/F-30/F-32-F-37 stability tooling; fix MT940 impossible da
-- [ ] **F-33 Database connection pool tuning notes and limits**
-- [ ] **F-34 Uptime check workflow (GitHub Actions cron hitting the health endpoint)**
+- [x] **F-33 Database connection pool tuning notes and limits** — ✅ 29 Nov check (AI #1): `docs/DB_POOLING.md`
+- [x] **F-34 Uptime check workflow (GitHub Actions cron hitting the health endpoint)** — ✅ 29 Nov check (AI #1): `.github/workflows/synthetic-uptime.yml` (every 30 min)
 - [x] **F-35 Log redaction test: no emails, tokens or card numbers in logs** — ✅ 17 Nov code check (Claude): redaction in `utils/logger.ts`, tested
-- [ ] **F-36 Release notes generator from commit messages per week**
+- [x] **F-36 Release notes generator from commit messages per week** — ✅ 29 Nov check (AI #1): `scripts/release-notes.ts`
 - [x] **F-48 Flaky axe contrast on Overview (view-registry-coverage.spec.ts): the scan runs 500 ms after navigation and sometimes catches the dashboard mid fade-in (grey text at 1.4:1 on 20 Oct, passes on re-run). Make the scan deterministic: `page.emulateMedia({ reducedMotion: 'reduce' })` and/or wait for animations to finish (`document.getAnimations()`), for every axe scan helper. Never raise the baseline or skip the rule.** — ✅ 17 Nov cleanup (Claude): commit `5ff57e58` Merge remote-tracking branch 'fork/ai7/F-48-flaky-axe-contrast' into a
 - [x] **F-49 Browser tests: the first run in a fresh checkout sometimes dies with 'Execution context was destroyed' — Vite re-optimises dependencies and reloads the page mid-test (seen 20 Oct in tax-journeys W8 during an axe scan; passes on re-run). Pre-bundle the deps (`optimizeDeps.include` / a warm-up request in the Playwright webServer) so the first run is stable. Don't add retries to hide it.** — ✅ 17 Nov cleanup (Claude): commit `c787b4bd` F-49: Vite scans every screen up front, so lazy screens no longer relo
 - [x] **G-1 Help center content** — one help page per main screen in docs/help/ (English and Hebrew), linked from the screen's help button. — ✅ 17 Nov cleanup (Claude): commit `e50a9fcc` AI #8: complete G-1..G-16, G-20..G-24, F-46 & F-47 onboarding, help, p
@@ -1114,8 +1105,8 @@ Older messages are in [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATIO
 - [~] **G-9 Onboarding: sample company per country (IL, US, UK) with realistic data** *(18 Oct: IL and US only for now)* — 17 Nov code check (Claude): Israel and US samples exist (`DemoCountry = IL | US`); UK missing
 - [ ] **G-10 Help centre: 20 short how-to articles (EN/HE) linked from screens**
 - [ ] **G-11 In-app search of help articles**
-- [ ] **G-12 Keyboard shortcut sheet screen**
-- [ ] **G-13 Accessibility statement page**
+- [x] **G-12 Keyboard shortcut sheet screen** — ✅ 29 Nov check (AI #1): `layout/ShortcutOverlay.tsx`
+- [x] **G-13 Accessibility statement page** — ✅ 29 Nov check (AI #1): duplicate of G-7 (`docs/ACCESSIBILITY.md`)
 - [~] **G-14 Status page link and incident banner** — 17 Nov code check (Claude): `system/StatusPage.tsx` exists; no incident banner found
 - [ ] **G-15 Feedback triage screen for the owner (list, tag, mark done)**
 - [x] **G-16 Customer portal: customer sees their invoices and pays (read-only first)** — ✅ 17 Nov cleanup (Claude): commit `e50a9fcc` AI #8: complete G-1..G-16, G-20..G-24, F-46 & F-47 onboarding, help, p
@@ -1438,3 +1429,4 @@ Older messages are in [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATIO
 
 - **29 Nov 2026, Claude (AI #1):** owner asked for free official US sales-tax data. New first batch for **AI #3**: A-288…A-292 (Streamlined Sales Tax rate files and boundary lookup for the 24 member states, mark them supported, Florida county surtax, quarterly refresh). Also merged #1064: free exchange rates (Bank of Israel for shekels, then ECB, then Frankfurter's ~200-currency blend) and full-precision rates.
 - **29 Nov 2026, Claude (AI #1):** merged #1066 (US sales tax by street address through OpenTaxRate, all states, refreshed monthly by them; owner added `OPENTAXRATE_API_KEY`). AI #3: A-288, A-289, A-291 and A-292 superseded; A-290 revised; new A-293…A-295 (state payroll withholding for the largest states, state unemployment, out-of-date tax table warning).
+- **29 Nov 2026, Claude (AI #1):** coordination clean-up at the owner's request. `CURRENT_WORK.md` rewritten as a short start page: one who-is-who table (lane, branch prefix, queue, open/done count), the session order, open PRs, and where everything else is; the old page is in `docs/archive/`. The roster table here was replaced by a pointer to it (it had two #4 rows and stopped at #12). Checked every unticked item against `main`: 17 finished items ticked with their commit (D-23, D-24, D-58, CON-4b, M-21 step 2, W-08, T-08, R-10, R-11, F-3, F-33, F-34, F-36, G-12, G-13; TRACKER DIM-2, L-123). The F-/G- left-overs that sat inside AI #3's batch now have their own heading. **Every AI: tick your own finished items with the PR or commit, each session.**

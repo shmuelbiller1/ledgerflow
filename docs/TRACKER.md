@@ -1262,7 +1262,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] L-84 Custom SMTP sender for sign-up / reset emails
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] L-123 Later: balances and reports need every entry in the browser. Move them to the server (opening balances per closed year) so the browser can load only open years (with C-19)
+- [x] L-123 Later: balances and reports need every entry in the browser. Move them to the server (opening balances per closed year) so the browser can load only open years (with C-19) — ✅ 29 Nov check (AI #1): steps merged through PR #602 (browser loads only open years)
 
 # SECTION AA–AI — DEFECTS FOUND BY EXECUTION
 
@@ -1688,7 +1688,7 @@ Each is fixed with the acceptance test its section names. Server, posting, resto
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [x] CON-2 *(AI #9; merged with review #241; ticked 11 Nov)* US nexus watch (138) on a screen from posted invoices, for the supported states.
-- [ ] DIM-2 *(→ AI #9 from 20 Oct)* Stock moves keep where an item came from (vendor/bill/receipt line) and where it went (customer, project, label) — with issue #132 / P2-36.
+- [x] DIM-2 *(→ AI #9 from 20 Oct)* Stock moves keep where an item came from (vendor/bill/receipt line) and where it went (customer, project, label) — with issue #132 / P2-36. — ✅ 29 Nov check (AI #1): phases 1–4 merged in PRs #276, #277
 
 ## Audit of 18 Oct (audit/VERIFIED_BUG_REPORT.md) — AI #1 fixes these, each with the test the report names
 
