@@ -117,7 +117,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
     const userMessage: Message = { id: nextMessageId.current++, role: 'user', text };
     setMessages(previous => [...previous, userMessage]);
     try {
-      const result = await runCommand<{ status: string; answer?: string; path?: string; model?: string; modelTier?: string }>({
+      const result = await runCommand<{ status: string; answer?: string; path?: string }>({
         path: canOpenDraft ? `${base}/${encodeURIComponent(sandboxId)}/assistant/turn` : `${base}/assistant/turn`, method: 'POST', body: { question: requestText },
       });
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error('The assistant could not finish this answer.');

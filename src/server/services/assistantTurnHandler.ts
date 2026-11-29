@@ -243,8 +243,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     };
     res.json({
       status: metric.ok ? 'success' : 'error', answer,
-      path: metric.path, ...(metric.model ? { model: metric.model } : {}),
-      ...(metric.modelTier ? { modelTier: metric.modelTier, modelReason: metric.modelReason } : {}),
+      // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
+      path: metric.path,
       usage: after,
     });
   };
