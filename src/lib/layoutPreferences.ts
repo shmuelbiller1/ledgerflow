@@ -21,10 +21,12 @@ const LAYOUT_PREFIXES = [
   'lf_tx_hidden_columns_',
   'lf_chart_kind_v1:',
   'lf_hidden_tabs',
+  '["lf_report_order_v1"',
+  '["lf_report_periods_v1"',
 ] as const;
 const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
 /** Families whose key names the person they belong to; another person's are never copied, put back or reset. */
-const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:'] as const;
+const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:', '["lf_report_order_v1"', '["lf_report_periods_v1"'] as const;
 // Pinned pages are not here: they already follow the person through report preferences
 // (useReportPreferencesSync), and the reset clears them there.
 
@@ -46,7 +48,7 @@ export function isSyncedKey(key: string): boolean {
 /** A person-scoped key belongs to `uid` only when it names them; unscoped keys are this browser's. */
 export function belongsTo(key: string, uid: string | undefined): boolean {
   if (!PERSON_SCOPED.some(p => key.startsWith(p))) return true;
-  return Boolean(uid) && (key.includes(JSON.stringify(uid)) || key.includes(`:${uid}:`) || key.endsWith(`_${uid}`));
+  return Boolean(uid) && (key.includes(JSON.stringify(uid)) || key.includes(JSON.stringify(JSON.stringify(uid)).slice(1, -1)) || key.includes(`:${uid}:`) || key.endsWith(`_${uid}`));
 }
 
 type Store = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;

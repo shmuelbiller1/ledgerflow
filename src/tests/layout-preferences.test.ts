@@ -1,7 +1,7 @@
 /** The screen setup: which keys are layout, the reset, and putting a saved setup back (src/lib/layoutPreferences.ts). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyLayout, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout } from '../lib/layoutPreferences';
+import { applyLayout, belongsTo, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout } from '../lib/layoutPreferences';
 import { buttonOrderStorageKey } from '../lib/buttonOrder';
 import { bookmarkStorageKey } from '../lib/bookmarks';
 
@@ -45,4 +45,13 @@ test('a saved setup is put back exactly, and keys reset on another device are re
   assert.equal(applyLayout(saved, 'u', b), false, 'nothing to change the second time');
   applyLayout({ ...saved, ledgerflow_identity_email: 'x' }, 'u', b);
   assert.equal(b.getItem('ledgerflow_identity_email'), null, 'only setup keys are written');
+});
+
+test('report column orders and statement periods are layout, and belong only to the person they name', () => {
+  const order = JSON.stringify(['lf_report_order_v1', JSON.stringify(['u', 'w']), 'pnl', ['A', 'B']]);
+  const periods = JSON.stringify(['lf_report_periods_v1', 'u', 'w', 'pnl', 'month', ['p1']]);
+  assert.ok(isLayoutKey(order) && isLayoutKey(periods));
+  assert.ok(belongsTo(order, 'u') && belongsTo(periods, 'u'));
+  assert.equal(belongsTo(order, 'other'), false);
+  assert.equal(belongsTo(periods, 'other'), false);
 });

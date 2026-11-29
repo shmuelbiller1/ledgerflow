@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useUIStore } from '../../../stores/useUIStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
 
 /** Handled by src/lib/layoutSync.ts */
 export const LAYOUT_RESET_EVENT = 'ledgerflow:layout-reset';
@@ -11,6 +12,8 @@ export const LAYOUT_RESET_EVENT = 'ledgerflow:layout-reset';
  * the books are not touched. The reset is saved to the profile, so other devices follow it.
  */
 export default function ResetLayoutPanel({ reload = () => window.location.reload() }: { reload?: () => void }) {
+  // the reset is carried out by the signed-in layout's sync; a guest has none (and nothing saved to an account)
+  const signedIn = useAuthStore(s => Boolean(s.user) && !s.user?.isAnonymous && !s.isGuest);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const confirm = () => {
@@ -28,7 +31,9 @@ export default function ResetLayoutPanel({ reload = () => window.location.reload
       <h2 id="reset-layout-title" className="text-xl font-bold text-[var(--text)]">Screen layout</h2>
     </div>
     <p className="text-sm text-[var(--muted)]">Your button order, pinned pages, bookmarks, dashboard widgets and column choices are saved to your account, so they are the same after you sign out or use another device.</p>
-    {!confirming
+    {!signedIn
+      ? <p className="text-sm text-[var(--muted)]">Sign in to save your layout to your account and to reset it.</p>
+      : !confirming
       ? <button type="button" onClick={() => setConfirming(true)} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Reset layout to default</button>
       : <div role="alertdialog" aria-labelledby="reset-layout-confirm" className="space-y-3 rounded-lg border border-[var(--line)] p-4">
           <p id="reset-layout-confirm" className="text-sm">Put every button, pinned page, bookmark, dashboard widget and column back where it started? Your books and your text size and theme are not changed.</p>

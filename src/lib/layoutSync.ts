@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { applyLayout, resetLayout, snapshotLayout } from './layoutPreferences';
+import { applyLayout, belongsTo, isSyncedKey, resetLayout, snapshotLayout } from './layoutPreferences';
 import { runNamedCommand } from './commandByName';
 import { doc, getDoc } from './db/firestore';
 import { db } from '../firebase';
@@ -17,7 +17,8 @@ const LAYOUT_RESET_EVENT = 'ledgerflow:layout-reset';
 const STAMP = 'lf_layout_synced_at';
 const RELOADED = 'lf_layout_reloaded';
 /** Set by a reset until it reaches the profile: the next load saves this browser's setup instead of restoring the old one */
-const RESET_PENDING = 'lf_layout_reset_pending';
+/** Per person, so one account's unsaved reset never overrides another's saved layout */
+const resetPendingKey = (uid: string) => `lf_layout_reset_pending:${uid}`;
 // short, because the sign-out itself does not wait for a save (that would grow the first screen's bundle)
 const EVERY_MS = 3_000;
 
@@ -39,17 +40,18 @@ async function saveIfChanged(): Promise<void> {
   if (json === lastSaved) return;
   await runNamedCommand('user.preferences', { layoutPreferences: { values } });
   lastSaved = json;
-  writeLocal(RESET_PENDING, null);
+  writeLocal(resetPendingKey(uidNow), null);
 }
 
 /** Settings → Appearance → Reset layout: clear, save to the profile, reload. */
 async function onReset(event: Event): Promise<void> {
   const reload = (event as CustomEvent<{ reload?: () => void }>).detail?.reload ?? (() => window.location.reload());
   // kept until the reset reaches the profile, so a reload or a failed save cannot bring the old setup back
-  writeLocal(RESET_PENDING, '1');
+  if (!uidNow) return;
+  writeLocal(resetPendingKey(uidNow), '1');
   resetLayout(uidNow);
   try { await saveIfChanged(); }
-  catch (err) { /* best-effort: the reset is kept here (RESET_PENDING) and saved on the next load */ console.warn('[layout] reset not saved yet', err instanceof Error ? err.message : err); }
+  catch (err) { /* best-effort: the reset is kept here (resetPendingKey) and saved on the next load */ console.warn('[layout] reset not saved yet', err instanceof Error ? err.message : err); }
   // pins are saved by report preferences on their own; give that a moment before the reload
   await new Promise(resolve => setTimeout(resolve, 1_000));
   reload();
@@ -65,7 +67,7 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
     if (isCancelled()) return;
     const saved = (profile as { layoutPreferences?: { values?: Record<string, string>; updatedAt?: string } } | undefined)?.layoutPreferences;
     // a reset that has not reached the profile yet wins over the copy saved before it
-    if (saved?.values && typeof saved.values === 'object' && readLocal(RESET_PENDING) === null) {
+    if (saved?.values && typeof saved.values === 'object' && readLocal(resetPendingKey(uid)) === null) {
       if (saved.updatedAt && saved.updatedAt !== readLocal(STAMP)) {
         const changed = applyLayout(saved.values, uid);
         writeLocal(STAMP, saved.updatedAt);
@@ -74,7 +76,8 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
         catch { /* best-effort: without session storage, never reload */ }
         if (changed && !reloaded) { window.location.reload(); return; }
       }
-      lastSaved = JSON.stringify(snapshotLayout(uid));
+      // what the profile holds, so a local change that never reached it is still sent
+      lastSaved = JSON.stringify(Object.fromEntries(Object.entries(saved.values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
     }
     ready = true;
     await saveIfChanged();
