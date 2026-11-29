@@ -148,7 +148,7 @@ describe('L-123 step 5c: query and years (no database)', () => {
     markComponentCollectionsLoaded('transactions');
     useLedgerStore.setState({ accounts: chart(ws), transactions: loaded, truncatedCollections: {} } as never);
     render(<QueryView />);
-    const min = screen.getByLabelText('Min Amount ($)') as HTMLInputElement;
+    const min = screen.getByLabelText('Min Amount (USD)') as HTMLInputElement;
     fireEvent.change(min, { target: { value: '5' } });
     assert.equal(screen.queryByTestId('query-min-refused'), null);
     fireEvent.change(min, { target: { value: '45035996273704.9600001' } });

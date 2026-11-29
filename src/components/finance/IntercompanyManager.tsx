@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
-import { amountStep, minorToMajor } from '../../lib/currencyMinorUnits';
+import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { amountStep } from '../../lib/currencyMinorUnits';
+import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { motion, AnimatePresence } from 'motion/react';
@@ -32,12 +33,12 @@ export default function IntercompanyManager() {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setIsAdding(false), isAdding);
   const [formData, setFormData] = useState({
     targetWorkspaceId: '',
-    amountCents: 0,
+    amountText: '',
     description: '',
     date: getLocalDateISO(),
     sourceAccountId: '',
     targetAccountId: '',
-    targetAmountCents: 0
+    targetAmountText: ''
   });
 
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
@@ -56,6 +57,12 @@ export default function IntercompanyManager() {
       toast.error('Select a target workspace');
       return;
     }
+    // MU-01 (review on #1070): the typed text stays as typed and is read here, in each company's own
+    // minor units; more decimals than the currency has are refused, never rounded to fit
+    const amount = typedMinorUnits(formData.amountText, sourceCurrency);
+    const target = crossCurrency ? typedMinorUnits(formData.targetAmountText, targetCurrency) : undefined;
+    const problem = amount.problem || target?.problem;
+    if (problem) { toast.error(problem); return; }
 
     try {
       await runCommand({
@@ -64,12 +71,12 @@ export default function IntercompanyManager() {
         body: {
           sourceWorkspaceId: currentWorkspaceId,
           targetWorkspaceId: formData.targetWorkspaceId,
-          amountCents: formData.amountCents,
+          amountCents: amount.cents,
           description: formData.description,
           date: formData.date,
           sourceAccountId: formData.sourceAccountId,
           targetAccountId: formData.targetAccountId,
-          ...(crossCurrency ? { targetAmountCents: formData.targetAmountCents } : {})
+          ...(target ? { targetAmountCents: target.cents } : {})
         }
       });
 
@@ -77,12 +84,12 @@ export default function IntercompanyManager() {
       setIsAdding(false);
       setFormData({
         targetWorkspaceId: '',
-        amountCents: 0,
+        amountText: '',
         description: '',
         date: getLocalDateISO(),
         sourceAccountId: '',
         targetAccountId: '',
-        targetAmountCents: 0
+        targetAmountText: ''
       });
     } catch (err) {
       toast.error((err as Error).message);
@@ -263,8 +270,8 @@ export default function IntercompanyManager() {
                         type="number" 
                         step={amountStep(sourceCurrency)}
                         placeholder="0"
-                        value={minorToMajor(formData.amountCents, sourceCurrency)}
-                        onChange={e => setFormData({...formData, amountCents: readAmountCents(e.target.value, { currency: sourceCurrency }) ?? 0})}
+                        value={formData.amountText}
+                        onChange={e => setFormData({...formData, amountText: e.target.value})}
                         className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[#0047AB] outline-none transition-all"
                       />
                     </Labelled>
@@ -274,8 +281,8 @@ export default function IntercompanyManager() {
                           type="number"
                           step={amountStep(targetCurrency)}
                           placeholder="0"
-                          value={minorToMajor(formData.targetAmountCents, targetCurrency)}
-                          onChange={e => setFormData({...formData, targetAmountCents: readAmountCents(e.target.value, { currency: targetCurrency }) ?? 0})}
+                          value={formData.targetAmountText}
+                          onChange={e => setFormData({...formData, targetAmountText: e.target.value})}
                           className="w-full p-3 bg-white rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[#0047AB] outline-none transition-all"
                         />
                       </Labelled>

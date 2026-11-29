@@ -7,7 +7,7 @@ import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { currencyDigits } from './currencyMinorUnits';
 import { format } from 'date-fns';
 import { parseLocalDate, resolveAccountName } from '../lib/utils';
-import { isSimulationTransaction, isTransactionInDateRange } from './txFilters';
+import { baseAbsoluteTotal, isSimulationTransaction, isTransactionInDateRange } from './txFilters';
 import { searchTransactions } from './serverSearch';
 
 // RULES PATTERN ENGINE: Pre-compiled static regex for maximum pipeline throughput
@@ -81,6 +81,23 @@ export class TransactionQueryEngine {
     // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
     const typedAmount = (text: string) => TruthEngine.parseAmountToCents(text, currency) / 100;
     const typedNumber = (text: string) => Number.parseFloat(text) * 10 ** currencyDigits(currency) / 100;
+    // review on #1070: a bound with more decimals than the currency is never rounded to the nearest unit (that
+    // could let in or drop an entry on the wrong side); it moves to the whole minor unit inside the bound:
+    // ">= ¥5000.4" is ">= ¥5001", "<= ¥5000.4" is "<= ¥5000". A bound the currency can hold is read as before.
+    const typedBound = (text: string, direction: 'up' | 'down') => {
+      const digits = currencyDigits(currency);
+      const m = /^(\d+)(?:\.(\d*))?$/.exec(text.replace(/,/g, ''));
+      const fraction = (m?.[2] || '').replace(/0+$/, '');
+      if (!m || fraction.length <= digits) return typedAmount(text);
+      const kept = Number(m[1]) * 10 ** digits + Number(fraction.slice(0, digits) || 0);
+      return (direction === 'up' ? kept + 1 : kept) / 100;
+    };
+    // the side a bound is pulled to: ">" and "<=" keep the whole units below it, ">=" and "<" the ones above
+    const boundFor = (op: string, text: string) => {
+      if (op === '>' || op === '<=') return typedBound(text, 'down');
+      if (op === '>=' || op === '<') return typedBound(text, 'up');
+      return typedAmount(text);
+    };
 
     const hasFilter = filterCriteria && Object.keys(filterCriteria).length > 0;
     
@@ -272,21 +289,21 @@ export class TransactionQueryEngine {
     };
 
     // Intent Resolution & Sub-Hot-Loop Pre-computation (CRITICAL FOR PERFORMANCE AT 100k RECORDS)
-    const opVal = opMatch ? { op: opMatch[1], val: typedAmount(opMatch[2]) } : null;
+    const opVal = opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
     let textOp = null;
     if (textOpMatch) {
       const phrase = textOpMatch[1];
-      const val = typedAmount(textOpMatch[2]);
-      if (phrase.includes('greater') || phrase.includes('more') || phrase.includes('over') || phrase.includes('above')) textOp = { op: '>', val };
-      else if (phrase.includes('less') || phrase.includes('under') || phrase.includes('below')) textOp = { op: '<', val };
-      else if (phrase.includes('least')) textOp = { op: '>=', val };
-      else if (phrase.includes('most')) textOp = { op: '<=', val };
-      else if (phrase.includes('around') || phrase.includes('about') || phrase.includes('approx')) textOp = { op: '~', val };
+      const text = textOpMatch[2];
+      if (phrase.includes('greater') || phrase.includes('more') || phrase.includes('over') || phrase.includes('above')) textOp = { op: '>', val: boundFor('>', text) };
+      else if (phrase.includes('less') || phrase.includes('under') || phrase.includes('below')) textOp = { op: '<', val: boundFor('<', text) };
+      else if (phrase.includes('least')) textOp = { op: '>=', val: boundFor('>=', text) };
+      else if (phrase.includes('most')) textOp = { op: '<=', val: boundFor('<=', text) };
+      else if (phrase.includes('around') || phrase.includes('about') || phrase.includes('approx')) textOp = { op: '~', val: typedAmount(text) };
     }
 
-    // Precalculate parsed parameters for Range Logic
-    const rangeMin = rangeMatch ? typedAmount(rangeMatch[1]) : 0;
-    const rangeMax = rangeMatch ? typedAmount(rangeMatch[2]) : 0;
+    // Precalculate parsed parameters for Range Logic (the ends pulled inside the range, as above)
+    const rangeMin = rangeMatch ? typedBound(rangeMatch[1], 'up') : 0;
+    const rangeMax = rangeMatch ? typedBound(rangeMatch[2], 'down') : 0;
 
     // Precalculate Month Logic
     const parsedMonthIdx = (() => {
@@ -332,8 +349,13 @@ export class TransactionQueryEngine {
           if (!vFilter.accountIds.includes(t.lines?.[0]?.accountId || '')) return false;
         }
         
-        if (vFilter.minAmountCents !== undefined && t.totalAmountCents < vFilter.minAmountCents) return false;
-        if (vFilter.maxAmountCents !== undefined && t.totalAmountCents > vFilter.maxAmountCents) return false;
+        // review on #1070: a view's bounds are in the books' currency, so they meet the entry's size in the books'
+        // currency (totalAmountCents is in the entry's own currency)
+        if (vFilter.minAmountCents !== undefined || vFilter.maxAmountCents !== undefined) {
+          const size = baseAbsoluteTotal(t as Transaction);
+          if (vFilter.minAmountCents !== undefined && size < vFilter.minAmountCents) return false;
+          if (vFilter.maxAmountCents !== undefined && size > vFilter.maxAmountCents) return false;
+        }
         if (vFilter.type && vFilter.type !== 'all' && t.type !== vFilter.type) return false;
         if (vFilter.status && vFilter.status !== 'all' && t.status !== vFilter.status) return false;
         if (vFilter.projectId && t.project !== vFilter.projectId) return false;

@@ -72,6 +72,12 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   const [confirming, setConfirming] = useState(false);
+  // MU-01 (review on #1070): a preview confirmed in one currency is never posted after the books switch currency
+  const [confirmCurrency, setConfirmCurrency] = useState(workspace?.currency);
+  if (confirmCurrency !== workspace?.currency) {
+    setConfirmCurrency(workspace?.currency);
+    setConfirming(false);
+  }
   const workspaceId = workspace?.id;
   const [rules] = useBankRules(workspaceId, isOpen);
   const plan = useMemo(() => {

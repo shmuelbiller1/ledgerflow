@@ -24,6 +24,8 @@ import { normalizePoApproval } from '../../lib/invoiceApproval';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { isArchivedParty } from '../../lib/contacts';
 import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents } from '../../lib/utils';
+import { typedMinorUnits } from '../../lib/typedMinorUnits';
+import { toast } from 'sonner';
 import { amountStep } from '../../lib/currencyMinorUnits';
 import BillModal from './BillModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
@@ -115,10 +117,15 @@ export const PurchaseOrdersView: React.FC = () => {
 
   const handleSavePO = async () => {
     const vendor = vendors.find(v => v.id === poVendorId);
-    if (!vendor || poItems.some(i => !i.desc.trim() || !(Number(i.unitPrice) > 0) || !(Number(i.qty) > 0))) return;
-    const items: PurchaseOrderItem[] = poItems.map(line => {
+    // MU-01 (review on #1070): each price is read once, in the order currency's minor units; text that is not
+    // a plain amount (such as "1e3") or has more decimals than the currency is refused, never saved as 0
+    const prices = poItems.map(line => typedMinorUnits(line.unitPrice, poCurrency));
+    const badPrice = prices.find(p => p.problem)?.problem;
+    if (badPrice) { toast.error(badPrice); return; }
+    if (!vendor || poItems.some((i, n) => !i.desc.trim() || !((prices[n].cents ?? 0) > 0) || !(Number(i.qty) > 0))) return;
+    const items: PurchaseOrderItem[] = poItems.map((line, n) => {
       const quantity = Number(line.qty);
-      const unitPriceCents = readAmountCents(line.unitPrice, { currency: poCurrency }) ?? 0;
+      const unitPriceCents = prices[n].cents ?? 0;
       return { id: line.key, description: line.desc.trim(), quantity, unitPriceCents, totalCents: Math.round(quantity * unitPriceCents), receivedQuantity: 0, ...(line.itemId ? { itemId: line.itemId } : {}) };
     });
     setSaving(true);

@@ -34,7 +34,7 @@ describe('PY-01: payroll posting in the lender package', () => {
   }).files.find(f => f.name === '05-reconciliations-and-controls.csv')!.text;
   test('the controls schedule says whether pay runs post to the ledger', () => {
     assert.match(pack(true), /"Payroll Posting","Enabled"/);
-    assert.match(pack(false), /"Payroll Posting","Disabled","Pay runs are forecasts only/);
+    assert.match(pack(false), /"Payroll Posting","Disabled","Estimated pay runs are forecasts only and do not post; payroll imported from a provider still posts/);
     assert.match(pack(), /"Payroll Posting","Disabled"/);
   });
 });

@@ -13,13 +13,15 @@ import { writeFileSync } from 'node:fs';
 import { getDb } from '../src/server/db/firestore';
 import { scanWorkspaceHistoricExposure } from '../src/server/services/historicExposureService';
 import { EXPOSURE_CSV_HEADERS, exposureCsvRows } from '../src/lib/historicExposure';
+import { toCsv } from '../src/lib/csvExport';
 
-function arg(args: string[], name: string): string | undefined {
+/** An omitted flag is undefined; a flag given with no value (or followed by another flag) is null, and refused. */
+function arg(args: string[], name: string): string | null | undefined {
   const i = args.indexOf(name);
-  return i !== -1 ? args[i + 1] : undefined;
+  if (i === -1) return undefined;
+  const value = args[i + 1];
+  return value === undefined || value.startsWith('--') ? null : value;
 }
-
-const csvCell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 async function run() {
   const args = process.argv.slice(2);
@@ -27,13 +29,15 @@ async function run() {
   const before = arg(args, '--before');
   const windowText = arg(args, '--window');
   const out = arg(args, '--out');
-  if (!workspaceId || (before !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(before)) || (windowText !== undefined && !(Number(windowText) > 0))) {
+  if (!workspaceId || before === null || out === null || windowText === null
+    || (before !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(before)) || (windowText !== undefined && !(Number(windowText) > 0))) {
     process.stderr.write('Usage: npx tsx scripts/historic-exposure-scan.ts --workspace <workspaceId> [--before YYYY-MM-DD] [--window seconds] [--out file.csv]\n');
     process.exit(1);
   }
   const db = getDb();
   const result = await scanWorkspaceHistoricExposure(db, { workspaceId, before, windowSeconds: windowText ? Number(windowText) : undefined });
-  const csv = [EXPOSURE_CSV_HEADERS.join(','), ...exposureCsvRows(result.findings).map(r => r.map(csvCell).join(','))].join('\n') + '\n';
+  // the shared writer: every cell quoted and formula-guarded (a stored currency or description is untrusted text)
+  const csv = toCsv([...EXPOSURE_CSV_HEADERS], exposureCsvRows(result.findings)) + '\r\n';
   if (out) writeFileSync(out, csv); else process.stdout.write(csv);
   const count = (check: string, severity?: string) => result.findings.filter(f => f.check === check && (!severity || f.severity === severity)).length;
   process.stderr.write(`Scanned ${Object.entries(result.scanned).map(([k, v]) => `${v} ${k}`).join(', ')} in ${result.baseCurrency} books.\n`

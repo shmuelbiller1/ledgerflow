@@ -128,9 +128,13 @@ function duplicateFindings(collection: string, records: readonly ExposureRecord[
       burst.push(r);
     }
     flush();
+    // review on #1070: a record with no creation time cannot be placed against the others, so a group holding one
+    // (alongside another untimed or a timed copy) is listed for review; timed copies alone follow the window
     const untimed = list.filter(r => !createdIso(r));
-    if (untimed.length >= 2) {
+    if (untimed.length >= 2 && timed.length === 0) {
       out.push(finding('duplicate-posting', 'review', collection, untimed, base, `${untimed.length} identical records with no creation time: check whether they are separate events or one posted twice`));
+    } else if (untimed.length >= 1) {
+      out.push(finding('duplicate-posting', 'review', collection, [...untimed, ...timed], base, `${list.length} identical records, ${untimed.length} with no creation time: check whether they are separate events or one posted twice`));
     }
   }
   return out;

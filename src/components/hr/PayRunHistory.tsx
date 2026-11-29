@@ -82,11 +82,16 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         rowHeaderColumn="date"
         hidePaginationOnSinglePage
 
-        renderDetail={(run) =>
-          slipsOf === run.id ? (
+        renderDetail={(run) => {
+          // review on #1070: the local-tax note shows on every run that left a local tax out, for anyone who can
+          // see the run (not only behind the payslip list, which needs payroll access)
+          const localTaxMissing = (run.employees || []).some(e => (e.localTaxNotCalculated || []).length > 0);
+          const showSlips = slipsOf === run.id;
+          if (!localTaxMissing && !showSlips) return null;
+          return (
             <div className="px-4 pb-3 bg-[var(--panel)]">
               <LocalTaxNotCalculatedNote people={(run.employees || []).map(e => ({ id: e.employeeId, name: e.name, notCalculated: e.localTaxNotCalculated }))} />
-              <ul className="flex flex-wrap gap-2 pt-2">
+              {showSlips && <ul className="flex flex-wrap gap-2 pt-2">
                 {(run.employees || []).map((e) => (
                   <li key={e.employeeId}>
                     <button
@@ -98,10 +103,10 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     </button>
                   </li>
                 ))}
-              </ul>
+              </ul>}
             </div>
-          ) : null
-        }
+          );
+        }}
         columns={[
           {
             id: 'date', header: listText('Pay Run Date'), accessorFn: (run) => run.date,

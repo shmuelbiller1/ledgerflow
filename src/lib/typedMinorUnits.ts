@@ -1,0 +1,22 @@
+/**
+ * MU-01 (review on #1070): typed amount text read in a currency's minor units only when it is a plain
+ * non-negative amount with no more decimals than the currency has: whole yen, up to three decimals for dinars.
+ * The text is never rounded to fit, so "12.5" yen is refused rather than saved as 13. Kept out of the shared money
+ * helpers so only the screens that use it load it.
+ */
+import { currencyDigits } from './currencyMinorUnits';
+
+export type TypedMinorUnits = { cents: number; problem?: undefined } | { cents?: undefined; problem: string };
+
+export function typedMinorUnits(text: string, currency?: string | null): TypedMinorUnits {
+  const digits = currencyDigits(currency);
+  const trimmed = String(text ?? '').trim().replace(',', '.');
+  const m = /^(\d+)(?:\.(\d*))?$/.exec(trimmed);
+  if (!m) return { problem: 'Enter an amount, such as 1250' + (digits ? ` or 12.${'5'.padEnd(digits, '0')}` : '') + '.' };
+  const fraction = m[2] || '';
+  if (fraction.length > digits) {
+    return { problem: digits ? `${String(currency || 'USD').toUpperCase()} amounts have at most ${digits} decimal places.` : `${String(currency).toUpperCase()} amounts are whole numbers.` };
+  }
+  const cents = Number(m[1]) * 10 ** digits + (digits ? Number(fraction.padEnd(digits, '0')) : 0);
+  return Number.isSafeInteger(cents) ? { cents } : { problem: 'This amount is too large.' };
+}
