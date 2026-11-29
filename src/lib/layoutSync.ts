@@ -14,13 +14,15 @@ const LAYOUT_RESET_EVENT = 'ledgerflow:layout-reset';
 
  * It is mounted by the signed-in layout (RootLayout), so none of it is in the first screen's bundle.
  */
-const STAMP = 'lf_layout_synced_at';
+const stampKey = (uid: string) => `lf_layout_synced_at:${uid}`;
 const RELOADED = 'lf_layout_reloaded';
 /** Set by a reset until it reaches the profile: the next load saves this browser's setup instead of restoring the old one */
 /** Per person, so one account's unsaved reset never overrides another's saved layout */
 const resetPendingKey = (uid: string) => `lf_layout_reset_pending:${uid}`;
 /** What this browser last saved to the profile; a local setup that differs from it holds edits not yet saved */
 const savedCopyKey = (uid: string) => `lf_layout_saved_copy:${uid}`;
+/** The account whose setup this browser last held; unscoped keys (theme, speed dials) are shared by every account here */
+const OWNER = 'lf_layout_owner';
 // short, because the sign-out itself does not wait for a save (that would grow the first screen's bundle)
 const EVERY_MS = 3_000;
 
@@ -46,11 +48,13 @@ function saveIfChanged(): Promise<void> {
 async function saveNow(): Promise<void> {
   if (!ready || !uidNow) return;
   const values = snapshotLayout(uidNow);
+  // storage that cannot be read is not an empty layout: never save it over the profile
+  if (!values) return;
   const json = JSON.stringify(values);
   if (json === lastSaved) return;
   await runNamedCommand('user.preferences', { layoutPreferences: { values } });
   lastSaved = json;
-  if (uidNow) writeLocal(savedCopyKey(uidNow), json);
+  if (uidNow) { writeLocal(savedCopyKey(uidNow), json); writeLocal(OWNER, uidNow); }
   // the reset is done only when what was saved is still what this browser holds
   if (uidNow && JSON.stringify(snapshotLayout(uidNow)) === json) writeLocal(resetPendingKey(uidNow), null);
 }
@@ -71,9 +75,14 @@ async function onReset(event: Event): Promise<void> {
 const handleReset = (event: Event) => { void onReset(event); };
 
 /** True when this browser changed its setup after its last save (and that change never reached the profile) */
-function hasUnsavedEdits(uid: string): boolean {
+function hasUnsavedEdits(uid: string, before: string): boolean {
+  const now = JSON.stringify(snapshotLayout(uid));
+  // changed while the profile was being read
+  if (now !== before) return true;
+  // another account used this browser last: what is here is theirs, not this person's edits
+  if (readLocal(OWNER) !== uid) return false;
   const copy = readLocal(savedCopyKey(uid));
-  return copy !== null && copy !== JSON.stringify(snapshotLayout(uid));
+  return copy !== null && copy !== now;
 }
 
 /** Reads the saved setup once; true when saving may start. A failed read is tried again on the next tick. */
@@ -81,15 +90,19 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
   if (loading) return;
   loading = true;
   try {
+    // taken before the read, so a change made while it is pending counts as this person's edit
+    const before = JSON.stringify(snapshotLayout(uid));
     const profile = (await getDoc(doc(db, 'users', uid))).data();
     if (isCancelled()) return;
     const saved = (profile as { layoutPreferences?: { values?: Record<string, string>; updatedAt?: string } } | undefined)?.layoutPreferences;
     // a reset that has not reached the profile yet wins over the copy saved before it
-    if (saved?.values && typeof saved.values === 'object' && readLocal(resetPendingKey(uid)) === null && !hasUnsavedEdits(uid)) {
-      if (saved.updatedAt && saved.updatedAt !== readLocal(STAMP)) {
+    if (saved?.values && typeof saved.values === 'object' && readLocal(resetPendingKey(uid)) === null && !hasUnsavedEdits(uid, before)) {
+      // a new saved copy, or another account held this browser last: put this person's setup back
+      if (saved.updatedAt && (saved.updatedAt !== readLocal(stampKey(uid)) || readLocal(OWNER) !== uid)) {
         const changed = applyLayout(saved.values, uid);
-        writeLocal(STAMP, saved.updatedAt);
+        writeLocal(stampKey(uid), saved.updatedAt);
         writeLocal(savedCopyKey(uid), JSON.stringify(snapshotLayout(uid)));
+        writeLocal(OWNER, uid);
         let reloaded = true;
         try { reloaded = sessionStorage.getItem(RELOADED) === saved.updatedAt; sessionStorage.setItem(RELOADED, saved.updatedAt); }
         catch { /* best-effort: without session storage, never reload */ }

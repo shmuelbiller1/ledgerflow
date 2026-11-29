@@ -63,9 +63,10 @@ function keysOf(store: Store, match: (key: string) => boolean): string[] {
   return keys.sort((a, b) => a.localeCompare(b));
 }
 
-/** The setup kept in this browser, as the profile stores it (too-large values are left out). */
-export function snapshotLayout(uid?: string, store: Store | undefined = browserStore()): Record<string, string> {
-  if (!store) return {};
+/** The setup kept in this browser, as the profile stores it (too-large values are left out); null when storage cannot be read. */
+export function snapshotLayout(uid?: string, store: Store | undefined = browserStore()): Record<string, string> | null {
+  if (!store) return null;
+  try { void store.length; } catch { return null; }
   const values: Record<string, string> = {};
   for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid)).slice(0, MAX_LAYOUT_KEYS)) {
     const value = store.getItem(key);

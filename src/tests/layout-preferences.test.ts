@@ -64,3 +64,8 @@ test('an entry too large for the profile is never copied, and so is not removed 
   applyLayout({}, 'u', s);
   assert.equal(s.getItem('lf_speed_dials'), big);
 });
+
+test('storage that cannot be read gives no snapshot, never an empty one that would erase the saved setup', () => {
+  const broken = { get length(): number { throw new Error('blocked'); }, key: () => null, getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+  assert.equal(snapshotLayout('u', broken), null);
+});
