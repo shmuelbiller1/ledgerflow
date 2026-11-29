@@ -57,7 +57,9 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // R-4: a short note per report and period (migration 20261110010000_report_notes)
       'reportNotes',
       // M-21 standard costing: the setting (enabled + variance account), server-written (migration 20261123100000)
-      'standardCosting'
+      'standardCosting',
+      // PY-01 (audit #1002): owner opt-in to posting payroll, server-written (migration 20261123110000)
+      'payrollPosting'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);
