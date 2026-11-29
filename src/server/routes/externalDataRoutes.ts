@@ -3,7 +3,8 @@ import crypto from 'crypto';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { errorMessage, requestUser } from '../auth/requestUser';
-import { addressQuery, lookupAddressRate, OPENTAXRATE_HOST, type OpenTaxRateGet } from '../services/openTaxRate';
+import { addressQuery } from '../services/openTaxRate';
+import { lookupUsSalesTaxFor } from '../services/usTaxLive';
 import { FREE_FX_HOSTS, freeCurrencyAnswer, freeFxUrls, ratesFromFile } from '../services/freeFxRates';
 
 /**
@@ -93,42 +94,13 @@ async function freeDayRates(date: string, base: string): Promise<Record<string, 
   return undefined;
 }
 
-/** OpenTaxRate over the network: the status and JSON body (undefined when the body is not JSON). */
-const openTaxRateGet: OpenTaxRateGet = async (path, apiKey) => {
-  const response = await safeFetch(`https://${OPENTAXRATE_HOST}${path}`, { method: 'GET', headers: { 'x-api-key': apiKey }, allowedHostnames: [OPENTAXRATE_HOST] });
-  let body: unknown;
-  try { body = await response.json(); } catch { body = undefined; }
-  return { status: response.status, body };
-};
-
-/** New (not cached) OpenTaxRate lookups one person may make per day (each costs on the shared key). */
-const ADDRESS_LOOKUPS_PER_DAY = 200;
-
-// US sales tax for a street address (OpenTaxRate, owner 29 Nov). Answers are cached per address and date:
-// a dated (past) lookup for a year, today's for a week, since the states refresh their tables monthly.
-// Refusals are never cached and never become a rate.
+// US sales tax for a street address (issue #1067): cache, then OpenTaxRate's free tier, then the paid key within
+// its budget. Refusals are never cached and never become a rate; the answer says which route answered.
 taxDataRouter.get('/address-rate', async (req, res) => {
   const q = addressQuery(req.query as Record<string, unknown>);
   if (typeof q === 'string') return sendError(res, q, 400);
   try {
-    const cacheRef = getDb().collection('external_api_cache').doc(`opentaxrate_${urlKey(JSON.stringify(q))}`);
-    const ttlMs = q.date && q.date < new Date().toISOString().slice(0, 10) ? 1000 * 60 * 60 * 24 * 365 : 1000 * 60 * 60 * 24 * 7;
-    const snap = await cacheRef.get();
-    const cached = snap.exists ? snap.data() : undefined;
-    if (cached && Date.now() - (cached.timestamp || 0) < ttlMs) return res.json(cached.payload);
-    // each person may make ADDRESS_LOOKUPS_PER_DAY new (uncached) lookups a day on the shared paid key
-    const uid = requestUser(req).uid;
-    const usageRef = getDb().collection('external_api_cache').doc(`opentaxrate_usage_${urlKey(uid)}_${new Date().toISOString().slice(0, 10)}`);
-    const used = Number((await usageRef.get()).data()?.count || 0);
-    if (process.env.OPENTAXRATE_API_KEY && used >= ADDRESS_LOOKUPS_PER_DAY) {
-      return res.json({ ok: false, reason: 'daily-limit', message: `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.` });
-    }
-    const answer = await lookupAddressRate(q, process.env.OPENTAXRATE_API_KEY, openTaxRateGet);
-    if (process.env.OPENTAXRATE_API_KEY && answer.ok) {
-      await usageRef.set({ timestamp: Date.now(), count: used + 1 }).catch((err: unknown) => console.error('Usage save error:', err));
-    }
-    if (answer.ok) await cacheRef.set({ timestamp: Date.now(), payload: answer }).catch((err: unknown) => console.error('Cache save error:', err));
-    res.json(answer);
+    res.json(await lookupUsSalesTaxFor(q, requestUser(req).uid));
   } catch (error) {
     console.error('[Tax] address rate error:', error);
     sendError(res, 'Failed to look up the address rate', 500, errorMessage(error));

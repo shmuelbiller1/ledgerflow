@@ -9,7 +9,8 @@ import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore'
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
-import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
+import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
+import { lookupUsSalesTaxFor } from '../services/usTaxLive';
 import { listRemembered, suggestFor, suggestionFrom } from '../services/rememberedDecisions';
 import { storedSandboxProposal } from '../services/storedSandboxProposal';
 import { sandboxToolCache, type ToolCache } from '../services/assistantReadCache';
@@ -223,6 +224,11 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
         // SBX-2 Part 3: not cached (CACHEABLE_TOOLS); remembered decisions are outside the books version
         const body = parse(rememberedChoicesInput, input);
         return ok({ suggestions: suggestFor(body.command, body.input, await listRemembered(live.pool, workspaceId)) });
+      }
+      case 'lookup_us_sales_tax': {
+        // not cached by the books cache: the tax service keeps its own shared cache
+        const q = parse(lookupUsSalesTaxInput, input);
+        return ok(await lookupUsSalesTaxFor({ ...q, state: q.state.toUpperCase(), address: q.address.replace(/\s+/g, ' ') }, user.uid));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);
