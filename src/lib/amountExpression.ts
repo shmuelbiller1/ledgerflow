@@ -63,10 +63,20 @@ function rationalFromNumberString(s: string): Rational {
     const fracStr = parts[1];
     const den = 10n ** BigInt(fracStr.length);
     const fracPart = BigInt(fracStr);
-    const num = (intPart >= 0n ? 1n : -1n) * (BigInt(Math.abs(Number(intPart))) * den + fracPart);
+    // AF-010-F7: built on BigInt only (a Number() step loses exactness past 2^53); the tokenizer gives unsigned
+    // digits, the sign is an operator
+    const num = intPart * den + fracPart;
     return makeRational(num, den);
   }
   throw new Error(`Integrity Violation: Invalid decimal format: ${s}`);
+}
+
+/** AF-010-F7: integer cents only: a result past Number's exact range is refused, never a rounded float. */
+function safeCents(cents: bigint): number {
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER) || cents < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error('Integrity Violation: The amount is too large to hold exactly.');
+  }
+  return Number(cents);
 }
 
 function roundHalfUpToCents(r: Rational): number {
@@ -79,7 +89,7 @@ function roundHalfUpToCents(r: Rational): number {
   const remainder = centsNum % den;
 
   if (remainder === 0n) {
-    return Number(quotient);
+    return safeCents(quotient);
   }
 
   // Double remainder compared to denominator for half-up rounding
@@ -87,9 +97,9 @@ function roundHalfUpToCents(r: Rational): number {
   const isNegative = centsNum < 0n;
 
   if (absRemainder2 >= den) {
-    return Number(isNegative ? quotient - 1n : quotient + 1n);
+    return safeCents(isNegative ? quotient - 1n : quotient + 1n);
   }
-  return Number(quotient);
+  return safeCents(quotient);
 }
 
 /**

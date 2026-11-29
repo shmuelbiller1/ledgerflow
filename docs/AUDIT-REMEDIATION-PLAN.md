@@ -61,7 +61,7 @@ tests, not diagnostics). The audit folder itself stays untracked on this branch 
 | TX-01, IL-01, IL-02, AR-01–06, UT-01–02 | Tax classifications (UK/CA/EU exports `exempt` vs `zero_rated`, intra-EU 0% unconditional), Form 856 void inclusion, mileage 70¢ vs 72.5¢, 1099 preview, withholding helpers. | **FIXED** — exports zero-rated (Box 8), an intra-EU sale taxed at the seller's VAT with the 0% offered only on its conditions; Form 856 excludes voids and keeps 0% certificates on a gross base; Israeli allocation-number answers required / not required / unknown / review; mileage 72.5¢ for 2026 with no later year guessed; 1099 thresholds dated ($600 → $2,000 for 2026, later years not extrapolated), 1096 counts forms; use tax reads the state rate and product treatment in force on the bill date. Regression: `audit-tx01-export-vat-treatment`, `audit-il01-il02-form856`, `audit-ar02-ar03-il-allocation`, `audit-ar-1099-mileage-thresholds`, `audit-ut01-ut02-dated-use-tax` |
 | CR-02 | Refund dated before credit issuance — date-policy decision required. | **FIXED** — `refundCredit` refuses a refund dated before the credit (400, nothing written). Regression: `audit-cr01-credit-refund-fx.test.ts` |
 | BK-01 | Backup restore scrambles same-day `stockMoves.dbSeq`, re-dirties `repostQueue`, older backups leave `loans`/`taxReturns` behind. | **FIXED** — the restore transaction now creates a restore-only temporary marker (`pg_temp.lf_restore_stock_moves_active`, dropped at commit; custom GUCs are rejected by this PostgreSQL 18.7 build) and the `lf_stock_move_db_seq` / `lf_repost_mark` insert triggers (migration `20261122060000_restore_preserves_stock_move_order.sql`) honor it: restored moves keep their own `dbSeq` (same-day chronological order survives the ID-sorted export) and the already-reposted backup no longer re-dirties `repostQueue`. The `onlyIfInBackup` rule already keeps tables absent from older backups untouched. Regression: `src/tests/audit-bk01-backup-restore-stock-order.test.ts` (restore suite 26/26, stock suites 44/44) |
-| MU-01 / IM-01 | ×100 minor-unit scaling in UI inputs and CAMT.053 imports for JPY/KWD. | **FIXED** — `moneyFormat.parseAmountToCents`/`readAmountCents` now scale by `currencyDigits(opts.currency)` (BM-04 exponent) instead of a fixed 100, keeping the two-decimal convention only when no currency is given; `camt053Parser` extracts the `Ccy=` attribute before parsing and scales the `Amt` by that exponent (half-up when a fraction has more digits than the currency); `OpeningBalancesSetup` and `LoansView` pass the workspace currency when parsing typed amounts. Regression: `src/tests/audit-mu01-im01-minor-units.test.tsx` (parser + both screens, audit scenarios) — money/CAMT/UI suites 127/127. **Second pass (this branch):** the remaining ~30 screens that still scaled by 100 (transactions, splits, expense claims, estimates/deposits/orders, fixed assets, construction, disposal, credits, petty cash, cash movements, transfers, inventory, stock adjust/revalue, bank lines, reconciliation, budgets, projects, alerts, retention, landed cost, shipping, vendor quotes) now parse and pre-fill with the document currency; `formatDecimal(cents, currency?)`. Regression: `audit-mu01-minor-unit-callers.test.tsx` (JPY / USD / KWD round-trips) |
+| MU-01 / IM-01 | ×100 minor-unit scaling in UI inputs and CAMT.053 imports for JPY/KWD. | **FIXED** — `moneyFormat.parseAmountToCents`/`readAmountCents` now scale by `currencyDigits(opts.currency)` (BM-04 exponent) instead of a fixed 100, keeping the two-decimal convention only when no currency is given; `camt053Parser` extracts the `Ccy=` attribute before parsing and scales the `Amt` by that exponent (half-up when a fraction has more digits than the currency); `OpeningBalancesSetup` and `LoansView` pass the workspace currency when parsing typed amounts. Regression: `src/tests/audit-mu01-im01-minor-units.test.tsx` (parser + both screens, audit scenarios) — money/CAMT/UI suites 127/127. **Second pass (this branch):** the remaining ~30 screens that still scaled by 100 (transactions, splits, expense claims, estimates/deposits/orders, fixed assets, construction, disposal, credits, petty cash, cash movements, transfers, inventory, stock adjust/revalue, bank lines, reconciliation, budgets, projects, alerts, retention, landed cost, shipping, vendor quotes) now parse and pre-fill with the document currency; `formatDecimal(cents, currency?)`. Regression: `audit-mu01-minor-unit-callers.test.tsx` (JPY / USD / KWD round-trips). **Third pass (follow-up PR):** the last inputs that still scaled by 100. Edit in place (`InlineEdit`, `parseInlineValue`, `inlineEditText` take the record's currency), credit notes, intercompany transfers, purchase orders and lines, blanket-order caps, the new-account and party opening balances, the quick entry row, price lists, maintenance costs, hourly rates, Time Machine scenarios, saved-view / query / close-comparison bounds, the search box (`TransactionQueryEngine`), command-palette quick entries, corporate card statements, pasted opening rows and the depreciation CSV. Regression: `mu01-remaining-inputs.test.tsx` (JPY / KWD / USD; the new tests fail on the previous code) |
 
 ### Also fixed in this pass (found while re-checking #1002)
 
@@ -71,11 +71,42 @@ tests, not diagnostics). The audit folder itself stays untracked on this branch 
 | Bank feed | A malformed posted Plaid row was skipped and the cursor advanced past it for good. | **FIXED** — `audit-bank-feed-malformed-row-cursor.test.ts` |
 | Mileage screen | Rate column showed 725.0¢ for 72.5¢ (hundredths read as tenths). | **FIXED** — `mileage-rates-view.test.tsx` |
 
-### Left open on purpose
+### Previously left open — now done (follow-up PR)
 
-- `case.status` column in `IsraelMonthJourneyReportView` allocation table (display only).
-- `productIsExempt` (`usUseTax.ts`) reads product treatment without a date (no current caller passes a historical date).
-- `payrollPosting` is not yet shown in the audit evidence pack / lender package.
+| Item | Status |
+|---|---|
+| `case.status` in the `IsraelMonthJourneyReportView` allocation table | **DONE** — a Status column: Required / Unknown: a fact is missing / Review with a tax adviser (English and Hebrew). Regression: `israel-month-journey-view.test.tsx` |
+| `productIsExempt` read product treatment without a date | **DONE** — `productIsExempt(state, category, date?)` reads the row in force on the date; a date no row covers is not exempt. Regression: `audit-followups-exposure.test.tsx` |
+| `payrollPosting` missing from the audit evidence pack / lender package | **DONE** — a "Payroll posting" row in the pack's approval rules and in the lender package's controls schedule. Regression: `audit-evidence-pack.test.ts`, `audit-followups-exposure.test.tsx` |
+| Local taxes a pay run leaves out (`localTaxNotCalculated`) were only on the stored line | **DONE** — named employee by employee on the pay run preview (PayrollView) and on a posted run (PayRunHistory) |
+| A 1099 year whose payroll was imported from a provider | **DONE** — the 1099 preview says the year has imported payroll (live imports of the year, the server's refusal rule), so contractors the provider paid are not missing silently |
+
+### Historic exposure (records written before the fixes)
+
+The fixes stop new defects but do not repair records already written. `npm run audit:exposure -- --workspace <id> [--before YYYY-MM-DD] [--window 120] [--out exposure.csv]` (`scripts/historic-exposure-scan.ts` → `historicExposureService` → `src/lib/historicExposure.ts`) is **read-only**. It writes nothing, and it lists leads for a person to check against the source documents:
+
+| Check | Finding | What is listed |
+|---|---|---|
+| `duplicate-posting` | ID-01 | Non-void, unreversed journal entries or payments with identical content (date, currency, amount, lines or allocations, description), created within the window of each other (**likely**). The same with no creation time is listed for **review**. Records keyed by a bank row, an import or a recurring occurrence are left out. |
+| `fx-rate-one` | CL-01 | Foreign entries with no rate (**likely**). Foreign lines at rate 1 under a different header rate, without a settled base amount (**likely**). Foreign entries or payments at exactly 1:1 (**review**). |
+| `minor-units` | MU-01 / IM-01 | Every record in a currency without two decimals. A yen amount that is a multiple of 100 is **likely** (consistent with ×100); the rest, including three-decimal dinars (10× too small), are listed for **review**. Nothing in the stored number alone proves the scale. |
+
+`--before` should be the day the fixes reached that database. Exit code 3 means there are leads; corrections are posted as ordinary adjusting entries after review, never by editing the old record. Regression: `audit-followups-exposure.test.tsx`; smoke-run on the local PostgreSQL harness.
+
+### AF-010 leftovers — now done
+
+| ID | Finding | Status |
+|---|---|---|
+| AF-010-F1 | Two `allocateCents` primitives with opposite contracts (coerce vs throw). | **FIXED** — one allocator (`src/lib/Allocation.ts`, throws on weights that cannot share anything out). The posting-template `allocateCents` is now a wrapper over it that states its own policy: a weight that is not a positive finite number counts as 0, and when nothing counts the total goes to the first slot. Both refuse a total that is not a safe integer. Same numbers as before for every valid input (2,000-shape property test). Regression: `audit-af010-money-primitives.test.ts` |
+| AF-010-F4 | Arabic-Indic digits read as 0. | **FIXED** — `parseAmountToCents` / `readAmountCents` / `isAmountText` and `TruthEngine.parseAmountToCents` read Arabic-Indic (`٠–٩`) and Persian (`۰–۹`) digits, with `٫` as the decimal point and `٬` as the thousands separator (`'١٬٢٣٤٫٥٠'` → 123450). Regression: `audit-af010-money-primitives.test.ts` |
+| AF-010-F7 | The amount calculator lost exactness past 2^53. | **FIXED** — numbers are built on BigInt only, and a result past `Number.MAX_SAFE_INTEGER` cents is refused (`too large to hold exactly`) instead of returned as a rounded float. Regression: `audit-af010c-expr-csv.test.ts` |
+
+### Still open (not code)
+
+- Coverage: `3,499` of `3,694` files are still unreviewed and `195` are partly reviewed (`audit/accounting-review-2026-11-22/COVERAGE.md`).
+- Payroll figures need sign-off by a payroll professional before real use; posting stays behind the owner opt-in.
+- Run the historic-exposure scan on each live workspace (read-only) and review the leads.
+- Retest migrations, reversals and closed-period recovery against hosted Supabase and the live providers.
 
 ## Working agreements
 

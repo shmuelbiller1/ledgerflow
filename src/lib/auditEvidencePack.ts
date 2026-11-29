@@ -42,6 +42,8 @@ export interface EvidenceWorkspace {
   requireTwoStep?: boolean;
   twoPersonRule?: boolean;
   payrollApproval?: boolean;
+  /** PY-01: the owner's opt-in that lets pay runs post to the ledger (off: payroll is a forecast only) */
+  payrollPosting?: boolean;
   invoiceApproval?: { enabled?: boolean; thresholdCents?: number } | null;
 }
 
@@ -235,6 +237,8 @@ export function approvalRuleRows(workspace: EvidenceWorkspace): string[][] {
     ['Invoice approval', rule?.enabled ? 'On' : 'Off', limit, rule?.enabled ? 'An invoice above the limit waits for an owner or an accountant before it goes to the customer.' : 'No invoice waits for a signature.'],
     ['Two-person rule', workspace.twoPersonRule ? 'On' : 'Off', '', workspace.twoPersonRule ? 'Nobody approves what they prepared themselves.' : 'A person may approve their own document.'],
     ['Pay run approval', workspace.payrollApproval ? 'On' : 'Off', '', workspace.payrollApproval ? 'A pay run prepared by someone else waits for an owner (or an accountant) to approve it.' : 'Pay runs are posted without a second signature.'],
+    // PY-01: whether pay runs post to the ledger at all, so a reader knows if payroll figures are booked or forecast
+    ['Payroll posting', workspace.payrollPosting === true ? 'On' : 'Off', '', workspace.payrollPosting === true ? 'An owner turned on posting: approved pay runs post wages, withholding and employer taxes to the ledger.' : 'Estimated pay runs are a forecast only; nothing from them posts to the ledger. Payroll imported from a payroll provider still posts.'],
   ];
 }
 

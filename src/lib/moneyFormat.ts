@@ -130,9 +130,14 @@ export function formatDecimal(cents: number, currency?: string | null): string {
   return (n < 0 ? '-' : '') + (digits ? text.slice(0, -digits) + '.' + text.slice(-digits) : text);
 }
 
-/** Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made plain. */
+/**
+ * Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made
+ * plain, and Arabic-Indic / Persian digits read as the digits they are (AF-010-F4: '١٢٣٫٤٥' is 123.45, never 0),
+ * with the Arabic decimal and thousands separators as '.' and ','.
+ */
 function plainAmountText(val: string): string {
-  return String(val).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\u2019/g, "'").trim();
+  return String(val).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\u2019/g, "'")
+    .replace(/[٠-٬۰-۹]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]).trim(); // U+0660–U+066C, U+06F0–U+06F9
 }
 
 /** Whether the books' money locale (or the browser's) writes the decimal with a comma, as de-DE and fr-FR do. */
@@ -199,11 +204,12 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
  * `opts.currency` scales by the currency's minor-unit exponent (MU-01); without it, cents.
  */
 export function readAmountCents(val: string | null | undefined, opts: { locale?: string; currency?: string } = {}): number | null {
-  if (val == null || !String(val).trim() || !isAmountText(String(val), { complete: true, locale: opts.locale })) return null;
-  const letters = plainAmountText(String(val)).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
+  const text = val == null ? '' : String(val);
+  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale })) return null;
+  const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
   if (letters.some(w => w.length !== 3)) return null;
   try {
-    return parseAmountToCents(String(val), opts);
+    return parseAmountToCents(text, opts);
   } catch {
     return null;
   }

@@ -6,7 +6,8 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../lib/assetMaintenance';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import AttachmentsPanel from '../common/AttachmentsPanel';
@@ -31,9 +32,11 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
     const current = inlineRecordAdapter.session();
     return Boolean(current && (!requireWritable || current.writable) && current.uid === scope?.uid && current.workspaceId === scope?.workspaceId && current.workspaceId === asset.workspaceId);
   };
-  const costCents = draft.cost.trim() ? Math.round(Number(draft.cost.replace(',', '.')) * 100) : undefined;
-  const invalidCost = draft.cost.trim() && !/^\d+(?:[.,]\d{1,2})?$/.test(draft.cost.trim());
-  const problem = invalidCost ? 'Enter the cost with at most two decimal places.' : maintenanceProblem({
+  // MU-01: the cost is in the books' currency's minor units (whole yen, three-decimal dinars)
+  const digits = currencyDigits(currency);
+  const costCents = draft.cost.trim() ? (readAmountCents(draft.cost.trim().replace(',', '.'), { currency }) ?? Number.NaN) : undefined;
+  const invalidCost = draft.cost.trim() && !new RegExp(digits ? `^\\d+(?:[.,]\\d{1,${digits}})?$` : '^\\d+$').test(draft.cost.trim());
+  const problem = invalidCost ? (digits ? `Enter the cost with at most ${digits} decimal places.` : 'Enter the cost in whole units.') : maintenanceProblem({
     date: draft.date, description: draft.description, costCents, nextDue: draft.nextDue || undefined, by: draft.by,
   });
   const atLimit = log.length >= MAX_MAINTENANCE;

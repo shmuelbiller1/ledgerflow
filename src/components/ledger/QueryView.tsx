@@ -13,6 +13,7 @@ import { Transaction } from '../../types';
 import { Labelled } from '../ui/Labelled';
 import { csvMoney, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 // Credit note for Fava (MIT License) inspiration:
 // Inspired by Fava (beancount/fava - MIT License) ad-hoc ledger query engine architecture.
@@ -33,7 +34,16 @@ export default function QueryView() {
   // the minimum as typed: an amount the query cannot hold exactly is refused visibly, and the last good minimum
   // stays in force rather than the query running without one (CodeRabbit on #516)
   const [minText, setMinText] = useState('');
-  const minRefused = minText.trim() !== '' && typedAmountCents(minText) === undefined;
+  // MU-01: the bound is compared with an entry's size in the books' currency, so it is read in its minor units
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const minRefused = minText.trim() !== '' && typedAmountCents(minText, bookCurrency) === undefined;
+  // MU-01 (review on #1070): when the books' currency changes, the stored minimum is read again from the text in the
+  // new currency's minor units (dropped when the new currency cannot hold it), never kept at the old scale
+  const [minCurrency, setMinCurrency] = useState(bookCurrency);
+  if (minCurrency !== bookCurrency) {
+    setMinCurrency(bookCurrency);
+    setQueryFilter(f => ({ ...f, minAmountCents: minText.trim() === '' ? undefined : typedAmountCents(minText, bookCurrency) }));
+  }
   const [savedQueryName, setSavedQueryName] = useState('');
   const [showSaveModal, setShowSaveModal] = useState(false);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setShowSaveModal(false), showSaveModal);
@@ -216,7 +226,7 @@ export default function QueryView() {
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label="Min Amount ($)">
+            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label={`Min Amount (${bookCurrency})`}>
               <input
                 type="number"
                 value={minText}
@@ -226,7 +236,7 @@ export default function QueryView() {
                   const text = e.target.value;
                   setMinText(text);
                   if (text.trim() === '') { setQueryFilter({ ...queryFilter, minAmountCents: undefined }); return; }
-                  const cents = typedAmountCents(text);
+                  const cents = typedAmountCents(text, bookCurrency);
                   if (cents !== undefined) setQueryFilter({ ...queryFilter, minAmountCents: cents });
                 }}
                 placeholder="0.00"

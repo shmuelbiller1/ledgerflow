@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
 import type { TimeRates } from '../../lib/timeEntries';
 
 type Kind = 'people' | 'customers' | 'projects';
@@ -22,6 +23,8 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   const [kind, setKind] = useState<Kind>('projects');
   const [id, setId] = useState('');
   const [amount, setAmount] = useState('');
+  // MU-01: hourly rates are in the books' currency's minor units (whole yen, three-decimal dinars)
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const names: Record<Kind, Array<{ id: string; name: string }>> = {
     projects: (projects || []).map(p => ({ id: p.id, name: p.name })),
     customers: (customers || []).map(c => ({ id: c.id, name: c.name })),
@@ -35,7 +38,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
       setId(''); setAmount('');
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
   };
-  const cents = Math.round(Number(amount.replace(',', '.')) * 100);
+  const cents = readAmountCents(amount.trim().replace(',', '.'), { currency }) ?? Number.NaN;
   const set = () => save({ ...rates, [kind]: { ...(rates[kind] || {}), [id]: cents } });
   const drop = (k: Kind, key: string) => { const { [key]: _gone, ...rest } = rates[k] || {}; void save({ ...rates, [k]: rest }); };
 
@@ -46,7 +49,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
       <ul className="mt-2 space-y-1">
         {(['projects', 'customers', 'people'] as Kind[]).flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
-            <span>{KIND_LABEL[k]}: <bdi>{nameOf(k, key)}</bdi> · {formatCurrency(value)} an hour</span>
+            <span>{KIND_LABEL[k]}: <bdi>{nameOf(k, key)}</bdi> · {formatCurrency(value, currency)} an hour</span>
             <button type="button" onClick={() => drop(k, key)} className="text-xs text-rose-600 hover:underline">Remove<span className="sr-only"> the rate of {nameOf(k, key)}</span></button>
           </li>
         )))}

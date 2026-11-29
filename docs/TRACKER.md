@@ -1732,5 +1732,5 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 - [x] FLO-2 Flo read-only `lookup_us_sales_tax` tool on the same service and limits (PR #1069).
 - [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
 - [~] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed.
-- [ ] FLO-5 Full restorable archive: all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
+- [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
 - [ ] FLO-6 Flo tool: resolve a customer's address (and later ship-to) on the server instead of Flo passing it.

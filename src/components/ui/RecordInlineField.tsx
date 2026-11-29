@@ -12,9 +12,9 @@ import { suggestionsFrom } from '../../lib/inlineEdit';
 
 const pending = new Set<string>();
 /** Confirmed metadata/planning update. Retain a retry value when the shared editor closes on failure. */
-function ScopedRecordInlineField({ collection, record, documentId, field, label, kind, options, display, placeholder, canEdit = true, adapter = inlineRecordAdapter }: {
+function ScopedRecordInlineField({ collection, record, documentId, field, label, kind, options, display, placeholder, canEdit = true, adapter = inlineRecordAdapter, currency }: {
   collection: InlineRecordCollection; record: object & { id: string }; documentId?: string; field: string; adapter?: InlineRecordAdapter;
-} & Pick<InlineEditProps, 'label' | 'kind' | 'options' | 'display' | 'placeholder' | 'canEdit'>) {
+} & Pick<InlineEditProps, 'label' | 'kind' | 'options' | 'display' | 'placeholder' | 'canEdit' | 'currency'>) {
   const role = useCurrentRole();
   useLedgerCollections(...(collection === 'dimensionNodes' ? [] : [collection]));
   const records = useLedgerStore(state => state[collection]);
@@ -47,7 +47,7 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
   const scope = adapter.session();
   const sameScope = scope?.uid === mountedScope?.uid && scope?.workspaceId === mountedScope?.workspaceId && scope?.sampleSession === mountedScope?.sampleSession;
   return <span className="inline-flex flex-col max-w-full" dir="auto">
-    <InlineEdit value={before} label={label} kind={kind} options={options} display={display} placeholder={placeholder} canEdit={canEdit && role !== 'viewer' && sameScope && !saving} suggestions={suggestionsFrom<object>(records, item => inlineFieldValue(item as unknown as Record<string, unknown>, field))} onSave={save} reopenOnFailure={false} />
+    <InlineEdit value={before} label={label} kind={kind} currency={currency} options={options} display={display} placeholder={placeholder} canEdit={canEdit && role !== 'viewer' && sameScope && !saving} suggestions={suggestionsFrom<object>(records, item => inlineFieldValue(item as unknown as Record<string, unknown>, field))} onSave={save} reopenOnFailure={false} />
     {retry && <span role="alert" className="text-xs text-[var(--negative)]">{retry.message} <bdi>{String(retry.value)}</bdi> <button type="button" disabled={saving || role === 'viewer' || !sameScope} onClick={() => { void save(retry.value).catch((err) => { console.warn('[RecordInlineField] Retry failed:', err); }); }} className="underline">Retry {label}</button> <button type="button" onClick={() => setRetry(undefined)} className="underline">Discard retry</button></span>}
   </span>;
 }

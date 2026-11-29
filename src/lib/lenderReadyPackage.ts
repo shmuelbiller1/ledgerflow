@@ -401,6 +401,7 @@ export function buildLenderReadyPackage(
     ['Control', 'Soft Period Lock Date', input.workspace.softLockDate || 'None', 'Bookkeepers cannot post on or before this date'],
     ['Control', 'Two-Person Approval Rule', input.workspace.twoPersonRule ? 'Enabled' : 'Disabled', 'Prevents self-approval of documents'],
     ['Control', 'Pay Run Approval', input.workspace.payrollApproval ? 'Enabled' : 'Disabled', 'Requires owner/accountant approval on payroll'],
+    ['Control', 'Payroll Posting', input.workspace.payrollPosting === true ? 'Enabled' : 'Disabled', input.workspace.payrollPosting === true ? 'An owner opted in: pay runs post to the ledger' : 'Estimated pay runs are forecasts only and do not post; payroll imported from a provider still posts'],
   ];
   for (const rec of input.reconciliations || []) {
     const r = rec as {

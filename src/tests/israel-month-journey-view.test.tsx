@@ -64,6 +64,17 @@ test('A-152 screen: allocation numbers are named invoice by invoice', () => {
   assert.match(table.textContent ?? '', /Buyer Ltd/);
 });
 
+test('AR-02/03 screen: each allocation case shows its status, an open answer never as not required', () => {
+  const bigPrivate = { id: 'i3', number: '1003', date: '2026-09-18', status: 'sent', taxVersion: 2, amountCents: 2360000, taxAmountCents: 360000, customerId: 'c2' };
+  panel({ journey: journey({ invoices: [...(invoices as unknown as object[]), bigPrivate] as never }) });
+  const table = screen.getByRole('table', { name: /Invoices that need an allocation number/ });
+  const header = [...table.querySelectorAll('th')].map(th => th.textContent);
+  assert.ok(header.includes('Status'), 'a Status column');
+  const rowOf = (number: string) => [...table.querySelectorAll('tbody tr')].find(tr => tr.textContent?.includes(number))?.textContent ?? '';
+  assert.match(rowOf('1001'), /Required/);
+  assert.match(rowOf('1003'), /Unknown: a fact is missing/, 'no buyer VAT number above the threshold: unknown');
+});
+
 test('A-152 screen: the PCN874 section says it is not filing-ready and lists what cannot be written', () => {
   panel();
   assert.ok(screen.getByRole('heading', { name: 'PCN874 historical draft' }));

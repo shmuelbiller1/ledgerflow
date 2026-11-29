@@ -19,7 +19,7 @@ export function useLedgerComputation(
   sortConfig?: { key: string, direction: 'asc' | 'desc' } | null
 ) {
   const user = useAuthStore(s => s.user);
-  useAuthStore(s => s.getCurrentWorkspace());
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency || 'USD';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   
   const scenarios = useScenarioStore(state => state.scenarios);
@@ -217,9 +217,10 @@ export function useLedgerComputation(
       dimensionNodes,
       reverseDimensionIndex,
       thresholds,
-      userUid: user?.uid
+      userUid: user?.uid,
+      currency: bookCurrency
     });
-  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, reverseDimensionIndex, thresholds, user?.uid]);
+  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, reverseDimensionIndex, thresholds, user?.uid, bookCurrency]);
 
   const chronologicalRunningBalances = useMemo(() => {
     // Chronologically compute historical running balance for every transaction to ensure mathematical stability.

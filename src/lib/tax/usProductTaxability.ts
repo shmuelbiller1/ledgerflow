@@ -185,9 +185,12 @@ export function productTreatment(state: string, category: TaxCategoryId, date?: 
   return rows.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
 }
 
-/** True only when the state's published answer is that the category is not taxed. */
-export function productIsExempt(state: string, category: TaxCategoryId): boolean {
-  return productTreatment(state, category)?.treatment === 'exempt';
+/**
+ * True only when the state's published answer is that the category is not taxed. With a date (UT-01), the
+ * answer in force on that date: a date no row covers is not exempt (unknown is never read as exempt).
+ */
+export function productIsExempt(state: string, category: TaxCategoryId, date?: string): boolean {
+  return productTreatment(state, category, date)?.treatment === 'exempt';
 }
 
 /** The categories a state's table leaves for a person to confirm (never shown as a yes/no). */

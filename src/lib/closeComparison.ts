@@ -98,12 +98,12 @@ export function isBigMove(
 
 /**
  * The amount typed in the panel ("1,000", "1000.50") as whole cents; null when it is not a
- * positive amount someone could mean.
+ * positive amount someone could mean. MU-01: with a currency, in its own minor units (whole yen, fils).
  */
-export function thresholdFromInput(input: string): number | null {
+export function thresholdFromInput(input: string, currency?: string): number | null {
   const trimmed = (input || '').trim();
   if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,3})?$/.test(trimmed)) return null;
-  const cents = parseAmountToCents(trimmed);
+  const cents = parseAmountToCents(trimmed, { currency });
   return Number.isFinite(cents) && cents > 0 ? cents : null;
 }
 
