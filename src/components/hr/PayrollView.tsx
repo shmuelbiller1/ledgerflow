@@ -10,10 +10,10 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../../lib/payroll-engine';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
-import { contractorsToReport, yearToDate } from '../../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
 import { 
   Users, 
@@ -65,6 +65,8 @@ const PayrollViewContent: React.FC = () => {
   const canWrite = role !== 'viewer';
   // U-02: owners and accountants post pay runs (the server checks too)
   const canRunPayroll = role === 'owner' || role === 'accountant';
+  // PY-01: estimated pay runs are posted only once an owner turned that on (Payroll → Approval)
+  const postingOn = currentWorkspace?.payrollPosting === true;
   // U-10: with approval on, an accountant's run waits for an owner instead of posting
   const needsApproval = (currentWorkspace?.payrollApproval === true && role !== 'owner') || currentWorkspace?.twoPersonRule === true;
   const [employeeSaving, setEmployeeSaving] = useState(false);
@@ -81,6 +83,8 @@ const PayrollViewContent: React.FC = () => {
   const [empStatus, setEmpStatus] = useState<Employee['filingStatus']>('Single');
   const [empWorkerType, setEmpWorkerType] = useState<'employee' | 'contractor'>('employee');
   const [empState, setEmpState] = useState('CA');
+  const [empLocalTax, setEmpLocalTax] = useState(''); // PY-01: a city's income tax applies only by residency or work location
+  const localTaxCity = REGIONAL_TAX_LOOKUPS[empState]?.cityCode ? REGIONAL_TAX_LOOKUPS[empState] : undefined;
 
   // Pay run generation form
   const [runPayDate, setRunPayDate] = useState(getLocalDateISO());
@@ -136,18 +140,16 @@ const PayrollViewContent: React.FC = () => {
     let totalEmployerTaxesCents = 0;
 
     const breakdownItems = [];
-    const year = Number(runPayDate.slice(0, 4)) || new Date().getFullYear();
+    // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
+    const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
     for (const emp of activeEmployees) {
-      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, year);
+      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, runPayDate, ficaYtd.get(emp.id) || 0);
       totalGrossCents += calc.grossPayCents;
       totalNetCents += calc.netPayCents;
       totalTaxWithheldCents += calc.totalWithholdingCents;
       totalEmployerTaxesCents += calc.totalEmployerTaxCents;
 
-      breakdownItems.push({
-        employee: emp,
-        calc
-      });
+      breakdownItems.push({ employee: emp, calc });
     }
 
     return {
@@ -158,14 +160,14 @@ const PayrollViewContent: React.FC = () => {
       totalEmployerTaxesCents,
       totalCostCents: totalGrossCents + totalEmployerTaxesCents
     };
-  }, [employees, runPayDate, runSchedule, payableTime]);
+  }, [employees, runPayDate, runSchedule, payableTime, payRuns]);
 
   const handleSaveEmployee = async () => {
     if (!empName || !empSalary || employeeBusy.current) return;
     const session = inlineRecordAdapter.session();
     if (!session?.writable) { setEmployeeError('Your workspace role cannot add employees.'); return; }
 
-    const salaryCents = Math.round(Number.parseFloat(empSalary) * 100);
+    const salaryCents = readAmountCents(empSalary, { currency: currentWorkspace?.currency }) ?? Number.NaN; // review #1062: the books' minor units
     if (!Number.isSafeInteger(salaryCents) || salaryCents < 0) { setEmployeeError('Enter a valid annual salary.'); return; }
     if (empEmail && !isEmailShape(empEmail)) { setEmployeeError('Enter a valid email address.'); return; }
     if (!employeeDraftIdentity.current) {
@@ -186,6 +188,7 @@ const PayrollViewContent: React.FC = () => {
       filingStatus: empStatus,
       workerType: empWorkerType,
       state: empState,
+      ...(localTaxCity && empLocalTax === localTaxCity.cityCode ? { localTaxCode: empLocalTax } : {}),
       status: 'Active',
       createdAt: identity.createdAt
     };
@@ -485,7 +488,7 @@ const PayrollViewContent: React.FC = () => {
           {necList.length > 0 && (
             <section aria-labelledby="nec-title" className="border-t border-[var(--line)] p-4 text-xs">
               <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">1099-NEC for {thisYear}</h2>
-              <p className="text-[var(--muted)] mt-0.5">Contractors paid $600 or more this year by posted pay runs; each needs a 1099-NEC.</p>
+              <p className="text-[var(--muted)] mt-0.5">{necThresholdCents(thisYear) !== undefined ? `Contractors paid ${formatCurrency(necThresholdCents(thisYear)!, 'USD')} or more this year by posted pay runs (the IRS 1099-NEC threshold for ${thisYear}); each needs a 1099-NEC.` : `No IRS 1099-NEC threshold is recorded for ${thisYear} yet, so every contractor paid by posted pay runs is listed for review.`}</p>
               <ul className="mt-2 divide-y divide-neutral-100">
                 {necList.map(c => (
                   <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents)}</span></li>
@@ -612,6 +615,12 @@ const PayrollViewContent: React.FC = () => {
                     />
                   </Labelled>
                 </div>
+                {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Local income tax">
+                  <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
+                    <option value="">None (does not live or work in a taxing city)</option>
+                    <option value={localTaxCity.cityCode}>{localTaxCity.cityName} (estimate)</option>
+                  </select>
+                </Labelled></div>}
               </div>}
 
               {employeeError && <p role="alert" className="text-sm text-red-700">{employeeError}</p>}
@@ -736,6 +745,7 @@ const PayrollViewContent: React.FC = () => {
               </div>
             </div>
 
+            {!postingOn && <p role="note" className="px-4 pt-3 text-xs text-[var(--muted)]">These figures are estimates, so posting pay runs is off. {role === 'owner' ? 'Turn on posting estimated pay runs under Approval' : 'An owner can turn on posting estimated pay runs'} after checking them, or import the pay run from your payroll provider.</p>}
             <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
               <button
                 onClick={() => setIsGeneratingRun(false)}
@@ -746,8 +756,8 @@ const PayrollViewContent: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handlePostPayRunToLedger()}
-                disabled={posting || !canRunPayroll}
-                title={canRunPayroll ? undefined : 'Owners and accountants post pay runs'}
+                disabled={posting || !canRunPayroll || !postingOn}
+                title={!canRunPayroll ? 'Owners and accountants post pay runs' : postingOn ? undefined : 'Posting estimated pay runs is off'}
                 className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Check aria-hidden="true" className="w-3.5 h-3.5" />

@@ -11,7 +11,8 @@ import { useDialog } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { DEFAULT_GARNISHMENT_PERCENT, deductionProblem, KIND_LABEL, type DeductionKind, type EmployeeDeduction } from '../../lib/payrollDeductions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 
@@ -22,6 +23,7 @@ async function save(employee: Employee, deductions: EmployeeDeduction[]) {
 
 const describe = (d: EmployeeDeduction) => {
   const how = d.amountCents !== undefined ? `${formatCurrency(d.amountCents)} a pay period` : `${d.percent}% of ${d.kind === 'garnishment' ? 'disposable earnings' : 'gross pay'}`;
+  if (d.kind === 'pre_tax' && d.ficaExempt) return `${how}, section 125 (outside Social Security and Medicare)`;
   return d.kind === 'garnishment' ? `${how}, at most ${d.maxPercent ?? DEFAULT_GARNISHMENT_PERCENT}% of disposable earnings` : how;
 };
 
@@ -33,8 +35,10 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   const [how, setHow] = useState<'amount' | 'percent'>('amount');
   const [value, setValue] = useState('');
   const [limit, setLimit] = useState(String(DEFAULT_GARNISHMENT_PERCENT));
+  const [section125, setSection125] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
 
   if (employee.workerType === 'contractor') return null;
   const list = employee.deductions || [];
@@ -68,16 +72,18 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   };
 
   const add = async () => {
-    const number = Number(value);
+    // review #1062: an amount is read in the books' currency (whole yen, three-decimal dinars), not times 100
+    const number = how === 'amount' ? readAmountCents(value, { currency }) ?? Number.NaN : Number(value);
     const entry: EmployeeDeduction = {
       id: `ded_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       name: name.trim(), kind,
-      ...(how === 'amount' ? { amountCents: Math.round(number * 100) } : { percent: number }),
-      ...(kind === 'garnishment' ? { maxPercent: Number(limit) } : {}) };
+      ...(how === 'amount' ? { amountCents: number } : { percent: number }),
+      ...(kind === 'garnishment' ? { maxPercent: Number(limit) } : {}),
+      ...(kind === 'pre_tax' && section125 ? { ficaExempt: true } : {}) };
     if (!value.trim() || !Number.isFinite(number)) { setError(how === 'amount' ? 'Enter the amount a pay period' : 'Enter the percent'); return; }
     const problem = deductionProblem(entry);
     if (problem) { setError(problem); return; }
-    if (await store([...list, entry], `${entry.name} added`)) { setName(''); setValue(''); }
+    if (await store([...list, entry], `${entry.name} added`)) { setName(''); setValue(''); setSection125(false); }
   };
 
   return (
@@ -150,6 +156,12 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                   {kind === 'garnishment' && (
                     <label className="block col-span-2">Most the order allows (% of disposable earnings: pay less taxes)
                       <input type="number" min="1" max="65" step="1" value={limit} onChange={e => setLimit(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                    </label>
+                  )}
+                  {kind === 'pre_tax' && (
+                    <label className="col-span-2 flex items-start gap-2">
+                      <input type="checkbox" className="mt-0.5" checked={section125} onChange={e => setSection125(e.target.checked)} />
+                      <span>Section 125 (cafeteria plan, e.g. health insurance): also outside Social Security and Medicare. Leave unchecked for a 401(k), which is still taxed for them.</span>
                     </label>
                   )}
                 </div>

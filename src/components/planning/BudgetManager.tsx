@@ -20,7 +20,7 @@ import {
   Layers
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { amountStep, cn, formatCurrency, getLocalDateISO, minorToMajor, safeConfirm } from '../../lib/utils';
 import { runNamedCommand } from '../../lib/commandByName';
 import { localAdd, localDelete, localUpdate } from '../../lib/db/localStore';
 import { guestSession } from '../../lib/db/guestDatabase';
@@ -46,6 +46,7 @@ export default function BudgetManager() {
   const user = useAuthStore(workspaceActor);
   // the open workspace lives in the auth store (reading it from the ledger store always gave nothing)
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const budgetCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const budgets = useLedgerStore((s) => s.budgets);
   const transactions = useLedgerStore((s) => s.transactions);
   const accounts = useLedgerStore((s) => s.accounts);
@@ -392,10 +393,10 @@ export default function BudgetManager() {
                       <input 
                         id={`${formId}-amount`}
                         type="number" 
-                        step="0.01"
+                        step={amountStep(budgetCurrency)}
                         required
-                        value={newBudget.amountCents / 100}
-                        onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0') })}
+                        value={minorToMajor(newBudget.amountCents, budgetCurrency)}
+                        onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0', budgetCurrency) })}
                         className="w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all font-mono font-black text-[var(--text)] text-right text-xl"
                       />
                     </div>

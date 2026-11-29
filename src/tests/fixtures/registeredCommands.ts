@@ -121,6 +121,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'payroll.approval',
   'payroll.approve',
   'payroll.import',
+  'payroll.posting',
   'payroll.reject',
   'payroll.run',
   'payroll.undo',

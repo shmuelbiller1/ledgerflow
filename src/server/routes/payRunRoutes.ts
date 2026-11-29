@@ -3,7 +3,8 @@
  * (workspaceRoutes.ts, owners and accountants). Every write is a registered command
  * (src/server/commands/payroll.ts): POST posts a run for the pay date (or sends it for an owner's
  * approval); DELETE /:payRunId undoes it while the date is open, or withdraws it while it waits;
- * owners approve or send it back and turn approval on or off. The handlers keep their answers —
+ * owners approve or send it back and turn approval on or off, and turn posting of estimated runs on
+ * or off (PY-01: off until an owner turns it on). The handlers keep their answers —
  * `{ status: 'success', ...result }`, the handler's own 400 sentence for a malformed body, the
  * service's status and words for a refusal, and the handler's sentence with the cause for a 500.
  *
@@ -12,7 +13,7 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
 import {
-  payRunApprovalCommand, payRunApproveCommand, payRunPostCommand, payRunRejectCommand, payRunUndoCommand,
+  payRunApprovalCommand, payRunApproveCommand, payRunPostCommand, payRunRejectCommand, payRunUndoCommand, payrollPostingCommand,
 } from '../commands/payroll';
 import type { AnyCommandDefinition, CommandExecutionOutcome } from '../commands/types';
 import { executeCommand } from '../utils/commandExecutor';
@@ -62,6 +63,14 @@ payRunRouter.put('/approval', async (req, res) => {
   await executeCommand(req, res, {
     ...invocation(req, payRunApprovalCommand),
     formatResponse: answer('Choose the pay date and the four accounts', 'The setting could not be saved'),
+  });
+});
+
+// PY-01: owners turn posting of estimated pay runs on or off
+payRunRouter.put('/posting', async (req, res) => {
+  await executeCommand(req, res, {
+    ...invocation(req, payrollPostingCommand),
+    formatResponse: answer('Say whether estimated pay runs may be posted', 'The setting could not be saved'),
   });
 });
 

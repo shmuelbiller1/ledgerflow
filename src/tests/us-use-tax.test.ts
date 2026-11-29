@@ -34,8 +34,9 @@ const review = (bills: UseTaxBill[], state = 'TX', over: Partial<Parameters<type
 test('the pack: one dated rule per taxing jurisdiction, and the graph answers with it', () => {
   const pack = usUseTaxPack();
   assert.equal(pack.id, 'us-use-tax');
-  assert.equal(pack.rules.length, US_STATE_SALES_TAX.filter(row => row.rate > 0).length);
-  assert.equal(pack.rules.length, 46, '45 states with a sales tax, plus DC');
+  assert.equal(pack.rules.filter(r => !r.validTo).length, US_STATE_SALES_TAX.filter(row => row.rate > 0).length);
+  assert.equal(pack.rules.filter(r => !r.validTo).length, 46, '45 states with a sales tax, plus DC, in force today');
+  assert.equal(pack.rules.length, 49, 'plus the dated history rows (UT-02: South Dakota 4.5%, New Mexico 5.125% and 5%)');
   assert.equal(USE_TAX_STATES.length, 46);
   for (const noTax of NO_STATE_SALES_TAX) assert.ok(!USE_TAX_STATES.includes(noTax), noTax);
   assert.deepEqual(taxRulePackProblems().filter(p => p.pack === 'us-use-tax'), []);

@@ -411,6 +411,12 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput) {
     const refundDate = input.date || todayIn(workspace);
     const lock = postingLock(refundDate, workspace, input.uid);
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
+    // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
+    // credit-application path enforces (assertApplicationDate)
+    const creditDate = String(credit.date || credit.issueDate || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(creditDate) && refundDate < creditDate) {
+      throw new CreditError(400, `The refund is dated ${refundDate}, before the ${side.label.toLowerCase()} was issued on ${creditDate}; date it on or after ${creditDate}`);
+    }
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to refund`);
     const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, String(workspace.currency || 'USD'));
     if (unposted) throw new CreditError(409, unposted);

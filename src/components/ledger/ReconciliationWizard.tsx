@@ -2,6 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import { isTransactionInDateRange, isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
  { useState, useMemo } from 'react';
@@ -42,6 +43,21 @@ interface ReconciliationWizardProps {
   formatCurrency: (val: number) => string;
 }
 
+/** A typed statement balance, accounting brackets allowed; 0 when it does not read as an amount. */
+function safeParseCents(val: string, currency: string): number {
+  if (!val || !val.trim()) return 0;
+  try {
+    let clean = val.trim();
+    if (clean.startsWith('(') && clean.endsWith(')')) {
+      clean = '-' + clean.slice(1, -1);
+    }
+    clean = clean.replace(/[$,]/g, '');
+    return TruthEngine.parseAmountToCents(clean || '0', currency);
+  } catch {
+    return 0;
+  }
+}
+
 export default function ReconciliationWizard({ isOpen, onClose, accounts, onComplete, formatCurrency }: ReconciliationWizardProps) {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const transactions = useLedgerStore(state => state.transactions || []);
@@ -75,19 +91,9 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
     return account?.balanceCents || 0;
   }, [lastReconciliation, account]);
 
-  const safeParseCents = (val: string): number => {
-    if (!val || !val.trim()) return 0;
-    try {
-      let clean = val.trim();
-      if (clean.startsWith('(') && clean.endsWith(')')) {
-        clean = '-' + clean.slice(1, -1);
-      }
-      clean = clean.replace(/[$,]/g, '');
-      return TruthEngine.parseAmountToCents(clean || '0');
-    } catch {
-      return 0;
-    }
-  };
+  // MU-01: the statement balance is read in the books' currency minor units (¥ whole, KWD three decimals),
+  // the same units as the cleared movements (lineAmount, home currency) and the server's completion check
+  const reconCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
 
   // BR-01: the transactions eligible for this account and statement date, with no search filter —
   // the search only hides rows from the screen, it must never change what the reconciliation adds up.
@@ -126,12 +132,12 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
       .filter(t => reconciledIds.includes(t.id))
       .reduce((sum, t) => sum + t.relevantAmountCents, 0);
     
-    const targetBalance = safeParseCents(endingBalance);
+    const targetBalance = safeParseCents(endingBalance, reconCurrency);
     const currentBalance = beginningBalance + cleared;
     const difference = targetBalance - currentBalance;
 
     return { cleared, beginningBalance, targetBalance, currentBalance, difference };
-  }, [eligibleTransactions, reconciledIds, beginningBalance, endingBalance]);
+  }, [eligibleTransactions, reconciledIds, beginningBalance, endingBalance, reconCurrency]);
 
   const handleToggle = (id: string) => {
     setReconciledIds(prev => 
@@ -140,7 +146,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
   };
 
   const handleAutoMatch = () => {
-    const targetAmountCents = safeParseCents(endingBalance);
+    const targetAmountCents = safeParseCents(endingBalance, reconCurrency);
     const needed = targetAmountCents - beginningBalance;
 
     // Greedy matching algorithm for exact amounts

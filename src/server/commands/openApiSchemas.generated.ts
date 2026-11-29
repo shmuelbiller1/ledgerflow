@@ -115,6 +115,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "payroll.approval": "CommandInput_payroll_approval",
   "payroll.approve": "CommandInput_payroll_approve",
   "payroll.import": "CommandInput_payroll_import",
+  "payroll.posting": "CommandInput_payroll_posting",
   "payroll.reject": "CommandInput_payroll_reject",
   "payroll.run": "CommandInput_payroll_run",
   "payroll.undo": "CommandInput_payroll_undo",

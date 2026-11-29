@@ -40,9 +40,12 @@ const ROW_600_2025 = (kind: Form1099ThresholdKind, form: string, note?: string):
   ...(note ? { note } : {}),
 });
 
-/** $2,000 from payments made after 31 December 2025 (the 2025 tax act). */
+/**
+ * $2,000 for payments made in 2026 (the 2025 tax act). AR-05 (audit #1002): the act indexes it for
+ * inflation after 2026, so the row ends with 2026 and a later year has no threshold until it is published.
+ */
 const ROW_2000_2026 = (kind: Form1099ThresholdKind, form: string, note?: string): Form1099ThresholdRow => ({
-  kind, form, thresholdCents: 200_000, validFrom: '2026-01-01',
+  kind, form, thresholdCents: 200_000, validFrom: '2026-01-01', validTo: '2026-12-31',
   source: { authority: 'Internal Revenue Service', url: IRS_1099, retrieved: CHECKED },
   note: note || 'the 2025 tax act raised the ordinary 1099 threshold to $2,000 for payments made after 31 Dec 2025; confirm the form instructions in force for the year before filing',
 });
@@ -79,7 +82,7 @@ export function threshold1099Row(kind: Form1099ThresholdKind, year: number): For
 export function threshold1099CentsFor(kind: Form1099ThresholdKind, year: number): number {
   if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error('Unsupported 1099 tax year.');
   const row = threshold1099Row(kind, year);
-  if (!row) throw new Error(`No 1099 threshold row covers ${year}.`);
+  if (!row) throw new Error(`No IRS 1099 threshold is recorded for ${year} yet; the ordinary floor is inflation-adjusted after 2026.`);
   return row.thresholdCents;
 }
 
@@ -99,8 +102,9 @@ export function us1099ThresholdProblems(): string[] {
     if (row.validTo && row.validFrom > row.validTo) problems.push(`${row.kind} ${row.validFrom}: the row ends before it starts`);
     if (!Number.isSafeInteger(row.thresholdCents) || row.thresholdCents <= 0) problems.push(`${row.kind} ${row.validFrom}: the threshold is not whole positive cents`);
   }
-  // every year from 2020 to 2027 needs one ordinary row — no silent gap
-  for (const year of [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]) {
+  // every published year from 2020 to 2026 needs one ordinary row — no silent gap; later years are
+  // inflation-indexed and stay uncovered until the IRS publishes them (AR-05, audit #1002)
+  for (const year of [2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
     for (const kind of ['1099-NEC', '1099-MISC-ordinary'] as const) {
       if (!threshold1099Row(kind, year)) problems.push(`${kind}: no row covers ${year}`);
     }

@@ -13,7 +13,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { form856Notes, form856Rows, form856Summary, form856Year } from '../../lib/tax/form856';
-import { form856ReviewExport, type Form856ReviewPayment } from '../../lib/tax/form856ReviewExport';
+import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../lib/tax/form856ReviewExport';
 import { form856AuthorityCsv, form856AuthorityPayees, ilWithholdingFileNo } from '../../lib/tax/form856AuthorityCsv';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
@@ -51,7 +51,10 @@ export default function Form856ReportView() {
     return [...found].sort(byCodeUnit).reverse();
   }, [scopedPayments, thisYear]);
 
-  const rows = useMemo(() => form856Rows(scopedPayments, year), [scopedPayments, year]);
+  // review #1062: the totals on screen are the validated dataset the CSVs use: posted, in the book currency;
+  // drafts and other currencies are listed apart, never added in
+  const dataset = useMemo(() => form856Dataset(scopedPayments, year, baseCurrency), [scopedPayments, year, baseCurrency]);
+  const rows = useMemo(() => form856Rows(dataset.included, year), [dataset, year]);
   const worksheet = useMemo(() => form856ReviewExport(scopedPayments, year, baseCurrency), [scopedPayments, year, baseCurrency]);
   // E-17: the authority-order CSV needs the payer's תיק ניכויים. Prefill it from the books-level
   // tax profile when one records an Israeli employer number, and keep any correction per
@@ -63,10 +66,10 @@ export default function Form856ReportView() {
   const fileNoKey = currentWorkspaceId ?? 'none';
   const fileNoInput = fileNoByWorkspace[fileNoKey] ?? suggestedFileNo;
   const authority = useMemo(() => {
-    const mapping = form856AuthorityPayees(scopedPayments, year);
+    const mapping = form856AuthorityPayees(dataset.included, year);
     const csv = form856AuthorityCsv({ withholdingFileNo: fileNoInput, taxYear: year }, mapping.payees);
     return { ...csv, problems: [...mapping.problems, ...csv.problems] };
-  }, [scopedPayments, year, fileNoInput]);
+  }, [dataset, year, fileNoInput]);
   const scopeKey = `${currentWorkspaceId ?? 'none'}:${year}`;
   const sourceBlockers = [
     ...(isGuest ? ['Demo data cannot be exported as a verified yearly record.'] : []),
@@ -164,6 +167,22 @@ export default function Form856ReportView() {
       </div>
 
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+
+      {dataset.excluded.length > 0 && !loading && (
+        <div className="rounded-xl border border-amber-300 bg-[var(--surface)] p-3 text-sm">
+          <p className="font-semibold">{reportText('r.form856-excluded-heading', 'Left out of these totals')}</p>
+          <ul className="list-disc ps-5 text-[var(--muted)]" aria-label={reportText('r.form856-excluded-heading', 'Left out of these totals')}>
+            {dataset.excluded.map(e => (
+              <li key={`${e.reason}-${e.currency}`}>
+                {e.payments} {reportText('r.form856-excluded-payments', 'payment(s)')} {e.reason === 'unposted' ? reportText('r.form856-excluded-unposted', 'not posted (draft or no recorded status):')
+                  : e.reason === 'currency' ? <>{reportText('r.form856-excluded-currency', 'in another currency, kept apart and not converted:')} <bdi>{e.currency}</bdi></>
+                    : reportText('r.form856-excluded-invalid', 'with an invalid date or amounts:')}{' '}
+                {reportText('r.paid', 'Paid')} {formatCurrency(e.paidCents, e.currency)}, {reportText('r.withheld', 'Withheld')} {formatCurrency(e.withheldCents, e.currency)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {rows.length === 0 && !loading && (
         <p className="text-sm text-[var(--muted)]">{reportText('r.no-vendor-payment-in', 'No vendor payment in')} {year} {reportText('r.has-tax-withheld-at-source', 'has tax withheld at source.')}</p>

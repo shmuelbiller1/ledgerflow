@@ -4,18 +4,19 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part101,
-    "name": COMMAND_SCHEMA_PARTS.part103,
-    "email": COMMAND_SCHEMA_PARTS.part239,
-    "role": COMMAND_SCHEMA_PARTS.part59,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part135,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part151,
-    "filingStatus": COMMAND_SCHEMA_PARTS.part53,
-    "workerType": COMMAND_SCHEMA_PARTS.part115,
-    "state": COMMAND_SCHEMA_PARTS.part53,
+    "id": COMMAND_SCHEMA_PARTS.part102,
+    "name": COMMAND_SCHEMA_PARTS.part104,
+    "email": COMMAND_SCHEMA_PARTS.part242,
+    "role": COMMAND_SCHEMA_PARTS.part60,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part136,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part152,
+    "filingStatus": COMMAND_SCHEMA_PARTS.part54,
+    "workerType": COMMAND_SCHEMA_PARTS.part116,
+    "state": COMMAND_SCHEMA_PARTS.part54,
+    "localTaxCode": COMMAND_SCHEMA_PARTS.part53,
     "status": {
       "type": "string",
-      "enum": COMMAND_SCHEMA_PARTS.part65
+      "enum": COMMAND_SCHEMA_PARTS.part66
     },
     "payType": {
       "type": "string",
@@ -24,16 +25,16 @@ export const COMMAND_INPUT_SCHEMA = {
         "hourly"
       ]
     },
-    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part135,
-    "timeUid": COMMAND_SCHEMA_PARTS.part59,
+    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part136,
+    "timeUid": COMMAND_SCHEMA_PARTS.part60,
     "deductions": {
       "maxItems": 40,
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part101,
-          "name": COMMAND_SCHEMA_PARTS.part101,
+          "id": COMMAND_SCHEMA_PARTS.part102,
+          "name": COMMAND_SCHEMA_PARTS.part102,
           "kind": {
             "type": "string",
             "enum": [
@@ -42,9 +43,10 @@ export const COMMAND_INPUT_SCHEMA = {
               "garnishment"
             ]
           },
-          "amountCents": COMMAND_SCHEMA_PARTS.part135,
-          "percent": COMMAND_SCHEMA_PARTS.part85,
-          "maxPercent": COMMAND_SCHEMA_PARTS.part85
+          "amountCents": COMMAND_SCHEMA_PARTS.part136,
+          "percent": COMMAND_SCHEMA_PARTS.part86,
+          "maxPercent": COMMAND_SCHEMA_PARTS.part86,
+          "ficaExempt": COMMAND_SCHEMA_PARTS.part28
         },
         "required": [
           "id",
@@ -54,8 +56,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "additionalProperties": false
       }
     },
-    "bankRouting": COMMAND_SCHEMA_PARTS.part52,
-    "bankAccount": COMMAND_SCHEMA_PARTS.part53,
+    "bankRouting": COMMAND_SCHEMA_PARTS.part53,
+    "bankAccount": COMMAND_SCHEMA_PARTS.part54,
     "bankAccountType": {
       "type": "string",
       "enum": [
@@ -79,14 +81,14 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part101,
-          "date": COMMAND_SCHEMA_PARTS.part124,
+          "id": COMMAND_SCHEMA_PARTS.part102,
+          "date": COMMAND_SCHEMA_PARTS.part125,
           "hours": {
             "type": "number",
             "minimum": -1000,
             "maximum": 1000
           },
-          "note": COMMAND_SCHEMA_PARTS.part60
+          "note": COMMAND_SCHEMA_PARTS.part61
         },
         "required": [
           "date",

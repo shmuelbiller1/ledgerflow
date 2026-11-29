@@ -78,7 +78,7 @@ describe('AU-1: a verified SYNC_UPDATES_AVAILABLE notice syncs that connection',
       webhookVerificationKeyGet: (async () => ({ data: { key: plaid.jwk } })) as never,
       transactionsSync: (async ({ cursor }: { cursor?: string }) => { if (failNext) { failNext = false; throw new Error('plaid down'); } return {
         data: cursor ? { added: [], modified: [], removed: [], next_cursor: cursor, has_more: false }
-          : { added: [{ transaction_id: `tx-${suffix}`, date: '2026-10-30', name: 'Webhook coffee', amount: 3 }], modified: [], removed: [], next_cursor: 'c-after-webhook', has_more: false },
+          : { added: [{ account_id: 'plaid-chk', transaction_id: `tx-${suffix}`, date: '2026-10-30', name: 'Webhook coffee', amount: 3 }], modified: [], removed: [], next_cursor: 'c-after-webhook', has_more: false },
       }; }) as never,
     });
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'AU-1', members: ['owner-1'], currency: 'USD' });

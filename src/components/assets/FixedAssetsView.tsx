@@ -11,7 +11,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../lib/depreciationEngine';
-import { formatCurrency, formatDate, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import DisposeAssetDialog from './DisposeAssetDialog';
@@ -98,7 +98,7 @@ export const FixedAssetsView: React.FC = () => {
   const pickBillLine = (key: string) => {
     const c = fromBills.find(x => `${x.billId}#${x.line}` === key);
     if (!c) { setForm(f => ({ ...f, source: '' })); return; }
-    setForm(f => ({ ...f, source: key, name: c.name, cost: (c.costCents / 100).toFixed(2), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
+    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || 'USD'), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
   };
 
   const totals = useMemo(() => {
@@ -155,8 +155,9 @@ export const FixedAssetsView: React.FC = () => {
   const saveAsset = async () => {
     if (!isAmountText(form.cost, { complete: true })) return toast.error('Enter the asset name and its cost');
     if (form.salvage.trim() && !isAmountText(form.salvage, { complete: true })) return toast.error('The salvage value must be between 0 and the cost');
-    const cost = parseAmountToCents(form.cost);
-    const salvage = parseAmountToCents(form.salvage);
+    // MU-01: typed in the workspace currency, so its own minor units (¥ whole, KWD three decimals)
+    const cost = parseAmountToCents(form.cost, { currency: workspace?.currency || 'USD' });
+    const salvage = parseAmountToCents(form.salvage, { currency: workspace?.currency || 'USD' });
     const years = Number(form.years);
     if (!form.name.trim() || cost <= 0) return toast.error('Enter the asset name and its cost');
     if (salvage < 0 || salvage > cost) return toast.error('The salvage value must be between 0 and the cost');

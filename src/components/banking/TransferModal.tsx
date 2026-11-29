@@ -82,7 +82,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
     if (!fromAcc || !toAcc) return;
 
-    const amountCents = TruthEngine.parseAmountToCents(amount);
+    const amountCents = TruthEngine.parseAmountToCents(amount, currentWorkspace?.currency); // MU-01: the workspace currency's minor units
 
     const transferTx = createAccountTransfer({
       workspaceId: currentWorkspace?.id || 'default',
@@ -326,7 +326,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           <span>{cand.toAccount.name}</span>
                         </div>
                         <div className="text-[11px] text-neutral-500 mt-0.5">
-                          {formatCurrency(cand.amountCents)} • {cand.outflowTx.date}
+                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {cand.outflowTx.date}
                           {cand.dateDiffDays > 0 ? ` (+${cand.dateDiffDays} ${bankText('transfer.days', 'days')})` : ''}
                         </div>
                       </div>

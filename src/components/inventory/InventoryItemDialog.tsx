@@ -1,5 +1,6 @@
 import DocumentDefaultsEditor from '../common/DocumentDefaultsEditor';
 import { itemDocumentDefaultsOf } from '../../lib/documentDefaults';
+import { amountStep, minorToMajor } from '../../lib/utils';
 import { useNativeFormErrors } from '../../hooks/useNativeFormErrors';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -35,10 +36,12 @@ interface InventoryItemDialogProps {
   onAdjust: (item: InventoryItem) => void;
   /** ISS-130: the cost of stock on hand changes only by a revaluation (owners and accountants) */
   onRevalue?: (item: InventoryItem) => void;
+  /** MU-01: the books' currency, whose minor units the cost and price are typed in */
+  currency?: string;
 }
 
 /** The add / edit item form of the Inventory screen (F-16: moved out of Inventory.tsx). */
-export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
+export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = 'USD', onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
   const { formRef, clearFieldError } = useNativeFormErrors(open);
   // ISS-130: with stock on hand the cost is on the books; it changes by a revaluation, never by this form
   // ISS-130: stock above zero has a value on the books; its cost changes only through a revaluation
@@ -164,13 +167,13 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   {categories.map(c => <option key={c} value={c} />)}
                 </datalist>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-cost" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Cost ($)</label>
+                  <label htmlFor="inv-unit-cost" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Cost ({currency})</label>
                   <input 
                     id="inv-unit-cost"
                     name="unitCost" 
                     type="number" 
-                    step="0.01" 
-                    defaultValue={editingItem ? editingItem.unitCostCents / 100 : undefined}
+                    step={amountStep(currency)}
+                    defaultValue={editingItem ? minorToMajor(editingItem.unitCostCents, currency) : undefined}
                     required 
                     readOnly={costLocked}
                     aria-describedby={costLocked ? 'inv-unit-cost-locked' : undefined}
@@ -182,13 +185,13 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </p>}
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-price" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Price ($)</label>
+                  <label htmlFor="inv-unit-price" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Price ({currency})</label>
                   <input 
                     id="inv-unit-price"
                     name="unitPrice" 
                     type="number" 
-                    step="0.01" 
-                    defaultValue={editingItem ? editingItem.unitPriceCents / 100 : undefined}
+                    step={amountStep(currency)}
+                    defaultValue={editingItem ? minorToMajor(editingItem.unitPriceCents, currency) : undefined}
                     required 
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
                   />

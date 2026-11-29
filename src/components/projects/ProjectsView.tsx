@@ -9,7 +9,7 @@ import { RecordInlineField } from '../ui/RecordInlineField';
 import { ProjectInlineDetails } from './ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, parseAmountToCents, formatCurrency } from '../../lib/utils';
+import { cn, minorToMajor, parseAmountToCents, formatCurrency } from '../../lib/utils';
 import { isPostable } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
 import ProjectPipeline from './ProjectPipeline';
@@ -41,6 +41,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
 
 export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors }: ProjectsModel) {
   const reportText = useReportText();
+  const projectCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   return (
     <div className="w-full space-y-6 max-w-[1600px] mx-auto pb-12">
       {/* Header with brand gold backdrop */}
@@ -596,8 +597,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     <input
                       id={`${formId}-budget`}
                       type="number"
-                      value={editingProject.budgetCents / 100}
-                      onChange={(e) => setEditingProject({ ...editingProject, budgetCents: parseAmountToCents(e.target.value) })}
+                      value={minorToMajor(editingProject.budgetCents, projectCurrency)}
+                      onChange={(e) => setEditingProject({ ...editingProject, budgetCents: parseAmountToCents(e.target.value, { currency: projectCurrency }) })}
                       className="w-full pl-10 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-bold focus:outline-none focus:border-indigo-600 transition-all"
                     />
                   </div>

@@ -35,19 +35,26 @@ export default function Us1099PreviewReportView() {
   const [usePosted, setUsePosted] = useState(true);
 
   // Build totals from payments: group by vendor, sum posted made payments for the year that are in home currency
+  // AR-04 (audit #1002): the IRS thresholds are US-dollar amounts; a book kept in another currency has no
+  // documented conversion here, so its payments are not compared with them at all
+  const home = (workspace?.currency || 'USD').toUpperCase();
+  const usdBook = home === 'USD';
   const derivedTotals: TotalsInput[] = useMemo(() => {
-    if (!payments.length) return [];
+    if (!payments.length || !usdBook) return [];
     const year = taxYear;
-    const home = (workspace?.currency || 'USD').toUpperCase();
     const map = new Map<string, TotalsInput>();
     const vendorNames = new Map(vendors.map(v => [v.id, v.name]));
     // Only vendors the workspace has marked as 1099 vendors are reportable here
     // (same eligibility rule as the 1099 compliance algorithm); other payments stay out.
     const eligible = new Set(vendors.filter(v => (v as { is1099?: boolean }).is1099).map(v => v.id));
-    for (const p of payments as unknown as Array<{ workspaceId: string; date: string; amountCents: number; contactId: string; direction: string; status?: string; currency?: string }>) {
+    for (const p of payments as unknown as Array<{ workspaceId: string; date: string; amountCents: number; contactId: string; direction: string; status?: string; currency?: string; method?: string }>) {
       if (workspaceId && p.workspaceId !== workspaceId) continue;
-      if (usePosted && p.status && p.status !== 'posted' && p.status !== 'paid') continue;
+      // AR-04: a payment with no recorded status is not known to be posted
+      if (usePosted && p.status !== 'posted' && p.status !== 'paid') continue;
+      if (p.status === 'void') continue;
       if (p.direction !== 'made') continue;
+      // AR-04: card payments are reported by the card processor on Form 1099-K, not by the payer
+      if (p.method === 'card') continue;
       if (!eligible.has(p.contactId)) continue;
       if ((p.currency || home).toUpperCase() !== home) continue;
       const d = p.date?.slice(0, 10);
@@ -65,9 +72,15 @@ export default function Us1099PreviewReportView() {
       if (typeof raw === 'string' && /^\d{9}$/.test(raw.replaceAll('-', ''))) total.tinLastFour = raw.replaceAll('-', '').slice(-4);
     }
     return [...map.values()];
-  }, [payments, vendors, workspace, workspaceId, taxYear, form, box, usePosted]);
+  }, [payments, vendors, home, usdBook, workspaceId, taxYear, form, box, usePosted]);
 
-  const [manualEdits, setManualEdits] = useState<TotalsInput[] | null>(null);
+  // review #1062: manual totals belong to the workspace, currency, year, form, box and basis they were typed
+  // for; any change shows that selection's own payments again. In a book not kept in USD there is nothing
+  // to compare with the US-dollar thresholds, typed or derived.
+  const editKey = `${workspaceId || ''}|${home}|${taxYear}|${form}|${box}|${usePosted}`;
+  const [edited, setEdited] = useState<{ key: string; rows: TotalsInput[] } | null>(null);
+  const manualEdits = usdBook && edited?.key === editKey ? edited.rows : null;
+  const setManualEdits = (rows: TotalsInput[] | null) => setEdited(rows && usdBook ? { key: editKey, rows } : null);
   const totals = manualEdits || derivedTotals;
 
   const preview = useMemo(() => {
@@ -86,9 +99,11 @@ export default function Us1099PreviewReportView() {
     <div className="space-y-1">
       <h2>{reportText('r.us-1099-preview-review-only', 'US 1099 Preview (review only)')}</h2>
       <p className="text-sm text-[var(--muted)]">
-        {reportText('r.conservative-draft-from', 'Conservative draft from')} <b>{reportText('r.posted-payments-to-vendors-marked-as-1099-vendor', 'posted payments to vendors marked as 1099 vendors')}</b> {reportText('r.not-an-irs-paper-form-or-iris-upload-payer-recip', '— not an IRS paper form or IRIS upload. Payer/recipient TINs, state data, corrections and specialized boxes need the tax workflow. Thresholds:')} <b>{threshold !== null ? formatCurrency(threshold, workspace?.currency || 'USD') : '—'}</b> {reportText('r.for', 'for')} {form} {reportText('r.box-2', 'box')} {box} {reportText('r.in', 'in')} {taxYear} {reportText('r.the-irs-thresholds-in-force-for-that-year', '(the IRS thresholds in force for that year).')} <b>{CODE_NAMES.c0}</b> {reportText('r.deliberately-not-for-filing', '— deliberately not for filing.')}
+        {reportText('r.unclassified-worksheet-from', 'Unclassified worksheet from')} <b>{reportText('r.posted-payments-to-vendors-marked-as-1099-vendor', 'posted payments to vendors marked as 1099 vendors')}</b> {reportText('r.not-an-irs-paper-form-or-iris-upload-payer-recip', '— not an IRS paper form or IRIS upload. Payer/recipient TINs, state data, corrections and specialized boxes need the tax workflow. Thresholds:')} <b>{threshold !== null ? formatCurrency(threshold, 'USD') : reportText('r.no-irs-threshold-recorded', 'no IRS threshold is recorded for this year yet')}</b> {reportText('r.for', 'for')} {form} {reportText('r.box-2', 'box')} {box} {reportText('r.in', 'in')} {taxYear} {reportText('r.the-irs-thresholds-in-force-for-that-year', '(the IRS thresholds in force for that year).')} <b>{CODE_NAMES.c0}</b> {reportText('r.deliberately-not-for-filing', '— deliberately not for filing.')}
       </p>
-      <p className="text-xs text-[var(--muted)]">{reportText('r.sources', 'Sources:')} <a className="underline" href="https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c1}</a> {reportText('r.and', 'and')} <a className="underline" href="https://www.irs.gov/instructions/i1099mec" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c2}</a>{reportText('r.box-2-royalties-10-box-10-attorney-600-otherwise', '. Box 2 royalties $10, box 10 attorney $600, otherwise')} {taxYear >= 2026 ? '$2,000' : '$600'} {reportText('r.see', '— see')} <code>{CODE_NAMES.c3}</code>.</p>
+      <p className="text-xs text-[var(--muted)]">{reportText('r.sources', 'Sources:')} <a className="underline" href="https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c1}</a> {reportText('r.and', 'and')} <a className="underline" href="https://www.irs.gov/instructions/i1099mec" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c2}</a>{reportText('r.box-2-royalties-10-box-10-attorney-600-otherwise', '. Box 2 royalties $10, box 10 attorney $600, otherwise')} {taxYear <= 2025 ? '$600' : taxYear === 2026 ? '$2,000' : reportText('r.inflation-adjusted-not-yet-published', 'inflation-adjusted (not yet published)')} {reportText('r.see', '— see')} <code>{CODE_NAMES.c3}</code>.</p>
+      <p className="text-xs text-[var(--muted)]">{reportText('r.1099-card-and-unclassified', 'Card payments are left out (the card processor reports them on Form 1099-K). Every other payment to a 1099 vendor is counted in the chosen form and box: check the nature of each payment, corporate payees and other exceptions before relying on a total.')}</p>
+      {!usdBook && <p role="alert" className="text-sm">{reportText('r.1099-non-usd-book', 'These books are kept in')} {home}{reportText('r.1099-non-usd-book-rest', '. The 1099 thresholds are US-dollar amounts and no documented conversion is recorded, so no payments are compared with them here.')}</p>}
     </div>
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
@@ -145,8 +160,8 @@ export default function Us1099PreviewReportView() {
         />
       </ReportTableScroll>
 
-      {/* Manual totals editor for demo/review */}
-      <details className="rounded border border-[var(--line)] p-2">
+      {/* Manual totals editor for demo/review (US-dollar books only) */}
+      {usdBook && <details className="rounded border border-[var(--line)] p-2">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">{reportText('r.edit-totals-for-this-preview-review-only-not-sav', 'Edit totals for this preview (review only, not saved)')}</summary>
         <p className="text-xs text-[var(--muted)]">{reportText('r.totals-here-are-the-aggregated-vendor-payments-f', 'Totals here are the aggregated vendor payments for the chosen form/box/year. Editing does not change payments; it previews what the 1099 check sees. TIN shows last 4 only.')}</p>
         <div className="space-y-2 mt-2">
@@ -164,7 +179,7 @@ export default function Us1099PreviewReportView() {
           </div>)}
           <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
         </div>
-      </details>
+      </details>}
     </>}
 
     {!preview && <p role="alert" className="text-sm text-amber-700">{reportText('r.preview-error-check-tax-year-2020-2099-form-box', 'Preview error: check tax year (2020–2099), form/box pairing and that each total is a whole-cent non-negative number with a vendor name. This screen never files.')}</p>}

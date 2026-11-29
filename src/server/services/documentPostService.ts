@@ -7,6 +7,7 @@ import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../../services/ledgerPost/creditPosting';
 import { deletePostings } from '../../services/ledgerPost/deletePostings';
+import { changedJournalInputs } from '../../services/ledgerPost/documentPostingInputs';
 import { isPostable } from '../../lib/txFilters';
 import type { EntityMutation, LedgerPostContext } from '../../services/ledgerPost/postingCore';
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../../types';
@@ -18,6 +19,7 @@ import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
+import { canonicalJson } from '../../lib/auditHashChain';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -99,6 +101,11 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
 ] as const;
 
 const UNPOSTED_DOCUMENT_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
+
+/** A posting field compared by value: key order, and null against absent, are not changes. */
+function postingFieldValue(value: unknown): string {
+  return canonicalJson(JSON.parse(JSON.stringify(value ?? null), (_key, v) => (v === null ? undefined : v)));
+}
 
 function stripServerManagedFields(data: Record<string, unknown> | undefined): Record<string, unknown> {
   if (!data) return {};
@@ -231,6 +238,16 @@ function assertDocumentMutationAllowed(
       }
     }
     return;
+  }
+
+  // DR-02: a spread document keeps its posting until the spread is undone
+  if (action === 'update' && existing && (existing.revenueSchedule || existing.prepaidSchedule)) {
+    const changed = changedJournalInputs(incoming, existing, (a, b) => postingFieldValue(a) === postingFieldValue(b));
+    const unposting = typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status);
+    if (changed.length || unposting) {
+      const what = unposting ? `move it to ${incoming.status}` : `change its ${changed.join(', ')}`;
+      throw new BulkRefusal(409, { error: `This ${NAMES[collection]} is spread over months. Undo the spread before you ${what}, then spread it again.` });
+    }
   }
 
   // Invoices and bills: protect settled / written-off documents on update

@@ -20,8 +20,10 @@ test('AF-010 CSV: quotes, doubling and formula neutralisation', () => {
   // the guard now decides on the first character a spreadsheet reads, so this is neutralised too.
   // Evidence: src/tests/security-csv-formula-injection.test.ts, docs/verification/ai6-2026-11-20.md
   assert.equal(sanitizeCsvCell(' =1+1'), '"\' =1+1"', 'leading-space formula is neutralised (AF-010-F5 fixed)');
-  // AF-010-F6 (P3): non-finite money is rendered as text garbage rather than refused
-  assert.equal(formatDecimal(Infinity), 'Infinity.NaN', 'OBSERVED GAP: Infinity cents are not refused');
+  // AF-010-F6 (P3): non-finite money was rendered as text garbage ('Infinity.NaN'). FIXED 22 Nov 2026
+  // (review #1062): Infinity is refused instead of being written into an export or an input.
+  assert.throws(() => formatDecimal(Infinity), RangeError, 'Infinity cents are refused (AF-010-F6 fixed)');
+  assert.throws(() => formatDecimal(-Infinity, 'JPY'), RangeError);
   assert.equal(formatDecimal(NaN), '0.00');
   assert.equal(formatDecimal(-0), '0.00');
   const csv = toCsv(['name', 'amt'], [['a,b', 1234], ['=1+1', -5]]);

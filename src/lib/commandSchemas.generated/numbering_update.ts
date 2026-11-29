@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": 1,
       "maximum": 10
     },
-    "type": COMMAND_SCHEMA_PARTS.part174
+    "type": COMMAND_SCHEMA_PARTS.part176
   },
   "required": [
     "prefix",

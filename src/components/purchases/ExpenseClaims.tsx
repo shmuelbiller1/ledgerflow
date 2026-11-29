@@ -20,9 +20,9 @@ type SavedRates = { mileageRate?: string; unit?: DistanceUnit; dailyRate?: strin
 function savedRates(): SavedRates {
   try { return JSON.parse(localStorage.getItem(RATES_KEY) || '{}') as SavedRates; } catch { return {}; }
 }
-function saveRates(lines: DraftLine[]) {
+function saveRates(lines: DraftLine[], currency: string) {
   const mileage = lines.find(l => l.kind === 'mileage' && rateInThousandths(l.rate) > 0);
-  const perDiem = lines.find(l => l.kind === 'perDiem' && (readAmountCents(l.rate) ?? 0) > 0);
+  const perDiem = lines.find(l => l.kind === 'perDiem' && (readAmountCents(l.rate, { currency }) ?? 0) > 0);
   if (!mileage && !perDiem) return;
   try {
     localStorage.setItem(RATES_KEY, JSON.stringify({ ...savedRates(), ...(mileage ? { mileageRate: mileage.rate, unit: mileage.unit } : {}), ...(perDiem ? { dailyRate: perDiem.rate } : {}) }));
@@ -37,10 +37,12 @@ function toClaimLine(l: DraftLine, currency: string): { line: ClaimLine; problem
     return { line: mileageLine({ purpose: l.description, from: l.from, to: l.to, unit: l.unit, accountId: l.accountId, currency, ...input }), problem: workedLineProblem('mileage', input) };
   }
   if (l.kind === 'perDiem') {
-    const input = { days: decimalNumber(l.days), dailyRateCents: readAmountCents(l.rate) ?? 0 };
+    // MU-01: typed amounts are in the claim's currency, so its minor units (¥ whole, KWD three decimals)
+    const input = { days: decimalNumber(l.days), dailyRateCents: readAmountCents(l.rate, { currency }) ?? 0 };
     return { line: perDiemLine({ purpose: l.description, accountId: l.accountId, currency, ...input }), problem: workedLineProblem('perDiem', input) };
   }
-  return { line: { description: l.description, accountId: l.accountId, amountCents: readAmountCents(l.amount) ?? 0 }, problem: l.amount.trim() !== '' && readAmountCents(l.amount) === null ? 'Enter the amount as a number' : null };
+  const amountCents = readAmountCents(l.amount, { currency });
+  return { line: { description: l.description, accountId: l.accountId, amountCents: amountCents ?? 0 }, problem: l.amount.trim() !== '' && amountCents === null ? 'Enter the amount as a number' : null };
 }
 
 interface Props {
@@ -269,7 +271,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
     setSaving(true);
     try {
       await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
-      saveRates(lines);
+      saveRates(lines, currency);
     } finally {
       setSaving(false);
     }

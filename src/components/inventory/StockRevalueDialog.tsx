@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices, revaluationValueCents } from '../../lib/inventoryAccounts';
 import { revalueStockRequest } from '../../services/stockRequests';
@@ -30,7 +30,7 @@ const newRequestId = () => `reval-${Date.now().toString(36)}-${Math.random().toS
 export default function StockRevalueDialog({ item, workspaceId, accounts, currency, onClose }: StockRevalueDialogProps) {
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
-  const [cost, setCost] = useState(((item.unitCostCents || 0) / 100).toFixed(2));
+  const [cost, setCost] = useState(formatDecimal(item.unitCostCents || 0, currency || 'USD'));
   const [inventoryAccountId, setInventoryAccountId] = useState(inventoryChoices[0]?.id || '');
   const [offsetAccountId, setOffsetAccountId] = useState(defaultOffsetAccount(accounts, 'adjustment')?.id || '');
   const [date, setDate] = useState(getLocalDateISO());
@@ -40,7 +40,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
   const { dialogProps, titleId } = useDialog(onClose, true);
 
   const quantity = item.quantityAtHand || 0;
-  const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost);
+  const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || 'USD');
   const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, item.unitCostCents || 0, newCostCents) : 0;
   const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'
     : !offsetAccountId ? 'Choose the account the difference goes to.'

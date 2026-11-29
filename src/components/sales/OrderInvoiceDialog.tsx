@@ -47,7 +47,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [milestone, setMilestone] = useState<Milestone | null>(null);
   const { dialogProps, titleId } = useDialog(close, true);
   const part: OrderPart = mode === 'quantities' ? { mode, quantities: quantities.map(q => (q.trim() === '' ? 0 : Number(q))) }
-    : mode === 'rest' ? { mode } : mode === 'percent' ? { mode, percent: Number(percent) } : { mode, cents: readAmountCents(amount) ?? 0 };
+    : mode === 'rest' ? { mode } : mode === 'percent' ? { mode, percent: Number(percent) } : { mode, cents: readAmountCents(amount, { currency }) ?? 0 };
   const problem = partProblem(part, progress, estimate);
   const cents = problem ? 0 : partCents(part, progress, estimate);
   const preview = problem ? [] : orderPartInvoice(estimate, progress, cents, partLabel(part, estimate, progress), part).items || [];

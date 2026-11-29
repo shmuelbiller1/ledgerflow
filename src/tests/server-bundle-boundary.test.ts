@@ -93,6 +93,8 @@ describe('Server and serverless bundle boundary isolation', () => {
     // 23 Nov (#1026): main reached 3,700,329 B after the assistant facts/final step (#1024) and the
     // account-deletion scrub + audit rate limiter (#1025), all server code; the UI-leak check above passes.
     // 29 Nov: main 3,796,433 B; the OpenTaxRate address lookup (server route + service, ~4 KB) crossed 3.8 MB.
+    // #1062 adds the audit #1002 server fixes (payroll posting gate and YTD re-check, spread caps, credit-refund
+    // date, reconcile amount check, bank-feed cursor), ~21 KB; the browser-module and package checks still catch a UI leak.
     assert.ok(outputBytes > 0 && outputBytes < 3_900_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 

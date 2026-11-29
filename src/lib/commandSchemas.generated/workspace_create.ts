@@ -4,10 +4,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": COMMAND_SCHEMA_PARTS.part59,
-    "businessType": COMMAND_SCHEMA_PARTS.part53,
-    "currency": COMMAND_SCHEMA_PARTS.part91,
-    "personal": COMMAND_SCHEMA_PARTS.part27
+    "name": COMMAND_SCHEMA_PARTS.part60,
+    "businessType": COMMAND_SCHEMA_PARTS.part54,
+    "currency": COMMAND_SCHEMA_PARTS.part92,
+    "personal": COMMAND_SCHEMA_PARTS.part28
   },
   "additionalProperties": false
 } as const;

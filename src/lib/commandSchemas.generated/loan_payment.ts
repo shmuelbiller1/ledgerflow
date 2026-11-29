@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "loanId": COMMAND_SCHEMA_PARTS.part104,
+    "loanId": COMMAND_SCHEMA_PARTS.part105,
     "installment": {
       "type": "integer",
       "minimum": 1,
       "maximum": 600
     },
-    "date": COMMAND_SCHEMA_PARTS.part124,
-    "transactionId": COMMAND_SCHEMA_PARTS.part60
+    "date": COMMAND_SCHEMA_PARTS.part125,
+    "transactionId": COMMAND_SCHEMA_PARTS.part61
   },
   "required": [
     "loanId",

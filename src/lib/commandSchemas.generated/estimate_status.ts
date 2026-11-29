@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part104,
+    "id": COMMAND_SCHEMA_PARTS.part105,
     "status": {
       "type": "string",
       "enum": [
@@ -13,8 +13,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "converted"
       ]
     },
-    "customerReference": COMMAND_SCHEMA_PARTS.part58,
-    "convertedInvoiceId": COMMAND_SCHEMA_PARTS.part104
+    "customerReference": COMMAND_SCHEMA_PARTS.part59,
+    "convertedInvoiceId": COMMAND_SCHEMA_PARTS.part105
   },
   "required": [
     "id",

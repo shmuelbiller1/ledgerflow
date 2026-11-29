@@ -14,6 +14,7 @@ import { BRAND_NAME } from '../../config/brand';
 const SAYS: Record<Exclude<LineTaxReason, 'taxed'>, string> = {
   'exempt-certificate': 'no tax: the customer has an exemption certificate',
   export: 'no tax: sold to another country',
+  'intra-eu': 'a sale to another EU country is not an export: it can be zero-rated',
   'zero-area': 'no tax: a zero-rated area',
   'exempt-area': 'Eilat dealer selling in Eilat: the sale can be exempt',
   'not-registered': 'no tax: the seller has no tax registration for the customer\'s place',
@@ -68,7 +69,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
     const offerOrdinary = ordinary !== undefined && (Math.abs(ordinary - currentRate) > 1e-6 || (currentTreatment !== undefined && currentTreatment !== 'standard'));
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}{tax.reason === 'exempt-area' ? SAYS['exempt-area'] : 'a special VAT area: the sale can be zero-rated'} only when {tax.conditions}.
+        {who}{tax.reason === 'exempt-area' || tax.reason === 'intra-eu' ? SAYS[tax.reason] : 'a special VAT area: the sale can be zero-rated'} only when {tax.conditions}.
         {ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}
         {tax.treatment === 'exempt' && <> An exempt sale also means the input VAT on purchases for it is not deductible; the VAT report does not split those purchases out, so review them.</>}
         {noCode && <> To record it, add a {kind} sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}

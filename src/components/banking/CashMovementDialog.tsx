@@ -67,7 +67,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   // names the workspace already holds, for who paid / who was paid; the entry keeps the name in its
   // description rather than a link, so a renamed contact does not leave this entry pointing at nothing
   const names = useMemo(() => [...new Set([...customers, ...vendors].map(p => (p.name || '').trim()).filter(Boolean))].sort(byCodeUnit).slice(0, 200), [customers, vendors]);
-  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount) : 0), [amount]);
+  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0), [amount, getCurrentWorkspace]);
   const cashAccount = accounts.find(a => a.id === cashAccountId);
   const counterAccount = accounts.find(a => a.id === counterAccountId);
   // only say it once there is something to say it about: an empty form is not an error
@@ -79,7 +79,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   if (!isOpen) return null;
 
   const submit = async () => {
-    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount) : 0;
+    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0;
     const why = cashMovementProblem({ direction, amountCents: cents, date, cashAccountId, counterAccountId }, accounts);
     if (why || !cashAccount || !counterAccount || !user) {
       setRefused(why || 'This needs you to be signed in.');
