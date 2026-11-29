@@ -53,6 +53,8 @@ const settingsSchema = z.object({
   defaultAccountMappings: z.record(z.string(), z.unknown()).optional(),
   scheduledReports: z.array(z.unknown()).max(50).optional(),
   matchingThreshold: z.number().min(0).max(1).optional(),
+  /** 'off': the assistant answers only what the books answer directly, with no AI model and no AI credits (owner, 29 Nov 2026) */
+  aiAnswers: z.enum(['on', 'off']).optional(),
   aiModel: text(80).optional(),
   emailTemplates: z.record(z.string(), z.unknown()).optional(),
   reminderSettings: z.record(z.string(), z.unknown()).optional(),

@@ -44,6 +44,13 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": COMMAND_SCHEMA_PARTS.part1
     },
     "matchingThreshold": COMMAND_SCHEMA_PARTS.part80,
+    "aiAnswers": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ]
+    },
     "aiModel": COMMAND_SCHEMA_PARTS.part56,
     "emailTemplates": COMMAND_SCHEMA_PARTS.part158,
     "reminderSettings": COMMAND_SCHEMA_PARTS.part158,
