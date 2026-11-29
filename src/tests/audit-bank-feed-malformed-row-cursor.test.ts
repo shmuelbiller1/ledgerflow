@@ -31,9 +31,9 @@ test('a malformed posted row fails the sync and keeps the cursor', { skip: !audi
       transactionsSync: (async ({ cursor }: { cursor?: string }) => {
         cursors.push(cursor);
         const added = cursor === 'before' ? [
-          { transaction_id: 'valid-1', date: '2026-11-01', name: 'Valid', amount: 100, pending: false },
-          { transaction_id: 'second', ...(fixed ? { date: '2026-11-02' } : {}), name: 'Second', amount: 45, pending: false },
-          { transaction_id: 'auth-1', name: 'Pending authorisation', amount: 9, pending: true },
+          { account_id: 'plaid-chk', transaction_id: 'valid-1', date: '2026-11-01', name: 'Valid', amount: 100, pending: false },
+          { account_id: 'plaid-chk', transaction_id: 'second', ...(fixed ? { date: '2026-11-02' } : {}), name: 'Second', amount: 45, pending: false },
+          { account_id: 'plaid-chk', transaction_id: 'auth-1', name: 'Pending authorisation', amount: 9, pending: true },
         ] : [];
         return { data: { added, modified: [], removed: [], next_cursor: 'after', has_more: false } };
       }) as never,
