@@ -45,7 +45,9 @@ export function boiByDay(payload: unknown): Record<string, Record<string, number
 
 const usesShekel = (source: string, currencies: string[]) => source === 'ILS' || currencies.includes('ILS');
 /** Most official first: Bank of Israel for shekels, then the ECB (about 45 currencies), then Frankfurter's blend (about 200). */
-const providersFor = (source: string, currencies: string[]) => [...(usesShekel(source, currencies) ? ['boi'] : []), 'ecb', undefined];
+const providersFor = (source: string, currencies: string[]) =>
+  // no currencies named means "all of them": only the blend has the full list (Codex #1064)
+  currencies.length ? [...(usesShekel(source, currencies) ? ['boi'] : []), 'ecb', undefined] : [undefined];
 
 function cleanRates(table: unknown): Record<string, number> | undefined {
   if (!table || typeof table !== 'object') return undefined;

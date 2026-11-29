@@ -135,6 +135,14 @@ test('a range is one call per provider and weekends are not missing days', async
   assert.deepEqual(calls, []);
 });
 
+test('no currencies named asks the full blend, not the ECB subset (Codex #1064)', async () => {
+  const seen: string[] = [];
+  const all = async (path: string) => { seen.push(path); return [row('2026-03-02', 'EUR', 0.85), row('2026-03-02', 'AED', 3.6725)]; };
+  const answer = await freeCurrencyAnswer('historical', { date: '2026-03-02', source: 'USD' }, dayRates, all) as { quotes: Record<string, number> };
+  assert.deepEqual(answer.quotes, { USDEUR: 0.85, USDAED: 3.6725 });
+  assert.deepEqual(seen, ['/v2/rates?base=USD&date=2026-03-02']);
+});
+
 test('boiByDay ignores malformed rows', () => {
   assert.deepEqual(boiByDay([{ date: '2026-03-02', quote: 'usd', rate: 0.325 }, { date: 'x', quote: 'EUR', rate: 1 }, { date: '2026-03-02', quote: 'EUR', rate: -1 }]), { '2026-03-02': { USD: 0.325 } });
   assert.deepEqual(boiByDay({ message: 'not found' }), {});
