@@ -30,7 +30,17 @@ export function countTokens(text: string): number {
   return Math.max(Math.ceil(text.length / 4), text.trim().split(/\s+/).length);
 }
 
-const SECRET = /\b(?:sk|pk|rk|whsec|xox[abp]|ghp|gho|AKIA)[-_A-Za-z0-9]{8,}\b|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+|\b(?:\d[ -]?){13,19}\b/g;
+// Credential shapes this application handles (Codex #1071): provider keys (sk_/pk_/rk_/whsec_, Slack, GitHub, AWS,
+// Google/Gemini AIza…), LedgerFlow's own workspace key ids (lf_id_…) and hex secrets, JWTs, Bearer values and card numbers.
+const SECRET = new RegExp([
+  String.raw`\b(?:sk|pk|rk|whsec|xox[abp]|ghp|gho|ghs|github_pat|AKIA)[-_A-Za-z0-9]{8,}`,
+  String.raw`\bAIza[0-9A-Za-z_-]{20,}`,
+  String.raw`\blf_id_[A-Za-z0-9_-]+`,
+  String.raw`\b[a-fA-F0-9]{32,}\b`,
+  String.raw`\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+`,
+  String.raw`\bBearer\s+[A-Za-z0-9._~+/=-]{16,}`,
+  String.raw`\b(?:\d[ -]?){13,19}\b`,
+].join('|'), 'g');
 /** Keys, tokens and card numbers are never stored. */
 export function redactSecrets(text: string): string {
   return text.replace(SECRET, '[removed]');
@@ -93,22 +103,36 @@ export interface ContextPlan {
 export function planContext(messages: StoredMessage[], settings: MemorySettings, now: number): ContextPlan {
   const budget = Math.floor(settings.budgetTokens * HISTORY_SHARE);
   const all = [...messages].sort((a, b) => a.seq - b.seq);
-  const total = all.reduce((s, m) => s + countTokens(m.content), 0);
   const ageLimit = now - settings.compressAfterDays * 86_400_000;
   const anyOld = all.some(m => Date.parse(m.createdAt) < ageLimit);
-  const recent = all.slice(-KEEP_RECENT);
-  const older = all.slice(0, Math.max(0, all.length - KEEP_RECENT));
-  if (!older.length || (!anyOld && total <= budget)) return { recent: all, omitted: [], tokens: total, compressed: false };
-  let summary = summarize(older);
-  const recentTokens = recent.reduce((s, m) => s + countTokens(m.content), 0);
+  const plain: ContextPlan = { recent: all, omitted: [], tokens: 0, compressed: false };
+  if (!anyOld && historyTokens(plain) <= budget) return { ...plain, tokens: historyTokens(plain) };
+  let recent = all.slice(-KEEP_RECENT);
+  let older = all.slice(0, Math.max(0, all.length - KEEP_RECENT));
   const omitted: number[] = [];
-  let kept = older;
-  while (kept.length > 1 && summary.tokens + recentTokens > budget) {
-    omitted.push(kept[0].seq);
-    kept = kept.slice(1);
-    summary = summarize(kept);
+  const plan = (): ContextPlan => ({ ...(older.length ? { summary: summarize(older) } : {}), recent, omitted, tokens: 0, compressed: true });
+  let current = plan();
+  // over the cap (rendered text, labels included): first the summary loses its oldest lines, then the oldest
+  // recent message moves into the summary, then a single long message is shortened. Originals stay stored.
+  while (historyTokens(current) > budget) {
+    if (older.length > 1) { omitted.push(older[0].seq); older = older.slice(1); }
+    else if (recent.length > 1) { older = [...older, recent[0]]; recent = recent.slice(1); }
+    else if (older.length === 1) { omitted.push(older[0].seq); older = []; }
+    else if (recent.length === 1) {
+      const m = recent[0];
+      const room = Math.max(0, (budget - historyTokens({ ...current, recent: [{ ...m, content: '' }] })) * 4 - 80);
+      recent = [{ ...m, content: `${m.content.slice(0, room)} … [shortened; the full message #${m.seq} is kept]` }];
+      current = plan();
+      break;
+    } else break;
+    current = plan();
   }
-  return { summary, recent, omitted, tokens: summary.tokens + recentTokens, compressed: true };
+  return { ...current, tokens: historyTokens(current) };
+}
+
+/** Tokens of the history exactly as it is sent, labels included. */
+export function historyTokens(plan: ContextPlan): number {
+  return countTokens(renderHistory(plan));
 }
 
 /** The history block put before the question. Fenced and labelled as untrusted history. */

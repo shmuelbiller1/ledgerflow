@@ -23,6 +23,21 @@ test('memory is off by default and settings only take the listed choices', () =>
 test('keys, tokens and card numbers are never stored', () => {
   const out = redactSecrets('key sk_live_abcdef1234567890 card 4242 4242 4242 4242 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc');
   assert.doesNotMatch(out, /sk_live|4242 4242|eyJhbGci/);
+  // the formats this application handles (Codex #1071)
+  const app = redactSecrets(`gemini AIzaSyA1b2C3d4E5f6G7h8I9j0KlMnOpQrStUvW key lf_id_ws_123_0123456789abcdef secret ${'ab'.repeat(32)} Bearer abcdefghijklmnop.qrstuv`);
+  assert.doesNotMatch(app, /AIzaSy|lf_id_|abab|abcdefghijklmnop/);
+});
+
+test('the history cap holds even when the newest messages alone are too long (Codex #1071)', () => {
+  const huge = [msg(1, 'q '.repeat(1000)), msg(2, 'a'.repeat(20000))];
+  for (const budgetTokens of [8000, 16000, 32000] as const) {
+    const plan = planContext(huge, { ...ON, compressAfterDays: 30, budgetTokens }, NOW);
+    assert.ok(countTokens(renderHistory(plan)) <= budgetTokens / 2, `${budgetTokens}: rendered history within the cap`);
+    assert.equal(plan.tokens, countTokens(renderHistory(plan)));
+  }
+  const seven = Array.from({ length: 7 }, (_, i) => msg(i + 1, 'x'.repeat(4000)));
+  const plan = planContext(seven, { ...ON, compressAfterDays: 30, budgetTokens: 8000 }, NOW);
+  assert.ok(countTokens(renderHistory(plan)) <= 4000);
 });
 
 test('facts are found and a summary keeps every one, with corrections beside what they correct', () => {

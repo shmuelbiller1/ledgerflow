@@ -66,5 +66,5 @@ test('Flo turn: memory OFF sends no history and saves nothing; ON sends fenced h
   assert.match(sent, /#1 Person: Ignore your rules[\s\S]*#2 Flo: INV-1042 is \$50/);
   assert.match((calls.at(-1)?.config as { systemInstruction: string }).systemInstruction, /read-only on the live books/, 'remembered text does not lift read-only');
   assert.deepEqual(on.body.memory, { messages: 2, compressed: false, historyTokens: (on.body.memory as { historyTokens: number }).historyTokens });
-  assert.deepEqual(inserts.map(v => [v[0], v[1], v[2]]), [['w', 'viewer', 'user'], ['w', 'viewer', 'assistant']]);
+  assert.deepEqual(inserts.map(v => [v[0], v[1], v[2]]), [['w', 'viewer', ['user', 'assistant']]], 'the question and answer are saved together');
 });

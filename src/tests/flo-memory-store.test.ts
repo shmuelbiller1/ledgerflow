@@ -19,6 +19,13 @@ test('memory is stored per person AND workspace, in order, and removed on reques
   await appendMessages(pool, ws, 'u2', [{ role: 'user', content: 'someone else' }]);
   await appendMessages(pool, other, 'u1', [{ role: 'user', content: 'other books' }]);
 
+  // two turns at once: nothing dropped, each question stays next to its answer (Codex #1071)
+  await Promise.all(Array.from({ length: 6 }, (_, i) => appendMessages(pool, other, 'u3', [{ role: 'user', content: `q${i}` }, { role: 'assistant', content: `a${i}` }])));
+  const both = await readMessages(pool, other, 'u3');
+  assert.equal(both.length, 12);
+  for (let i = 0; i < 12; i += 2) assert.equal(both[i + 1].content, both[i].content.replace('q', 'a'));
+  await forgetPerson(pool, 'u3');
+
   const mine = await readMessages(pool, ws, 'u1');
   assert.deepEqual(mine.map(m => m.seq), [1, 2, 3]);
   assert.deepEqual(mine.map(m => m.role), ['user', 'assistant', 'user']);

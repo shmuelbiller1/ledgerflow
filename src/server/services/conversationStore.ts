@@ -25,14 +25,25 @@ export async function saveMemorySettings(db: Runner, workspaceId: string, userId
       budget_tokens = excluded.budget_tokens, updated_at = now()`, [workspaceId, userId, s.enabled, s.compressAfterDays, s.budgetTokens]);
 }
 
-/** Appends messages in order; the next number is taken inside the insert so two turns never share one. */
+/**
+ * Appends one turn's messages in a single statement, so a question and its answer stay together and in order.
+ * Two turns at once can pick the same next number; the loser gets a key conflict and retries with the new
+ * number, so no message is dropped (Codex #1071).
+ */
 export async function appendMessages(db: Runner, workspaceId: string, userId: string, messages: Array<{ role: MemoryRole; content: string }>): Promise<void> {
-  for (const m of messages) {
-    const content = redactSecrets(m.content).slice(0, 20000);
-    if (!content.trim()) continue;
-    await db.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content)
-      select $1, $2, coalesce(max(seq), 0) + 1, $3, $4 from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
-      on conflict do nothing`, [workspaceId, userId, m.role, content]);
+  const rows = messages.map(m => ({ role: m.role, content: redactSecrets(m.content).slice(0, 20000) })).filter(m => m.content.trim());
+  if (!rows.length) return;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await db.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content)
+        select $1, $2, base.m + r.ord, r.role, r.content
+        from (select coalesce(max(seq), 0) as m from assistant."conversationMessages" where workspace_id = $1 and user_id = $2) base,
+             unnest($3::text[], $4::text[]) with ordinality as r(role, content, ord)`,
+        [workspaceId, userId, rows.map(r => r.role), rows.map(r => r.content)]);
+      return;
+    } catch (err) {
+      if ((err as { code?: string }).code !== '23505' || attempt >= 4) throw err;
+    }
   }
 }
 
