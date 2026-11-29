@@ -21,6 +21,7 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
       { id: 'i3', workspaceId: 'w', number: 'INV-3', status: 'sent', dueDate: '2026-11-01', amountCents: 9000, amountPaidCents: 9000 },
       { id: 'i4', workspaceId: 'w', number: 'INV-4', status: 'void', dueDate: '2026-11-01', amountCents: 9000 },
       { id: 'i5', workspaceId: 'w', number: 'INV-5', status: 'draft', date: '2026-11-28', amountCents: 7000 },
+      { id: 'i7', workspaceId: 'w', number: 'INV-7', status: 'cancelled', dueDate: '2026-11-01', amountCents: 8000 },
       { id: 'i6', workspaceId: 'w', number: 'INV-6', status: 'sent', dueDate: '2026-12-30', amountCents: 7000 },
       { id: 'x1', workspaceId: 'other', number: 'NOT-MINE', status: 'sent', dueDate: '2026-01-01', amountCents: 999999 },
     ],
@@ -36,9 +37,19 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
 
   assert.equal(plan.today, '2026-11-29');
   assert.deepEqual(plan.overdueInvoices.oldest.map(i => [i.number, i.amountCents]), [['INV-2', 20000], ['INV-1', 40000]]);
-  assert.equal(plan.overdueInvoices.totalCents, 60000);
+  assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 60000 });
   assert.deepEqual(plan.billsDueSoon.next.map(b => b.name), ['Power Co'], 'only bills due within 7 days');
   assert.deepEqual(plan.draftInvoices.items.map(i => i.number), ['INV-5']);
   assert.deepEqual(plan.unmatchedBankLines.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
   assert.ok(!JSON.stringify(plan).includes('NOT-MINE'), 'another workspace never shows');
+});
+
+test('day plan totals stay per currency and each item carries its currency (Codex #1075)', async () => {
+  const plan = await planMyDay(books({ invoices: [
+    { id: 'u', workspaceId: 'w', status: 'sent', dueDate: '2026-11-01', amountCents: 10000, currency: 'USD' },
+    { id: 'e', workspaceId: 'w', status: 'sent', dueDate: '2026-11-02', amountCents: 10000, currency: 'eur' },
+    { id: 'r', workspaceId: 'w', status: 'rejected', dueDate: '2026-11-02', amountCents: 5000 },
+  ] }), 'w', '2026-11-29', 'USD');
+  assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 10000, EUR: 10000 });
+  assert.deepEqual(plan.overdueInvoices.oldest.map(i => i.currency), ['USD', 'EUR']);
 });

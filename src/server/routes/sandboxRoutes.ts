@@ -237,7 +237,8 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       case 'plan_my_day': {
         parse(planMyDayInput, input);
         // today in the workspace's own time zone, never a date the model makes up
-        return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC')));
+        return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'),
+          typeof workspace.currency === 'string' ? workspace.currency : 'USD'));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);

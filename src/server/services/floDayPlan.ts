@@ -10,11 +10,13 @@ const LIMIT = 10;
 const DONE_BANK_LINE = new Set(['matched', 'reconciled', 'completed', 'posted', 'excluded', 'ignored']);
 
 type Row = Record<string, unknown> & { id: string };
-export interface DayPlanItem { id: string; number?: string; name?: string; date?: string; amountCents: number }
+export interface DayPlanItem { id: string; number?: string; name?: string; date?: string; amountCents: number; currency: string }
+/** Totals stay per currency: cents of different currencies are never added together (Codex #1075). */
+export type CurrencyTotals = Record<string, number>;
 export interface DayPlan {
   today: string;
-  overdueInvoices: { count: number; totalCents: number; oldest: DayPlanItem[] };
-  billsDueSoon: { count: number; totalCents: number; next: DayPlanItem[] };
+  overdueInvoices: { count: number; totalsByCurrency: CurrencyTotals; oldest: DayPlanItem[] };
+  billsDueSoon: { count: number; totalsByCurrency: CurrencyTotals; next: DayPlanItem[] };
   draftInvoices: { count: number; items: DayPlanItem[] };
   unmatchedBankLines: { count: number; items: DayPlanItem[] };
 }
@@ -25,19 +27,27 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined);
-const isVoid = (r: Row) => r.status === 'void' || r.status === 'voided' || r.voided === true || r.deleted === true;
+// the same statuses documentPostService treats as not posted, plus the old void flags (Codex #1075)
+const NOT_OPEN = new Set(['draft', 'void', 'voided', 'cancelled', 'rejected']);
+const isVoid = (r: Row) => (r.status !== 'draft' && NOT_OPEN.has(String(r.status))) || r.voided === true || r.deleted === true;
 
 async function rows(books: Firestore, collection: string, workspaceId: string): Promise<Row[]> {
   return (await books.collection(collection).where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
 }
 
-export async function planMyDay(books: Firestore, workspaceId: string, today: string): Promise<DayPlan> {
+export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD'): Promise<DayPlan> {
   const [invoices, bills, bankLines] = await Promise.all([
     rows(books, 'invoices', workspaceId), rows(books, 'bills', workspaceId), rows(books, 'bankLines', workspaceId),
   ]);
   const item = (r: Row, date: unknown, amountCents: number): DayPlanItem => ({
     id: r.id, number: text(r.number), name: text(r.customerName) ?? text(r.vendorName) ?? text(r.description), date: text(date), amountCents,
+    currency: (text(r.currency) ?? homeCurrency).toUpperCase(),
   });
+  const totals = (list: Array<{ r: Row; due: number }>): CurrencyTotals => {
+    const out: CurrencyTotals = {};
+    for (const x of list) { const c = (text(x.r.currency) ?? homeCurrency).toUpperCase(); out[c] = (out[c] ?? 0) + x.due; }
+    return out;
+  };
 
   const owed = invoices.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate < today)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
@@ -52,8 +62,8 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
 
   return {
     today,
-    overdueInvoices: { count: owed.length, totalCents: owed.reduce((s, x) => s + x.due, 0), oldest: owed.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
-    billsDueSoon: { count: toPay.length, totalCents: toPay.reduce((s, x) => s + x.due, 0), next: toPay.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
+    overdueInvoices: { count: owed.length, totalsByCurrency: totals(owed), oldest: owed.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
+    billsDueSoon: { count: toPay.length, totalsByCurrency: totals(toPay), next: toPay.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
     draftInvoices: { count: drafts.length, items: drafts.slice(0, LIMIT).map(r => item(r, r.date, Math.max(0, Number(r.amountCents) || 0))) },
     unmatchedBankLines: { count: unmatched.length, items: unmatched.slice(0, LIMIT).map(r => item(r, r.date, Math.round(Number(r.amountCents) || 0))) },
   };

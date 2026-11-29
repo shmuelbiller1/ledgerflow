@@ -87,3 +87,18 @@ test('a drafted change is accepted from the chat, and only that step is sent', a
   await waitFor(() => assert.ok(!screen.queryByText('New invoice for Acme'), 'the accepted change left the list'));
   assert.deepEqual(bodies, [{ revision: 'r1', stepIds: ['st1'] }]);
 });
+
+test('a step the server could not rebuild stays listed with its reason and can be removed (Codex #1075)', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [{ ...step, state: 'failed', failureReason: 'the customer was deleted' }] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  assert.match(screen.getByText(/Nothing was applied/).textContent ?? '', /the customer was deleted/);
+  assert.ok(!screen.queryByRole('button', { name: 'Accept' }), 'a failed step cannot be accepted');
+  assert.ok(screen.getByRole('button', { name: 'Remove' }));
+});

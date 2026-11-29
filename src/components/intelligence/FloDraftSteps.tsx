@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
+import { useDialog } from '../../hooks/useDialog';
 
 /**
  * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
@@ -19,7 +20,8 @@ function parseReview(raw: unknown): Review {
   return body;
 }
 
-const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck']);
+// a step the server could not rebuild stays listed with its reason, so an accept never makes it vanish (Codex #1075)
+const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
 export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: string; sandboxId: string; tick: number; onChanged?: () => void }) {
   const [review, setReview] = useState<Review | null>(null);
@@ -55,12 +57,13 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
   };
 
   const open = review?.steps.filter(s => OPEN.has(s.state)) ?? [];
+  const ready = open.filter(s => s.state !== 'failed');
   if (!open.length && !confirming && !error) return null;
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
   return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">Waiting for you: {open.length} change{open.length === 1 ? '' : 's'}</h2>
-      {open.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', open.map(s => s.id))}>
+      {ready.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', ready.map(s => s.id))}>
         <Check aria-hidden="true" size={16} /> Accept all</button>}
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
@@ -69,21 +72,29 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: stri
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
         {step.state === 'needs-recheck' && <p className="text-amber-700 dark:text-amber-400">The books changed since Flo drafted this. Check it before accepting.</p>}
+        {step.state === 'failed' && <p role="status" className="text-rose-700 dark:text-rose-400">Nothing was applied: this change can no longer be made{step.failureReason ? ` (${step.failureReason})` : ''}. Remove it, or ask Flo to draft it again.</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> Accept</button>
+          {step.state !== 'failed' && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> Accept</button>}
           <button type="button" className={button} disabled={busy} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> Remove</button>
         </div>
       </li>)}
     </ul>
-    {confirming && <div role="alertdialog" aria-label="Confirm a high-risk change" className="rounded-lg border border-amber-400 p-2 text-sm">
-      <p className="font-semibold">This change is high-risk. Apply it?</p>
-      <p className="font-medium">{confirming.preview.title}</p>
-      <ul className="list-disc ps-5">{confirming.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [confirming.stepId], confirming.stepId)}>Apply this change</button>
-        <button type="button" className={button} disabled={busy} onClick={() => setConfirming(null)}>Not now</button>
-      </div>
-    </div>}
+    {confirming && <HighRiskConfirm preview={confirming.preview} busy={busy} button={button}
+      onApply={() => void act('accept', [confirming.stepId], confirming.stepId)} onClose={() => setConfirming(null)} />}
   </section>;
+}
+
+/** The second ask for a high-risk change, with the shared dialog behaviour: focus moves in, Tab stays, Escape closes (Codex #1075). */
+function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview: StepPreview; busy: boolean; button: string; onApply: () => void; onClose: () => void }) {
+  const { dialogProps, titleId } = useDialog(onClose);
+  return <div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="rounded-lg border border-amber-400 p-2 text-sm">
+    <p id={titleId} className="font-semibold">Confirm a high-risk change</p>
+    <p className="font-medium">{preview.title}</p>
+    <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+    <div className="mt-2 flex flex-wrap gap-2">
+      <button type="button" className={button} disabled={busy} onClick={onApply}>Apply this change</button>
+      <button type="button" className={button} disabled={busy} onClick={onClose}>Not now</button>
+    </div>
+  </div>;
 }
