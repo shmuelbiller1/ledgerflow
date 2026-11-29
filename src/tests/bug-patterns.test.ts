@@ -142,12 +142,13 @@ test('#114 operationIdFor: the same payment keeps its id across retries; a chang
   assert.notEqual(operationIdFor(ids, '{"amountCents":200}'), a);
 });
 
-test('AU-6: ledger entries written outside the door (src/server/services/ledgerDoor.ts) never increase', () => {
+test('AU-6: ledger entries written outside the door (src/server/services/ledgerDoor.ts) stay at zero', () => {
   const baseline = JSON.parse(fs.readFileSync('ledger-door-baseline.json', 'utf8')) as {
     'server-direct-ledger-write': number;
     sites?: Record<string, number>;
   };
   const max = baseline['server-direct-ledger-write'];
+  assert.equal(max, 0, 'ledger-door-baseline.json must remain at 0 now that all server ledger writes pass through ledgerDoor.ts');
   const direct = scanFinancialIntegrity().filter(f => f.kind === 'server-direct-ledger-write');
   assert.ok(direct.length <= max, `${direct.length} direct ledger writes > ${max}. Use ledgerWrite() from src/server/services/ledgerDoor.ts:\n` + direct.map(f => `  ${f.file}:${f.line}`).join('\n'));
   if (baseline.sites) {

@@ -1,5 +1,5 @@
 import type { Firestore } from '../db/firestore';
-import { ledgerCreate } from './ledgerDoor';
+import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
@@ -129,7 +129,7 @@ export async function undoTransfer(db: Firestore, input: Actor) {
       throw new TransferError(403, 'Transfer transaction does not belong to this workspace');
     }
     const now = new Date().toISOString();
-    if (entryRef && entry && entry.status !== 'void') t.update(entryRef, { status: 'void', voidedReason: 'Move undone', voidedAt: now, updatedAt: now });
+    if (entryRef && entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Move undone', voidedAt: now, updatedAt: now });
     t.update(assetRef, {
       location: last.before.location, assetAccountId: last.before.assetAccountId, accumulatedAccountId: last.before.accumulatedAccountId,
       transfers: moves.slice(0, -1), updatedAt: now,
