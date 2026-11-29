@@ -48,7 +48,8 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb() as unknown as Firestore;
-    await db.collection('workspaces').doc(wsOld).set({ uid: OLD, name: 'Old books', plan: 'starter', currency: 'USD', settings: { invoicePrefix: 'INV-' } });
+    await db.collection('workspaces').doc(wsOld).set({ uid: OLD, name: 'Old books', plan: 'starter', currency: 'USD', settings: { invoicePrefix: 'INV-' }, stripeConnectAccountId: 'acct_old_business' });
+    await db.collection('vendors').doc('v7').set({ workspaceId: wsOld, name: 'Short-id vendor', code: 'v7' });
     for (const [n, type, code] of [['Bank', 'asset', '1000'], ['Receivables', 'asset', '1100'], ['Tax payable', 'liability', '2200'], ['Capital', 'equity', '3000'], ['Sales', 'income', '4000']]) {
       await db.collection('chartAccounts').doc(id(n.replace(' ', ''))).set({ workspaceId: wsOld, name: n, code, type });
     }
@@ -89,6 +90,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     }
     await db.pool.query(`delete from public."customTemplates" where data->>'uid' = any($1)`, [[OLD, NEW]]);
     await db.pool.query(`delete from public."periods" where id = any($1)`, [[`${wsOld}_2026-03`, `${wsNew}_2026-03`]]);
+    await db.pool.query(`delete from public."vendors" where id = 'v7'`);
   });
 
   test('ids are remapped everywhere, including references and the workspace', () => {
@@ -164,5 +166,13 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await importAccountArchive(db, db.pool, { uid: NEW }, part, { [wsOld]: wsNew });
     assert.equal((await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.length, 1);
     assert.equal((await readMessages(db.pool, wsNew, NEW)).length, 2, 'Flo memory is replaced, not doubled');
+    // a second import replaces the stored files instead of leaving duplicates (Codex #1072)
+    assert.equal((await rows(wsNew, 'documents') as Array<Record<string, unknown>>).filter(d => d.fileUrl).length, 1);
+    // the old business's Stripe payout account is not carried (Codex #1072)
+    assert.equal(((await db.collection('workspaces').doc(wsNew).get()).data() || {}).stripeConnectAccountId, undefined);
+    // a short record id is remapped, but a field that is not an id keeps its text (Codex #1072)
+    const [vendor] = await rows(wsNew, 'vendors') as Array<Record<string, unknown>>;
+    assert.notEqual(vendor.id, 'v7');
+    assert.equal(vendor.code, 'v7');
   });
 });

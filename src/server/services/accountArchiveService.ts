@@ -129,6 +129,7 @@ export async function exportAccountArchive(db: Firestore, pool: Runner | undefin
 
 const newId = () => randomBytes(10).toString('hex');
 const PUBLIC_TOKEN = /^(?:payment|portal|public|share|view|access)Token$/i;
+const CONNECTION_FIELD = /^(?:stripe|plaid|connect|payout|bankFeed)/i;
 
 /** Every record id in a backup gets a new one; every string equal to an old id is rewritten (references too). */
 export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceId: string): { backup: Record<string, unknown>; ids: Map<string, string> } {
@@ -139,20 +140,30 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   const nextId = (old: string) => oldWorkspace && old.startsWith(`${oldWorkspace}_`) ? `${targetWorkspaceId}${old.slice(oldWorkspace.length)}` : newId();
   for (const [key, value] of Object.entries(backup)) {
     if (!Array.isArray(value) || key === 'attachments') continue;
-    for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id.length >= 4) ids.set(item.id, nextId(item.id));
+    for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id) ids.set(item.id, nextId(item.id));
   }
   for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, nextId(a.id));
-  const rewrite = (v: unknown): unknown => {
-    if (typeof v === 'string') return v === oldWorkspace ? targetWorkspaceId : ids.get(v) ?? v;
-    if (Array.isArray(v)) return v.map(rewrite);
+  // every id is remapped (Codex #1072); a short id ("7") is rewritten only where an id belongs (a field named
+  // id/…Id/…Ids), so a quantity or code that happens to read "7" is left alone
+  const ID_FIELD = /(?:^id|Id|Ids|ID)$/;
+  const rewrite = (v: unknown, key = ''): unknown => {
+    if (typeof v === 'string') {
+      if (v === oldWorkspace) return targetWorkspaceId;
+      const mapped = ids.get(v);
+      return mapped !== undefined && (v.length >= 8 || ID_FIELD.test(key)) ? mapped : v;
+    }
+    if (Array.isArray(v)) return v.map(x => rewrite(x, key));
     // public-link credentials (an invoice's paymentToken, a customer's portalToken) are never copied: two records
     // with one link would let the old invoice answer the new one's link (Codex #1072); new ones are made when sent
-    if (isRecord(v)) return Object.fromEntries(Object.entries(v).filter(([k]) => !PUBLIC_TOKEN.test(k)).map(([k, x]) => [ids.get(k) ?? k, rewrite(x)]));
+    if (isRecord(v)) return Object.fromEntries(Object.entries(v).filter(([k]) => !PUBLIC_TOKEN.test(k)).map(([k, x]) => [ids.get(k) ?? k, rewrite(x, k)]));
     return v;
   };
   const { metadata: _metadata, ...rest } = backup;
   const out = rewrite(rest) as Record<string, unknown>;
-  out.workspace = { ...(isRecord(out.workspace) ? out.workspace : {}), id: targetWorkspaceId };
+  // payment and bank connections belong to the old business and are never carried (Codex #1072): a copied Stripe
+  // payout account would send the new workspace's invoice payments to it
+  const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k)));
+  out.workspace = { ...ws, id: targetWorkspaceId };
   return { backup: out, ids };
 }
 

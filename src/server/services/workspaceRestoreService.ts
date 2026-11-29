@@ -324,7 +324,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     const existing = [];
     for (const coll of colls) {
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
-      const holds = tables.find(c => c.coll === coll)?.holds;
+      // a signed account archive carries its files, so its restore replaces the stored files too (Codex #1072)
+      const holds = options.files && coll === 'documents' ? undefined : tables.find(c => c.coll === coll)?.holds;
       const docs = holds ? snap.docs.filter(doc => holds(doc.data() || {})) : snap.docs;
       existing.push(docs);
     }
