@@ -110,15 +110,18 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     const postings = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId)
       .where(`metadata.${kind === 'bill' ? 'billId' : 'invoiceId'}`, '==', input.documentId))).docs
       .map(d => d.data() as LedgerEntry).filter(e => e.status !== 'void');
-    if (postings.length) {
-      const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
-        .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e), 0), 0);
-      const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
-      if (input.amountCents > eligible) {
-        throw new PrepaidError(400, eligible === 0
-          ? `This ${kind} put nothing on ${account.name}; choose the ${side.role === 'revenue' ? 'income' : 'expense'} account it was posted to`
-          : `Only ${formatCurrency(eligible, workspace.currency || 'USD')} of this ${kind} went to ${account.name} (tax is not ${side.role === 'revenue' ? 'income' : 'an expense'}); spread at most that`);
-      }
+    // review #1062: with no live journal of its own the eligible amount cannot be verified, so it is refused
+    // rather than spread unchecked; the month-end mismatch list reposts the document from its fields
+    if (!postings.some(e => e.metadata?.type === `${kind}-accrual`)) {
+      throw new PrepaidError(409, `The ledger has no posted journal for this ${kind}, so the amount to spread cannot be checked. Repost the ${kind} first (Month-end close → Repost, or save the ${kind} again), then spread it.`);
+    }
+    const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
+      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+    const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
+    if (input.amountCents > eligible) {
+      throw new PrepaidError(400, eligible === 0
+        ? `This ${kind} put nothing on ${account.name}; choose the ${side.role === 'revenue' ? 'income' : 'expense'} account it was posted to`
+        : `Only ${formatCurrency(eligible, workspace.currency || 'USD')} of this ${kind} went to ${account.name} (tax is not ${side.role === 'revenue' ? 'income' : 'an expense'}); spread at most that`);
     }
 
     const plan = spreadPlan(spread);

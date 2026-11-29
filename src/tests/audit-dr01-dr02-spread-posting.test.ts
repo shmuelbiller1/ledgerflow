@@ -17,15 +17,19 @@ const accounts: ChartAcc[] = [
   { key: 'sales', name: 'Sales', type: 'revenue', category: 'Revenue' },
   { key: 'tax', name: 'Sales Tax Payable', type: 'liability', category: 'Taxes' },
   { key: 'deferred', name: 'Deferred Revenue', type: 'liability', category: 'Current Liabilities' },
+  { key: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
+  { key: 'ins', name: 'Insurance', type: 'expense', category: 'Operating Expenses' },
+  { key: 'pre', name: 'Prepaid Expenses', type: 'asset', category: 'Current Assets' },
 ];
 
 async function routes(): Promise<Array<[string, unknown]>> {
   const { documentPostRouter } = await import('../server/routes/documentPostRoutes');
-  const { revenueSpreadRouter } = await import('../server/routes/prepaidRoutes');
+  const { prepaidRouter, revenueSpreadRouter } = await import('../server/routes/prepaidRoutes');
   const { reportRouter } = await import('../server/routes/reportRoutes');
   return [
     ['/api/v1/documents', documentPostRouter],
     ['/api/v1/workspaces/:workspaceId/invoices', revenueSpreadRouter],
+    ['/api/v1/workspaces/:workspaceId/bills', prepaidRouter],
     ['/api/v1/reports', reportRouter],
   ];
 }
@@ -38,6 +42,7 @@ async function raw(app: AuditApp, path: string, body: unknown): Promise<{ status
 async function finish(app: AuditApp): Promise<void> {
   await app.close();
   await app.db.pool.query('delete from public."invoices" where workspace_id=$1', [app.ws]);
+  await app.db.pool.query('delete from public."bills" where workspace_id=$1', [app.ws]);
   await cleanupAuditWorkspace(app.db, app.ws);
 }
 
@@ -105,6 +110,61 @@ describe('audit DR-01 / DR-02: a spread follows the document posting', { skip: !
       await call(postPath, { workspaceId: ws, action: 'update', data: invoice(30_000, 'Reduced plan') });
       assert.equal(await income(app, '2026-02-01', '2026-02-28', 'feb2'), 30_000);
       assert.equal(await income(app, '2026-03-01', '2026-03-31', 'mar2'), 0);
+    } finally {
+      await finish(app);
+    }
+  });
+
+  test('review #1062: retainage on an invoice and self-assessed tax on a bill are journal inputs too', async () => {
+    const app = await startAuditApp('dr02b', accounts, await routes());
+    const { ws, id, call } = app;
+    const invoice = { id: id('inv'), workspaceId: ws, customerId: 'cust', customerName: 'Acme Corp', number: 'INV-2', date: '2026-02-01', dueDate: '2026-03-01',
+      status: 'sent', currency: 'USD', amountCents: 120_000, taxAmountCents: 0,
+      items: [{ id: 'l1', description: 'Annual plan', quantity: 1, rateCents: 120_000, amountCents: 120_000, accountId: id('sales') }] };
+    const bill = { id: id('bill'), workspaceId: ws, vendorId: 'v', vendorName: 'Shield Insurance', number: 'B-2', date: '2026-02-01', dueDate: '2026-03-01',
+      status: 'approved', currency: 'USD', amountCents: 60_000, taxAmountCents: 0,
+      splits: [{ id: 's1', description: 'Policy', amountCents: 60_000, accountId: id('ins') }] };
+    try {
+      await call(`/api/v1/documents/invoices/${id('inv')}/post`, { workspaceId: ws, action: 'create', data: invoice });
+      await call(`/api/v1/workspaces/${ws}/invoices/${id('inv')}/spread`, { revenueAccountId: id('sales'), deferredAccountId: id('deferred'), amountCents: 120_000, months: 3, startMonth: '2026-03' });
+      const retainage = await raw(app, `/api/v1/documents/invoices/${id('inv')}/post`, { workspaceId: ws, action: 'update', data: { ...invoice, retainageCents: 12_000 } });
+      assert.equal(retainage.status, 409, JSON.stringify(retainage.data));
+      assert.match(String(retainage.data.error), /retainageCents/);
+
+      await call(`/api/v1/documents/bills/${id('bill')}/post`, { workspaceId: ws, action: 'create', data: bill });
+      await call(`/api/v1/workspaces/${ws}/bills/${id('bill')}/spread`, { expenseAccountId: id('ins'), prepaidAccountId: id('pre'), amountCents: 60_000, months: 6, startMonth: '2026-02' });
+      const selfAssessed = await raw(app, `/api/v1/documents/bills/${id('bill')}/post`, { workspaceId: ws, action: 'update', data: { ...bill, selfAssessedTaxCents: 4_200 } });
+      assert.equal(selfAssessed.status, 409, JSON.stringify(selfAssessed.data));
+      assert.match(String(selfAssessed.data.error), /selfAssessedTaxCents/);
+      // the same edits are accepted with the spreads undone
+      await call(`/api/v1/workspaces/${ws}/bills/${id('bill')}/spread/undo`, {});
+      await call(`/api/v1/documents/bills/${id('bill')}/post`, { workspaceId: ws, action: 'update', data: { ...bill, selfAssessedTaxCents: 4_200 } });
+    } finally {
+      await finish(app);
+    }
+  });
+
+  test('review #1062: a document with no journal of its own cannot be spread until it is reposted', async () => {
+    const app = await startAuditApp('dr01b', accounts, await routes());
+    const { ws, id, call } = app;
+    const bill = { workspaceId: ws, vendorId: 'v', vendorName: 'Shield Insurance', number: 'B-3', date: '2026-02-01', dueDate: '2026-03-01',
+      status: 'approved', currency: 'USD', amountCents: 60_000, taxAmountCents: 0,
+      splits: [{ id: 's1', description: 'Policy', amountCents: 60_000, accountId: id('ins') }] };
+    const spreadPath = `/api/v1/workspaces/${ws}/bills/${id('bill')}/spread`;
+    const spread = { expenseAccountId: id('ins'), prepaidAccountId: id('pre'), amountCents: 60_000, months: 6, startMonth: '2026-02' };
+    try {
+      // saved without its posting (an import, or a journal voided by hand)
+      await app.db.collection('bills').doc(id('bill')).set(bill);
+      const unchecked = await raw(app, spreadPath, spread);
+      assert.equal(unchecked.status, 409, JSON.stringify(unchecked.data));
+      assert.match(String(unchecked.data.message), /no posted journal.*Repost/);
+      const entries = (await app.db.collection('transactions').where('workspaceId', '==', ws).get()).docs;
+      assert.equal(entries.length, 0, 'nothing was booked');
+
+      // reposting builds its journal from the bill; then the spread is checked against it and accepted
+      await call(`/api/v1/documents/bills/${id('bill')}/post`, { workspaceId: ws, action: 'update', data: { id: id('bill'), ...bill } });
+      assert.equal((await raw(app, spreadPath, { ...spread, amountCents: 60_001 })).status, 400, 'still no more than the journal put on Insurance');
+      await call(spreadPath, spread);
     } finally {
       await finish(app);
     }

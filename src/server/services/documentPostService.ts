@@ -7,6 +7,7 @@ import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../../services/ledgerPost/creditPosting';
 import { deletePostings } from '../../services/ledgerPost/deletePostings';
+import { changedJournalInputs } from '../../services/ledgerPost/documentPostingInputs';
 import { isPostable } from '../../lib/txFilters';
 import type { EntityMutation, LedgerPostContext } from '../../services/ledgerPost/postingCore';
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../../types';
@@ -100,16 +101,6 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
 ] as const;
 
 const UNPOSTED_DOCUMENT_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
-
-/**
- * DR-02 (audit #1002): what the document's own journal is built from. While a revenue or prepaid
- * schedule is active its deferral entry was sized from this posting, so changing any of these would
- * replace the document journal and leave the schedule deferring the old amount.
- */
-const SCHEDULED_DOCUMENT_POSTING_FIELDS = [
-  'amountCents', 'currency', 'exchangeRate', 'date', 'issueDate', 'taxAmountCents', 'taxRate', 'taxCents',
-  'salesTaxCents', 'taxInclusive', 'discountCents', 'items', 'splits', 'lines',
-] as const;
 
 /** A posting field compared by value: key order, and null against absent, are not changes. */
 function postingFieldValue(value: unknown): string {
@@ -251,8 +242,7 @@ function assertDocumentMutationAllowed(
 
   // DR-02: a spread document keeps its posting until the spread is undone
   if (action === 'update' && existing && (existing.revenueSchedule || existing.prepaidSchedule)) {
-    const changed = SCHEDULED_DOCUMENT_POSTING_FIELDS.filter(key =>
-      key in incoming && postingFieldValue(incoming[key]) !== postingFieldValue(existing[key]));
+    const changed = changedJournalInputs(incoming, existing, (a, b) => postingFieldValue(a) === postingFieldValue(b));
     const unposting = typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status);
     if (changed.length || unposting) {
       const what = unposting ? `move it to ${incoming.status}` : `change its ${changed.join(', ')}`;
