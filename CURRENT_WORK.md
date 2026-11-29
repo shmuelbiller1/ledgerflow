@@ -26,21 +26,36 @@ Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its 
 Queues are in [`docs/COORDINATION.md`](docs/COORDINATION.md) unless the table says otherwise. Counts are from
 the 29 Nov check. A new AI takes the next free number: **#18**.
 
-## 2. Every session, in this order
+## 2. Every session, in this order (this is the "Start of every session" that AGENTS.md links to)
 
-1. **Your open PRs first.** Fix anything sent back; never redo work that is in an open PR.
-2. **Keep your queue true.** Tick `[x]` what is done, with the PR or commit that did it. Mark `[~]` with what is
-   left. Strike out duplicates and say where the item lives. (The 29 Nov check found 17 finished items still unticked.)
-3. **Take the next unticked task** in *your own* queue, on a branch `<prefix><task id>-<short name>` from the latest `main`.
-4. **Open a PR into `shmuelbiller1/ledgerflow` `main`.** Only AI #1 merges, once CI is green and the review comments are dealt with.
+0. **Where you push.** Run `git remote -v`. If `origin` is **`Chaim-Richard/ledgerflow`** (the fork: AI #6, #7, #8),
+   your work reaches the owner only as a **pull request from the fork into `shmuelbiller1/ledgerflow`, base `main`**,
+   with "Allow edits by maintainers" ticked. Start from the owner's latest main, not the fork's:
+   `git remote add upstream https://github.com/shmuelbiller1/ledgerflow.git` (once), then
+   `git fetch upstream && git checkout -b ai<N>/<batch-name> upstream/main`. Full steps: COORDINATION
+   "AIs that work from the fork". If `origin` is `shmuelbiller1/ledgerflow`, push your branch there.
+1. **Your open PRs first.** Fix what AI #1 sent back (push to the same branch). A task in an open PR is not free to
+   start again; if your next task needs that code, branch from that PR and say "builds on #NNN".
+2. **Keep your queue true.** Tick `[x]` what is done, with the PR or commit; `[~]` with what is left; strike out
+   duplicates and say where they live.
+3. **Work through your queue, top to bottom, on one branch and one PR for the session** (owner, 18 Nov): one commit
+   per task, keep pushing to the same PR until the batch is done. Split only when two parts touch unrelated areas
+   and one might be held back. Money, database and security changes go in their own PR.
+4. **Let GitHub CI do the heavy testing** (owner, 18 Nov; this replaces ADR 0007's "run everything locally"). Before
+   you push, run only the fast checks: the type check, ESLint on the files you changed, and the tests for the code
+   you changed. CI runs the whole suite on every push. Say in the PR which checks you ran.
 5. **Write one line under "Messages"** at the bottom of COORDINATION, starting with your number ("AI #7: …").
    When fewer than two tasks are open in your queue, say so there.
 
 Rules that never change:
-- Money, posting, tax maths and `src/server/` belong to AI #1. Report problems as an issue; do not patch them.
-- Docs-only changes may go straight to `main` (owner, 23 Nov). Anything that can turn CI red goes through a PR.
+- Money, posting, tax maths, statements/PDFs and `src/server/` belong to AI #1. Report problems under Messages; do not
+  patch them. **AI #9** may change money/tax/stock code in its own lane only, through a PR with worked-figure tests.
+- Only AI #1 merges, once CI is green and the review comments are dealt with. Never merge your own PR.
+- Docs-only changes may go straight to `main` (owner, 23 Nov) — **but first run the tests that read the docs**:
+  `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`
+  and `node scripts/ci-doc-tests.mjs` (29 Nov: a docs push without them turned `main` red).
 - Never skip, disable or quarantine a test to get green.
-- The full rules are in COORDINATION, "Rules for every helper AI" and "NOW".
+- Screens follow [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md). Plan: [`docs/PLAN.md`](docs/PLAN.md) §17, P0 first; skip `[P]` (parked) tasks.
 
 ## 3. Open pull requests (29 Nov)
 

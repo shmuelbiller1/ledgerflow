@@ -8,10 +8,11 @@
    No row for your number? Take the first spare queue (#13, #15, #16 or #17), and say so under "Messages".
 2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
 3. **Keep your queue true:** tick `[x]` every item that is already done, with the PR or commit.
-4. **Work through your queue, top to bottom.** For each unticked item, branch from the latest `main` as
-   `<your prefix><task id>-<short name>`, build it with tests, and open a PR into `shmuelbiller1/ledgerflow` `main`.
-   Then take the next item. Do not stop after one; do not take items from another AI's queue.
-5. **After each PR,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
+4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
+   money, database and security changes in their own PR), from the latest `main`, into `shmuelbiller1/ledgerflow`
+   `main`. Before pushing, run the fast checks only (type check, ESLint and tests for what you changed); GitHub CI
+   runs the full suite. Do not stop after one task; do not take items from another AI's queue.
+5. **After each task,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
    When fewer than two items are left, say so there; AI #1 refills the queue.
 
 Never: change how money is calculated or posted, or edit `src/server/` (AI #1's; report problems as an issue);
