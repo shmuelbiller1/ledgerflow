@@ -88,21 +88,35 @@ export function isPeriodLocked(date: string, periods: Array<Pick<AccountingPerio
  * Calculates the base-currency amount in cents for a line item,
  * incorporating line or transaction-level FX exchange rates.
  */
-export function lineAmount(l: TransactionLine, t?: Transaction): number {
+export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: string): number {
   if (!l) return 0;
   if (Number.isInteger(l.baseAmountCents)) return l.baseAmountCents as number;
-  return toHomeMinor(l.amountCents || 0, l.exchangeRate ?? t?.exchangeRate ?? 1, (t as { currency?: string } | undefined)?.currency);
+  return toHomeMinor(l.amountCents || 0, l.exchangeRate ?? t?.exchangeRate ?? 1, (t as { currency?: string } | undefined)?.currency, homeCurrency);
+}
+
+/**
+ * CUR-1 (#1081): the books' currency when a caller does not pass one. In the browser that is the open books
+ * (useLedgerStore keeps it on window); a JPY book's yen has no minor units, so assuming USD's two made a
+ * foreign line 100x too big (and a KWD book's 10x too small). On the server there is no window: callers
+ * pass the workspace currency, and the old USD default remains only for those that do not yet.
+ */
+function booksCurrency(): string {
+  try {
+    const win = typeof window !== 'undefined' ? (window as Window & { __ledgerBaseCurrency?: string }) : undefined;
+    return win?.__ledgerBaseCurrency || 'USD';
+  } catch {
+    return 'USD';
+  }
 }
 
 /**
  * An amount in an entry's own minor units in the home currency's, for entries that carry no stored
  * home amount. The rate is per major unit, so yen and dinars scale by their own minor units (#844);
- * rate 1 is already the home currency. The home currency's digits are the books' usual 2 (as
- * settleHomeCurrency assumes when it is not given).
+ * rate 1 is already the home currency. The home currency is the one passed, else the open books' (CUR-1).
  */
 function toHomeMinor(amount: number, rate: number, currency?: string, homeCurrency?: string): number {
   // same rounding as before for same-digit currencies; only the scale changes
-  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || 'USD')));
+  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || booksCurrency())));
 }
 
 /**
@@ -136,7 +150,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // currency with other decimals than the books' converts by rate × 10^(home digits − entry digits):
   // ¥1,000,000 at 0.0067 is 670,000 cents, not 6,700. Rate-1 lines are already in the home currency.
   // books without a currency are in USD, as documentMinorRate and every other caller assume
-  const home = homeCurrency || 'USD';
+  const home = homeCurrency || booksCurrency();
   const shifted = Boolean(t.currency) && currencyDigits(t.currency) !== currencyDigits(home);
   const factorOf = (l: TransactionLine) => (rateOf(l) !== 1 && shifted ? minorUnitRate(rateOf(l), t.currency, home) : rateOf(l));
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
@@ -419,22 +433,22 @@ export function calculateNetIncome(
  * Computes the absolute total of a transaction (sum of all positive line amounts).
  * This replaces scattered manual absolute-total calculation loops across the codebase.
  */
-export function getAbsoluteTotal(tx: Transaction): number {
+export function getAbsoluteTotal(tx: Transaction, homeCurrency?: string): number {
   if (!tx || !Array.isArray(tx.lines)) return 0;
   return tx.lines
     .filter(l => (l.amountCents || 0) > 0)
-    .reduce((sum, l) => sum + lineAmount(l, tx), 0);
+    .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
 }
 
 /**
  * An entry's size in the base currency: its debit lines converted with lineAmount, or its total
  * times its rate when it has no lines (totalAmountCents is in the entry's own currency).
  */
-export function baseAbsoluteTotal(tx: Transaction): number {
+export function baseAbsoluteTotal(tx: Transaction, homeCurrency?: string): number {
   if (!tx) return 0;
   return Array.isArray(tx.lines) && tx.lines.length > 0
-    ? getAbsoluteTotal(tx)
-    : toHomeMinor(Math.abs(tx.totalAmountCents || 0), tx.exchangeRate ?? 1, (tx as { currency?: string }).currency);
+    ? getAbsoluteTotal(tx, homeCurrency)
+    : toHomeMinor(Math.abs(tx.totalAmountCents || 0), tx.exchangeRate ?? 1, (tx as { currency?: string }).currency, homeCurrency);
 }
 
 /**
@@ -444,7 +458,9 @@ export function baseAbsoluteTotal(tx: Transaction): number {
  */
 export function calculateFilteredTotals(
   transactions: Transaction[],
-  accounts?: ChartAccount[] | Map<string, ChartAccount>
+  accounts?: ChartAccount[] | Map<string, ChartAccount>,
+  /** the books' currency (CUR-1); the open books' when left out */
+  homeCurrency?: string,
 ): { inflowCents: number; outflowCents: number; totalExposure: number; postableCount: number } {
   let inflowCents = 0;
   let outflowCents = 0;
@@ -459,7 +475,7 @@ export function calculateFilteredTotals(
     const t = transactions[i];
     if (!isPostable(t)) continue;
     postableCount++;
-    totalExposure += baseAbsoluteTotal(t);
+    totalExposure += baseAbsoluteTotal(t, homeCurrency);
 
     // BUG-01: when the lines' accounts are known, count by the side each income/expense line is on —
     // income credited or expense credited back is money in; expense debited or income debited back
@@ -469,7 +485,7 @@ export function calculateFilteredTotals(
       : [];
     if (incomeOrExpense.length > 0) {
       for (const l of incomeOrExpense) {
-        const amt = lineAmount(l, t);
+        const amt = lineAmount(l, t, homeCurrency);
         if (amt < 0) inflowCents += -amt; else outflowCents += amt;
       }
       continue;
@@ -477,19 +493,19 @@ export function calculateFilteredTotals(
 
     if (t.type === 'income' || isInflow(t, accountMap)) {
       const amt = t.lines && t.lines.length > 0
-        ? t.lines.filter(l => (l.amountCents || 0) > 0).reduce((s, l) => s + lineAmount(l, t), 0)
-        : toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency);
+        ? t.lines.filter(l => (l.amountCents || 0) > 0).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0)
+        : toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency, homeCurrency);
       inflowCents += amt;
     } else if (t.type === 'expense' || isOutflow(t, accountMap)) {
       const amt = t.lines && t.lines.length > 0
-        ? t.lines.filter(l => (l.amountCents || 0) > 0).reduce((s, l) => s + lineAmount(l, t), 0)
-        : toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency);
+        ? t.lines.filter(l => (l.amountCents || 0) > 0).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0)
+        : toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency, homeCurrency);
       outflowCents += amt;
     } else if (t.lines && t.lines.length > 0) {
       let handled = false;
       for (const l of t.lines) {
         const acc = accountMap?.get(l.accountId);
-        const amt = lineAmount(l, t);
+        const amt = lineAmount(l, t, homeCurrency);
         if (acc && isRevenueAccount(acc)) {
           inflowCents += Math.abs(amt);
           handled = true;
@@ -504,13 +520,13 @@ export function calculateFilteredTotals(
       if (!handled && !isTransferTransaction(t)) {
         let cashNet = 0;
         for (const l of t.lines) {
-          if (isCashAccount(accountMap?.get(l.accountId))) cashNet += lineAmount(l, t);
+          if (isCashAccount(accountMap?.get(l.accountId))) cashNet += lineAmount(l, t, homeCurrency);
         }
         if (cashNet > 0) inflowCents += cashNet;
         else if (cashNet < 0) outflowCents += -cashNet;
       }
     } else {
-      const amt = toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency);
+      const amt = toHomeMinor(Math.abs(t.totalAmountCents || 0), t.exchangeRate ?? 1, (t as { currency?: string }).currency, homeCurrency);
       outflowCents += amt;
     }
   }
