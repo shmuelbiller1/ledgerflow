@@ -51,7 +51,7 @@ currencyRouter.get('/:endpoint', async (req, res) => {
       if (!['live', 'historical', 'timeframe'].includes(endpoint)) {
         return sendError(res, 'Currency rates are not set up yet (CURRENCY_API_KEY)', 503);
       }
-      return res.json(await freeCurrencyAnswer(endpoint, req.query as Record<string, unknown>, freeDayRates));
+      return res.json(await freeCurrencyAnswer(endpoint, req.query as Record<string, unknown>, freeDayRates, frankfurterGet));
     }
     const url = `https://api.apilayer.com/currency_data/${endpoint}?${new URLSearchParams(req.query as Record<string, string>).toString()}`;
     // live rates for 6 hours; history and the currency list don't change
@@ -62,6 +62,21 @@ currencyRouter.get('/:endpoint', async (req, res) => {
     sendError(res, 'Failed to fetch currency data', 500, errorMessage(error));
   }
 });
+
+/** A Frankfurter answer through the same cache (latest 6 hours, past dates a year); undefined when it failed. */
+async function frankfurterGet(path: string): Promise<unknown> {
+  const url = `https://api.frankfurter.dev${path}`;
+  // a range or day within the last week can still change (today's rate, a late bank update): keep it 6 hours
+  const recent = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+  const fresh = path.startsWith('/v1/latest') || (path.match(/\d{4}-\d{2}-\d{2}/g) ?? []).some(day => day >= recent);
+  const ttlMs = fresh ? 1000 * 60 * 60 * 6 : 1000 * 60 * 60 * 24 * 365;
+  try {
+    return await fetchWithCache(url, {}, `frankfurter_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS);
+  } catch (err) {
+    console.warn('[Currency] Frankfurter failed, using the daily files:', errorMessage(err));
+    return undefined;
+  }
+}
 
 /** One day's rates for a base currency from the free API, trying both mirrors; cached like the paid answers. */
 async function freeDayRates(date: string, base: string): Promise<Record<string, number> | undefined> {

@@ -80,3 +80,38 @@ test('a day with no published file is a clear failure, not a zero rate', async (
   const answer = await freeCurrencyAnswer('historical', { date: '2020-01-01', source: 'USD', currencies: 'EUR' }, dayRates) as { success: boolean };
   assert.equal(answer.success, false);
 });
+
+// Frankfurter (owner 29 Nov): asked first, ECB reference rates; the daily files are the fallback
+const bank: Record<string, unknown> = {
+  '/v1/2026-03-02?base=USD&symbols=EUR%2CILS': { amount: 1, base: 'USD', date: '2026-03-02', rates: { EUR: 0.921, ILS: 3.65 } },
+  '/v1/latest?base=USD&symbols=EUR': { amount: 1, base: 'USD', date: '2026-11-27', rates: { EUR: 0.95 } },
+  '/v1/2026-03-06..2026-03-09?base=USD&symbols=EUR': { amount: 1, base: 'USD', start_date: '2026-03-06', end_date: '2026-03-09',
+    rates: { '2026-03-06': { EUR: 0.93 }, '2026-03-09': { EUR: 0.94 } } },
+};
+const asked: string[] = [];
+const frankfurter = async (path: string) => { asked.push(path); return bank[path]; };
+
+test('Frankfurter answers first when it carries every asked currency', async () => {
+  calls.length = 0;
+  const answer = await freeCurrencyAnswer('historical', { date: '2026-03-02', source: 'USD', currencies: 'EUR,ILS' }, dayRates, frankfurter) as { quotes: Record<string, number> };
+  assert.deepEqual(answer.quotes, { USDEUR: 0.921, USDILS: 3.65 });
+  assert.deepEqual(calls, [], 'the daily files are not asked');
+  const live = await freeCurrencyAnswer('live', { source: 'USD', currencies: 'EUR' }, dayRates, frankfurter) as { quotes: Record<string, number> };
+  assert.deepEqual(live.quotes, { USDEUR: 0.95 });
+});
+
+test('a currency Frankfurter does not carry, or a failed call, falls back to the daily files', async () => {
+  calls.length = 0;
+  const answer = await freeCurrencyAnswer('historical', { date: '2026-03-03', source: 'USD', currencies: 'EUR' }, dayRates, frankfurter) as { quotes: Record<string, number> };
+  assert.deepEqual(answer.quotes, { USDEUR: 0.93 });
+  assert.deepEqual(calls, ['2026-03-03:USD']);
+});
+
+test('a Frankfurter range is one call and its weekends are not missing days', async () => {
+  asked.length = 0; calls.length = 0;
+  const answer = await freeCurrencyAnswer('timeframe', { start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD', currencies: 'EUR' }, dayRates, frankfurter);
+  assert.deepEqual(answer, { success: true, timeframe: true, start_date: '2026-03-06', end_date: '2026-03-09', source: 'USD',
+    quotes: { '2026-03-06': { USDEUR: 0.93 }, '2026-03-09': { USDEUR: 0.94 } } });
+  assert.deepEqual(asked, ['/v1/2026-03-06..2026-03-09?base=USD&symbols=EUR']);
+  assert.deepEqual(calls, []);
+});
