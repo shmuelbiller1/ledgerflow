@@ -10,11 +10,21 @@ import AsyncButton from '../../ui/AsyncButton';
 /** Model and provider configuration belongs to the server; this screen must not imply otherwise. */
 export default function AISettings() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  return <AISettingsContent key={workspace?.id || 'none'} workspaceId={workspace?.id} initialThreshold={workspace?.matchingThreshold ?? 0.85} />;
+  return <AISettingsContent key={workspace?.id || 'none'} workspaceId={workspace?.id} initialThreshold={workspace?.matchingThreshold ?? 0.85}
+    initialAiOff={(workspace as { aiAnswers?: string } | undefined)?.aiAnswers === 'off'} />;
 }
 
-function AISettingsContent({ workspaceId, initialThreshold }: { workspaceId?: string; initialThreshold: number }) {
+function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean }) {
   const [threshold, setThreshold] = useState(initialThreshold);
+  const [aiOff, setAiOff] = useState(initialAiOff);
+  const saveAi = async (off: boolean) => {
+    if (!workspaceId) { toast.error('Select a workspace first.'); return; }
+    try {
+      await saveWorkspaceSettings(workspaceId, { aiAnswers: off ? 'off' : 'on' });
+      setAiOff(off);
+      toast.success(off ? 'AI answers turned off.' : 'AI answers turned on.');
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not save the AI setting.'); }
+  };
   const navigate = useUIStore(s => s.setActiveTab);
   const save = async () => {
     if (!workspaceId) { toast.error('Select a workspace first.'); return; }
@@ -37,6 +47,13 @@ function AISettingsContent({ workspaceId, initialThreshold }: { workspaceId?: st
       <h2 id="ai-settings-title" className="text-xl font-bold">AI assistant</h2>
       <p className="text-sm text-[var(--muted)]">The assistant’s AI provider and models are configured by the service, not by a setting on this page. Some questions are answered directly from your books without an AI model. Other AI features may use different services.</p>
       <p className="text-sm text-[var(--muted)]">You do not need to enter an API key here. The assistant can suggest drafts, but changes only reach your books after you review and accept them.</p>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">AI answers</legend>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={!aiOff} onChange={() => void saveAi(false)} className="mt-1" />
+          <span><b>On</b>: questions your books cannot answer directly are answered by AI and use AI credits.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={aiOff} onChange={() => void saveAi(true)} className="mt-1" />
+          <span><b>Off</b>: only answers calculated from your books. No AI is used and no AI credits are spent.</span></label>
+      </fieldset>
       <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white">Open AI assistant</button>
     </section>
     <section className="ledger-card space-y-4 p-6" aria-labelledby="matching-title">

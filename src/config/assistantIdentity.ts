@@ -13,7 +13,8 @@ export const ASSISTANT_TITLE = `${ASSISTANT_NAME} · your AI assistant`;
 export type AnswerSource =
   | { kind: 'books' }
   | { kind: 'ai'; tier?: 'simple' | 'strong'; model?: string }
-  | { kind: 'shortcut' };
+  | { kind: 'shortcut' }
+  | { kind: 'ai-off' };
 
 /**
  * The server's answer path: `code` and `cache` are calculated from the books with no model (`cache` reused a
@@ -22,6 +23,7 @@ export type AnswerSource =
  */
 export function answerSource(result: { path?: string; model?: string; modelTier?: string }): AnswerSource {
   if (result.path === 'code' || result.path === 'cache' || result.path === 'memory') return { kind: 'books' };
+  if (result.path === 'ai-off') return { kind: 'ai-off' };
   const tier = result.modelTier === 'simple' || result.modelTier === 'strong' ? result.modelTier : undefined;
   return { kind: 'ai', ...(tier ? { tier } : {}), ...(result.model ? { model: result.model } : {}) };
 }
@@ -29,6 +31,7 @@ export function answerSource(result: { path?: string; model?: string; modelTier?
 /** The badge text for each source, short enough for a phone. */
 export function sourceLabel(source: AnswerSource): { title: string; detail: string } {
   if (source.kind === 'books') return { title: 'From your books', detail: 'Calculated from your records, no AI. The figures are exact.' };
+  if (source.kind === 'ai-off') return { title: 'AI is off', detail: 'No AI was used and nothing was charged. AI answers can be turned on in Settings → AI assistant.' };
   if (source.kind === 'shortcut') return { title: 'Shortcut', detail: 'Opens a page for you. Not an AI answer.' };
   const tier = source.tier === 'strong' ? 'thorough' : source.tier === 'simple' ? 'quick' : '';
   return {

@@ -65,6 +65,11 @@ async function geminiClient(): Promise<ModelClient | null> {
 }
 
 class ModelNotAllowed extends Error {}
+/** The reply when a question needs AI and the workspace turned AI answers off. Nothing is charged. */
+export const AI_OFF_REPLY = {
+  status: 'success', path: 'ai-off',
+  answer: 'AI answers are turned off for this workspace, so I can only answer questions your books answer directly, such as a balance, an invoice\'s status or who owes you money. An owner or accountant can turn AI answers back on in Settings → AI assistant.',
+} as const;
 const blockedClient: ModelClient = { models: { generateContent: async () => { throw new ModelNotAllowed('no model for this turn'); } } };
 /** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
@@ -132,6 +137,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
+    // AI answers turned off in Settings: only what the books answer directly, no model and no credits
+    const aiOff = workspace.aiAnswers === 'off';
+    if (aiOff && decision.path === 'model') return res.json(AI_OFF_REPLY);
     if (refusal && decision.path === 'model') return res.status(402).json({ status: 'error', ...refusal });
     const client = deps.modelClient ? deps.modelClient() : routedModelClient(await geminiClient());
     if (!client && decision.path === 'model') {
@@ -200,7 +208,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     } } } : null;
 
     const { answer, metric } = await answerTurn({
-      client: metered ?? blockedClient,
+      client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
       tools, question, callTool, discover,
@@ -211,6 +219,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });
+    // a books answer that fell short would have needed the model: with AI off, say so instead
+    if (aiOff && metric.path === 'model') return res.json(AI_OFF_REPLY);
     const refused = refusal ?? (refusedAtCall as NonNullable<ReturnType<typeof assistantLimitRefusal>> | null);
     if (metric.path === 'model' && refused && !reservation) return res.status(402).json({ status: 'error', ...refused });
     if (metric.path === 'model' && busy && !reservation) {

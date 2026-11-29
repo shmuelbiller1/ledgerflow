@@ -466,6 +466,21 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.deepEqual(await read(), { value: 2, hit: false });
   });
 
+  test('AI answers off: books answers still work, and no question ever reaches a model or is charged (owner, 29 Nov)', async t => {
+    const a = await setup(t, { aiAnswers: 'off' });
+    modelCalls.length = 0;
+    const code = await a.turn('Find the customer Acme Ltd.');
+    assert.equal(code.json.path, 'code');
+    assert.match(String(code.json.answer), /Acme Ltd/);
+    const model = await a.turn('Create an invoice for Acme Ltd for two hours of consulting.');
+    assert.equal(model.status, 200, JSON.stringify(model.json));
+    assert.equal(model.json.path, 'ai-off');
+    assert.match(String(model.json.answer), /AI answers are turned off/);
+    assert.deepEqual(modelCalls, [], 'no model was called');
+    const { rows } = await live.pool.query(`select data from public."billingLedgerTraces" where workspace_id = $1`, [a.workspaceId]);
+    assert.ok(rows.every(r => !(r.data as { assistantTurn?: { modelCalls?: number } }).assistantTurn?.modelCalls), 'nothing was charged');
+  });
+
   test('the assistant turn: code, then cache, then the model with the rule logged; nothing of the question is stored', async t => {
     const a = await setup(t);
     const code = await a.turn('Find the customer Acme Ltd.');
