@@ -121,3 +121,33 @@ test('PY-01 (Codex #1062): a 100% deferral keeps the employee\'s FICA back, so n
   const totals = payRunTotals([emp({ salaryCents: 1_200_000, deductions: [{ id: 'k', name: '401(k)', kind: 'pre_tax', percent: 100 }] })], 2026);
   assert.ok(totals.employees.every(l => l.netCents >= 0));
 });
+
+test('PY-01 (Codex #1062): a section 125 deduction is not cut to make room for FICA it removes itself', () => {
+  // $1,000 a month in Texas, $950 health (section 125): FICA wages $50, FICA $3.83 ($3.10 + $0.73), net $46.17
+  const health = (amountCents: number) => [{ id: 'h', name: 'Health', kind: 'pre_tax' as const, amountCents, ficaExempt: true }];
+  const calc = computePeriodPayroll(emp({ salaryCents: 1_200_000, deductions: health(95_000) }), 2026);
+  assert.equal(calc.preTaxDeductionsCents, 95_000, 'the whole requested deduction fits');
+  assert.equal(calc.ficaWagesCents, 5_000);
+  assert.equal(calc.employeeFicaSocialSecurityCents + calc.employeeFicaMedicareCents, 383);
+  assert.equal(calc.netPayCents, 4_617);
+  // asked for the whole $1,000: no FICA wages remain, so no FICA, and net pay is exactly zero
+  const all = computePeriodPayroll(emp({ salaryCents: 1_200_000, deductions: health(100_000) }), 2026);
+  assert.equal(all.preTaxDeductionsCents, 100_000);
+  assert.equal(all.employeeFicaSocialSecurityCents + all.employeeFicaMedicareCents, 0);
+  assert.equal(all.netPayCents, 0);
+});
+
+test('PY-01 (Codex #1062): health first, then a 100% deferral: the deferral keeps back FICA on the wages left', () => {
+  const deductions = [
+    { id: 'h', name: 'Health', kind: 'pre_tax' as const, amountCents: 20_000, ficaExempt: true },
+    { id: 'k', name: '401(k)', kind: 'pre_tax' as const, percent: 100 },
+  ];
+  const calc = computePeriodPayroll(emp({ salaryCents: 1_200_000, deductions }), 2026);
+  // FICA wages $800: $49.60 + $11.60 = $61.20 kept back; the deferral gets $1,000 - $200 - $61.20 = $738.80
+  assert.equal(calc.ficaWagesCents, 80_000);
+  assert.equal(calc.employeeFicaSocialSecurityCents + calc.employeeFicaMedicareCents, 6_120);
+  assert.equal(calc.preTaxDeductionsCents, 20_000 + 73_880);
+  assert.equal(calc.netPayCents, 0);
+  const totals = payRunTotals([emp({ salaryCents: 1_200_000, deductions })], '2026-03-31');
+  assert.ok(totals.employees.every(l => l.netCents >= 0));
+});

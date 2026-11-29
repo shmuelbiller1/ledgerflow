@@ -186,11 +186,15 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
   // Pre-tax deductions (401k, health, HSA): the one amount kept before, plus the named ones (U-05)
   const legacyPreTaxCents = employee.preTaxDeductionsCents || 0;
   const named = employee.deductions || [];
-  // Codex #1062: a deferral stays in FICA wages, so the employee's Social Security and Medicare on the whole
-  // gross (the most they can be) are kept back before deductions; a 100% deferral cannot leave net pay below zero
-  const ficaOnGross = calculateFicaTax(grossPayCents, ytd, 'single', date);
-  const ficaReserveCents = ficaOnGross.socialSecurityEmployeeCents + ficaOnGross.medicareEmployeeCents + ficaOnGross.additionalMedicareEmployeeCents;
-  const preTaxNamed = preTaxLines(named, grossPayCents, legacyPreTaxCents, ficaReserveCents);
+  // Codex #1062: a deferral stays in FICA wages, so the employee's Social Security and Medicare on the FICA
+  // wages are kept back before deductions (a 100% deferral cannot leave net pay below zero). Those wages are
+  // the gross less the section 125 deductions taken, so a health deduction is not cut to make room for tax
+  // it removes itself.
+  const ficaReserveFor = (ficaExemptCents: number) => {
+    const f = calculateFicaTax(Math.max(0, grossPayCents - ficaExemptCents), ytd, 'single', date);
+    return f.socialSecurityEmployeeCents + f.medicareEmployeeCents + f.additionalMedicareEmployeeCents;
+  };
+  const preTaxNamed = preTaxLines(named, grossPayCents, legacyPreTaxCents, ficaReserveFor);
   const preTaxPeriodCents = legacyPreTaxCents + preTaxNamed.reduce((s, l) => s + l.cents, 0);
   const taxableGrossCents = Math.max(0, grossPayCents - preTaxPeriodCents);
   // PY-01: every pre-tax deduction lowers income-tax wages, but a 401(k)-type elective deferral stays in
