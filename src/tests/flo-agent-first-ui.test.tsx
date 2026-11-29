@@ -146,3 +146,19 @@ test('a failed first load still shows Try again, so a saved change is never invi
   render(<FloDraftSteps base="/b" sandboxId="d" tick={0} />);
   await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
 });
+
+test('a turn that fails after saving a change still shows the change (Codex #1075)', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/assistant/turn')) return Response.json({ status: 'error', message: 'answer failed' }, { status: 502 });
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [step] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Make an invoice' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+});

@@ -94,6 +94,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
         <Check aria-hidden="true" size={16} /> Accept all</button>}
     </div>
     <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
+    {/* the same warning as the drafts screen: the server accepts what a step depends on with it (Codex #1075) */}
+    {open.length > 1 && <p className="text-xs text-[var(--muted)]">Accepting a change also accepts the earlier changes it depends on.</p>}
     {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
     {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">Could not load Flo's changes. Anything Flo drafted is still saved.
       <button type="button" className="ms-2 underline" onClick={() => void load()}>Try again</button></p>}

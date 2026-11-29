@@ -139,10 +139,13 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
       const reply: Message = { id: nextMessageId.current++, role: 'assistant', text: result.answer, source: answerSource(result) };
       setMessages(previous => [...previous, reply]);
       setQuestion('');
-      setDraftTick(t => t + 1);
     } catch (err) {
       setError(`${err instanceof Error ? err.message : 'The assistant could not answer.'}${canOpenDraft ? ' A draft may have been created; check Assistant drafts before retrying.' : ''}`);
-    } finally { sending.current = false; setBusy(false); }
+    } finally {
+      sending.current = false; setBusy(false);
+      // a turn can save a change even when its answer fails: always reload the drafted changes (Codex #1075)
+      setDraftTick(t => t + 1);
+    }
   };
 
   const openReview = () => {
