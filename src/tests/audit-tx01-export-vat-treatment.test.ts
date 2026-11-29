@@ -20,7 +20,7 @@ const salesCodes: TaxCode[] = [
   { id: 'exempt', name: 'Exempt', treatment: 'exempt', components: [] },
 ];
 const seller = (country: string) => ({
-  name: `${country} seller`, place: { country },
+  name: `${country} seller`, place: { country }, from: ['books'],
   registrations: [{ id: `${country}-vat`, kind: 'vat' as const, place: { country }, number: `${country}123456789`, validFrom: '2020-01-01' }],
 });
 
