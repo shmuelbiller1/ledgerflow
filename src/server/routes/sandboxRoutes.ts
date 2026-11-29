@@ -20,7 +20,7 @@ import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
 import { assistantTurnHandler, type TurnDependencies } from '../services/assistantTurnHandler';
-import { brainRateLimiter } from '../middleware/rateLimiters';
+import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 
 /**
  * SBX-1 "What the assistant can call" and "What the person can do", as HTTP.
@@ -348,7 +348,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     res.json({ remembered: rows.map(row => ({ ...row, offered: suggestionFrom(row) ?? null })) });
   }));
   // Flo's optional memory (issue #1067): only the signed-in person, only their own memory in this workspace
-  router.get('/memory', guarded(async (req, res) => {
+  router.get('/memory', floRouteLimiter, guarded(async (req, res) => {
     const workspaceId = await memberWorkspace(req);
     const uid = requestUser(req).uid;
     const settings = await readMemorySettings(live.pool, workspaceId, uid);
@@ -356,7 +356,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
   }));
   // turning memory on/off and deleting saved messages are the commands assistant.setmemory / assistant.forgetmemory
-  router.get('/memory/export', guarded(async (req, res) => {
+  router.get('/memory/export', floRouteLimiter, guarded(async (req, res) => {
     const workspaceId = await memberWorkspace(req);
     const uid = requestUser(req).uid;
     res.setHeader('Content-Disposition', 'attachment; filename="flo-memory.json"');
@@ -376,13 +376,13 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     res.json({ assistant: await tokenFor(live, req, workspaceId, sandboxId) });
   }));
   // Server-owned read-only mode uses live readers, never a sandbox or draft capability.
-  router.post('/assistant/turn', options.turnRateLimit ?? brainRateLimiter,
+  router.post('/assistant/turn', floRouteLimiter, options.turnRateLimit ?? brainRateLimiter,
     guarded(assistantTurnHandler(live, {
       readableSandbox: readableLiveBooks, runReadTool, readOnly: true,
       draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); },
     }, options)));
   // SBX-2: one assistant turn on the server (the router, read cache, area tools, model rule and plan limit)
-  router.post('/:sandboxId/assistant/turn', options.turnRateLimit ?? brainRateLimiter,
+  router.post('/:sandboxId/assistant/turn', floRouteLimiter, options.turnRateLimit ?? brainRateLimiter,
     guarded(assistantTurnHandler(live, {
       readableSandbox, runReadTool,
       // drafting goes through the review service's add intent only (the assistant token's intent)
