@@ -1,8 +1,15 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
+import { BRAND } from '../../config/brand';
 import { SecurityService } from '../../services/securityService';
 import type { Firestore } from '../db/firestore';
-import { resolveSafeTarget, safeFetch, type HostResolver, type SafeFetchOptions } from '../utils/safeFetch';
+import {
+  readBoundedResponseText,
+  resolveSafeTarget,
+  safeFetch,
+  type HostResolver,
+  type SafeFetchOptions,
+} from '../utils/safeFetch';
 import { DOMAIN_EVENT_TYPES, type DomainEventEnvelope, type DomainEventType } from './domainEvents';
 
 export const WebhookEventFilterSchema = z.union([z.literal('*'), z.enum(DOMAIN_EVENT_TYPES)]);
@@ -50,6 +57,8 @@ export interface WebhookDeliveryDependencies {
   resolver?: HostResolver;
   now?: () => Date;
   timeoutMs?: number;
+  bodyTimeoutMs?: number;
+  maxResponseBytes?: number;
 }
 
 const DEFAULT_SIGNATURE_TOLERANCE_SEC = 300;
@@ -285,22 +294,26 @@ export async function deliverDomainEventToWebhooks(
     let ok = false;
 
     try {
+      const requestTimeoutMs = deps.timeoutMs ?? 10_000;
       const response = await fetchFn(sub.url, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'user-agent': 'LedgerFlow-Webhooks/1.0',
+          'user-agent': `${BRAND.name}-Webhooks/1.0`,
           'x-ledgerflow-event': envelope.type,
           'x-ledgerflow-delivery-id': deliveryId,
           'x-ledgerflow-timestamp': String(timestampSec),
           'x-ledgerflow-signature': signature,
         },
         body: rawBody,
-        timeoutMs: deps.timeoutMs ?? 10_000,
+        timeoutMs: requestTimeoutMs,
         resolver: deps.resolver,
       });
       httpStatus = response.status;
-      const bodyText = await response.text().catch(() => '');
+      const { text: bodyText } = await readBoundedResponseText(response, {
+        maxBytes: deps.maxResponseBytes ?? 2048,
+        timeoutMs: deps.bodyTimeoutMs ?? Math.min(requestTimeoutMs, 3_000),
+      });
       responseSnippet = bodyText ? SecurityService.scrubPII(bodyText.slice(0, 500)) : null;
       ok = response.status >= 200 && response.status < 300;
       if (!ok) errorMessageText = `HTTP ${response.status}`;

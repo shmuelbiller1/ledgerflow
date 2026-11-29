@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
+import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
 import { lockMessage, postingLock } from '../../lib/periodLock';
@@ -410,7 +411,8 @@ export type CommandAfterCommit = Parameters<RegisteredContext['afterCommit']>[0]
 
 export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: RegisteredContext, tx: CommandTransaction,
   input: unknown, auditWriter: typeof writeServerAuditLog | false = writeServerAuditLog,
-  outboxWriter: typeof publishCommandOutbox | false = publishCommandOutbox) {
+  outboxWriter: typeof publishCommandOutbox | false = publishCommandOutbox,
+  allocateEventId?: (index: number) => string) {
   const result = await command.handler(ctx, tx, input);
   const audit = command.audit(input, result);
   const summaries = Array.isArray(audit) ? audit : audit ? [audit] : [];
@@ -424,7 +426,13 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
     }
   }
   if (outboxWriter && !ctx.db.sandboxId) {
-    const envelopes = deriveCommandDomainEvents(command, ctx, input, result, summaries);
+    const envelopes = deriveCommandDomainEvents(
+      command,
+      allocateEventId ? { ...ctx, allocateEventId } : ctx,
+      input,
+      result,
+      summaries,
+    );
     if (envelopes.length > 0) outboxWriter(ctx, tx, envelopes);
   }
   // The sandbox uses the first summary to label a step; every summary goes to the live audit chain.
@@ -553,6 +561,11 @@ export async function runRegisteredCommand(
     prepared,
     afterCommit(callback: CommandAfterCommit) { afterCommitCallbacks.push(callback); },
   };
+  const executionEventIds: string[] = [];
+  const allocateEventId = (index: number) => {
+    executionEventIds[index] ??= commandStageId(db, 'outboxEvents', () => `evt_${randomUUID().replace(/-/g, '')}`);
+    return executionEventIds[index];
+  };
   let didRunHandler = false;
 
   const handlerInTransaction = async (tx: CommandTransaction) => {
@@ -566,7 +579,15 @@ export async function runRegisteredCommand(
       context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date);
       context.workspace = latestWorkspace || {};
     }
-    const { result } = await handlePreparedCommand(command, context, tx, input, dependencies.auditWriter, dependencies.outboxWriter);
+    const { result } = await handlePreparedCommand(
+      command,
+      context,
+      tx,
+      input,
+      dependencies.auditWriter,
+      dependencies.outboxWriter,
+      allocateEventId,
+    );
     didRunHandler = true;
     return result;
   };

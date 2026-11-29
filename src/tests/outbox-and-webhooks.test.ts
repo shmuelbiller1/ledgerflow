@@ -1,7 +1,13 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import type { CommandDefinition } from '../server/commands/types';
+import type { AnyCommandDefinition, CommandDefinition } from '../server/commands/types';
+import { documentPostCommand } from '../server/commands/documentPost';
+import { journalCreateCommand } from '../server/commands/ledger';
+import { paymentReceiveCommand } from '../server/commands/payments';
+import { periodYearCloseCommand } from '../server/commands/periods';
+import { completeReconciliationCommand } from '../server/commands/reconciliations';
+import { contactDeleteCommand } from '../server/commands/workspaceHousekeeping';
 import type { Firestore } from '../server/db/firestore';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { deriveCommandDomainEvents, DOMAIN_EVENT_TYPES } from '../server/events/domainEvents';
@@ -490,5 +496,276 @@ describe('Signed outbound webhooks & SSRF guards (#1073 EVT-1)', () => {
     const deliveries = await listWebhookDeliveries(asFirestore, workspaceId);
     assert.equal(deliveries.length, 2);
     assert.ok(deliveries.every(d => d.status === 'succeeded'));
+  });
+
+  test('maps real registered lifecycle commands (reconciliations.complete, period.yearclose, journal.create, document.post, payment.receive, contact.delete)', () => {
+    const db = new MemoryDb() as unknown as Firestore;
+    const ctx = { db, workspaceId, actor: owner.uid };
+
+    const reconEvents = deriveCommandDomainEvents(
+      completeReconciliationCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { accountId: 'acc_bank', statementDate: '2026-10-31', statementBalanceCents: 10000, reconciledTransactionIds: ['tx_1'] },
+      { reconciliationId: 'rec_1', completedAt: '2026-11-01T00:00:00Z', reconciledCount: 1 },
+      [{ action: 'RECONCILIATION_COMPLETED', entityType: 'reconciliation', entityId: 'rec_1', description: 'Completed' }],
+    );
+    assert.equal(reconEvents[0]?.type, 'reconciliation.completed');
+
+    const yearCloseEvents = deriveCommandDomainEvents(
+      periodYearCloseCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { closingDate: '2025-12-31', lockPeriod: true },
+      { workspaceId, yearStart: '2025-01-01', closingDate: '2025-12-31', lockPeriod: true },
+      [{ action: 'FISCAL_YEAR_CLOSE', entityType: 'workspace', entityId: workspaceId, description: 'Year closed' }],
+    );
+    assert.equal(yearCloseEvents[0]?.type, 'fiscal_year.closed');
+
+    const journalEvents = deriveCommandDomainEvents(
+      journalCreateCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { transaction: { id: 'tx_9', date: '2026-11-01', lines: [] } },
+      { transaction: { id: 'tx_9', date: '2026-11-01', totalAmountCents: 5000 } },
+      [{ action: 'TRANSACTION_CREATED', entityType: 'transaction', entityId: 'tx_9', description: 'Created entry' }],
+    );
+    assert.equal(journalEvents[0]?.type, 'journal.posted');
+
+    const docPostInvoice = deriveCommandDomainEvents(
+      documentPostCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { collection: 'invoices', docId: 'inv_77', action: 'create' },
+      { committed: true, transactions: [] },
+      [{ action: 'DOCUMENT_CREATED', entityType: 'invoices', entityId: 'inv_77', description: 'Posted invoice' }],
+    );
+    assert.equal(docPostInvoice[0]?.type, 'invoice.posted');
+
+    const docDeleteBill = deriveCommandDomainEvents(
+      documentPostCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { collection: 'bills', docId: 'bill_77', action: 'delete' },
+      { committed: true, transactions: [] },
+      [],
+    );
+    assert.equal(docDeleteBill[0]?.type, 'bill.deleted');
+
+    const vendorPayment = deriveCommandDomainEvents(
+      paymentReceiveCommand as unknown as AnyCommandDefinition,
+      ctx,
+      {},
+      { paymentId: 'pay_1', payment: { direction: 'made', amountCents: 4000 } },
+      [{ action: 'PAYMENT_MADE', entityType: 'payment', entityId: 'pay_1', description: 'Paid vendor' }],
+    );
+    assert.equal(vendorPayment[0]?.type, 'payment.made');
+
+    const deletedVendor = deriveCommandDomainEvents(
+      contactDeleteCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { side: 'vendor', id: 'ven_9' },
+      {},
+      [],
+    );
+    assert.equal(deletedVendor[0]?.type, 'vendor.deleted');
+
+    const dryCheckContact = deriveCommandDomainEvents(
+      contactDeleteCommand as unknown as AnyCommandDefinition,
+      ctx,
+      { side: 'vendor', id: 'ven_9', checkOnly: true },
+      { deletable: true },
+      [],
+    );
+    assert.deepEqual(dryCheckContact, []);
+  });
+
+  test('implicit-idempotency commands allocate distinct event IDs after replay-window expiry so repeated installments deliver twice', async () => {
+    const db = new MemoryDb();
+    seedWorkspace(db);
+    const asFirestore = db as unknown as Firestore;
+
+    let webhookCalls = 0;
+    await createWebhookSubscription(asFirestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      url: 'https://installments.example.com/hook',
+      events: ['payment.received'],
+    }, { resolver: publicResolver });
+
+    const installmentInput = z.object({ workspaceId: z.string(), amountCents: z.number().int().positive() }).strict();
+    let seq = 0;
+    const installmentCommand: CommandDefinition<typeof installmentInput, { paymentId: string; payment: { direction: 'received' } }> = {
+      name: 'payment.receive',
+      input: installmentInput,
+      roles: ['owner'],
+      implicitIdempotency: true,
+      async handler(ctx, tx, input) {
+        const paymentId = `pay_${++seq}`;
+        tx.set(ctx.db.collection('payments').doc(paymentId), { workspaceId: ctx.workspaceId, amountCents: input.amountCents });
+        return { paymentId, payment: { direction: 'received' } };
+      },
+      async preview() {
+        return { title: 'Receive installment', lines: [] };
+      },
+      audit(_input, result) {
+        return { action: 'PAYMENT_RECEIVED', entityType: 'payment', entityId: result.paymentId, description: 'Installment received' };
+      },
+      inverse: () => null,
+      risk: 'normal',
+      describe: {
+        sentence: 'Record an installment payment.',
+        example: { workspaceId, amountCents: 10000 },
+        refusals: [{ code: 'INVALID_INPUT', when: 'Invalid amount.', next: 'Fix amount.' }],
+      },
+    };
+
+    const deps = {
+      getDb: () => asFirestore,
+      auditWriter: async () => 'audit-ok',
+      checkCapacity: async () => {},
+      outboxWriter: (ctx: { db: Firestore; afterCommit(cb: () => Promise<void> | void): void }, tx: Parameters<typeof stageDomainEventsInTx>[1], envelopes: Parameters<typeof stageDomainEventsInTx>[2]) => {
+        const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
+        ctx.afterCommit(async () => {
+          for (const id of ids) {
+            await dispatchOutboxEventById(ctx.db, id, {
+              webhookDeps: {
+                resolver: publicResolver,
+                fetchImpl: async () => {
+                  webhookCalls++;
+                  return new Response('ok', { status: 200 });
+                },
+              },
+            });
+          }
+        });
+        return ids;
+      },
+    };
+
+    const payload = { workspaceId, amountCents: 10000 };
+
+    // 1st installment
+    const first = await runRegisteredCommand(fakeRequest(owner, payload), { definition: installmentCommand, workspaceId, input: payload }, deps);
+    assert.equal(first.ok, true);
+    assert.equal(webhookCalls, 1);
+
+    // Immediate headerless retry within IMPLICIT_REPLAY_WINDOW_MS replays without new event or webhook
+    const immediateRetry = await runRegisteredCommand(fakeRequest(owner, payload), { definition: installmentCommand, workspaceId, input: payload }, deps);
+    assert.equal(immediateRetry.ok, true);
+    if (immediateRetry.ok) assert.equal(immediateRetry.replayed, true);
+    assert.equal(webhookCalls, 1);
+    assert.equal(db.entries('outboxEvents').length, 1);
+
+    // Expire the stored idempotency record (> 10 minutes old) to simulate a genuine second installment
+    const expiredIso = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+    for (const entry of db.entries('idempotencyKeys')) {
+      db.seed(`idempotencyKeys/${entry.id}`, {
+        ...entry.data,
+        createdAt: expiredIso,
+        updatedAt: expiredIso,
+      });
+    }
+
+    const second = await runRegisteredCommand(fakeRequest(owner, payload), { definition: installmentCommand, workspaceId, input: payload }, deps);
+    assert.equal(second.ok, true);
+    if (second.ok) assert.equal(second.replayed, false);
+    assert.equal(db.entries('outboxEvents').length, 2, 'second execution creates a distinct outbox event');
+    assert.equal(webhookCalls, 2, 'second execution delivers a second webhook notification');
+  });
+
+  test('webhook response-body reader enforces byte limit and deadline and cancels oversized or stalled streams', async () => {
+    const db = new MemoryDb();
+    const asFirestore = db as unknown as Firestore;
+    const fixedNow = new Date('2026-11-29T16:00:00.000Z');
+
+    await createWebhookSubscription(asFirestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      url: 'https://streaming-hook.example.com/events',
+      events: ['invoice.posted'],
+    }, { resolver: publicResolver, now: () => fixedNow });
+
+    // Case 1: 400 KB streaming response is capped at maxResponseBytes (512 B) and cancelled immediately.
+    let oversizedPulls = 0;
+    let oversizedCancelled = false;
+    const oversizedFetch = async () => {
+      const chunk = new Uint8Array(300).fill(65); // 'A'
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          oversizedPulls++;
+          if (oversizedPulls > 1000) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(chunk);
+        },
+        cancel() {
+          oversizedCancelled = true;
+        },
+      });
+      return new Response(stream, { status: 200 });
+    };
+
+    await deliverDomainEventToWebhooks(asFirestore, {
+      id: 'evt_oversized_body',
+      type: 'invoice.posted',
+      version: 1,
+      workspaceId,
+      actorUid: owner.uid,
+      commandName: 'invoice.post',
+      entityType: 'invoice',
+      entityId: 'inv-big',
+      occurredAt: fixedNow.toISOString(),
+      payload: {},
+    }, {
+      fetchImpl: oversizedFetch,
+      resolver: publicResolver,
+      now: () => fixedNow,
+      maxResponseBytes: 512,
+      bodyTimeoutMs: 500,
+    });
+
+    assert.equal(oversizedCancelled, true, 'oversized stream was cancelled once byte cap was reached');
+    assert.ok(oversizedPulls <= 4, `expected at most a couple of pulls before cancellation, got ${oversizedPulls}`);
+
+    // Case 2: Slowloris stream that sends headers promptly and hangs forever on body read cancels at bodyTimeoutMs.
+    let stalledCancelled = false;
+    const stalledFetch = async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('partial-ack'));
+        },
+        pull() {
+          return new Promise<void>(() => {
+            // Intentionally never resolves until cancelled.
+          });
+        },
+        cancel() {
+          stalledCancelled = true;
+        },
+      });
+      return new Response(stream, { status: 200 });
+    };
+
+    const startedAt = Date.now();
+    const stalledResult = await deliverDomainEventToWebhooks(asFirestore, {
+      id: 'evt_stalled_body',
+      type: 'invoice.posted',
+      version: 1,
+      workspaceId,
+      actorUid: owner.uid,
+      commandName: 'invoice.post',
+      entityType: 'invoice',
+      entityId: 'inv-slow',
+      occurredAt: fixedNow.toISOString(),
+      payload: {},
+    }, {
+      fetchImpl: stalledFetch,
+      resolver: publicResolver,
+      now: () => fixedNow,
+      maxResponseBytes: 2048,
+      bodyTimeoutMs: 30,
+    });
+    const elapsedMs = Date.now() - startedAt;
+
+    assert.deepEqual(stalledResult, { attempted: 1, succeeded: 1, failed: 0 });
+    assert.equal(stalledCancelled, true, 'stalled body stream was cancelled at bodyTimeoutMs');
+    assert.ok(elapsedMs < 1500, `stalled body read bounded promptly (${elapsedMs}ms)`);
   });
 });
