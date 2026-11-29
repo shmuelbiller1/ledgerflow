@@ -15,7 +15,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "data": COMMAND_SCHEMA_PARTS.part160,
     "postingDay": COMMAND_SCHEMA_PARTS.part52,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part224,
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part225,
     "collection": {
       "type": "string",
       "enum": [

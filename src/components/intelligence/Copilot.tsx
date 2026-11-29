@@ -8,6 +8,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { capturePageText, captureSelectedPageText, PAGE_TEXT_LIMIT } from './assistantPageText';
 import { AssistantMessage, AssistantThinking, AssistantWelcome, type ChatMessage } from './AssistantMessage';
 import { ASSISTANT_TITLE, answerSource } from '../../config/assistantIdentity';
+import { FloMemorySettings } from './FloMemorySettings';
 
 interface Sandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
 type Message = ChatMessage;
@@ -142,7 +143,8 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
         <p className={`${preservePage ? '' : 'mt-2 '}text-sm text-[var(--muted)]`}>{canOpenDraft ? 'Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.' : 'Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.'}</p></div>
       {canOpenDraft && (preservePage ? <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Assistant drafts (new tab)</a> : <button type="button" onClick={openReview} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Assistant drafts</button>)}
     </div>
-    <p className="text-sm text-[var(--muted)]">Each question is handled independently; the assistant does not remember earlier messages. Check AI answers before acting.</p>
+    <p className="text-sm text-[var(--muted)]">Flo remembers earlier messages only if you turn on memory below. Check AI answers before acting.</p>
+    <FloMemorySettings base={base} workspaceId={workspaceId} />
     {preservePage && <details className="group text-sm text-[var(--muted)]">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-[var(--text)]"><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />How this assistant works</summary>
       <p>{canOpenDraft && 'Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there. '}The assistant cannot see page content unless you choose to share text below. It does not read form values. For a page shortcut, try “open sales” or “open reports”; it opens in a new tab.</p>

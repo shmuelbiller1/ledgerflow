@@ -40,7 +40,7 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
   render(<Copilot />);
-  assert.match(screen.getByText(/Each question is handled independently/).textContent || '', /does not remember/);
+  assert.match(screen.getByText(/Flo remembers earlier messages only if you turn on memory/).textContent || '', /only if you turn on memory/);
   fireEvent.click(await screen.findByRole('button', { name: 'Start assistant' }));
   await waitFor(() => assert.ok(screen.getByLabelText('Draft workspace')));
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Record a payment of 500 from Acme Ltd for INV-1001' } });
