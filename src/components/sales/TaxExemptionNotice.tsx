@@ -8,7 +8,7 @@ import AllocationNumberField from './AllocationNumberField';
  * charge no tax while tax is charged; or their certificate ran out, so tax is charged again.
  */
 export default function TaxExemptionNotice({ customer, date, charging, onNoTax, lineLabels, lineCategories, currentRate = 0, currentTreatment, salesTreatments, onUseRate, allocation }: {
-  customer?: { name?: string; metadata?: unknown } | null;
+  customer?: { name?: string; metadata?: unknown; address?: string } | null;
   date: string;
   /** whether the invoice charges tax now */
   charging: boolean;
