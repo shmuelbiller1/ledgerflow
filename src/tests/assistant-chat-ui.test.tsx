@@ -50,8 +50,9 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   assert.equal(turn?.path, '/api/v1/workspaces/component-workspace/sandboxes/draft-1/assistant/turn');
   assert.deepEqual(turn?.body, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' });
   assert.equal(calls.some(c => c.path === '/api/ai/process'), false);
-  assert.ok(screen.getByText(/gpt-6-luna/));
+  // books vs AI is shown, which model wrote it is not (owner, 29 Nov 2026)
   assert.ok(screen.getAllByText(/AI answer/).length > 0);
+  assert.equal(screen.queryByText(/gpt-6-luna|quick|thorough/), null);
   fireEvent.click(screen.getByRole('button', { name: 'Assistant drafts' }));
   assert.equal(useUIStore.getState().activeTab, 'sandbox-review');
   assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace'), 'draft-1');

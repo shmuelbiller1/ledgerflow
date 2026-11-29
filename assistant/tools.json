@@ -11249,6 +11249,13 @@
             "minimum": 0,
             "maximum": 1
           },
+          "aiAnswers": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
           "aiModel": {
             "type": "string",
             "maxLength": 80
