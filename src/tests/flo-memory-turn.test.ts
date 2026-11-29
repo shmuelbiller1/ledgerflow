@@ -10,6 +10,7 @@ test('Flo turn: memory OFF sends no history and saves nothing; ON sends fenced h
   const workspace: Record<string, unknown> = { uid: 'owner', members: ['owner', 'viewer'], roles: { viewer: 'viewer' }, currency: 'USD', bypassBilling: true };
   const inserts: unknown[][] = [];
   const query = async (sql: string, values: unknown[] = []) => {
+    if (sql.startsWith('select now()')) return { rows: [{ t: new Date() }] };
     if (sql.includes('"memorySettings"') && sql.startsWith('select')) {
       return { rows: values[0] === 'w' && values[1] === 'viewer' ? [{ enabled: true, compress_after_days: 1, budget_tokens: 16000 }] : [] };
     }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { appendMessages, clearMessages, exportMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
+import { appendMessages, clearMessages, countMessages, exportMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 test('memory is stored per person AND workspace, in order, and removed on request', { skip: !url }, async t => {
@@ -36,8 +36,26 @@ test('memory is stored per person AND workspace, in order, and removed on reques
   await pool.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content, created_at) values ($1, 'u1', 99, 'user', 'too old', now() - interval '400 days')`, [ws]);
   assert.ok((await exportMessages(pool, ws, 'u1')).every(m => m.content !== 'too old'));
 
+  assert.equal(await countMessages(pool, ws, 'u1'), 3, 'counted without reading the messages');
+  // a turn that began before the delete saves nothing afterwards (Codex #1071)
+  const turnStartedAt = (await pool.query<{ t: Date }>('select now() as t')).rows[0].t;
+  await new Promise(r => setTimeout(r, 20));
   assert.equal(await clearMessages(pool, ws, 'u1'), 3);
-  assert.equal((await readMessages(pool, ws, 'u1')).length, 0);
+  await appendMessages(pool, ws, 'u1', [{ role: 'user', content: 'late question' }, { role: 'assistant', content: 'late answer' }], { turnStartedAt });
+  assert.equal((await readMessages(pool, ws, 'u1')).length, 0, 'the late answer does not bring memory back');
+  // nor one that began before memory was turned off
+  const before = (await pool.query<{ t: Date }>('select now() as t')).rows[0].t;
+  await new Promise(r => setTimeout(r, 20));
+  await saveMemorySettings(pool, ws, 'u1', { enabled: false, compressAfterDays: 7, budgetTokens: 8000 });
+  await appendMessages(pool, ws, 'u1', [{ role: 'user', content: 'late' }], { turnStartedAt: before });
+  assert.equal((await readMessages(pool, ws, 'u1')).length, 0, 'memory turned off mid-turn saves nothing');
+  // a turn that began after memory was turned back on saves
+  await saveMemorySettings(pool, ws, 'u1', { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
+  await new Promise(r => setTimeout(r, 20));
+  const after = (await pool.query<{ t: Date }>('select now() as t')).rows[0].t;
+  await appendMessages(pool, ws, 'u1', [{ role: 'user', content: 'new' }], { turnStartedAt: after });
+  assert.equal((await readMessages(pool, ws, 'u1')).length, 1);
+  await clearMessages(pool, ws, 'u1');
   assert.equal((await readMessages(pool, ws, 'u2')).length, 1, 'clearing mine leaves others');
   await forgetPerson(pool, 'u1');
   assert.equal((await readMessages(pool, other, 'u1')).length, 0, 'account deletion clears every workspace');

@@ -30,16 +30,20 @@ export async function saveMemorySettings(db: Runner, workspaceId: string, userId
  * Two turns at once can pick the same next number; the loser gets a key conflict and retries with the new
  * number, so no message is dropped (Codex #1071).
  */
-export async function appendMessages(db: Runner, workspaceId: string, userId: string, messages: Array<{ role: MemoryRole; content: string }>): Promise<void> {
+export async function appendMessages(db: Runner, workspaceId: string, userId: string, messages: Array<{ role: MemoryRole; content: string }>,
+  guard?: { turnStartedAt: Date }): Promise<void> {
   const rows = messages.map(m => ({ role: m.role, content: redactSecrets(m.content).slice(0, 20000) })).filter(m => m.content.trim());
   if (!rows.length) return;
   for (let attempt = 0; ; attempt++) {
     try {
+      // a turn saves only if memory is still on and nothing was changed or deleted since the turn began (Codex #1071)
       await db.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content)
         select $1, $2, base.m + r.ord, r.role, r.content
         from (select coalesce(max(seq), 0) as m from assistant."conversationMessages" where workspace_id = $1 and user_id = $2) base,
-             unnest($3::text[], $4::text[]) with ordinality as r(role, content, ord)`,
-        [workspaceId, userId, rows.map(r => r.role), rows.map(r => r.content)]);
+             unnest($3::text[], $4::text[]) with ordinality as r(role, content, ord)
+        where $5::timestamptz is null or exists (select 1 from assistant."memorySettings" s where s.workspace_id = $1 and s.user_id = $2
+          and s.enabled and s.updated_at <= $5::timestamptz and (s.cleared_at is null or s.cleared_at < $5::timestamptz))`,
+        [workspaceId, userId, rows.map(r => r.role), rows.map(r => r.content), guard?.turnStartedAt ?? null]);
       return;
     } catch (err) {
       if ((err as { code?: string }).code !== '23505' || attempt >= 4) throw err;
@@ -62,6 +66,13 @@ export async function readMessages(db: Runner, workspaceId: string, userId: stri
   return rows.reverse().map(r => ({ seq: Number(r.seq), role: r.role, content: r.content, createdAt: new Date(r.created_at).toISOString() }));
 }
 
+/** How many messages are saved, without reading them (Codex #1071). */
+export async function countMessages(db: Runner, workspaceId: string, userId: string): Promise<number> {
+  await applyRetention(db, workspaceId, userId);
+  const { rows } = await db.query<{ n: string }>('select count(*) as n from assistant."conversationMessages" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
+  return Number(rows[0]?.n ?? 0);
+}
+
 /** Every saved message, for the person's export. */
 export async function exportMessages(db: Runner, workspaceId: string, userId: string): Promise<Array<StoredMessage & { version: number; provenance: string }>> {
   await applyRetention(db, workspaceId, userId);
@@ -73,6 +84,9 @@ export async function exportMessages(db: Runner, workspaceId: string, userId: st
 
 /** Deletes this person's saved conversation in this workspace. Returns how many messages went. */
 export async function clearMessages(db: Runner, workspaceId: string, userId: string): Promise<number> {
+  // marks the moment, so an answer still being written cannot bring the messages back (Codex #1071)
+  await db.query(`insert into assistant."memorySettings" (workspace_id, user_id, cleared_at) values ($1, $2, now())
+    on conflict (workspace_id, user_id) do update set cleared_at = now()`, [workspaceId, userId]);
   const res = await db.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
   return res.rowCount ?? 0;
 }
