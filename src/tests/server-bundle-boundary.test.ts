@@ -92,7 +92,8 @@ describe('Server and serverless bundle boundary isolation', () => {
     // (~4 KB); 3.7 MB keeps the same role, and the browser-module check above is what catches a UI leak.
     // 23 Nov (#1026): main reached 3,700,329 B after the assistant facts/final step (#1024) and the
     // account-deletion scrub + audit rate limiter (#1025), all server code; the UI-leak check above passes.
-    assert.ok(outputBytes > 0 && outputBytes < 3_800_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // 29 Nov: main 3,796,433 B; the OpenTaxRate address lookup (server route + service, ~4 KB) crossed 3.8 MB.
+    assert.ok(outputBytes > 0 && outputBytes < 3_900_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {
