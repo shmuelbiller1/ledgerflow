@@ -126,8 +126,8 @@ describe('the revaluation panel', () => {
     await waitFor(() => assert.ok(screen.getByText(/1 document in EUR/)));
     assert.ok(screen.getByText('INV-1'));
     assert.ok(screen.getByText('Acme'));
-    assert.ok(screen.getByText('1.0800'), 'the rate the invoice was booked at is shown, not hidden');
-    assert.ok(screen.getByText('1.2000'));
+    assert.ok(screen.getByText('1.08'), 'the rate the invoice was booked at is shown, not hidden (6 significant digits, no padding)');
+    assert.ok(screen.getByText('1.2'));
     assert.match(screen.getByText('INV-1').closest('tr')?.textContent || '', /1,000\.00/, 'the open amount in the invoice currency, formatted');
     assert.match(screen.getByText('INV-1').closest('tr')?.textContent || '', /1,080\.00.*1,200\.00/, 'what is in the books, and what today gives');
     // one line per account the entry touches, and the sum of it in money
