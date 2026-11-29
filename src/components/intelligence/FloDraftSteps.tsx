@@ -1,0 +1,89 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
+import { failed, ok, type ActionResult } from '../../lib/serverAction';
+
+/**
+ * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
+ * through the day without leaving the conversation. Same server review as the Assistant drafts screen: each
+ * acceptance is the server's own replay, and a high-risk step is applied alone and asked about twice.
+ */
+type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
+interface StepPreview { title: string; lines: string[] }
+interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
+interface Review { id: string; revision: string; steps: Step[] }
+
+function parseReview(raw: unknown): Review {
+  const body = raw as Review;
+  if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new Error('The draft could not be read');
+  return body;
+}
+
+const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck']);
+
+export function FloDraftSteps({ base, sandboxId, tick, onChanged }: { base: string; sandboxId: string; tick: number; onChanged?: () => void }) {
+  const [review, setReview] = useState<Review | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
+  const path = `${base}/${encodeURIComponent(sandboxId)}`;
+
+  const load = useCallback(async () => {
+    try { setReview(await runCommand({ path, parse: parseReview })); } catch { setReview(null); }
+  }, [path]);
+  useEffect(() => { void load(); }, [load, tick]);
+
+  const act = async (kind: 'accept' | 'reject', stepIds: string[], confirmHighRisk?: string): Promise<ActionResult> => {
+    if (!review) return failed('No draft is open');
+    setBusy(true); setError('');
+    try {
+      const rechecked = stepIds.filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
+      const next = await runCommand({ path: `${path}/${kind}`, method: 'POST', parse: parseReview,
+        body: { revision: review.revision, stepIds, ...(kind === 'accept' && rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
+      setReview(next); setConfirming(null); onChanged?.();
+      return ok(undefined);
+    } catch (err) {
+      const body = err instanceof ServerCommandError ? err.body as { code?: string; details?: { stepId?: string; preview?: StepPreview } } : undefined;
+      if (body?.code === 'SANDBOX_HIGH_RISK_CONFIRM' && body.details?.stepId && body.details.preview) {
+        setConfirming({ stepId: body.details.stepId, preview: body.details.preview });
+      } else {
+        setError(commandErrorMessage(err));
+        void load();
+      }
+      return failed(err);
+    } finally { setBusy(false); }
+  };
+
+  const open = review?.steps.filter(s => OPEN.has(s.state)) ?? [];
+  if (!open.length && !confirming && !error) return null;
+  const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
+  return <section aria-label="Changes Flo drafted" className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold text-[var(--text)]">Waiting for you: {open.length} change{open.length === 1 ? '' : 's'}</h2>
+      {open.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', open.map(s => s.id))}>
+        <Check aria-hidden="true" size={16} /> Accept all</button>}
+    </div>
+    <p className="text-xs text-[var(--muted)]">Nothing changes in your books until you accept.</p>
+    {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    <ul className="space-y-2">
+      {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
+        <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
+        {step.state === 'needs-recheck' && <p className="text-amber-700 dark:text-amber-400">The books changed since Flo drafted this. Check it before accepting.</p>}
+        <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> Accept</button>
+          <button type="button" className={button} disabled={busy} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> Remove</button>
+        </div>
+      </li>)}
+    </ul>
+    {confirming && <div role="alertdialog" aria-label="Confirm a high-risk change" className="rounded-lg border border-amber-400 p-2 text-sm">
+      <p className="font-semibold">This change is high-risk. Apply it?</p>
+      <p className="font-medium">{confirming.preview.title}</p>
+      <ul className="list-disc ps-5">{confirming.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [confirming.stepId], confirming.stepId)}>Apply this change</button>
+        <button type="button" className={button} disabled={busy} onClick={() => setConfirming(null)}>Not now</button>
+      </div>
+    </div>}
+  </section>;
+}

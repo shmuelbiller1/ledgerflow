@@ -9,8 +9,10 @@ import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore'
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
-import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
+import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
+import { planMyDay } from '../services/floDayPlan';
+import { formatTzDate } from '../utils/formatTzDate';
 import { memoryCostRange } from '../services/conversationMemory';
 import { countMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
 import { listRemembered, suggestFor, suggestionFrom } from '../services/rememberedDecisions';
@@ -231,6 +233,11 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
         // not cached by the books cache: the tax service keeps its own shared cache
         const q = parse(lookupUsSalesTaxInput, input);
         return ok(await lookupUsSalesTaxFor({ ...q, state: q.state.toUpperCase(), address: q.address.replace(/\s+/g, ' ') }, user.uid));
+      }
+      case 'plan_my_day': {
+        parse(planMyDayInput, input);
+        // today in the workspace's own time zone, never a date the model makes up
+        return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC')));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);

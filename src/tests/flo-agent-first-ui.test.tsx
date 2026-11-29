@@ -1,0 +1,89 @@
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import Copilot from '../components/intelligence/Copilot';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { getSupabase } from '../lib/db/client';
+
+afterEach(async () => { cleanup(); sessionStorage.clear(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+
+const draft = { id: 'draft-1', createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-24T00:00:00Z', pendingSteps: 0 };
+const step = { id: 'st1', command: 'invoice.create', preview: { title: 'New invoice for Acme', lines: ['2 hours consulting · $300.00'] }, state: 'pending', failureReason: null };
+
+test('Flo agent-first (#1067): the first question opens a draft by itself and its change is listed in the chat', async () => {
+  setComponentWorkspace('owner');
+  let opened = false, accepted = false;
+  const calls: Array<{ path: string; method: string; body?: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined;
+    calls.push({ path, method, body });
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: opened ? [draft] : [] });
+    if (path.endsWith('/sandboxes') && method === 'POST') { opened = true; return Response.json({ sandbox: draft }); }
+    if (path.endsWith('/assistant/turn')) return Response.json({ status: 'success', answer: 'I drafted the invoice.' });
+    if (path.endsWith('/draft-1/accept')) { accepted = true; return Response.json({ id: 'draft-1', revision: 'r2', steps: [{ ...step, state: 'accepted' }] }); }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [accepted ? { ...step, state: 'accepted' } : step] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+
+  render(<Copilot />);
+  await waitFor(() => screen.getByRole('button', { name: 'Start assistant' }));
+  // no "Start assistant" click: just ask
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Create an invoice for Acme for 2 hours of consulting' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => screen.getByText('I drafted the invoice.'));
+  assert.ok(calls.some(c => c.method === 'POST' && c.path.endsWith('/sandboxes')), 'a draft was opened by the question');
+  assert.ok(calls.some(c => c.path.endsWith('/draft-1/assistant/turn')), 'the turn went to the new draft');
+
+  // the drafted change shows up under the answer, waiting for the person
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  assert.ok(screen.getByText(/Nothing changes in your books until you accept/));
+});
+
+test('a high-risk change is asked about a second time before it is applied', async () => {
+  setComponentWorkspace('owner');
+  const bodies: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/draft-1/accept')) {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      bodies.push(body);
+      if (!body.confirmHighRisk) return Response.json({ code: 'SANDBOX_HIGH_RISK_CONFIRM', message: 'Confirm', details: { stepId: 'st1', preview: step.preview } }, { status: 409 });
+      return Response.json({ id: 'draft-1', revision: 'r2', steps: [{ ...step, state: 'accepted' }] });
+    }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [step] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+
+  render(<Copilot />);
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+  await waitFor(() => screen.getByRole('alertdialog', { name: 'Confirm a high-risk change' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Apply this change' }));
+  await waitFor(() => assert.equal(bodies.length, 2));
+  assert.equal(bodies[1].confirmHighRisk, 'st1');
+});
+
+test('a drafted change is accepted from the chat, and only that step is sent', async () => {
+  setComponentWorkspace('owner');
+  const bodies: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/draft-1/accept')) {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ id: 'draft-1', revision: 'r2', steps: [{ ...step, state: 'accepted' }] });
+    }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [step] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+
+  render(<Copilot />);
+  await waitFor(() => screen.getByText('New invoice for Acme'));
+  fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+  await waitFor(() => assert.ok(!screen.queryByText('New invoice for Acme'), 'the accepted change left the list'));
+  assert.deepEqual(bodies, [{ revision: 'r1', stepIds: ['st1'] }]);
+});

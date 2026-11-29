@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Firestore } from '../server/db/firestore';
+import { planMyDay } from '../server/services/floDayPlan';
+
+function books(data: Record<string, Array<Record<string, unknown>>>): Firestore {
+  return {
+    collection: (name: string) => ({
+      where: (_f: string, _op: string, ws: string) => ({
+        get: async () => ({ docs: (data[name] ?? []).filter(r => r.workspaceId === ws).map(r => ({ id: String(r.id), data: () => r })) }),
+      }),
+    }),
+  } as unknown as Firestore;
+}
+
+test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and unmatched bank lines, oldest first', async () => {
+  const plan = await planMyDay(books({
+    invoices: [
+      { id: 'i1', workspaceId: 'w', number: 'INV-1', customerName: 'Acme', status: 'sent', dueDate: '2026-11-01', amountCents: 50000, amountPaidCents: 10000 },
+      { id: 'i2', workspaceId: 'w', number: 'INV-2', customerName: 'Beta', status: 'sent', dueDate: '2026-10-15', amountCents: 20000 },
+      { id: 'i3', workspaceId: 'w', number: 'INV-3', status: 'sent', dueDate: '2026-11-01', amountCents: 9000, amountPaidCents: 9000 },
+      { id: 'i4', workspaceId: 'w', number: 'INV-4', status: 'void', dueDate: '2026-11-01', amountCents: 9000 },
+      { id: 'i5', workspaceId: 'w', number: 'INV-5', status: 'draft', date: '2026-11-28', amountCents: 7000 },
+      { id: 'i6', workspaceId: 'w', number: 'INV-6', status: 'sent', dueDate: '2026-12-30', amountCents: 7000 },
+      { id: 'x1', workspaceId: 'other', number: 'NOT-MINE', status: 'sent', dueDate: '2026-01-01', amountCents: 999999 },
+    ],
+    bills: [
+      { id: 'b1', workspaceId: 'w', vendorName: 'Power Co', status: 'open', dueDate: '2026-12-03', amountCents: 12000 },
+      { id: 'b2', workspaceId: 'w', vendorName: 'Rent', status: 'open', dueDate: '2026-12-20', amountCents: 100000 },
+    ],
+    bankLines: [
+      { id: 'l1', workspaceId: 'w', description: 'CARD 1234', date: '2026-11-27', amountCents: -4500 },
+      { id: 'l2', workspaceId: 'w', description: 'DEPOSIT', date: '2026-11-26', amountCents: 20000, status: 'matched' },
+    ],
+  }), 'w', '2026-11-29');
+
+  assert.equal(plan.today, '2026-11-29');
+  assert.deepEqual(plan.overdueInvoices.oldest.map(i => [i.number, i.amountCents]), [['INV-2', 20000], ['INV-1', 40000]]);
+  assert.equal(plan.overdueInvoices.totalCents, 60000);
+  assert.deepEqual(plan.billsDueSoon.next.map(b => b.name), ['Power Co'], 'only bills due within 7 days');
+  assert.deepEqual(plan.draftInvoices.items.map(i => i.number), ['INV-5']);
+  assert.deepEqual(plan.unmatchedBankLines.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
+  assert.ok(!JSON.stringify(plan).includes('NOT-MINE'), 'another workspace never shows');
+});

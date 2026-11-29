@@ -57,6 +57,7 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
 /** The empty chat: who the assistant is, how answers are marked, and questions to tap. */
 export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: string) => void; canDraft: boolean }) {
   const examples = [
+    'What should I do today?',
     'Who owes me money?',
     'What is my cash balance?',
     'Why is my profit lower than last month?',
