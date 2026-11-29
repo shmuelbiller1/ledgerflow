@@ -180,6 +180,7 @@ test('FLO-10: an attached receipt is read into the question box for the person t
   await waitFor(() => assert.match((screen.getByLabelText('Your question') as HTMLTextAreaElement).value, /Total: 12000 JPY/));
   const ocr = calls.find(c => c.path.endsWith('/api/ai/process'));
   assert.equal(ocr?.body?.task, 'read-document');
+  assert.equal((ocr?.body?.payload as Record<string, unknown>)?.workspaceId, 'component-workspace', 'the read is tied to the books it was attached in');
   assert.ok(!calls.some(c => c.path.endsWith('/assistant/turn')), 'the person sends it, not the attach');
 });
 

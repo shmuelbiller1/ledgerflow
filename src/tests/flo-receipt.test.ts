@@ -38,3 +38,11 @@ test('text from the document cannot add lines to the request, and the request fi
   assert.ok(text.length <= 1900);
   assert.equal((text.match(/^- /gm) ?? []).length, 10, 'at most ten lines');
 });
+
+test('a long receipt says how many lines were left out; a currency the OCR filled in is called assumed (Codex #1082)', () => {
+  const long = receiptRequest(draft({ lines: Array.from({ length: 13 }, (_, i) => ({ description: `item ${i}`, amountMinor: 100 })) }), 'USD');
+  assert.match(long, /3 more lines are on the document but not listed here: the line breakdown is incomplete/);
+  const filled = receiptRequest(draft({ currency: 'ILS', needsReview: ['currency'] }), 'ILS');
+  assert.match(filled, /The document shows no currency; ILS \(the books' currency\) is assumed\./);
+  assert.ok(!/assumed/.test(receiptRequest(draft(), 'USD')), 'a printed currency is not called assumed');
+});

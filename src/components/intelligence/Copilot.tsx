@@ -156,7 +156,9 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
     if (file.size > RECEIPT_READ_MAX_BYTES) { setError('That file is too large. Attach a photo or PDF under 10 MB.'); return; }
     sending.current = true; setBusy(true); setError('');
     try {
-      const draft = await aiService.readDocument(file, currency);
+      const draft = await aiService.readDocument(file, currency, workspaceId);
+      // the person moved to other books meanwhile: this chat is gone, drop the result
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       if (!draft) { setError('Flo could not read that document. Try a clearer photo, or type the details.'); return; }
       setQuestion(receiptRequest(draft, currency));
       document.getElementById(`${id}-question`)?.focus();

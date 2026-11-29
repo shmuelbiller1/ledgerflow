@@ -47,7 +47,11 @@ export function receiptRequest(draft: DocumentDraft, booksCurrency: string): str
   if (draft.taxMinor !== null) parts.push(`Tax: ${minorText(draft.taxMinor, currency)}`);
   const lines = draft.lines.slice(0, 10).map(line => `- ${clean(line.description, 80) || 'item'}: ${line.amountMinor === null ? 'not read' : minorText(line.amountMinor, currency)}`);
   if (lines.length) parts.push('Lines:', ...lines);
-  if (!draft.currency) parts.push(`The document shows no currency; ${booksCurrency} (the books' currency) is assumed.`);
+  // a long receipt is shortened, and says so: the breakdown is incomplete and must be checked (Codex #1082)
+  const omitted = draft.lines.length - lines.length;
+  if (omitted > 0) parts.push(`${omitted} more line${omitted === 1 ? ' is' : 's are'} on the document but not listed here: the line breakdown is incomplete, check it before accepting.`);
+  // the OCR service fills in the books' currency itself and flags it for review (receiptOcr.ts draftFromReply) (Codex #1082)
+  if (!draft.currency || draft.needsReview.includes('currency')) parts.push(`The document shows no currency; ${currency} (the books' currency) is assumed.`);
   if (draft.needsReview.length) parts.push(`Check before accepting: ${draft.needsReview.slice(0, 8).map(f => clean(f, 40)).join(', ')}.`);
   return parts.join('\n').slice(0, 1900);
 }
