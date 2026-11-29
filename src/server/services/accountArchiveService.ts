@@ -137,7 +137,7 @@ const CONNECTION_FIELD = /^(?:stripe|plaid|connect|payout|bankFeed)/i;
 const PERMISSION_FIELD = /delegat/i;
 
 /** Every record id in a backup gets a new one; every string equal to an old id is rewritten (references too). */
-export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceId: string): { backup: Record<string, unknown>; ids: Map<string, string> } {
+export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceId: string, newOwnerUid?: string): { backup: Record<string, unknown>; ids: Map<string, string> } {
   const ids = new Map<string, string>();
   const oldWorkspace = isRecord(backup.workspace) ? String(backup.workspace.id) : '';
   // ids built from the workspace ("<workspaceId>_2026-03" for a month's period) keep that shape, so the services
@@ -164,7 +164,8 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   }
   // every id is remapped (Codex #1072), and rewritten only where a reference belongs (a field named id/…Id/…Ids/…Ref,
   // or a settings map of ids), so a quantity, code or name that happens to read the same is left alone
-  const ID_FIELD = /(?:^id|Id|Ids|ID|Ref|Refs)$/;
+  // `repostKey` names the inventory item a posted stock-cost correction belongs to (Codex #1072)
+  const ID_FIELD = /(?:^id|Id|Ids|ID|Ref|Refs|^repostKey)$/;
   // a settings map whose values are ids (defaultAccountMappings: { ar: "1100" }) is rewritten whatever its keys are called (Codex #1072)
   const ID_MAP = /(?:Mappings?|AccountIds|IdMap)$/;
   // entries and rules name their project in `project` / `targetProject` (no Id suffix): rewritten only when the value
@@ -197,6 +198,18 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
       typeof row?.key === 'string' && ids.has(row.key) ? { ...row, key: ids.get(row.key) } : row);
   }
   const out = rewrite(rest) as Record<string, unknown>;
+  // an entry link stores its two transactions as `a` and `b`: both ends follow the transactions (Codex #1072)
+  if (Array.isArray(out.documentRecords)) {
+    out.documentRecords = (out.documentRecords as Array<Record<string, unknown>>).map(row => row?.kind === 'entryLink'
+      ? { ...row, ...(typeof row.a === 'string' && ids.has(row.a) ? { a: ids.get(row.a) } : {}), ...(typeof row.b === 'string' && ids.has(row.b) ? { b: ids.get(row.b) } : {}) }
+      : row);
+  }
+  // recurring schedules post as the person who made them; after import that is the importing owner, or the
+  // schedules would look active but never post (Codex #1072)
+  const oldOwner = isRecord(backup.workspace) && typeof backup.workspace.uid === 'string' ? backup.workspace.uid : '';
+  if (newOwnerUid && oldOwner && Array.isArray(out.recurring)) {
+    out.recurring = (out.recurring as Array<Record<string, unknown>>).map(rule => rule?.uid === oldOwner ? { ...rule, uid: newOwnerUid } : rule);
+  }
   // payment and bank connections belong to the old business and are never carried (Codex #1072): a copied Stripe
   // payout account would send the new workspace's invoice payments to it
   const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k) && !PERMISSION_FIELD.test(k)));
@@ -245,7 +258,7 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
   }
   for (const [from, target] of Object.entries(into)) {
     const ws = archive.workspaces.find(w => w.id === from)!;
-    const { backup, ids } = remapBackupIds(ws.backup, target);
+    const { backup, ids } = remapBackupIds(ws.backup, target, user.uid);
     // the files go back as the document records they were, each checked against the archived checksum
     const listed = new Map(((ws.backup.attachments as Array<Record<string, unknown>>) || []).map(a => [String(a.id), a]));
     const fileDocs: Array<Record<string, unknown>> = [];

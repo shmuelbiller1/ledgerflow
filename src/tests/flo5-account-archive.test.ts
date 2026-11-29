@@ -124,6 +124,18 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.equal((named.workspace as { name: string }).name, 'ws_old');
     const [namedInvoice] = named.invoices as Array<{ workspaceId: string; memo: string }>;
     assert.deepEqual([namedInvoice.workspaceId, namedInvoice.memo], ['ws_new', 'ws_old']);
+    // entry links, posted stock-cost corrections and recurring schedules follow the import (Codex #1072)
+    const more = remapBackupIds({ workspace: { id: 'w1', uid: 'old-person' },
+      transactions: [{ id: 'tx_aaaa' }, { id: 'tx_bbbb' }, { id: 'tx_corr', metadata: { repostKey: 'inv_item', correctsTxId: 'tx_aaaa' } }],
+      inventory: [{ id: 'inv_item' }],
+      documentRecords: [{ id: 'lnk_1', kind: 'entryLink', a: 'tx_aaaa', b: 'tx_bbbb', note: 'tx_aaaa' }],
+      recurring: [{ id: 'rec_1', uid: 'old-person' }, { id: 'rec_2', uid: 'a-teammate' }] }, 'w2', 'new-person');
+    const m = more.ids;
+    const [link] = more.backup.documentRecords as Array<Record<string, string>>;
+    assert.deepEqual([link.a, link.b, link.note], [m.get('tx_aaaa'), m.get('tx_bbbb'), 'tx_aaaa']);
+    const corr = (more.backup.transactions as Array<{ id: string; metadata?: Record<string, string> }>).find(t => t.metadata)!;
+    assert.deepEqual([corr.metadata!.repostKey, corr.metadata!.correctsTxId], [m.get('inv_item'), m.get('tx_aaaa')]);
+    assert.deepEqual((more.backup.recurring as Array<{ uid: string }>).map(r => r.uid), ['new-person', 'a-teammate']);
   });
 
   test('export → delete the account → sign up again → import: everything comes back', async () => {
