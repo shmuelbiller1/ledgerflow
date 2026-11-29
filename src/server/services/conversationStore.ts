@@ -48,9 +48,14 @@ export async function appendMessages(db: Runner, workspaceId: string, userId: st
 }
 
 /** The newest originals for a turn's context, oldest first; also applies the retention limit. */
-export async function readMessages(db: Runner, workspaceId: string, userId: string, limit = CONTEXT_ROWS): Promise<StoredMessage[]> {
+/** Removes this person's messages older than the retention limit; run before every read (Codex #1071). */
+async function applyRetention(db: Runner, workspaceId: string, userId: string): Promise<void> {
   await db.query(`delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and created_at < now() - make_interval(days => $3)`,
     [workspaceId, userId, MEMORY_RETENTION_DAYS]);
+}
+
+export async function readMessages(db: Runner, workspaceId: string, userId: string, limit = CONTEXT_ROWS): Promise<StoredMessage[]> {
+  await applyRetention(db, workspaceId, userId);
   const { rows } = await db.query<{ seq: string | number; role: MemoryRole; content: string; created_at: Date | string }>(
     `select seq, role, content, created_at from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 order by seq desc limit $3`,
     [workspaceId, userId, limit]);
@@ -59,6 +64,7 @@ export async function readMessages(db: Runner, workspaceId: string, userId: stri
 
 /** Every saved message, for the person's export. */
 export async function exportMessages(db: Runner, workspaceId: string, userId: string): Promise<Array<StoredMessage & { version: number; provenance: string }>> {
+  await applyRetention(db, workspaceId, userId);
   const { rows } = await db.query<{ seq: string | number; role: MemoryRole; content: string; created_at: Date | string; version: number; provenance: string }>(
     `select seq, role, content, created_at, version, provenance from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 order by seq`,
     [workspaceId, userId]);

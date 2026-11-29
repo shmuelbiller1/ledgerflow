@@ -46,10 +46,32 @@ export function redactSecrets(text: string): string {
   return text.replace(SECRET, '[removed]');
 }
 
-const FACT = /(?:[$€£₪]\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|ILS|%)|\b\d{4}-\d{2}-\d{2}\b|\b(?:INV|BILL|PO|CN|EST|JE)[-#]?\d+\b|\b[A-Za-z]+_[A-Za-z0-9]{6,}\b|\b\d+(?:\.\d+)?\b)/g;
+// Facts are found word by word, each word checked with anchored patterns and at most 40 characters long,
+// so the time grows with the text and never with backtracking (SonarCloud #1071).
+const NUM = String.raw`\d+(?:,\d{3})*(?:\.\d+)?`;
+const WORD_FACTS = [
+  new RegExp(String.raw`^[$€£₪]` + NUM + '$'),
+  new RegExp('^' + NUM + String.raw`(?:USD|EUR|GBP|ILS|%)$`),
+  /^\d{4}-\d{2}-\d{2}$/,
+  /^(?:INV|BILL|PO|CN|EST|JE)[-#]?\d+$/,
+  /^[A-Za-z]+_[A-Za-z0-9]{6,}$/,
+  new RegExp('^' + NUM + '$'),
+];
+const CURRENCY_WORD = /^(?:USD|EUR|GBP|ILS)$/;
 /** The facts in a message that a summary must keep: amounts, dates, document numbers, IDs and other numbers. */
 export function extractFacts(text: string): string[] {
-  return [...new Set(text.match(FACT) ?? [])];
+  const words = text.split(/\s+/).map(w => w.replace(/^[("'[]+|[)"'\],;:!?]+$|\.$/g, ''));
+  const facts = new Set<string>();
+  words.forEach((w, i) => {
+    if (!w || w.length > 40) return;
+    // "$ 500" and "500 USD" written with a space
+    if (/^[$€£₪]$/.test(w) && i + 1 < words.length && new RegExp('^' + NUM + '$').test(words[i + 1])) { facts.add(`${w} ${words[i + 1]}`); return; }
+    if (WORD_FACTS.some(re => re.test(w))) {
+      facts.add(w);
+      if (i + 1 < words.length && CURRENCY_WORD.test(words[i + 1]) && new RegExp('^' + NUM + '$').test(w)) facts.add(`${w} ${words[i + 1]}`);
+    }
+  });
+  return [...facts];
 }
 
 /** Drops exact repeats (same role and text) after the first, keeping order. */
@@ -69,16 +91,33 @@ const firstSentence = (text: string, max = 160) => {
   return cut.length > max ? `${cut.slice(0, max - 1)}…` : cut;
 };
 
+/** One message's summary line and facts, worked out once and reused while trimming (Codex #1071). */
+interface Digest { seq: number; key: string; line: string; facts: string[] }
+const digest = (m: StoredMessage): Digest => ({
+  seq: m.seq, key: `${m.role}\u0000${m.content.trim().replace(/\s+/g, ' ')}`,
+  line: `#${m.seq} ${m.role === 'user' ? 'Person' : 'Flo'}: ${firstSentence(m.content)}`, facts: extractFacts(m.content),
+});
+
+function summaryFrom(digests: Digest[]): MemorySummary {
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  const facts = new Set<string>();
+  for (const d of digests) {
+    for (const f of d.facts) facts.add(f);
+    if (seen.has(d.key)) continue;
+    seen.add(d.key);
+    lines.push(d.line);
+  }
+  const text = [...lines, ...(facts.size ? [`Facts mentioned: ${[...facts].join(', ')}`] : [])].join('\n');
+  return { fromSeq: digests[0]?.seq ?? 0, toSeq: digests.at(-1)?.seq ?? 0, text, facts: [...facts], lossy: true, tokens: countTokens(text) };
+}
+
 /**
  * One compact, lossy summary of old messages. Every fact in the originals is listed, and each line names
  * its message number, so a correction ("not $500, $50") stays next to what it corrects.
  */
 export function summarize(messages: StoredMessage[]): MemorySummary {
-  const unique = dedupe(messages);
-  const lines = unique.map(m => `#${m.seq} ${m.role === 'user' ? 'Person' : 'Flo'}: ${firstSentence(m.content)}`);
-  const facts = [...new Set(messages.flatMap(m => extractFacts(m.content)))];
-  const text = [...lines, ...(facts.length ? [`Facts mentioned: ${facts.join(', ')}`] : [])].join('\n');
-  return { fromSeq: messages[0]?.seq ?? 0, toSeq: messages.at(-1)?.seq ?? 0, text, facts, lossy: true, tokens: countTokens(text) };
+  return summaryFrom(messages.map(digest));
 }
 
 /** True when every fact in the originals appears in the summary (the facts guard). */
@@ -107,26 +146,36 @@ export function planContext(messages: StoredMessage[], settings: MemorySettings,
   const anyOld = all.some(m => Date.parse(m.createdAt) < ageLimit);
   const plain: ContextPlan = { recent: all, omitted: [], tokens: 0, compressed: false };
   if (!anyOld && historyTokens(plain) <= budget) return { ...plain, tokens: historyTokens(plain) };
+  const digests = new Map(all.map(m => [m.seq, digest(m)]));
   let recent = all.slice(-KEEP_RECENT);
   let older = all.slice(0, Math.max(0, all.length - KEEP_RECENT));
   const omitted: number[] = [];
-  const plan = (): ContextPlan => ({ ...(older.length ? { summary: summarize(older) } : {}), recent, omitted, tokens: 0, compressed: true });
-  let current = plan();
-  // over the cap (rendered text, labels included): first the summary loses its oldest lines, then the oldest
-  // recent message moves into the summary, then a single long message is shortened. Originals stay stored.
-  while (historyTokens(current) > budget) {
-    if (older.length > 1) { omitted.push(older[0].seq); older = older.slice(1); }
-    else if (recent.length > 1) { older = [...older, recent[0]]; recent = recent.slice(1); }
-    else if (older.length === 1) { omitted.push(older[0].seq); older = []; }
-    else if (recent.length === 1) {
-      const m = recent[0];
-      const room = Math.max(0, (budget - historyTokens({ ...current, recent: [{ ...m, content: '' }] })) * 4 - 80);
-      recent = [{ ...m, content: `${m.content.slice(0, room)} … [shortened; the full message #${m.seq} is kept]` }];
-      current = plan();
+  const build = (drop: number): ContextPlan => {
+    const kept = older.slice(drop).map(m => digests.get(m.seq)!);
+    return { ...(kept.length ? { summary: summaryFrom(kept) } : {}), recent, omitted: [...omitted, ...older.slice(0, drop).map(m => m.seq)], tokens: 0, compressed: true };
+  };
+  // over the cap (rendered text, labels included): first the summary loses its oldest lines (found by halving,
+  // so a long history is planned in a few passes, not one per line), then the oldest recent message moves into
+  // the summary, then a single long message is shortened. Originals stay stored.
+  for (;;) {
+    if (historyTokens(build(0)) <= budget) break;
+    if (older.length > 1 && historyTokens(build(older.length - 1)) <= budget) {
+      let lo = 1, hi = older.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (historyTokens(build(mid)) <= budget) hi = mid; else lo = mid + 1; }
+      omitted.push(...older.slice(0, lo).map(m => m.seq));
+      older = older.slice(lo);
       break;
-    } else break;
-    current = plan();
+    }
+    if (older.length > 1) { omitted.push(...older.slice(0, -1).map(m => m.seq)); older = older.slice(-1); }
+    if (recent.length > 1) { older = [...older, recent[0]]; recent = recent.slice(1); continue; }
+    if (older.length) { omitted.push(...older.map(m => m.seq)); older = []; continue; }
+    const m = recent[0];
+    if (!m) break;
+    const room = Math.max(0, (budget - historyTokens({ ...build(0), recent: [{ ...m, content: '' }] })) * 4 - 80);
+    recent = [{ ...m, content: `${m.content.slice(0, room)} … [shortened; the full message #${m.seq} is kept]` }];
+    break;
   }
+  const current = build(0);
   return { ...current, tokens: historyTokens(current) };
 }
 

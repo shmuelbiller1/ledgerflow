@@ -32,6 +32,9 @@ test('memory is stored per person AND workspace, in order, and removed on reques
   assert.ok(mine.every(m => !m.content.includes('sk_live')), 'secrets are removed before saving');
   assert.ok(mine.every(m => !/someone else|other books/.test(m.content)), 'no other person or workspace');
   assert.equal((await exportMessages(pool, ws, 'u1'))[0].provenance, 'flo');
+  // the retention limit also applies to viewing and exporting (Codex #1071)
+  await pool.query(`insert into assistant."conversationMessages" (workspace_id, user_id, seq, role, content, created_at) values ($1, 'u1', 99, 'user', 'too old', now() - interval '400 days')`, [ws]);
+  assert.ok((await exportMessages(pool, ws, 'u1')).every(m => m.content !== 'too old'));
 
   assert.equal(await clearMessages(pool, ws, 'u1'), 3);
   assert.equal((await readMessages(pool, ws, 'u1')).length, 0);
