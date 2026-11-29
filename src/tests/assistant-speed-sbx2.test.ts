@@ -476,10 +476,12 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     modelCalls.length = 0;
     const model = await a.turn('Create an invoice for Acme Ltd for two hours of consulting.');
     assert.equal(model.status, 200, JSON.stringify(model.json));
-    assert.deepEqual([model.json.path, model.json.modelTier, model.json.modelReason], ['model', 'simple', 'simple']);
+    assert.equal(model.json.path, 'model');
+    // the person is not told which model answered (owner, 29 Nov 2026); the stored metric keeps it
+    for (const field of ['model', 'modelTier', 'modelReason']) assert.equal(model.json[field], undefined, field);
     assert.deepEqual(modelCalls, [DEFAULT_ASSISTANT_MODELS.simple]);
     const strong = await a.turn('Why is my profit lower than last month?');
-    assert.deepEqual([strong.json.modelTier, strong.json.modelReason], ['simple', 'several-steps'], 'a several-step question starts on the simple model');
+    assert.equal(strong.json.path, 'model');
     const usage = strong.json.usage as AssistantUsage;
     assert.equal(usage.turns, 4);
     assert.equal(usage.modelTurns, 2);
@@ -487,6 +489,7 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.equal(rows.length, 4);
     const stored = JSON.stringify(rows);
     for (const secret of ['Acme', 'consulting', 'profit', 'A model answer']) assert.ok(!stored.includes(secret), `${secret} is not stored`);
+    assert.ok(stored.includes('"modelTier":"simple"') && stored.includes('several-steps'), 'the tier and the reason are kept in the stored metric');
   });
 
   test('at the plan limit a model turn is refused politely, code answers still work, and no cheaper model is used instead', async t => {
