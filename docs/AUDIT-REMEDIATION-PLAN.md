@@ -93,6 +93,14 @@ The fixes stop new defects but do not repair records already written. `npm run a
 
 `--before` should be the day the fixes reached that database. Exit code 3 means there are leads; corrections are posted as ordinary adjusting entries after review, never by editing the old record. Regression: `audit-followups-exposure.test.tsx`; smoke-run on the local PostgreSQL harness.
 
+### AF-010 leftovers — now done
+
+| ID | Finding | Status |
+|---|---|---|
+| AF-010-F1 | Two `allocateCents` primitives with opposite contracts (coerce vs throw). | **FIXED** — one allocator (`src/lib/Allocation.ts`, throws on weights that cannot share anything out). The posting-template `allocateCents` is now a wrapper over it that states its own policy: a weight that is not a positive finite number counts as 0, and when nothing counts the total goes to the first slot. Both refuse a total that is not a safe integer. Same numbers as before for every valid input (2,000-shape property test). Regression: `audit-af010-money-primitives.test.ts` |
+| AF-010-F4 | Arabic-Indic digits read as 0. | **FIXED** — `parseAmountToCents` / `readAmountCents` / `isAmountText` and `TruthEngine.parseAmountToCents` read Arabic-Indic (`٠–٩`) and Persian (`۰–۹`) digits, with `٫` as the decimal point and `٬` as the thousands separator (`'١٬٢٣٤٫٥٠'` → 123450). Regression: `audit-af010-money-primitives.test.ts` |
+| AF-010-F7 | The amount calculator lost exactness past 2^53. | **FIXED** — numbers are built on BigInt only, and a result past `Number.MAX_SAFE_INTEGER` cents is refused (`too large to hold exactly`) instead of returned as a rounded float. Regression: `audit-af010c-expr-csv.test.ts` |
+
 ### Still open (not code)
 
 - Coverage: `3,499` of `3,694` files are still unreviewed and `195` are partly reviewed (`audit/accounting-review-2026-11-22/COVERAGE.md`).
