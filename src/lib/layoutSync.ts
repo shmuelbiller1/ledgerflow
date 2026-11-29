@@ -77,7 +77,7 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
         if (changed && !reloaded) { window.location.reload(); return; }
       }
       // what the profile holds, so a local change that never reached it is still sent
-      lastSaved = JSON.stringify(Object.fromEntries(Object.entries(saved.values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+      lastSaved = JSON.stringify(Object.fromEntries(Object.entries(saved.values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => a.localeCompare(b))));
     }
     ready = true;
     await saveIfChanged();

@@ -57,7 +57,7 @@ const browserStore = (): Store | undefined => { try { return typeof localStorage
 function keysOf(store: Store, match: (key: string) => boolean): string[] {
   const keys: string[] = [];
   for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k !== null && match(k)) keys.push(k); }
-  return keys.sort();
+  return keys.sort((a, b) => a.localeCompare(b));
 }
 
 /** The setup kept in this browser, as the profile stores it (too-large values are left out). */
