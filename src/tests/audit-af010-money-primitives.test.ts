@@ -30,9 +30,9 @@ test('AF-010 kernel allocateCents: largest remainder, parts always sum to total 
   }
 });
 
-test('AF-010-F1: the two allocateCents primitives have silently different contracts', () => {
-  // The kernel posting allocator COERCES degenerate weights (all zero / negative) onto the first
-  // slot; the "canonical" Allocation module THROWS. Both are used in money paths today.
+test('AF-010-F1: one allocator; the template family states its degenerate-weight policy on top of it', () => {
+  // fixed: the kernel posting allocator is the canonical one behind an explicit first-slot policy
+  // (degenerate weights put the total on the first slot); the canonical allocator THROWS.
   assert.deepEqual(kernelAlloc(500, [0, 0]), [500, 0], 'kernel: zero weights -> first slot takes all');
   assert.deepEqual(kernelAlloc(100, []), [], 'kernel: empty weights -> empty array');
   assert.deepEqual(kernelAlloc(100, [5, -3, 2]), [71, 0, 29], 'kernel: negative weight clamped to 0');
@@ -42,6 +42,21 @@ test('AF-010-F1: the two allocateCents primitives have silently different contra
   // where both accept the inputs they agree
   for (const [total, weights] of [[100, [1, 1, 1]], [23499, [10000, 10000]], [-101, [1, 1]], [7, [3, 2, 1]]] as const) {
     assert.deepEqual(kernelAlloc(total, [...weights]), canonicalAlloc(total, [...weights]));
+  }
+  // the template family's policy, stated in its wrapper over the canonical allocator
+  assert.deepEqual(kernelAlloc(-7, [-1, 0, -2]), [-7, 0, 0], 'negative weights count as 0');
+  assert.deepEqual(kernelAlloc(100, [1, NaN, Infinity, 1]), [50, 0, 0, 50], 'a weight that is not a positive finite number counts as 0');
+  assert.throws(() => canonicalAlloc(100, [1, Infinity]), /positive finite numbers/, 'canonical: infinite weight throws');
+  // the total is integer minor units under either policy, so the parts can always add up to it
+  assert.throws(() => kernelAlloc(10.5, [1, 1]), /safe integer/);
+  assert.throws(() => kernelAlloc(Number.NaN, [1, 1]), /safe integer/);
+  // the kernel allocator is the canonical one once its policy has zeroed what cannot count, for every shape
+  for (let seed = 1; seed <= 2000; seed++) {
+    const total = ((seed * 7919) % 2_000_001) - 1_000_000;
+    const weights = Array.from({ length: seed % 6 }, (_, i) => ((seed * (i + 3)) % 500) - (seed % 7 === 0 ? 250 : 0));
+    const usable = weights.map(w => Math.max(0, w));
+    const expected = usable.some(w => w > 0) ? canonicalAlloc(total, usable) : usable.map((_, i) => (i === 0 ? total : 0));
+    assert.deepEqual(kernelAlloc(total, weights), expected, `seed ${seed}`);
   }
 });
 
@@ -101,8 +116,14 @@ test('AF-010-F4: utils.parseAmountToCents boundary table', () => {
   ];
   for (const [input, expected] of cases) assert.equal(parseAmountToCents(input as never), expected, String(input));
   assert.ok(parseAmountToCents('-0') === 0, '-0 is numerically zero (strictEqual would see -0)');
-  // non-Latin digits are stripped to a silent zero
-  assert.equal(parseAmountToCents('۱۲۳'), 0, 'OBSERVED: Arabic-Indic digits become 0, not a refusal');
+  // fixed: Arabic-Indic and Persian digits are read as the digits they are, never a silent zero
+  assert.equal(parseAmountToCents('۱۲۳'), 12300, 'Persian digits');
+  assert.equal(parseAmountToCents('١٢٣٫٤٥'), 12345, 'Arabic-Indic digits with the Arabic decimal separator');
+  assert.equal(parseAmountToCents('١٬٢٣٤٫٥٠'), 123450, 'Arabic thousands separator');
+  assert.equal(parseAmountToCents('(٥٠٠)'), -50000);
+  assert.equal(parseAmountToCents('٥٠٠٠', { currency: 'JPY' }), 5000);
+  assert.equal(TruthEngine.parseAmountToCents('١٬٢٣٤٫٥٠'), 123450, 'the dialogs\' parser reads them too');
+  assert.equal(TruthEngine.parseAmountToCents('(۷۵)'), -7500);
   // fixed 28 Oct: a non-finite number is no amount
   assert.equal(parseAmountToCents(Infinity), 0);
   assert.equal(parseAmountToCents(-Infinity), 0);

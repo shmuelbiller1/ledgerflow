@@ -150,20 +150,20 @@ Executed evidence: `src/tests/audit-af010d-currency-period.test.ts` (4/4).
   amount string's sign, so parser quirks cannot flip a bank line's direction; malformed captures
   can't reach `Decimal` because the amount regexes are numeric-only.
 
-## Status update — 2026-11-22 (audit #1002 remediation, after PR #1062 and the follow-up PR)
+## Status update — 2026-11-22 (audit #1002 remediation, after PR #1062, PR #1070 and the AF-010 follow-up)
 
 Re-checked on the working tree (not the pin) by calling the helpers directly. "Fixed" means the call now
 behaves as the fix direction above asks.
 
 | ID | Now | Evidence |
 |---|---|---|
-| AF-010-F1 | **Open (design).** Both allocators still exist with their own contracts; no numeric divergence known. | not changed in this pass |
+| AF-010-F1 | **Fixed.** One allocator (`lib/Allocation.ts`, throws on degenerate weights); the posting-template `allocateCents` wraps it with an explicit first-slot policy (non-positive / non-finite weights count as 0; nothing counts → the total goes to the first slot). Both refuse a non-safe-integer total. Same output as before for every valid input. | `audit-af010-money-primitives.test.ts` (2,000-shape property) |
 | AF-010-F2 | **Fixed.** `parseAmountToCents('(100.00)')` → `-10000`. | `src/lib/moneyFormat.ts` |
 | AF-010-F3 | **Fixed for render paths.** Malformed text raises a named error (`"1.2.3" is not an amount`) instead of a raw `DecimalError`, and `readAmountCents` returns `null`; the screens changed in the MU-01 passes read typed text through `readAmountCents`. | `audit-mu01-minor-unit-callers.test.tsx`, `mu01-remaining-inputs.test.tsx` |
-| AF-010-F4 | **Partly fixed.** `Infinity` now returns `0` (an integer), but Arabic-Indic digits (`'۱۲۳'`) still read as `0` instead of being refused or converted. | open |
+| AF-010-F4 | **Fixed.** `Infinity` returns `0`; Arabic-Indic and Persian digits are converted (`'۱۲۳'` → 12300, `'١٬٢٣٤٫٥٠'` → 123450) in `parseAmountToCents`, `readAmountCents`, `isAmountText` and `TruthEngine.parseAmountToCents`. `bankCsvAmountCents` still refuses them (null), never 0. | `audit-af010-money-primitives.test.ts` |
 | AF-010-F5 | **Fixed.** `sanitizeCsvCell(' =1+1')` neutralises the whitespace-prefixed formula. | `src/lib/utils.ts` |
 | AF-010-F6 | **Fixed.** `formatDecimal(±Infinity)` throws `RangeError`; `formatDecimal(cents, currency)` writes the currency's own decimals. | PR #1062 |
-| AF-010-F7 | Not re-tested in this pass. | — |
+| AF-010-F7 | **Fixed.** BigInt-only number building; a result past `Number.MAX_SAFE_INTEGER` cents is refused. | `audit-af010c-expr-csv.test.ts` |
 
 **Minor units (MU-01 / IM-01, audit #1002).** `parseAmountToCents` / `readAmountCents` scale by the
 currency's ISO 4217 exponent when given one (`'5000'` JPY → 5000; `'1.25'` KWD → 1250) and keep cents only
