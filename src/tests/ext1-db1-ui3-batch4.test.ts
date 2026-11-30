@@ -464,6 +464,30 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
         (err: unknown) => err instanceof StaleDocumentCommandContextError,
       );
       assert.equal(fetchSentAfterSwitch, 0, 'workspace switch during token acquisition aborts before fetch');
+
+      const seenSleeps: number[] = [];
+      let rateLimitAttempts = 0;
+      globalThis.fetch = (async () => {
+        rateLimitAttempts++;
+        if (rateLimitAttempts === 1) {
+          return new Response(JSON.stringify({ message: 'Slow down' }), {
+            status: 429,
+            headers: { 'Content-Type': 'application/json', 'Retry-After': '3' },
+          });
+        }
+        return new Response(JSON.stringify({ data: { id: 'inv_429_ok' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }) as typeof fetch;
+      const rateLimited = new ServerCommandTransport({
+        isActiveContext: () => true,
+        async getToken() { return null; },
+        async sleep(ms) { seenSleeps.push(ms); },
+      });
+      const recovered = await rateLimited.execute('invoice.create', { id: 'inv_429_ok' }, { workspaceId: 'ws_live', actorUid: 'u1' });
+      assert.equal(recovered.id, 'inv_429_ok');
+      assert.deepEqual(seenSleeps, [3000], 'honors bounded Retry-After header on 429');
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -490,6 +514,7 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
           { id: longHebrewLoanId, workspaceId: 'ws_src', name: 'Hebrew Loan' },
           { id: '1', workspaceId: 'ws_src', name: 'Numeric Loan One' },
           { id: ':'.repeat(120), workspaceId: 'ws_src', name: 'Hashed Segment Loan' },
+          { id: 'vertical-accounting', workspaceId: 'ws_src', name: 'Extension Namespace Collision Loan' },
         ],
         transactions: [
           { id: 'tx_src_1', workspaceId: 'ws_src', description: 'Posting' },
@@ -553,6 +578,7 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
     assert.equal(rows[0].key, expectedLoanKey);
     assert.equal(rows[0].id, extensionRecordDocId('ws_dst', 'loans', expectedLoanKey));
     assert.equal((rows[0].value as Record<string, unknown>).loanId, newLoanId);
+    assert.equal(rows[1].extensionId, 'vertical-accounting', 'extensionId namespace stays literal even when an entity id matches');
     assert.equal(rows[1].key, 'lease:1', 'plain lease name colliding with loan ID 1 is never remapped');
     assert.equal(rows[1].id, extensionRecordDocId('ws_dst', 'vertical-accounting', 'lease:1'));
 

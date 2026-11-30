@@ -40,6 +40,7 @@ export interface CommandTransport {
 export interface ServerCommandTransportHooks {
   isActiveContext?(actorUid: string, workspaceId: string): boolean;
   getToken?(): Promise<string | null>;
+  sleep?(ms: number): Promise<void>;
   onCreditLimitRefusal?(info: { docId: string; message: string; canOverride: boolean }): void;
   onAcceptedResult?(
     actorUid: string,
@@ -98,16 +99,21 @@ export class ServerCommandTransport implements CommandTransport {
           throw new StaleDocumentCommandContextError({ cause: error });
         }
         if (error instanceof ServerCommandError) {
+          const pause = (ms: number) => (this.hooks.sleep
+            ? this.hooks.sleep(ms)
+            : new Promise<void>(resolve => setTimeout(resolve, ms)));
           if (writeWasAccepted(error)) {
             if (attempt < 1) {
-              await new Promise(resolve => setTimeout(resolve, 250));
+              await pause(250);
               continue;
             }
             payload = {};
             break;
           }
           if (error.status === 429 && attempt < 2) {
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            const retryAfter = Number(error.retryAfter || 1);
+            const delayMs = Math.min(5, Math.max(1, Number.isFinite(retryAfter) ? retryAfter : 1)) * 1000;
+            await pause(delayMs);
             continue;
           }
           const answer = isPlainRecord(error.body) ? error.body : {};

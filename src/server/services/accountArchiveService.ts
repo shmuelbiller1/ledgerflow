@@ -227,25 +227,37 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
       ? (rest.extensionRecords as Array<Record<string, unknown>>)
       : [];
     out.extensionRecords = (out.extensionRecords as Array<Record<string, unknown>>).map((row, idx) => {
-      if (!isRecord(row) || typeof row.extensionId !== 'string' || typeof row.key !== 'string') return row;
-      const rawVal = isRecord(rawRows[idx]?.value) ? (rawRows[idx].value as Record<string, unknown>) : undefined;
-      const ext = extensionRegistry.get(row.extensionId);
+      if (!isRecord(row) || typeof row.key !== 'string') return row;
+      const rawRow = isRecord(rawRows[idx]) ? rawRows[idx] : undefined;
+      const origExtensionId = typeof rawRow?.extensionId === 'string'
+        ? rawRow.extensionId
+        : (typeof row.extensionId === 'string' ? row.extensionId : '');
+      if (!origExtensionId) return row;
+      const rawVal = isRecord(rawRow?.value) ? (rawRow.value as Record<string, unknown>) : undefined;
+      const ext = extensionRegistry.get(origExtensionId);
       const nextKey = ext?.remapRecordKey
         ? ext.remapRecordKey(row.key, rawVal, oldId => ids.get(oldId))
         : row.key;
-      const nextValue = (
-        row.extensionId === 'vertical-accounting'
-        && row.key.startsWith('revenue:')
-        && isRecord(row.value)
-        && rawVal
-      )
-        ? { ...row.value, contractId: rawVal.contractId ?? null, periodId: rawVal.periodId ?? null }
-        : row.value;
-      const nextDocId = extensionRecordDocId(targetWorkspaceId, row.extensionId, nextKey);
+      let nextValue = row.value;
+      if (isRecord(row.value) && rawVal) {
+        const literalOverrides: Record<string, unknown> = {};
+        if (origExtensionId === 'vertical-accounting' && row.key.startsWith('revenue:')) {
+          literalOverrides.contractId = rawVal.contractId ?? null;
+          literalOverrides.periodId = rawVal.periodId ?? null;
+        }
+        if (typeof rawVal.eventId === 'string') {
+          literalOverrides.eventId = rawVal.eventId;
+        }
+        if (Object.keys(literalOverrides).length > 0) {
+          nextValue = { ...row.value, ...literalOverrides };
+        }
+      }
+      const nextDocId = extensionRecordDocId(targetWorkspaceId, origExtensionId, nextKey);
       return {
         ...row,
         id: nextDocId,
         workspaceId: targetWorkspaceId,
+        extensionId: origExtensionId,
         key: nextKey,
         value: nextValue,
       };
