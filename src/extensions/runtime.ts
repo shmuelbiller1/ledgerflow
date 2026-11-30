@@ -193,21 +193,13 @@ export function createExtensionScopedStore(
         updatedAt: nowIso,
       };
       if (tx) tx.set(ref, payload, { merge: true });
-      else {
-        await ctx.db.runTransaction(async innerTx => {
-          innerTx.set(ref, payload, { merge: true });
-        });
-      }
+      else await ref.set(payload, { merge: true });
     },
 
     async delete(key: string): Promise<void> {
       const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
       if (tx) tx.delete(ref);
-      else {
-        await ctx.db.runTransaction(async innerTx => {
-          innerTx.delete(ref);
-        });
-      }
+      else await ref.delete();
     },
 
     async list(keyPrefix = ''): Promise<Array<{ key: string; value: Record<string, unknown> }>> {

@@ -445,6 +445,25 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
       assert.equal(callCount, 2, 'retries once with same idempotency key before accepting empty result');
       assert.equal(seenIdempotencyKeys[0], seenIdempotencyKeys[1]);
       assert.equal(acceptedCallbacks, 1);
+
+      let contextCurrent = true;
+      let fetchSentAfterSwitch = 0;
+      globalThis.fetch = (async () => {
+        fetchSentAfterSwitch++;
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch;
+      const guarded = new ServerCommandTransport({
+        isActiveContext: () => contextCurrent,
+        async getToken() {
+          contextCurrent = false;
+          return 'tok_after_switch';
+        },
+      });
+      await assert.rejects(
+        () => guarded.execute('invoice.create', { id: 'inv_stale' }, { workspaceId: 'ws_live', actorUid: 'u1' }),
+        (err: unknown) => err instanceof StaleDocumentCommandContextError,
+      );
+      assert.equal(fetchSentAfterSwitch, 0, 'workspace switch during token acquisition aborts before fetch');
     } finally {
       globalThis.fetch = originalFetch;
     }

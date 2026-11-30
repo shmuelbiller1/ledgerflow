@@ -263,5 +263,7 @@ export function registerInternalDomainSubscribers(bus: DomainEventBus): void {
     },
   );
 
-  extensionRegistry.bindEventHandlers(bus);
+  extensionRegistry.bindEventHandlers(bus, {
+    runInTransaction: (db, fn) => db.runTransaction(fn),
+  });
 }

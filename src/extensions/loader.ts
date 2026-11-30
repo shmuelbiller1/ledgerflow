@@ -6,7 +6,7 @@
  * onto the `EVT-1` `DomainEventBus` with workspace-level enablement gating.
  */
 import type { AnyCommandDefinition } from '../server/commands/types';
-import type { Firestore } from '../server/db/firestore';
+import type { Firestore, Transaction } from '../server/db/firestore';
 import type { DomainEventEnvelope } from '../server/events/domainEvents';
 import type { DomainEventBus } from '../server/events/outboxDispatcher';
 import type { LedgerFlowExtension } from './contract';
@@ -89,6 +89,7 @@ export class ExtensionRegistry {
     bus: DomainEventBus,
     options: {
       loadWorkspace?(db: Firestore, workspaceId: string): Promise<Record<string, unknown> | null>;
+      runInTransaction?<T>(db: Firestore, fn: (tx: Transaction) => Promise<T>): Promise<T>;
     } = {},
   ): () => void {
     const unsubscribers: Array<() => void> = [];
@@ -105,13 +106,20 @@ export class ExtensionRegistry {
           async (envelope: DomainEventEnvelope, ctx) => {
             const ws = await loadWorkspace(ctx.db, envelope.workspaceId);
             if (!this.isEnabledForWorkspace(ws, ext.id)) return;
-            const store = createExtensionScopedStore({ db: ctx.db, workspaceId: envelope.workspaceId }, null, ext.id);
-            await handler.handle(envelope, {
-              workspaceId: envelope.workspaceId,
-              extensionId: ext.id,
-              putExtensionRecord: (key, value) => store.put(key, value),
-              getExtensionRecord: key => store.get(key),
-            });
+            const invoke = async (tx: Transaction | null) => {
+              const store = createExtensionScopedStore({ db: ctx.db, workspaceId: envelope.workspaceId }, tx, ext.id);
+              await handler.handle(envelope, {
+                workspaceId: envelope.workspaceId,
+                extensionId: ext.id,
+                putExtensionRecord: (key, value) => store.put(key, value),
+                getExtensionRecord: key => store.get(key),
+              });
+            };
+            if (options.runInTransaction) {
+              await options.runInTransaction(ctx.db, tx => invoke(tx));
+            } else {
+              await invoke(null);
+            }
           },
         );
         unsubscribers.push(unsubscribe);

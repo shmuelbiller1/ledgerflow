@@ -5,6 +5,7 @@
  * with stable idempotency keys, bounded 429/network retries, and stale-workspace protection,
  * while `GuestCommandTransport` isolates IndexedDB sample-company handlers.
  */
+import { getIdToken } from '../firebase';
 import { runCommand, ServerCommandError, writeWasAccepted } from './runCommand';
 
 export class StaleDocumentCommandContextError extends Error {
@@ -38,6 +39,7 @@ export interface CommandTransport {
 
 export interface ServerCommandTransportHooks {
   isActiveContext?(actorUid: string, workspaceId: string): boolean;
+  getToken?(): Promise<string | null>;
   onCreditLimitRefusal?(info: { docId: string; message: string; canOverride: boolean }): void;
   onAcceptedResult?(
     actorUid: string,
@@ -78,10 +80,15 @@ export class ServerCommandTransport implements CommandTransport {
       if (!this.isContextCurrent(actorUid, workspaceId)) {
         throw new StaleDocumentCommandContextError();
       }
+      const token = await (this.hooks.getToken ? this.hooks.getToken() : getIdToken()).catch(() => null);
+      if (!this.isContextCurrent(actorUid, workspaceId)) {
+        throw new StaleDocumentCommandContextError();
+      }
       try {
         payload = await runCommand({
           path: `/api/v1/commands/${encodeURIComponent(name)}`,
           method: 'POST',
+          token,
           headers: { 'Idempotency-Key': operationId },
           body: { workspaceId, input },
         });
