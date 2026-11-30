@@ -19,7 +19,7 @@ import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
-export function TransactionEditModalView({ transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   // Manual journals created by JournalEntryModal store already-converted home
   // amounts, retaining originalCurrency only as an FX reference. Display those
@@ -680,6 +680,40 @@ export function TransactionEditModalView({ transaction, accounts, lockDate, onCl
                 </div>
               )}
             </div>
+
+          {fxPreview && !isLocked && !isReverseMode && !isDocBacked && (
+            <section aria-label="Review exchange difference" className="px-6 py-4 border-t border-[var(--line)] space-y-3">
+              <h3 className="font-semibold">These line rates leave an exchange difference</h3>
+              <p className="text-sm">Record the entry in {baseCurrency}, keeping each source amount and rate, and add
+                {' '}{formatCurrency(fxPreview.differenceCents, baseCurrency)} to the account you choose. Nothing is posted until you record the changes.</p>
+              <label className="block text-sm">Exchange gain/loss account
+                <select aria-label="Exchange gain/loss account" value={fxAccountId}
+                  onChange={event => { setFxAccountId(event.target.value); setFxApprovedKey(''); }}
+                  className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]">
+                  <option value="">Choose an account</option>
+                  {fxAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+                </select>
+              </label>
+              {fxAccounts.length === 0 && <p role="status">Add an active income or expense account for exchange gains/losses in the chart of accounts first.</p>}
+              <label className="flex items-center gap-2 min-h-11 text-sm">
+                <input type="checkbox" checked={fxApproved} disabled={!fxAccountId}
+                  onChange={event => setFxApprovedKey(event.target.checked ? fxPreviewKey : '')} />
+                Include the reviewed exchange-difference line
+              </label>
+              <div role="region" aria-label="Proposed exchange-difference lines" tabIndex={0} className="overflow-x-auto">
+                <table className="w-full text-sm"><caption>Proposed entry in {baseCurrency}</caption>
+                  <thead><tr><th scope="col">Account</th><th scope="col">Source amount</th><th scope="col">Rate to {baseCurrency}</th><th scope="col">Home amount</th></tr></thead>
+                  <tbody>{fxPreview.lines.map((line, index) => <tr key={lineKeys[index]}>
+                    <td>{accounts.find(account => account.id === line.accountId)?.name || line.accountName}</td>
+                    <td>{formatCurrency(fxPreview.sourceLines[index].amountCents, fxPreview.sourceLines[index].currency)}</td>
+                    <td>{fxPreview.sourceLines[index].exchangeRate}</td>
+                    <td>{formatCurrency(line.amountCents, baseCurrency)}</td>
+                  </tr>)}<tr><td>{fxAccounts.find(account => account.id === fxAccountId)?.name || 'Exchange gain/loss (choose account)'}</td>
+                    <td>—</td><td>—</td><td>{formatCurrency(fxPreview.differenceCents, baseCurrency)}</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
             {!isReverseMode && transaction.id && <EntryQuestions transactionId={transaction.id} />}
             {!isReverseMode && transaction.id && <EntryLinks transactionId={transaction.id} />}

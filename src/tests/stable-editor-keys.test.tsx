@@ -1,5 +1,6 @@
 /** Editable rows keep their DOM identity while users edit, append, or remove legacy lines. */
 import './helpers/dom';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 import test, { afterEach, beforeEach, describe, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -66,8 +67,8 @@ function captureDuplicateKeyErrors(context: TestContext): string[] {
 
 describe('Stable editable transaction rows', () => {
   beforeEach(() => {
+    setComponentWorkspace('owner', 'USD');
     useAuthStore.setState({
-      user: null,
       currentWorkspaceId: 'ws-1',
       workspaces: [workspace],
     });

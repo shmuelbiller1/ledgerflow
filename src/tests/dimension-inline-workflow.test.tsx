@@ -475,6 +475,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
   test('TransactionEditModal saves new inline labels on open entries and hides write actions when locked', async () => {
     const tx = makeTransaction({
       id: 'tx-edit',
+      workspaceId: 'component-workspace',
       date: '2026-06-15',
       description: 'Cleaning service',
       totalAmountCents: 8000,
@@ -531,6 +532,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
   test('TransactionEditModal only inherits the header project for lines without project labels', async () => {
     useLedgerStore.setState({ projects: [{ id: 'proj_alpha', name: 'Alpha' }] as ReturnType<typeof useLedgerStore.getState>['projects'] });
     const tx = makeTransaction({
+      workspaceId: 'component-workspace',
       project: 'Alpha',
       lines: [
         { accountId: 'util', amountCents: 100, project: 'Custom label' },
