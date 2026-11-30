@@ -44,9 +44,16 @@ describe('Odoo gap: export, purge, restore — books identical (database)', { sk
   };
   const ids = async (coll: string) => (await db.collection(coll).where('workspaceId', '==', ws).get()).docs.map(d => d.id).sort();
   const purge = async () => {
+    // no silent catch: a failed purge must fail the test, not hide behind it
     for (const table of ['paymentAllocations', 'allocationOperations', 'idempotencyKeys', 'transactions', 'payments', 'invoices', 'creditNotes', 'chartAccounts', 'auditLogs', 'numberingSeries']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => undefined);
+      await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     }
+    // every relevant collection is provably empty before the restore
+    for (const coll of ['transactions', 'invoices', 'payments', 'creditNotes', 'chartAccounts']) {
+      assert.deepEqual(await ids(coll), [], `${coll} is empty after the purge`);
+    }
+    const { rows } = await db.pool.query(`select count(*)::int as n from public."paymentAllocations" where workspace_id = $1`, [ws]);
+    assert.equal(rows[0].n, 0, 'paymentAllocations is empty after the purge');
   };
 
   before(async () => {

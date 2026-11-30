@@ -29,6 +29,10 @@
  *   sum(rows) = totals exactly (234 + 468 = 702).
  * - T6: payment 15,000.00 on a 10,000.00 invoice → 5,000.00 unapplied;
  *   applied to a second 5,000.00 invoice → deposits net 0.
+ *
+ * Isolation: all tests share one workspace (accounts are seeded once), but
+ * each test creates and asserts only on its own invoices/credits/payments.
+ * No test depends on another test's data or on execution order.
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,7 +71,6 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
   });
   const doc = async (key: string) => (await db.collection('invoices').doc(id(key)).get()).data()!;
   const rowsOf = async (key: string) => ledger.allocationsOf(db, null, ws, id(key));
-  const paymentsIn = async () => (await db.collection('payments').where('workspaceId', '==', ws).get()).docs.length;
   const txsIn = async () => (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
 
   before(async () => {
@@ -137,12 +140,18 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
     const payments = await db.collection('payments').where('workspaceId', '==', ws).get();
     const racePayments = payments.docs.filter(d => ((d.data() as { allocations?: Array<{ documentId: string }> }).allocations || []).some(a => a.documentId === id('INV-RACE')));
     assert.equal(racePayments.length, 1, 'exactly one payment record for the race');
-    const raceEntries = (await txsIn()).filter(t => (t.lines as Array<{ accountId: string }>).some(l => l.accountId === id('bank')));
-    assert.equal(raceEntries.length, 1, 'exactly one cash entry for the race');
-    assert.equal(raceEntries[0].lines.reduce((s: number, l: { amountCents: number }) => s + l.amountCents, 0), 0, 'the entry is balanced');
+    const winner = (fulfilled[0] as PromiseFulfilledResult<{ transactionId: string }>).value;
+    const winnerEntry = (await db.collection('transactions').doc(winner.transactionId).get()).data()!;
+    assert.equal((winnerEntry.lines as Array<{ amountCents: number }>).reduce((s, l) => s + l.amountCents, 0), 0, 'the winning entry is balanced');
+    assert.equal((await rowsOf('INV-RACE')).length, 1, 'exactly one allocation row for the race');
   });
 
   test('T2: cross-workspace settlement is refused and writes nothing in either workspace', async () => {
+    // this test's own credit, so it does not depend on T3's CN-COMB state
+    await setCredit(db, 'creditNotes', id('CN-XWS'), {
+      workspaceId: ws, uid: 'owner-1', customerId: 'acme', number: 'CN-XWS', date: '2026-10-05',
+      status: 'open', currency: 'USD', amountCents: 1000, remainingCents: 1000,
+    });
     const beforeOther = (await db.collection('invoices').doc(idO('INV-O')).get()).data()!;
     await assert.rejects(
       svc.createPaymentAtomic(db, {
@@ -153,7 +162,7 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
       /not found/i,
     );
     await assert.rejects(
-      credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-COMB'), documentId: idO('INV-O'), amountCents: 1000, date: '2026-10-15' }),
+      credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-XWS'), documentId: idO('INV-O'), amountCents: 1000, date: '2026-10-15' }),
       (err: Error & { status?: number }) => err.status === 404,
     );
     await assert.rejects(
@@ -162,9 +171,12 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
     );
     const afterOther = (await db.collection('invoices').doc(idO('INV-O')).get()).data()!;
     assert.equal(afterOther.amountPaidCents, beforeOther.amountPaidCents, 'the other workspace is untouched');
-    assert.equal((await rowsOf('INV-RACE')).length, 1, 'no stray allocation rows in this workspace either');
     const otherRows = await ledger.allocationsOf(db, null, wsOther, idO('INV-O'));
     assert.equal(otherRows.length, 0, 'no allocation rows in the other workspace');
+    // and no payment record in this workspace allocates the other workspace's invoice
+    const payments = await db.collection('payments').where('workspaceId', '==', ws).get();
+    const stray = payments.docs.filter(d => ((d.data() as { allocations?: Array<{ documentId: string }> }).allocations || []).some(a => a.documentId === idO('INV-O')));
+    assert.equal(stray.length, 0, 'no stray payment records');
   });
 
   test('T3: payment + credit + write-off on one invoice — Σ rows = amountPaidCents, status paid', async () => {
@@ -235,10 +247,20 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
   });
 
   test('T5: a locked period refuses payment, apply, credit, write-off and void — with zero writes', async () => {
+    // this test's own fixtures: a 2,000 credit and a second invoice, so the lock
+    // assertions cannot pass because of another test's exhausted credit
+    await invoice('INV-LOCK2', 5000);
+    await setCredit(db, 'creditNotes', id('CN-LOCK'), {
+      workspaceId: ws, uid: 'owner-1', customerId: 'acme', number: 'CN-LOCK', date: '2026-10-05',
+      status: 'open', currency: 'USD', amountCents: 2000, remainingCents: 2000,
+    });
+    // the credit is valid: 1,000 applies while the period is open
+    await credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-LOCK'), documentId: id('INV-LOCK2'), amountCents: 1000, date: '2026-10-12' });
+    assert.equal((await doc('INV-LOCK2')).amountPaidCents, 1000, 'the credit applies when the period is open');
     // a live payment to void later (dated before the lock)
     const live = await svc.createPaymentAtomic(db, receive(1000, [['INV-LOCK', 1000]]));
-    const paymentsBefore = await paymentsIn();
-    const txsBefore = (await txsIn()).length;
+    const lockRowsBefore = (await rowsOf('INV-LOCK')).length;
+    const lock2RowsBefore = (await rowsOf('INV-LOCK2')).length;
     await db.collection('workspaces').doc(ws).update({ lockDate: '2026-10-31' });
     const locked = (err: unknown) => /locked|closed/i.test(err instanceof Error ? err.message : String(err));
     await assert.rejects(svc.createPaymentAtomic(db, receive(1000, [['INV-LOCK', 1000]])), locked);
@@ -246,16 +268,18 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
       svc.applyUnappliedPayment(db, { workspaceId: ws, uid: 'owner-1', paymentId: live.paymentId, allocations: [{ documentId: id('INV-LOCK'), documentType: 'invoice', amountCents: 1000 }], date: '2026-10-20' }),
       locked,
     );
+    // the remaining 1,000 of CN-LOCK is still valid — only the lock can refuse it
     await assert.rejects(
-      credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-COMB'), documentId: id('INV-LOCK'), amountCents: 1000, date: '2026-10-20' }),
-      (err: Error & { status?: number }) => err.status === 409,
+      credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-LOCK'), documentId: id('INV-LOCK2'), amountCents: 1000, date: '2026-10-20' }),
+      (err: Error & { status?: number }) => err.status === 409 && /locked|closed/i.test(err.message),
     );
     await assert.rejects(badDebt.writeOffInvoice(db, { workspaceId: ws, uid: 'owner-1', invoiceId: id('INV-LOCK'), date: '2026-10-20' }), locked);
     await assert.rejects(voids.voidPayment(db, { workspaceId: ws, uid: 'owner-1', paymentId: live.paymentId, date: '2026-10-20' }), locked);
-    assert.equal(await paymentsIn(), paymentsBefore, 'no new payment records');
-    assert.equal((await txsIn()).length, txsBefore, 'no new journal entries');
-    const inv = await doc('INV-LOCK');
-    assert.equal(inv.amountPaidCents, 1000, 'the invoice is unchanged');
+    // per-document proof that nothing was written (order-independent)
+    assert.equal((await doc('INV-LOCK')).amountPaidCents, 1000, 'the invoice is unchanged');
+    assert.equal((await doc('INV-LOCK2')).amountPaidCents, 1000, 'the second invoice is unchanged');
+    assert.equal((await rowsOf('INV-LOCK')).length, lockRowsBefore, 'no new rows for INV-LOCK');
+    assert.equal((await rowsOf('INV-LOCK2')).length, lock2RowsBefore, 'no new rows for INV-LOCK2');
     const payment = (await db.collection('payments').doc(live.paymentId).get()).data()!;
     assert.notEqual(payment.status, 'void', 'the payment is not voided');
     await db.collection('workspaces').doc(ws).update({ lockDate: null });

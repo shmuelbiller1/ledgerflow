@@ -28,6 +28,9 @@
  * - T3: invoice 120.00 with tax 20.00 (taxVersion 2). A 60.00 credit carries
  *   tax 60.00 x 20.00 / 120.00 = 10.00.
  */
+import './helpers/dom';
+// registers the browser's posting host (L-94): the app's posting code sends its entries through it
+import '../services/ledgerPost/postingKit';
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -106,12 +109,16 @@ const url = process.env.LF_TEST_DATABASE_URL;
 describe('Odoo gap: posted tax and report agreement on real PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_gaptax_${crypto.randomBytes(4).toString('hex')}`;
   const OWNER = 'owner-1';
+  let server: import('node:http').Server;
+  let base = '';
   let db: import('../server/db/pgFirestore').Firestore;
   let svc: typeof import('../server/services/paymentService');
   let credits: typeof import('../server/services/creditService');
   let badDebt: typeof import('../server/services/badDebtService');
   let ledger: typeof import('../server/services/allocationLedger');
+  const realFetch = globalThis.fetch;
   const id = (s: string) => `${ws}_${s}`;
+  const all = async <T>(collection: string) => (await db.collection(collection).where('workspaceId', '==', ws).get()).docs.map(d => ({ ...d.data(), id: d.id }) as T);
 
   before(async () => {
     process.env.DATABASE_URL = url;
@@ -119,9 +126,26 @@ describe('Odoo gap: posted tax and report agreement on real PostgreSQL', { skip:
     credits = await import('../server/services/creditService');
     badDebt = await import('../server/services/badDebtService');
     ledger = await import('../server/services/allocationLedger');
+    const express = (await import('express')).default;
+    const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
+    const { transactionRouter } = await import('../server/routes/transactionRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'GapTax', currency: 'USD', members: [OWNER], timezone: 'UTC' });
+    await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'GapTax', currency: 'USD', timezone: 'UTC', members: [OWNER] });
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email: string } }).user = { uid: OWNER, email: 'owner@gaptax.test' }; next(); });
+    app.use('/api/v1/workspaces', workspaceRouter);
+    app.use('/api/v1/transactions', transactionRouter);
+    app.use('/api/v1/documents', (await import('../server/routes/documentPostRoutes')).documentPostRouter);
+    server = app.listen(0);
+    base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
+    // the app's own posting code calls the API by path: send those calls to this server, as the owner
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = String(input);
+      if (!target.startsWith('/')) return realFetch(input, init);
+      return realFetch(`${base}${target}`, { ...init, headers: { ...(init?.headers as Record<string, string> || {}), 'x-test-uid': OWNER } });
+    }) as typeof fetch;
     const account = (key: string, name: string, type: string, category = '') =>
       db.collection('chartAccounts').doc(id(key)).set({ workspaceId: ws, uid: OWNER, name, type, category });
     await account('bank', 'Bank', 'asset', 'Cash');
@@ -129,50 +153,82 @@ describe('Odoo gap: posted tax and report agreement on real PostgreSQL', { skip:
     await account('rev', 'Sales Revenue', 'income', 'Revenue');
     await account('tax', 'Sales Tax Payable', 'liability', 'Taxes');
     await account('bad', 'Bad Debt Expense', 'expense', 'Operating Expenses');
-    // the invoice accrual as invoice posting writes it (taxVersion 2):
-    // DR A/R 120.00 / CR Revenue 100.00 / CR Sales Tax Payable 20.00
-    await db.collection('transactions').doc(id('accrual')).set({
-      workspaceId: ws, uid: OWNER, date: '2026-10-01', description: 'Invoice INV-T', status: 'completed',
-      type: 'actual', currency: 'USD', exchangeRate: 1, totalAmountCents: 12000,
-      metadata: { invoiceId: id('INV-T'), type: 'invoice-accrual' },
-      lines: [
-        { accountId: id('ar'), accountName: 'Accounts Receivable', amountCents: 12000, description: 'Receivable for Invoice INV-T' },
-        { accountId: id('rev'), accountName: 'Sales Revenue', amountCents: -10000, description: 'Sales Revenue for Invoice INV-T' },
-        { accountId: id('tax'), accountName: 'Sales Tax Payable', amountCents: -2000, description: 'Sales tax collected on Invoice INV-T' },
-      ],
+    const res = await realFetch(`${base}/api/v1/workspaces/${ws}/import-records`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': OWNER },
+      body: JSON.stringify({ kind: 'customers', rows: [{ name: 'Acme' }] }),
     });
-    await db.collection('invoices').doc(id('INV-T')).set({
-      workspaceId: ws, uid: OWNER, customerId: 'acme', customerName: 'Acme', number: 'INV-T',
-      date: '2026-10-01', dueDate: '2026-10-31', status: 'sent', currency: 'USD',
-      amountCents: 12000, amountPaidCents: 0, taxAmountCents: 2000, taxVersion: 2,
-      arAccountId: id('ar'),
-    });
+    assert.equal(res.status, 200, await res.text());
   });
 
   after(async () => {
-    for (const table of ['paymentAllocations', 'allocationOperations', 'idempotencyKeys', 'transactions', 'payments', 'invoices', 'creditNotes', 'chartAccounts', 'auditLogs', 'numberingSeries', 'workspaces']) {
+    globalThis.fetch = realFetch;
+    server?.close();
+    for (const table of ['paymentAllocations', 'allocationOperations', 'idempotencyKeys', 'transactions', 'payments', 'invoices', 'creditNotes', 'customers', 'chartAccounts', 'auditLogs', 'numberingSeries', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => undefined);
     }
+    const { getSupabase } = await import('../lib/db/client');
+    getSupabase().realtime.disconnect();
+    await getSupabase().auth.dispose();
     await db.terminate();
   });
 
-  test('T4: posted tax = document tax; after payment + credit + write-off the books still balance', async () => {
-    // the accrual's tax line is the document's tax
-    const accrual = (await db.collection('transactions').doc(id('accrual')).get()).data()!;
-    const taxLine = (accrual.lines as Array<{ accountId: string; amountCents: number }>).find(l => l.accountId === id('tax'))!;
-    assert.equal(Math.abs(taxLine.amountCents), 2000, 'tax payable holds the document tax');
-    assert.equal((accrual.lines as Array<{ amountCents: number }>).reduce((s, l) => s + l.amountCents, 0), 0, 'the accrual is balanced');
+  test('T4: the real invoice posting writes the document tax; the return over committed records agrees', async () => {
+    const { postInvoiceLedger } = await import('../services/ledgerPost/invoicePosting');
+    const accounts = await all<import('../types').ChartAccount>('chartAccounts');
+    const customerId = (await all<{ id: string }>('customers'))[0].id;
+    const revId = accounts.find(a => a.name === 'Sales Revenue')!.id;
+    const invoiceId = id('INV-T');
+    const invoiceData = {
+      id: invoiceId, workspaceId: ws, uid: OWNER, number: 'INV-T', customerId, customerName: 'Acme',
+      date: '2026-10-01', dueDate: '2026-10-31', status: 'sent' as const,
+      amountCents: 12000, amountPaidCents: 0, currency: 'USD', taxVersion: 2, taxAmountCents: 2000,
+      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: revId }],
+    };
+    await postInvoiceLedger(invoiceId, invoiceData as never, ws, OWNER,
+      { collection: 'invoices', docId: invoiceId, action: 'create', data: invoiceData },
+      { accounts, lockDate: null, uid: OWNER, inventory: [], transactions: await all<import('../types').Transaction>('transactions'),
+        workspaces: [{ id: ws, uid: OWNER, name: 'GapTax', currency: 'USD' } as import('../types').Workspace] });
 
-    // settle: pay 60.00, credit 30.00 (tax share 30.00 x 20.00/120.00 = 5.00), write off 30.00
+    // 1. the invoice calculation: the committed document carries the tax
+    const committed = (await db.collection('invoices').doc(invoiceId).get()).data()!;
+    assert.equal(committed.taxAmountCents, 2000, 'the committed invoice carries 20.00 tax');
+    assert.equal(committed.amountCents, 12000, 'the committed invoice owes 120.00');
+    assert.equal(calculateDocumentTax(committed), 2000, 'the shared money rules read the same tax');
+    assert.equal(calculateDocumentNet(committed), 10000, 'the shared money rules read the same net');
+
+    // 2. the persisted journal tax: the accrual the posting wrote holds it
+    const entries = await all<import('../types').Transaction>('transactions');
+    const accrual = entries.find(t => t.metadata?.invoiceId === invoiceId && t.metadata?.type === 'invoice-accrual')!;
+    assert.ok(accrual, 'the posting wrote an accrual entry');
+    const taxLine = (accrual.lines || []).find(l => l.accountId === id('tax'))!;
+    assert.equal(Math.abs(taxLine.amountCents), 2000, 'tax payable holds the document tax');
+    assert.equal((accrual.lines || []).reduce((s, l) => s + l.amountCents, 0), 0, 'the accrual is balanced');
+
+    // 3. the tax-report output over the committed records (not hand-fed figures)
+    const committedInvoices = await all<Record<string, unknown>>('invoices');
+    const ret = computeTaxReturn({
+      startDate: '2026-10-01', endDate: '2026-10-31',
+      sales: committedInvoices.map(inv => ({
+        id: String(inv.id), date: String(inv.date), status: String(inv.status), currency: String(inv.currency || 'USD'),
+        exchangeRate: Number(inv.exchangeRate || 1), taxTreatment: 'standard' as const,
+        netCents: Number(inv.amountCents) - Number(inv.taxAmountCents || 0), taxCents: Number(inv.taxAmountCents || 0),
+      })),
+      purchases: [],
+    });
+    assert.equal(ret.sales.standard.netCents, 10000, 'the return counts the committed net');
+    assert.equal(ret.sales.standard.taxCents, 2000, 'the return counts the committed tax');
+    assert.equal(ret.documentCount, 1);
+
+    // settle: pay 60.00, credit 30.00, write off 30.00 — the books still balance
     await svc.createPaymentAtomic(db, {
       workspaceId: ws, uid: OWNER, paymentDate: '2026-10-10', amountCents: 6000,
-      cashAccountId: id('bank'), customerId: 'acme', entityName: 'Acme',
-      allocations: [{ documentId: id('INV-T'), documentType: 'invoice', amountCents: 6000 }],
+      cashAccountId: id('bank'), customerId, entityName: 'Acme',
+      allocations: [{ documentId: invoiceId, documentType: 'invoice', amountCents: 6000 }],
     });
     // the credit as issuance writes it: DR Sales Returns 30.00 / CR A/R 30.00,
     // with the entry the server requires before a credit can be applied
     await db.collection('creditNotes').doc(id('CN-T')).set({
-      workspaceId: ws, uid: OWNER, customerId: 'acme', number: 'CN-T', date: '2026-10-05',
+      workspaceId: ws, uid: OWNER, customerId, number: 'CN-T', date: '2026-10-05',
       status: 'open', currency: 'USD', amountCents: 3000, remainingCents: 3000,
     });
     await db.collection('transactions').doc(id('CN-T-posting')).set({
@@ -184,13 +240,13 @@ describe('Odoo gap: posted tax and report agreement on real PostgreSQL', { skip:
         { accountId: id('ar'), accountName: 'Accounts Receivable', amountCents: -3000 },
       ],
     });
-    await credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: OWNER, creditId: id('CN-T'), documentId: id('INV-T'), amountCents: 3000, date: '2026-10-12' });
-    await badDebt.writeOffInvoice(db, { workspaceId: ws, uid: OWNER, invoiceId: id('INV-T'), date: '2026-10-15' });
+    await credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: OWNER, creditId: id('CN-T'), documentId: invoiceId, amountCents: 3000, date: '2026-10-12' });
+    await badDebt.writeOffInvoice(db, { workspaceId: ws, uid: OWNER, invoiceId, date: '2026-10-15' });
 
-    const inv = (await db.collection('invoices').doc(id('INV-T')).get()).data()!;
+    const inv = (await db.collection('invoices').doc(invoiceId).get()).data()!;
     assert.equal(inv.amountPaidCents, 12000, '60.00 + 30.00 + 30.00 written off');
     assert.equal(inv.status, 'paid');
-    const rows = await ledger.allocationsOf(db, null, ws, id('INV-T'));
+    const rows = await ledger.allocationsOf(db, null, ws, invoiceId);
     assert.equal(rows.reduce((s, r) => s + r.amountCents, 0), 12000, 'rows agree with the document');
 
     // every entry balanced; A/R nets to zero (120.00 − 60.00 − 30.00 − 30.00)
