@@ -40,6 +40,7 @@ export interface SyncExceptionRetryTarget {
   input: Record<string, unknown>;
   externalVersion?: string | null;
   contentHash?: string | null;
+  isExistingLinkUpdate?: boolean;
 }
 
 export interface SyncExceptionRecord {

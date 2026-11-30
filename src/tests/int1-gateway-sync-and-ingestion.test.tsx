@@ -702,27 +702,15 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
 
     // Registering adapter.fetchEntity with fixed mapping imports the entity and resolves the exception:
     const unregStripeSync = registerIntegrationSyncAdapter('stripe', {
-      async pullPage() {
-        return { records: [], nextCursor: null, hasMore: false };
-      },
+      async pullPage() { return { records: [], nextCursor: null, hasMore: false }; },
       async fetchEntity({ externalId }) {
-        return {
-          entityType: 'customer',
-          externalId,
-          externalVersion: 'v2',
-          commandName: 'customer.create',
-          input: { customer: { name: 'Stripe Re-Ingested Customer' } },
-        };
+        return { entityType: 'customer', externalId, externalVersion: 'v2', commandName: 'customer.create', input: { customer: { name: 'Stripe Re-Ingested Customer' } } };
       },
     });
     try {
       const okRetry = await runRegisteredCommand(
         fakeRequest(owner, { id: excId, resolutionNote: 'Fixed customer name mapping' }),
-        {
-          definition: integrationRetryExceptionCommand,
-          workspaceId,
-          input: { id: excId, resolutionNote: 'Fixed customer name mapping' },
-        },
+        { definition: integrationRetryExceptionCommand, workspaceId, input: { id: excId, resolutionNote: 'Fixed customer name mapping' } },
         deps,
       );
       assert.equal(okRetry.ok, true);
@@ -731,13 +719,8 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       // 5. Paginated sweepScheduledIntegrationSyncs visits all connected accounts across multiple pages:
       for (let idx = 1; idx <= 4; idx++) {
         await upsertIntegrationConnection(db as unknown as Firestore, {
-          connectionId: `intconn_page_${idx}`,
-          workspaceId,
-          actorUid: owner.uid,
-          provider: 'stripe',
-          displayName: `Stripe Account ${idx}`,
-          credentials: { accessToken: `sk_page_${idx}_0000` },
-          now: () => now,
+          connectionId: `intconn_page_${idx}`, workspaceId, actorUid: owner.uid, provider: 'stripe',
+          displayName: `Stripe Account ${idx}`, credentials: { accessToken: `sk_page_${idx}_0000` }, now: () => now,
         });
       }
       const sweepSummary = await sweepScheduledIntegrationSyncs(db as unknown as Firestore, {
@@ -855,6 +838,32 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       const isolated = await sweepScheduledIntegrationSyncs(sweepDb as unknown as Firestore, { now: () => now });
       assert.equal(isolated.scanned, 2);
       assert.equal(isolated.synced, 1, 'healthy connection still syncs after earlier connection throws');
+
+      // 11. Quarantined update on a linked entity retries via stored retryTarget without fetchEntity:
+      const updQuarantined = await ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: stripeConn.id,
+        provider: 'stripe', entityType: 'customer', externalId: 'cus_no_meta_1',
+        commandName: 'customer.create', input: { customer: { name: '' } },
+        onExistingLink: existing => ({ commandName: 'customer.update', input: { id: existing.internalId, data: { name: '' } } }),
+        now: () => now,
+      });
+      assert.equal(updQuarantined.status, 'quarantined');
+      await db.collection('syncExceptions').doc(updQuarantined.exception.id).set({
+        ...((await db.collection('syncExceptions').doc(updQuarantined.exception.id).get()).data() ?? {}),
+        retryTarget: {
+          commandName: 'customer.update',
+          input: { id: lastInternalId, data: { name: 'Delta Stored Retry Co' } },
+          contentHash: 'hash_delta_stored_retry',
+          isExistingLinkUpdate: true,
+        },
+      });
+      const storedUpdRetry = await runRegisteredCommand(
+        fakeRequest(owner, { id: updQuarantined.exception.id }),
+        { definition: integrationRetryExceptionCommand, workspaceId, input: { id: updQuarantined.exception.id } },
+        deps,
+      );
+      assert.equal(storedUpdRetry.ok, true, 'stored update retryTarget succeeds without fetchEntity');
+      assert.equal((await db.collection('customers').doc(lastInternalId).get()).data()?.name, 'Delta Stored Retry Co');
     } finally {
       unregSweep();
     }

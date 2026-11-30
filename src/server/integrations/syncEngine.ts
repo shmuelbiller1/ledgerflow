@@ -472,13 +472,17 @@ export async function retryQuarantinedSyncException(
         externalId: exc.externalId,
       });
     } else if (exc.retryTarget) {
+      const savedTarget = exc.retryTarget;
       item = {
         entityType: exc.entityType,
         externalId: exc.externalId,
-        externalVersion: exc.retryTarget.externalVersion ?? null,
-        contentHash: exc.retryTarget.contentHash ?? null,
-        commandName: exc.retryTarget.commandName,
-        input: exc.retryTarget.input,
+        externalVersion: savedTarget.externalVersion ?? null,
+        contentHash: savedTarget.contentHash ?? null,
+        commandName: savedTarget.commandName,
+        input: savedTarget.input,
+        ...(savedTarget.isExistingLinkUpdate
+          ? { onExistingLink: () => ({ commandName: savedTarget.commandName, input: savedTarget.input }) }
+          : {}),
         diagnosticPayload: exc.sanitizedPayload,
       };
     }

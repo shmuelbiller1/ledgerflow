@@ -413,6 +413,7 @@ export async function ingestExternalRecordViaCommand(
       }
     }
 
+    const isExistingLinkUpdate = Boolean(existingLink && params.onExistingLink);
     const target = existingLink && params.onExistingLink
       ? params.onExistingLink(existingLink)
       : { commandName: params.commandName, input: params.input };
@@ -421,6 +422,7 @@ export async function ingestExternalRecordViaCommand(
       input: target.input,
       externalVersion: params.externalVersion ?? null,
       contentHash: effectiveContentHash,
+      isExistingLinkUpdate,
     };
 
     const command = registry.get(target.commandName);
