@@ -215,10 +215,12 @@ async function claimInboxEventAtomically(
   if (isLivePostgresInboxDb(db)) {
     const existingTables = await db.tables();
     if (existingTables.has('integrationInboxEvents') && (db as unknown as { poolInstance?: unknown }).poolInstance !== null) {
+      // No conflict target: a concurrent duplicate can collide on the primary key or on
+      // integrationInboxEvents_canonical_uniq first; `on conflict (id)` let the second raise 23505 (#1087).
       const inserted = await db.pool.query<{ data: string }>(
         `insert into ${db.tableSource('integrationInboxEvents')} (id, data, created_at, updated_at)
          values ($1, $2::jsonb, now(), now())
-         on conflict (id) do nothing
+         on conflict do nothing
          returning data::text as data`,
         [seed.id, JSON.stringify(initial)],
       );
