@@ -44,6 +44,7 @@ if (!reusable) {
   const result = await build({
     entryPoints: [
       "src/tests/money-mutation.test.ts",
+      "src/tests/money-format-contracts.test.ts",
       "src/tests/money-mutation-hourly.test.ts",
       "src/tests/tax-codes.test.ts",
     ],
@@ -67,6 +68,7 @@ if (!reusable) {
   // Parallel runners may publish identical bundles; atomic renames prevent partial reads.
   for (const name of [
     "money-mutation.test.mjs",
+    "money-format-contracts.test.mjs",
     "money-mutation-hourly.test.mjs",
     "tax-codes.test.mjs",
   ])
@@ -80,6 +82,7 @@ const child = spawn(
   [
     "--test",
     `${directory}/money-mutation.test.mjs`,
+    `${directory}/money-format-contracts.test.mjs`,
     `${directory}/money-mutation-hourly.test.mjs`,
     `${directory}/tax-codes.test.mjs`,
   ],
