@@ -73,13 +73,35 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function canonicalJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJsonValue);
+  if (isPlainRecord(value)) {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value).sort()) {
+      if (value[key] !== undefined) {
+        sorted[key] = canonicalJsonValue(value[key]);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function computeContentFingerprint(input: Record<string, unknown>): string {
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify(canonicalJsonValue(input)), 'utf8')
+    .digest('hex');
+}
+
 function deterministicIngestionOperationId(input: {
   workspaceId: string;
   connectionId: string;
   entityType: ExternalLinkEntityType;
   externalId: string;
   externalVersion?: string | null;
-  contentHash?: string | null;
+  contentHash: string;
+  priorSyncEpoch?: string | null;
 }): string {
   const tuple = [
     input.workspaceId.trim(),
@@ -87,7 +109,8 @@ function deterministicIngestionOperationId(input: {
     input.entityType,
     input.externalId.trim(),
     input.externalVersion ?? '',
-    input.contentHash ?? '',
+    input.contentHash,
+    input.priorSyncEpoch ?? '',
   ].join('\u001f');
   const digest = crypto.createHash('sha256').update(tuple, 'utf8').digest('hex').slice(0, 40);
   return `intop_${digest}`;
@@ -275,7 +298,7 @@ async function acquirePgEntityIngestionLock(
         { status: 409, code: 'ENTITY_INGESTION_IN_PROGRESS' },
       );
     }
-    await new Promise(resolve => setTimeout(resolve, ENTITY_LOCK_POLL_MS));
+    await db.pool.query('select pg_sleep($1)', [ENTITY_LOCK_POLL_MS / 1000]);
   }
 }
 
@@ -345,15 +368,14 @@ export async function ingestExternalRecordViaCommand(
 
   return withSerializedExternalEntity(params.db, entityKey, nowFn, async () => {
     const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
+    const effectiveContentHash = params.contentHash ?? computeContentFingerprint(params.input);
 
     if (existingLink) {
       const sameVersion = params.externalVersion !== undefined
         && params.externalVersion !== null
         && existingLink.externalVersion === params.externalVersion;
-      const sameHash = params.contentHash !== undefined
-        && params.contentHash !== null
-        && existingLink.contentHash === params.contentHash;
-      if (sameVersion || sameHash || (!params.onExistingLink && params.externalVersion === existingLink.externalVersion)) {
+      const sameHash = existingLink.contentHash !== null && existingLink.contentHash === effectiveContentHash;
+      if (sameVersion || sameHash) {
         return {
           status: 'skipped_unchanged',
           internalId: existingLink.internalId,
@@ -369,7 +391,7 @@ export async function ingestExternalRecordViaCommand(
       commandName: target.commandName,
       input: target.input,
       externalVersion: params.externalVersion ?? null,
-      contentHash: params.contentHash ?? null,
+      contentHash: effectiveContentHash,
     };
 
     const command = registry.get(target.commandName);
@@ -402,7 +424,8 @@ export async function ingestExternalRecordViaCommand(
       entityType: params.entityType,
       externalId: params.externalId,
       externalVersion: params.externalVersion,
-      contentHash: params.contentHash,
+      contentHash: effectiveContentHash,
+      priorSyncEpoch: existingLink ? `${existingLink.externalVersion ?? ''}:${existingLink.contentHash ?? ''}` : null,
     });
 
     const req = buildSyntheticCommandRequest(params.actorUser, operationId, target.input);
@@ -451,7 +474,7 @@ export async function ingestExternalRecordViaCommand(
         externalId: params.externalId,
         proposedInternalId: committedInternalId,
         externalVersion: params.externalVersion ?? null,
-        contentHash: params.contentHash ?? null,
+        contentHash: effectiveContentHash,
         now: nowFn(),
       }),
     );

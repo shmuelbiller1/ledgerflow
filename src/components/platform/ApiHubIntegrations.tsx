@@ -176,14 +176,52 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
     const scope = workspaceScope(() => workspaceRef.current);
     return runLockedAction(`sync:${connectionId}`, async () => {
       try {
-        await runCommand({
+        const res = await runCommand<{
+          data?: {
+            syncOutcome?: {
+              kind?: string;
+              run?: {
+                status?: string;
+                importedCount?: number;
+                quarantinedCount?: number;
+                errorSummary?: string | null;
+              };
+            };
+          };
+        }>({
           path: '/api/v1/commands/integration.sync',
           method: 'POST',
           body: { workspaceId, input: { connectionId } },
         });
         if (!scope.isCurrent()) return false;
-        toast.success('Incremental sync completed');
+        const outcome = res?.data?.syncOutcome;
         await refreshIntegrations();
+        if (!scope.isCurrent()) return false;
+
+        if (outcome?.kind === 'busy') {
+          toast.error('A sync is already running for this connection.');
+          return false;
+        }
+        if (outcome?.kind === 'reauth_required') {
+          toast.error('Credentials expired or were revoked — reconnect this account.');
+          return false;
+        }
+        if (outcome?.kind === 'no_adapter') {
+          toast.error('No sync connector is active for this provider yet.');
+          return false;
+        }
+        if (outcome?.kind === 'completed' && outcome.run?.status === 'failed') {
+          toast.error(outcome.run.errorSummary || 'Integration sync failed.');
+          return false;
+        }
+        if (outcome?.kind === 'completed' && outcome.run?.status === 'partial') {
+          toast.warning(
+            `Imported ${outcome.run.importedCount ?? 0} record(s); ${outcome.run.quarantinedCount ?? 0} quarantined for review.`,
+          );
+          return true;
+        }
+
+        toast.success('Incremental sync completed');
         return true;
       } catch (err) {
         if (scope.isCurrent()) {

@@ -293,7 +293,7 @@ export interface HandleInboundWebhookInput {
 
 export type HandleInboundWebhookResult =
   | { httpStatus: 200; body: { ok: true; inboxEventId: string; deduplicated: boolean } }
-  | { httpStatus: 202; body: { ok: true; inboxEventId: string; inFlight: true } }
+  | { httpStatus: 409; body: { error: string; inboxEventId: string; inFlight: true } }
   | { httpStatus: 400 | 401 | 500 | 503; body: { error: string } };
 
 /**
@@ -402,7 +402,14 @@ export async function handleInboundProviderWebhook(
     return { httpStatus: 200, body: { ok: true, inboxEventId: inboxId, deduplicated: true } };
   }
   if (claimed.kind === 'in_flight') {
-    return { httpStatus: 202, body: { ok: true, inboxEventId: inboxId, inFlight: true } };
+    return {
+      httpStatus: 409,
+      body: {
+        error: 'Webhook delivery is currently in flight; retry shortly',
+        inboxEventId: inboxId,
+        inFlight: true,
+      },
+    };
   }
 
   const leaseToken = claimed.record.leaseToken!;

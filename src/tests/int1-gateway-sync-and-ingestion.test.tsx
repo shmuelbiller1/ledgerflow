@@ -740,5 +740,75 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
     } finally {
       unregStripeSync();
     }
+
+    // 6. Metadata-free updates (no externalVersion, no contentHash) fingerprint content across Alpha -> Beta -> Gamma -> Beta:
+    const runNoMeta = (name: string) =>
+      ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: stripeConn.id,
+        provider: 'stripe', entityType: 'customer', externalId: 'cus_no_meta_1',
+        commandName: 'customer.create', input: { customer: { name } },
+        onExistingLink: existing => ({ commandName: 'customer.update', input: { id: existing.internalId, data: { name } } }),
+        now: () => now,
+      });
+    const stepStatuses: string[] = [];
+    for (const name of ['Alpha Co', 'Beta Co', 'Gamma Co', 'Beta Co']) {
+      stepStatuses.push((await runNoMeta(name)).status);
+    }
+    assert.deepEqual(stepStatuses, ['imported', 'updated', 'updated', 'updated']);
+    assert.equal((await runNoMeta('Beta Co')).status, 'skipped_unchanged');
+
+    // 7. In-flight webhook returns 409 (not 202) while running, so provider retries after crash recover cleanly:
+    const whConn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      connectionId: 'intconn_wh_inflight', workspaceId, actorUid: owner.uid, provider: 'shopify',
+      displayName: 'Shopify Inflight Test', credentials: { webhookSecret: 'whsec_inflight_test_9999' }, now: () => now,
+    });
+    let releaseWh!: () => void;
+    const whBlocked = new Promise<void>(resolve => { releaseWh = resolve; });
+    let whAttempt = 0;
+    const unregInflightWh = registerInboundWebhookProcessor('shopify', async () => {
+      if (++whAttempt === 1) { await whBlocked; throw new Error('Transient worker crash'); }
+    });
+    try {
+      const nowSec = Math.floor(now.getTime() / 1000);
+      const rawBody = Buffer.from(JSON.stringify({ id: 'evt_inflight_409', type: 'orders/paid' }), 'utf8');
+      const sig = signInboundWebhookPayload('whsec_inflight_test_9999', rawBody, nowSec);
+      const sendWh = () => handleInboundProviderWebhook({
+        db: db as unknown as Firestore, provider: 'shopify', connectionId: whConn.id, rawBody,
+        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sig }, now: () => now,
+      });
+      const firstDelivery = sendWh();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal((await sendWh()).httpStatus, 409, 'overlapping retry must receive retryable 409, never 2xx');
+      releaseWh();
+      assert.equal((await firstDelivery).httpStatus, 500);
+      assert.equal((await sendWh()).httpStatus, 200);
+    } finally {
+      unregInflightWh();
+    }
+
+    // 8. integration.retryexception enforces target command capacity limits (no quota bypass):
+    const quotaDb = new MemoryDb();
+    seedWorkspace(quotaDb, workspaceId, { name: 'Quota Capped Books', plan: 'starter', customLimits: { maxTransactions: 1 } });
+    await quotaDb.collection('transactions').doc('tx-existing-1').set({ workspaceId, description: 'Existing', amount: 10, date: '2026-11-01' });
+    const quotaConn = await upsertIntegrationConnection(quotaDb as unknown as Firestore, {
+      connectionId: 'intconn_quota_1', workspaceId, actorUid: owner.uid, provider: 'stripe',
+      displayName: 'Stripe Quota', credentials: { accessToken: 'sk_quota_1111' }, now: () => now,
+    });
+    const quotaIngest = await ingestExternalRecordViaCommand({
+      db: quotaDb as unknown as Firestore, workspaceId, actorUser: owner, connectionId: quotaConn.id,
+      provider: 'stripe', entityType: 'transaction', externalId: 'jrn_over_quota_1', externalVersion: 'v1',
+      commandName: 'journal.create',
+      input: { transaction: { description: 'Over quota imported entry', amount: 25, type: 'income', category: 'Sales', date: '2026-11-29' } },
+      now: () => now,
+    });
+    assert.equal(quotaIngest.status, 'quarantined');
+    const quotaRetry = await runRegisteredCommand(
+      fakeRequest(owner, { id: quotaIngest.exception.id }),
+      { definition: integrationRetryExceptionCommand, workspaceId, input: { id: quotaIngest.exception.id } },
+      { getDb: () => quotaDb as unknown as Firestore },
+    );
+    assert.equal(quotaRetry.ok, false, 'retryexception must not bypass maxTransactions quota');
+    assert.equal((await quotaDb.collection('syncExceptions').doc(quotaIngest.exception.id).get()).data()?.status, 'open');
   });
 });
+

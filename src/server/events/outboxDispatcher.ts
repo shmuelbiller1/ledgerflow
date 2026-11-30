@@ -221,7 +221,7 @@ export function stageDomainEventsInTx(
   db: Firestore,
   tx: Transaction,
   envelopes: readonly DomainEventEnvelope[],
-  options: { maxAttempts?: number; now?: Date } = {},
+  options: { maxAttempts?: number; now?: Date; preClaimedLeases?: ReadonlyMap<string, string> } = {},
 ): string[] {
   if (envelopes.length === 0) return [];
   const nowIso = (options.now ?? new Date()).toISOString();
@@ -229,16 +229,17 @@ export function stageDomainEventsInTx(
   const ids: string[] = [];
 
   for (const envelope of envelopes) {
+    const preLease = options.preClaimedLeases?.get(envelope.id) ?? null;
     const record: OutboxEventRecord = {
       id: envelope.id,
       workspaceId: envelope.workspaceId,
       type: envelope.type,
-      status: 'pending',
-      attempts: 0,
+      status: preLease ? 'processing' : 'pending',
+      attempts: preLease ? 1 : 0,
       maxAttempts,
       nextAttemptAt: nowIso,
-      processingStartedAt: null,
-      leaseToken: null,
+      processingStartedAt: preLease ? nowIso : null,
+      leaseToken: preLease,
       completedSubscribers: [],
       lastError: null,
       createdAt: nowIso,
@@ -255,9 +256,9 @@ export function stageDomainEventsInTx(
 
 /**
  * Stages domain events in the command's database transaction and schedules non-blocking post-commit
- * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Also bumps the in-memory
- * workspace event watermark synchronously on commit so same-process read models invalidate
- * immediately without any pre-check race against concurrent `webhook.create` / `webhook.update` mutations.
+ * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Stages rows with an active
+ * `processing` lease token so an overlapping `sweepPendingOutboxEvents` pass can never race
+ * immediate post-commit subscribers (`payment_side_effects`, `approval_notifications`).
  */
 export function publishCommandOutbox(
   ctx: {
@@ -268,14 +269,18 @@ export function publishCommandOutbox(
   envelopes: readonly DomainEventEnvelope[],
 ): string[] {
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
-  const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
+  const preClaimedLeases = new Map<string, string>();
+  for (const envelope of envelopes) {
+    preClaimedLeases.set(envelope.id, randomUUID());
+  }
+  const ids = stageDomainEventsInTx(ctx.db, tx, envelopes, { preClaimedLeases });
   if (ids.length > 0) {
     ctx.afterCommit(async () => {
       for (const envelope of envelopes) {
         recordWorkspaceEventWatermark(envelope);
       }
       const { fields, preCompletedByEvent } = await runImmediateInternalSubscribers(ctx.db, envelopes);
-      schedulePostCommitOutboxDrain(ctx.db, ids, { preCompletedByEvent });
+      schedulePostCommitOutboxDrain(ctx.db, ids, { preCompletedByEvent, preClaimedLeases });
       return Object.keys(fields).length > 0 ? fields : undefined;
     });
   }
@@ -288,6 +293,8 @@ export interface OutboxDispatchOptions {
   webhookDeps?: WebhookDeliveryDependencies;
   /** Subscriber IDs already completed immediately post-commit in this process for specific event IDs. */
   preCompletedByEvent?: ReadonlyMap<string, readonly string[]>;
+  /** Lease tokens pre-claimed inside `publishCommandOutbox` during the command transaction. */
+  preClaimedLeases?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -432,7 +439,17 @@ export async function dispatchOutboxEventById(
   const nowFn = options.now ?? (() => new Date());
   const claimTime = nowFn();
 
-  const claimed = await claimOutboxEventAtomically(db, eventId, claimTime);
+  const preLeaseToken = !options.bus ? options.preClaimedLeases?.get(eventId) : undefined;
+  let claimed: OutboxEventRecord | null = null;
+  if (preLeaseToken) {
+    const snap = await db.collection('outboxEvents').doc(eventId).get();
+    const current = snap.data() as OutboxEventRecord | undefined;
+    if (current && current.status === 'processing' && current.leaseToken === preLeaseToken) {
+      claimed = current;
+    }
+  } else {
+    claimed = await claimOutboxEventAtomically(db, eventId, claimTime);
+  }
   if (!claimed || !claimed.leaseToken) return 'skipped';
   const leaseToken = claimed.leaseToken;
 

@@ -276,4 +276,94 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
       );
     }
   });
+
+  test('publishCommandOutbox pre-claims the outbox lease in tx so overlapping sweepPendingOutboxEvents cannot duplicate receipt emails', async () => {
+    const { publishCommandOutbox } = await import('../server/events/outboxDispatcher');
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc(workspaceId).set({
+      uid: 'u-owner',
+      name: 'Prelease Studio',
+      currency: 'USD',
+      members: ['u-owner'],
+      roles: { 'u-owner': 'owner' },
+      reminderSettings: { enabled: false, daysAfterDue: [3], thankYou: true },
+    });
+    await db.collection('customers').doc('cust-prelease').set({
+      workspaceId,
+      name: 'Prelease Client',
+      email: 'prelease@client.example',
+    });
+    await db.collection('invoices').doc('inv-prelease').set({
+      workspaceId,
+      customerId: 'cust-prelease',
+      customerName: 'Prelease Client',
+      number: 'INV-PRE-1',
+      amountCents: 10_000,
+      amountPaidCents: 10_000,
+      currency: 'USD',
+      status: 'paid',
+    });
+    const custPayment = {
+      id: 'pay-prelease-1',
+      workspaceId,
+      direction: 'received',
+      contactId: 'cust-prelease',
+      contactName: 'Prelease Client',
+      amountCents: 10_000,
+      currency: 'USD',
+      date: '2026-11-29',
+      allocations: [{ documentId: 'inv-prelease', documentType: 'invoice', amountCents: 10_000 }],
+    };
+    await db.collection('payments').doc(custPayment.id).set(custPayment);
+
+    let releaseMail!: () => void;
+    const mailBlocked = new Promise<void>(resolve => {
+      releaseMail = resolve;
+    });
+    let sendCount = 0;
+    setMailTransportForTests(async () => {
+      sendCount++;
+      await mailBlocked;
+      return { delivered: true, provider: 'test', messageId: `msg-${sendCount}` };
+    });
+
+    const afterCommitCallbacks: Array<() => Promise<unknown>> = [];
+    const env: DomainEventEnvelope = {
+      id: 'evt_prelease_pay_1',
+      type: 'payment.received',
+      version: 1,
+      workspaceId,
+      actorUid: 'owner-1',
+      commandName: 'payment.receive',
+      entityType: 'payment',
+      entityId: custPayment.id,
+      occurredAt: '2026-11-29T12:00:00.000Z',
+      payload: { paymentId: custPayment.id, sendRemittance: false },
+    };
+
+    await db.runTransaction(async tx => {
+      publishCommandOutbox(
+        {
+          db: db as unknown as Firestore,
+          afterCommit(cb) {
+            afterCommitCallbacks.push(async () => cb());
+          },
+        },
+        tx as never,
+        [env],
+      );
+    });
+
+    // Start immediate post-commit subscriber (blocks inside mail transport) and overlap sweepPendingOutboxEvents:
+    const immediatePromise = afterCommitCallbacks[0]!();
+    await new Promise(resolve => setImmediate(resolve));
+    const sweepWhileBlocked = await sweepPendingOutboxEvents(db as unknown as Firestore, { workspaceId });
+    assert.equal(sweepWhileBlocked.scanned, 0, 'pre-claimed processing lease prevents overlapping sweep from claiming');
+
+    releaseMail();
+    await immediatePromise;
+    await flushScheduledOutboxDrains();
+    assert.equal(sendCount, 1, 'exactly one receipt email sent despite overlapping outbox sweep');
+  });
 });
+

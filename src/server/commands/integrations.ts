@@ -143,7 +143,6 @@ export const integrationRetryExceptionCommand: CommandDefinition<
       workspaceId: ctx.workspaceId,
       exceptionId: input.id,
       actorUser: ctx.user,
-      runnerDependencies: { checkCapacity: async () => {} },
     });
     if (!outcome.ok) {
       throw new CommandRefusal(outcome.message, outcome.status, outcome.code);
