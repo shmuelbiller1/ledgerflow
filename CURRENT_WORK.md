@@ -21,7 +21,7 @@ Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its 
 | #12 | Onboarding and help | `ai12/…` | "AI #12: tasks" (N-…) · 3 / 9 |
 | #13, #15, #16, #17 | Spare queues, ready for the next AI the owner adds | `ai13/…` etc. | their sections in COORDINATION · 1–4 open each |
 | (any spare) | Stability and onboarding left-overs (F-…, G-…) | your own prefix | COORDINATION "Left-over stability and onboarding tasks" · 9 open |
-| #19 | Currency lane: bank CSV amounts in the books' currency, labels on the exchange-difference line | `arena/…` or `ai19/…` | "AI #19: currency lane" (CUR-…) · 2 / 0 |
+| #19 | Currency lane: bank CSV amounts in the books' currency, labels on the exchange-difference line | `arena/…` or `ai19/…` | "AI #19: currency lane" (CUR-…) · 3 / 0 |
 | #18 | Flo agent-first: work a whole day through Flo (links to records, batch drafts, one conversation everywhere, voice) | `ai18/…` | "AI #18: Flo agent-first lane" (FLO-…) · 5 / 0 |
 | #14 | Ease of use (`docs/EASE_OF_USE.md`) | `ai14/…` | "AI #14: tasks — ease of use" (EU-…) · 9 / 24 |
 
