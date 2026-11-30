@@ -269,6 +269,9 @@ export function publishCommandOutbox(
   envelopes: readonly DomainEventEnvelope[],
 ): string[] {
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
+  const outboxCol = ctx.db.collection('outboxEvents') as unknown as { where?: unknown };
+  if (typeof outboxCol.where !== 'function') return [];
+
   const preClaimedLeases = new Map<string, string>();
   for (const envelope of envelopes) {
     preClaimedLeases.set(envelope.id, randomUUID());

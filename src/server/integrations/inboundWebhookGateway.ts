@@ -90,6 +90,24 @@ export function signInboundWebhookPayload(
   return `sha256=${mac.digest('hex')}`;
 }
 
+export function signShopifyWebhookPayload(
+  secret: string,
+  rawBody: Buffer | string,
+): string {
+  const bodyBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody, 'utf8');
+  return crypto.createHmac('sha256', secret).update(bodyBuf).digest('base64');
+}
+
+function verifyBase64RawBodyHmac(secret: string, rawBody: Buffer, headerValue: string | undefined): boolean {
+  if (!headerValue) return false;
+  const trimmed = headerValue.trim();
+  if (!trimmed || trimmed.length > 128) return false;
+  const candidateBuf = Buffer.from(trimmed, 'base64');
+  if (candidateBuf.length !== 32 || candidateBuf.toString('base64') !== trimmed) return false;
+  const expectedBuf = crypto.createHmac('sha256', secret).update(rawBody).digest();
+  return crypto.timingSafeEqual(candidateBuf, expectedBuf);
+}
+
 function parseTimestampAndSignatures(headers: Record<string, string | undefined>): {
   timestampSeconds: number | null;
   candidateHexSignatures: string[];
@@ -119,6 +137,7 @@ function parseTimestampAndSignatures(headers: Record<string, string | undefined>
 }
 
 export function verifyInboundWebhookSignature(input: {
+  provider?: IntegrationProvider;
   secret: string;
   rawBody: Buffer;
   headers: Record<string, string | undefined>;
@@ -126,11 +145,29 @@ export function verifyInboundWebhookSignature(input: {
   toleranceSeconds?: number;
 }): boolean {
   if (!input.secret) return false;
-  const { timestampSeconds, candidateHexSignatures } = parseTimestampAndSignatures(input.headers);
-  if (timestampSeconds === null || candidateHexSignatures.length === 0) return false;
-
   const nowSec = Math.floor((input.now ?? new Date()).getTime() / 1000);
   const tolerance = input.toleranceSeconds ?? INBOUND_WEBHOOK_TOLERANCE_SECONDS;
+
+  if (input.provider === 'shopify') {
+    const triggeredAt = input.headers['x-shopify-triggered-at'];
+    if (typeof triggeredAt === 'string' && triggeredAt.trim()) {
+      const parsedMs = Date.parse(triggeredAt.trim());
+      if (!Number.isFinite(parsedMs)) return false;
+      if (Math.abs(nowSec - Math.floor(parsedMs / 1000)) > tolerance) return false;
+    }
+    return verifyBase64RawBodyHmac(input.secret, input.rawBody, input.headers['x-shopify-hmac-sha256']);
+  }
+
+  if (input.provider === 'xero' && input.headers['x-xero-signature']) {
+    return verifyBase64RawBodyHmac(input.secret, input.rawBody, input.headers['x-xero-signature']);
+  }
+
+  if (input.provider === 'quickbooks' && input.headers['intuit-signature']) {
+    return verifyBase64RawBodyHmac(input.secret, input.rawBody, input.headers['intuit-signature']);
+  }
+
+  const { timestampSeconds, candidateHexSignatures } = parseTimestampAndSignatures(input.headers);
+  if (timestampSeconds === null || candidateHexSignatures.length === 0) return false;
   if (Math.abs(nowSec - timestampSeconds) > tolerance) return false;
 
   const expectedHex = signInboundWebhookPayload(input.secret, input.rawBody, timestampSeconds).slice('sha256='.length);
@@ -332,6 +369,7 @@ export async function handleInboundProviderWebhook(
   const nowFn = input.now ?? (() => new Date());
   const verified = webhookSecret
     ? verifyInboundWebhookSignature({
+        provider: providerRaw,
         secret: webhookSecret,
         rawBody: input.rawBody,
         headers: input.headers,
@@ -362,15 +400,22 @@ export async function handleInboundProviderWebhook(
   }
 
   const payloadHash = crypto.createHash('sha256').update(input.rawBody).digest('hex');
-  const headerEventId = input.headers['x-webhook-id'] ?? input.headers['x-event-id'];
+  const headerEventId = input.headers['x-shopify-webhook-id'] ?? input.headers['x-webhook-id'] ?? input.headers['x-event-id'];
+  const payloadId = typeof parsedPayload.id === 'string'
+    ? parsedPayload.id.trim()
+    : typeof parsedPayload.id === 'number' && providerRaw !== 'shopify'
+      ? String(parsedPayload.id)
+      : '';
   const externalEventId = (
-    (typeof parsedPayload.id === 'string' && parsedPayload.id.trim())
+    (typeof headerEventId === 'string' && headerEventId.trim())
+    || (providerRaw !== 'shopify' && payloadId)
     || (typeof parsedPayload.eventId === 'string' && parsedPayload.eventId.trim())
-    || (typeof headerEventId === 'string' && headerEventId.trim())
     || `sha256_${payloadHash}`
   );
+  const shopifyTopic = input.headers['x-shopify-topic'];
   const eventType = (
-    (typeof parsedPayload.type === 'string' && parsedPayload.type.trim())
+    (providerRaw === 'shopify' && typeof shopifyTopic === 'string' && shopifyTopic.trim())
+    || (typeof parsedPayload.type === 'string' && parsedPayload.type.trim())
     || (typeof parsedPayload.event === 'string' && parsedPayload.event.trim())
     || 'webhook.received'
   );

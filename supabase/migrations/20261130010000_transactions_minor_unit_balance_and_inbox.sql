@@ -14,34 +14,17 @@ language sql
 immutable
 set search_path = public
 as $$
-  select case upper(btrim(coalesce(p_currency, '')))
-    when '' then 2
-    when 'BHD' then 3
-    when 'IQD' then 3
-    when 'JOD' then 3
-    when 'KWD' then 3
-    when 'LYD' then 3
-    when 'OMR' then 3
-    when 'TND' then 3
-    when 'CLF' then 4
-    when 'UYW' then 4
-    when 'BIF' then 0
-    when 'CLP' then 0
-    when 'DJF' then 0
-    when 'GNF' then 0
-    when 'ISK' then 0
-    when 'JPY' then 0
-    when 'KMF' then 0
-    when 'KRW' then 0
-    when 'PYG' then 0
-    when 'RWF' then 0
-    when 'UGX' then 0
-    when 'UYI' then 0
-    when 'VND' then 0
-    when 'VUV' then 0
-    when 'XAF' then 0
-    when 'XOF' then 0
-    when 'XPF' then 0
+  select case
+    when upper(btrim(coalesce(p_currency, ''))) = '' then 2
+    when upper(btrim(p_currency)) in ('BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND') then 3
+    when upper(btrim(p_currency)) in ('CLF', 'UYW') then 4
+    when upper(btrim(p_currency)) in (
+      'ADP', 'AFN', 'ALL', 'BIF', 'BYR', 'CLP', 'COP', 'DJF', 'ESP', 'GNF',
+      'HUF', 'IDR', 'IRR', 'ISK', 'ITL', 'JPY', 'KMF', 'KPW', 'KRW', 'LAK',
+      'LBP', 'LUF', 'MGA', 'MGF', 'MMK', 'MRO', 'PKR', 'PYG', 'RWF', 'SLL',
+      'SOS', 'STD', 'SYP', 'TMM', 'TRL', 'UGX', 'UYI', 'VND', 'VUV', 'XAF',
+      'XOF', 'XPF', 'YER', 'ZMK', 'ZWD'
+    ) then 0
     else 2
   end;
 $$;

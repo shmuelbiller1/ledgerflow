@@ -129,7 +129,7 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
 
     const notices = db.entries('notifications');
     assert.deepEqual(
-      notices.map(n => n.data.uid).sort(),
+      notices.map(n => String(n.data.uid)).sort((a, b) => a.localeCompare(b)),
       ['u-acct', 'u-owner'],
       'owner and accountant notified via internal.approval_notifications subscriber',
     );
@@ -316,7 +316,7 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     };
     await db.collection('payments').doc(custPayment.id).set(custPayment);
 
-    let releaseMail!: () => void;
+    let releaseMail: (() => void) | undefined;
     const mailBlocked = new Promise<void>(resolve => {
       releaseMail = resolve;
     });
@@ -355,12 +355,16 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     });
 
     // Start immediate post-commit subscriber (blocks inside mail transport) and overlap sweepPendingOutboxEvents:
-    const immediatePromise = afterCommitCallbacks[0]!();
-    await new Promise(resolve => setImmediate(resolve));
+    const firstCallback = afterCommitCallbacks[0];
+    assert.ok(firstCallback);
+    const immediatePromise = firstCallback();
+    await new Promise<void>(resolve => {
+      setImmediate(resolve);
+    });
     const sweepWhileBlocked = await sweepPendingOutboxEvents(db as unknown as Firestore, { workspaceId });
     assert.equal(sweepWhileBlocked.scanned, 0, 'pre-claimed processing lease prevents overlapping sweep from claiming');
 
-    releaseMail();
+    releaseMail?.();
     await immediatePromise;
     await flushScheduledOutboxDrains();
     assert.equal(sendCount, 1, 'exactly one receipt email sent despite overlapping outbox sweep');

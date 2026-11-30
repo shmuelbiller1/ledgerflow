@@ -18,7 +18,7 @@ import { upsertIntegrationConnection } from '../server/integrations/connectionVa
 import {
   handleInboundProviderWebhook,
   registerInboundWebhookProcessor,
-  signInboundWebhookPayload,
+  signShopifyWebhookPayload,
 } from '../server/integrations/inboundWebhookGateway';
 import {
   registerIntegrationSyncAdapter,
@@ -201,7 +201,6 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
 
   test('PostgreSQL integrationInboxEvents CAS deduplicates 5 concurrent webhook deliveries and fences syncLeaseToken', async () => {
     const now = new Date('2026-11-29T18:00:00.000Z');
-    const nowSec = Math.floor(now.getTime() / 1000);
     const secret = 'whsec_pg_inbound_secret_5566';
     const conn = await upsertIntegrationConnection(db as never, {
       connectionId: id('conn_pg_shop'),
@@ -226,8 +225,8 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
     });
 
     try {
-      const rawBody = Buffer.from(JSON.stringify({ id: 'pg_evt_999', type: 'orders/paid' }), 'utf8');
-      const sig = signInboundWebhookPayload(secret, rawBody, nowSec);
+      const rawBody = Buffer.from(JSON.stringify({ id: 999888, type: 'orders/paid' }), 'utf8');
+      const sig = signShopifyWebhookPayload(secret, rawBody);
       const outcomes = await Promise.all(
         Array.from({ length: 5 }, () =>
           handleInboundProviderWebhook({
@@ -235,13 +234,21 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
             provider: 'shopify',
             connectionId: conn.id,
             rawBody,
-            headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sig },
+            headers: {
+              'x-shopify-hmac-sha256': sig,
+              'x-shopify-webhook-id': 'pg_evt_999',
+              'x-shopify-topic': 'orders/paid',
+              'x-shopify-triggered-at': now.toISOString(),
+            },
             now: () => now,
           }),
         ),
       );
       assert.equal(processorRuns, 1, 'live Postgres CAS ran webhook processor once across 5 concurrent requests');
       assert.equal(outcomes.filter(o => o.httpStatus === 200 && 'deduplicated' in o.body && !o.body.deduplicated).length, 1);
+
+      const hufDigits = await db.pool.query<{ d: number }>(`select public.lf_currency_digits('HUF') as d`);
+      assert.equal(hufDigits.rows[0]?.d, 0, 'SQL lf_currency_digits matches Node Intl currencyDigits(HUF) = 0');
 
       const syncOutcomes = await Promise.all([
         runIntegrationConnectionSync(db as never, { workspaceId: ws, connectionId: conn.id, now: () => now }),

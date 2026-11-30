@@ -27,6 +27,7 @@ import {
   handleInboundProviderWebhook,
   registerInboundWebhookProcessor,
   signInboundWebhookPayload,
+  signShopifyWebhookPayload,
 } from '../server/integrations/inboundWebhookGateway';
 import {
   registerIntegrationSyncAdapter,
@@ -106,40 +107,47 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
     });
 
     try {
-      const rawBody = Buffer.from(JSON.stringify({ id: 'evt_shop_1001', type: 'orders/paid', total: 4500 }), 'utf8');
-      const validSig = signInboundWebhookPayload(secret, rawBody, nowSec);
+      const rawBody = Buffer.from(JSON.stringify({ id: 987654321, total: 4500 }), 'utf8');
+      const validSig = signShopifyWebhookPayload(secret, rawBody);
+      const shopifyHeaders = {
+        'x-shopify-hmac-sha256': validSig,
+        'x-shopify-webhook-id': 'evt_shop_1001',
+        'x-shopify-topic': 'orders/paid',
+        'x-shopify-triggered-at': now.toISOString(),
+      };
 
-      // 1. Tampered body or stale timestamp is refused with uniform 401:
+      // 1. Tampered body or stale timestamp or generic non-Shopify header is refused with uniform 401:
       const tampered = await handleInboundProviderWebhook({
         db: db as unknown as Firestore,
         provider: 'shopify',
         connectionId: conn.id,
-        rawBody: Buffer.from(JSON.stringify({ id: 'evt_shop_1001', type: 'orders/paid', total: 999999 }), 'utf8'),
-        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        rawBody: Buffer.from(JSON.stringify({ id: 987654321, total: 999999 }), 'utf8'),
+        headers: shopifyHeaders,
         now: () => now,
       });
       assert.equal(tampered.httpStatus, 401);
 
-      const staleTs = nowSec - 600;
-      const staleSig = signInboundWebhookPayload(secret, rawBody, staleTs);
       const expired = await handleInboundProviderWebhook({
         db: db as unknown as Firestore,
         provider: 'shopify',
         connectionId: conn.id,
         rawBody,
-        headers: { 'x-webhook-timestamp': String(staleTs), 'x-webhook-signature': staleSig },
+        headers: {
+          ...shopifyHeaders,
+          'x-shopify-triggered-at': new Date((nowSec - 600) * 1000).toISOString(),
+        },
         now: () => now,
       });
       assert.equal(expired.httpStatus, 401);
       assert.equal(processedEvents.length, 0);
 
-      // 2. Authentic delivery processes once and persists processed inbox record:
+      // 2. Authentic Shopify delivery processes once and persists processed inbox record:
       const first = await handleInboundProviderWebhook({
         db: db as unknown as Firestore,
         provider: 'shopify',
         connectionId: conn.id,
         rawBody,
-        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        headers: shopifyHeaders,
         now: () => now,
       });
       assert.equal(first.httpStatus, 200);
@@ -150,13 +158,13 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       });
       assert.deepEqual(processedEvents, ['orders/paid:evt_shop_1001']);
 
-      // 3. Duplicate webhook delivery returns 200 deduplicated without re-running processor:
+      // 3. Duplicate Shopify webhook delivery returns 200 deduplicated without re-running processor:
       const replay = await handleInboundProviderWebhook({
         db: db as unknown as Firestore,
         provider: 'shopify',
         connectionId: conn.id,
         rawBody,
-        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        headers: shopifyHeaders,
         now: () => now,
       });
       assert.equal(replay.httpStatus, 200);
@@ -741,7 +749,7 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       unregStripeSync();
     }
 
-    // 6. Metadata-free updates (no externalVersion, no contentHash) fingerprint content across Alpha -> Beta -> Gamma -> Beta:
+    // 6. Metadata-free updates cycle Alpha -> Beta -> Alpha -> Beta and actually persist each transition:
     const runNoMeta = (name: string) =>
       ingestExternalRecordViaCommand({
         db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: stripeConn.id,
@@ -751,35 +759,39 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
         now: () => now,
       });
     const stepStatuses: string[] = [];
-    for (const name of ['Alpha Co', 'Beta Co', 'Gamma Co', 'Beta Co']) {
-      stepStatuses.push((await runNoMeta(name)).status);
+    let lastInternalId = '';
+    for (const name of ['Alpha Co', 'Beta Co', 'Alpha Co', 'Beta Co']) {
+      const step = await runNoMeta(name);
+      stepStatuses.push(step.status);
+      if ('internalId' in step) lastInternalId = step.internalId;
     }
     assert.deepEqual(stepStatuses, ['imported', 'updated', 'updated', 'updated']);
+    assert.equal((await db.collection('customers').doc(lastInternalId).get()).data()?.name, 'Beta Co');
     assert.equal((await runNoMeta('Beta Co')).status, 'skipped_unchanged');
 
-    // 7. In-flight webhook returns 409 (not 202) while running, so provider retries after crash recover cleanly:
+    // 7. In-flight Shopify webhook returns 409 (not 202) while running, so provider retries after crash recover cleanly:
     const whConn = await upsertIntegrationConnection(db as unknown as Firestore, {
       connectionId: 'intconn_wh_inflight', workspaceId, actorUid: owner.uid, provider: 'shopify',
       displayName: 'Shopify Inflight Test', credentials: { webhookSecret: 'whsec_inflight_test_9999' }, now: () => now,
     });
-    let releaseWh!: () => void;
+    let releaseWh: (() => void) | undefined;
     const whBlocked = new Promise<void>(resolve => { releaseWh = resolve; });
     let whAttempt = 0;
     const unregInflightWh = registerInboundWebhookProcessor('shopify', async () => {
       if (++whAttempt === 1) { await whBlocked; throw new Error('Transient worker crash'); }
     });
     try {
-      const nowSec = Math.floor(now.getTime() / 1000);
-      const rawBody = Buffer.from(JSON.stringify({ id: 'evt_inflight_409', type: 'orders/paid' }), 'utf8');
-      const sig = signInboundWebhookPayload('whsec_inflight_test_9999', rawBody, nowSec);
+      const rawBody = Buffer.from(JSON.stringify({ id: 444555, topic: 'orders/paid' }), 'utf8');
+      const sig = signShopifyWebhookPayload('whsec_inflight_test_9999', rawBody);
       const sendWh = () => handleInboundProviderWebhook({
         db: db as unknown as Firestore, provider: 'shopify', connectionId: whConn.id, rawBody,
-        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sig }, now: () => now,
+        headers: { 'x-shopify-hmac-sha256': sig, 'x-shopify-webhook-id': 'evt_inflight_409', 'x-shopify-topic': 'orders/paid' },
+        now: () => now,
       });
       const firstDelivery = sendWh();
-      await new Promise(resolve => setImmediate(resolve));
+      await new Promise<void>(resolve => { setImmediate(resolve); });
       assert.equal((await sendWh()).httpStatus, 409, 'overlapping retry must receive retryable 409, never 2xx');
-      releaseWh();
+      releaseWh?.();
       assert.equal((await firstDelivery).httpStatus, 500);
       assert.equal((await sendWh()).httpStatus, 200);
     } finally {

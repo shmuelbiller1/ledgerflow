@@ -77,7 +77,8 @@ function canonicalJsonValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalJsonValue);
   if (isPlainRecord(value)) {
     const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(value).sort()) {
+    const sortedKeys = Object.keys(value).sort((a, b) => a.localeCompare(b));
+    for (const key of sortedKeys) {
       if (value[key] !== undefined) {
         sorted[key] = canonicalJsonValue(value[key]);
       }
@@ -101,7 +102,7 @@ function deterministicIngestionOperationId(input: {
   externalId: string;
   externalVersion?: string | null;
   contentHash: string;
-  priorSyncEpoch?: string | null;
+  transitionGeneration: number;
 }): string {
   const tuple = [
     input.workspaceId.trim(),
@@ -110,7 +111,7 @@ function deterministicIngestionOperationId(input: {
     input.externalId.trim(),
     input.externalVersion ?? '',
     input.contentHash,
-    input.priorSyncEpoch ?? '',
+    String(input.transitionGeneration),
   ].join('\u001f');
   const digest = crypto.createHash('sha256').update(tuple, 'utf8').digest('hex').slice(0, 40);
   return `intop_${digest}`;
@@ -425,7 +426,7 @@ export async function ingestExternalRecordViaCommand(
       externalId: params.externalId,
       externalVersion: params.externalVersion,
       contentHash: effectiveContentHash,
-      priorSyncEpoch: existingLink ? `${existingLink.externalVersion ?? ''}:${existingLink.contentHash ?? ''}` : null,
+      transitionGeneration: existingLink ? (existingLink.syncRevision ?? 1) : 0,
     });
 
     const req = buildSyntheticCommandRequest(params.actorUser, operationId, target.input);

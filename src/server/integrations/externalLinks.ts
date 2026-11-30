@@ -31,6 +31,7 @@ export interface ExternalEntityLinkRecord extends ExternalEntityKey {
   internalId: string;
   externalVersion: string | null;
   contentHash: string | null;
+  syncRevision?: number;
   syncedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -94,6 +95,7 @@ export async function claimExternalEntityLinkInTx(
       ...existing,
       externalVersion: input.externalVersion !== undefined ? input.externalVersion : existing.externalVersion,
       contentHash: input.contentHash !== undefined ? input.contentHash : existing.contentHash,
+      syncRevision: (existing.syncRevision ?? 1) + 1,
       syncedAt: nowIso,
       updatedAt: nowIso,
     };
@@ -111,6 +113,7 @@ export async function claimExternalEntityLinkInTx(
     internalId: input.proposedInternalId.trim(),
     externalVersion: input.externalVersion ?? null,
     contentHash: input.contentHash ?? null,
+    syncRevision: 1,
     syncedAt: nowIso,
     createdAt: nowIso,
     updatedAt: nowIso,
