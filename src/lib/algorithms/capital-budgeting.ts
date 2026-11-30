@@ -55,9 +55,10 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         tx.lines.forEach(l => {
           const amt = lineAmount(l, tx);
           if (accounting.isRevenue(l.accountId)) {
-            netImpact += Math.abs(amt);
+            // PR-054: revenue is a credit (negative); negate so credit notes reduce the operating impact.
+            netImpact += -amt;
           } else if (accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)) {
-            netImpact -= Math.abs(amt);
+            netImpact -= amt;
           }
         });
       }

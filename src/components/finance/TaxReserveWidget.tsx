@@ -71,15 +71,16 @@ export function TaxReserveWidget() {
 
   // 2. Math: Tax Reserve
   const taxReserveResult = useMemo(() => {
-    return calculateSafeToSpend(transactions.filter(isPostable), accounts);
-  }, [transactions, accounts]);
+    return calculateSafeToSpend(transactions.filter(isPostable), accounts, { taxRatePercent: taxRate });
+  }, [transactions, accounts, taxRate]);
 
   // 3. Math: Upcoming Bills before next payday
   const upcomingBillsList = useMemo(() => {
     if (!Array.isArray(bills)) return [];
     return bills.filter(b => {
       // Must be unpaid / approved / pending
-      const isOpen = b.status !== 'paid' && b.status !== 'void';
+      // PR-050: drafts and voids are not committed outlays; only open, posted bills count.
+      const isOpen = b.status !== 'paid' && b.status !== 'void' && b.status !== 'draft';
       const isBeforePayday = b.dueDate && b.dueDate <= nextPayday;
       return isOpen && isBeforePayday;
     });

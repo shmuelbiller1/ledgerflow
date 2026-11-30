@@ -4,7 +4,7 @@ import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 // Calculates running safe-to-spend balance based on virtual envelopes
-export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], entityType: string = 'c_corp') {
+export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], options: { entityType?: string; taxRatePercent?: number } = {}) {
     let revenue = 0;
     let expenses = 0;
     let rawCash = 0;
@@ -23,7 +23,8 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
             rawCash -= Math.abs(convertedCents);
         }
 
-        // Revenue and expenses filtered by account type
+        // Revenue and expenses filtered by account type. PR-050/PR-054: accumulate the SIGNED amount, so
+    // credit notes, returns and reversal entries reduce revenue/COGS instead of adding to profit.
         if (t.lines) {
             t.lines.forEach(line => {
                 const account = accountMap.get(line.accountId);
@@ -31,28 +32,37 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
                     const amt = lineAmount(line, t);
                     const catLower = (account.category || '').toLowerCase();
                     if (account.type === 'income' || account.type === 'revenue' || catLower === 'revenue' || catLower === 'income') {
-                        revenue += Math.abs(amt);
+                        // Ledger convention: revenue/income lines are credits (negative). Negate so a sale
+                        // adds and a credit note or reversal (a debit to sales) subtracts.
+                        revenue += -amt;
                     } else if (account.type === 'expense' || account.type === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs') {
-                        expenses += Math.abs(amt);
+                        // Expenses/COGS are debits (positive); a reversal credit reduces them.
+                        expenses += amt;
                     }
                 }
             });
         }
     });
 
-    const netProfitCents = Math.max(0, revenue - expenses);
+    // Signed P&L: credit notes and reversals already lower revenue/expenses above.
+    const netProfitCents = revenue - expenses;
     const netProfit = netProfitCents / 100;
 
-    let estimatedTax: number;
-    if (entityType === 'pass_through') {
-        // Individual income + self-employment tax estimate (approx. 25% blended)
-        estimatedTax = netProfit * 0.25;
+    // PR-050: the caller (the widget's rate slider) can supply an explicit rate in percent. Without it,
+    // fall back to the entity-type defaults so the Intelligence Center's entity select still works.
+    const entityType = options.entityType || 'c_corp';
+    let ratePercent: number;
+    if (typeof options.taxRatePercent === 'number' && options.taxRatePercent >= 0) {
+        ratePercent = options.taxRatePercent;
+    } else if (entityType === 'pass_through') {
+        ratePercent = 25;
     } else if (entityType === 'flat_20') {
-        estimatedTax = netProfit * 0.20;
+        ratePercent = 20;
     } else {
-        // C-Corp flat rate under TCJA (21%)
-        estimatedTax = netProfit * 0.21;
+        ratePercent = 21;
     }
+    // Tax is only owed on positive profit.
+    const estimatedTax = Math.max(0, netProfit) * (ratePercent / 100);
 
     const estimatedTaxCents = Math.round(estimatedTax * 100);
     const effectiveTaxRate = netProfit > 0 ? (estimatedTax / netProfit) * 100 : 0;
@@ -106,7 +116,7 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
   compute: (ctx, inputs: { "entityType": string; [key: string]: unknown }) => {
     const { transactions, accounts } = ctx;
     const entityType = inputs['entityType'] || 'c_corp';
-    const result = calculateSafeToSpend(transactions, accounts, entityType);
+    const result = calculateSafeToSpend(transactions, accounts, { entityType });
 
     return {
       metrics: [

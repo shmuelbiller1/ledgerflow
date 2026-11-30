@@ -88,8 +88,8 @@ export default function CashFlowPredictor() {
   );
   
   const forecastData = useMemo(() => {
-    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts);
-  }, [transactions, accounts]);
+    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts, startingCashCents);
+  }, [transactions, accounts, startingCashCents]);
 
   // L-123 step 3e: when the loaded entries are capped, the oldest loaded month may be cut part-way: its bar is the server's
   const [cutFrom, cutTo] = monthRange(useMemo(() => openingCutoff(transactions), [transactions]));

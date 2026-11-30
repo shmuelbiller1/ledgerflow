@@ -70,7 +70,19 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
           return next();
         }
         const txCap = Math.floor(Number(wsData.apiQuotaMonthlyLimitCents) / 100);
-        const txCount = await countCollectionDocs(db.collection('transactions').where('workspaceId', '==', workspaceId));
+        // PR-017: the quota is a monthly figure, so count only this month's entries. Counting every
+        // transaction ever (invoice accruals, payments, COGS, reversals) against a monthly cap refuses
+        // a workspace that has posted enough historical entries to fill the month long ago.
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const monthStart = `${currentMonth}-01`;
+        const nxt = new Date(Date.parse(`${currentMonth}-01T00:00:00Z`));
+        nxt.setUTCMonth(nxt.getUTCMonth() + 1);
+        const nextMonthStart = nxt.toISOString().slice(0, 10);
+        const txQuery = db.collection('transactions')
+          .where('workspaceId', '==', workspaceId)
+          .where('date', '>=', monthStart)
+          .where('date', '<', nextMonthStart);
+        const txCount = await countCollectionDocs(txQuery);
         const adding = Array.isArray(req.body?.transactions) ? Math.max(1, req.body.transactions.length) : 1;
         if (txCount + adding > txCap) {
           return res.status(402).json({

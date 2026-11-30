@@ -38,6 +38,7 @@ export const accountMergeInput = identity.merge(accountMergeFields).strict();
 
 export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
   name: 'account.merge',
+  selfCommitting: true,
   input: accountMergeInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -92,6 +93,7 @@ export const contactMergeInput = identity.extend({
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
   name: 'contact.merge',
+  selfCommitting: true,
   input: contactMergeInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {

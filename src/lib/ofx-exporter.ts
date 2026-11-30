@@ -2,6 +2,7 @@ import { Transaction, ChartAccount } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import type { CustomReportPeriod } from './reportCustomPeriod';
 import { lineAmount } from './txFilters';
+import { currencyDigits, minorToMajor } from './currencyMinorUnits';
 
 /**
  * Open Financial Exchange (OFX) Export Utility
@@ -66,34 +67,51 @@ NEWFILEUID:NONE
 <DTEND>${period ? period.endDate.replace(/-/g, '') + '235959' : timestamp}
 `;
 
+  // PR-052: the account's currency decides the minor units. A JPY account's ¥10,000 is 10000, not
+  // 100.00; a KWD account's amounts keep three decimals. bankExportLines only allows a base-currency
+  // account, so lineAmount's base/home amount is the account's own amount here.
+  const major = (cents: number) => minorToMajor(cents, curDef).toFixed(currencyDigits(curDef));
+
   const body = transactions.map(tx => {
     // Find the line corresponding to this account to get the specific amount
     const accountLine = tx.lines.find(l => l.accountId === account.id);
     const amountCents = accountLine ? lineAmount(accountLine, tx) : 0;
-    const amount = amountCents / 100;
+    const amount = major(amountCents);
     
     // OFX uses bank/statement perspective:
     // Positive ledger amount (Debit) = deposit / payment towards liability = CREDIT
     // Negative ledger amount (Credit) = withdrawal / new liability charge = DEBIT
-    const type = amount >= 0 ? 'CREDIT' : 'DEBIT'; 
+    const type = amountCents >= 0 ? 'CREDIT' : 'DEBIT'; 
     const dtPosted = (tx.date ? tx.date.replace(/-/g, '') : timestamp.slice(0, 8)) + '120000';
     
     return `
 <STMTTRN>
 <TRNTYPE>${type}
 <DTPOSTED>${dtPosted}
-<TRNAMT>${amount.toFixed(2)}
+<TRNAMT>${amount}
 <FITID>${escape(tx.id)}
 <NAME>${escape((tx.description || 'Transaction').slice(0, 32))}
 <MEMO>${escape(tx.description || '')}
 </STMTTRN>`;
   }).join('');
 
+  // PR-052: BALAMT must be the balance AS OF DTASOF. For a period export that is the sum of the
+  // account's posted lines up to the period end (today's balanceCents would be a later figure).
+  const asOfDate = period ? period.endDate : null;
+  const ledgerSumCents = asOfDate
+    ? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
+        const l = tx.lines.find(li => li.accountId === account.id);
+        return sum + (l ? lineAmount(l, tx) : 0);
+      }, 0)
+    : (account.balanceCents || 0);
+  const balamt = major(ledgerSumCents);
+  const dtAsOf = period ? period.endDate.replace(/-/g, '') + '235959' : timestamp;
+
   const footer = `
 </BANKTRANLIST>
 <LEDGERBAL>
-<BALAMT>${(account.balanceCents / 100).toFixed(2)}
-<DTASOF>${period ? period.endDate.replace(/-/g, '') + '235959' : timestamp}
+<BALAMT>${balamt}
+<DTASOF>${dtAsOf}
 </LEDGERBAL>
 </STMTRS>
 </STMTTRNRS>

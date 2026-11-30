@@ -234,7 +234,7 @@ test('each address keeps its own words for a malformed body and a server fault',
   assert.deepEqual(legacyAnswer({ badBody: 'Choose the account to merge and the one to keep', failed: 'The accounts could not be merged' })(invalid),
     { status: 400, body: { status: 'error', message: 'Choose the account to merge and the one to keep' } });
   assert.deepEqual(legacyAnswer({ badBody: 'Choose the account to merge and the one to keep', failed: 'The accounts could not be merged' })(failed),
-    { status: 500, body: { status: 'error', message: 'The accounts could not be merged', details: 'boom' } });
+    { status: 500, body: { status: 'error', message: 'The accounts could not be merged', details: 'An internal server error occurred.' } });
   // the contact and template handlers attached the issues
   assert.deepEqual(legacyAnswer({ badBody: 'Invalid request', failed: 'The contacts could not be merged', issues: true })(invalid),
     { status: 400, body: { status: 'error', message: 'Invalid request', details: [{ message: 'Bad' }] } });

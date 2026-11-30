@@ -275,6 +275,7 @@ const creditRefundInput = z.object({
 
 export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundInput, Record<string, unknown>> = {
   name: 'payment.creditrefund',
+  selfCommitting: true,
   input: creditRefundInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -366,6 +367,7 @@ const depositInput = z.object({
 
 export const paymentDepositCommand: CommandDefinition<typeof depositInput, Awaited<ReturnType<typeof createDeposit>>> = {
   name: 'payment.deposit',
+  selfCommitting: true,
   input: depositInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -451,6 +453,7 @@ const voidInput = z.object({
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {
   name: 'payment.void',
+  selfCommitting: true,
   input: voidInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',

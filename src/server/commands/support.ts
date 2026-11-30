@@ -105,6 +105,10 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
   },
   async preview(ctx: CommandContext, input: TicketInput) {
     const existing = await ctx.db.collection('supportTickets').doc(input.id).get();
+    // PR-027: do not reveal whether a foreign workspace's ticket id exists
+    if (existing.exists && (existing.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This ticket is not in the selected workspace.', 404);
+    }
     return existing.exists
       ? { title: 'This ticket is already open', lines: ['Nothing will be written'] }
       : { title: `Open the ticket “${input.subject}”`, lines: [input.body.slice(0, 120), input.errorDiagnostics ? 'with the diagnostics' : 'without diagnostics'] };
@@ -200,7 +204,10 @@ export const supportStatusCommand: CommandDefinition<typeof supportStatusInput, 
   },
   async preview(ctx: CommandContext, input: StatusInput) {
     const snapshot = await ctx.db.collection('supportTickets').doc(input.ticketId).get();
-    if (!snapshot.exists) throw new HttpError('This ticket is not in the selected workspace.', 404);
+    // PR-027: a preview must not read (and reveal) a foreign workspace's ticket subject
+    if (!snapshot.exists || (snapshot.data() as TicketRow | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This ticket is not in the selected workspace.', 404);
+    }
     return { title: `Mark the ticket ${input.status}`, lines: [String((snapshot.data() as TicketRow)?.subject || '')] };
   },
   audit(_input, result) {

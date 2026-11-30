@@ -49,7 +49,11 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     if (ownerUids.includes(input.memberUid) && count <= 1) throw new HttpError('Cannot demote or remove the last owner of the workspace.', 400);
     const members: string[] = (Array.isArray(data.members) ? data.members as string[] : []).filter(m => m !== input.memberUid);
     const roles = { ...(data.roles || {}) }; delete roles[input.memberUid];
-    tx.update(ref, { members, roles, updatedAt: new Date().toISOString() });
+    // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
+    // names the removed member on either side before the workspace row is written.
+    const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
+    const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
+    tx.update(ref, { members, roles, approvalDelegates: keptDelegates, updatedAt: new Date().toISOString() });
     return { workspaceId: ctx.workspaceId, memberUid: input.memberUid, members, changed: true };
   },
   async preview(_ctx, input) { return { title: 'Remove a workspace member', lines: [input.memberUid, 'Their workspace role is removed too; the last owner cannot be removed'] }; },

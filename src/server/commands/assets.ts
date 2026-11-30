@@ -47,6 +47,7 @@ type DisposalResult = { transactionId: string; gainLossCents: number; catchUpCen
 
 export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, DisposalResult> = {
   name: 'asset.dispose',
+  selfCommitting: true,
   input: assetDisposeInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input: AssetDisposeInput) {
@@ -83,6 +84,7 @@ export const assetUndoDisposalInput = assetPath;
 
 export const assetUndoDisposalCommand: CommandDefinition<typeof assetUndoDisposalInput, Record<string, unknown>> = {
   name: 'asset.undispose',
+  selfCommitting: true,
   input: assetUndoDisposalInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {
@@ -118,6 +120,7 @@ type AssetTransferInput = z.output<typeof assetTransferInput>;
 
 export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, Record<string, unknown>> = {
   name: 'asset.transfer',
+  selfCommitting: true,
   input: assetTransferInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input: AssetTransferInput) {
@@ -148,6 +151,7 @@ export const assetUndoTransferInput = assetPath;
 
 export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransferInput, Record<string, unknown>> = {
   name: 'asset.undotransfer',
+  selfCommitting: true,
   input: assetUndoTransferInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {
@@ -179,6 +183,7 @@ type AssetPlaceInServiceInput = z.output<typeof assetPlaceInServiceInput>;
 
 export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInServiceInput, Record<string, unknown>> = {
   name: 'asset.placeservice',
+  selfCommitting: true,
   input: assetPlaceInServiceInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input: AssetPlaceInServiceInput) {
@@ -209,6 +214,7 @@ export const assetUndoPlaceInServiceInput = assetPath;
 
 export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoPlaceInServiceInput, Record<string, unknown>> = {
   name: 'asset.undoplaceservice',
+  selfCommitting: true,
   input: assetUndoPlaceInServiceInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {

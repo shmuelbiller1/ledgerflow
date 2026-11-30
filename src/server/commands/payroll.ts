@@ -55,6 +55,7 @@ type PayRunPostInput = z.output<typeof payRunPostInput>;
 
 export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record<string, unknown>> = {
   name: 'payroll.run',
+  selfCommitting: true,
   input: payRunPostInput,
   roles: [...RUNNERS],
   async handler(ctx, _tx, input: PayRunPostInput) {

@@ -107,7 +107,10 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   async preview(ctx: CommandContext, input: SaveInput) {
     if (!input.id) return { title: `Keep the file “${input.name || ''}”`, lines: [input.mimeType || 'a file', input.linkedLabel ? `with ${input.linkedLabel}` : 'not linked to a record yet'] };
     const snapshot = await ctx.db.collection('documents').doc(input.id).get();
-    if (!snapshot.exists) throw new HttpError('This document is not in the selected workspace.', 404);
+    // PR-027: a preview must not read (and reveal) a foreign workspace's document by id
+    if (!snapshot.exists || (snapshot.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This document is not in the selected workspace.', 404);
+    }
     return { title: `Change the document ${input.id}`, lines: Object.keys(input).filter(key => key !== 'id') };
   },
   audit(_input: SaveInput, result: DocumentSaved) {

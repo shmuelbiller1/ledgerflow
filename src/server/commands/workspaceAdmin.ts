@@ -221,7 +221,18 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
     if (input.role !== 'owner' && (data.uid === targetUid || (ownerUids.includes(targetUid) && count <= 1))) {
       throw new WorkspaceAdminError(400, 'Cannot demote the person who created the workspace, or its last owner.', 'LAST_OWNER_PROTECTION');
     }
-    tx.update(ref, { roles: { ...((data.roles as Record<string, string>) || {}), [targetUid]: input.role }, updatedAt: new Date().toISOString() });
+    // PR-037: a delegation must not outlive its delegator or its delegate. Drop grants the target gave
+    // (they are no longer an owner/accountant to hand authority over), and grants to the target that
+    // would now hand approval to a viewer.
+    const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
+    const approving = (r: string) => r === 'owner' || r === 'accountant';
+    const nextRole = input.role;
+    const keptDelegates = delegates.filter((d) => {
+      if (d.from === targetUid && !approving(nextRole)) return false;
+      if (d.to === targetUid && nextRole === 'viewer') return false;
+      return true;
+    });
+    tx.update(ref, { roles: { ...((data.roles as Record<string, string>) || {}), [targetUid]: input.role }, approvalDelegates: keptDelegates, updatedAt: new Date().toISOString() });
     // S-15: the person is told their new role, not when they changed it themselves; after the commit,
     // so a rolled-back change says nothing and a replayed one says it once
     if (previousRole !== input.role) {

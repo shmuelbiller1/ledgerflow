@@ -422,7 +422,7 @@ export class StrategicEngine {
     return denom === 0 ? 0 : (n * sumAB - sumA * sumB) / denom;
   }
 
-  static getForecast(transactions: Transaction[], accounts: ChartAccount[]) {
+  static getForecast(transactions: Transaction[], accounts: ChartAccount[], startingCashCents?: number) {
     const monthlyInflow: Record<string, number> = {};
     const monthlyOutflow: Record<string, number> = {};
     const accountMap = new Map(accounts.map(a => [a.id, a]));
@@ -449,7 +449,12 @@ export class StrategicEngine {
     const forecastOutflow = predictHoltWinters(outflowValues, 3, 6);
 
     const projections = [];
-    let currentBalance = inflowValues[inflowValues.length - 1] - outflowValues[outflowValues.length - 1];
+    // PR-048: the projected balance must start from the cash the business actually holds, not the
+    // last month's net income/expense (an income-statement figure). The caller passes the sum of the
+    // cash accounts' balances in minor units; without it we fall back to the old net-based start.
+    let currentBalance = typeof startingCashCents === 'number'
+      ? startingCashCents / 100
+      : inflowValues[inflowValues.length - 1] - outflowValues[outflowValues.length - 1];
     const now = new Date();
 
     for (let i = 0; i < 6; i++) {

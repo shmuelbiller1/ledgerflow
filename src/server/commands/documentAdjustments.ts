@@ -29,6 +29,7 @@ type WriteOffInput = z.output<typeof invoiceWriteOffInput>;
 
 export const invoiceWriteOffCommand: CommandDefinition<typeof invoiceWriteOffInput, Record<string, unknown>> = {
   name: 'invoice.writeoff',
+  selfCommitting: true,
   input: invoiceWriteOffInput,
   roles: [...ADMINS],
   async handler(ctx, _tx, input: WriteOffInput) {
@@ -111,6 +112,7 @@ export const billSpreadInput = z.object({
 
 export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record<string, unknown>> = {
   name: 'bill.spread',
+  selfCommitting: true,
   input: billSpreadInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {

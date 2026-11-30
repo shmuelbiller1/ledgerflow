@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../services/cogsRecognitionService';
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../services/stockAdjustmentService';
@@ -267,7 +268,12 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
   },
   async preview(ctx, input: InventoryRevalueInput) {
     await prepareRevalueStock(ctx.db, revalueFor(ctx, input));
-    const item = (await ctx.db.collection('inventory').doc(input.itemId).get()).data() || {};
+    const itemSnap = await ctx.db.collection('inventory').doc(input.itemId).get();
+    // PR-027: a preview must not read (and reveal) a foreign workspace's item name and cost
+    if (!itemSnap.exists || (itemSnap.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This item is not in the selected workspace.', 404);
+    }
+    const item = itemSnap.data() || {};
     const quantity = Number(item.quantityAtHand) || 0;
     const oldCost = Math.round(Number(item.unitCostCents) || 0);
     return {

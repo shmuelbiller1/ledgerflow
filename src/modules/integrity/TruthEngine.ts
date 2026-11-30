@@ -5,6 +5,7 @@ import { parseLocalDate } from '../../lib/calendarDate';
 import { TemporalValidity, ChartAccount } from '../../types';
 import Decimal from 'decimal.js';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
+import { decimalCommaAsPoint } from '../../lib/moneyFormat';
 
 import { lineAmount } from '../../lib/txFilters';
 import { computeBalanceSheet } from '../../server/reports/computeReports';
@@ -82,8 +83,11 @@ export class TruthEngine {
     // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
     // thousands separators as '.' and ','
     s = s.replace(/[\u0660-\u0669\u066B\u066C\u06F0-\u06F9]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]);
-    // Handle unicode minus, currency symbols, commas, and whitespace
-    s = s.replace(/\u2212/g, '-').replace(/[$€£¥]/g, '').replace(/,/g, '').trim();
+    // Handle unicode minus, currency symbols, commas, and whitespace.
+    // Decimal-comma locales write "12,50" / "1.234,56": read the comma as the decimal point
+    // (AF-011) before discarding thousands separators, so TruthEngine matches moneyFormat.
+    s = s.replace(/\u2212/g, '-').replace(/[$€£¥]/g, '').trim();
+    s = decimalCommaAsPoint(s).replace(/,/g, '').trim();
 
     // Handle parenthesized negatives: (123.45) -> -123.45 (only if not an arithmetic expression)
     if (s.startsWith('(') && s.endsWith(')') && !/[+\-*/]/.test(s.slice(1, -1))) {

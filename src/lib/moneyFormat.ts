@@ -155,7 +155,7 @@ function localeWritesDecimalComma(localeOverride?: string): boolean {
  * AF-011: many locales write the decimal with a comma ('12,50', '1.234,56', '1 234,56 €'). The comma is the
  * decimal point only when it is the last separator and exactly two digits follow it.
  */
-function decimalCommaAsPoint(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
+export function decimalCommaAsPoint(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
   const m = text.match(/^([^\d,.]*)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[ ']\d{3})+|\d+),(\d{2})([^\d,.]*)$/);
   if (!m) return text;
   if (opts.complete && /^\d{1,3}$/.test(m[2]) && !localeWritesDecimalComma(opts.locale)) return text;

@@ -12,9 +12,21 @@ export interface ApprovalDelegate { from: string; to: string; until: string }
 export const MAX_DELEGATION_DAYS = 92;
 
 /** Whether this person approves today, for someone away. */
-export function approvesInPlace(workspace: { approvalDelegates?: unknown } | null | undefined, uid: string | null | undefined, today: string): ApprovalDelegate | undefined {
+export function approvesInPlace(
+  workspace: { approvalDelegates?: unknown; members?: unknown; uid?: string; roles?: unknown } | null | undefined,
+  uid: string | null | undefined,
+  today: string,
+): ApprovalDelegate | undefined {
   if (!uid || !Array.isArray(workspace?.approvalDelegates)) return undefined;
-  return (workspace.approvalDelegates as ApprovalDelegate[]).find(d => d && d.to === uid && typeof d.until === 'string' && d.until >= today);
+  // PR-037: a delegation must not outlive its delegator. `from` must still be a member with an
+  // approving role, and `to` must still be a non-viewer, so a removed or demoted delegator's grant
+  // cannot keep handing approval authority to a stale delegate.
+  return (workspace.approvalDelegates as ApprovalDelegate[]).find((d) => {
+    if (!d || d.to !== uid || typeof d.until !== 'string' || d.until < today) return false;
+    const fromRole = workspaceRole(workspace, d.from);
+    if (fromRole !== 'owner' && fromRole !== 'accountant') return false;
+    return workspaceRole(workspace, d.to) !== 'viewer';
+  });
 }
 
 /** What a delegation needs; null when it is fine. */

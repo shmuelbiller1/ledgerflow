@@ -6,7 +6,6 @@
  *   own message in `details` (support reads it; the client shows the sentence);
  * - a 4xx answer carries the command's own sentence, which the command wrote for the caller.
  */
-import { errorMessage } from '../auth/requestUser';
 import type { CommandExecutionOutcome } from '../commands/types';
 
 export type CommandRefusalOutcome = Extract<CommandExecutionOutcome, { ok: false }>;
@@ -22,7 +21,8 @@ export function commandFailureResponse(
       body: {
         status: 'error',
         message: serverMessage,
-        details: error instanceof Error ? errorMessage(error) : String(error || outcome.message),
+        // PR-019: the masked message, not the raw internal error text
+        details: outcome.message,
       },
     };
   }
