@@ -175,7 +175,7 @@ export const forgetRememberedInput = z.object({
 }).strict().refine(v => (v.command && v.subject && v.field) || (!v.command && !v.subject && !v.field), 'Give command, subject and field together, or none to forget everything');
 
 export const forgetRememberedCommand: CommandDefinition<typeof forgetRememberedInput, { forgotten: number }> = {
-  name: 'assistant.forgetremembered',
+  name: 'assistant.forgetremembered', apiKeyScope: 'write:workspaces',
   // a person decides what the assistant remembers about their books; never an API key or the assistant
   peopleOnly: true,
   input: forgetRememberedInput,

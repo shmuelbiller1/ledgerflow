@@ -11,7 +11,7 @@ type WatchRemoveInput = z.output<typeof watchRemoveInput>;
 type WatchCreateResult = { watch: Watch; created: boolean };
 
 export const watchCreateCommand: CommandDefinition<typeof watchCreateInput, WatchCreateResult, PreparedWatchTarget> = {
-  name: 'watches.create',
+  name: 'watches.create', apiKeyScope: 'write:workspaces',
   input: watchCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async prepare(ctx, input: WatchCreateInput) {
@@ -57,7 +57,7 @@ export const watchCreateCommand: CommandDefinition<typeof watchCreateInput, Watc
 };
 
 export const watchRemoveCommand: CommandDefinition<typeof watchRemoveInput, Watch> = {
-  name: 'watches.remove',
+  name: 'watches.remove', apiKeyScope: 'write:workspaces',
   input: watchRemoveInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: WatchRemoveInput) {

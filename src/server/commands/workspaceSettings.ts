@@ -28,7 +28,7 @@ type WorkspaceModulesInput = z.output<typeof workspaceModulesInput>;
 type ModuleCommandResult = Awaited<ReturnType<typeof setModulesInTransaction>>;
 
 export const workspaceModulesCommand: CommandDefinition<typeof workspaceModulesInput, ModuleCommandResult> = {
-  name: 'workspace.modules',
+  name: 'workspace.modules', apiKeyScope: 'write:workspaces',
   input: workspaceModulesInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: WorkspaceModulesInput) {
@@ -77,7 +77,7 @@ type WorkspaceOpeningBalancesInput = z.output<typeof workspaceOpeningBalancesInp
 type OpeningBalanceCommandResult = Awaited<ReturnType<typeof recordOpeningBalancesInTransaction>>;
 
 export const workspaceOpeningBalancesCommand: CommandDefinition<typeof workspaceOpeningBalancesInput, OpeningBalanceCommandResult> = {
-  name: 'workspace.openingbalances',
+  name: 'workspace.openingbalances', apiKeyScope: 'write:workspaces',
   input: workspaceOpeningBalancesInput,
   roles: ['owner', 'accountant'],
   dated: 'date',
@@ -141,7 +141,7 @@ export const workspaceSetupCompleteInput = z.object({}).strict();
 type WorkspaceSetupCompleteResult = Awaited<ReturnType<typeof completeSetupInTransaction>>;
 
 export const workspaceSetupCompleteCommand: CommandDefinition<typeof workspaceSetupCompleteInput, WorkspaceSetupCompleteResult> = {
-  name: 'workspace.setupcomplete',
+  name: 'workspace.setupcomplete', apiKeyScope: 'write:workspaces',
   input: workspaceSetupCompleteInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx) {
@@ -178,7 +178,7 @@ type WorkspaceRetentionInput = z.output<typeof workspaceRetentionInput>;
 type RetentionCommandResult = Awaited<ReturnType<typeof updateRetentionInTransaction>>;
 
 export const workspaceRetentionCommand: CommandDefinition<typeof workspaceRetentionInput, RetentionCommandResult> = {
-  name: 'workspace.retention',
+  name: 'workspace.retention', apiKeyScope: 'write:workspaces',
   input: workspaceRetentionInput,
   roles: ['owner'],
   async handler(ctx, tx, input: WorkspaceRetentionInput) {
@@ -232,7 +232,7 @@ function numberingDate(): string {
 }
 
 export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextNumberInput, WorkspaceNextNumberResult> = {
-  name: 'workspace.nextnumber',
+  name: 'workspace.nextnumber', apiKeyScope: 'write:workspaces',
   input: workspaceNextNumberInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: WorkspaceNextNumberInput) {
@@ -287,7 +287,7 @@ export type StandardCostingResult = { before: { enabled: boolean; varianceAccoun
  * at the moving average and the standard-cost report stays a comparison (docs/FOR_YOU.md #54).
  */
 export const workspaceStandardCostingCommand: CommandDefinition<typeof workspaceStandardCostingInput, StandardCostingResult> = {
-  name: 'workspace.standardcosting',
+  name: 'workspace.standardcosting', apiKeyScope: 'write:workspaces',
   input: workspaceStandardCostingInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: WorkspaceStandardCostingInput) {

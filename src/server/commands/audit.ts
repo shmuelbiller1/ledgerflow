@@ -40,7 +40,7 @@ export type AuditAppended = { id: string; action: string };
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 
 export const auditAppendCommand: CommandDefinition<typeof auditAppendInput, AuditAppended> = {
-  name: 'auditlog.append',
+  name: 'auditlog.append', apiKeyScope: 'write:workspaces',
   input: auditAppendInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: AppendInput) {

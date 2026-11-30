@@ -106,7 +106,7 @@ function currencyChange(input: SettingsInput, workspace: unknown): string | null
 }
 
 export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSettingsInput, SettingsResult> = {
-  name: 'workspace.settings',
+  name: 'workspace.settings', apiKeyScope: 'write:workspaces',
   input: workspaceSettingsInput,
   roles: ROLES,
   async prepare(ctx: CommandContext, input: SettingsInput) {

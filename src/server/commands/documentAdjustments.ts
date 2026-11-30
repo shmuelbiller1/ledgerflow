@@ -28,7 +28,7 @@ export const invoiceWriteOffInput = z.object({
 type WriteOffInput = z.output<typeof invoiceWriteOffInput>;
 
 export const invoiceWriteOffCommand: CommandDefinition<typeof invoiceWriteOffInput, Record<string, unknown>> = {
-  name: 'invoice.writeoff',
+  name: 'invoice.writeoff', apiKeyScope: 'write:transactions',
   input: invoiceWriteOffInput,
   roles: [...ADMINS],
   async handler(ctx, tx, input: WriteOffInput) {
@@ -67,7 +67,7 @@ export const invoiceWriteOffReverseInput = z.object({
 }).strict();
 
 export const invoiceWriteOffReverseCommand: CommandDefinition<typeof invoiceWriteOffReverseInput, Record<string, unknown>> = {
-  name: 'invoice.writeoffreverse',
+  name: 'invoice.writeoffreverse', apiKeyScope: 'write:transactions',
   input: invoiceWriteOffReverseInput,
   roles: [...ADMINS],
   async handler(ctx, tx, input) {
@@ -110,7 +110,7 @@ export const billSpreadInput = z.object({
 }).strict();
 
 export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record<string, unknown>> = {
-  name: 'bill.spread',
+  name: 'bill.spread', apiKeyScope: 'write:transactions',
   input: billSpreadInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -140,7 +140,7 @@ export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record
 export const billSpreadUndoInput = z.object({ workspaceId: z.string().min(1).max(200).optional(), billId: id }).strict();
 
 export const billSpreadUndoCommand: CommandDefinition<typeof billSpreadUndoInput, Record<string, unknown>> = {
-  name: 'bill.spreadundo',
+  name: 'bill.spreadundo', apiKeyScope: 'write:transactions',
   input: billSpreadUndoInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -171,7 +171,7 @@ export const invoiceSpreadInput = z.object({
 }).strict();
 
 export const invoiceSpreadCommand: CommandDefinition<typeof invoiceSpreadInput, Record<string, unknown>> = {
-  name: 'invoice.spread',
+  name: 'invoice.spread', apiKeyScope: 'write:transactions',
   input: invoiceSpreadInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -201,7 +201,7 @@ export const invoiceSpreadCommand: CommandDefinition<typeof invoiceSpreadInput, 
 export const invoiceSpreadUndoInput = z.object({ workspaceId: z.string().min(1).max(200).optional(), invoiceId: id }).strict();
 
 export const invoiceSpreadUndoCommand: CommandDefinition<typeof invoiceSpreadUndoInput, Record<string, unknown>> = {
-  name: 'invoice.spreadundo',
+  name: 'invoice.spreadundo', apiKeyScope: 'write:transactions',
   input: invoiceSpreadUndoInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {

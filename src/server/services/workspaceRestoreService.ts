@@ -123,6 +123,14 @@ export const NOT_IN_BACKUP: Record<string, string> = {
   workspaceShards: 'system counters', billingLedgerTraces: 'billing system records',
   idempotencyKeys: 'system state', rateLimitEntries: 'system state', presence: 'system state',
   deepAuditJobs: 'system jobs', errorLogs: 'system log',
+  webhookSubscriptions: 'webhook addresses carry signing secrets; add them again after a restore',
+  webhookDeliveries: 'delivery log of webhook calls already attempted',
+  outboxEvents: 'system queue of outgoing updates',
+  integrationConnections: 'connected tools carry provider credentials; reconnect them after a restore',
+  externalEntityLinks: 'rebuilt when outside services reconnect',
+  integrationSyncRuns: 'run history of connected tools',
+  syncExceptions: 'items set aside from connected tools',
+  integrationInboxEvents: 'received notices from connected tools',
 };
 
 /** The attachment list a backup carries: each stored file's details and SHA-256, never its bytes. */

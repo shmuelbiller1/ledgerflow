@@ -85,7 +85,7 @@ function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, work
 }
 
 export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, NodeResult> = {
-  name: 'workspace.dimensionnode',
+  name: 'workspace.dimensionnode', apiKeyScope: 'write:workspaces',
   input: dimensionNodeInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodeInput) {
@@ -148,7 +148,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
 };
 
 export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, AxesResult> = {
-  name: 'workspace.dimensionaxes',
+  name: 'workspace.dimensionaxes', apiKeyScope: 'write:workspaces',
   input: dimensionAxesInput,
   roles: AXIS_ROLES,
   async handler(ctx: CommandContext, tx, input: AxesInput) {
@@ -218,7 +218,7 @@ type MigrateInput = z.output<typeof dimensionNodesMigrateInput>;
 export type DimensionNodesMigrateResult = { migrated: number; cleared: boolean };
 
 export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNodesMigrateInput, DimensionNodesMigrateResult> = {
-  name: 'workspace.dimensionnodesmigrate',
+  name: 'workspace.dimensionnodesmigrate', apiKeyScope: 'write:workspaces',
   input: dimensionNodesMigrateInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: MigrateInput) {
@@ -297,7 +297,7 @@ type NodesInput = z.output<typeof dimensionNodesInput>;
 export type DimensionNodesSaved = { saved: number; axes: string[] };
 
 export const dimensionNodesCommand: CommandDefinition<typeof dimensionNodesInput, DimensionNodesSaved> = {
-  name: 'workspace.dimensionnodes',
+  name: 'workspace.dimensionnodes', apiKeyScope: 'write:workspaces',
   input: dimensionNodesInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodesInput) {

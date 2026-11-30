@@ -309,6 +309,7 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   const { collection, field, input } = config;
   return {
     name: config.name,
+    apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
     dated: `${field}.date`,
@@ -356,6 +357,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
   const { collection, input } = config;
   return {
     name: config.name,
+    apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
     prepare(ctx, raw) {
@@ -398,6 +400,7 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
   const { collection, input } = config;
   return {
     name: config.name,
+    apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
     prepare(ctx, raw) {

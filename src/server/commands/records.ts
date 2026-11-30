@@ -93,7 +93,7 @@ function patchOf(current: RecordRow, fields: Record<string, unknown>): Record<st
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 
 export const recordFieldsCommand: CommandDefinition<typeof recordFieldsInput, RecordFieldsSaved> = {
-  name: 'record.fields',
+  name: 'record.fields', apiKeyScope: 'write:workspaces',
   input: recordFieldsInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: FieldsInput) {

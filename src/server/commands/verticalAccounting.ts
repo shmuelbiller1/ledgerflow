@@ -62,7 +62,7 @@ const LEASE_SPEC: JournalDocumentSpec<typeof leaseCapitalizeInput> = {
 export const leaseCapitalizeSpec = LEASE_SPEC;
 
 export const leaseCapitalizeCommand: CommandDefinition<typeof leaseCapitalizeInput, { status: string; message: string; transactionId: string }> = {
-  name: 'lease.capitalize',
+  name: 'lease.capitalize', apiKeyScope: 'write:transactions',
   input: leaseCapitalizeInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,
@@ -146,7 +146,7 @@ const REVENUE_SPEC: JournalDocumentSpec<typeof revenueRecognizeInput> = {
 export const leaseRevenueRecognizeSpec = REVENUE_SPEC;
 
 export const revenueRecognizeCommand: CommandDefinition<typeof revenueRecognizeInput, { status: string; message: string; transactionId: string }> = {
-  name: 'revenue.recognize',
+  name: 'revenue.recognize', apiKeyScope: 'write:transactions',
   input: revenueRecognizeInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

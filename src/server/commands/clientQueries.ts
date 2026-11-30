@@ -24,7 +24,7 @@ export const queryAskInput = z.object({
 }).strict();
 
 export const queryAskCommand: CommandDefinition<typeof queryAskInput, Record<string, unknown>> = {
-  name: 'query.ask',
+  name: 'query.ask', apiKeyScope: 'write:workspaces',
   input: queryAskInput,
   roles: [...MEMBERS],
   async handler(ctx, _tx, input) {
@@ -58,7 +58,7 @@ export const queryReplyInput = z.object({
 }).strict();
 
 export const queryReplyCommand: CommandDefinition<typeof queryReplyInput, Record<string, unknown>> = {
-  name: 'query.reply',
+  name: 'query.reply', apiKeyScope: 'write:workspaces',
   input: queryReplyInput,
   roles: [...MEMBERS],
   async handler(ctx, _tx, input) {
@@ -88,7 +88,7 @@ export const queryCloseInput = z.object({
 }).strict();
 
 export const queryCloseCommand: CommandDefinition<typeof queryCloseInput, Record<string, unknown>> = {
-  name: 'query.close',
+  name: 'query.close', apiKeyScope: 'write:workspaces',
   input: queryCloseInput,
   roles: [...MEMBERS],
   async handler(ctx, _tx, input) {

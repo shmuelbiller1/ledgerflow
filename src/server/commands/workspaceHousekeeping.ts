@@ -37,7 +37,7 @@ const accountMergeFields = z.object({ fromId: id, intoId: id }).strict();
 export const accountMergeInput = identity.merge(accountMergeFields).strict();
 
 export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
-  name: 'account.merge',
+  name: 'account.merge', apiKeyScope: 'write:workspaces',
   input: accountMergeInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -67,7 +67,7 @@ export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Re
 
 export const accountMergePreviewCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
   ...accountMergeCommand,
-  name: 'account.mergepreview',
+  name: 'account.mergepreview', apiKeyScope: 'write:workspaces',
   async handler(ctx, _tx, input) {
     return previewAccountMerge(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, fromId: input.fromId, intoId: input.intoId,
@@ -91,7 +91,7 @@ export const contactMergeInput = identity.extend({
 }).strict();
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
-  name: 'contact.merge',
+  name: 'contact.merge', apiKeyScope: 'write:workspaces',
   input: contactMergeInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -135,7 +135,7 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
 export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: z.boolean().optional() }).strict();
 
 export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, Record<string, unknown>> = {
-  name: 'contact.delete',
+  name: 'contact.delete', apiKeyScope: 'write:workspaces',
   input: contactDeleteInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -189,7 +189,7 @@ async function templatesOf(db: ReturnType<typeof getDb>, workspaceId: string): P
 }
 
 export const journalTemplateSaveCommand: CommandDefinition<typeof journalTemplateSaveInput, Record<string, unknown>> = {
-  name: 'journaltemplate.save',
+  name: 'journaltemplate.save', apiKeyScope: 'write:transactions',
   input: journalTemplateSaveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -238,7 +238,7 @@ export const journalTemplateSaveCommand: CommandDefinition<typeof journalTemplat
 export const journalTemplateRemoveInput = identity.extend({ templateId: id }).strict();
 
 export const journalTemplateRemoveCommand: CommandDefinition<typeof journalTemplateRemoveInput, Record<string, unknown>> = {
-  name: 'journaltemplate.remove',
+  name: 'journaltemplate.remove', apiKeyScope: 'write:transactions',
   input: journalTemplateRemoveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -280,7 +280,7 @@ export const journalTemplateRemoveCommand: CommandDefinition<typeof journalTempl
 export const twoStepInput = identity.extend({ required: z.boolean() }).strict();
 
 export const twoStepCommand: CommandDefinition<typeof twoStepInput, Record<string, unknown>> = {
-  name: 'security.twostep',
+  name: 'security.twostep', apiKeyScope: 'write:workspaces',
   input: twoStepInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -310,7 +310,7 @@ export const twoStepCommand: CommandDefinition<typeof twoStepInput, Record<strin
 export const twoPersonInput = identity.extend({ on: z.boolean() }).strict();
 
 export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<string, unknown>> = {
-  name: 'security.twoperson',
+  name: 'security.twoperson', apiKeyScope: 'write:workspaces',
   input: twoPersonInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -347,7 +347,7 @@ export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<s
 export const portalLinkCreateInput = identity.extend({ customerId: id }).strict();
 
 export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateInput, Record<string, unknown>> = {
-  name: 'portal.linkcreate',
+  name: 'portal.linkcreate', apiKeyScope: 'write:workspaces',
   input: portalLinkCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -377,7 +377,7 @@ export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateI
 export const portalLinkRevokeInput = identity.extend({ customerId: id }).strict();
 
 export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeInput, Record<string, unknown>> = {
-  name: 'portal.linkrevoke',
+  name: 'portal.linkrevoke', apiKeyScope: 'write:workspaces',
   input: portalLinkRevokeInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -440,7 +440,7 @@ export const brandingSaveInput = identity.extend({
 }).loose();
 
 export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { branding: unknown }> = {
-  name: 'workspace.branding',
+  name: 'workspace.branding', apiKeyScope: 'write:workspaces',
   input: brandingSaveInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -489,7 +489,7 @@ export const reportSchedulePreviewInput = identity.extend({
 }).loose();
 
 export const reportSchedulePreviewCommand: CommandDefinition<typeof reportSchedulePreviewInput, Record<string, unknown>> = {
-  name: 'reportschedule.preview',
+  name: 'reportschedule.preview', apiKeyScope: 'write:workspaces',
   input: reportSchedulePreviewInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -513,7 +513,7 @@ export const reportSchedulePreviewCommand: CommandDefinition<typeof reportSchedu
 export const reportScheduleSendInput = identity.extend({ scheduleId: id }).strict();
 
 export const reportScheduleSendCommand: CommandDefinition<typeof reportScheduleSendInput, Record<string, unknown>> = {
-  name: 'reportschedule.send',
+  name: 'reportschedule.send', apiKeyScope: 'write:workspaces',
   input: reportScheduleSendInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {
@@ -550,7 +550,7 @@ export const brandingProfilesSaveInput = identity.extend({
  * label under it) use it, and the books' branding fills in what it leaves blank. workspace.branding is untouched.
  */
 export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfilesSaveInput, { profiles: unknown }> = {
-  name: 'workspace.brandingprofiles',
+  name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces',
   input: brandingProfilesSaveInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, _tx, input) {

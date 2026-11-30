@@ -56,7 +56,7 @@ const EVIDENCE_LINK_FIELDS = ['linkedTransactionId', 'linkedCollection', 'linked
 const EVIDENCE_FILE_FIELDS = ['fileUrl', 'storagePath', 'mimeType', 'sizeBytes'] as const;
 
 export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, DocumentSaved> = {
-  name: 'document.save',
+  name: 'document.save', apiKeyScope: 'write:transactions',
   input: documentSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {

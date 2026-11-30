@@ -64,7 +64,7 @@ function layoutLines(columns: ImportMapSaveInput['columns'], skipRows: number): 
  * available through the shared command runner and safe to retry.
  */
 export const importMapSaveCommand: CommandDefinition<typeof importMapSaveInput, ImportMapSaveResult> = {
-  name: 'workspace.importmap',
+  name: 'workspace.importmap', apiKeyScope: 'write:workspaces',
   input: importMapSaveInput,
   roles,
   async handler(ctx, tx, input: ImportMapSaveInput) {
@@ -113,7 +113,7 @@ export const importMapSaveCommand: CommandDefinition<typeof importMapSaveInput, 
 
 /** Restores the saved-layout snapshot captured by importMapSaveCommand's inverse. */
 export const importMapRestoreCommand: CommandDefinition<typeof importMapRestoreInput, ImportMapRestoreResult> = {
-  name: 'workspace.restoremaps',
+  name: 'workspace.restoremaps', apiKeyScope: 'write:workspaces',
   input: importMapRestoreInput,
   roles,
   async handler(ctx, tx, input: ImportMapRestoreInput) {

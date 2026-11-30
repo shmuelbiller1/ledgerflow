@@ -80,6 +80,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'externalEntityLinks', // INT-1 canonical external-to-internal entity ID mappings: server-only
   'integrationSyncRuns', // INT-1 connector sync watermarks and run telemetry: server-only
   'syncExceptions', // INT-1 connector quarantine queue: server-only
+  'integrationInboxEvents', // INT-1 inbound provider webhook deduplication & claim rows: server-only
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

@@ -47,7 +47,7 @@ function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: str
 }
 
 export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, PreparedLedgerBulkCommit> = {
-  name: 'journal.bulk',
+  name: 'journal.bulk', apiKeyScope: 'write:transactions',
   input: inputSchema,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

@@ -11,28 +11,6 @@ import type { CommandRegistry } from "../commands/registry";
 
 import { BRAND_NAME } from '../../config/brand';
 
-/** Which existing API-key scope gates a request; command write scopes are deliberately domain-specific. */
-/** #823: the API-key scope each command area writes under; an area not listed here is not open to keys. */
-const COMMAND_AREA_SCOPE: Readonly<Record<string, string>> = {
-  // the books: entries, documents, payments, stock, assets, reconciliation
-  journal: 'write:transactions', journaltemplate: 'write:transactions', payment: 'write:transactions',
-  invoice: 'write:transactions', bill: 'write:transactions', creditnote: 'write:transactions',
-  vendorcredit: 'write:transactions', estimate: 'write:transactions', document: 'write:transactions',
-  inventory: 'write:transactions', inventoryitem: 'write:transactions', rma: 'write:transactions',
-  asset: 'write:transactions', loan: 'write:transactions', lease: 'write:transactions',
-  revenue: 'write:transactions', reconciliations: 'write:transactions', transaction: 'write:transactions',
-  // #820: every period command changes the books' state (close, lock a year, rebuild snapshots, restate FX)
-  period: 'write:workspaces',
-  // the chart and the plan
-  chartaccount: 'write:ledger', budget: 'write:ledger',
-  // contacts and their own records
-  customer: 'write:customers', warranty: 'write:customers', vendor: 'write:vendors',
-  autorule: 'write:rules', project: 'write:projects',
-  // workspace and team features keep the scope of their legacy /workspaces routes
-  alerts: 'write:workspaces', tasks: 'write:workspaces', watches: 'write:workspaces', entrylink: 'write:workspaces',
-  time: 'write:workspaces', stages: 'write:workspaces', workspace: 'write:workspaces', numbering: 'write:workspaces',
-};
-
 /**
  * #941 (S-11): routes that act on a person's own account — sign-in history, revoking their sessions,
  * deleting their account, recovery codes, two-step settings — are for that person signed in, never for a
@@ -65,15 +43,10 @@ export function requiredApiKeyScope(
     const match = /\/commands\/([^/]+)/.exec(cleanPath);
     let name = match?.[1] || '';
     try { name = decodeURIComponent(name); } catch { /* an invalid name will be refused by the command router */ }
-    const explicitScope = registry.get(name)?.apiKeyScope;
-    if (explicitScope) return explicitScope;
-    const area = name.split('.')[0];
-    // #823: every command area is named here (or on the command's own `apiKeyScope`). One that is not listed —
-    // a new area, or settings, payroll governance, portal links, audit entries and the record/contact commands
-    // that reach any collection — needs `write:workspaces`, which no API key is issued with, instead of falling
-    // through to `write:transactions`.
-    // own keys only: `constructor.x` or `__proto__.x` must not find an inherited property instead of failing closed
-    return Object.hasOwn(COMMAND_AREA_SCOPE, area) ? COMMAND_AREA_SCOPE[area] : 'write:workspaces';
+    // #823 & #1073 §1C: every registered command declares its own explicit `apiKeyScope` policy metadata.
+    // Unknown/unregistered names (including `constructor.x` / `__proto__.x`) fail closed to `write:workspaces`,
+    // which no workspace API key is issued with, instead of falling through to `write:transactions`.
+    return registry.get(name)?.apiKeyScope || 'write:workspaces';
   }
   if (cleanPath.includes('/transactions')) return isWrite ? 'write:transactions' : 'read:transactions';
   if (cleanPath.includes('/projects')) return isWrite ? 'write:projects' : 'read:projects';

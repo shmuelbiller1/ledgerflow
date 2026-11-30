@@ -54,7 +54,7 @@ export const payRunPostInput = z.object({
 type PayRunPostInput = z.output<typeof payRunPostInput>;
 
 export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record<string, unknown>> = {
-  name: 'payroll.run',
+  name: 'payroll.run', apiKeyScope: 'write:workspaces',
   input: payRunPostInput,
   roles: [...RUNNERS],
   async handler(ctx, tx, input: PayRunPostInput) {
@@ -98,7 +98,7 @@ export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record
 export const payRunUndoInput = z.object({ workspaceId: workspaceField, payRunId }).strict();
 
 export const payRunUndoCommand: CommandDefinition<typeof payRunUndoInput, Record<string, unknown>> = {
-  name: 'payroll.undo',
+  name: 'payroll.undo', apiKeyScope: 'write:workspaces',
   input: payRunUndoInput,
   roles: [...RUNNERS],
   async handler(ctx, tx, input) {
@@ -126,7 +126,7 @@ export const payrollPostingInput = z.object({ workspaceId: workspaceField, enabl
 
 /** PY-01 (audit #1002): estimated pay runs are posted only once an owner turns this on. */
 export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput, Record<string, unknown>> = {
-  name: 'payroll.posting',
+  name: 'payroll.posting', apiKeyScope: 'write:workspaces',
   input: payrollPostingInput,
   roles: [...OWNERS],
   async handler(ctx, tx, input) {
@@ -158,7 +158,7 @@ export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput
 export const payRunApprovalInput = z.object({ workspaceId: workspaceField, required: z.boolean() }).strict();
 
 export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput, Record<string, unknown>> = {
-  name: 'payroll.approval',
+  name: 'payroll.approval', apiKeyScope: 'write:workspaces',
   input: payRunApprovalInput,
   roles: [...OWNERS],
   async handler(ctx, tx, input) {
@@ -188,7 +188,7 @@ export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput
 export const payRunApproveInput = z.object({ workspaceId: workspaceField, payRunId, again: z.boolean().optional() }).strict();
 
 export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, Record<string, unknown>> = {
-  name: 'payroll.approve',
+  name: 'payroll.approve', apiKeyScope: 'write:workspaces',
   input: payRunApproveInput,
   roles: [...DECIDERS],
   async handler(ctx, tx, input) {
@@ -215,7 +215,7 @@ export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, 
 export const payRunRejectInput = z.object({ workspaceId: workspaceField, payRunId, note: z.string().max(500).optional() }).strict();
 
 export const payRunRejectCommand: CommandDefinition<typeof payRunRejectInput, Record<string, unknown>> = {
-  name: 'payroll.reject',
+  name: 'payroll.reject', apiKeyScope: 'write:workspaces',
   input: payRunRejectInput,
   roles: [...DECIDERS],
   async handler(ctx, tx, input) {
@@ -266,7 +266,7 @@ function payrollFigures(totals: PayrollTotals, currency: string) {
 }
 
 export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, PayrollImportResult, PreparedPayrollImport, CommandAuditSummary[]> = {
-  name: 'payroll.import',
+  name: 'payroll.import', apiKeyScope: 'write:workspaces',
   input: payrollImportInput,
   roles: RUNNERS,
   peopleOnly: true,

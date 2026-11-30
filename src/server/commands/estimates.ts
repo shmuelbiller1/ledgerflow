@@ -88,7 +88,7 @@ export type EstimateSaved = { id: string; created: boolean; status: string };
 const EDITABLE = new Set(['draft', 'sent']);
 
 export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, EstimateSaved> = {
-  name: 'estimate.save',
+  name: 'estimate.save', apiKeyScope: 'write:transactions',
   input: estimateSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
@@ -186,7 +186,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
 };
 
 export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput, EstimateSaved> = {
-  name: 'estimate.status',
+  name: 'estimate.status', apiKeyScope: 'write:transactions',
   input: estimateStatusInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: StatusInput) {
@@ -284,7 +284,7 @@ async function dropshipOrder(ctx: CommandContext, input: DropshipInput) {
 }
 
 export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipInput, EstimateDropshipResult> = {
-  name: 'estimate.dropship',
+  name: 'estimate.dropship', apiKeyScope: 'write:transactions',
   input: estimateDropshipInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DropshipInput) {

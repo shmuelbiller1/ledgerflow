@@ -29,7 +29,7 @@ export type UserProfileRow = {
 export type UserProvisionResult = { profile: UserProfileRow; created: boolean };
 
 export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, UserProvisionResult> = {
-  name: 'user.provision',
+  name: 'user.provision', apiKeyScope: 'write:workspaces',
   input: userProvisionInput,
   roles: ['owner'],
   scope: 'person',
@@ -99,7 +99,7 @@ export type WorkspaceCreateResult = { workspace: WorkspaceRow; created: boolean 
 const personalWorkspaceId = (uid: string) => `personal-${Buffer.from(uid, 'utf8').toString('base64url')}`;
 
 export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInput, WorkspaceCreateResult> = {
-  name: 'workspace.create',
+  name: 'workspace.create', apiKeyScope: 'write:workspaces',
   input: workspaceCreateInput,
   roles: ['owner'],
   scope: 'person',

@@ -62,6 +62,7 @@ function savedListCommand<Result>(spec: SavedListSpec<Result>): CommandDefinitio
     },
     audit() { return null; },
     inverse() { return null; },
+    apiKeyScope: 'write:workspaces',
     risk: 'normal',
     describe: spec.describe,
   };
@@ -72,7 +73,7 @@ const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 // --------------------------------------------------------------------------- split rules (Q-05)
 
 export const allocationRulesSaveCommand = savedListCommand({
-  name: 'savedlist.allocationrules',
+  name: 'savedlist.allocationrules', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setAllocationRules(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rules: body.rules,
   }) as Promise<{ rules: unknown }>,
@@ -96,7 +97,7 @@ export const allocationRulesSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- price lists (M-11)
 
 export const priceListsSaveCommand = savedListCommand({
-  name: 'savedlist.pricelists',
+  name: 'savedlist.pricelists', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setPriceLists(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, lists: body.lists,
   }) as Promise<{ lists: unknown }>,
@@ -120,7 +121,7 @@ export const priceListsSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- sales reps (P-13)
 
 export const salesRepsSaveCommand = savedListCommand({
-  name: 'savedlist.salesreps',
+  name: 'savedlist.salesreps', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setSalesReps(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, reps: body.reps,
   }) as Promise<{ reps: unknown }>,
@@ -144,7 +145,7 @@ export const salesRepsSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- tax profiles (PLAN §6)
 
 export const taxProfilesSaveCommand = savedListCommand({
-  name: 'savedlist.taxprofiles',
+  name: 'savedlist.taxprofiles', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setTaxProfiles(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, profiles: body.profiles,
   }) as Promise<{ profiles: unknown }>,
@@ -168,7 +169,7 @@ export const taxProfilesSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- role dashboards (BC-02)
 
 export const roleDashboardSaveCommand = savedListCommand({
-  name: 'savedlist.roledashboard',
+  name: 'savedlist.roledashboard', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setRoleDashboard(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, role: body.role, layout: body.layout ?? null,
   }) as Promise<{ roleDashboards: unknown }>,
@@ -192,7 +193,7 @@ export const roleDashboardSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- approval hand-over (BG-07)
 
 export const approvalDelegateSaveCommand = savedListCommand({
-  name: 'savedlist.approvaldelegate',
+  name: 'savedlist.approvaldelegate', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => setApprovalDelegate(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
     to: body.to, until: body.until, clear: body.clear === true,
@@ -219,7 +220,7 @@ export const approvalDelegateSaveCommand = savedListCommand({
 // --------------------------------------------------------------------------- payment types (CC-09)
 
 export const paymentTypesChangeCommand = savedListCommand({
-  name: 'savedlist.paymenttype',
+  name: 'savedlist.paymenttype', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => changePaymentTypes(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, change: body as never,
   }) as Promise<{ paymentTypes: unknown }>,
@@ -243,7 +244,7 @@ export const paymentTypesChangeCommand = savedListCommand({
 // --------------------------------------------------------------------------- customer groups (CC-11)
 
 export const customerGroupsChangeCommand = savedListCommand({
-  name: 'savedlist.customergroup',
+  name: 'savedlist.customergroup', apiKeyScope: 'write:workspaces',
   run: (ctx, body) => changeCustomerGroups(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, change: body as never,
   }) as Promise<{ customerGroups: unknown }>,

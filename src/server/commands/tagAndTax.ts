@@ -25,7 +25,7 @@ export const tagChangeInput = z.object({
 }).strict();
 
 export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { changed: number }> = {
-  name: 'tag.change',
+  name: 'tag.change', apiKeyScope: 'write:workspaces',
   input: tagChangeInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -66,7 +66,7 @@ export const taxFileInput = z.object({
 }).strict();
 
 export const taxFileCommand: CommandDefinition<typeof taxFileInput, Record<string, unknown>> = {
-  name: 'tax.file',
+  name: 'tax.file', apiKeyScope: 'write:workspaces',
   input: taxFileInput,
   roles: ['owner', 'accountant'],
   async prepare(ctx, input) {

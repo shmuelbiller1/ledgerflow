@@ -224,7 +224,7 @@ export const webhookUpdateCommand: CommandDefinition<
   typeof webhookUpdateInput,
   { subscription: PublicWebhookSubscription }
 > = {
-  name: 'webhook.update',
+  name: 'webhook.update', apiKeyScope: 'write:workspaces',
   input: webhookUpdateInput,
   ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
@@ -288,7 +288,7 @@ export const webhookDeleteCommand: CommandDefinition<
   typeof webhookIdInput,
   { deletedId: string; url: string }
 > = {
-  name: 'webhook.delete',
+  name: 'webhook.delete', apiKeyScope: 'write:workspaces',
   input: webhookIdInput,
   ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
@@ -320,7 +320,7 @@ export const webhookRotateSecretCommand: CommandDefinition<
   typeof webhookIdInput,
   { subscription: PublicWebhookSubscription }
 > = {
-  name: 'webhook.rotatesecret',
+  name: 'webhook.rotatesecret', apiKeyScope: 'write:workspaces',
   input: webhookIdInput,
   ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
@@ -362,7 +362,7 @@ export const webhookTestCommand: CommandDefinition<
   typeof webhookIdInput,
   { subscriptionId: string }
 > = {
-  name: 'webhook.test',
+  name: 'webhook.test', apiKeyScope: 'write:workspaces',
   input: webhookIdInput,
   ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'normal',
