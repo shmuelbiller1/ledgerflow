@@ -26,3 +26,6 @@ audit/agent11/*.patch
 # Code atlas: generated on demand (node scripts/code-atlas.mjs generate --revision HEAD), never committed (29 Nov 2026)
 /docs/CODE_ATLAS.jsonl
 /docs/CODE_ATLAS_VALIDATION.md
+
+# yen/KWD test run report (npm run test:currency)
+currency-run.jsonl

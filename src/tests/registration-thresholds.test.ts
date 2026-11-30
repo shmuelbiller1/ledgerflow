@@ -74,7 +74,7 @@ test('registration rules require both country and an explicit activity fact and 
 test('posted-sales watch uses dated calendar windows, node aliases, FX base cents and excludes non-posted revenue', () => {
   const nodes = [entity('ILCO', 'Israel Entity'), activityNode('ILTURN', 'Israel osek patur qualifying turnover')];
   const transactions = [
-    makeTransaction({ id: 'annual-sale', workspaceId: 'w', date: '2026-03-10', exchangeRate: 2, totalAmountCents: 500_000, lines: [{ accountId: 'sales', amountCents: -500_000, dimensions: { world: 'ILCO', activity: 'ILTURN' } }] }),
+    makeTransaction({ id: 'annual-sale', workspaceId: 'w', date: '2026-03-10', currency: 'USD', exchangeRate: 2, totalAmountCents: 500_000, lines: [{ accountId: 'sales', amountCents: -500_000, dimensions: { world: 'ILCO', activity: 'ILTURN' } }] }),
     sale('prior-year', '2025-12-31', -900_000, { world: 'ILCO', activity: 'ILTURN' }),
     sale('after-as-of', '2026-10-13', -900_000, { world: 'ILCO', activity: 'ILTURN' }),
     sale('draft', '2026-04-01', -900_000, { world: 'ILCO', activity: 'ILTURN' }, { status: 'draft' }),

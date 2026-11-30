@@ -55,7 +55,7 @@ function inDocumentRange(date: string | undefined, start?: string, end?: string)
  * metadata.cogsForInvoiceId / cogsForLineId. A posting that was later reversed does not
  * count (and neither does its reversal), so the line falls back to an estimate.
  */
-export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[]): Map<string, number> {
+export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency?: string): Map<string, number> {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const reversed = new Set<string>();
   for (const tx of transactions) {
@@ -70,7 +70,7 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
     if (!isPostable(tx) || reversed.has(tx.id) || tx.metadata?.reversesTxId) continue;
     const cost = (tx.lines || [])
       .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
-      .reduce((sum, l) => sum + lineAmount(l, tx), 0);
+      .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
     const key = `${invoiceId}/${lineId}`;
     posted.set(key, (posted.get(key) || 0) + cost);
   }
@@ -86,7 +86,7 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
 export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
   const { invoices, items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
   const itemById = new Map(items.map(i => [i.id, i]));
-  const posted = postedCogsByInvoiceLine(transactions, accounts);
+  const posted = postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
   const rows = new Map<string, SalesByItemRow>();
 
   for (const inv of invoices) {
@@ -257,7 +257,9 @@ export function computeInventoryValuation(
   transactions: Transaction[],
   asOfDate?: string,
   /** M-21 step 2: value the stock at each item's standard cost (the books post it that way then) */
-  standardCosting?: boolean
+  standardCosting?: boolean,
+  /** CUR-1b: the books' currency, for lines without a stored home amount */
+  homeCurrency?: string,
 ): InventoryValuation {
   const valued = items.map(item => {
     const quantity = Number(item.quantityAtHand) || 0;
@@ -287,7 +289,7 @@ export function computeInventoryValuation(
   for (const tx of transactions) {
     if (!isPostable(tx) || (asOfDate && (tx.date || '') > asOfDate)) continue;
     for (const line of tx.lines || []) {
-      if (inventoryAccounts.has(line.accountId)) ledgerValueCents += lineAmount(line, tx);
+      if (inventoryAccounts.has(line.accountId)) ledgerValueCents += lineAmount(line, tx, homeCurrency);
     }
   }
   for (const a of accounts) if (inventoryAccounts.has(a.id)) ledgerValueCents += a.openingBalanceCents || 0;

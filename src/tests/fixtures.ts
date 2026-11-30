@@ -1,3 +1,4 @@
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import type {
   ChartAccount,
   Transaction,
@@ -32,7 +33,7 @@ export function makeTransaction(overrides?: Partial<Transaction>): Transaction {
     date: '2026-01-01',
     description: 'Test Transaction',
     totalAmountCents: 0,
-    currency: 'USD',
+    currency: TEST_CURRENCY,
     lines: [],
     status: 'completed',
     type: 'actual',

@@ -114,7 +114,8 @@ export function labelKinds(entries: Transaction[]): Set<string> {
 /** Sums postable entries (already chosen by date) into accounts and, for the given kinds, by label. */
 export interface Sums { accounts: Cents; byLabel: LabelCents; count: number; debits: Cents; credits: Cents; lines: Cents; labelLines: Record<string, Cents> }
 
-export function sumEntries(entries: Transaction[], kinds: Iterable<string> = []): Sums {
+/** `homeCurrency`: the books' (CUR-1b), for entries without a stored home amount. */
+export function sumEntries(entries: Transaction[], kinds: Iterable<string> = [], homeCurrency?: string): Sums {
   const accounts: CentsMap = new Map();
   const debits: CentsMap = new Map();
   const credits: CentsMap = new Map();
@@ -128,7 +129,7 @@ export function sumEntries(entries: Transaction[], kinds: Iterable<string> = [])
     count++;
     for (const line of tx.lines || []) {
       if (!line || typeof line.accountId !== 'string') continue;
-      const cents = lineAmount(line, tx);
+      const cents = lineAmount(line, tx, homeCurrency);
       add(accounts, line.accountId, cents);
       add(lines, line.accountId, 1);
       if (cents > 0) add(debits, line.accountId, cents);
@@ -156,16 +157,24 @@ function checksumOf(entries: Entry[]): string {
   return crypto.createHash('sha256').update(keys.join('\n')).digest('hex');
 }
 
-/** The snapshot of the entries given (all of the workspace's, any date: those after `asOf` are left out). */
-export function snapshotFromEntries(workspaceId: string, asOf: string, accounts: ChartAccount[], entries: Entry[], builtBy: string): PeriodBalances {
+/** CUR-1b: the books' currency as stored on the workspace, or undefined for an old workspace without one. */
+export function bookCurrencyOf(workspace: { currency?: unknown } | undefined): string | undefined {
+  return typeof workspace?.currency === 'string' && workspace.currency ? workspace.currency : undefined;
+}
+
+/**
+ * The snapshot of the entries given (all of the workspace's, any date: those after `asOf` are left out).
+ * `homeCurrency`: the books' (CUR-1b), so every writer (year close, stock close, build, rebuild) stores the same figures.
+ */
+export function snapshotFromEntries(workspaceId: string, asOf: string, accounts: ChartAccount[], entries: Entry[], builtBy: string, homeCurrency?: string): PeriodBalances {
   const mine = entries.filter(e => { const d = transactionDate(e); return d !== '' && d <= asOf; });
-  const sums = sumEntries(mine, labelKinds(mine.filter(isPostable)));
+  const sums = sumEntries(mine, labelKinds(mine.filter(isPostable)), homeCurrency);
   const byLabel = Object.fromEntries(Object.entries(sums.byLabel).map(([kind, values]) => [
     kind, Object.fromEntries(Object.entries(values).map(([v, c]) => [v, prune(c)]).filter(([, c]) => Object.keys(c).length > 0)),
   ])) as LabelCents;
   return {
     workspaceId, asOf, accounts: prune(sums.accounts), byLabel,
-    retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', asOf).netIncome,
+    retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', asOf, homeCurrency).netIncome,
     entryCount: sums.count, checksum: checksumOf(mine),
     debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false,
   };
@@ -192,7 +201,8 @@ export async function buildSnapshot(db: Firestore, workspaceId: string, asOf: st
   if (!DATE.test(asOf)) throw new Error(`A snapshot date is YYYY-MM-DD (got "${asOf}")`);
   return db.runTransaction(async t => {
     const { accounts, entries } = await readSnapshotInputs(db, t, workspaceId, asOf);
-    const snapshot = snapshotFromEntries(workspaceId, asOf, accounts, entries, builtBy);
+    const workspace = await t.get(db.collection('workspaces').doc(workspaceId));
+    const snapshot = snapshotFromEntries(workspaceId, asOf, accounts, entries, builtBy, bookCurrencyOf(workspace.data()));
     writeSnapshot(db, t, snapshot);
     return snapshot;
   });
@@ -227,21 +237,24 @@ export async function balancesAsOf(db: Firestore, workspaceId: string, date: str
   const snapshot = await freshSnapshot(db, workspaceId, date);
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
-  const [accountsSnap, entriesSnap] = await Promise.all([
+  // the post-snapshot entries are converted with the books' currency, like the snapshot itself (CUR-1b, Codex #1086)
+  const [accountsSnap, entriesSnap, workspace] = await Promise.all([
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
     query.get(),
+    db.collection('workspaces').doc(workspaceId).get(),
   ]);
+  const homeCurrency = bookCurrencyOf(workspace.data());
   const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const entries = entriesSnap.docs.map(entryOf).filter(e => {
     const d = transactionDate(e);
     return d !== '' && d <= date && (!snapshot || d > snapshot.asOf);
   });
   const kinds = options.byLabel ? new Set([...labelKinds(entries.filter(isPostable)), ...Object.keys(snapshot?.byLabel || {})]) : [];
-  const sums = sumEntries(entries, kinds);
+  const sums = sumEntries(entries, kinds, homeCurrency);
   const total = sumOf(snapshot?.accounts, sums.accounts);
   const result: BalancesAsOf = {
     workspaceId, date, accounts: prune(total),
-    retainedEarnings: (snapshot?.retainedEarnings || 0) + calculateNetIncome(entries, accounts, '1970-01-01', date).netIncome,
+    retainedEarnings: (snapshot?.retainedEarnings || 0) + calculateNetIncome(entries, accounts, '1970-01-01', date, homeCurrency).netIncome,
     snapshot: snapshot ? { asOf: snapshot.asOf, checksum: snapshot.checksum } : null,
     entriesRead: entries.length,
   };
@@ -327,7 +340,7 @@ export async function rebuildSnapshotsInTransaction(db: Firestore, tx: DbTransac
   );
   const inputs = await Promise.all(built.map(asOf => readSnapshotInputs(db, tx, workspaceId, asOf)));
   const rebuilt = built.map((asOf, index) => snapshotFromEntries(
-    workspaceId, asOf, inputs[index].accounts, inputs[index].entries, builtBy,
+    workspaceId, asOf, inputs[index].accounts, inputs[index].entries, builtBy, bookCurrencyOf(workspace.data()),
   ));
   for (const snapshot of rebuilt) writeSnapshot(db, tx, snapshot);
   return { built };

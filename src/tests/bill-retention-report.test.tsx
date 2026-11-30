@@ -2,7 +2,7 @@ import './helpers/dom';
 import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { computeBillRetentionReport } from '../lib/billRetention';
 import BillRetentionReportView from '../components/reporting/BillRetentionReportView';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -43,6 +43,12 @@ describe('A-127 retention (holdback) tracking on milestone bills', () => {
     useLedgerStore.setState({ bills, projects: [] });
     render(<BillRetentionReportView />);
     assert.ok(screen.getByText('Retention (Holdbacks) on Milestone Bills'));
-    assert.ok(screen.getByText('Due for release'));
+    // the screen opens on today's date; the same fixed day as above, or B-102 (released 1 Dec) is due too from
+    // 1 Dec 2026 on (first seen in the Pacific/Auckland run, a day ahead of UTC)
+    const asOf = screen.getByLabelText('As of date (release due check)');
+    fireEvent.change(asOf, { target: { value: '2026-10-23' } });
+    assert.equal(screen.getAllByText('Due for release').length, 1, 'only B-101 on 23 Oct');
+    fireEvent.change(asOf, { target: { value: '2026-12-01' } });
+    assert.equal(screen.getAllByText('Due for release').length, 2, 'B-102 as well on its release day');
   });
 });
