@@ -60,6 +60,7 @@ As a viewer, check you can still see everything but can't make those changes. If
 
 ## Flo memory and the US tax lookup (29 Nov, issue #1067)
 
+- **Migration applied 30 Nov (AI #1):** `20261130010000_transactions_minor_unit_balance_and_inbox.sql` (#1085, merged): the database's balance check now converts foreign lines with each currency's own decimals, as the app does since CUR-1, and refuses postable entries hidden behind an empty `deletedAt`; plus the server-only webhook inbox table. It acts on new writes only; existing entries are untouched. Nothing for you to do.
 - **Migrations, 30 Nov (AI #1):** `20261129180000_event_outbox_and_webhooks.sql` was already in the live database (a re-apply was refused: the table exists, nothing changed); `20261129220000_integration_vault_and_entity_links.sql` (from #1076, merged) is now **applied** — four server-only tables for connected-app sync, no browser access. Nothing for you to do.
 - **Migration applied (29 Nov):** `20261129120000_assistant_conversation_memory.sql` (two private tables in the
   `assistant` schema) is on the live database. Nothing for you to do.
