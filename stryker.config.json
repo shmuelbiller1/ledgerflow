@@ -4,13 +4,16 @@
     "src/lib/taxCodes.ts",
     "src/lib/documentMath.ts",
     "src/lib/moneyFormat.ts",
-    "src/lib/hourlyPay.ts"
+    "src/lib/hourlyPay.ts",
+    "src/lib/currencyMinorUnits.ts",
+    "src/lib/txFilters.ts:91-171"
   ],
   "testRunner": "command",
   "commandRunner": {
     "command": "npm run test:mutation:unit"
   },
   "coverageAnalysis": "off",
+  "thresholds": { "high": 90, "low": 70, "break": 55 },
   "concurrency": 4,
   "timeoutMS": 5000,
   "timeoutFactor": 2,
