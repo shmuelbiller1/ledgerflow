@@ -821,6 +821,43 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
     );
     assert.equal(quotaRetry.ok, false, 'retryexception must not bypass maxTransactions quota');
     assert.equal((await quotaDb.collection('syncExceptions').doc(quotaIngest.exception.id).get()).data()?.status, 'open');
+
+    // 9. Missing onExistingLink quarantines changed linked entities rather than creating a duplicate record:
+    const noUpd1 = await ingestExternalRecordViaCommand({
+      db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: stripeConn.id,
+      provider: 'stripe', entityType: 'customer', externalId: 'cus_create_only_1',
+      commandName: 'customer.create', input: { customer: { name: 'First Only' } }, now: () => now,
+    });
+    assert.equal(noUpd1.status, 'imported');
+    const noUpd2 = await ingestExternalRecordViaCommand({
+      db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: stripeConn.id,
+      provider: 'stripe', entityType: 'customer', externalId: 'cus_create_only_1',
+      commandName: 'customer.create', input: { customer: { name: 'Changed Without Update Handler' } }, now: () => now,
+    });
+    assert.equal(noUpd2.status, 'quarantined');
+
+    // 10. Corrupted vault record in sweepScheduledIntegrationSyncs is isolated so healthy accounts still sync:
+    const sweepDb = new IntegrationTestDb();
+    seedWorkspace(sweepDb, workspaceId);
+    await sweepDb.collection('integrationConnections').doc('intconn_000_broken').set({
+      id: 'intconn_000_broken', workspaceId, provider: 'stripe', displayName: 'Broken Vault',
+      status: 'connected', encryptedCredentials: 'not-valid-ciphertext', credentialLastFour: '0000',
+      scopes: [], syncCursor: null, lastSyncedAt: null, lastError: null, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    });
+    await upsertIntegrationConnection(sweepDb as unknown as Firestore, {
+      connectionId: 'intconn_999_healthy', workspaceId, actorUid: owner.uid, provider: 'stripe',
+      displayName: 'Healthy Vault', credentials: { accessToken: 'sk_healthy_9999' }, now: () => now,
+    });
+    const unregSweep = registerIntegrationSyncAdapter('stripe', {
+      async pullPage() { return { records: [], nextCursor: 'ok_cur', hasMore: false }; },
+    });
+    try {
+      const isolated = await sweepScheduledIntegrationSyncs(sweepDb as unknown as Firestore, { now: () => now });
+      assert.equal(isolated.scanned, 2);
+      assert.equal(isolated.synced, 1, 'healthy connection still syncs after earlier connection throws');
+    } finally {
+      unregSweep();
+    }
   });
 });
 

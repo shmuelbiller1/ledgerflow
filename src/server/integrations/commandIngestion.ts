@@ -383,6 +383,34 @@ export async function ingestExternalRecordViaCommand(
           link: existingLink,
         };
       }
+      if (!params.onExistingLink) {
+        const message = `External ${params.entityType} ${params.externalId} is already linked to ${existingLink.internalId}, and no update strategy (onExistingLink) was provided`;
+        const refusal: Extract<CommandExecutionOutcome, { ok: false }> = {
+          ok: false,
+          status: 409,
+          command: params.commandName,
+          code: 'MISSING_UPDATE_MAPPING',
+          message,
+        };
+        const exception = await quarantineSyncException(params.db, {
+          workspaceId: params.workspaceId,
+          connectionId: params.connectionId,
+          provider: params.provider,
+          entityType: params.entityType,
+          externalId: params.externalId,
+          reasonCode: 'VALIDATION_REFUSED',
+          message,
+          payload: params.diagnosticPayload ?? { command: params.commandName, externalId: params.externalId },
+          retryTarget: {
+            commandName: params.commandName,
+            input: params.input,
+            externalVersion: params.externalVersion ?? null,
+            contentHash: effectiveContentHash,
+          },
+          now: nowFn,
+        });
+        return { status: 'quarantined', exception, refusal };
+      }
     }
 
     const target = existingLink && params.onExistingLink

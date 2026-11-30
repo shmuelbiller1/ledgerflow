@@ -51,7 +51,11 @@ export interface BulkResult {
   /** false for a no-op or replay, including one recognized inside the transaction */
   committed: boolean;
   /** pure approval transition metadata (#1073 §2 EVT-1), dispatched via `internal.approval_notifications` */
-  approvalNotice?: { invoiceId: string; event: ApprovalEvent };
+  approvalNotice?: {
+    invoiceId: string;
+    event: ApprovalEvent;
+    invoiceSnapshot?: Record<string, unknown>;
+  };
 }
 
 /** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields and an audit entry written with the save */
@@ -219,7 +223,11 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const commit = async (t: FirestoreTransaction) => {
     let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}) };
     // S-09 & #1073 §2: pure approval transition metadata; dispatched via `internal.approval_notifications`
-    let approvalNotice: { invoiceId: string; event: ApprovalEvent } | undefined;
+    let approvalNotice: {
+      invoiceId: string;
+      event: ApprovalEvent;
+      invoiceSnapshot?: Record<string, unknown>;
+    } | undefined;
     // Reads first
     // AUD-07: a replay is recognised first, before any other read or check, and only for the same
     // user and the same request
@@ -409,7 +417,21 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         if (entityMutation.collection === 'invoices') {
           Object.assign(validatedData, serverApproval(existingEntity, validatedData, wsNow || {}, user.uid, new Date().toISOString()));
           const event = approvalEvent(existingEntity?.approval as InvoiceApprovalRecord | undefined, validatedData.approval as InvoiceApprovalRecord | undefined);
-          if (event && entityRef) approvalNotice = { invoiceId: entityRef.id, event };
+          if (event && entityRef) {
+            const mergedInv = { ...(existingEntity || {}), ...validatedData };
+            approvalNotice = {
+              invoiceId: entityRef.id,
+              event,
+              invoiceSnapshot: {
+                workspaceId: wsId,
+                number: mergedInv.number,
+                customerName: mergedInv.customerName,
+                amountCents: mergedInv.amountCents,
+                currency: mergedInv.currency,
+                approval: validatedData.approval,
+              },
+            };
+          }
         } else if (entityMutation.collection === 'bills') {
           Object.assign(validatedData, serverBillApproval(existingEntity, validatedData, wsNow || {}, user.uid, new Date().toISOString()));
         }

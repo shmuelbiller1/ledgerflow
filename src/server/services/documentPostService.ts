@@ -55,7 +55,11 @@ export interface DocumentPostResult {
   /** the entries as written (empty for a replay or a document that posts nothing) */
   transactions: Transaction[];
   cogsPendingReason?: string;
-  approvalNotice?: { invoiceId: string; event: 'requested' | 'approved' | 'rejected' };
+  approvalNotice?: {
+    invoiceId: string;
+    event: 'requested' | 'approved' | 'rejected';
+    invoiceSnapshot?: Record<string, unknown>;
+  };
 }
 
 export interface DocumentPostExecutionOptions {

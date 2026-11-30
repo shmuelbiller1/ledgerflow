@@ -165,9 +165,11 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
         source: 'stripe_checkout',
       },
     };
-    stageDomainEventsInTx(db, t, [outboxEnvelope]);
+    const preLeaseToken = randomUUID();
+    const preClaimedLeases = new Map<string, string>([[outboxEnvelope.id, preLeaseToken]]);
+    stageDomainEventsInTx(db, t, [outboxEnvelope], { preClaimedLeases });
     t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, paymentId: payment.paymentId, outcome: overpaidCents > 0 ? 'recorded_overpaid' : 'recorded', workspaceId, invoiceId: invoiceRef.id, amountCents: paidCents, ...(overpaidCents > 0 ? { overpaidCents } : {}), processedAt: nowIso });
-    return { ...payment, overpaidCents, outboxEnvelope };
+    return { ...payment, overpaidCents, outboxEnvelope, preClaimedLeases };
   });
   let result: Awaited<ReturnType<typeof run>>;
   try {
@@ -181,7 +183,10 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
   if (!result) return { status: 'already_processed' };
   recordWorkspaceEventWatermark(result.outboxEnvelope);
   const { preCompletedByEvent } = await runImmediateInternalSubscribers(db, [result.outboxEnvelope]);
-  schedulePostCommitOutboxDrain(db, [result.outboxEnvelope.id], { preCompletedByEvent });
+  schedulePostCommitOutboxDrain(db, [result.outboxEnvelope.id], {
+    preCompletedByEvent,
+    preClaimedLeases: result.preClaimedLeases,
+  });
   if (result.overpaidCents > 0) {
     const cur = String(invoice.currency || workspace.currency || 'USD').toUpperCase();
     const money = (cents: number) => `${minorToMajor(cents, cur).toFixed(currencyDigits(cur))} ${cur}`;

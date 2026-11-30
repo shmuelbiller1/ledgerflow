@@ -105,7 +105,11 @@ type DocumentCommandResult = {
   body: Record<string, unknown>;
   transactions: LedgerTransaction[];
   cogsPendingReason?: string;
-  approvalNotice?: { invoiceId: string; event: 'requested' | 'approved' | 'rejected' };
+  approvalNotice?: {
+    invoiceId: string;
+    event: 'requested' | 'approved' | 'rejected';
+    invoiceSnapshot?: Record<string, unknown>;
+  };
 };
 
 type PrepareContext = Omit<CommandContext, 'prepared' | 'afterCommit'>;

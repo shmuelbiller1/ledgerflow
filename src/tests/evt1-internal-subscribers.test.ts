@@ -368,6 +368,49 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     await immediatePromise;
     await flushScheduledOutboxDrains();
     assert.equal(sendCount, 1, 'exactly one receipt email sent despite overlapping outbox sweep');
+
+    // Recovering an earlier approval transition after the invoice has been rejected uses the immutable invoiceSnapshot:
+    await db.collection('invoices').doc('inv-snap-1').set({
+      workspaceId,
+      number: 'INV-SNAP-1',
+      customerName: 'Snapshot Co',
+      amountCents: 50_000,
+      currency: 'USD',
+      approval: { status: 'rejected', decidedAt: '2026-11-29T13:00:00.000Z', note: 'Wrong tax code' },
+    });
+    const approvedSnapEnv: DomainEventEnvelope = {
+      id: 'evt_approval_snap_1',
+      type: 'invoice.updated',
+      version: 1,
+      workspaceId,
+      actorUid: 'u-acct',
+      commandName: 'document.post',
+      entityType: 'invoices',
+      entityId: 'inv-snap-1',
+      occurredAt: '2026-11-29T12:30:00.000Z',
+      payload: {
+        action: 'update',
+        approvalNotice: {
+          invoiceId: 'inv-snap-1',
+          event: 'approved',
+          invoiceSnapshot: {
+            workspaceId,
+            number: 'INV-SNAP-1',
+            customerName: 'Snapshot Co',
+            amountCents: 50_000,
+            currency: 'USD',
+            approval: { status: 'approved', decidedAt: '2026-11-29T12:30:00.000Z', note: 'Approved for Q4' },
+          },
+        },
+      },
+    };
+    await db.runTransaction(async tx => {
+      stageDomainEventsInTx(db as unknown as Firestore, tx as never, [approvedSnapEnv]);
+    });
+    await sweepPendingOutboxEvents(db as unknown as Firestore, { workspaceId });
+    const snapNotice = db.entries('notifications').find(n => n.data.recordId === 'inv-snap-1');
+    assert.ok(String(snapNotice?.data.message ?? '').includes('Approved for Q4'));
+    assert.ok(!String(snapNotice?.data.message ?? '').includes('Wrong tax code'));
   });
 });
 

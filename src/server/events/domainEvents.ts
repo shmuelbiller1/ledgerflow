@@ -213,7 +213,13 @@ function deriveAuditlessCommandEvents(
     if (!docId) return [];
     const type = resolveDynamicEventType(commandName, input, result);
     const approval = isPlainRecord(res.approvalNotice) && typeof res.approvalNotice.invoiceId === 'string' && typeof res.approvalNotice.event === 'string'
-      ? { approvalNotice: { invoiceId: res.approvalNotice.invoiceId, event: res.approvalNotice.event } }
+      ? {
+          approvalNotice: {
+            invoiceId: res.approvalNotice.invoiceId,
+            event: res.approvalNotice.event,
+            ...(isPlainRecord(res.approvalNotice.invoiceSnapshot) ? { invoiceSnapshot: res.approvalNotice.invoiceSnapshot } : {}),
+          },
+        }
       : {};
     return [{
       type,
@@ -547,7 +553,13 @@ export function deriveCommandDomainEvents(
   const approvalExtra = isPlainRecord(res.approvalNotice)
     && typeof res.approvalNotice.invoiceId === 'string'
     && typeof res.approvalNotice.event === 'string'
-    ? { approvalNotice: { invoiceId: res.approvalNotice.invoiceId, event: res.approvalNotice.event } }
+    ? {
+        approvalNotice: {
+          invoiceId: res.approvalNotice.invoiceId,
+          event: res.approvalNotice.event,
+          ...(isPlainRecord(res.approvalNotice.invoiceSnapshot) ? { invoiceSnapshot: res.approvalNotice.invoiceSnapshot } : {}),
+        },
+      }
     : {};
   const paymentExtra = (command.name === 'payment.receive' || command.name === 'reconciliations.banklinepay')
     ? {

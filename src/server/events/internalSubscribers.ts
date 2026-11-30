@@ -87,13 +87,18 @@ export function clearWorkspaceEventWatermarks(): void {
   workspaceWatermarks.clear();
 }
 
-function extractApprovalNotice(envelope: DomainEventEnvelope): { invoiceId: string; event: ApprovalEvent } | null {
+function extractApprovalNotice(envelope: DomainEventEnvelope): {
+  invoiceId: string;
+  event: ApprovalEvent;
+  invoiceSnapshot?: Record<string, unknown>;
+} | null {
   const raw = isPlainRecord(envelope.payload) ? envelope.payload.approvalNotice : undefined;
   if (!isPlainRecord(raw)) return null;
   const invoiceId = typeof raw.invoiceId === 'string' && raw.invoiceId ? raw.invoiceId : envelope.entityId;
   const ev = raw.event;
   if (!invoiceId || (ev !== 'requested' && ev !== 'approved' && ev !== 'rejected')) return null;
-  return { invoiceId, event: ev };
+  const invoiceSnapshot = isPlainRecord(raw.invoiceSnapshot) ? raw.invoiceSnapshot : undefined;
+  return { invoiceId, event: ev, ...(invoiceSnapshot ? { invoiceSnapshot } : {}) };
 }
 
 function resolvePaymentId(envelope: DomainEventEnvelope): string | null {
@@ -148,8 +153,11 @@ export function recordDomainEventEffectIntents(
 async function handleApprovalNotificationEvent(db: Firestore, envelope: DomainEventEnvelope): Promise<void> {
   const approval = extractApprovalNotice(envelope);
   if (!approval) return;
-  const invSnap = await db.collection('invoices').doc(approval.invoiceId).get();
-  const invoice = invSnap.data();
+  let invoice = approval.invoiceSnapshot;
+  if (!invoice) {
+    const invSnap = await db.collection('invoices').doc(approval.invoiceId).get();
+    invoice = invSnap.data();
+  }
   if (!invoice || invoice.workspaceId !== envelope.workspaceId) return;
   await notifyApproval(db, {
     workspaceId: envelope.workspaceId,

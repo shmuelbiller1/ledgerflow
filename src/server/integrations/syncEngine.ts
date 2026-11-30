@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { SecurityService } from '../../services/securityService';
 import type { RequestUser } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';
+import { logger } from '../utils/logger';
 import {
   ingestExternalRecordViaCommand,
   type IngestExternalRecordInput,
@@ -535,6 +536,7 @@ export interface IntegrationSweepSummary {
   busy: number;
   reauthRequired: number;
   skippedNoAdapter: number;
+  failed?: number;
 }
 
 export async function sweepScheduledIntegrationSyncs(
@@ -550,6 +552,7 @@ export async function sweepScheduledIntegrationSyncs(
     busy: 0,
     reauthRequired: 0,
     skippedNoAdapter: 0,
+    failed: 0,
   };
   const existingTables = await db.tables();
   if (!existingTables.has('integrationConnections')) {
@@ -577,15 +580,25 @@ export async function sweepScheduledIntegrationSyncs(
       cursorId = conn.id || doc.id;
       if (!conn.workspaceId || !conn.id) continue;
       summary.scanned++;
-      const outcome = await runIntegrationConnectionSync(db, {
-        workspaceId: conn.workspaceId,
-        connectionId: conn.id,
-        now: options.now,
-      });
-      if (outcome.kind === 'completed') summary.synced++;
-      else if (outcome.kind === 'busy') summary.busy++;
-      else if (outcome.kind === 'reauth_required') summary.reauthRequired++;
-      else if (outcome.kind === 'no_adapter') summary.skippedNoAdapter++;
+      try {
+        const outcome = await runIntegrationConnectionSync(db, {
+          workspaceId: conn.workspaceId,
+          connectionId: conn.id,
+          now: options.now,
+        });
+        if (outcome.kind === 'completed') summary.synced++;
+        else if (outcome.kind === 'busy') summary.busy++;
+        else if (outcome.kind === 'reauth_required') summary.reauthRequired++;
+        else if (outcome.kind === 'no_adapter') summary.skippedNoAdapter++;
+      } catch (err) {
+        summary.failed = (summary.failed ?? 0) + 1;
+        logger.error('scheduled integration sync failed for connection', {
+          workspaceId: conn.workspaceId,
+          connectionId: conn.id,
+          provider: conn.provider,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
 
     if (snap.docs.length < pageLimit) break;
