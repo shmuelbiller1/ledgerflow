@@ -107,3 +107,9 @@ embedded Postgres 19 with all 79 migrations applied.
 4. **Per-line tax rounding decision**: if AI #1 ever moves to per-line tax,
    T2 in `odoo-gap-tax-reports.test.ts` is the pin that must change; until
    then whole-document behavior is locked.
+5. **Tax-report endpoint coverage** (next testing phase): T4 in
+   `odoo-gap-tax-reports.test.ts` posts through the real `postInvoiceLedger`
+   route and runs `computeTaxReturn` over committed invoices, but calls the
+   calculation function directly rather than the full tax-report HTTP
+   endpoint. A follow-up should exercise the endpoint itself (auth, workspace
+   scoping, period filtering) against the same committed figures.

@@ -6,7 +6,10 @@
  * workspace id to match the target, so the "fresh workspace" flow is:
  * export, purge the workspace's records, restore into the same id, and prove
  * the books are identical — including the EG-2 payment-ledger rows, which a
- * plain trial-balance check would miss.
+ * plain trial-balance check would miss. The backup is restored exactly as
+ * exported — a JSON round-trip with its checksum and lock signature intact —
+ * so the test proves an ordinary exported file imports with integrity
+ * verification on, not bypassed.
  *
  * Hand-worked figures: the workspace holds one invoice 120.00 (A/R 120.00 /
  * Revenue 100.00 / Tax 20.00), one payment 60.00 (Bank 60.00 / A/R 60.00),
@@ -126,8 +129,12 @@ describe('Odoo gap: export, purge, restore — books identical (database)', { sk
 
     const backup = await exportWorkspaceBackup(db, ws, 'owner-1');
     assert.ok((backup.paymentAllocations as unknown[]).length >= 2, 'the backup carries the payment-ledger rows');
-    const { checksum: _checksum, ...metadata } = backup.metadata;
-    const roundTripped = JSON.parse(JSON.stringify({ ...backup, metadata })) as typeof backup;
+    // the exporter signs the backup: the checksum must be present and the restore must verify it —
+    // stripping it here would prove nothing about an ordinary exported file
+    assert.match(String(backup.metadata.checksum), /^[0-9a-f]{64}$/, 'the exporter includes a SHA-256 checksum');
+    assert.match(String(backup.metadata.lockSignature), /^[0-9a-f]{64}$/, 'the exporter includes the lock-period signature');
+    const roundTripped = JSON.parse(JSON.stringify(backup)) as typeof backup;
+    assert.equal(roundTripped.metadata.checksum, backup.metadata.checksum, 'the checksum survives JSON serialization');
 
     await purge();
     assert.deepEqual(await ids('transactions'), [], 'the purge emptied the books');
@@ -147,8 +154,8 @@ describe('Odoo gap: export, purge, restore — books identical (database)', { sk
 
   test('restoring the same backup again does not duplicate records', async () => {
     const backup = await exportWorkspaceBackup(db, ws, 'owner-1');
-    const { checksum: _checksum, ...metadata } = backup.metadata;
-    const roundTripped = JSON.parse(JSON.stringify({ ...backup, metadata })) as typeof backup;
+    assert.match(String(backup.metadata.checksum), /^[0-9a-f]{64}$/, 'the exporter includes a SHA-256 checksum');
+    const roundTripped = JSON.parse(JSON.stringify(backup)) as typeof backup;
     const countsBefore = {
       transactions: (await ids('transactions')).length,
       invoices: (await ids('invoices')).length,
@@ -166,10 +173,16 @@ describe('Odoo gap: export, purge, restore — books identical (database)', { sk
 
   test('a tampered backup is refused and writes nothing', async () => {
     const backup = await exportWorkspaceBackup(db, ws, 'owner-1');
+    const before = await ids('transactions');
+    // a ledger-valid tamper (description only) can only be caught by the checksum —
+    // this proves the integrity verification actually fires, not just the ledger door
+    const descTampered = JSON.parse(JSON.stringify(backup)) as Record<string, unknown> & { transactions: Array<Record<string, unknown>> };
+    descTampered.transactions[0].description = 'tampered description';
+    await assert.rejects(restoreWorkspaceBackup(db, ws, descTampered), (err: unknown) => /checksum mismatch/i.test(err instanceof Error ? err.message : String(err)));
+    assert.deepEqual(await ids('transactions'), before, 'nothing was written');
+    // a ledger-invalid tamper is refused by the ledger door (before the checksum is even checked)
     const tampered = JSON.parse(JSON.stringify(backup)) as Record<string, unknown> & { transactions: Array<Record<string, unknown>> };
     tampered.transactions[0].totalAmountCents = 999999;
-    const before = await ids('transactions');
-    // refused either by the ledger-entry check or the checksum — either way nothing is written
     await assert.rejects(restoreWorkspaceBackup(db, ws, tampered), (err: unknown) => /checksum|not a valid ledger entry/i.test(err instanceof Error ? err.message : String(err)));
     assert.deepEqual(await ids('transactions'), before, 'nothing was written');
   });
