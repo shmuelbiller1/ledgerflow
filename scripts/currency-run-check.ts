@@ -14,6 +14,8 @@
  * Without LF_TEST_CURRENCY (or with USD) the list is empty: any failure fails, as in the normal run.
  *
  *   npx tsx scripts/currency-run-check.ts run.jsonl            check (CI)
+ *     --runner-exit=<code>   the test runner's exit code (npm run test:currency passes it): 0, or 1 with a failing
+ *                            test in the report; anything else (a crash, out of memory) fails, whatever the report says
  *   npx tsx scripts/currency-run-check.ts run.jsonl --update   after a fix: drop the listed tests that ran
  *                                                            and passed; add failures only with --add-new
  *
@@ -45,6 +47,16 @@ export function check(results: Result[], known: KnownFailure[], currency: string
   return { failures, unexpected, nowPassing, broken };
 }
 
+/**
+ * The test runner's own exit code, against its report: what is wrong, or null. Exit code 1 is what any run
+ * with a failing test (known ones included) ends with; anything else means the runner itself stopped.
+ */
+export function runnerProblem(exitCode: number | undefined, results: Result[]): string | null {
+  if (exitCode === undefined || exitCode === 0) return null;
+  if (exitCode === 1) return results.some(r => r.status === 'fail') ? null : 'the test runner failed (exit code 1), but no failing test is in the report';
+  return `the test runner itself stopped (exit code ${exitCode}${exitCode > 128 ? `, signal ${exitCode - 128}: out of memory is 134 or 137` : ''})`;
+}
+
 export function update(results: Result[], known: KnownFailure[], currency: string, addNew: boolean): KnownFailure[] {
   const ran = new Set(results.filter(r => r.status === 'pass' || r.status === 'fail').map(keyOf));
   const failing = new Map(results.filter(r => r.status === 'fail' && !r.whole).map(r => [keyOf(r), r]));
@@ -73,12 +85,20 @@ if (process.argv[1] && /currency-run-check\.ts$/.test(process.argv[1])) {
     console.log(`${LIST}: ${currency} ${before} → ${after} known failures.`);
     process.exit(0);
   }
+  const exitArg = process.argv.find(a => a.startsWith('--runner-exit='));
+  const runnerExit = exitArg ? Number(exitArg.slice('--runner-exit='.length)) : undefined;
+  const problem = runnerProblem(runnerExit !== undefined && Number.isInteger(runnerExit) ? runnerExit : undefined, results);
+  if (problem) {
+    console.error(`✖ ${problem}. The report (${results.length} results) cannot be trusted; see the test output above.`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=Test runner on ${currency} books::${problem}`);
+    process.exit(1);
+  }
   if (results.length === 0) {
     console.error(`${reportPath} has no test results.`);
     process.exit(1);
   }
   const { failures, unexpected, nowPassing, broken } = check(results, known, currency);
-  const ran = results.filter(r => r.status === 'pass' || r.status === 'fail').length;
+  const ran = results.filter(r => !r.whole && (r.status === 'pass' || r.status === 'fail')).length;
   console.log(`\n${currency} books: ${ran} tests ran, ${failures.length} failed (${failures.length - unexpected.length} known), ${nowPassing.length} known failures now pass.`);
   if (unexpected.length) {
     console.log(`\n✖ ${unexpected.length} NEW failure(s) on ${currency} books. Never format or convert money without its currency`

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseReport, check, update, LIST, type KnownFailure } from '../../scripts/currency-run-check';
+import { parseReport, check, update, runnerProblem, LIST, type KnownFailure } from '../../scripts/currency-run-check';
 
 const line = (file: string, testName: string, status: string) => JSON.stringify({ file, test: testName, status });
 const report = [
@@ -108,6 +108,22 @@ test('exit code 1 after the file\'s failing tests (one defined in a helper too) 
   const whole = parseReport(out).filter(r => r.whole).map(r => r.file);
   assert.deepEqual(whole, ['src/tests/passing.test.tsx', 'src/tests/oom.test.tsx', 'src/tests/crash.test.tsx']);
   assert.equal(parseReport(out).filter(r => !r.whole).length, 7, 'every test still reported');
+});
+
+test('the runner\'s exit code: 0, or 1 with a failing test in the report; anything else fails (Codex #1086)', () => {
+  const results = parseReport(report);
+  assert.equal(runnerProblem(undefined, results), null, 'not given (a local run)');
+  assert.equal(runnerProblem(0, results), null);
+  assert.equal(runnerProblem(1, results), null, 'known failures end with 1');
+  assert.match(runnerProblem(1, results.filter(r => r.status !== 'fail')) ?? '', /no failing test is in the report/);
+  assert.match(runnerProblem(1, []) ?? '', /no failing test/);
+  assert.match(runnerProblem(137, results) ?? '', /stopped \(exit code 137, signal 9: out of memory/);
+  assert.match(runnerProblem(2, results) ?? '', /stopped \(exit code 2\)/);
+});
+
+test('npm run test:currency hands the runner\'s exit code to the checker, which then decides', () => {
+  const script = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts['test:currency'] as string;
+  assert.match(script, /; tsx scripts\/currency-run-check\.ts \S+ --runner-exit=\$\?$/);
 });
 
 test('the committed list is well formed: yen or KWD only, each test once, a category for each', () => {
