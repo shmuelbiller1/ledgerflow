@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part108,
-    "name": COMMAND_SCHEMA_PARTS.part108,
+    "id": COMMAND_SCHEMA_PARTS.part105,
+    "name": COMMAND_SCHEMA_PARTS.part105,
     "fileUrl": {
       "type": "string",
       "minLength": 1,
       "maxLength": 8000000
     },
-    "mimeType": COMMAND_SCHEMA_PARTS.part61,
+    "mimeType": COMMAND_SCHEMA_PARTS.part60,
     "sizeBytes": {
       "type": "integer",
       "minimum": 0,
@@ -20,13 +20,13 @@ export const COMMAND_INPUT_SCHEMA = {
     "tags": {
       "maxItems": 20,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part57
+      "items": COMMAND_SCHEMA_PARTS.part56
     },
-    "source": COMMAND_SCHEMA_PARTS.part57,
-    "linkedCollection": COMMAND_SCHEMA_PARTS.part57,
-    "linkedId": COMMAND_SCHEMA_PARTS.part62,
-    "linkedLabel": COMMAND_SCHEMA_PARTS.part61,
-    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part62
+    "source": COMMAND_SCHEMA_PARTS.part56,
+    "linkedCollection": COMMAND_SCHEMA_PARTS.part56,
+    "linkedId": COMMAND_SCHEMA_PARTS.part61,
+    "linkedLabel": COMMAND_SCHEMA_PARTS.part60,
+    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part61
   },
   "additionalProperties": false
 } as const;

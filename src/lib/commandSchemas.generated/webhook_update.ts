@@ -5,10 +5,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "subscriptionId": COMMAND_SCHEMA_PARTS.part105,
-    "url": COMMAND_SCHEMA_PARTS.part113,
-    "description": COMMAND_SCHEMA_PARTS.part63,
-    "events": COMMAND_SCHEMA_PARTS.part301,
-    "enabled": COMMAND_SCHEMA_PARTS.part29
+    "url": COMMAND_SCHEMA_PARTS.part50,
+    "description": COMMAND_SCHEMA_PARTS.part25,
+    "events": COMMAND_SCHEMA_PARTS.part293,
+    "enabled": COMMAND_SCHEMA_PARTS.part28
   },
-  "required": COMMAND_SCHEMA_PARTS.part27
+  "required": [
+    "subscriptionId"
+  ]
 } as const;

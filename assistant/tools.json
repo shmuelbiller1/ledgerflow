@@ -10396,22 +10396,19 @@
     },
     {
       "name": "propose_webhook_create",
-      "description": "Propose webhook.create for review; never apply it to the live books. Register an HTTPS webhook endpoint to receive HMAC-signed workspace domain events; do not use for private or internal network URLs.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"url\":\"https://hooks.example.com/accounting-events\",\"description\":\"ERP invoice sync\",\"events\":[\"invoice.posted\",\"payment.received\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nUNSAFE_WEBHOOK_TARGET: The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range. Supply a publicly routable HTTPS endpoint.",
+      "description": "Propose webhook.create for review; never apply it to the live books. Register an HTTPS webhook endpoint to receive HMAC-signed workspace domain events; do not use for private or internal network URLs.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"url\":\"https://hooks.example.com/accounting-events\",\"description\":\"ERP invoice sync\",\"events\":[\"invoice.posted\",\"payment.received\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to register webhook endpoints. Ask a workspace owner to register webhook endpoints.\nPERSON_ONLY: An API key attempted to register webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to register webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range. Supply a publicly routable HTTPS endpoint.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
-            "minLength": 8,
-            "maxLength": 1024
+            "minLength": 1
           },
           "description": {
-            "type": "string",
-            "maxLength": 240
+            "type": "string"
           },
           "events": {
             "minItems": 1,
-            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",
@@ -10467,92 +10464,92 @@
     },
     {
       "name": "propose_webhook_delete",
-      "description": "Propose webhook.delete for review; never apply it to the live books. Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Refresh the webhooks list and verify the subscription ID.",
+      "description": "Propose webhook.delete for review; never apply it to the live books. Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_delete_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to delete webhook endpoints. Ask a workspace owner to delete webhook endpoints.\nPERSON_ONLY: An API key attempted to delete webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to delete webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to delete webhook endpoints. List workspace webhooks and pass an existing webhook ID to delete webhook endpoints.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
-          "subscriptionId": {
+          "id": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 200
           }
         },
         "required": [
-          "subscriptionId"
-        ]
+          "id"
+        ],
+        "additionalProperties": false
       }
     },
     {
       "name": "propose_webhook_replay",
-      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.\nEVENT_IN_FLIGHT: The target outbox event is currently held by an active processing lease (< 5 minutes old). Wait for the in-flight webhook delivery attempt to complete before replaying.",
+      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to replay webhook deliveries. Ask a workspace owner to replay webhook deliveries.\nPERSON_ONLY: An API key attempted to replay webhook deliveries instead of a signed-in owner session. Sign in interactively as a workspace owner to replay webhook deliveries.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.\nEVENT_IN_FLIGHT: The target outbox event is currently held by an active processing lease (< 5 minutes old). Wait for the in-flight webhook delivery attempt to complete before replaying.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
           "eventId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 160
+            "maxLength": 200
           }
         }
       }
     },
     {
       "name": "propose_webhook_rotatesecret",
-      "description": "Propose webhook.rotatesecret for review; never apply it to the live books. Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Choose an active webhook subscription in this workspace.",
+      "description": "Propose webhook.rotatesecret for review; never apply it to the live books. Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_rotate_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to rotate webhook signing secrets. Ask a workspace owner to rotate webhook signing secrets.\nPERSON_ONLY: An API key attempted to rotate webhook signing secrets instead of a signed-in owner session. Sign in interactively as a workspace owner to rotate webhook signing secrets.\nNOT_FOUND: No webhook subscription with that ID exists to rotate webhook signing secrets. List workspace webhooks and pass an existing webhook ID to rotate webhook signing secrets.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
-          "subscriptionId": {
+          "id": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 200
           }
         },
         "required": [
-          "subscriptionId"
-        ]
+          "id"
+        ],
+        "additionalProperties": false
       }
     },
     {
       "name": "propose_webhook_test",
-      "description": "Propose webhook.test for review; never apply it to the live books. Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. Create a webhook subscription first.",
+      "description": "Propose webhook.test for review; never apply it to the live books. Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.\nExample input: {\"id\":\"whsub_test_0123456789ab\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to send test webhook pings. Ask a workspace owner to send test webhook pings.\nPERSON_ONLY: An API key attempted to send test webhook pings instead of a signed-in owner session. Sign in interactively as a workspace owner to send test webhook pings.\nNOT_FOUND: No webhook subscription with that ID exists to send test webhook pings. List workspace webhooks and pass an existing webhook ID to send test webhook pings.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
-          "subscriptionId": {
+          "id": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 200
           }
         },
         "required": [
-          "subscriptionId"
-        ]
+          "id"
+        ],
+        "additionalProperties": false
       }
     },
     {
       "name": "propose_webhook_update",
-      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner. Ask a workspace owner to manage outbound webhook endpoints.\nPERSON_ONLY: The request authenticated with an API key rather than a signed-in owner session. Manage webhook destinations and signing secrets from an interactive owner session.\nNOT_FOUND: No webhook subscription with that ID exists in this workspace. List workspace webhooks and pass an existing subscriptionId.\nUNSAFE_WEBHOOK_TARGET: A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range. Use an https:// URL pointing to a public hostname.",
+      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to update webhook endpoints. Ask a workspace owner to update webhook endpoints.\nPERSON_ONLY: An API key attempted to update webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to update webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to update webhook endpoints. List workspace webhooks and pass an existing webhook ID to update webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range. Use an https:// URL pointing to a public hostname.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
           "subscriptionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 200
           },
           "url": {
             "type": "string",
-            "minLength": 8,
-            "maxLength": 1024
+            "minLength": 1
           },
           "description": {
-            "type": "string",
-            "maxLength": 240
+            "type": "string"
           },
           "events": {
             "minItems": 1,
-            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",

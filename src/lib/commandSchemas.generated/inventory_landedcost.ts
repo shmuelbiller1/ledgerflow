@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part51,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part50,
     "charge": {
       "anyOf": [
         {
@@ -14,8 +14,8 @@ export const COMMAND_INPUT_SCHEMA = {
               "type": "string",
               "const": "bill"
             },
-            "billId": COMMAND_SCHEMA_PARTS.part51,
-            "line": COMMAND_SCHEMA_PARTS.part140
+            "billId": COMMAND_SCHEMA_PARTS.part50,
+            "line": COMMAND_SCHEMA_PARTS.part136
           },
           "required": [
             "kind",
@@ -31,10 +31,10 @@ export const COMMAND_INPUT_SCHEMA = {
               "type": "string",
               "const": "manual"
             },
-            "amountCents": COMMAND_SCHEMA_PARTS.part152,
-            "accountId": COMMAND_SCHEMA_PARTS.part51,
-            "allocationId": COMMAND_SCHEMA_PARTS.part124,
-            "description": COMMAND_SCHEMA_PARTS.part62
+            "amountCents": COMMAND_SCHEMA_PARTS.part148,
+            "accountId": COMMAND_SCHEMA_PARTS.part50,
+            "allocationId": COMMAND_SCHEMA_PARTS.part120,
+            "description": COMMAND_SCHEMA_PARTS.part61
           },
           "required": [
             "kind",
@@ -50,7 +50,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minItems": 1,
       "maxItems": 50,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part51
+      "items": COMMAND_SCHEMA_PARTS.part50
     },
     "basis": {
       "type": "string",
@@ -63,16 +63,16 @@ export const COMMAND_INPUT_SCHEMA = {
     "weights": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part25,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part49
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part48
     },
-    "date": COMMAND_SCHEMA_PARTS.part129,
-    "inventoryAccountId": COMMAND_SCHEMA_PARTS.part51,
-    "cogsAccountId": COMMAND_SCHEMA_PARTS.part51,
+    "date": COMMAND_SCHEMA_PARTS.part125,
+    "inventoryAccountId": COMMAND_SCHEMA_PARTS.part50,
+    "cogsAccountId": COMMAND_SCHEMA_PARTS.part50,
     "expectedPlanHash": {
       "type": "string",
       "pattern": "^[0-9a-f]{32}$"
     },
-    "dryRun": COMMAND_SCHEMA_PARTS.part29
+    "dryRun": COMMAND_SCHEMA_PARTS.part28
   },
   "required": [
     "charge",

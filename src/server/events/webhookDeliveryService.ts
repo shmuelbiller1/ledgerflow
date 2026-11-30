@@ -305,40 +305,25 @@ export interface WebhookTestPingResult {
   error: string | null;
 }
 
-/**
- * Dispatches a signed synthetic test event to one subscription, recording a `webhookDeliveries`
- * diagnostic row and returning the HTTP status/latency without failing the command on non-2xx responses.
- */
-export async function sendWebhookTestPing(
-  db: Firestore,
-  input: { workspaceId: string; subscriptionId: string; actorUid: string },
-  deps: WebhookDeliveryDependencies = {},
-): Promise<WebhookTestPingResult> {
-  const subSnap = await db.collection('webhookSubscriptions').doc(input.subscriptionId).get();
-  const sub = subSnap.data() as WebhookSubscriptionRecord | undefined;
-  if (!sub || sub.workspaceId !== input.workspaceId) {
-    throw Object.assign(new Error('Webhook subscription not found'), { status: 404, code: 'NOT_FOUND' });
-  }
+interface SignedPostOutcome {
+  ok: boolean;
+  httpStatus: number | null;
+  responseSnippet: string | null;
+  errorText: string | null;
+  finishedIso: string;
+  durationMs: number;
+}
 
+async function postSignedWebhookPayload(
+  sub: WebhookSubscriptionRecord,
+  deliveryId: string,
+  eventType: string,
+  rawBody: string,
+  startedMs: number,
+  deps: WebhookDeliveryDependencies,
+): Promise<SignedPostOutcome> {
   const fetchFn = deps.fetchImpl ?? safeFetch;
   const nowFn = deps.now ?? (() => new Date());
-  const startedDate = nowFn();
-  const startedMs = startedDate.getTime();
-  const eventId = `evt_ping_${crypto.randomUUID().replace(/-/g, '')}`;
-  const deliveryId = `whd_${eventId}_${sub.id}`;
-  const envelope: DomainEventEnvelope = {
-    id: eventId,
-    type: 'command.committed',
-    version: 1,
-    workspaceId: input.workspaceId,
-    actorUid: input.actorUid,
-    commandName: 'webhook.test',
-    entityType: 'webhookSubscription',
-    entityId: sub.id,
-    occurredAt: startedDate.toISOString(),
-    payload: { ping: true, subscriptionId: sub.id },
-  };
-  const rawBody = JSON.stringify(envelope);
   const timestampSec = Math.floor(startedMs / 1000);
   const plainSecret = SecurityService.decryptSensitiveField(sub.signingSecretEncrypted);
   const signature = signWebhookPayload(plainSecret, timestampSec, rawBody);
@@ -355,7 +340,7 @@ export async function sendWebhookTestPing(
       headers: {
         'content-type': 'application/json',
         'user-agent': `${BRAND.name}-Webhooks/1.0`,
-        'x-ledgerflow-event': envelope.type,
+        'x-ledgerflow-event': eventType,
         'x-ledgerflow-delivery-id': deliveryId,
         'x-ledgerflow-timestamp': String(timestampSec),
         'x-ledgerflow-signature': signature,
@@ -376,8 +361,57 @@ export async function sendWebhookTestPing(
     errorText = SecurityService.scrubPII(err instanceof Error ? err.message : String(err)).slice(0, 500);
   }
 
-  const finishedIso = nowFn().toISOString();
-  const durationMs = Math.max(0, nowFn().getTime() - startedMs);
+  const finishedDate = nowFn();
+  return {
+    ok,
+    httpStatus,
+    responseSnippet,
+    errorText,
+    finishedIso: finishedDate.toISOString(),
+    durationMs: Math.max(0, finishedDate.getTime() - startedMs),
+  };
+}
+
+/**
+ * Sends a signed synthetic `command.committed` ping to one workspace webhook endpoint and records
+ * the result in `webhookDeliveries`. Used by `webhook.test`.
+ */
+export async function sendWebhookTestPing(
+  db: Firestore,
+  input: { workspaceId: string; subscriptionId: string; actorUid: string },
+  deps: WebhookDeliveryDependencies = {},
+): Promise<WebhookTestPingResult> {
+  const subSnap = await db.collection('webhookSubscriptions').doc(input.subscriptionId).get();
+  const sub = subSnap.data() as WebhookSubscriptionRecord | undefined;
+  if (!sub || sub.workspaceId !== input.workspaceId) {
+    throw Object.assign(new Error('Webhook subscription not found'), { status: 404, code: 'NOT_FOUND' });
+  }
+
+  const nowFn = deps.now ?? (() => new Date());
+  const startedDate = nowFn();
+  const startedMs = startedDate.getTime();
+  const eventId = `evt_ping_${crypto.randomUUID().replace(/-/g, '')}`;
+  const deliveryId = `whd_${eventId}_${sub.id}`;
+  const envelope: DomainEventEnvelope = {
+    id: eventId,
+    type: 'command.committed',
+    version: 1,
+    workspaceId: input.workspaceId,
+    actorUid: input.actorUid,
+    commandName: 'webhook.test',
+    entityType: 'webhookSubscription',
+    entityId: sub.id,
+    occurredAt: startedDate.toISOString(),
+    payload: { ping: true, subscriptionId: sub.id },
+  };
+  const { ok, httpStatus, responseSnippet, errorText, finishedIso, durationMs } = await postSignedWebhookPayload(
+    sub,
+    deliveryId,
+    envelope.type,
+    JSON.stringify(envelope),
+    startedMs,
+    deps,
+  );
 
   await db.runTransaction(async tx => {
     tx.set(db.collection('webhookDeliveries').doc(deliveryId), {
@@ -399,14 +433,7 @@ export async function sendWebhookTestPing(
     } satisfies WebhookDeliveryRecord);
   });
 
-  return {
-    deliveryId,
-    delivered: ok,
-    httpStatus,
-    durationMs,
-    responseSnippet,
-    error: errorText,
-  };
+  return { deliveryId, delivered: ok, httpStatus, durationMs, responseSnippet, error: errorText };
 }
 
 export async function listWebhookSubscriptions(db: Firestore, workspaceId: string): Promise<PublicWebhookSubscription[]> {
@@ -455,7 +482,6 @@ export async function deliverDomainEventToWebhooks(
 
   if (matching.length === 0) return { attempted: 0, succeeded: 0, failed: 0 };
 
-  const fetchFn = deps.fetchImpl ?? safeFetch;
   const nowFn = deps.now ?? (() => new Date());
   const rawBody = JSON.stringify(envelope);
   const failures: string[] = [];
@@ -470,46 +496,8 @@ export async function deliverDomainEventToWebhooks(
 
     attempted++;
     const startedDate = nowFn();
-    const startedMs = startedDate.getTime();
-    const timestampSec = Math.floor(startedMs / 1000);
-    const plainSecret = SecurityService.decryptSensitiveField(sub.signingSecretEncrypted);
-    const signature = signWebhookPayload(plainSecret, timestampSec, rawBody);
-
-    let httpStatus: number | null = null;
-    let responseSnippet: string | null = null;
-    let errorMessageText: string | null = null;
-    let ok = false;
-
-    try {
-      const requestTimeoutMs = deps.timeoutMs ?? 10_000;
-      const response = await fetchFn(sub.url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'user-agent': `${BRAND.name}-Webhooks/1.0`,
-          'x-ledgerflow-event': envelope.type,
-          'x-ledgerflow-delivery-id': deliveryId,
-          'x-ledgerflow-timestamp': String(timestampSec),
-          'x-ledgerflow-signature': signature,
-        },
-        body: rawBody,
-        timeoutMs: requestTimeoutMs,
-        resolver: deps.resolver,
-      });
-      httpStatus = response.status;
-      const { text: bodyText } = await readBoundedResponseText(response, {
-        maxBytes: deps.maxResponseBytes ?? 2048,
-        timeoutMs: deps.bodyTimeoutMs ?? Math.min(requestTimeoutMs, 3_000),
-      });
-      responseSnippet = bodyText ? SecurityService.scrubPII(bodyText.slice(0, 500)) : null;
-      ok = response.status >= 200 && response.status < 300;
-      if (!ok) errorMessageText = `HTTP ${response.status}`;
-    } catch (err) {
-      errorMessageText = SecurityService.scrubPII(err instanceof Error ? err.message : String(err)).slice(0, 500);
-    }
-
-    const finishedIso = nowFn().toISOString();
-    const durationMs = Math.max(0, nowFn().getTime() - startedMs);
+    const { ok, httpStatus, responseSnippet, errorText: errorMessageText, finishedIso, durationMs } =
+      await postSignedWebhookPayload(sub, deliveryId, envelope.type, rawBody, startedDate.getTime(), deps);
     const attempts = (existing?.attempts ?? 0) + 1;
 
     await db.runTransaction(async tx => {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { SecurityService } from '../../services/securityService';
+import type { Firestore, Transaction } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { DOMAIN_EVENT_TYPES } from '../events/domainEvents';
 import {
@@ -48,38 +49,75 @@ function redactSubscription(record: WebhookSubscriptionRecord): PublicWebhookSub
   return rest;
 }
 
-const OWNER_REFUSAL = {
-  code: 'ROLE_REQUIRED',
-  when: 'Your workspace role is not owner.',
-  next: 'Ask a workspace owner to manage outbound webhook endpoints.',
+function webhookOwnerRefusals(action: string, includeSubscriptionNotFound = false) {
+  return [
+    {
+      code: 'ROLE_REQUIRED',
+      when: `Your workspace role is not owner when attempting to ${action}.`,
+      next: `Ask a workspace owner to ${action}.`,
+    },
+    {
+      code: 'PERSON_ONLY',
+      when: `An API key attempted to ${action} instead of a signed-in owner session.`,
+      next: `Sign in interactively as a workspace owner to ${action}.`,
+    },
+    ...(includeSubscriptionNotFound
+      ? [{
+          code: 'NOT_FOUND',
+          when: `No webhook subscription with that ID exists to ${action}.`,
+          next: `List workspace webhooks and pass an existing webhook ID to ${action}.`,
+        }]
+      : []),
+  ];
+}
+
+const OWNER_PEOPLE_ONLY_ACCESS = {
+  roles: ['owner'] as const,
+  peopleOnly: true,
+  apiKeyScope: 'write:workspaces' as const,
 };
 
-const API_KEY_REFUSAL = {
-  code: 'PERSON_ONLY',
-  when: 'The request authenticated with an API key rather than a signed-in owner session.',
-  next: 'Manage webhook destinations and signing secrets from an interactive owner session.',
-};
+async function requireWorkspaceSubscription(
+  ctx: { db: Firestore; workspaceId: string },
+  tx: Transaction,
+  subscriptionId: string,
+) {
+  const ref = ctx.db.collection('webhookSubscriptions').doc(subscriptionId);
+  const snap = await tx.get(ref);
+  const current = snap.data() as WebhookSubscriptionRecord | undefined;
+  if (!current || current.workspaceId !== ctx.workspaceId) {
+    throw new CommandRefusal('Webhook subscription not found', 404, 'NOT_FOUND');
+  }
+  return { ref, current };
+}
+
+const webhookDocIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 export const webhookCreateInput = z.object({
-  url: z.string().trim().min(8).max(1024),
-  description: z.string().trim().max(240).optional(),
-  events: z.array(WebhookEventChoiceSchema).min(1).max(50),
+  url: z.string().trim().min(1),
+  description: z.string().trim().optional(),
+  events: z.array(WebhookEventChoiceSchema).min(1),
 });
 
 export const webhookUpdateInput = z.object({
-  subscriptionId: z.string().trim().min(1).max(120),
-  url: z.string().trim().min(8).max(1024).optional(),
-  description: z.string().trim().max(240).optional(),
-  events: z.array(WebhookEventChoiceSchema).min(1).max(50).optional(),
+  subscriptionId: webhookDocIdSchema,
+  url: z.string().trim().min(1).optional(),
+  description: z.string().trim().optional(),
+  events: z.array(WebhookEventChoiceSchema).min(1).optional(),
   enabled: z.boolean().optional(),
 });
 
 export const webhookIdInput = z.object({
-  subscriptionId: z.string().trim().min(1).max(120),
-});
+  id: webhookDocIdSchema,
+}).strict();
 
 export const webhookReplayInput = z.object({
-  eventId: z.string().trim().min(1).max(160).optional(),
+  eventId: webhookDocIdSchema.optional(),
 });
 
 export const webhookCreateCommand: CommandDefinition<
@@ -100,8 +138,7 @@ export const webhookCreateCommand: CommandDefinition<
       events: ['invoice.posted', 'payment.received'],
     },
     refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
+      ...webhookOwnerRefusals('register webhook endpoints'),
       {
         code: 'UNSAFE_WEBHOOK_TARGET',
         when: 'The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range.',
@@ -178,7 +215,7 @@ export const webhookCreateCommand: CommandDefinition<
   inverse(_input, result) {
     return {
       command: 'webhook.delete',
-      input: { subscriptionId: result.subscription.id },
+      input: { id: result.subscription.id },
     };
   },
 };
@@ -189,25 +226,13 @@ export const webhookUpdateCommand: CommandDefinition<
 > = {
   name: 'webhook.update',
   input: webhookUpdateInput,
-  roles: ['owner'],
-  peopleOnly: true,
-  apiKeyScope: 'write:workspaces',
+  ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
   describe: {
     sentence: 'Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.',
-    example: {
-      subscriptionId: 'whsub_0123456789abcdef',
-      enabled: true,
-      events: ['invoice.posted', 'bill.posted'],
-    },
+    example: { subscriptionId: 'whsub_0123456789abcdef', enabled: true, events: ['invoice.posted', 'bill.posted'] },
     refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
-      {
-        code: 'NOT_FOUND',
-        when: 'No webhook subscription with that ID exists in this workspace.',
-        next: 'List workspace webhooks and pass an existing subscriptionId.',
-      },
+      ...webhookOwnerRefusals('update webhook endpoints', true),
       {
         code: 'UNSAFE_WEBHOOK_TARGET',
         when: 'A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range.',
@@ -234,14 +259,8 @@ export const webhookUpdateCommand: CommandDefinition<
     };
   },
   async handler(ctx, tx, input) {
-    const ref = ctx.db.collection('webhookSubscriptions').doc(input.subscriptionId);
-    const snap = await tx.get(ref);
-    const current = snap.data() as WebhookSubscriptionRecord | undefined;
-    if (!current || current.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Webhook subscription not found', 404, 'NOT_FOUND');
-    }
+    const { ref, current } = await requireWorkspaceSubscription(ctx, tx, input.subscriptionId);
     const prepared = (ctx.prepared ?? {}) as { normalizedUrl?: string };
-    const nowIso = new Date().toISOString();
     const next: WebhookSubscriptionRecord = {
       ...current,
       ...(prepared.normalizedUrl !== undefined ? { url: prepared.normalizedUrl } : {}),
@@ -249,7 +268,7 @@ export const webhookUpdateCommand: CommandDefinition<
       ...(input.events !== undefined ? { events: [...new Set(input.events)] as WebhookEventFilter[] } : {}),
       ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
       ...(input.enabled === true ? { consecutiveFailures: 0, lastFailureReason: null } : {}),
-      updatedAt: nowIso,
+      updatedAt: new Date().toISOString(),
     };
     tx.set(ref, next);
     return { subscription: redactSubscription(next) };
@@ -271,38 +290,20 @@ export const webhookDeleteCommand: CommandDefinition<
 > = {
   name: 'webhook.delete',
   input: webhookIdInput,
-  roles: ['owner'],
-  peopleOnly: true,
-  apiKeyScope: 'write:workspaces',
+  ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
   describe: {
     sentence: 'Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.',
-    example: { subscriptionId: 'whsub_0123456789abcdef' },
-    refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
-      {
-        code: 'NOT_FOUND',
-        when: 'No webhook subscription with that ID exists in this workspace.',
-        next: 'Refresh the webhooks list and verify the subscription ID.',
-      },
-    ],
+    example: { id: 'whsub_delete_0123456789' },
+    refusals: webhookOwnerRefusals('delete webhook endpoints', true),
   },
   async preview(_ctx, input) {
-    return {
-      title: 'Delete webhook endpoint',
-      lines: [`Permanently delete webhook subscription ${input.subscriptionId}`],
-    };
+    return { title: 'Delete webhook endpoint', lines: [`Permanently delete webhook subscription ${input.id}`] };
   },
   async handler(ctx, tx, input) {
-    const ref = ctx.db.collection('webhookSubscriptions').doc(input.subscriptionId);
-    const snap = await tx.get(ref);
-    const current = snap.data() as WebhookSubscriptionRecord | undefined;
-    if (!current || current.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Webhook subscription not found', 404, 'NOT_FOUND');
-    }
+    const { ref, current } = await requireWorkspaceSubscription(ctx, tx, input.id);
     tx.delete(ref);
-    return { deletedId: input.subscriptionId, url: current.url };
+    return { deletedId: input.id, url: current.url };
   },
   audit(_input, result) {
     return {
@@ -321,47 +322,27 @@ export const webhookRotateSecretCommand: CommandDefinition<
 > = {
   name: 'webhook.rotatesecret',
   input: webhookIdInput,
-  roles: ['owner'],
-  peopleOnly: true,
-  apiKeyScope: 'write:workspaces',
+  ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'high',
   describe: {
     sentence: 'Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.',
-    example: { subscriptionId: 'whsub_0123456789abcdef' },
-    refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
-      {
-        code: 'NOT_FOUND',
-        when: 'No webhook subscription with that ID exists in this workspace.',
-        next: 'Choose an active webhook subscription in this workspace.',
-      },
-    ],
+    example: { id: 'whsub_rotate_0123456789' },
+    refusals: webhookOwnerRefusals('rotate webhook signing secrets', true),
   },
   async prepare() {
     return { signingSecret: generateWebhookSigningSecret() };
   },
   async preview(_ctx, input) {
-    return {
-      title: 'Rotate webhook signing secret',
-      lines: [`Generate a new HMAC signing secret for ${input.subscriptionId}`],
-    };
+    return { title: 'Rotate webhook signing secret', lines: [`Generate a new HMAC signing secret for ${input.id}`] };
   },
   async handler(ctx, tx, input) {
-    const ref = ctx.db.collection('webhookSubscriptions').doc(input.subscriptionId);
-    const snap = await tx.get(ref);
-    const current = snap.data() as WebhookSubscriptionRecord | undefined;
-    if (!current || current.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Webhook subscription not found', 404, 'NOT_FOUND');
-    }
-    const prepared = (ctx.prepared ?? {}) as { signingSecret?: string };
-    const signingSecret = prepared.signingSecret ?? generateWebhookSigningSecret();
-    const nowIso = new Date().toISOString();
+    const { ref, current } = await requireWorkspaceSubscription(ctx, tx, input.id);
+    const signingSecret = ((ctx.prepared ?? {}) as { signingSecret?: string }).signingSecret ?? generateWebhookSigningSecret();
     const next: WebhookSubscriptionRecord = {
       ...current,
       signingSecretEncrypted: SecurityService.encryptSensitiveField(signingSecret),
       secretLastFour: signingSecret.slice(-4),
-      updatedAt: nowIso,
+      updatedAt: new Date().toISOString(),
     };
     tx.set(ref, next);
     ctx.afterCommit(() => ({ signingSecret }));
@@ -383,56 +364,33 @@ export const webhookTestCommand: CommandDefinition<
 > = {
   name: 'webhook.test',
   input: webhookIdInput,
-  roles: ['owner'],
-  peopleOnly: true,
-  apiKeyScope: 'write:workspaces',
+  ...OWNER_PEOPLE_ONLY_ACCESS,
   risk: 'normal',
   describe: {
     sentence: 'Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.',
-    example: { subscriptionId: 'whsub_0123456789abcdef' },
-    refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
-      {
-        code: 'NOT_FOUND',
-        when: 'No webhook subscription with that ID exists in this workspace.',
-        next: 'Create a webhook subscription first.',
-      },
-    ],
+    example: { id: 'whsub_test_0123456789ab' },
+    refusals: webhookOwnerRefusals('send test webhook pings', true),
   },
   async preview(_ctx, input) {
-    return {
-      title: 'Send test webhook ping',
-      lines: [`Send a signed diagnostic ping to ${input.subscriptionId}`],
-    };
+    return { title: 'Send test webhook ping', lines: [`Send a signed diagnostic ping to ${input.id}`] };
   },
   async handler(ctx, tx, input) {
-    const ref = ctx.db.collection('webhookSubscriptions').doc(input.subscriptionId);
-    const snap = await tx.get(ref);
-    const current = snap.data() as WebhookSubscriptionRecord | undefined;
-    if (!current || current.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Webhook subscription not found', 404, 'NOT_FOUND');
-    }
-    ctx.afterCommit(async () => {
-      const ping = await sendWebhookTestPing(
+    await requireWorkspaceSubscription(ctx, tx, input.id);
+    ctx.afterCommit(async () => ({
+      ping: await sendWebhookTestPing(
         ctx.db,
-        {
-          workspaceId: ctx.workspaceId,
-          subscriptionId: input.subscriptionId,
-          actorUid: ctx.actor,
-        },
+        { workspaceId: ctx.workspaceId, subscriptionId: input.id, actorUid: ctx.actor },
         runtimeOverrides.deliveryDeps,
-      );
-      return { ping };
-    });
-    return { subscriptionId: input.subscriptionId };
+      ),
+    }));
+    return { subscriptionId: input.id };
   },
   audit(input) {
     return {
       action: 'WEBHOOK_TEST_PING_SENT',
       entityType: 'webhookSubscription',
-      entityId: input.subscriptionId,
-      description: `Sent test webhook ping to ${input.subscriptionId}`,
+      entityId: input.id,
+      description: `Sent test webhook ping to ${input.id}`,
     };
   },
 };
@@ -451,8 +409,7 @@ export const webhookReplayCommand: CommandDefinition<
     sentence: 'Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.',
     example: { eventId: 'evt_0123456789abcdef' },
     refusals: [
-      OWNER_REFUSAL,
-      API_KEY_REFUSAL,
+      ...webhookOwnerRefusals('replay webhook deliveries'),
       {
         code: 'NOT_FOUND',
         when: 'An eventId was provided that does not belong to this workspace.',

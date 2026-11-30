@@ -177,12 +177,12 @@ export async function getIntegrationCredentials(
   };
 }
 
-export async function markConnectionReauthRequired(
+async function updateWorkspaceConnection(
   db: Firestore,
   workspaceId: string,
   connectionId: string,
-  reason: string,
-  now: () => Date = () => new Date(),
+  now: () => Date,
+  patch: (record: IntegrationConnectionRecord, nowIso: string) => IntegrationConnectionRecord,
 ): Promise<PublicIntegrationConnection> {
   const nowIso = now().toISOString();
   const updated = await db.runTransaction(async tx => {
@@ -192,16 +192,26 @@ export async function markConnectionReauthRequired(
     if (!record || record.workspaceId !== workspaceId) {
       throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
     }
-    const next: IntegrationConnectionRecord = {
-      ...record,
-      status: 'reauth_required',
-      lastError: SecurityService.scrubPII(reason).slice(0, 500),
-      updatedAt: nowIso,
-    };
+    const next = patch(record, nowIso);
     tx.set(ref, next);
     return next;
   });
   return redactConnection(updated);
+}
+
+export async function markConnectionReauthRequired(
+  db: Firestore,
+  workspaceId: string,
+  connectionId: string,
+  reason: string,
+  now: () => Date = () => new Date(),
+): Promise<PublicIntegrationConnection> {
+  return updateWorkspaceConnection(db, workspaceId, connectionId, now, (record, nowIso) => ({
+    ...record,
+    status: 'reauth_required',
+    lastError: SecurityService.scrubPII(reason).slice(0, 500),
+    updatedAt: nowIso,
+  }));
 }
 
 /**
@@ -214,26 +224,14 @@ export async function disconnectIntegrationConnection(
   connectionId: string,
   now: () => Date = () => new Date(),
 ): Promise<PublicIntegrationConnection> {
-  const nowIso = now().toISOString();
-  const updated = await db.runTransaction(async tx => {
-    const ref = db.collection('integrationConnections').doc(connectionId);
-    const snap = await tx.get(ref);
-    const record = snap.data() as IntegrationConnectionRecord | undefined;
-    if (!record || record.workspaceId !== workspaceId) {
-      throw Object.assign(new Error('Integration connection not found'), { status: 404, code: 'NOT_FOUND' });
-    }
-    const next: IntegrationConnectionRecord = {
-      ...record,
-      status: 'disconnected',
-      credentialsEncrypted: null,
-      credentialLastFour: null,
-      tokenExpiresAt: null,
-      updatedAt: nowIso,
-    };
-    tx.set(ref, next);
-    return next;
-  });
-  return redactConnection(updated);
+  return updateWorkspaceConnection(db, workspaceId, connectionId, now, (record, nowIso) => ({
+    ...record,
+    status: 'disconnected',
+    credentialsEncrypted: null,
+    credentialLastFour: null,
+    tokenExpiresAt: null,
+    updatedAt: nowIso,
+  }));
 }
 
 export async function listIntegrationConnections(

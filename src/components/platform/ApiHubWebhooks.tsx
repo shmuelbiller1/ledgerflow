@@ -40,21 +40,15 @@ export type WebhookEventChoice =
   | 'payroll.posted'
   | (string & {});
 
+const SELECTABLE_WEBHOOK_EVENT_IDS = [
+  'invoice.posted', 'invoice.updated', 'bill.posted',
+  'payment.received', 'payment.made', 'payment.applied', 'payment.voided', 'payment.refunded', 'payment.deposited',
+  'journal.posted', 'period.closed', 'reconciliation.completed', 'payroll.posted',
+] as const;
+
 const COMMON_WEBHOOK_EVENTS: ReadonlyArray<{ id: WebhookEventChoice; label: string }> = [
   { id: '*', label: 'All Events (*)' },
-  { id: 'invoice.posted', label: 'invoice.posted' },
-  { id: 'invoice.updated', label: 'invoice.updated' },
-  { id: 'bill.posted', label: 'bill.posted' },
-  { id: 'payment.received', label: 'payment.received' },
-  { id: 'payment.made', label: 'payment.made' },
-  { id: 'payment.applied', label: 'payment.applied' },
-  { id: 'payment.voided', label: 'payment.voided' },
-  { id: 'payment.refunded', label: 'payment.refunded' },
-  { id: 'payment.deposited', label: 'payment.deposited' },
-  { id: 'journal.posted', label: 'journal.posted' },
-  { id: 'period.closed', label: 'period.closed' },
-  { id: 'reconciliation.completed', label: 'reconciliation.completed' },
-  { id: 'payroll.posted', label: 'payroll.posted' },
+  ...SELECTABLE_WEBHOOK_EVENT_IDS.map(id => ({ id, label: id })),
 ];
 
 export interface ClientWebhookSubscription {
@@ -257,7 +251,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       const res = await invokeWebhookCommand<{ ping?: { delivered: boolean; httpStatus: number | null; durationMs: number; error: string | null } }>(
         'webhook.test',
         workspaceId,
-        { subscriptionId: sub.id },
+        { id: sub.id },
       );
       if (!scope.isCurrent()) return false;
       if (res.ping?.delivered) {
@@ -290,7 +284,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       const res = await invokeWebhookCommand<{ signingSecret?: string }>(
         'webhook.rotatesecret',
         workspaceId,
-        { subscriptionId: sub.id },
+        { id: sub.id },
       );
       if (!scope.isCurrent()) return false;
       if (res.signingSecret) {
@@ -323,7 +317,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       await invokeWebhookCommand(
         'webhook.delete',
         workspaceId,
-        { subscriptionId: sub.id },
+        { id: sub.id },
       );
       if (!scope.isCurrent()) return false;
       toast.success('Webhook deleted');

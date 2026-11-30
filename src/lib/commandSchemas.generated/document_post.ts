@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part108,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part105,
     "action": {
       "type": "string",
       "enum": [
@@ -13,9 +13,9 @@ export const COMMAND_INPUT_SCHEMA = {
         "delete"
       ]
     },
-    "data": COMMAND_SCHEMA_PARTS.part165,
-    "postingDay": COMMAND_SCHEMA_PARTS.part53,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part231,
+    "data": COMMAND_SCHEMA_PARTS.part160,
+    "postingDay": COMMAND_SCHEMA_PARTS.part52,
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part225,
     "collection": {
       "type": "string",
       "enum": [

@@ -368,13 +368,12 @@ async function finalizeOutboxEventAtomically(
     const { rows } = await db.pool.query<{ id: string }>(
       `update ${db.tableSource('outboxEvents')}
           set data = $3::jsonb,
-              workspace_id = $4,
               updated_at = now()
         where id = $1
           and data->>'status' = 'processing'
           and data->>'leaseToken' = $2
         returning id`,
-      [eventId, leaseToken, JSON.stringify(finalRecord), finalRecord.workspaceId],
+      [eventId, leaseToken, JSON.stringify(finalRecord)],
     );
     return rows.length > 0;
   }

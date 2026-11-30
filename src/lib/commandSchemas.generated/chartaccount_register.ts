@@ -28,7 +28,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "other_expense"
       ]
     },
-    "category": COMMAND_SCHEMA_PARTS.part60,
+    "category": COMMAND_SCHEMA_PARTS.part59,
     "subtype": COMMAND_SCHEMA_PARTS.part25,
     "taxCategory": COMMAND_SCHEMA_PARTS.part25,
     "currency": COMMAND_SCHEMA_PARTS.part25,
@@ -39,7 +39,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "description": COMMAND_SCHEMA_PARTS.part67,
+    "description": COMMAND_SCHEMA_PARTS.part65,
     "parentId": {
       "description": "Null or omitted for a top-level account",
       "anyOf": [
@@ -57,8 +57,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "isActive": COMMAND_SCHEMA_PARTS.part29,
-    "tags": COMMAND_SCHEMA_PARTS.part84
+    "isActive": COMMAND_SCHEMA_PARTS.part28,
+    "tags": COMMAND_SCHEMA_PARTS.part82
   },
   "required": [
     "name",
