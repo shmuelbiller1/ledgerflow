@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { currencyDigits } from './currencyMinorUnits';
+import { currencyDigits, openBooksCurrency } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 
@@ -63,14 +63,7 @@ export function formatMoney(
   return moneyText(cents, targetCurrency, getCurrencyFractionDigits(targetCurrency), moneyDisplay);
 }
 
-function readWindowBaseCurrency(): string {
-  try {
-    const win = typeof window !== 'undefined' ? (window as Window & { __ledgerBaseCurrency?: string }) : undefined;
-    return win?.__ledgerBaseCurrency || 'USD';
-  } catch {
-    return 'USD';
-  }
-}
+const readWindowBaseCurrency = openBooksCurrency;
 
 /** Numeric chart value in the same major units as formatCurrency; never parse display text. */
 export function currencyChartValue(cents: number, currency?: string): number {

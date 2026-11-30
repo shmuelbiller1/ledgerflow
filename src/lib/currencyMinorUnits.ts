@@ -51,3 +51,11 @@ export function amountStep(currency?: string | null): string {
   const digits = currencyDigits(currency);
   return digits === 0 ? '1' : (1 / 10 ** digits).toFixed(digits);
 }
+
+/**
+ * The open books' currency in the browser (useLedgerStore keeps it on window); USD on the server or before
+ * books load. One copy for money formatting and conversion (CUR-1, #1081).
+ */
+export function openBooksCurrency(): string {
+  return (typeof window !== 'undefined' && (window as Window & { __ledgerBaseCurrency?: string }).__ledgerBaseCurrency) || 'USD';
+}

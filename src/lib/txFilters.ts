@@ -1,5 +1,5 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
-import { currencyDigits, minorUnitRate } from './currencyMinorUnits';
+import { currencyDigits, minorUnitRate, openBooksCurrency } from './currencyMinorUnits';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -94,20 +94,6 @@ export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: s
   return toHomeMinor(l.amountCents || 0, l.exchangeRate ?? t?.exchangeRate ?? 1, (t as { currency?: string } | undefined)?.currency, homeCurrency);
 }
 
-/**
- * CUR-1 (#1081): the books' currency when a caller does not pass one. In the browser that is the open books
- * (useLedgerStore keeps it on window); a JPY book's yen has no minor units, so assuming USD's two made a
- * foreign line 100x too big (and a KWD book's 10x too small). On the server there is no window: callers
- * pass the workspace currency, and the old USD default remains only for those that do not yet.
- */
-function booksCurrency(): string {
-  try {
-    const win = typeof window !== 'undefined' ? (window as Window & { __ledgerBaseCurrency?: string }) : undefined;
-    return win?.__ledgerBaseCurrency || 'USD';
-  } catch {
-    return 'USD';
-  }
-}
 
 /**
  * An amount in an entry's own minor units in the home currency's, for entries that carry no stored
@@ -116,7 +102,7 @@ function booksCurrency(): string {
  */
 function toHomeMinor(amount: number, rate: number, currency?: string, homeCurrency?: string): number {
   // same rounding as before for same-digit currencies; only the scale changes
-  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || booksCurrency())));
+  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || openBooksCurrency())));
 }
 
 /**
@@ -150,7 +136,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // currency with other decimals than the books' converts by rate × 10^(home digits − entry digits):
   // ¥1,000,000 at 0.0067 is 670,000 cents, not 6,700. Rate-1 lines are already in the home currency.
   // books without a currency are in USD, as documentMinorRate and every other caller assume
-  const home = homeCurrency || booksCurrency();
+  const home = homeCurrency || openBooksCurrency();
   const shifted = Boolean(t.currency) && currencyDigits(t.currency) !== currencyDigits(home);
   const factorOf = (l: TransactionLine) => (rateOf(l) !== 1 && shifted ? minorUnitRate(rateOf(l), t.currency, home) : rateOf(l));
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
