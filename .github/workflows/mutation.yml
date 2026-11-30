@@ -27,8 +27,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npx stryker run
+      - run: npm ci --ignore-scripts
+      - run: npm run test:mutation
       - if: always()
         uses: actions/upload-artifact@v4
         with:
