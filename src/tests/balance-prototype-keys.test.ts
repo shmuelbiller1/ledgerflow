@@ -55,7 +55,9 @@ function fakeDb(transactions: Transaction[], snapshots: PeriodBalances[]): Fires
   return {
     tablesExist: async () => true,
     collection: (name: string) => ({ where: (field: string, op: string, value: unknown) =>
-      select(name, [{ field, op, value }]) }),
+      select(name, [{ field, op, value }]),
+      // balancesAsOf reads the workspace's currency (CUR-1b); a USD workspace here
+      doc: (id: string) => ({ get: async () => ({ id, exists: true, data: () => ({ currency: 'USD' }) }) }) }),
   } as unknown as Firestore;
 }
 

@@ -79,3 +79,27 @@ test('the workspace currency the snapshot builders read: the stored code, or non
   assert.equal(bookCurrencyOf({}), undefined);
   assert.equal(bookCurrencyOf(undefined), undefined);
 });
+
+// Codex #1086 (P1): the snapshot stores home figures; the entries after it must be added in the same currency
+describe('balancesAsOf on yen books: a snapshot plus the entries after it, both converted with the books\' currency', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
+  test('two €10 sales at 150, one inside the snapshot and one after, are ¥3,000', async () => {
+    process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
+    const { getDb } = await import('../server/db/firestore');
+    const svc = await import('../server/services/balanceService');
+    const db = getDb();
+    const ws = `cur1b-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Yen books', currency: 'JPY', timezone: 'UTC', members: ['owner-1'] });
+    for (const a of accounts) await db.collection('chartAccounts').doc(`${ws}-${a.id}`).set({ ...a, id: `${ws}-${a.id}`, workspaceId: ws });
+    const sale = (id: string, date: string) => ({
+      ...euroSale(150), id: `${ws}-${id}`, workspaceId: ws, date, status: 'posted',
+      lines: euroSale(150).lines.map(l => ({ ...l, accountId: `${ws}-${l.accountId}` })),
+    });
+    await db.collection('transactions').doc(`${ws}-in`).set(sale('in', '2026-01-10'));
+    await svc.buildSnapshot(db, ws, '2026-01-31', 'test');
+    await db.collection('transactions').doc(`${ws}-after`).set(sale('after', '2026-02-10'));
+    const got = await svc.balancesAsOf(db, ws, '2026-03-31');
+    assert.equal(got.snapshot?.asOf, '2026-01-31', 'the snapshot was read');
+    assert.equal(got.accounts[`${ws}-cash`], 3000, '¥1,500 from the snapshot + ¥1,500 after it');
+    assert.equal(got.retainedEarnings, 3000);
+  });
+});

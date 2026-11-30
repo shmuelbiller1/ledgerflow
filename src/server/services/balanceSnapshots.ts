@@ -237,21 +237,24 @@ export async function balancesAsOf(db: Firestore, workspaceId: string, date: str
   const snapshot = await freshSnapshot(db, workspaceId, date);
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
-  const [accountsSnap, entriesSnap] = await Promise.all([
+  // the post-snapshot entries are converted with the books' currency, like the snapshot itself (CUR-1b, Codex #1086)
+  const [accountsSnap, entriesSnap, workspace] = await Promise.all([
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
     query.get(),
+    db.collection('workspaces').doc(workspaceId).get(),
   ]);
+  const homeCurrency = bookCurrencyOf(workspace.data());
   const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const entries = entriesSnap.docs.map(entryOf).filter(e => {
     const d = transactionDate(e);
     return d !== '' && d <= date && (!snapshot || d > snapshot.asOf);
   });
   const kinds = options.byLabel ? new Set([...labelKinds(entries.filter(isPostable)), ...Object.keys(snapshot?.byLabel || {})]) : [];
-  const sums = sumEntries(entries, kinds);
+  const sums = sumEntries(entries, kinds, homeCurrency);
   const total = sumOf(snapshot?.accounts, sums.accounts);
   const result: BalancesAsOf = {
     workspaceId, date, accounts: prune(total),
-    retainedEarnings: (snapshot?.retainedEarnings || 0) + calculateNetIncome(entries, accounts, '1970-01-01', date).netIncome,
+    retainedEarnings: (snapshot?.retainedEarnings || 0) + calculateNetIncome(entries, accounts, '1970-01-01', date, homeCurrency).netIncome,
     snapshot: snapshot ? { asOf: snapshot.asOf, checksum: snapshot.checksum } : null,
     entriesRead: entries.length,
   };
