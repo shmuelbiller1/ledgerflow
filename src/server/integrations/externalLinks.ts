@@ -1,0 +1,148 @@
+import crypto from 'node:crypto';
+import type { Firestore, Transaction } from '../db/firestore';
+import type { IntegrationProvider } from './connectionVault';
+
+export const EXTERNAL_LINK_ENTITY_TYPES = [
+  'customer',
+  'vendor',
+  'invoice',
+  'bill',
+  'payment',
+  'creditNote',
+  'vendorCredit',
+  'transaction',
+  'chartAccount',
+  'inventoryItem',
+  'bankLine',
+] as const;
+
+export type ExternalLinkEntityType = typeof EXTERNAL_LINK_ENTITY_TYPES[number];
+
+export interface ExternalEntityKey {
+  workspaceId: string;
+  provider: IntegrationProvider;
+  connectionId: string;
+  entityType: ExternalLinkEntityType;
+  externalId: string;
+}
+
+export interface ExternalEntityLinkRecord extends ExternalEntityKey {
+  id: string;
+  internalId: string;
+  externalVersion: string | null;
+  contentHash: string | null;
+  syncedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Computes the canonical deterministic primary key for an external entity link so concurrent
+ * connector retries collide on the exact same document ID in both PostgreSQL and `MemoryDb`.
+ */
+export function externalEntityLinkDocId(key: ExternalEntityKey): string {
+  const tuple = [
+    key.workspaceId.trim(),
+    key.provider,
+    key.connectionId.trim(),
+    key.entityType,
+    key.externalId.trim(),
+  ].join('\u001f');
+  const digest = crypto.createHash('sha256').update(tuple, 'utf8').digest('hex').slice(0, 40);
+  return `extlink_${digest}`;
+}
+
+export type ClaimExternalLinkResult =
+  | { status: 'linked_existing'; link: ExternalEntityLinkRecord; changed: boolean }
+  | { status: 'claimed_new'; link: ExternalEntityLinkRecord };
+
+/**
+ * Atomically checks or claims a canonical `(workspaceId, provider, connectionId, entityType, externalId)`
+ * identity inside an active database transaction.
+ *
+ * - If the external entity has already been linked to an `internalId`, returns `linked_existing`
+ *   with that canonical `internalId` (preventing duplicate imports on webhook/cursor replays).
+ * - Otherwise claims the link to `proposedInternalId` and returns `claimed_new`.
+ */
+export async function claimExternalEntityLinkInTx(
+  db: Firestore,
+  tx: Transaction,
+  input: ExternalEntityKey & {
+    proposedInternalId: string;
+    externalVersion?: string | null;
+    contentHash?: string | null;
+    now?: Date;
+  },
+): Promise<ClaimExternalLinkResult> {
+  if (!input.externalId.trim() || !input.proposedInternalId.trim()) {
+    throw Object.assign(new Error('externalId and proposedInternalId are required'), { status: 400, code: 'INVALID_INPUT' });
+  }
+  const id = externalEntityLinkDocId(input);
+  const ref = db.collection('externalEntityLinks').doc(id);
+  const snap = await tx.get(ref);
+  const nowIso = (input.now ?? new Date()).toISOString();
+  const existing = snap.data() as ExternalEntityLinkRecord | undefined;
+
+  if (existing) {
+    const versionChanged = input.externalVersion !== undefined && input.externalVersion !== existing.externalVersion;
+    const hashChanged = input.contentHash !== undefined && input.contentHash !== existing.contentHash;
+    const changed = versionChanged || hashChanged;
+    if (!changed) {
+      return { status: 'linked_existing', link: existing, changed: false };
+    }
+    const updated: ExternalEntityLinkRecord = {
+      ...existing,
+      externalVersion: input.externalVersion !== undefined ? input.externalVersion : existing.externalVersion,
+      contentHash: input.contentHash !== undefined ? input.contentHash : existing.contentHash,
+      syncedAt: nowIso,
+      updatedAt: nowIso,
+    };
+    tx.set(ref, updated);
+    return { status: 'linked_existing', link: updated, changed: true };
+  }
+
+  const created: ExternalEntityLinkRecord = {
+    id,
+    workspaceId: input.workspaceId.trim(),
+    provider: input.provider,
+    connectionId: input.connectionId.trim(),
+    entityType: input.entityType,
+    externalId: input.externalId.trim(),
+    internalId: input.proposedInternalId.trim(),
+    externalVersion: input.externalVersion ?? null,
+    contentHash: input.contentHash ?? null,
+    syncedAt: nowIso,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  tx.set(ref, created);
+  return { status: 'claimed_new', link: created };
+}
+
+export async function resolveInternalIdForExternalEntity(
+  db: Firestore,
+  key: ExternalEntityKey,
+): Promise<ExternalEntityLinkRecord | null> {
+  const id = externalEntityLinkDocId(key);
+  const snap = await db.collection('externalEntityLinks').doc(id).get();
+  const data = snap.data() as ExternalEntityLinkRecord | undefined;
+  if (!data || data.workspaceId !== key.workspaceId) return null;
+  return data;
+}
+
+export async function listExternalLinksForInternalEntity(
+  db: Firestore,
+  workspaceId: string,
+  entityType: ExternalLinkEntityType,
+  internalId: string,
+): Promise<ExternalEntityLinkRecord[]> {
+  const snap = await db
+    .collection('externalEntityLinks')
+    .where('workspaceId', '==', workspaceId)
+    .where('entityType', '==', entityType)
+    .where('internalId', '==', internalId)
+    .get();
+  return snap.docs
+    .map(doc => doc.data() as ExternalEntityLinkRecord)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}

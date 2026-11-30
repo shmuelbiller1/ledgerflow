@@ -15,6 +15,7 @@ import {
   computeNextRetryAt,
   DomainEventBus,
   dispatchOutboxEventById,
+  flushScheduledOutboxDrains,
   publishCommandOutbox,
   replayDeadLetterOutboxEvent,
   stageDomainEventsInTx,
@@ -135,6 +136,7 @@ describe('Transactional outbox & domain event bus (#1073 EVT-1)', () => {
       },
     );
     assert.equal(succeeded.ok, true);
+    await flushScheduledOutboxDrains();
     assert.equal(db.directWriteCount, 0, 'all outbox writes run inside transactions');
 
     const outboxRows = db.entries('outboxEvents');

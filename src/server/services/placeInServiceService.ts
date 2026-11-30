@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -31,9 +31,10 @@ export interface PlaceInServiceInput extends Actor {
   salvageValueCents?: number;
 }
 
-export async function placeInService(db: Firestore, input: PlaceInServiceInput) {
+export async function placeInService(db: Firestore, input: PlaceInServiceInput, outerTx?: DbTransaction) {
   if (!DAY.test(input.date)) throw new InServiceError(400, 'Choose the day it was ready to use');
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new InServiceError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new InServiceError(403, 'Viewers cannot change assets');
@@ -94,8 +95,9 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput) 
   });
 }
 
-export async function undoPlaceInService(db: Firestore, input: Actor) {
-  return db.runTransaction(async t => {
+export async function undoPlaceInService(db: Firestore, input: Actor, outerTx?: DbTransaction) {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new InServiceError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new InServiceError(403, 'Viewers cannot change assets');

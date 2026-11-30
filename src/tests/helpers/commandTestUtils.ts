@@ -133,22 +133,62 @@ class MemoryRef {
 
 class MemoryQuery {
   private readonly filters: Array<{ field: string; op: string; value: unknown }>;
+  private readonly orders: Array<{ field: string; direction: 'asc' | 'desc' }>;
   constructor(
     private readonly db: MemoryDb,
     private readonly collectionName: string,
     filters: Array<{ field: string; op: string; value: unknown }> = [],
     /** `limit(1)` is how a command asks "is there any of these?" without reading the collection */
     private readonly max?: number,
-  ) { this.filters = filters; }
-  where(field: string, op: string, value: unknown): MemoryQuery { return new MemoryQuery(this.db, this.collectionName, [...this.filters, { field, op, value }], this.max); }
-  limit(count: number): MemoryQuery { return new MemoryQuery(this.db, this.collectionName, this.filters, count); }
+    orders: Array<{ field: string; direction: 'asc' | 'desc' }> = [],
+  ) {
+    this.filters = filters;
+    this.orders = orders;
+  }
+  where(field: string, op: string, value: unknown): MemoryQuery {
+    return new MemoryQuery(this.db, this.collectionName, [...this.filters, { field, op, value }], this.max, this.orders);
+  }
+  orderBy(field: string, direction: 'asc' | 'desc' = 'asc'): MemoryQuery {
+    return new MemoryQuery(this.db, this.collectionName, this.filters, this.max, [...this.orders, { field, direction }]);
+  }
+  limit(count: number): MemoryQuery {
+    return new MemoryQuery(this.db, this.collectionName, this.filters, count, this.orders);
+  }
+  count(): { get: () => Promise<{ data: () => { count: number } }> } {
+    return {
+      get: async () => {
+        const snap = await this.get();
+        return { data: () => ({ count: snap.size }) };
+      },
+    };
+  }
   async get(): Promise<{ docs: MemorySnapshot[]; size: number; empty: boolean }> {
+    const compareValues = (left: unknown, right: unknown): number => {
+      if (typeof left === 'number' && typeof right === 'number') return left - right;
+      return String(left ?? '').localeCompare(String(right ?? ''));
+    };
     const matches = (row: Record<string, unknown>, filter: { field: string; op: string; value: unknown }) => {
       const current = row[filter.field];
       if (filter.op === 'array-contains') return Array.isArray(current) && current.includes(filter.value);
+      if (filter.op === 'in') return Array.isArray(filter.value) && filter.value.includes(current);
+      if (filter.op === '!=') return current !== filter.value;
+      if (filter.op === '<=') return current !== undefined && current !== null && compareValues(current, filter.value) <= 0;
+      if (filter.op === '<') return current !== undefined && current !== null && compareValues(current, filter.value) < 0;
+      if (filter.op === '>=') return current !== undefined && current !== null && compareValues(current, filter.value) >= 0;
+      if (filter.op === '>') return current !== undefined && current !== null && compareValues(current, filter.value) > 0;
       return current === filter.value;
     };
-    const docs = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row.data, filter)))
+    const filtered = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row.data, filter)));
+    if (this.orders.length > 0) {
+      filtered.sort((a, b) => {
+        for (const order of this.orders) {
+          const cmp = compareValues(a.data[order.field], b.data[order.field]);
+          if (cmp !== 0) return order.direction === 'desc' ? -cmp : cmp;
+        }
+        return a.id.localeCompare(b.id);
+      });
+    }
+    const docs = filtered
       .slice(0, this.max ?? undefined)
       // every snapshot carries the reference it came from, as production snapshots do: a service deletes
       // `snap.ref` (`tx.delete(doc.ref)`), and without it a bulk delete fails only in the test harness

@@ -227,9 +227,18 @@ function markTime(t: Tx, db: Firestore, lines: PayRunEmployeeLine[], runId: stri
   for (const line of lines) for (const id of line.timeEntryIds || []) t.update(db.collection('documents').doc(id), { paidRunId: runId });
 }
 
-export async function postPayRun(db: Firestore, input: PostPayRunInput) {
+export interface PayRunTxOptions {
+  tx?: Tx;
+  afterCommit?: (callback: () => Promise<void> | void) => void;
+}
+
+function runPayRunTx<R>(db: Firestore, tx: Tx | undefined, work: (t: Tx) => Promise<R>): Promise<R> {
+  return tx ? work(tx) : db.runTransaction(work);
+}
+
+export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
   if (!DAY.test(input.date)) throw new PayRunError(400, 'Choose the pay date');
-  const result = await db.runTransaction(async t => {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
@@ -280,7 +289,9 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     return { ...posted, ...totals };
   });
   if ('awaitingApproval' in result) {
-    await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
+    const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
+    if (options?.afterCommit) options.afterCommit(sendNotification);
+    else await sendNotification();
   }
   return result;
 }
@@ -304,8 +315,8 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
 }
 
 /** U-10: an owner approves a waiting run; the amounts that were sent for approval are posted. */
-export async function approvePayRun(db: Firestore, input: Actor & { payRunId: string; again?: boolean }) {
-  const result = await db.runTransaction(async t => {
+export async function approvePayRun(db: Firestore, input: Actor & { payRunId: string; again?: boolean }, options?: PayRunTxOptions) {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const { workspace, runRef, run } = await waitingRun(t, db, input, true);
     refuseEstimatedPosting(workspace, run.date);
     if (!run.accountIds || !Array.isArray(run.employees) || run.employees.length === 0) throw new PayRunError(409, 'This pay run is incomplete; send it back and prepare it again');
@@ -324,14 +335,16 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
     });
     return { ...posted, submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
   });
-  await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
+  const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
+  if (options?.afterCommit) options.afterCommit(sendNotification);
+  else await sendNotification();
   return { payRunId: result.payRunId, transactionId: result.transactionId };
 }
 
 /** U-10: an owner sends a waiting run back, with a note for whoever prepared it. Nothing was posted. */
-export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: string; note?: string }) {
+export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: string; note?: string }, options?: PayRunTxOptions) {
   const note = String(input.note || '').trim().slice(0, 500);
-  const result = await db.runTransaction(async t => {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const { workspace, runRef, run } = await waitingRun(t, db, input);
     const now = new Date().toISOString();
     t.update(runRef, { status: 'rejected', rejectedBy: input.uid, rejectedByEmail: input.email || '', rejectedAt: now, rejectionNote: note });
@@ -343,13 +356,15 @@ export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: str
     const totals = totalsOfLines(run.employees || []);
     return { submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
   });
-  await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
+  const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
+  if (options?.afterCommit) options.afterCommit(sendNotification);
+  else await sendNotification();
   return { payRunId: input.payRunId };
 }
 
 /** PY-01: owners decide whether estimated pay runs may be posted at all (off until they turn it on). */
-export async function setPayrollPosting(db: Firestore, input: Actor & { enabled: boolean }) {
-  return db.runTransaction(async t => {
+export async function setPayrollPosting(db: Firestore, input: Actor & { enabled: boolean }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
@@ -364,8 +379,8 @@ export async function setPayrollPosting(db: Firestore, input: Actor & { enabled:
 }
 
 /** U-10: owners decide whether pay runs prepared by others need their approval. */
-export async function setPayrollApproval(db: Firestore, input: Actor & { required: boolean }) {
-  return db.runTransaction(async t => {
+export async function setPayrollApproval(db: Firestore, input: Actor & { required: boolean }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
@@ -400,8 +415,8 @@ async function notifyPayRun(db: Firestore, input: {
 }
 
 /** Undo a pay run: its entry is voided and the run marked undone, while the date is open. */
-export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }) {
-  return db.runTransaction(async t => {
+export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     if (!ROLES.includes(workspaceRole(workspace, input.uid))) throw new PayRunError(403, 'Only owners and accountants run payroll');
@@ -417,7 +432,7 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_WITHDRAWN', entityType: 'payRuns', entityId: input.payRunId,
         details: { description: `Withdrew the pay run of ${String(run.date)} before it was approved` },
       }, { db, tx: t });
-      return { payRunId: input.payRunId };
+      return { payRunId: input.payRunId, withdrawn: true as const };
     }
     if (run.status !== 'processed' || !run.transactionId) throw new PayRunError(409, 'This pay run is not posted');
     const lock = postingLock(String(run.date), workspace as never, input.uid);

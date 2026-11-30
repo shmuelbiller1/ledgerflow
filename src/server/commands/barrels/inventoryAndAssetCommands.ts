@@ -1,0 +1,44 @@
+import type { AnyCommandDefinition } from '../types';
+import { ASSET_COMMANDS, assetCostAdditionCommand } from '../assets';
+import {
+  inventoryAdjustCommand,
+  inventoryCogsCommand,
+  inventoryCountCommand,
+  inventoryDeliverCommand,
+  inventoryLandedCostCommand,
+  inventoryLandedCostUndoCommand,
+  inventoryReturnCommand,
+  inventoryRevalueCommand,
+  inventoryStockClosingCommand,
+  inventoryStockPolicyCommand,
+  inventoryTransferCommand,
+  inventoryUndoDeliveryCommand,
+} from '../inventory';
+import {
+  inventoryCategoryRenameCommand,
+  inventoryItemDeleteCommand,
+  inventoryItemFieldCommand,
+  inventoryItemSaveCommand,
+} from '../inventoryItems';
+
+/** Inventory items, stock movements, landed cost, and fixed-asset lifecycle commands. */
+export const INVENTORY_AND_ASSET_COMMANDS: readonly AnyCommandDefinition[] = [
+  inventoryItemSaveCommand,
+  inventoryItemFieldCommand,
+  inventoryItemDeleteCommand,
+  inventoryCategoryRenameCommand,
+  inventoryCogsCommand,
+  inventoryAdjustCommand,
+  inventoryCountCommand,
+  inventoryRevalueCommand,
+  inventoryStockPolicyCommand,
+  inventoryDeliverCommand,
+  inventoryReturnCommand,
+  inventoryUndoDeliveryCommand,
+  inventoryTransferCommand,
+  inventoryStockClosingCommand,
+  inventoryLandedCostCommand,
+  inventoryLandedCostUndoCommand,
+  ...ASSET_COMMANDS,
+  assetCostAdditionCommand,
+];

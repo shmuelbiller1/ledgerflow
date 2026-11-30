@@ -8,7 +8,7 @@ import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
 import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
-import type { DocumentReference, Firestore } from '../db/firestore';
+import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import {
   ALLOCATION_OPERATIONS,
   allocationLedgerReady,
@@ -41,10 +41,11 @@ export async function applyUnappliedPayment(db: Firestore, input: {
   date: string;
   /** EG-2: the client's idempotency key; a retry with it writes nothing and returns the first result */
   operationId?: string;
-}) {
+}, outerTx?: DbTransaction) {
   const requestHash = createHash('sha256').update(JSON.stringify({ paymentId: input.paymentId, allocations: input.allocations, date: input.date })).digest('hex');
-  const ledgerReady = await allocationLedgerReady(db);
-  return db.runTransaction(async (tx) => {
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
+  const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (tx) => {
     const { workspaceId, uid, paymentId, allocations, date } = input;
     // per attempt (a serializable retry starts again from here)
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(workspaceId, 'PAYMENT_APPLY', `${paymentId}:${input.operationId}`)) : null;

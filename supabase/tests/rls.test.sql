@@ -1418,7 +1418,8 @@ declare
   t text;
   role_name text;
 begin
-  foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries'] loop
+  foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
+    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions'] loop
     if not exists (
       select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
     ) then

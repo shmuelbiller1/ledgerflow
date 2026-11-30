@@ -57,10 +57,10 @@ export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record
   name: 'payroll.run',
   input: payRunPostInput,
   roles: [...RUNNERS],
-  async handler(ctx, _tx, input: PayRunPostInput) {
+  async handler(ctx, tx, input: PayRunPostInput) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the pay date and the four accounts'), { status: 400 });
-    return postPayRun(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+    return postPayRun(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -101,8 +101,8 @@ export const payRunUndoCommand: CommandDefinition<typeof payRunUndoInput, Record
   name: 'payroll.undo',
   input: payRunUndoInput,
   roles: [...RUNNERS],
-  async handler(ctx, _tx, input) {
-    return undoPayRun(ctx.db, { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoPayRun(ctx.db, { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo the pay run', lines: ['Its entry is voided while the date is open, or a run still waiting is withdrawn'] };
@@ -129,8 +129,8 @@ export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput
   name: 'payroll.posting',
   input: payrollPostingInput,
   roles: [...OWNERS],
-  async handler(ctx, _tx, input) {
-    return setPayrollPosting(ctx.db, { enabled: input.enabled, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return setPayrollPosting(ctx.db, { enabled: input.enabled, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -161,8 +161,8 @@ export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput
   name: 'payroll.approval',
   input: payRunApprovalInput,
   roles: [...OWNERS],
-  async handler(ctx, _tx, input) {
-    return setPayrollApproval(ctx.db, { required: input.required, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return setPayrollApproval(ctx.db, { required: input.required, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -191,10 +191,10 @@ export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, 
   name: 'payroll.approve',
   input: payRunApproveInput,
   roles: [...DECIDERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return approvePayRun(ctx.db, {
       payRunId: input.payRunId, again: input.again, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
-    }) as Promise<Record<string, unknown>>;
+    }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Approve the pay run', lines: ['It posts now, with the entry and the payslips the run prepared'] };
@@ -218,10 +218,10 @@ export const payRunRejectCommand: CommandDefinition<typeof payRunRejectInput, Re
   name: 'payroll.reject',
   input: payRunRejectInput,
   roles: [...DECIDERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return rejectPayRun(ctx.db, {
       payRunId: input.payRunId, note: input.note, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
-    }) as Promise<Record<string, unknown>>;
+    }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return { title: 'Send the pay run back', lines: [`On ${input.payRunId}`, input.note ? `With a note: ${input.note}` : 'With no note', 'Nothing posts, and the time it held is free again'] };
