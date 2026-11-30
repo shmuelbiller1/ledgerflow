@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { computeLoanInstallmentBreakdown } from '../../domain/accounting';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { defineExtensionManifest } from '../contract';
 
 export const loansSettingsSchema = z.object({
@@ -16,24 +18,25 @@ export const loanInstallmentEstimatorAlgorithm: AlgorithmDefinition = {
   description: 'Estimates next installment principal vs. interest in minor units for amortizing loans.',
   domain: 'treasury',
   inputs: [
-    { key: 'principalDollars', label: 'Remaining Principal', min: 0, max: 10_000_000, step: 100, defaultValue: 50_000 },
+    { key: 'principalMajorUnits', label: 'Remaining Principal', min: 0, max: 10_000_000, step: 100, defaultValue: 50_000 },
     { key: 'annualRatePercent', label: 'Annual Interest %', min: 0, max: 40, step: 0.25, defaultValue: 6.5 },
     { key: 'remainingMonths', label: 'Remaining Months', min: 1, max: 360, step: 1, defaultValue: 36 },
   ],
-  compute(_ctx, inputs) {
+  compute(ctx, inputs) {
+    const divisor = 10 ** currencyDigits(ctx.reportingCurrency);
     const split = computeLoanInstallmentBreakdown(
-      Math.round(Number(inputs.principalDollars || 0) * 100),
+      Math.round(Number(inputs.principalMajorUnits || 0) * divisor),
       Number(inputs.annualRatePercent || 0),
       Math.max(1, Math.round(Number(inputs.remainingMonths || 1))),
     );
     return {
       metrics: [
-        { label: 'Installment (cents)', value: split.installmentCents },
-        { label: 'Interest (cents)', value: split.interestCents },
-        { label: 'Principal (cents)', value: split.principalCents },
+        { label: 'Installment', value: formatCurrency(split.installmentCents, ctx.reportingCurrency) },
+        { label: 'Interest', value: formatCurrency(split.interestCents, ctx.reportingCurrency) },
+        { label: 'Principal', value: formatCurrency(split.principalCents, ctx.reportingCurrency) },
       ],
       charts: [],
-      insights: [`Closing principal after payment: ${(split.closingPrincipalCents / 100).toFixed(2)}`],
+      insights: [`Closing principal after payment: ${formatCurrency(split.closingPrincipalCents, ctx.reportingCurrency)}`],
     };
   },
 };

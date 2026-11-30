@@ -93,7 +93,10 @@ async function computeGuestPartyBalance(
   ctx: CommandTransportContext,
 ): Promise<Record<string, unknown>> {
   assertGuestSession(ctx.sampleSession ?? null);
-  const homeCurrency = ctx.homeCurrency || 'USD';
+  const homeCurrency = ctx.homeCurrency || useLedgerStore.getState().baseCurrency;
+  if (!homeCurrency) {
+    throw new Error('Workspace currency is required to compute party balance.');
+  }
   let balanceCents: number;
 
   if (entityType === 'customers') {
