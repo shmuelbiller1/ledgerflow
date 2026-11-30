@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -94,7 +95,7 @@ describe('A-119 vendor quotes compare', () => {
     const { container } = render(<VendorQuotesCompareView />);
     const type = (id: string, value: string) => fireEvent.change(container.querySelector(id)!, { target: { value } });
     fireEvent.click(container.querySelector('summary')!);
-    type('#vq-item', 'valve'); type('#vq-vendor', 'north'); type('#vq-price', '18.75'); type('#vq-notes', 'Keep my terms');
+    type('#vq-item', 'valve'); type('#vq-vendor', 'north'); type('#vq-price', inputMoney(1875)); type('#vq-notes', 'Keep my terms');
     const form = container.querySelector('form')!;
     fireEvent.submit(form); fireEvent.submit(form);
     await waitFor(() => assert.equal(writes.length, 1));
@@ -104,7 +105,7 @@ describe('A-119 vendor quotes compare', () => {
     assert.equal(input.data.metadata.vendorQuotes[0].unitPriceCents, 1875);
     await act(async () => writes[0].reply(Response.json({ message: 'Write refused' }, { status: 403 })));
     assert.ok(screen.getByRole('alert'));
-    assert.equal(container.querySelector<HTMLInputElement>('#vq-price')!.value, '18.75');
+    assert.equal(container.querySelector<HTMLInputElement>('#vq-price')!.value, inputMoney(1875));
     assert.equal(container.querySelector<HTMLInputElement>('#vq-notes')!.value, 'Keep my terms');
     fireEvent.submit(form); await waitFor(() => assert.equal(writes.length, 2));
     await act(async () => {

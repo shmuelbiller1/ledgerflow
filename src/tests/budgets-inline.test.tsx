@@ -1,5 +1,6 @@
 import { inlineEditName } from './helpers/inlineEditName';
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -17,7 +18,7 @@ test('budget cards edit the name and planning amount through a confirmed partial
  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => { if (String(input).includes('/commands/record.fields')) writes.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify(String(input).includes('/rpc/') ? null : String(input).includes('/commands/') ? { ok: true, data: { collection: 'budgets', id: 'b', fields: ['amountCents'], updatedAt: '2026-01-02T00:00:00Z' } } : { id: 'b', data: budget }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }) as typeof fetch;
  render(<BudgetManager />);
  assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Name of budget cash') }));
- fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Amount of budget cash') })); fireEvent.change(screen.getByLabelText('Amount of budget cash'), { target: { value: '250.25' } });
+ fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Amount of budget cash') })); fireEvent.change(screen.getByLabelText('Amount of budget cash'), { target: { value: inputMoney(25_025) } });
  await act(async () => { fireEvent.keyDown(screen.getByLabelText('Amount of budget cash'), { key: 'Enter' }); });
  const sent = writes[0] as { workspaceId: string; input: { collection: string; id: string; fields: Record<string, unknown>; expected: Record<string, unknown> } };
  assert.deepEqual([sent.input.collection, sent.input.id], ['budgets', 'b']);

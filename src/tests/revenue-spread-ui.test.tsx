@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Spreading an invoice's income on the screen (K-16): the dialog proposes the biggest income line (lines
  * without an account count for the default income account; tax is not income), the Deferred Revenue
@@ -6,6 +7,7 @@
  * leaves the spread alone, and un-posting it is refused until the spread is undone.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import { stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +35,7 @@ const invoice = {
 
 describe('The spread dialog for an invoice', () => {
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -70,7 +72,7 @@ describe('The invoice list', () => {
   afterEach(() => { cleanup(); });
 
   test('a sent invoice offers Spread; a spread one shows its progress and Undo; a draft offers neither', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     stubFetchWithBodies(200, []);
     const spread = { ...invoice, id: 'i2', number: 'INV-10', revenueSchedule: { id: 's', amountCents: 12000, months: 12, startMonth: '2026-01', revenueAccountId: 'sales', deferredAccountId: 'def', transactionIds: [], createdAt: '' } };
     useLedgerStore.setState({ accounts, customers: [{ id: 'c1', name: 'Acme' }] as never, invoices: [invoice, spread, { ...invoice, id: 'i3', number: 'INV-11', status: 'draft' }] });
@@ -84,7 +86,7 @@ describe('The invoice list', () => {
   });
 
   test('a viewer sees no Spread', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, customers: [] as never, invoices: [invoice] });
     render(<Sales />);
@@ -120,3 +122,21 @@ describe('Re-posting a spread invoice', () => {
     assert.equal(sent.length, 0);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} revenue spreading uses the invoice currency for amount input`, async () => {
+    setComponentWorkspace('bookkeeper', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
+    try {
+      render(<SpreadDialog kind="invoice" document={{ ...invoice, currency, amountCents: 24690,
+        items: [{ amountCents: 24690, accountId: 'sales' }] }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Amount (${currency})`) as HTMLInputElement;
+ fireEvent.change(amount, { target: { value: input } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
+      const sent = calls.find(c => c.url.endsWith('/spread'));
+      assert.ok(sent); assert.equal((sent.body as Record<string, unknown>).amountCents, 12345);
+    } finally { cleanup(); }
+  });
+}

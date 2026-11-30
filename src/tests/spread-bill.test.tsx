@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Spreading a bill on the screen (K-17): the dialog proposes the bill's biggest expense line, the
  * Prepaid Expenses account, 12 months from the bill's month, shows the monthly share, refuses what the
@@ -5,6 +6,7 @@
  * shows how far it has got with "Undo spread".
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -45,7 +47,7 @@ describe('Which line, and how far', () => {
 
 describe('The spread dialog', () => {
   beforeEach(() => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -96,7 +98,7 @@ describe('The spread dialog', () => {
 
 describe('The bills list', () => {
   beforeEach(() => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('bills', 'vendors');
   });
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
@@ -115,7 +117,7 @@ describe('The bills list', () => {
   });
 
   test('a viewer sees no Spread', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, vendors: [] as never, bills: [bill] });
     render(<Purchases />);
@@ -162,3 +164,21 @@ describe('Re-posting a spread bill', () => {
     assert.deepEqual(sent.flat().map(t => t.metadata?.reversesTxId), ['own'], 'without a spread it voids as before');
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} bill spreading preserves the document minor units in its request`, async () => {
+    setComponentWorkspace('owner', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
+    try {
+      render(<SpreadBillDialog bill={{ ...bill, currency }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Amount (${currency})`) as HTMLInputElement;
+
+      fireEvent.change(amount, { target: { value: input } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
+      const sent = calls.find(c => c.url.endsWith('/spread'));
+      assert.ok(sent); assert.equal((sent.body as Record<string, unknown>).amountCents, 12345);
+    } finally { cleanup(); }
+  });
+}

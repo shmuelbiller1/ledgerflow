@@ -75,7 +75,7 @@ export function proposalTotals(sections: ProposalSection[]): ProposalTotals {
 
 /** The one page as plain text: title, cover letter, then each section with its items and prices. */
 export function proposalText(proposal: Proposal, currency = ''): string {
-  const money = (cents: number) => `${formatDecimal(cents)}${currency ? ` ${currency}` : ''}`;
+  const money = (cents: number) => `${formatDecimal(cents, currency)}${currency ? ` ${currency}` : ''}`;
   const lines: string[] = [proposal.title];
   if (proposal.customerName) lines.push(`Prepared for ${proposal.customerName}`);
   if (proposal.coverLetter?.trim()) lines.push('', proposal.coverLetter.trim());

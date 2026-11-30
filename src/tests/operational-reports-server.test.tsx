@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -316,7 +317,7 @@ test('M-1: capped browser collections upgrade Aging, Contact Balance, Payment Me
     await act(async () => {
       render(<BudgetActualReportView startDate="2026-01-01" endDate="2026-01-31" />);
     });
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: /: entries for Cloud Hosting, Total$/ }).textContent, '$543.00'));
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: /: entries for Cloud Hosting, Total$/ }).textContent, expectedMoney(54300)));
     assert.equal(screen.queryByRole('status'), null);
   } finally {
     globalThis.fetch = origFetch;

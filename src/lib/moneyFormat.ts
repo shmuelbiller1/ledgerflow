@@ -41,14 +41,9 @@ export const MONEY_LOCALES = [
 ] as const;
 
 /** The decimals amounts in this currency are stored and shown with (BM-04: src/lib/currencyMinorUnits.ts). */
-export function getCurrencyFractionDigits(currency?: string): number {
-  return currencyDigits(currency);
-}
+export const getCurrencyFractionDigits: (currency?: string) => number = currencyDigits;
 
-export function getCurrencyDivisor(currency?: string): number {
-  const digits = getCurrencyFractionDigits(currency);
-  return Math.pow(10, digits);
-}
+export const getCurrencyDivisor = (currency?: string): number => 10 ** currencyDigits(currency);
 
 /**
  * Pure explicit-context currency formatter for backend and pure domain callers.
@@ -90,8 +85,9 @@ export function formatDollars(
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const safeDollars = (dollars === undefined || dollars === null || Number.isNaN(dollars)) ? 0 : dollars;
-  const divisor = getCurrencyDivisor(currency);
-  return formatCurrency(safeDollars * divisor, currency, moneyDisplay);
+  const targetCurrency = currency || readWindowBaseCurrency();
+  const divisor = getCurrencyDivisor(targetCurrency);
+  return formatCurrency(safeDollars * divisor, targetCurrency, moneyDisplay);
 }
 
 /**

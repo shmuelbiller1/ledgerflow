@@ -4,6 +4,7 @@
  * already posted.
  */
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -51,7 +52,7 @@ describe('Depreciation schedule', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Schedule of Delivery van' }));
     const table = screen.getByRole('table', { name: 'Depreciation schedule of Delivery van by year' });
     const first = within(table).getByRole('row', { name: /2026 \(11 mo\)/ });
-    assert.equal(first.textContent, '2026 (11 mo)$2,200.00$2,200.00$9,800.00not yet');
+    assert.equal(first.textContent, ("2026 (11 mo)" + expectedMoney(220000) + expectedMoney(220000) + expectedMoney(980000) + "not yet"));
     assert.equal(within(table).getAllByRole('row').length, 7, 'header and 6 years');
   });
 });

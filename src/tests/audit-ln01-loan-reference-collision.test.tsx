@@ -1,3 +1,4 @@
+import { moneyPattern } from './helpers/currencyExpectations';
 // LN-01 acceptance: loan entries match their loan by the immutable metadata.loanId (the reference is
 // only a fallback for entries that carry no loanId), and new references keep full entropy.
 import '../../src/tests/helpers/dom';
@@ -51,7 +52,7 @@ test('entries match their loan by loanId, not by a colliding reference', async (
     assert.deepEqual(recordedInstallments(loan, [entry]), []);
     assert.equal(loanLedgerCents(loan, [entry]), 0);
     assert.equal(screen.queryByRole('button', { name: /In the books/ }), null);
-    assert.ok(screen.getByText(/\$1,000\.00 still owed/));
+    assert.ok(screen.getByText(new RegExp(String.raw`${moneyPattern(100000)} still owed`)));
     // the schedule is open for the first loan, so recording the money arriving is offered
     assert.ok(screen.getByRole('button', { name: /arriving/ }));
   } finally {

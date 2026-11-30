@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -176,14 +177,14 @@ test('a failed refresh keeps the last good item rows but closes both CSV routes 
   fireEvent.click(await screen.findByRole('button', { name: 'Columns' }));
   assert.equal(csv().disabled, true); assert.equal(displayed(), null);
   await act(async () => { load(); });
-  assert.ok(screen.getByText('$37.65')); assert.equal(csv().disabled, false); assert.ok(displayed());
+  assert.ok(screen.getByText(moneyMatcher(expectedMoney(3765)))); assert.equal(csv().disabled, false); assert.ok(displayed());
   const requests: Array<(r: Response) => void> = [];
   globalThis.fetch = async () => new Promise(resolve => requests.push(resolve));
   load(); await waitFor(() => assert.equal(requests.length, 2));
   assert.equal(csv().disabled, true); assert.equal(displayed(), null);
   await act(async () => { requests[0](response([], 403)); requests[1](response([])); });
   assert.match(screen.getByRole('alert').textContent || '', /last successful history remains displayed/);
-  assert.ok(screen.getByText('$37.65')); assert.equal(csv().disabled, true); assert.equal(displayed(), null);
+  assert.ok(screen.getByText(moneyMatcher(expectedMoney(3765)))); assert.equal(csv().disabled, true); assert.equal(displayed(), null);
   globalThis.fetch = async input => answer(input);
   await act(async () => { load(); });
   assert.equal(screen.queryByRole('alert'), null); assert.equal(csv().disabled, false); assert.ok(displayed());

@@ -2,8 +2,9 @@
  * The yen/KWD test run's gate (owner, 22 Nov: "find it, so the bugs show themselves").
  *
  * CI runs the whole unit suite again with `LF_TEST_CURRENCY=JPY` (no decimals) and `=KWD` (three), next
- * to the normal USD run (`npm run test:currency`; `scripts/currency-reporter.mjs` writes one JSON line per test). Some tests fail there today; they are
- * listed in `src/tests/currency-known-failures.json`. This reads that report and:
+ * to the normal USD run (`npm run test:currency`; `scripts/currency-reporter.mjs` writes one JSON line per test).
+ * The legacy allowance list, `src/tests/currency-known-failures.json`, is now empty (30 Nov 2026), and
+ * currency-run-check.test.ts keeps it empty. This reads that report and:
  *
  *   - fails on a failure that is NOT on the list (a new currency bug, or a new test that assumes USD);
  *   - fails when a listed test now PASSES: take it off the list, so the list only shrinks;

@@ -3,6 +3,7 @@
  * is shown with "Record bill" (the latest bill copied) and "Not expected".
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -59,7 +60,7 @@ describe('The expected bills panel', () => {
     render(<ExpectedBills bills={late} vendors={vendors} schedules={[] as RecurringTransaction[]} canEdit
       onRecord={e => recorded.push(e.lastBillId)} onDismiss={e => dismissed.push(e.vendorId)} />);
     assert.ok(screen.getByRole('heading', { name: 'Expected bills' }));
-    assert.match(screen.getByText('Phone Co').parentElement?.textContent || '', /usually \$45\.00–\$51\.00, every month .* days late/);
+    assert.match(screen.getByText('Phone Co').parentElement?.textContent || '', new RegExp(String.raw`usually ${moneyPattern(4500)}–${moneyPattern(5100)}, every month .* days late`));
     fireEvent.click(screen.getByRole('button', { name: 'Record the bill from Phone Co' }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop expecting bills from Phone Co' }));
     assert.deepEqual([recorded, dismissed], [['p4'], ['phone']]);

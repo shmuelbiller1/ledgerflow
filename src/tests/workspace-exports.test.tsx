@@ -18,8 +18,8 @@ const auth=useAuthStore.getState(),ledger=useLedgerStore.getState(),fetchOrigina
 afterEach(()=>{cleanup();(firebaseAuth as unknown as {currentUser:unknown}).currentUser=null;useAuthStore.setState(auth,true);useLedgerStore.setState(ledger,true);globalThis.fetch=fetchOriginal;});
 const period={startDate:'2024-02-29',endDate:'2024-03-31'};
 test('posted ledger CSV keeps every line, unknown account, boundary dates and exact shared FX',()=>{
- const tx=makeTransaction({date:'2024-02-29',description:'חשבונית #1, A',exchangeRate:2,lines:[{accountId:'acc-1',amountCents:101},{accountId:'missing',amountCents:-101},{accountId:'acc-1',amountCents:5,exchangeRate:3}]});
- const report=ledgerExportTable([tx,makeTransaction({date:'2024-03-31',status:'draft'}),makeTransaction({date:'2024-04-01'})],[makeChartAccount({name:'בנק A'})],period,'ILS');
+ const tx=makeTransaction({currency:'USD',date:'2024-02-29',description:'חשבונית #1, A',exchangeRate:2,lines:[{accountId:'acc-1',amountCents:101},{accountId:'missing',amountCents:-101},{accountId:'acc-1',amountCents:5,exchangeRate:3}]});
+ const report=ledgerExportTable([tx,makeTransaction({currency:'USD',date:'2024-03-31',status:'draft'}),makeTransaction({currency:'USD',date:'2024-04-01'})],[makeChartAccount({name:'בנק A'})],period,'ILS');
  assert.equal(report.rows.length,3);assert.deepEqual(report.rows.map(row=>row.slice(8,11)),[['2.02','0.00','ILS'],['0.00','2.02','ILS'],['0.15','0.00','ILS']]);
  const rows=parseCsv('\uFEFF'+toCsv(report.headers,report.rows));assert.equal(rows[1][3],'חשבונית #1, A');assert.equal(rows[2][7],'Unknown account');
  assert.throws(()=>ledgerExportTable([],[],{startDate:'2024-02-30',endDate:'2024-03-31'},'USD'));
@@ -43,8 +43,8 @@ test('supported customer/vendor/account fields round trip through the actual Imp
  }
 });
 test('bank files keep repeated posted lines, exact base amounts and English QIF fields with Hebrew text',()=>{
- const account=makeChartAccount({currency:'ILS',type:'asset',category:'Cash'}),tx=makeTransaction({date:'2024-02-29',description:'תשלום A\n#2',exchangeRate:2,lines:[{accountId:account.id,amountCents:100},{accountId:account.id,amountCents:-25},{accountId:'other',amountCents:999}]});
- const lines=bankExportLines([tx,makeTransaction({date:'2024-03-01',status:'draft'})],account,period,'ILS');assert.equal(lines.length,2);assert.notEqual(lines[0].id,lines[1].id);
+ const account=makeChartAccount({currency:'ILS',type:'asset',category:'Cash'}),tx=makeTransaction({currency:'USD',date:'2024-02-29',description:'תשלום A\n#2',exchangeRate:2,lines:[{accountId:account.id,amountCents:100},{accountId:account.id,amountCents:-25},{accountId:'other',amountCents:999}]});
+ const lines=bankExportLines([tx,makeTransaction({currency:'USD',date:'2024-03-01',status:'draft'})],account,period,'ILS');assert.equal(lines.length,2);assert.notEqual(lines[0].id,lines[1].id);
  const qif=generateQIF(lines);assert.match(qif,/D02\/29\/2024/);assert.match(qif,/T2.00/);assert.match(qif,/T-0.50/);assert.match(qif,/תשלום A #2/);
  const ofx=generateOFX(lines,account);assert.equal((ofx.match(/<STMTTRN>/g)||[]).length,2);assert.match(ofx,/<TRNAMT>-0.50/);
  assert.throws(()=>bankExportLines([tx],{...account,currency:'EUR'},period,'ILS'),/base currency/);

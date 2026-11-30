@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -19,7 +20,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/bank-statemen
 const originalParse = aiService.parseStatement;
 let aiCalls = 0;
 beforeEach(() => {
-  setComponentWorkspace();
+  setComponentWorkspace('owner', 'USD'); // Source fixtures are two-decimal USD statements; non-two-decimal refusal is tested below.
   stubFetch(200, {});
   useLedgerStore.setState({ accounts: [], transactions: [] });
   useUIStore.setState({ isImporterOpen: false });
@@ -309,3 +310,17 @@ test('E-31 incomplete CAMT.053 file stays on upload screen and never calls impor
   assert.equal(calls, 0);
   assert.equal(aiCalls, 0);
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency } of currencyBookCases) {
+  test(`${currency} OFX import refuses unsupported currency without writing or using AI`, async () => {
+    setComponentWorkspace('owner', currency);
+    let written = 0;
+    render(<StatementImporter isOpen onClose={() => {}} onImport={() => { written++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+    await upload('checking.ofx', '<OFX><BANKMSGSRSV1></BANKMSGSRSV1></OFX>');
+    assert.match(screen.getByRole('alert').textContent || '', /two-decimal workspace currencies only/);
+    assert.equal(written, 0); assert.equal(aiCalls, 0);
+    assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+  });
+}

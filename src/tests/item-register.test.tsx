@@ -4,6 +4,7 @@
  * each item's units and amount; on screen, switching sides and opening a document.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -52,7 +53,7 @@ describe('Item-wise registers', () => {
     markComponentCollectionsLoaded('inventory', 'invoices', 'bills');
     render(<ItemRegisterReportView />);
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
-    assert.match(screen.getByRole('rowheader', { name: 'Total Chair' }).parentElement!.textContent || '', /2\$100\.00/);
+    assert.match(screen.getByRole('rowheader', { name: 'Total Chair' }).parentElement!.textContent || '', new RegExp(String.raw`2${moneyPattern(10000)}`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^INV-2\s*: open it$/ })); });
     assert.deepEqual(useUIStore.getState().focusRecord, { type: 'invoice', id: 'i2' });
     fireEvent.change(screen.getByLabelText('Lines'), { target: { value: 'purchases' } });

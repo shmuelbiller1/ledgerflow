@@ -5,6 +5,8 @@
  * Clearing so the expense and income they were booked to disappear.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -41,16 +43,16 @@ describe('Transfer between your own accounts', () => {
     render(<TransferModal isOpen onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText('From Account (Source)'), { target: { value: 'checking' } });
     fireEvent.change(screen.getByLabelText('To Account (Destination)'), { target: { value: 'savings' } });
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '125.50' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(12_550) } });
     fireEvent.change(screen.getByLabelText('Transfer Date'), { target: { value: '2026-10-03' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Post Transfer/ })); });
     await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions' && c.method === 'POST')));
     const saved = (calls.find(c => c.url === '/api/v1/transactions')!.body as { transaction: { date: string; currency: string; isTransfer: boolean; lines: TransactionLine[] } }).transaction;
     assert.equal(saved.date, '2026-10-03');
-    assert.equal(saved.currency, 'USD');
+    assert.equal(saved.currency, TEST_CURRENCY);
     assert.equal(saved.isTransfer, true);
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [['checking', -12550], ['savings', 12550]]);
-    assert.ok(await screen.findByText(/Transferred \$125\.50 from Business Checking to Savings/));
+    assert.ok(await screen.findByText(new RegExp(String.raw`Transferred ${moneyPattern(12550)} from Business Checking to Savings`)));
   });
 
   test('without an amount nothing can be posted', async () => {

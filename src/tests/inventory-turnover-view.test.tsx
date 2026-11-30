@@ -3,6 +3,7 @@
  * back over the stubbed fetch; the screen asks for the chosen period and shows turnover 1.60.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -35,6 +36,6 @@ describe('Inventory turnover screen', () => {
     const row = screen.getByRole('rowheader', { name: /Widget/ }).parentElement!;
     assert.match(row.textContent || '', /109/, 'sold net of the return');
     assert.match(row.textContent || '', /1\.60/, 'turnover 109 over average 68');
-    assert.match(row.textContent || '', /\$436\.00/, 'cost of what sold');
+    assert.match(row.textContent || '', new RegExp(moneyPattern(43600)), 'cost of what sold');
   });
 });

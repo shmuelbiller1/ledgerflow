@@ -6,6 +6,7 @@
  * every state here is what the stubbed server answered.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -67,7 +68,7 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
     assert.doesNotMatch(conflicts.textContent || '', /Create customer Acme/);
     // the books with this applied: the trial balance from the sandbox's run_report, not a local sum
     await waitFor(() => assert.ok(screen.getByRole('table', { name: 'Trial balance with the draft applied' })));
-    assert.match(screen.getByRole('table', { name: 'Trial balance with the draft applied' }).textContent || '', /1200 Accounts receivable.*\$120\.00/);
+    assert.match(screen.getByRole('table', { name: 'Trial balance with the draft applied' }).textContent || '', new RegExp(String.raw`1200 Accounts receivable.*${moneyPattern(12000)}`));
     const asked = calls.find(c => c.url.endsWith('/tools/run_report'));
     assert.deepEqual(asked?.body, { report: 'trial-balance', source: 'reports', params: { asOfDate: getLocalDateISO() } });
     assert.ok(calls.every(c => !c.url.includes('/api/v1/reports/')), 'the live report route is never asked: only the sandbox handle');

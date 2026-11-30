@@ -4,6 +4,7 @@
  * panel shows, what it asks for, and what it refuses to do for somebody who may not post entries.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -67,7 +68,7 @@ const PLAN = {
 };
 
 describe('the revaluation panel', () => {
-  beforeEach(() => { setComponentWorkspace('owner'); });
+  beforeEach(() => { setComponentWorkspace('owner', 'USD'); });
   // the panel talks to the API with plain fetch, which this test stubs; no database client is
   // created here, so nothing has to be disposed — the panel is only ever rendered and clicked.
   afterEach(() => cleanup());
@@ -306,3 +307,23 @@ describe('the revaluation panel', () => {
     assert.ok(screen.getByText('BILL-1: the bill is paid, so nothing is owed on it'));
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} revaluation preview formats server minor units in the returned books currency`, async () => {
+    setComponentWorkspace('owner', currency);
+    const originalFetch = globalThis.fetch;
+    stubRoutes({ '/revaluation/preview': { body: { ...PLAN, baseCurrency: currency, summary: 'Matrix preview',
+      netGainCents: 12345, debitTotalCents: 12345,
+      lines: PLAN.lines.map((line, index) => ({ ...line, amountCents: index === 0 ? 12345 : -12345 })),
+      details: [{ ...PLAN.details[0], deltaCents: 12345 }] } } });
+    try {
+      render(<FxRevaluationPanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+      await screen.findByRole('button', { name: 'Post it' });
+      assert.ok(document.body.textContent?.includes(money));
+      assert.ok(screen.getByText('INV-1'));
+    } finally { cleanup(); globalThis.fetch = originalFetch; }
+  });
+}

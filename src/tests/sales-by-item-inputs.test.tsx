@@ -1,4 +1,5 @@
 import { stubFetch } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -30,7 +31,7 @@ describe('Sales by Item: unknown is not zero', () => {
     render(<SalesByItem selectedYear={2026} />);
     const notFinal = () => {
       assert.ok(!screen.queryByText(empty), 'unknown period presented as empty');
-      assert.doesNotMatch(document.body.textContent || '', /\$0\.00/, 'unknown total presented as zero');
+      assert.doesNotMatch(document.body.textContent || '', new RegExp(moneyPattern(0)), 'unknown total presented as zero');
     };
     notFinal();
     assert.ok(screen.getByText('Loading report records…'));
@@ -43,7 +44,7 @@ describe('Sales by Item: unknown is not zero', () => {
     notFinal();
     act(() => needs().markLoaded(key));
     assert.ok(screen.getByText(empty));
-    assert.match(document.body.textContent || '', /\$0\.00/);
+    assert.match(document.body.textContent || '', new RegExp(moneyPattern(0)));
   });
 
   it('does not present the previous workspace’s loaded flags or failures', () => {
@@ -51,7 +52,7 @@ describe('Sales by Item: unknown is not zero', () => {
     assert.ok(screen.getByText(empty));
     act(() => { needs().markFailed(keys[0], 'Book A failure'); useAuthStore.setState({ currentWorkspaceId: 'book-b' }); });
     assert.ok(screen.getByText('Loading report records…'));
-    assert.doesNotMatch(document.body.textContent || '', /Book A failure|\$0\.00/);
+    assert.doesNotMatch(document.body.textContent || '', new RegExp(`Book A failure|${moneyPattern(0)}`));
   });
 
   it('does not claim a capped, empty local fallback is an empty period', async () => {
@@ -62,7 +63,7 @@ describe('Sales by Item: unknown is not zero', () => {
     await waitFor(() => assert.ok(requests.some(url => url.includes('/balances/'))));
     assert.ok(!screen.queryByText(empty), 'partial period presented as empty');
     assert.match(document.body.textContent || '', /incomplete/i);
-    assert.doesNotMatch(document.body.textContent || '', /\$0\.00/);
+    assert.doesNotMatch(document.body.textContent || '', new RegExp(moneyPattern(0)));
   });
 
   it('waits for a fresh full-period retry and accepts a real server zero even if the invoice subscription failed', async () => {

@@ -135,3 +135,8 @@ test('the committed list is well formed: yen or KWD only, each test once, a cate
     assert.ok(k.file && k.test && k.category, `incomplete entry: ${JSON.stringify(k)}`);
   }
 });
+
+test('yen and dinar failure debt cannot be reintroduced into the committed allowance list', () => {
+  assert.deepEqual(JSON.parse(fs.readFileSync(LIST, 'utf8')), [],
+    'Fix the currency failure or explicitly label a genuinely USD fixture; never restore an allowance.');
+});

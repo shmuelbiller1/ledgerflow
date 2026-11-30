@@ -5,6 +5,7 @@
  * marked ready, and marking it ready posts nothing — no request leaves the screen.
  */
 import './helpers/dom';
+import { moneyPattern, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -63,7 +64,7 @@ describe('The cycle-count screen', () => {
     await act(async () => { fireEvent.change(input, { target: { value: '8' } }); });
     const body = () => document.body.textContent || '';
     assert.match(body(), /1 of 2 counted · 1 differ from the ledger · units short 2/);
-    assert.match(screen.getByRole('table').textContent || '', /8\.00/, 'the 2 units at the item’s own $4.00 cost are shown');
+    assert.match(screen.getByRole('table').textContent || '', new RegExp(moneyPattern(-800)), ("the 2 units at the item’s own " + expectedMoney(400) + " cost are shown"));
     const button = screen.getByText('Mark ready (no posting)') as HTMLButtonElement;
     assert.equal(button.disabled, false);
     await clickText('Mark ready (no posting)');
