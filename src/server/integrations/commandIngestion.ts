@@ -12,6 +12,7 @@ type CommandExecutionOutcome = Awaited<ReturnType<typeof runRegisteredCommand>>;
 import type { IntegrationProvider } from './connectionVault';
 import {
   claimExternalEntityLinkInTx,
+  externalEntityLinkDocId,
   resolveInternalIdForExternalEntity,
   type ExternalEntityLinkRecord,
   type ExternalLinkEntityType,
@@ -174,6 +175,147 @@ function buildSyntheticCommandRequest(actorUser: RequestUser, operationId: strin
   } as unknown as Request;
 }
 
+const ENTITY_INGESTION_LEASE_MS = 60_000;
+const ENTITY_LOCK_WAIT_BUDGET_MS = 3_000;
+const ENTITY_LOCK_POLL_MS = 15;
+const inProcessEntityChains = new Map<string, Promise<void>>();
+
+function isLivePostgresIngestionDb(db: Firestore): boolean {
+  return !db.sandboxId && typeof (db as unknown as { pool?: { query?: unknown } }).pool?.query === 'function';
+}
+
+async function acquirePgEntityIngestionLock(
+  db: Firestore,
+  key: {
+    workspaceId: string;
+    provider: IntegrationProvider;
+    connectionId: string;
+    entityType: ExternalLinkEntityType;
+    externalId: string;
+  },
+  nowFn: () => Date,
+): Promise<(() => Promise<void>) | null> {
+  if (!isLivePostgresIngestionDb(db)) return null;
+  const existingTables = await db.tables();
+  if (!existingTables.has('integrationInboxEvents') || (db as unknown as { poolInstance?: unknown }).poolInstance === null) {
+    return null;
+  }
+
+  const linkId = externalEntityLinkDocId(key);
+  const lockRowId = `inglock_${linkId.slice('extlink_'.length)}`;
+  const leaseToken = `inglease_${crypto.randomUUID().replace(/-/g, '')}`;
+  const externalEventId = `__entity_lock__:${key.entityType}:${key.externalId.trim()}`;
+  const deadline = Date.now() + ENTITY_LOCK_WAIT_BUDGET_MS;
+
+  while (true) {
+    const now = nowFn();
+    const nowIso = now.toISOString();
+    const staleCutoffIso = new Date(now.getTime() - ENTITY_INGESTION_LEASE_MS).toISOString();
+    const lockDoc = {
+      id: lockRowId,
+      workspaceId: key.workspaceId,
+      provider: key.provider,
+      connectionId: key.connectionId,
+      externalEventId,
+      eventType: 'entity.ingest_lock',
+      payloadHash: '',
+      status: 'lock_held',
+      attempts: 1,
+      leaseToken,
+      processingStartedAt: nowIso,
+      processedAt: null,
+      lastError: null,
+      receivedAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const inserted = await db.pool.query<{ id: string }>(
+      `insert into ${db.tableSource('integrationInboxEvents')} (id, data, created_at, updated_at)
+       values ($1, $2::jsonb, now(), now())
+       on conflict (id) do nothing
+       returning id`,
+      [lockRowId, JSON.stringify(lockDoc)],
+    );
+    if (inserted.rows.length > 0) {
+      return async () => {
+        await db.pool.query(
+          `delete from ${db.tableSource('integrationInboxEvents')}
+            where id = $1 and data->>'leaseToken' = $2`,
+          [lockRowId, leaseToken],
+        );
+      };
+    }
+
+    const reclaimed = await db.pool.query<{ id: string }>(
+      `update ${db.tableSource('integrationInboxEvents')}
+          set data = data || jsonb_build_object(
+                'leaseToken', $2::text,
+                'processingStartedAt', $3::text,
+                'updatedAt', $3::text
+              ),
+              updated_at = now()
+        where id = $1
+          and coalesce(data->>'processingStartedAt', '') <= $4
+        returning id`,
+      [lockRowId, leaseToken, nowIso, staleCutoffIso],
+    );
+    if (reclaimed.rows.length > 0) {
+      return async () => {
+        await db.pool.query(
+          `delete from ${db.tableSource('integrationInboxEvents')}
+            where id = $1 and data->>'leaseToken' = $2`,
+          [lockRowId, leaseToken],
+        );
+      };
+    }
+
+    if (Date.now() >= deadline) {
+      throw Object.assign(
+        new Error(`Timed out waiting for concurrent ingestion of ${key.entityType}:${key.externalId}`),
+        { status: 409, code: 'ENTITY_INGESTION_IN_PROGRESS' },
+      );
+    }
+    await new Promise(resolve => setTimeout(resolve, ENTITY_LOCK_POLL_MS));
+  }
+}
+
+async function withSerializedExternalEntity<T>(
+  db: Firestore,
+  key: {
+    workspaceId: string;
+    provider: IntegrationProvider;
+    connectionId: string;
+    entityType: ExternalLinkEntityType;
+    externalId: string;
+  },
+  nowFn: () => Date,
+  work: () => Promise<T>,
+): Promise<T> {
+  const chainKey = externalEntityLinkDocId(key);
+  const previous = inProcessEntityChains.get(chainKey) ?? Promise.resolve();
+  let releaseLocal!: () => void;
+  const currentGate = new Promise<void>(resolve => {
+    releaseLocal = resolve;
+  });
+  const chained = previous.then(() => currentGate);
+  inProcessEntityChains.set(chainKey, chained);
+
+  await previous;
+  let releasePg: (() => Promise<void>) | null = null;
+  try {
+    releasePg = await acquirePgEntityIngestionLock(db, key, nowFn);
+    return await work();
+  } finally {
+    if (releasePg) {
+      await releasePg().catch(() => {});
+    }
+    releaseLocal();
+    if (inProcessEntityChains.get(chainKey) === chained) {
+      inProcessEntityChains.delete(chainKey);
+    }
+  }
+}
+
 /**
  * Single command-driven write boundary for external connector/webhook ingestion (#1073 §3 INT-1).
  *
@@ -193,140 +335,151 @@ export async function ingestExternalRecordViaCommand(
   }
   const registry = params.registry ?? (await import('../commands/defaultRegistry')).commandRegistry;
   const nowFn = params.now ?? (() => new Date());
-
-  const existingLink = await resolveInternalIdForExternalEntity(params.db, {
+  const entityKey = {
     workspaceId: params.workspaceId,
     provider: params.provider,
     connectionId: params.connectionId,
     entityType: params.entityType,
     externalId: params.externalId,
-  });
+  };
 
-  if (existingLink) {
-    const sameVersion = params.externalVersion !== undefined
-      && params.externalVersion !== null
-      && existingLink.externalVersion === params.externalVersion;
-    const sameHash = params.contentHash !== undefined
-      && params.contentHash !== null
-      && existingLink.contentHash === params.contentHash;
-    if (sameVersion || sameHash || (!params.onExistingLink && params.externalVersion === existingLink.externalVersion)) {
-      return {
-        status: 'skipped_unchanged',
-        internalId: existingLink.internalId,
-        link: existingLink,
-      };
+  return withSerializedExternalEntity(params.db, entityKey, nowFn, async () => {
+    const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
+
+    if (existingLink) {
+      const sameVersion = params.externalVersion !== undefined
+        && params.externalVersion !== null
+        && existingLink.externalVersion === params.externalVersion;
+      const sameHash = params.contentHash !== undefined
+        && params.contentHash !== null
+        && existingLink.contentHash === params.contentHash;
+      if (sameVersion || sameHash || (!params.onExistingLink && params.externalVersion === existingLink.externalVersion)) {
+        return {
+          status: 'skipped_unchanged',
+          internalId: existingLink.internalId,
+          link: existingLink,
+        };
+      }
     }
-  }
 
-  const target = existingLink && params.onExistingLink
-    ? params.onExistingLink(existingLink)
-    : { commandName: params.commandName, input: params.input };
-
-  const command = registry.get(target.commandName);
-  if (!command) {
-    const refusal: Extract<CommandExecutionOutcome, { ok: false }> = {
-      ok: false,
-      status: 400,
-      command: target.commandName,
-      code: 'UNKNOWN_COMMAND',
-      message: `Unknown target command: ${target.commandName}`,
-    };
-    const exception = await quarantineSyncException(params.db, {
-      workspaceId: params.workspaceId,
-      connectionId: params.connectionId,
-      provider: params.provider,
-      entityType: params.entityType,
-      externalId: params.externalId,
-      reasonCode: 'VALIDATION_REFUSED',
-      message: refusal.message,
-      payload: params.diagnosticPayload ?? { command: target.commandName, externalId: params.externalId },
-      now: nowFn,
-    });
-    return { status: 'quarantined', exception, refusal };
-  }
-
-  const operationId = deterministicIngestionOperationId({
-    workspaceId: params.workspaceId,
-    connectionId: params.connectionId,
-    entityType: params.entityType,
-    externalId: params.externalId,
-    externalVersion: params.externalVersion,
-    contentHash: params.contentHash,
-  });
-
-  const req = buildSyntheticCommandRequest(params.actorUser, operationId, target.input);
-  const outcome = await runRegisteredCommand(
-    req,
-    { definition: command, workspaceId: params.workspaceId, input: target.input },
-    { getDb: () => params.db, ...params.runnerDependencies },
-  );
-
-  if (!outcome.ok) {
-    const reasonCode = classifyRefusalReasonCode(outcome.code, outcome.message);
-    const exception = await quarantineSyncException(params.db, {
-      workspaceId: params.workspaceId,
-      connectionId: params.connectionId,
-      provider: params.provider,
-      entityType: params.entityType,
-      externalId: params.externalId,
-      reasonCode,
-      message: outcome.message,
-      payload: params.diagnosticPayload ?? {
-        externalId: params.externalId,
-        entityType: params.entityType,
-        errorCode: outcome.code,
-      },
-      now: nowFn,
-    });
-    return { status: 'quarantined', exception, refusal: outcome };
-  }
-
-  const committedInternalId = extractCommittedInternalId(
-    params.entityType,
-    outcome.data,
-    existingLink?.internalId,
-  );
-  if (!committedInternalId) {
-    throw new Error(`Command ${target.commandName} committed without returning an identifiable record ID`);
-  }
-
-  const claimed = await params.db.runTransaction(async tx =>
-    claimExternalEntityLinkInTx(params.db, tx, {
-      workspaceId: params.workspaceId,
-      provider: params.provider,
-      connectionId: params.connectionId,
-      entityType: params.entityType,
-      externalId: params.externalId,
-      proposedInternalId: committedInternalId,
+    const target = existingLink && params.onExistingLink
+      ? params.onExistingLink(existingLink)
+      : { commandName: params.commandName, input: params.input };
+    const retryTarget = {
+      commandName: target.commandName,
+      input: target.input,
       externalVersion: params.externalVersion ?? null,
       contentHash: params.contentHash ?? null,
-      now: nowFn(),
-    }),
-  );
+    };
 
-  // Auto-resolve any open quarantine rows for this exact external entity now that ingestion succeeded:
-  const openForEntity = await listSyncExceptions(params.db, params.workspaceId, {
-    status: 'open',
-    connectionId: params.connectionId,
-    limit: 50,
-  });
-  for (const exc of openForEntity) {
-    if (exc.entityType === params.entityType && exc.externalId === params.externalId) {
-      await resolveSyncException(params.db, {
+    const command = registry.get(target.commandName);
+    if (!command) {
+      const refusal: Extract<CommandExecutionOutcome, { ok: false }> = {
+        ok: false,
+        status: 400,
+        command: target.commandName,
+        code: 'UNKNOWN_COMMAND',
+        message: `Unknown target command: ${target.commandName}`,
+      };
+      const exception = await quarantineSyncException(params.db, {
         workspaceId: params.workspaceId,
-        exceptionId: exc.id,
-        actorUid: params.actorUser.uid,
-        status: 'resolved',
-        resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
+        connectionId: params.connectionId,
+        provider: params.provider,
+        entityType: params.entityType,
+        externalId: params.externalId,
+        reasonCode: 'VALIDATION_REFUSED',
+        message: refusal.message,
+        payload: params.diagnosticPayload ?? { command: target.commandName, externalId: params.externalId },
+        retryTarget,
         now: nowFn,
       });
+      return { status: 'quarantined', exception, refusal };
     }
-  }
 
-  return {
-    status: claimed.status === 'claimed_new' ? 'imported' : 'updated',
-    internalId: claimed.link.internalId,
-    link: claimed.link,
-    data: outcome.data,
-  };
+    const operationId = deterministicIngestionOperationId({
+      workspaceId: params.workspaceId,
+      connectionId: params.connectionId,
+      entityType: params.entityType,
+      externalId: params.externalId,
+      externalVersion: params.externalVersion,
+      contentHash: params.contentHash,
+    });
+
+    const req = buildSyntheticCommandRequest(params.actorUser, operationId, target.input);
+    const outcome = await runRegisteredCommand(
+      req,
+      { definition: command, workspaceId: params.workspaceId, input: target.input },
+      { getDb: () => params.db, ...params.runnerDependencies },
+    );
+
+    if (!outcome.ok) {
+      const reasonCode = classifyRefusalReasonCode(outcome.code, outcome.message);
+      const exception = await quarantineSyncException(params.db, {
+        workspaceId: params.workspaceId,
+        connectionId: params.connectionId,
+        provider: params.provider,
+        entityType: params.entityType,
+        externalId: params.externalId,
+        reasonCode,
+        message: outcome.message,
+        payload: params.diagnosticPayload ?? {
+          externalId: params.externalId,
+          entityType: params.entityType,
+          errorCode: outcome.code,
+        },
+        retryTarget,
+        now: nowFn,
+      });
+      return { status: 'quarantined', exception, refusal: outcome };
+    }
+
+    const committedInternalId = extractCommittedInternalId(
+      params.entityType,
+      outcome.data,
+      existingLink?.internalId,
+    );
+    if (!committedInternalId) {
+      throw new Error(`Command ${target.commandName} committed without returning an identifiable record ID`);
+    }
+
+    const claimed = await params.db.runTransaction(async tx =>
+      claimExternalEntityLinkInTx(params.db, tx, {
+        workspaceId: params.workspaceId,
+        provider: params.provider,
+        connectionId: params.connectionId,
+        entityType: params.entityType,
+        externalId: params.externalId,
+        proposedInternalId: committedInternalId,
+        externalVersion: params.externalVersion ?? null,
+        contentHash: params.contentHash ?? null,
+        now: nowFn(),
+      }),
+    );
+
+    // Auto-resolve any open quarantine rows for this exact external entity now that ingestion succeeded:
+    const openForEntity = await listSyncExceptions(params.db, params.workspaceId, {
+      status: 'open',
+      connectionId: params.connectionId,
+      limit: 50,
+    });
+    for (const exc of openForEntity) {
+      if (exc.entityType === params.entityType && exc.externalId === params.externalId) {
+        await resolveSyncException(params.db, {
+          workspaceId: params.workspaceId,
+          exceptionId: exc.id,
+          actorUid: params.actorUser.uid,
+          status: 'resolved',
+          resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
+          now: nowFn,
+        });
+      }
+    }
+
+    return {
+      status: claimed.status === 'claimed_new' ? 'imported' : 'updated',
+      internalId: claimed.link.internalId,
+      link: claimed.link,
+      data: outcome.data,
+    };
+  });
 }

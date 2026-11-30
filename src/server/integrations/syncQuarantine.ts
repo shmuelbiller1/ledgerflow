@@ -35,6 +35,13 @@ export type SyncExceptionReasonCode =
 
 export type SyncExceptionStatus = 'open' | 'resolved' | 'ignored';
 
+export interface SyncExceptionRetryTarget {
+  commandName: string;
+  input: Record<string, unknown>;
+  externalVersion?: string | null;
+  contentHash?: string | null;
+}
+
 export interface SyncExceptionRecord {
   id: string;
   workspaceId: string;
@@ -45,6 +52,7 @@ export interface SyncExceptionRecord {
   reasonCode: SyncExceptionReasonCode;
   message: string;
   sanitizedPayload: Record<string, unknown>;
+  retryTarget?: SyncExceptionRetryTarget | null;
   status: SyncExceptionStatus;
   occurrences: number;
   firstSeenAt: string;
@@ -52,6 +60,14 @@ export interface SyncExceptionRecord {
   resolvedAt: string | null;
   resolvedBy: string | null;
   resolutionNote: string | null;
+}
+
+export type PublicSyncExceptionRecord = Omit<SyncExceptionRecord, 'retryTarget'>;
+
+export function redactSyncExceptionForClient(record: SyncExceptionRecord): PublicSyncExceptionRecord {
+  const copy = { ...record };
+  delete copy.retryTarget;
+  return copy;
 }
 
 export function syncExceptionDocId(key: {
@@ -281,6 +297,7 @@ export async function quarantineSyncException(
     reasonCode: SyncExceptionReasonCode;
     message: string;
     payload?: Record<string, unknown>;
+    retryTarget?: SyncExceptionRetryTarget | null;
     now?: () => Date;
   },
 ): Promise<SyncExceptionRecord> {
@@ -299,6 +316,7 @@ export async function quarantineSyncException(
         ...existing,
         message,
         sanitizedPayload,
+        ...(input.retryTarget !== undefined ? { retryTarget: input.retryTarget } : {}),
         occurrences: existing.occurrences + 1,
         lastSeenAt: nowIso,
       };
@@ -316,6 +334,7 @@ export async function quarantineSyncException(
       reasonCode: input.reasonCode,
       message,
       sanitizedPayload,
+      ...(input.retryTarget !== undefined ? { retryTarget: input.retryTarget } : {}),
       status: 'open',
       occurrences: existing ? existing.occurrences + 1 : 1,
       firstSeenAt: existing?.firstSeenAt ?? nowIso,

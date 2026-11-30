@@ -294,11 +294,11 @@ export interface HandleInboundWebhookInput {
 export type HandleInboundWebhookResult =
   | { httpStatus: 200; body: { ok: true; inboxEventId: string; deduplicated: boolean } }
   | { httpStatus: 202; body: { ok: true; inboxEventId: string; inFlight: true } }
-  | { httpStatus: 400 | 401 | 500; body: { error: string } };
+  | { httpStatus: 400 | 401 | 500 | 503; body: { error: string } };
 
 /**
  * Verifies raw-body HMAC + replay window for an inbound provider webhook, durably deduplicates
- * the event in `integrationInboxEvents` under a fenced lease token, and dispatches any registered
+ * the event in `integrationInboxEvents` under a fenced lease token, and dispatches the registered
  * provider processor (#1073 §3 INT-1).
  */
 export async function handleInboundProviderWebhook(
@@ -308,11 +308,8 @@ export async function handleInboundProviderWebhook(
     throw new Error('handleInboundProviderWebhook requires the live database');
   }
   const providerRaw = input.provider.trim().toLowerCase();
-  if (!isSupportedWebhookProvider(providerRaw)) {
-    return { httpStatus: 400, body: { error: 'Unsupported integration webhook provider' } };
-  }
   const connectionId = input.connectionId.trim();
-  if (!connectionId) {
+  if (!isSupportedWebhookProvider(providerRaw) || !connectionId) {
     return { httpStatus: 401, body: { error: 'Invalid webhook signature or connection' } };
   }
 
@@ -354,6 +351,14 @@ export async function handleInboundProviderWebhook(
     parsedPayload = decoded as Record<string, unknown>;
   } catch {
     return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } };
+  }
+
+  const processor = inboundProcessors.get(providerRaw);
+  if (!processor) {
+    return {
+      httpStatus: 503,
+      body: { error: 'Inbound webhook processor unavailable for provider; safe to retry' },
+    };
   }
 
   const payloadHash = crypto.createHash('sha256').update(input.rawBody).digest('hex');
@@ -401,20 +406,17 @@ export async function handleInboundProviderWebhook(
   }
 
   const leaseToken = claimed.record.leaseToken!;
-  const processor = inboundProcessors.get(providerRaw);
 
   try {
-    if (processor) {
-      await processor({
-        db: input.db,
-        connection,
-        provider: providerRaw,
-        externalEventId,
-        eventType,
-        payload: parsedPayload,
-        rawBody: input.rawBody,
-      });
-    }
+    await processor({
+      db: input.db,
+      connection,
+      provider: providerRaw,
+      externalEventId,
+      eventType,
+      payload: parsedPayload,
+      rawBody: input.rawBody,
+    });
     const doneIso = nowFn().toISOString();
     await finalizeInboxEventAtomically(input.db, inboxId, leaseToken, {
       ...claimed.record,

@@ -10,7 +10,7 @@ import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatche
 import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
 import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
-import { listIntegrationSyncRuns, listSyncExceptions } from "../integrations/syncQuarantine";
+import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -184,7 +184,7 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
       res.json({
         status: 'success',
         connections,
-        openExceptions: openExceptions.slice(0, 100),
+        openExceptions: openExceptions.slice(0, 100).map(redactSyncExceptionForClient),
         recentRuns,
         ...(resolvedLink ? { resolvedLink } : {}),
       });

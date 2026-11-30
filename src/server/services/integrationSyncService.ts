@@ -9,7 +9,7 @@ import { logger } from '../utils/logger';
  */
 export async function runDailyIntegrationSync(): Promise<void> {
   const db = getDb();
-  const summary = await sweepScheduledIntegrationSyncs(db, { limit: 100 });
+  const summary = await sweepScheduledIntegrationSyncs(db, { batchSize: 100 });
   if (summary.scanned > 0) {
     logger.info('integration sync sweep completed', { ...summary });
   }

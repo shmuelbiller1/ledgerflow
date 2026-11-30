@@ -14,7 +14,10 @@ import {
 import type { Firestore } from '../server/db/firestore';
 import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 import { ingestExternalRecordViaCommand } from '../server/integrations/commandIngestion';
-import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
+import {
+  getIntegrationCredentials,
+  upsertIntegrationConnection,
+} from '../server/integrations/connectionVault';
 import {
   claimExternalEntityLinkInTx,
   externalEntityLinkDocId,
@@ -28,6 +31,7 @@ import {
 import {
   registerIntegrationSyncAdapter,
   runIntegrationConnectionSync,
+  sweepScheduledIntegrationSyncs,
 } from '../server/integrations/syncEngine';
 import { listSyncExceptions } from '../server/integrations/syncQuarantine';
 import { mergeContacts } from '../server/services/contactMergeService';
@@ -523,6 +527,218 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
     } finally {
       useAuthStore.setState(prevAuth);
       supabase.auth.getSession = origGetSession;
+    }
+  });
+
+  test('review regressions: processor-less webhook 503 retry, OAuth credential rotation persistence, concurrent entity serialization, paginated sweep, and truthful retryexception', async () => {
+    const db = new IntegrationTestDb();
+    seedWorkspace(db, workspaceId);
+    const now = new Date('2026-11-29T20:00:00.000Z');
+    const nowSec = Math.floor(now.getTime() / 1000);
+    const deps = { getDb: () => db as unknown as Firestore, checkCapacity: async () => {} };
+
+    // 1. Webhook without registered processor returns 503 without marking event processed:
+    const whSecret = 'whsec_unregistered_test_888';
+    const stripeConn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      provider: 'stripe',
+      displayName: 'Stripe Live',
+      credentials: { webhookSecret: whSecret, accessToken: 'sk_live_test_1111' },
+      now: () => now,
+    });
+    const rawWh = Buffer.from(JSON.stringify({ id: 'evt_stripe_503', type: 'invoice.paid' }), 'utf8');
+    const sigWh = signInboundWebhookPayload(whSecret, rawWh, nowSec);
+    const noProc = await handleInboundProviderWebhook({
+      db: db as unknown as Firestore,
+      provider: 'stripe',
+      connectionId: stripeConn.id,
+      rawBody: rawWh,
+      headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sigWh },
+      now: () => now,
+    });
+    assert.equal(noProc.httpStatus, 503);
+    assert.equal(db.entries('integrationInboxEvents').length, 0);
+
+    let stripeDeliveries = 0;
+    const unregStripeWh = registerInboundWebhookProcessor('stripe', async () => {
+      stripeDeliveries++;
+    });
+    try {
+      const recoveredWh = await handleInboundProviderWebhook({
+        db: db as unknown as Firestore,
+        provider: 'stripe',
+        connectionId: stripeConn.id,
+        rawBody: rawWh,
+        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sigWh },
+        now: () => now,
+      });
+      assert.equal(recoveredWh.httpStatus, 200);
+      assert.equal(stripeDeliveries, 1);
+    } finally {
+      unregStripeWh();
+    }
+
+    // 2. OAuth credential refresh persists rotated tokens & expiry into the encrypted vault:
+    const qboConn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      provider: 'quickbooks',
+      displayName: 'QBO US',
+      credentials: {
+        accessToken: 'qbo_expired_tok_0000',
+        refreshToken: 'qbo_refresh_v1_0000',
+        expiresAt: '2026-11-29T19:00:00.000Z',
+      },
+      now: () => now,
+    });
+    const unregQbo = registerIntegrationSyncAdapter('quickbooks', {
+      async refreshCredentials() {
+        return {
+          accessToken: 'qbo_fresh_tok_9999',
+          refreshToken: 'qbo_refresh_v2_9999',
+          expiresAt: '2026-12-31T00:00:00.000Z',
+        };
+      },
+      async pullPage({ credentials }) {
+        assert.equal(credentials.accessToken, 'qbo_fresh_tok_9999');
+        return { records: [], nextCursor: 'qbo_cur_1', hasMore: false };
+      },
+    });
+    try {
+      const refreshedSync = await runIntegrationConnectionSync(db as unknown as Firestore, {
+        workspaceId,
+        connectionId: qboConn.id,
+        actorUser: owner,
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      });
+      assert.equal(refreshedSync.kind, 'completed');
+      const unsealedAfter = await getIntegrationCredentials(db as unknown as Firestore, workspaceId, qboConn.id);
+      assert.equal(unsealedAfter.expired, false);
+      assert.equal(unsealedAfter.credentials.accessToken, 'qbo_fresh_tok_9999');
+      assert.equal(unsealedAfter.credentials.refreshToken, 'qbo_refresh_v2_9999');
+      assert.equal(unsealedAfter.connection.credentialLastFour, '9999');
+    } finally {
+      unregQbo();
+    }
+
+    // 3. Concurrent v1 + v2 ingestion of a previously unseen external customer creates only 1 record:
+    const [concurrentA, concurrentB] = await Promise.all([
+      ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore,
+        workspaceId,
+        actorUser: owner,
+        connectionId: qboConn.id,
+        provider: 'quickbooks',
+        entityType: 'customer',
+        externalId: 'qbo_race_cust_1',
+        externalVersion: 'v1',
+        commandName: 'customer.create',
+        input: { customer: { name: 'Race Condition Ltd', email: 'v1@race.example' } },
+        onExistingLink: existing => ({
+          commandName: 'customer.update',
+          input: { id: existing.internalId, data: { email: 'v1@race.example' } },
+        }),
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      }),
+      ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore,
+        workspaceId,
+        actorUser: owner,
+        connectionId: qboConn.id,
+        provider: 'quickbooks',
+        entityType: 'customer',
+        externalId: 'qbo_race_cust_1',
+        externalVersion: 'v2',
+        commandName: 'customer.create',
+        input: { customer: { name: 'Race Condition Ltd', email: 'v2@race.example' } },
+        onExistingLink: existing => ({
+          commandName: 'customer.update',
+          input: { id: existing.internalId, data: { email: 'v2@race.example' } },
+        }),
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      }),
+    ]);
+    assert.deepEqual([concurrentA.status, concurrentB.status], ['imported', 'updated']);
+    assert.equal(db.entries('customers').length, 1, 'serialized ingestion must never orphan a duplicate customer');
+
+    // 4. integration.retryexception keeps exception open until specific entity succeeds:
+    const quarantinedRes = await ingestExternalRecordViaCommand({
+      db: db as unknown as Firestore,
+      workspaceId,
+      actorUser: owner,
+      connectionId: stripeConn.id,
+      provider: 'stripe',
+      entityType: 'customer',
+      externalId: 'stripe_cust_retry_1',
+      externalVersion: 'v1',
+      commandName: 'customer.create',
+      input: { customer: { name: '' } },
+      runnerDependencies: { checkCapacity: async () => {} },
+      now: () => now,
+    });
+    assert.equal(quarantinedRes.status, 'quarantined');
+    const excId = quarantinedRes.status === 'quarantined' ? quarantinedRes.exception.id : '';
+
+    // Retrying while still invalid refuses (422) and leaves exception 'open':
+    const failedRetry = await runRegisteredCommand(
+      fakeRequest(owner, { id: excId }),
+      { definition: integrationRetryExceptionCommand, workspaceId, input: { id: excId } },
+      deps,
+    );
+    assert.equal(failedRetry.ok, false);
+    assert.equal((await db.collection('syncExceptions').doc(excId).get()).data()?.status, 'open');
+
+    // Registering adapter.fetchEntity with fixed mapping imports the entity and resolves the exception:
+    const unregStripeSync = registerIntegrationSyncAdapter('stripe', {
+      async pullPage() {
+        return { records: [], nextCursor: null, hasMore: false };
+      },
+      async fetchEntity({ externalId }) {
+        return {
+          entityType: 'customer',
+          externalId,
+          externalVersion: 'v2',
+          commandName: 'customer.create',
+          input: { customer: { name: 'Stripe Re-Ingested Customer' } },
+        };
+      },
+    });
+    try {
+      const okRetry = await runRegisteredCommand(
+        fakeRequest(owner, { id: excId, resolutionNote: 'Fixed customer name mapping' }),
+        {
+          definition: integrationRetryExceptionCommand,
+          workspaceId,
+          input: { id: excId, resolutionNote: 'Fixed customer name mapping' },
+        },
+        deps,
+      );
+      assert.equal(okRetry.ok, true);
+      assert.equal((await db.collection('syncExceptions').doc(excId).get()).data()?.status, 'resolved');
+
+      // 5. Paginated sweepScheduledIntegrationSyncs visits all connected accounts across multiple pages:
+      for (let idx = 1; idx <= 4; idx++) {
+        await upsertIntegrationConnection(db as unknown as Firestore, {
+          connectionId: `intconn_page_${idx}`,
+          workspaceId,
+          actorUid: owner.uid,
+          provider: 'stripe',
+          displayName: `Stripe Account ${idx}`,
+          credentials: { accessToken: `sk_page_${idx}_0000` },
+          now: () => now,
+        });
+      }
+      const sweepSummary = await sweepScheduledIntegrationSyncs(db as unknown as Firestore, {
+        batchSize: 2,
+        now: () => now,
+      });
+      assert.ok(sweepSummary.scanned >= 5, `expected paginated sweep to visit >=5 connections, got ${sweepSummary.scanned}`);
+    } finally {
+      unregStripeSync();
     }
   });
 });

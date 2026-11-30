@@ -13,6 +13,7 @@ import {
 } from '../server/events/outboxDispatcher';
 import { listWebhookDeliveries } from '../server/events/webhookDeliveryService';
 import { claimExternalEntityLinkInTx, resolveInternalIdForExternalEntity } from '../server/integrations/externalLinks';
+import { ingestExternalRecordViaCommand } from '../server/integrations/commandIngestion';
 import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
 import {
   handleInboundProviderWebhook,
@@ -248,6 +249,51 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
       ]);
       assert.equal(syncOutcomes.filter(o => o.kind === 'completed').length, 1);
       assert.equal(syncOutcomes.filter(o => o.kind === 'busy').length, 1);
+
+      const [ingA, ingB] = await Promise.all([
+        ingestExternalRecordViaCommand({
+          db: db as never,
+          workspaceId: ws,
+          actorUser: { uid: OWNER, email_verified: true },
+          connectionId: conn.id,
+          provider: 'shopify',
+          entityType: 'customer',
+          externalId: 'pg_race_cust_1',
+          externalVersion: 'v1',
+          commandName: 'customer.create',
+          input: { customer: { name: 'PG Serialized Co', email: 'v1@pg.example' } },
+          onExistingLink: existing => ({
+            commandName: 'customer.update',
+            input: { id: existing.internalId, data: { email: 'v1@pg.example' } },
+          }),
+          runnerDependencies: { checkCapacity: async () => {} },
+          now: () => now,
+        }),
+        ingestExternalRecordViaCommand({
+          db: db as never,
+          workspaceId: ws,
+          actorUser: { uid: OWNER, email_verified: true },
+          connectionId: conn.id,
+          provider: 'shopify',
+          entityType: 'customer',
+          externalId: 'pg_race_cust_1',
+          externalVersion: 'v2',
+          commandName: 'customer.create',
+          input: { customer: { name: 'PG Serialized Co', email: 'v2@pg.example' } },
+          onExistingLink: existing => ({
+            commandName: 'customer.update',
+            input: { id: existing.internalId, data: { email: 'v2@pg.example' } },
+          }),
+          runnerDependencies: { checkCapacity: async () => {} },
+          now: () => now,
+        }),
+      ]);
+      assert.deepEqual([ingA.status, ingB.status], ['imported', 'updated']);
+      const custCount = await db.pool.query<{ count: string }>(
+        `select count(*)::text as count from public."customers" where workspace_id = $1`,
+        [ws],
+      );
+      assert.equal(Number(custCount.rows[0]?.count ?? 0), 1);
     } finally {
       unregisterWh();
       unregisterSync();

@@ -260,4 +260,20 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
       { kind: 'email', action: 'payment-receipt', target: 'inv-1' },
     ]);
   });
+
+  test('DomainEventBus retains all registered patterns per subscriber ID for invoice.* and payment.* recovery sweeps', async () => {
+    const { domainEventBus } = await import('../server/events/outboxDispatcher');
+    for (const evtType of ['invoice.created', 'invoice.updated', 'invoice.posted'] as const) {
+      assert.ok(
+        domainEventBus.matchingSubscribers(evtType).some(s => s.id === INTERNAL_APPROVAL_SUBSCRIBER_ID),
+        `expected ${INTERNAL_APPROVAL_SUBSCRIBER_ID} to match ${evtType}`,
+      );
+    }
+    for (const evtType of ['payment.received', 'payment.made'] as const) {
+      assert.ok(
+        domainEventBus.matchingSubscribers(evtType).some(s => s.id === INTERNAL_PAYMENT_SUBSCRIBER_ID),
+        `expected ${INTERNAL_PAYMENT_SUBSCRIBER_ID} to match ${evtType}`,
+      );
+    }
+  });
 });

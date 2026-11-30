@@ -237,15 +237,19 @@ export function registerInternalDomainSubscribers(bus: DomainEventBus): void {
     recordWorkspaceEventWatermark(envelope);
   });
 
-  for (const type of ['invoice.created', 'invoice.updated', 'invoice.posted'] as const) {
-    bus.subscribe(type, INTERNAL_APPROVAL_SUBSCRIBER_ID, async (envelope, ctx) => {
+  bus.subscribe(
+    ['invoice.created', 'invoice.updated', 'invoice.posted'],
+    INTERNAL_APPROVAL_SUBSCRIBER_ID,
+    async (envelope, ctx) => {
       await handleApprovalNotificationEvent(ctx.db, envelope);
-    });
-  }
+    },
+  );
 
-  for (const type of ['payment.received', 'payment.made'] as const) {
-    bus.subscribe(type, INTERNAL_PAYMENT_SUBSCRIBER_ID, async (envelope, ctx) => {
+  bus.subscribe(
+    ['payment.received', 'payment.made'],
+    INTERNAL_PAYMENT_SUBSCRIBER_ID,
+    async (envelope, ctx) => {
       await handlePaymentSideEffectsEvent(ctx.db, envelope);
-    });
-  }
+    },
+  );
 }

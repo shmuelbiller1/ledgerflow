@@ -10,7 +10,7 @@ const WRITE = new Set(['post', 'put', 'patch', 'delete']);
 
 /** Addresses that take no bearer token by design (a provider signature, a secret, or nothing: a browser report). */
 const PUBLIC_NO_TOKEN = [
-  /^\/api\/webhook\//, /^\/api\/csp-report/, /^\/api\/v1\/telemetry\//, /^\/api\/v1\/email-events/, /^\/api\/v1\/invites\//,
+  /^\/api\/webhooks?\//, /^\/api\/csp-report/, /^\/api\/v1\/telemetry\//, /^\/api\/v1\/email-events/, /^\/api\/v1\/invites\//,
   /^\/api\/v1\/invoices\/public\//, /^\/api\/cron\//, /^\/api\/v1\/auth\//, /^\/api\/v1\/registration-status/, /^\/api\/v1\/logs/,
 ];
 /** Of those, the ones that answer 2xx to anyone (they record a browser's report and nothing else). */

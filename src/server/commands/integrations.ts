@@ -1,8 +1,15 @@
 import { z } from 'zod';
 import { SecurityService } from '../../services/securityService';
 import type { IntegrationConnectionRecord } from '../integrations/connectionVault';
-import { runIntegrationConnectionSync } from '../integrations/syncEngine';
-import type { SyncExceptionRecord } from '../integrations/syncQuarantine';
+import {
+  retryQuarantinedSyncException,
+  runIntegrationConnectionSync,
+} from '../integrations/syncEngine';
+import {
+  redactSyncExceptionForClient,
+  type PublicSyncExceptionRecord,
+  type SyncExceptionRecord,
+} from '../integrations/syncQuarantine';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
@@ -104,7 +111,7 @@ export const integrationRetryExceptionInput = z.object({
 
 export const integrationRetryExceptionCommand: CommandDefinition<
   typeof integrationRetryExceptionInput,
-  { exception: SyncExceptionRecord }
+  { exception: PublicSyncExceptionRecord; internalId: string }
 > = {
   name: 'integration.retryexception',
   apiKeyScope: 'write:workspaces',
@@ -131,6 +138,18 @@ export const integrationRetryExceptionCommand: CommandDefinition<
       ],
     };
   },
+  async prepare(ctx, input) {
+    const outcome = await retryQuarantinedSyncException(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      exceptionId: input.id,
+      actorUser: ctx.user,
+      runnerDependencies: { checkCapacity: async () => {} },
+    });
+    if (!outcome.ok) {
+      throw new CommandRefusal(outcome.message, outcome.status, outcome.code);
+    }
+    return { internalId: outcome.internalId };
+  },
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('syncExceptions').doc(input.id);
     const snap = await tx.get(ref);
@@ -138,10 +157,14 @@ export const integrationRetryExceptionCommand: CommandDefinition<
     if (!existing || existing.workspaceId !== ctx.workspaceId) {
       throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
     }
+    const prepared = (ctx.prepared ?? {}) as { internalId?: string };
+    if (!prepared.internalId) {
+      throw new CommandRefusal('Quarantined entity could not be re-ingested.', 409, 'RETRY_UNAVAILABLE');
+    }
     const nowIso = new Date().toISOString();
     const cleanedNote = input.resolutionNote
       ? SecurityService.scrubPII(input.resolutionNote).slice(0, 500)
-      : 'Queued for retry after operator review';
+      : `Re-ingested and linked to ${prepared.internalId}`;
     const resolved: SyncExceptionRecord = {
       ...existing,
       status: 'resolved',
@@ -150,23 +173,7 @@ export const integrationRetryExceptionCommand: CommandDefinition<
       resolutionNote: cleanedNote,
     };
     tx.set(ref, resolved);
-
-    if (!ctx.db.sandboxId) {
-      ctx.afterCommit(async () => {
-        const syncOutcome = await runIntegrationConnectionSync(ctx.db, {
-          workspaceId: ctx.workspaceId,
-          connectionId: existing.connectionId,
-          actorUser: ctx.user,
-        });
-        const refreshed = (await ctx.db.collection('syncExceptions').doc(existing.id).get()).data() as SyncExceptionRecord | undefined;
-        return {
-          ...(refreshed ? { exception: refreshed } : {}),
-          syncOutcome,
-        };
-      });
-    }
-
-    return { exception: resolved };
+    return { exception: redactSyncExceptionForClient(resolved), internalId: prepared.internalId };
   },
   audit(_input, result) {
     return {
@@ -174,7 +181,11 @@ export const integrationRetryExceptionCommand: CommandDefinition<
       entityType: 'syncException',
       entityId: result.exception.id,
       description: `Retried quarantined ${result.exception.provider} ${result.exception.entityType} (${result.exception.externalId})`,
-      details: { reasonCode: result.exception.reasonCode, connectionId: result.exception.connectionId },
+      details: {
+        reasonCode: result.exception.reasonCode,
+        connectionId: result.exception.connectionId,
+        internalId: result.internalId,
+      },
     };
   },
   inverse() {
@@ -189,7 +200,7 @@ export const integrationDismissExceptionInput = z.object({
 
 export const integrationDismissExceptionCommand: CommandDefinition<
   typeof integrationDismissExceptionInput,
-  { exception: SyncExceptionRecord }
+  { exception: PublicSyncExceptionRecord }
 > = {
   name: 'integration.dismissexception',
   apiKeyScope: 'write:workspaces',
@@ -223,6 +234,9 @@ export const integrationDismissExceptionCommand: CommandDefinition<
     if (!existing || existing.workspaceId !== ctx.workspaceId) {
       throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
     }
+    if (existing.status !== 'open') {
+      throw new CommandRefusal(`Sync exception ${existing.id} is already ${existing.status}.`, 409, 'ALREADY_RESOLVED');
+    }
     const nowIso = new Date().toISOString();
     const updated: SyncExceptionRecord = {
       ...existing,
@@ -234,7 +248,7 @@ export const integrationDismissExceptionCommand: CommandDefinition<
         : 'Dismissed by operator',
     };
     tx.set(ref, updated);
-    return { exception: updated };
+    return { exception: redactSyncExceptionForClient(updated) };
   },
   audit(_input, result) {
     return {

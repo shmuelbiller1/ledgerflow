@@ -44,7 +44,7 @@ export type DomainEventHandler = (
 
 interface RegisteredSubscriber {
   id: string;
-  pattern: DomainEventType | '*';
+  patterns: ReadonlySet<DomainEventType | '*'>;
   handler: DomainEventHandler;
 }
 
@@ -66,9 +66,20 @@ export function computeNextRetryAt(attempts: number, now: Date = new Date()): st
 export class DomainEventBus {
   private readonly subscribers = new Map<string, RegisteredSubscriber>();
 
-  subscribe(pattern: DomainEventType | '*', subscriberId: string, handler: DomainEventHandler): () => void {
+  subscribe(
+    pattern: DomainEventType | '*' | readonly (DomainEventType | '*')[],
+    subscriberId: string,
+    handler: DomainEventHandler,
+  ): () => void {
     if (!subscriberId.trim()) throw new Error('subscriberId must be non-empty');
-    this.subscribers.set(subscriberId, { id: subscriberId, pattern, handler });
+    const incoming = Array.isArray(pattern) ? pattern : [pattern];
+    if (incoming.length === 0) throw new Error('At least one event pattern is required');
+    const existing = this.subscribers.get(subscriberId);
+    const mergedPatterns = new Set<DomainEventType | '*'>([
+      ...(existing ? existing.patterns : []),
+      ...incoming,
+    ]);
+    this.subscribers.set(subscriberId, { id: subscriberId, patterns: mergedPatterns, handler });
     return () => {
       this.subscribers.delete(subscriberId);
     };
@@ -77,7 +88,7 @@ export class DomainEventBus {
   matchingSubscribers(eventType: DomainEventType): RegisteredSubscriber[] {
     const matched: RegisteredSubscriber[] = [];
     for (const sub of this.subscribers.values()) {
-      if (sub.pattern === '*' || sub.pattern === eventType) matched.push(sub);
+      if (sub.patterns.has('*') || sub.patterns.has(eventType)) matched.push(sub);
     }
     return matched;
   }
