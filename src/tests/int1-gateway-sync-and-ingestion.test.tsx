@@ -1,0 +1,528 @@
+import './helpers/dom';
+import test, { afterEach, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ApiHubIntegrations } from '../components/platform/ApiHubIntegrations';
+import { getSupabase } from '../lib/db/client';
+import { useAuthStore } from '../stores/useAuthStore';
+import {
+  integrationDismissExceptionCommand,
+  integrationRetryExceptionCommand,
+  integrationSyncCommand,
+} from '../server/commands/integrations';
+import type { Firestore } from '../server/db/firestore';
+import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
+import { ingestExternalRecordViaCommand } from '../server/integrations/commandIngestion';
+import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
+import {
+  claimExternalEntityLinkInTx,
+  externalEntityLinkDocId,
+  resolveInternalIdForExternalEntity,
+} from '../server/integrations/externalLinks';
+import {
+  handleInboundProviderWebhook,
+  registerInboundWebhookProcessor,
+  signInboundWebhookPayload,
+} from '../server/integrations/inboundWebhookGateway';
+import {
+  registerIntegrationSyncAdapter,
+  runIntegrationConnectionSync,
+} from '../server/integrations/syncEngine';
+import { listSyncExceptions } from '../server/integrations/syncQuarantine';
+import { mergeContacts } from '../server/services/contactMergeService';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { layersViolationsForSource } from './layers-guard.test';
+
+const viewerUser = { uid: 'u-viewer', email: 'viewer@example.com', email_verified: true };
+
+const originalFetch = globalThis.fetch;
+
+class IntegrationTestDb extends MemoryDb {
+  private readonly knownTables = new Set([
+    'integrationConnections',
+    'externalEntityLinks',
+    'integrationSyncRuns',
+    'syncExceptions',
+    'integrationInboxEvents',
+  ]);
+
+  async tables(): Promise<Set<string>> {
+    return new Set(this.knownTables);
+  }
+}
+
+afterEach(async () => {
+  cleanup();
+  globalThis.fetch = originalFetch;
+  await flushScheduledOutboxDrains();
+  getSupabase().realtime.disconnect();
+  await getSupabase().auth.dispose();
+});
+
+describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Command Ingestion', () => {
+  test('layers-guard forbids server/integrations/ from importing ledgerDoor or direct accounting write services', () => {
+    assert.deepEqual(
+      layersViolationsForSource(
+        'src/server/integrations/badShopifySync.ts',
+        "import { ledgerCreate } from '../services/ledgerDoor';\n",
+      ),
+      ['src/server/integrations/badShopifySync.ts:1 — server/integrations/ must route accounting writes through registered commands, not ../services/ledgerDoor'],
+    );
+    assert.deepEqual(
+      layersViolationsForSource(
+        'src/server/integrations/badStripeSync.ts',
+        "import { commitLedgerBulk } from '../services/ledgerBulkCommit';\n",
+      ),
+      ['src/server/integrations/badStripeSync.ts:1 — server/integrations/ must route accounting writes through registered commands, not ../services/ledgerBulkCommit'],
+    );
+  });
+
+  test('inboundWebhookGateway verifies HMAC + timestamp window, deduplicates replays in integrationInboxEvents, and dispatches processor once', async () => {
+    const db = new IntegrationTestDb();
+    seedWorkspace(db);
+    const now = new Date('2026-11-29T15:00:00.000Z');
+    const nowSec = Math.floor(now.getTime() / 1000);
+    const secret = 'whsec_shopify_live_secret_998877';
+
+    const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      provider: 'shopify',
+      displayName: 'Shopify US Store',
+      externalAccountId: 'shop_us_1',
+      credentials: { webhookSecret: secret, accessToken: 'shpat_live_1234' },
+      now: () => now,
+    });
+
+    const processedEvents: string[] = [];
+    const unregister = registerInboundWebhookProcessor('shopify', async (ctx) => {
+      processedEvents.push(`${ctx.eventType}:${ctx.externalEventId}`);
+    });
+
+    try {
+      const rawBody = Buffer.from(JSON.stringify({ id: 'evt_shop_1001', type: 'orders/paid', total: 4500 }), 'utf8');
+      const validSig = signInboundWebhookPayload(secret, rawBody, nowSec);
+
+      // 1. Tampered body or stale timestamp is refused with uniform 401:
+      const tampered = await handleInboundProviderWebhook({
+        db: db as unknown as Firestore,
+        provider: 'shopify',
+        connectionId: conn.id,
+        rawBody: Buffer.from(JSON.stringify({ id: 'evt_shop_1001', type: 'orders/paid', total: 999999 }), 'utf8'),
+        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        now: () => now,
+      });
+      assert.equal(tampered.httpStatus, 401);
+
+      const staleTs = nowSec - 600;
+      const staleSig = signInboundWebhookPayload(secret, rawBody, staleTs);
+      const expired = await handleInboundProviderWebhook({
+        db: db as unknown as Firestore,
+        provider: 'shopify',
+        connectionId: conn.id,
+        rawBody,
+        headers: { 'x-webhook-timestamp': String(staleTs), 'x-webhook-signature': staleSig },
+        now: () => now,
+      });
+      assert.equal(expired.httpStatus, 401);
+      assert.equal(processedEvents.length, 0);
+
+      // 2. Authentic delivery processes once and persists processed inbox record:
+      const first = await handleInboundProviderWebhook({
+        db: db as unknown as Firestore,
+        provider: 'shopify',
+        connectionId: conn.id,
+        rawBody,
+        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        now: () => now,
+      });
+      assert.equal(first.httpStatus, 200);
+      assert.deepEqual(first.body, {
+        ok: true,
+        inboxEventId: first.body.ok ? first.body.inboxEventId : '',
+        deduplicated: false,
+      });
+      assert.deepEqual(processedEvents, ['orders/paid:evt_shop_1001']);
+
+      // 3. Duplicate webhook delivery returns 200 deduplicated without re-running processor:
+      const replay = await handleInboundProviderWebhook({
+        db: db as unknown as Firestore,
+        provider: 'shopify',
+        connectionId: conn.id,
+        rawBody,
+        headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': validSig },
+        now: () => now,
+      });
+      assert.equal(replay.httpStatus, 200);
+      assert.equal(replay.body.ok && 'deduplicated' in replay.body ? replay.body.deduplicated : null, true);
+      assert.equal(processedEvents.length, 1, 'processor must not run twice on duplicate webhook delivery');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('ingestExternalRecordViaCommand & runIntegrationConnectionSync route imports through registered commands, quarantine invalid rows, and handle reauth', async () => {
+    const db = new IntegrationTestDb();
+    seedWorkspace(db, workspaceId, { lockDate: '2026-06-30' });
+    await db.collection('chartAccounts').doc('acct_ar').set({ id: 'acct_ar', workspaceId, name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' });
+    await db.collection('chartAccounts').doc('acct_rev').set({ id: 'acct_rev', workspaceId, name: 'Sales Revenue', type: 'revenue', category: 'Revenue', code: '4000' });
+
+    const now = new Date('2026-11-29T16:00:00.000Z');
+    const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      provider: 'xero',
+      displayName: 'Xero UK Org',
+      credentials: { accessToken: 'xero_tok_valid_1122', expiresAt: '2026-12-15T00:00:00.000Z' },
+      now: () => now,
+    });
+
+    const unregisterAdapter = registerIntegrationSyncAdapter('xero', {
+      async pullPage({ cursor }) {
+        if (!cursor) {
+          return {
+            records: [
+              {
+                entityType: 'customer',
+                externalId: 'xero_contact_1',
+                externalVersion: 'v1',
+                commandName: 'customer.create',
+                input: { customer: { name: 'Britannia Design Ltd', email: 'accounts@britannia.example' } },
+              },
+              {
+                // Invalid customer payload (empty name) -> quarantined via command validation refusal, with secret scrubbed!
+                entityType: 'customer',
+                externalId: 'xero_contact_bad',
+                externalVersion: 'v1',
+                commandName: 'customer.create',
+                input: { customer: { name: '' } },
+                diagnosticPayload: { externalId: 'xero_contact_bad', apiKey: 'should_be_redacted_999', reason: 'missing_name' },
+              },
+            ],
+            nextCursor: 'cur_page_1',
+            hasMore: false,
+          };
+        }
+        return { records: [], nextCursor: cursor, hasMore: false };
+      },
+    });
+
+    try {
+      const syncOut = await runIntegrationConnectionSync(db as unknown as Firestore, {
+        workspaceId,
+        connectionId: conn.id,
+        actorUser: owner,
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      });
+      assert.equal(syncOut.kind, 'completed');
+      if (syncOut.kind === 'completed') {
+        assert.equal(syncOut.run.status, 'partial');
+        assert.equal(syncOut.run.importedCount, 1);
+        assert.equal(syncOut.run.quarantinedCount, 1);
+        assert.equal(syncOut.run.cursorAfter, 'cur_page_1');
+      }
+
+      // Canonical external link points to real committed customer record (audited + outbox staged):
+      const linked = await resolveInternalIdForExternalEntity(db as unknown as Firestore, {
+        workspaceId,
+        provider: 'xero',
+        connectionId: conn.id,
+        entityType: 'customer',
+        externalId: 'xero_contact_1',
+      });
+      assert.ok(linked?.internalId);
+      const savedCustomer = (await db.collection('customers').doc(linked!.internalId).get()).data();
+      assert.equal(savedCustomer?.name, 'Britannia Design Ltd');
+      assert.ok(db.entries('auditLogs').some(a => a.data.entityId === linked!.internalId));
+
+      // Re-ingesting the same externalVersion is skipped idempotently:
+      const replayIngest = await ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore,
+        workspaceId,
+        actorUser: owner,
+        connectionId: conn.id,
+        provider: 'xero',
+        entityType: 'customer',
+        externalId: 'xero_contact_1',
+        externalVersion: 'v1',
+        commandName: 'customer.create',
+        input: { customer: { name: 'Britannia Design Ltd' } },
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      });
+      assert.equal(replayIngest.status, 'skipped_unchanged');
+
+      // Quarantined record is scrubbed and auto-resolves once corrected & re-ingested:
+      const openBefore = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
+      assert.equal(openBefore.length, 1);
+      assert.equal(openBefore[0].sanitizedPayload.apiKey, '[REDACTED]');
+
+      const fixedIngest = await ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore,
+        workspaceId,
+        actorUser: owner,
+        connectionId: conn.id,
+        provider: 'xero',
+        entityType: 'customer',
+        externalId: 'xero_contact_bad',
+        externalVersion: 'v2',
+        commandName: 'customer.create',
+        input: { customer: { name: 'Fixed Contact Ltd' } },
+        runnerDependencies: { checkCapacity: async () => {} },
+        now: () => now,
+      });
+      assert.equal(fixedIngest.status, 'imported');
+      const openAfter = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
+      assert.equal(openAfter.length, 0, 'quarantine row auto-resolved once command ingestion succeeded');
+
+      // Expired OAuth credentials transition connection to reauth_required:
+      const expiredConn = await upsertIntegrationConnection(db as unknown as Firestore, {
+        workspaceId,
+        actorUid: owner.uid,
+        provider: 'xero',
+        displayName: 'Xero Expired Org',
+        credentials: { accessToken: 'xero_tok_old', expiresAt: '2026-11-01T00:00:00.000Z' },
+        now: () => now,
+      });
+      const expiredOut = await runIntegrationConnectionSync(db as unknown as Firestore, {
+        workspaceId,
+        connectionId: expiredConn.id,
+        actorUser: owner,
+        now: () => now,
+      });
+      assert.equal(expiredOut.kind, 'reauth_required');
+    } finally {
+      unregisterAdapter();
+    }
+  });
+
+  test('mergeContacts remaps externalEntityLinks for merged customers and vendors while preserving deterministic link IDs', async () => {
+    const db = new IntegrationTestDb();
+    seedWorkspace(db);
+    await db.collection('customers').doc('cust_keep').set({
+      id: 'cust_keep',
+      workspaceId,
+      name: 'Acme Studio',
+      email: 'billing@acme.example',
+    });
+    await db.collection('customers').doc('cust_dup').set({
+      id: 'cust_dup',
+      workspaceId,
+      name: 'Acme Studio Duplicate',
+      email: 'billing@acme.example',
+    });
+
+    const expectedLinkId = externalEntityLinkDocId({
+      workspaceId,
+      provider: 'quickbooks',
+      connectionId: 'intconn_qbo_1',
+      entityType: 'customer',
+      externalId: 'qbo_cust_42',
+    });
+    await db.runTransaction(async tx => {
+      await claimExternalEntityLinkInTx(db as unknown as Firestore, tx as never, {
+        workspaceId,
+        provider: 'quickbooks',
+        connectionId: 'intconn_qbo_1',
+        entityType: 'customer',
+        externalId: 'qbo_cust_42',
+        proposedInternalId: 'cust_dup',
+        externalVersion: 'v1',
+      });
+    });
+
+    const merged = await mergeContacts(db as unknown as Firestore, {
+      workspaceId,
+      uid: owner.uid,
+      side: 'customer',
+      keepId: 'cust_keep',
+      mergeId: 'cust_dup',
+    });
+    assert.equal(merged.kept, 'cust_keep');
+    assert.equal(merged.moved.externalEntityLinks, 1);
+
+    const remapped = await resolveInternalIdForExternalEntity(db as unknown as Firestore, {
+      workspaceId,
+      provider: 'quickbooks',
+      connectionId: 'intconn_qbo_1',
+      entityType: 'customer',
+      externalId: 'qbo_cust_42',
+    });
+    assert.equal(remapped?.id, expectedLinkId);
+    assert.equal(remapped?.internalId, 'cust_keep');
+  });
+
+  test('integration.* commands enforce peopleOnly + owner/accountant roles and ApiHubIntegrations resolves & dismisses quarantined records', async () => {
+    const db = new IntegrationTestDb();
+    seedWorkspace(db, workspaceId, {
+      members: [owner.uid, viewerUser.uid],
+      roles: { [owner.uid]: 'owner', [viewerUser.uid]: 'viewer' },
+    });
+    const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId,
+      actorUid: owner.uid,
+      provider: 'shopify',
+      displayName: 'Shopify Flagship',
+      credentials: { accessToken: 'shpat_abc1234' },
+    });
+    await db.collection('syncExceptions').doc('syncexc_1').set({
+      id: 'syncexc_1',
+      workspaceId,
+      connectionId: conn.id,
+      provider: 'shopify',
+      entityType: 'invoice',
+      externalId: 'ord_901',
+      reasonCode: 'UNMAPPED_ACCOUNT',
+      message: 'Account code 4990 is not mapped in Chart of Accounts',
+      sanitizedPayload: { externalId: 'ord_901', accountCode: '4990' },
+      status: 'open',
+      occurrences: 2,
+      firstSeenAt: '2026-11-29T10:00:00.000Z',
+      lastSeenAt: '2026-11-29T11:00:00.000Z',
+      resolvedAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+    });
+
+    const deps = { getDb: () => db as unknown as Firestore, checkCapacity: async () => {} };
+
+    // Viewer is refused by integration.dismissexception:
+    const viewerAttempt = await runRegisteredCommand(
+      fakeRequest(viewerUser, { id: 'syncexc_1' }),
+      { definition: integrationDismissExceptionCommand, workspaceId, input: { id: 'syncexc_1' } },
+      deps,
+    );
+    assert.equal(viewerAttempt.ok, false);
+    if (!viewerAttempt.ok) assert.equal(viewerAttempt.status, 403);
+
+    // Owner can trigger integration.sync, integration.retryexception, and integration.dismissexception:
+    const syncRes = await runRegisteredCommand(
+      fakeRequest(owner, { connectionId: conn.id }),
+      { definition: integrationSyncCommand, workspaceId, input: { connectionId: conn.id } },
+      deps,
+    );
+    assert.equal(syncRes.ok, true);
+
+    const dismissRes = await runRegisteredCommand(
+      fakeRequest(owner, { id: 'syncexc_1', resolutionNote: 'Test sandbox order' }),
+      {
+        definition: integrationDismissExceptionCommand,
+        workspaceId,
+        input: { id: 'syncexc_1', resolutionNote: 'Test sandbox order' },
+      },
+      deps,
+    );
+    assert.equal(dismissRes.ok, true);
+    assert.equal((await db.collection('syncExceptions').doc('syncexc_1').get()).data()?.status, 'ignored');
+
+    // UI test for ApiHubIntegrations:
+    const dispatchedCommands: Array<{ path: string; body: unknown }> = [];
+    const prevAuth = useAuthStore.getState();
+    const supabase = getSupabase();
+    const origGetSession = supabase.auth.getSession.bind(supabase.auth);
+    supabase.auth.getSession = async () => ({
+      data: { session: { access_token: 'test-jwt' } as never },
+      error: null,
+    });
+
+    let openQueue = [
+      {
+        id: 'syncexc_ui_1',
+        workspaceId: 'ws-int',
+        connectionId: conn.id,
+        provider: 'shopify',
+        entityType: 'invoice',
+        externalId: 'ord_777',
+        reasonCode: 'UNMAPPED_ACCOUNT',
+        message: 'Unmapped revenue account 4150',
+        sanitizedPayload: { externalId: 'ord_777', accountCode: '4150' },
+        status: 'open' as const,
+        occurrences: 1,
+        firstSeenAt: '2026-11-29T12:00:00.000Z',
+        lastSeenAt: '2026-11-29T12:00:00.000Z',
+      },
+    ];
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if ((init?.method || 'GET').toUpperCase() === 'POST') {
+        const parsed = init?.body ? JSON.parse(String(init.body)) : {};
+        dispatchedCommands.push({ path: url, body: parsed });
+        openQueue = [];
+        return new Response(JSON.stringify({ ok: true, data: { triggered: true } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          status: 'success',
+          connections: [{
+            id: conn.id,
+            workspaceId: 'ws-int',
+            provider: 'shopify',
+            displayName: 'Shopify Flagship',
+            externalAccountId: 'shop_1',
+            status: 'connected',
+            scopes: ['read_orders'],
+            credentialLastFour: '1234',
+            syncCursor: 'cur_5',
+            lastSyncedAt: '2026-11-29T12:00:00.000Z',
+            lastError: null,
+            updatedAt: '2026-11-29T12:00:00.000Z',
+          }],
+          openExceptions: openQueue,
+          recentRuns: [{
+            id: 'syncrun_1',
+            connectionId: conn.id,
+            provider: 'shopify',
+            status: 'partial',
+            importedCount: 4,
+            updatedCount: 1,
+            skippedCount: 2,
+            quarantinedCount: 1,
+            errorSummary: null,
+            startedAt: '2026-11-29T12:00:00.000Z',
+            durationMs: 180,
+          }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    try {
+      useAuthStore.setState({
+        user: { uid: 'u-owner', email: 'owner@example.com' } as never,
+        workspaces: [{ id: 'ws-int', uid: 'u-owner', name: 'Books', currency: 'USD', members: ['u-owner'], roles: { 'u-owner': 'owner' } }] as never,
+        currentWorkspaceId: 'ws-int',
+      });
+
+      render(<ApiHubIntegrations workspaceId="ws-int" />);
+      await screen.findByText('Shopify Flagship');
+      assert.ok(screen.getByText('UNMAPPED_ACCOUNT'));
+
+      const noteInput = screen.getByLabelText('Resolution note for ord_777');
+      fireEvent.change(noteInput, { target: { value: 'Mapped 4150 to Sales' } });
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Retry & Resolve/i }));
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+
+      assert.equal(dispatchedCommands.length, 1);
+      assert.match(dispatchedCommands[0].path, /\/api\/v1\/commands\/integration\.retryexception$/);
+      assert.deepEqual(dispatchedCommands[0].body, {
+        workspaceId: 'ws-int',
+        input: { id: 'syncexc_ui_1', resolutionNote: 'Mapped 4150 to Sales' },
+      });
+      assert.ok(screen.getByText(/zero quarantined external records waiting for review/i));
+      assert.ok(integrationRetryExceptionCommand.apiKeyScope === 'write:workspaces');
+    } finally {
+      useAuthStore.setState(prevAuth);
+      supabase.auth.getSession = origGetSession;
+    }
+  });
+});

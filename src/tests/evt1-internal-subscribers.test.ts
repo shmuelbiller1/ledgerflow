@@ -120,7 +120,7 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     };
 
     await db.runTransaction(async (tx) => {
-      stageDomainEventsInTx(db as unknown as Firestore, tx, [envelope]);
+      stageDomainEventsInTx(db as unknown as Firestore, tx as never, [envelope]);
     });
 
     // Simulate crash recovery via sweepPendingOutboxEvents (without immediate post-commit execution):
@@ -134,8 +134,9 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
       'owner and accountant notified via internal.approval_notifications subscriber',
     );
     const outboxRow = (await db.collection('outboxEvents').doc('evt_approval_500').get()).data();
-    assert.ok(outboxRow?.completedSubscribers?.includes(INTERNAL_APPROVAL_SUBSCRIBER_ID));
-    assert.ok(outboxRow?.completedSubscribers?.includes(INTERNAL_WATERMARK_SUBSCRIBER_ID));
+    const completed = Array.isArray(outboxRow?.completedSubscribers) ? outboxRow.completedSubscribers : [];
+    assert.ok(completed.includes(INTERNAL_APPROVAL_SUBSCRIBER_ID));
+    assert.ok(completed.includes(INTERNAL_WATERMARK_SUBSCRIBER_ID));
   });
 
   test('internal.payment_side_effects returns remittance status, deduplicates receipt & remittance emails per paymentId, and preserves SBX-1 draft intents', async () => {

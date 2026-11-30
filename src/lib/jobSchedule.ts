@@ -40,6 +40,7 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'watches', name: 'Watched records', what: 'Each person watching an invoice, bill, entry, account or item is told once about each change since they were last told, and when it was deleted.' },
   { id: 'notificationDigest', name: 'Daily summary of notices by email', what: 'People who chose one email a day get the notices they have not read since the last one (bell → gear).' },
   { id: 'outboxSweep', name: 'Queued updates for connected tools', what: 'Updates waiting to reach connected tools are tried again in order, and any address that keeps refusing them is set aside for an owner to check.' },
+  { id: 'integrationSync', name: 'Syncing connected accounts', what: 'New records from connected accounts are pulled in order from the saved place, and anything that needs an account match is held for review.' },
   { id: 'retention', name: 'What you asked to keep for less time', what: 'Email receipts, error logs and other records past the retention period each workspace sets are pruned.' },
 ];
 

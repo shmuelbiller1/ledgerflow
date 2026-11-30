@@ -4293,6 +4293,72 @@
       }
     },
     {
+      "name": "propose_integration_dismissexception",
+      "description": "Propose integration.dismissexception for review; never apply it to the live books. Dismiss an open sync quarantine exception as ignored so operators can clear non-applicable external records.\nExample input: {\"id\":\"syncexc_demo_1\",\"resolutionNote\":\"Void test invoice in sandbox store\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to dismiss a sync exception. Ask a workspace owner or accountant to dismiss a sync exception.\nPERSON_ONLY: An API key attempted to dismiss a sync exception instead of a signed-in person. Sign in interactively as an owner or accountant to dismiss a sync exception.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "resolutionNote": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_retryexception",
+      "description": "Propose integration.retryexception for review; never apply it to the live books. Retry or resolve a quarantined sync exception after fixing its account, tax, or period mapping; do not use to dismiss permanently.\nExample input: {\"id\":\"syncexc_demo_1\",\"resolutionNote\":\"Mapped external revenue code 4000\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to retry a quarantined sync exception. Ask a workspace owner or accountant to retry a quarantined sync exception.\nPERSON_ONLY: An API key attempted to retry a quarantined sync exception instead of a signed-in person. Sign in interactively as an owner or accountant to retry a quarantined sync exception.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "resolutionNote": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_sync",
+      "description": "Propose integration.sync for review; never apply it to the live books. Run an incremental sync pass for one connected external account; do not use this command to edit books directly.\nExample input: {\"connectionId\":\"intconn_demo_1\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to run an integration sync. Ask a workspace owner or accountant to run an integration sync.\nPERSON_ONLY: An API key attempted to run an integration sync instead of a signed-in person. Sign in interactively as an owner or accountant to run an integration sync.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "connectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "connectionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_inventory_adjust",
       "description": "Propose inventory.adjust for review; never apply it to the live books. Add or remove the stock of one item with its entry (a purchase, opening stock, or a damaged or found adjustment); do not use it to move units between locations — that is inventory.transfer.\nExample input: {\"itemId\":\"item_123\",\"quantityChange\":5,\"inventoryAccountId\":\"acc_inventory\",\"offsetAccountId\":\"acc_cash\",\"type\":\"purchase\"}\nINVALID_INPUT: A field is missing, a quantity is zero, or the two accounts are the same. Fix the named field; a change is never zero.\nNOT_FOUND: An item or an account is not in this workspace. Use items and accounts of this workspace.\nCONFLICT: The change would take the quantity below zero, or nothing would change. Check the quantity on hand first.\nPERIOD_LOCKED: The date falls in a closed period. Use a date in an open period.",
       "parametersJsonSchema": {

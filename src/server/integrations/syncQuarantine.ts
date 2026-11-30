@@ -374,3 +374,19 @@ export async function listSyncExceptions(
     .map(doc => doc.data() as SyncExceptionRecord)
     .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
 }
+
+export async function listIntegrationSyncRuns(
+  db: Firestore,
+  workspaceId: string,
+  limit = 25,
+): Promise<IntegrationSyncRunRecord[]> {
+  const capped = Math.max(1, Math.min(limit, 200));
+  const snap = await db.collection('integrationSyncRuns')
+    .where('workspaceId', '==', workspaceId)
+    .orderBy('startedAt', 'desc')
+    .limit(capped)
+    .get();
+  return snap.docs
+    .map(doc => doc.data() as IntegrationSyncRunRecord)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}

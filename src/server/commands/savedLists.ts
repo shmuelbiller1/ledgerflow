@@ -14,7 +14,7 @@
  * inside its own transaction, so a demotion between the two still refuses.
  */
 import { z } from 'zod';
-import type { CommandContext, CommandDefinition, CommandDescription, CommandPreview } from './types';
+import type { ApiKeyCommandScope, CommandContext, CommandDefinition, CommandDescription, CommandPreview } from './types';
 import { setAllocationRules } from '../services/allocationRuleService';
 import { setPriceLists } from '../services/priceListService';
 import { setSalesReps } from '../services/salesRepService';
@@ -40,6 +40,7 @@ const listBody = z.object({
 /** What a saved-list command needs beyond the shared shape: its name, its words, and the service call. */
 interface SavedListSpec<Result> {
   name: `${string}.${string}`;
+  apiKeyScope: ApiKeyCommandScope;
   describe: CommandDescription;
   preview(body: Readonly<Record<string, unknown>>): CommandPreview;
   run(ctx: CommandContext, body: Readonly<Record<string, unknown>>): Promise<Result>;
@@ -62,7 +63,7 @@ function savedListCommand<Result>(spec: SavedListSpec<Result>): CommandDefinitio
     },
     audit() { return null; },
     inverse() { return null; },
-    apiKeyScope: 'write:workspaces',
+    apiKeyScope: spec.apiKeyScope,
     risk: 'normal',
     describe: spec.describe,
   };

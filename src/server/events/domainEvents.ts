@@ -140,6 +140,9 @@ const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'webhook.test',
   'webhook.replay',
   'webhook.rotatesecret',
+  'integration.sync',
+  'integration.retryexception',
+  'integration.dismissexception',
 ]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

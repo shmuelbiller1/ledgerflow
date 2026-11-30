@@ -52,6 +52,16 @@ export function importsOf(source: string): Array<{ specifier: string; line: numb
   return found;
 }
 
+const DIRECT_ACCOUNTING_SERVICES = new Set([
+  'src/server/services/ledgerDoor',
+  'src/server/services/ledgerBulkCommit',
+  'src/server/services/paymentService',
+  'src/server/services/documentPostService',
+  'src/server/services/creditService',
+  'src/server/services/depositService',
+  'src/server/services/cogsStockService',
+]);
+
 /** Where a specifier points, in repository terms. */
 export function layerOf(
   file: string,
@@ -79,7 +89,8 @@ export function layersViolationsForSource(file: string, source: string): string[
   const clientNonUiPrefix = ['src/lib/', 'src/hooks/', 'src/stores/', 'src/services/'].find(p => file.startsWith(p));
   const isComponent = file.startsWith('src/components/');
   const isExtension = file.startsWith('src/extensions/');
-  if (!clientNonUiPrefix && !isComponent && !isExtension) return violations;
+  const isIntegration = file.startsWith('src/server/integrations/');
+  if (!clientNonUiPrefix && !isComponent && !isExtension && !isIntegration) return violations;
 
   for (const { specifier, line } of importsOf(source)) {
     const layer = layerOf(file, specifier);
@@ -97,6 +108,16 @@ export function layersViolationsForSource(file: string, source: string): string[
     }
     if (isExtension && (layer === 'server-db' || layer === 'server-ledger-door')) {
       violations.push(`${file}:${line} — extensions/ must not import server/db or ledgerDoor directly (${specifier})`);
+    }
+    if (isIntegration && specifier.startsWith('.')) {
+      const resolvedNoExt = path
+        .relative(process.cwd(), path.resolve(path.dirname(file), specifier))
+        .split(path.sep)
+        .join('/')
+        .replace(/\.[jt]sx?$/, '');
+      if (DIRECT_ACCOUNTING_SERVICES.has(resolvedNoExt)) {
+        violations.push(`${file}:${line} — server/integrations/ must route accounting writes through registered commands, not ${specifier}`);
+      }
     }
   }
   return violations;
@@ -119,6 +140,7 @@ const scoped = [
   ...filesIn('src/services'),
   ...filesIn('src/components'),
   ...optionalFilesIn('src/extensions'),
+  ...optionalFilesIn('src/server/integrations'),
 ];
 
 describe('F-40 architecture layers', () => {

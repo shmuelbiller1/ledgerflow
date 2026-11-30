@@ -34,7 +34,7 @@ export function useApiHubModel() {
   const keyGeneration = useRef(0);
   const { setSafeTimeout } = useTimeout();
   const [activeTab, setActiveTab] = useState<'overview' | 'keys' | 'logs' | 'docs' | 'billing' | 'sandbox'>('overview');
-  const [keysSubTab, setKeysSubTab] = useState<'keys' | 'webhooks'>('keys');
+  const [keysSubTab, setKeysSubTab] = useState<'keys' | 'webhooks' | 'integrations'>('keys');
   const [activeDoc, setActiveDoc] = useState('post-transaction');
   const [docLang, setDocLang] = useState<'curl' | 'python' | 'node'>('curl');
 

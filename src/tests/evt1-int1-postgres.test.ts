@@ -13,6 +13,16 @@ import {
 } from '../server/events/outboxDispatcher';
 import { listWebhookDeliveries } from '../server/events/webhookDeliveryService';
 import { claimExternalEntityLinkInTx, resolveInternalIdForExternalEntity } from '../server/integrations/externalLinks';
+import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
+import {
+  handleInboundProviderWebhook,
+  registerInboundWebhookProcessor,
+  signInboundWebhookPayload,
+} from '../server/integrations/inboundWebhookGateway';
+import {
+  registerIntegrationSyncAdapter,
+  runIntegrationConnectionSync,
+} from '../server/integrations/syncEngine';
 import { listSyncExceptions, quarantineSyncException } from '../server/integrations/syncQuarantine';
 import { mergeAccounts } from '../server/services/accountMergeService';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
@@ -38,9 +48,9 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
   after(async () => {
     await flushScheduledOutboxDrains();
     for (const table of [
-      'outboxEvents', 'webhookDeliveries', 'webhookSubscriptions', 'externalEntityLinks',
-      'syncExceptions', 'integrationSyncRuns', 'integrationConnections', 'transactions',
-      'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
+      'integrationInboxEvents', 'outboxEvents', 'webhookDeliveries', 'webhookSubscriptions',
+      'externalEntityLinks', 'syncExceptions', 'integrationSyncRuns', 'integrationConnections',
+      'customers', 'transactions', 'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
     ]) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
@@ -186,5 +196,61 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
     assert.equal(boundedExceptions.length, 2);
     assert.equal(boundedExceptions[0].externalId, 'xero_b_3');
     assert.equal((await sweepPendingOutboxEvents(db as never, { workspaceId: ws, limit: 10 })).scanned, 0);
+  });
+
+  test('PostgreSQL integrationInboxEvents CAS deduplicates 5 concurrent webhook deliveries and fences syncLeaseToken', async () => {
+    const now = new Date('2026-11-29T18:00:00.000Z');
+    const nowSec = Math.floor(now.getTime() / 1000);
+    const secret = 'whsec_pg_inbound_secret_5566';
+    const conn = await upsertIntegrationConnection(db as never, {
+      connectionId: id('conn_pg_shop'),
+      workspaceId: ws,
+      actorUid: OWNER,
+      provider: 'shopify',
+      displayName: 'PG Shopify',
+      credentials: { webhookSecret: secret, accessToken: 'shpat_pg_1234' },
+      now: () => now,
+    });
+
+    let processorRuns = 0;
+    const unregisterWh = registerInboundWebhookProcessor('shopify', async () => {
+      processorRuns++;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    const unregisterSync = registerIntegrationSyncAdapter('shopify', {
+      async pullPage() {
+        await new Promise(resolve => setTimeout(resolve, 25));
+        return { records: [], nextCursor: 'pg_cur_1', hasMore: false };
+      },
+    });
+
+    try {
+      const rawBody = Buffer.from(JSON.stringify({ id: 'pg_evt_999', type: 'orders/paid' }), 'utf8');
+      const sig = signInboundWebhookPayload(secret, rawBody, nowSec);
+      const outcomes = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          handleInboundProviderWebhook({
+            db: db as never,
+            provider: 'shopify',
+            connectionId: conn.id,
+            rawBody,
+            headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sig },
+            now: () => now,
+          }),
+        ),
+      );
+      assert.equal(processorRuns, 1, 'live Postgres CAS ran webhook processor once across 5 concurrent requests');
+      assert.equal(outcomes.filter(o => o.httpStatus === 200 && 'deduplicated' in o.body && !o.body.deduplicated).length, 1);
+
+      const syncOutcomes = await Promise.all([
+        runIntegrationConnectionSync(db as never, { workspaceId: ws, connectionId: conn.id, now: () => now }),
+        runIntegrationConnectionSync(db as never, { workspaceId: ws, connectionId: conn.id, now: () => now }),
+      ]);
+      assert.equal(syncOutcomes.filter(o => o.kind === 'completed').length, 1);
+      assert.equal(syncOutcomes.filter(o => o.kind === 'busy').length, 1);
+    } finally {
+      unregisterWh();
+      unregisterSync();
+    }
   });
 });

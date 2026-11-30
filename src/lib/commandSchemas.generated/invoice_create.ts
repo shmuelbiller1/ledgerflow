@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "settledByRecordsCents": COMMAND_SCHEMA_PARTS.part136,
         "currency": COMMAND_SCHEMA_PARTS.part52,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part78,
-        "status": COMMAND_SCHEMA_PARTS.part223,
+        "status": COMMAND_SCHEMA_PARTS.part224,
         "date": COMMAND_SCHEMA_PARTS.part25,
         "dueDate": COMMAND_SCHEMA_PARTS.part25,
         "paymentToken": COMMAND_SCHEMA_PARTS.part25,
@@ -33,7 +33,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "isLocked": COMMAND_SCHEMA_PARTS.part28,
         "lockedAt": COMMAND_SCHEMA_PARTS.part25,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part25,
-        "type": COMMAND_SCHEMA_PARTS.part195,
+        "type": COMMAND_SCHEMA_PARTS.part196,
         "recurringInterval": COMMAND_SCHEMA_PARTS.part128,
         "paymentTerms": COMMAND_SCHEMA_PARTS.part55,
         "progressPercentage": COMMAND_SCHEMA_PARTS.part86,
@@ -41,7 +41,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "paymentDate": COMMAND_SCHEMA_PARTS.part25,
         "paidAt": COMMAND_SCHEMA_PARTS.part25,
         "posted": COMMAND_SCHEMA_PARTS.part28,
-        "approval": COMMAND_SCHEMA_PARTS.part284,
+        "approval": COMMAND_SCHEMA_PARTS.part287,
         "discountCents": COMMAND_SCHEMA_PARTS.part136,
         "retainageCents": COMMAND_SCHEMA_PARTS.part136,
         "depositCents": COMMAND_SCHEMA_PARTS.part136,
@@ -52,7 +52,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part157,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part61,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part174,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part269,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part272,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part28
       },
       "required": [
@@ -60,7 +60,7 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part25,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part225
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part226
   },
   "required": [
     "invoice"

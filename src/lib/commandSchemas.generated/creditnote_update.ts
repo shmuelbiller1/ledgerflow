@@ -25,7 +25,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "taxInclusive": COMMAND_SCHEMA_PARTS.part28,
         "taxVersion": COMMAND_SCHEMA_PARTS.part45,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part174,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part273
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part276
       }
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part25

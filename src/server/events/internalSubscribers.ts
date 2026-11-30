@@ -148,15 +148,11 @@ export function recordDomainEventEffectIntents(
 async function handleApprovalNotificationEvent(db: Firestore, envelope: DomainEventEnvelope): Promise<void> {
   const approval = extractApprovalNotice(envelope);
   if (!approval) return;
-  const [wsSnap, invSnap] = await Promise.all([
-    db.collection('workspaces').doc(envelope.workspaceId).get(),
-    db.collection('invoices').doc(approval.invoiceId).get(),
-  ]);
+  const invSnap = await db.collection('invoices').doc(approval.invoiceId).get();
   const invoice = invSnap.data();
   if (!invoice || invoice.workspaceId !== envelope.workspaceId) return;
   await notifyApproval(db, {
     workspaceId: envelope.workspaceId,
-    workspace: wsSnap.data() ?? undefined,
     invoiceId: approval.invoiceId,
     invoice,
     event: approval.event,
@@ -175,7 +171,8 @@ async function handlePaymentSideEffectsEvent(
   if (!payment || payment.workspaceId !== envelope.workspaceId) return undefined;
   const sendRemittance = isPlainRecord(envelope.payload) && envelope.payload.sendRemittance === true;
   const actorUid = envelope.actorUid && envelope.actorUid !== 'system' ? envelope.actorUid : undefined;
-  return afterPaymentRecorded(db, { ...payment, id: paymentId }, actorUid, { remittance: sendRemittance });
+  const out = await afterPaymentRecorded(db, { ...payment, id: paymentId }, actorUid, { remittance: sendRemittance });
+  return typeof out === 'string' ? out : undefined;
 }
 
 /**
