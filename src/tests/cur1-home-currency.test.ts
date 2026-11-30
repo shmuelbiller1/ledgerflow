@@ -20,9 +20,15 @@ test('CUR-1: KWD books get fils (three decimals), not a tenth of them', () => {
   assert.equal(lineAmount(kwd, { ...tx, exchangeRate: 0.33 } as Transaction, 'KWD'), 3300);
 });
 
-test('CUR-1: with no currency passed, the open books\' currency is used, not USD', () => {
+test('the helpers stay pure: the open books in the browser never change their answer (Codex #1083)', () => {
   win.window = { __ledgerBaseCurrency: 'JPY' };
-  assert.equal(lineAmount(line, tx), 1600);
+  assert.equal(lineAmount(line, tx), 160000, 'no currency passed: the documented USD default, not the browser');
+});
+
+test('CUR-1: the Journal Sheet converts with the books\' currency', async () => {
+  const { computeJournalSheet } = await import('../server/reports/itemReports');
+  const sheet = computeJournalSheet([{ ...tx, status: 'posted' } as unknown as Transaction], [], undefined, undefined, 'JPY');
+  assert.equal(sheet.entries[0]?.debitCents, 1600);
 });
 
 test('CUR-1: the totals bar converts with the books\' currency', () => {

@@ -1,5 +1,5 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
-import { currencyDigits, minorUnitRate, openBooksCurrency } from './currencyMinorUnits';
+import { currencyDigits, minorUnitRate } from './currencyMinorUnits';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -98,11 +98,12 @@ export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: s
 /**
  * An amount in an entry's own minor units in the home currency's, for entries that carry no stored
  * home amount. The rate is per major unit, so yen and dinars scale by their own minor units (#844);
- * rate 1 is already the home currency. The home currency is the one passed, else the open books' (CUR-1).
+ * rate 1 is already the home currency. CUR-1 (#1081): pass the books' currency; without one the USD default
+ * stays (these helpers are pure: they never read the open books from the browser, Codex #1083).
  */
 function toHomeMinor(amount: number, rate: number, currency?: string, homeCurrency?: string): number {
   // same rounding as before for same-digit currencies; only the scale changes
-  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || openBooksCurrency())));
+  return Math.round(amount * (rate === 1 || !currency ? rate : minorUnitRate(rate, currency, homeCurrency || 'USD')));
 }
 
 /**
@@ -136,7 +137,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // currency with other decimals than the books' converts by rate × 10^(home digits − entry digits):
   // ¥1,000,000 at 0.0067 is 670,000 cents, not 6,700. Rate-1 lines are already in the home currency.
   // books without a currency are in USD, as documentMinorRate and every other caller assume
-  const home = homeCurrency || openBooksCurrency();
+  const home = homeCurrency || 'USD';
   const shifted = Boolean(t.currency) && currencyDigits(t.currency) !== currencyDigits(home);
   const factorOf = (l: TransactionLine) => (rateOf(l) !== 1 && shifted ? minorUnitRate(rateOf(l), t.currency, home) : rateOf(l));
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));

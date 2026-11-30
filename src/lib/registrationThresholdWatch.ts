@@ -193,11 +193,11 @@ function windowsFor(effect: RegistrationThresholdEffect, asOf: string): PeriodWi
   }
 }
 
-function splitLine(line: TransactionLine, tx: Transaction): Array<{ line: TransactionLine; signedCents: number }> | null {
+function splitLine(line: TransactionLine, tx: Transaction, homeCurrency?: string): Array<{ line: TransactionLine; signedCents: number }> | null {
   const splits = line.splitAllocations || [];
-  if (splits.length === 0) return [{ line, signedCents: lineAmount(line, tx) }];
+  if (splits.length === 0) return [{ line, signedCents: lineAmount(line, tx, homeCurrency) }];
   if (!validateSplitAllocations(splits).valid) return null;
-  const full = lineAmount(line, tx);
+  const full = lineAmount(line, tx, homeCurrency);
   const sign = Math.sign(full);
   let assigned = 0;
   return splits.map((split, index) => {
@@ -268,7 +268,7 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
       const line = tx.lines[index];
       if (line.isTransfer || !isRevenueAccount(accountById.get(line.accountId))) continue;
       const lineKey = `${tx.id}:${line.id || index}`;
-      const allocations = splitLine(line, tx);
+      const allocations = splitLine(line, tx, input.baseCurrency);
       if (!allocations) {
         invalidSplitLines.add(lineKey);
         unclassifiedLines.add(lineKey);
