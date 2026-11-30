@@ -8,7 +8,7 @@ import { parseNaturalLanguageEntry } from '../../lib/algorithms/nl-parser';
 import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
-import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits } from '../../lib/utils';
+import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isCashAccount } from '../../lib/txFilters';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
@@ -49,6 +49,8 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; method?: string; dateStr?: string } | null>(null);
+  // MU-01: the amount box and the parse read and write the books' own minor units.
+  const booksCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
   const [, setReceiptMode] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { handleQuickAdd, handleParseReceipt } = useTransactionActions();
@@ -71,6 +73,8 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     if (text.length < 5) return;
     const timer = setTimeout(async () => {
       setIsAiParsing(true);
+      // MU-01: the fallback parse reads the amount in the books' own minor units.
+      const booksCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
       try {
         const { accounts, projects } = useLedgerStore.getState();
         const catNames = accounts.map(a => a.name);
@@ -86,7 +90,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
             dateStr: r.date
           });
         } else {
-          const fallback = parseNaturalLanguageEntry(text);
+          const fallback = parseNaturalLanguageEntry(text, booksCurrency);
           setParsed({
             action: fallback.action,
             amount: fallback.amountCents || 0,
@@ -96,13 +100,13 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           });
         }
       } catch {
-        const fallback = parseNaturalLanguageEntry(text);
+        const fallback = parseNaturalLanguageEntry(text, booksCurrency);
         setParsed({
-            action: fallback.action,
-            amount: fallback.amountCents || 0,
-            description: fallback.description,
-            method: fallback.method,
-            dateStr: fallback.dateStr
+          action: fallback.action,
+          amount: fallback.amountCents || 0,
+          description: fallback.description,
+          method: fallback.method,
+          dateStr: fallback.dateStr
         });
       } finally {
         setIsAiParsing(false);
@@ -221,10 +225,10 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <input 
                   aria-label="Amount ($)"
                   type="number" 
-                  step="0.01"
+                  step={amountStep(booksCurrency)}
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
-                  value={(parsed.amount / 100).toFixed(2)}
-                  onChange={(e) => setParsed({...parsed, amount: Math.round(Number.parseFloat(e.target.value || '0') * 100)})}
+                  value={parsed.amount ? formatDecimal(parsed.amount, booksCurrency) : ''}
+                  onChange={(e) => setParsed({...parsed, amount: readAmountCents(e.target.value, { currency: booksCurrency }) ?? 0})}
                 />
               </div>
               <div>

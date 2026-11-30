@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
@@ -66,8 +67,8 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total FX Exposure', value: `$${(totalBaseExposure / 100).toLocaleString()}`, color: 'orange' },
-        { label: 'Potential Shock Loss', value: `-$${(shockImpact / 100).toLocaleString()}`, color: 'red' }
+        { label: 'Total FX Exposure', value: `${formatCurrency(totalBaseExposure, ctx.reportingCurrency)}`, color: 'orange' },
+        { label: 'Potential Shock Loss', value: `-${formatCurrency(shockImpact, ctx.reportingCurrency)}`, color: 'red' }
       ],
       charts: [
         {
@@ -79,8 +80,8 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Entity has $${(totalBaseExposure / 100).toLocaleString()} net exposed to non-base currencies across ${currencyExposureData.length} foreign currencies.`,
-        `A ${inputs.shockPct}% adverse move in FX rates would result in a $${(shockImpact / 100).toLocaleString()} realized shock loss.`,
+        `Entity has ${formatCurrency(totalBaseExposure, ctx.reportingCurrency)} net exposed to non-base currencies across ${currencyExposureData.length} foreign currencies.`,
+        `A ${inputs.shockPct}% adverse move in FX rates would result in a ${formatCurrency(shockImpact, ctx.reportingCurrency)} realized shock loss.`,
         `Consider implementing forward contracts or natural hedging to mitigate currency concentration.`
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)

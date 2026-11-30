@@ -14,7 +14,7 @@ import { saveChartAccount } from '../../lib/recordWrites';
 import { handleFirestoreError, OperationType } from '../../lib/firebaseUtils';
 import type { ActionContext } from './shared';
 import { errorMessage } from './shared';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 
 /** Workspace and period work: reset, year and month close, export, delete an account, recurring entries. (F-05, moved from useTransactionActions.) */
 const yearCloseOperationIds = new Map<string, string>();
@@ -88,13 +88,14 @@ export function createWorkspaceActions(ctx: ActionContext) {
 
   const handleExport = (transactions: Transaction[]) => {
     const headers = ['Date', 'Transaction ID', 'Description', 'Account ID', 'Account Name', 'Debit', 'Credit', 'Status', 'Project', 'Department'];
-    
+    const money = csvMoneyForBook(useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD');
+
     const rows: string[][] = [];
     transactions.forEach(t => {
       t.lines.forEach(l => {
         const amt = lineAmount(l, t);
-        const debit = amt > 0 ? csvMoney(amt) : '0.00';
-        const credit = amt < 0 ? csvMoney(Math.abs(amt)) : '0.00';
+        const debit = amt > 0 ? money(amt) : '0.00';
+        const credit = amt < 0 ? money(Math.abs(amt)) : '0.00';
         rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', l.department || '']);
       });
     });

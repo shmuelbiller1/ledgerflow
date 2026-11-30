@@ -13,6 +13,7 @@ import {
 import { motion } from 'motion/react';
 import { aiService } from '../../services/aiService';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -55,7 +56,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
         queryText, 
         businessContext, 
         accounts.map(a => a.name), 
-        uniqueProjects
+        uniqueProjects,
+        useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       const criteria = resolved || {};
       

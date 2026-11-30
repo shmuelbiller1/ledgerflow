@@ -61,7 +61,7 @@ export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
    source={accounts:scoped(source.accounts),customers:scoped(source.customers),vendors:scoped(source.vendors),transactions:scoped(source.transactions)};
    const filename=`${BRAND.fileSlug}-${kind}-${endDate}`;
    if(kind==='trial-balance'){
-    const table=trialBalanceExportTable(source.transactions,source.accounts,endDate,tbLayout);
+    const table=trialBalanceExportTable(source.transactions,source.accounts,endDate,tbLayout,exportCurrency);
     downloadCsv(filename+'.csv',table.headers,table.rows);
     // a trial balance that does not balance is still downloaded, but never silently
     if(table.debitCents!==table.creditCents)setError(`Downloaded, but debits (${csvMoney(table.debitCents)}) and credits (${csvMoney(table.creditCents)}) differ by ${csvMoney(Math.abs(table.debitCents-table.creditCents))}. Data Health shows the entries that don't balance.`);
@@ -72,7 +72,7 @@ export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
     const account=source.accounts.find(row=>row.id===accountId);if(!account)throw new Error('Choose an account included in this workspace export.');
     const lines=bankExportLines(source.transactions,account,{startDate,endDate},exportCurrency);
     const balance=computeGeneralLedger([account],source.transactions,undefined,endDate).accounts[0].endingBalanceCents;
-    const text=format==='qif'?generateQIF(lines):generateOFX(lines,{...account,currency:exportCurrency,balanceCents:balance},{startDate,endDate});
+    const text=format==='qif'?generateQIF(lines,exportCurrency):generateOFX(lines,{...account,currency:exportCurrency,balanceCents:balance},{startDate,endDate});
     const blob=new Blob([text],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename+'.'+format;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
    }
    toast.success(isGuest?'Demo records exported.':'Complete workspace records exported.');

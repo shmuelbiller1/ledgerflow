@@ -6,6 +6,7 @@ import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
 import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
 import { computeCashFlow } from '../../server/reports/computeReports';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFinancialReporting, ServerCashFlowData } from '../../hooks/useFinancialReporting';
@@ -29,6 +30,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
+  const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts]);
@@ -203,27 +205,28 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       'Posted cash movements',
     ));
 
+    const major = (cents: number) => minorToMajor(cents, baseCurrency);
     const rows = [
       {
         metric: `CASH FLOWS FROM ${labels.operating.toUpperCase()}`,
-        amount: currentData.operating.total / 100,
-        prior: isComp ? prevData.operating.total / 100 : null
+        amount: major(currentData.operating.total),
+        prior: isComp ? major(prevData.operating.total) : null
       },
       {
         metric: `CASH FLOWS FROM ${labels.investing.toUpperCase()}`,
-        amount: currentData.investing.total / 100,
-        prior: isComp ? prevData.investing.total / 100 : null
+        amount: major(currentData.investing.total),
+        prior: isComp ? major(prevData.investing.total) : null
       },
       {
         metric: `CASH FLOWS FROM ${labels.financing.toUpperCase()}`,
-        amount: currentData.financing.total / 100,
-        prior: isComp ? prevData.financing.total / 100 : null
+        amount: major(currentData.financing.total),
+        prior: isComp ? major(prevData.financing.total) : null
       },
       [],
       {
         metric: labels.netChange.toUpperCase(),
-        amount: currentData.netChange / 100,
-        prior: isComp ? prevData.netChange / 100 : null
+        amount: major(currentData.netChange),
+        prior: isComp ? major(prevData.netChange) : null
       }
     ];
 

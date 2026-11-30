@@ -1,4 +1,5 @@
 import { Transaction, ChartAccount } from '../../types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
@@ -109,10 +110,10 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Raw Liquidity', value: `$${(result.rawCashCents/100).toLocaleString(undefined, {minimumFractionDigits: 2})}` },
-        { label: 'YTD Tax Reserve', value: `$${(result.estimatedTaxCents/100).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: 'red' },
-        { label: 'Operating Buffer (60-Days)', value: `$${(result.recommendedReserveCents/100).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: 'orange' },
-        { label: 'True Safe-to-Spend', value: `$${(result.safeToSpendCents/100).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: 'green' }
+        { label: 'Raw Liquidity', value: `${formatCurrency(result.rawCashCents, ctx.reportingCurrency)}` },
+        { label: 'YTD Tax Reserve', value: `${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)}`, color: 'red' },
+        { label: 'Operating Buffer (60-Days)', value: `${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)}`, color: 'orange' },
+        { label: 'True Safe-to-Spend', value: `${formatCurrency(result.safeToSpendCents, ctx.reportingCurrency)}`, color: 'green' }
       ],
       charts: [
           {
@@ -126,7 +127,7 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
           }
       ],
       insights: [
-        `Calculated an effective tax rate of ${result.effectiveTaxRate.toFixed(2)}% resulting in a $${(result.estimatedTaxCents/100).toLocaleString()} projected liability on $${(result.netProfitCents/100).toLocaleString()} YTD net profit (${result.expensesCents > 0 ? `$${(result.expensesCents/100).toLocaleString()} recognized expenses` : 'zero expenses'}).`,
+        `Calculated an effective tax rate of ${result.effectiveTaxRate.toFixed(2)}% resulting in a ${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)} projected liability on ${formatCurrency(result.netProfitCents, ctx.reportingCurrency)} YTD net profit (${result.expensesCents > 0 ? `${formatCurrency(result.expensesCents, ctx.reportingCurrency)} recognized expenses` : 'zero expenses'}).`,
         `Automatically modeled a 60-day operating expense buffer of $${(result.recommendedReserveCents/100).toLocaleString()} based on trailing transactional averages.`,
         result.safeToSpendCents < 0 
           ? 'WARNING: Current liquidity is insufficient to cover accrued tax liabilities and standard operating reserves. Immediate capital intervention required.'

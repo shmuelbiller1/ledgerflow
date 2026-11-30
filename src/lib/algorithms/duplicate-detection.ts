@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { Transaction } from '../../types';
 import { parseLocalDate } from '../calendarDate';
 
@@ -92,7 +93,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
         insights.push(`Found ${suspectedDuplicates.length} SUSPECTED duplicates (same amount, similar description, within ${timeWindowDays} days).`);
       }
       
-      insights.push(`Total potential capital at risk from double-payments: $${(totalRiskAmount / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}`);
+      insights.push(`Total potential capital at risk from double-payments: ${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`);
     }
 
     // Prepare chart data (Distribution of duplicate sizes)
@@ -122,7 +123,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
         type: 'Exact',
         date1: t1.date,
         date2: t2.date,
-        amount: `$${(Math.abs(t1.totalAmountCents) / 100).toFixed(2)}`,
+        amount: `${formatCurrency(Math.abs(t1.totalAmountCents), ctx.reportingCurrency)}`,
         description1: t1.description,
         description2: t2.description,
         sourceIds: [t1.id, t2.id]
@@ -132,7 +133,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
         type: 'Suspected',
         date1: t1.date,
         date2: t2.date,
-        amount: `$${(Math.abs(t1.totalAmountCents) / 100).toFixed(2)}`,
+        amount: `${formatCurrency(Math.abs(t1.totalAmountCents), ctx.reportingCurrency)}`,
         description1: t1.description,
         description2: t2.description,
         sourceIds: [t1.id, t2.id]
@@ -147,7 +148,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Exact Duplicates', value: exactDuplicates.length, color: exactDuplicates.length > 0 ? 'text-rose-500' : 'text-slate-500' },
         { label: 'Suspected', value: suspectedDuplicates.length, color: suspectedDuplicates.length > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'Capital at Risk', value: `$${(totalRiskAmount / 100).toLocaleString()}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
+        { label: 'Capital at Risk', value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {

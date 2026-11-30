@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { byCodeUnit } from '../codeUnitOrder';
 
@@ -110,8 +111,8 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'LTV:CAC Ratio', value: `${ltvCacRatio.toFixed(1)}x`, color: ratioColor },
-        { label: 'Customer Lifetime Value', value: `$${(ltv/100).toLocaleString(undefined, {maximumFractionDigits:0})}` },
-        { label: 'Customer Acquisition Cost', value: `$${(cac/100).toLocaleString(undefined, {maximumFractionDigits:0})}` },
+        { label: 'Customer Lifetime Value', value: `${formatCurrency(ltv, ctx.reportingCurrency)}` },
+        { label: 'Customer Acquisition Cost', value: `${formatCurrency(cac, ctx.reportingCurrency)}` },
         { label: 'Payback Period', value: `${paybackMonths.toFixed(1)} Mos` }
       ],
       charts: [

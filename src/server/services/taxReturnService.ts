@@ -145,12 +145,17 @@ export async function fileTaxReturn(db: Firestore, input: { workspaceId: string;
   // whole-workspace filing and a registration's filing for the same period cannot both go through
   return db.runTransaction(async t => {
     if ((await t.get(ref)).exists) throw new TaxReturnError(409, 'A return for this period was already filed');
-    const samePeriod = (await t.get(db.collection('taxReturns').where('workspaceId', '==', input.workspaceId))).docs
-      .map(d => d.data()).filter(r => r.startDate === input.startDate && r.endDate === input.endDate);
-    if (samePeriod.some(r => !r.registration) || (!input.registration && samePeriod.length > 0)) {
-      throw new TaxReturnError(409, input.registration
-        ? 'A return for the whole workspace was already filed for this period'
-        : 'Returns for single registrations were already filed for this period; file each registration\'s return apart');
+    const overlaps = (await t.get(db.collection('taxReturns').where('workspaceId', '==', input.workspaceId))).docs
+      .map(d => d.data()).filter(r => r.startDate <= input.endDate && input.startDate <= r.endDate);
+    if (input.registration) {
+      if (overlaps.some(r => !r.registration)) {
+        throw new TaxReturnError(409, 'A return for the whole workspace was already filed for an overlapping period');
+      }
+      if (overlaps.some(r => r.registration === input.registration)) {
+        throw new TaxReturnError(409, 'A return for this registration was already filed for an overlapping period');
+      }
+    } else if (overlaps.length > 0) {
+      throw new TaxReturnError(409, 'Returns for single registrations were already filed for an overlapping period; file each registration\'s return apart');
     }
     const kind: 'sales_tax' | 'vat' | undefined = input.registration ? (isSalesTaxReg ? 'sales_tax' : 'vat') : undefined;
     const filed = {

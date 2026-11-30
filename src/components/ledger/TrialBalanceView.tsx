@@ -21,7 +21,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable, lineAmount, isTransactionInDateRange } from '../../lib/txFilters';
 import { useFinancialReporting, ServerTrialBalanceData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { AccountGroupToggle } from './AccountGroupControls';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
@@ -58,6 +59,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions || []);
   const journalEntries = useLedgerStore(s => s.journalEntries || []);
+  const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
   // A-235: the trial balance reads the chart of accounts, the entries and the journal entries
   const dataHealth = useScreenDataHealth(['accounts', 'transactions', 'journalEntries']);
   
@@ -303,11 +305,12 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   // The export keeps the trial balance's own lines: a group's subtotal would count those lines twice,
   // and the file's debits and credits would no longer agree (K-14).
   const handleExportCSV = () => {
+    const money = csvMoneyForBook(baseCurrency);
     downloadCsv(`trial_balance_as_of_${asOfDate}.csv`,
       ['Account Code', 'Account Name', 'Classification', 'Debit', 'Credit'],
       [
-        ...trialBalance.lines.map(line => [line.code || '', line.name || '', line.type || '', csvMoney(line.debit), csvMoney(line.credit)]),
-        ['TOTAL', '', '', csvMoney(trialBalance.totalDebits), csvMoney(trialBalance.totalCredits)],
+        ...trialBalance.lines.map(line => [line.code || '', line.name || '', line.type || '', money(line.debit), money(line.credit)]),
+        ['TOTAL', '', '', money(trialBalance.totalDebits), money(trialBalance.totalCredits)],
       ]);
   };
 
@@ -324,16 +327,16 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       code: line.code || '',
       name: line.name || '',
       type: line.type || '',
-      debit: line.debit / 100,
-      credit: line.credit / 100
+      debit: minorToMajor(line.debit, baseCurrency),
+      credit: minorToMajor(line.credit, baseCurrency)
     }));
 
     rows.push({
       code: 'TOTAL',
       name: '',
       type: '',
-      debit: trialBalance.totalDebits / 100,
-      credit: trialBalance.totalCredits / 100
+      debit: minorToMajor(trialBalance.totalDebits, baseCurrency),
+      credit: minorToMajor(trialBalance.totalCredits, baseCurrency)
     });
 
     await exportToExcel(columns, rows, {

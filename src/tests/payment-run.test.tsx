@@ -63,6 +63,17 @@ describe('Which bills, and the bank file', () => {
     ].join('\r\n'));
     assert.deepEqual(missingBankDetails(payments, bank).map(p => p.partyName), ['Ink Ltd']);
   });
+
+  test('the bank file writes the amount in the currency’s own minor units', () => {
+    const payment = (amountCents: number) => ({ partyId: 'v', partyName: 'Vendor', amountCents, allocations: [] });
+    const bank = () => undefined;
+    // JPY (0 decimals): ¥500,000 is written 500000, not 5000.00
+    assert.match(bankFileCsv([payment(500000)], bank, { date: '2026-02-12', currency: 'JPY' }), /"500000","JPY"/);
+    // KWD (3 decimals): KWD 1.250 is 1250 fils, written 1.250, not 12.50
+    assert.match(bankFileCsv([payment(1250)], bank, { date: '2026-02-12', currency: 'KWD' }), /"1.250","KWD"/);
+    // USD (2 decimals) is unchanged
+    assert.match(bankFileCsv([payment(125000)], bank, { date: '2026-02-12', currency: 'USD' }), /"1250.00","USD"/);
+  });
 });
 
 describe('The payment run dialog', () => {

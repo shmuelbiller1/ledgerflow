@@ -138,7 +138,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
       header: salesText('table.amount', 'Amount'),
       cell: ({ row }) => (
         <span className="block text-right font-bold font-mono text-[var(--text)] text-sm tracking-tight tabular-nums">
-          {formatCurrency(row.original.amountCents || 0)}
+          {formatCurrency(row.original.amountCents || 0, row.original.currency)}
         </span>
       ),
     },

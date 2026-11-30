@@ -39,13 +39,13 @@ export default function ImportAcceptanceView() {
     return () => { live = false; };
   }, [key]);
   const shown = result && result.key === key ? result : null;
-  const acceptance = useMemo(() => (source && shown?.rows ? compareImport(source.data, accounts, shown.rows, workspace?.defaultAccountMappings) : null), [source, shown, accounts, workspace?.defaultAccountMappings]);
+  const acceptance = useMemo(() => (source && shown?.rows ? compareImport(source.data, accounts, shown.rows, workspace?.defaultAccountMappings, currency) : null), [source, shown, accounts, workspace?.defaultAccountMappings, currency]);
   const money = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents, currency));
 
   const readFile = async (file: File | undefined) => {
     if (!file) return;
     const text = await file.text();
-    setSource({ name: file.name, data: readSourceTrialBalance(text) });
+    setSource({ name: file.name, data: readSourceTrialBalance(text, currency) });
   };
 
   return (

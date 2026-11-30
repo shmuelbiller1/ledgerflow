@@ -57,7 +57,27 @@ const WRONG = [row('cash', 500_000), row('ar', 150_000, 30_000), row('office', 8
 const WRONG_CHART = CHART.filter(a => a.id !== 'petty');
 
 test('amounts as exports write them', () => {
-  assert.deepEqual(['1,234.56', '$1,234.56', '-12.00', '(12.00)', '', '7', '7.5', 'abc', '1.234'].map(amountCents), [123_456, 123_456, -1_200, -1_200, 0, 700, 750, null, null]);
+  assert.deepEqual(['1,234.56', '$1,234.56', '-12.00', '(12.00)', '', '7', '7.5', 'abc', '1.234'].map(t => amountCents(t)), [123_456, 123_456, -1_200, -1_200, 0, 700, 750, null, null]);
+});
+
+test('amounts read in the workspace currency’s own minor units', () => {
+  // JPY (0 decimals): 1,234,000 is 1,234,000 minor units, not 123,400,000
+  assert.equal(amountCents('1,234,000', 'JPY'), 1_234_000);
+  assert.equal(amountCents('5,000', 'JPY'), 5_000);
+  // KWD (3 decimals): 1.250 is 1250 fils
+  assert.equal(amountCents('1.250', 'KWD'), 1250);
+  assert.equal(amountCents('-2,500.000', 'KWD'), -2_500_000);
+  // a two-decimal amount is still read the same way
+  assert.equal(amountCents('1,234.56', 'USD'), 123_456);
+});
+
+test('a JPY source trial balance that matches the ledger is accepted', () => {
+  const source = readSourceTrialBalance('Account,Debit,Credit\n1000 Cash,500000,\n2000 Revenue,,500000\n', 'JPY');
+  const r = compareImport(source, [
+    acc('cash', '1000', 'Cash', 'asset', 'Cash'),
+    acc('rev', '2000', 'Revenue', 'income', 'Sales'),
+  ], [{ id: 'cash', debit: 500_000, credit: 0 }, { id: 'rev', debit: 0, credit: 500_000 }], undefined, 'JPY');
+  assert.equal(r.accepted, true, r.problems.join(' | '));
 });
 
 test('the QuickBooks export is read: titles skipped, codes taken from the name, the total row checked', () => {

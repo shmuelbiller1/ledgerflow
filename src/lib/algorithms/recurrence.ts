@@ -1,4 +1,5 @@
 import { Transaction } from '../../types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { parseLocalDate } from '../calendarDate';
 import { isPostable } from '../../lib/txFilters';
@@ -107,7 +108,7 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Active Subscriptions', value: filtered.length },
-        { label: 'Estimated Mo. Run Rate', value: `$${(monthlyImpact/100).toFixed(2)}` },
+        { label: 'Estimated Mo. Run Rate', value: `${formatCurrency(monthlyImpact, ctx.reportingCurrency)}` },
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
       ],
       charts: [

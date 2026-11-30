@@ -11,6 +11,7 @@ import { resolveAccountRole } from './accountUtils';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from './accountDefaults';
 import type { ChartAccount } from '../types';
 import { splitLeadingCode } from './textShape';
+import { currencyDigits } from './currencyMinorUnits';
 
 import { BRAND_NAME } from '../config/brand';
 /** One line of the source trial balance: its balance as a debit (a credit balance is negative). */
@@ -43,23 +44,28 @@ export interface Acceptance {
   problems: string[];
 }
 
-/** "1,234.56", "$1,234.56", "-12.00", "(12.00)", "" → cents; null when it is not an amount. */
-export function amountCents(text: string): number | null {
+/** "1,234.56", "$1,234.56", "-12.00", "(12.00)", "" → minor units of `currency`; null when it is not an
+ * amount. The source trial balance is in the workspace currency, so the minor-unit exponent is that
+ * currency's own (whole yen, three-decimal dinars), not a fixed two decimals. */
+export function amountCents(text: string, currency?: string): number | null {
   const raw = text.trim().replace(/[\s$€£₪]/g, '').replace(/,/g, '');
   if (raw === '' || raw === '-') return 0;
   const negative = /^\(.*\)$/.test(raw) || raw.startsWith('-');
   const digits = raw.replace(/^\(|\)$/g, '').replace(/^-/, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(digits)) return null;
+  const exp = currencyDigits(currency);
+  // A 0-decimal currency (JPY) takes no fraction; otherwise up to `exp` digits.
+  if (!(exp === 0 ? /^\d+$/.test(digits) : new RegExp(`^\\d+(\\.\\d{1,${exp}})?$`).test(digits))) return null;
   const [whole, part = ''] = digits.split('.');
-  const cents = Number(whole) * 100 + Number(part.padEnd(2, '0'));
-  return negative ? -cents : cents;
+  const minor = Number(whole) * 10 ** exp + Number(part.padEnd(exp, '0'));
+  return negative ? -minor : minor;
 }
 
-const money = (cents: number) => (cents / 100).toFixed(2);
+const money = (cents: number, currency?: string) => (cents / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency));
 const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** The source file read: the header row with Debit and Credit, then one line per account; the total row is checked, not counted. */
-export function readSourceTrialBalance(csv: string): SourceTrialBalance {
+/** The source file read: the header row with Debit and Credit, then one line per account; the total row is checked, not counted.
+ * `currency` is the workspace currency the source amounts are written in (its minor units scale the figures). */
+export function readSourceTrialBalance(csv: string, currency?: string): SourceTrialBalance {
   const rows = parseCsv(csv);
   const problems: string[] = [];
   const headerAt = rows.findIndex(r => r.some(c => /^debit$/i.test(c.trim())) && r.some(c => /^credit$/i.test(c.trim())));
@@ -75,8 +81,8 @@ export function readSourceTrialBalance(csv: string): SourceTrialBalance {
     const row = headerAt + i + 2;
     const name = (r[accountCol] || '').trim();
     if (!name && !r.some(c => c.trim())) return;
-    const debit = amountCents(r[debitCol] || '');
-    const credit = amountCents(r[creditCol] || '');
+    const debit = amountCents(r[debitCol] || '', currency);
+    const credit = amountCents(r[creditCol] || '', currency);
     if (debit === null || credit === null) { problems.push(`Row ${row}: "${r[debitCol] || ''}" / "${r[creditCol] || ''}" is not an amount`); return; }
     if (/^total\b/i.test(name)) { fileTotal = { debit, credit }; return; }
     if (!name) { problems.push(`Row ${row}: an amount with no account`); return; }
@@ -89,13 +95,13 @@ export function readSourceTrialBalance(csv: string): SourceTrialBalance {
   const totalCreditCents = lines.reduce((s, l) => s + Math.max(0, -l.debitCents), 0);
   const total = fileTotal as { debit: number; credit: number } | null;
   if (total && (total.debit !== totalDebitCents || total.credit !== totalCreditCents)) {
-    problems.push(`The file's own total row (${money(total.debit)} / ${money(total.credit)}) is not the sum of its lines (${money(totalDebitCents)} / ${money(totalCreditCents)})`);
+    problems.push(`The file's own total row (${money(total.debit, currency)} / ${money(total.credit, currency)}) is not the sum of its lines (${money(totalDebitCents, currency)} / ${money(totalCreditCents, currency)})`);
   }
   return { lines, totalDebitCents, totalCreditCents, problems };
 }
 
 /** The source set against LedgerFlow: every account, and the five totals that say whether the move is complete. */
-export function compareImport(source: SourceTrialBalance, accounts: ChartAccount[], ledger: LedgerRow[], mappings?: Record<string, string | undefined>): Acceptance {
+export function compareImport(source: SourceTrialBalance, accounts: ChartAccount[], ledger: LedgerRow[], mappings?: Record<string, string | undefined>, currency?: string): Acceptance {
   const byCode = new Map(accounts.filter(a => a.code).map(a => [norm(String(a.code)), a]));
   const byName = new Map(accounts.map(a => [norm(a.name), a]));
   const ledgerOf = new Map(ledger.map(r => [r.id, r.debit - r.credit]));
@@ -162,6 +168,6 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
     roll('cash', 'Cash and bank', a => resolveAccountRole(a) === 'cash', 1),
     roll('tax', tax ? `Tax payable (${tax.name})` : 'Tax payable (no account set)', a => a.id === tax?.id, -1),
   ];
-  const problems = [...source.problems, ...ambiguity, ...(source.totalDebitCents !== source.totalCreditCents ? [`The source file does not balance: debits ${money(source.totalDebitCents)}, credits ${money(source.totalCreditCents)}`] : [])];
+  const problems = [...source.problems, ...ambiguity, ...(source.totalDebitCents !== source.totalCreditCents ? [`The source file does not balance: debits ${money(source.totalDebitCents, currency)}, credits ${money(source.totalCreditCents, currency)}`] : [])];
   return { checks, differences, agreeing, accepted: differences.length === 0 && checks.every(c => c.differenceCents === 0) && problems.length === 0, problems };
 }

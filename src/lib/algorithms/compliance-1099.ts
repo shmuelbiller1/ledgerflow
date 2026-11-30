@@ -3,6 +3,7 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
 
 export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
   id: '1099-totals',
@@ -31,7 +32,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       min: 0,
       max: 5000,
       step: 100,
-      defaultValue: 600
+      defaultValue: 2000
     }
   ],
   compute: (ctx, inputs: { "year": string; "threshold": number; [key: string]: unknown }): AlgoResult => {
@@ -40,8 +41,19 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     const bills = ctx.entities?.bills || [];
     
     const year = inputs['year'] || '2026';
-    const thresholdCents = (inputs['threshold'] ?? 600) * 100;
+    const yearNum = Number(year);
     const baseCurrency = ctx.reportingCurrency || 'USD';
+    // The threshold comes from the product's own dated 1099 table for the year, never a hard-coded
+    // $600. A year the IRS has not yet published (after 2026) falls back to the figure entered.
+    let thresholdCents: number;
+    let thresholdNote: string;
+    try {
+      thresholdCents = threshold1099CentsFor('1099-NEC', yearNum);
+      thresholdNote = `the IRS ${year} threshold`;
+    } catch {
+      thresholdCents = (inputs['threshold'] ?? 600) * 100;
+      thresholdNote = `the threshold you entered (no IRS ${year} threshold is published yet)`;
+    }
 
     // Filter to 1099 vendors
     const eligibleVendors = vendors.filter((v) => v.is1099);
@@ -121,7 +133,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold for tax year ${year}.`,
+        `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold (${thresholdNote}) for tax year ${year}.`,
         'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.'
       ],
       rows,

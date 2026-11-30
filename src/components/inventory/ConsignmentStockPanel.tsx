@@ -27,7 +27,7 @@ export default function ConsignmentStockPanel({ items, currency }: { items: Cons
           </p>
         </div>
         <button type="button"
-          onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items))}
+          onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items, currency))}
           className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]">
           Download CSV
         </button>

@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { drawLine } from './pdfText';
 import { fonts } from './pdfService';
 import { yearToDate, type PayRunEmployeeLine } from '../../lib/payRunPosting';
@@ -20,7 +21,11 @@ export interface PayslipLayout {
   note: string;
 }
 
-const money = (cents: number, currency: string) => `${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+const money = (cents: number, currency: string) => {
+  const digits = currencyDigits(currency);
+  const value = (Math.round(cents) || 0) / 10 ** digits;
+  return `${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${currency}`;
+};
 const clean = (value: unknown, max = 120) => [...String(value ?? '')].map(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127 ? ' ' : ch; }).join('').trim().slice(0, max);
 
 export function layoutPayslip(

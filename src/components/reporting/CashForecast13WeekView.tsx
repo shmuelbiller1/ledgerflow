@@ -8,7 +8,7 @@ import {
   CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, recurringDirection,
   type CashForecastReport, type ForecastRecurringRule, type ForecastDocument,
 } from '../../lib/cashForecast13Week';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill, Invoice } from '../../types';
@@ -18,12 +18,9 @@ import { useReportText, fill } from './useReportText';
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MAX_LINE_ROWS = 200;
 
-function centsFromText(value: string): number | undefined {
-  const cleaned = value.replace(/[^0-9.-]/g, '');
-  if (!cleaned) return 0;
-  const amount = Number(cleaned);
-  if (!Number.isFinite(amount)) return undefined;
-  return Math.round(amount * 100);
+function centsFromText(value: string, currency?: string): number | undefined {
+  // MU-01: the typed amount is read in the currency's own minor units, not a fixed ×100.
+  return readAmountCents(value, { currency }) ?? undefined;
 }
 
 /**
@@ -45,7 +42,7 @@ export default function CashForecast13WeekView() {
   const [openingCashText, setOpeningCashText] = useState('0');
   const homeCurrency = workspace?.currency || 'USD';
 
-  const openingCashCents = centsFromText(openingCashText);
+  const openingCashCents = centsFromText(openingCashText, homeCurrency);
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(asOf);
 
   const report = useMemo(() => {

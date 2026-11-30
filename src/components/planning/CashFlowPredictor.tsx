@@ -1,7 +1,7 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Activity, BarChart, Zap, Calendar, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
-import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -80,11 +80,11 @@ export default function CashFlowPredictor() {
     () =>
       evaluateHiringAffordability({
         runway: thirteenWeek,
-        annualBaseSalaryCents: Math.max(0, Math.round(hireSalaryDollars * 100)),
+        annualBaseSalaryCents: Math.max(0, readAmountCents(String(hireSalaryDollars), { currency: workspace?.currency || 'USD' }) ?? 0),
         payrollBurdenBps: 1800,
         startWeekNumber: hireStartWeek,
       }),
-    [thirteenWeek, hireSalaryDollars, hireStartWeek],
+    [thirteenWeek, hireSalaryDollars, hireStartWeek, workspace?.currency],
   );
   
   const forecastData = useMemo(() => {

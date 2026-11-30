@@ -2,7 +2,10 @@ import { parseLocalDate } from '../../lib/utils';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { calculateSafeToSpend } from '../../lib/algorithms/tax-set-aside';
+import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
+import { calculateAmountDue } from '../../lib/documentMath';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { Landmark, Sparkles, Info, AlertTriangle, ShieldAlert, CheckCircle2, ArrowRight } from 'lucide-react';
 import { addToDateISO, formatCurrency, getLocalDateISO, cn } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -18,6 +21,7 @@ export function TaxReserveWidget() {
   }, [computedAccounts, rawAccounts]);
   const bills = useLedgerStore(s => s.bills);
   useLedgerCollections('bills');
+  const booksCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency || 'USD';
 
   // Mode: 'simple' vs 'autopilot'
   const [mode, setMode] = useState<'simple' | 'autopilot'>('simple');
@@ -32,8 +36,8 @@ export function TaxReserveWidget() {
 
   // Irregular annual expense templates with status
   const [irregularReserves, setIrregularReserves] = useState([
-    { id: 'insurance', name: 'General Business Liability Insurance', annualCost: 1200, periodDays: 365, active: true, icon: '🛡️' },
-    { id: 'software', name: 'Enterprise Software & API Subscriptions', annualCost: 480, periodDays: 365, active: true, icon: '💻' },
+    { id: 'insurance', name: 'General Business Liability Insurance', annualCost: 1200, periodDays: 365, active: false, icon: '🛡️' },
+    { id: 'software', name: 'Enterprise Software & API Subscriptions', annualCost: 480, periodDays: 365, active: false, icon: '💻' },
     { id: 'tax-filing', name: 'Professional Corporate CPA Filing Fee', annualCost: 600, periodDays: 365, active: false, icon: '⚖️' },
     { id: 'device-upgrade', name: 'Hardware & Device Upgrade Reserves', annualCost: 1000, periodDays: 365, active: false, icon: '🔌' },
   ]);
@@ -82,23 +86,31 @@ export function TaxReserveWidget() {
   }, [bills, nextPayday]);
 
   const totalCommittedBillsCents = useMemo(() => {
-    return upcomingBillsList.reduce((sum, b) => sum + (b.amountCents || 0), 0);
-  }, [upcomingBillsList]);
+    return upcomingBillsList.reduce((sum, b) => {
+      // calculateAmountDue accounts for amountPaidCents and the bill's own currency,
+      // returning the outstanding amount in the bill's currency minor units.
+      const dueCents = calculateAmountDue(b) || 0;
+      const rate = b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1;
+      return sum + convertMinorUnits(dueCents, rate, b.currency || booksCurrency, booksCurrency);
+    }, 0);
+  }, [upcomingBillsList, booksCurrency]);
 
   // 4. Math: Irregular annual reserves
   const totalIrregularReservesCents = useMemo(() => {
     return irregularReserves
       .filter(item => item.active)
       .reduce((sum, item) => {
-        // Daily reserve requirement * 30 days to build a monthly rolling envelope reserve
-        const dailyCents = (item.annualCost * 100) / item.periodDays;
+        // Daily reserve requirement * 30 days to build a monthly rolling envelope reserve.
+        // annualCost is a typed major-unit amount; scale by the books currency minor units.
+        const annualMinor = Math.round(item.annualCost * Math.pow(10, currencyDigits(booksCurrency)));
+        const dailyCents = annualMinor / item.periodDays;
         const monthlyReserveCents = dailyCents * 30; // 30 days reserve buffer
         return sum + Math.round(monthlyReserveCents);
       }, 0);
   }, [irregularReserves]);
 
-  // 5. Safe-to-Spend calculations
-  const bufferCents = safetyBuffer * 100;
+  // 5. Safe-to-Spend calculations. safetyBuffer is typed in major units; scale by minor units.
+  const bufferCents = Math.round(safetyBuffer * Math.pow(10, currencyDigits(booksCurrency)));
   const estimatedTax = taxReserveResult.estimatedTaxCents;
 
   // Real autopilot formula
@@ -119,7 +131,7 @@ export function TaxReserveWidget() {
   // Daily message selection
   const dailyMessage = useMemo(() => {
     const daysToPayday = Math.max(1, Math.round((parseLocalDate(nextPayday).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)));
-    const safeDailyDollars = Math.max(0, autopilotSafeToSpendCents / 100 / daysToPayday);
+    const safeDailyMajor = Math.max(0, autopilotSafeToSpendCents / Math.pow(10, currencyDigits(booksCurrency)) / daysToPayday);
 
     if (autopilotSafeToSpendCents <= 0) {
       if (liquidCash - estimatedTax - totalCommittedBillsCents > 0) {
@@ -137,7 +149,7 @@ export function TaxReserveWidget() {
 
     if (overdraftProbability > 10) {
       return {
-        text: `Your safety margin is thin. You can safely spend up to $${safeDailyDollars.toFixed(0)}/day until your next income event on ${nextPayday} to remain fully balanced.`,
+        text: `Your safety margin is thin. You can safely spend up to ${formatCurrency(Math.round(safeDailyMajor))}/day until your next income event on ${nextPayday} to remain fully balanced.`,
         severity: 'caution'
       };
     }
@@ -342,7 +354,7 @@ export function TaxReserveWidget() {
                       {upcomingBillsList.map(b => (
                         <div key={b.id} className="flex items-center justify-between text-[10px] text-[var(--muted)] bg-[var(--panel)]/50 p-1.5 rounded border border-[var(--line)]/50">
                           <span className="truncate max-w-[160px]">{b.vendorName || 'Vendor'} (#{b.number || 'Bill'})</span>
-                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(b.amountCents)} <span className="text-[9px] text-[var(--faint)]">({b.dueDate})</span></span>
+                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency, booksCurrency))} <span className="text-[9px] text-[var(--faint)]">({b.dueDate})</span></span>
                         </div>
                       ))}
                     </div>
@@ -379,7 +391,7 @@ export function TaxReserveWidget() {
                         <div className="min-w-0 flex-1">
                           <p className="text-[10px] font-bold truncate leading-tight">{item.name}</p>
                           <p className="text-[9px] font-mono text-[var(--faint)] tabular-nums">
-                            {formatCurrency(item.annualCost * 100)}/yr ({formatCurrency(Math.round(((item.annualCost * 100) / item.periodDays) * 30))}/mo)
+                            {formatCurrency(Math.round(item.annualCost * Math.pow(10, currencyDigits(booksCurrency))))}/yr ({formatCurrency(Math.round(((item.annualCost * Math.pow(10, currencyDigits(booksCurrency))) / item.periodDays) * 30))}/mo)
                           </p>
                         </div>
                         <span className={cn(

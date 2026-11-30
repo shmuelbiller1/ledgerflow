@@ -7,6 +7,7 @@ import { ChartAccount, Transaction } from '../../types';
 import { getLocalDateISO, addToDateISO } from '../../lib/utils';
 import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
 import { isPostable, isTransactionInDateRange, lineAmount, calculateNetIncome } from '../../lib/txFilters';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFinancialReporting, ServerBalanceSheetData } from '../../hooks/useFinancialReporting';
 import { toast } from 'sonner';
@@ -24,14 +25,14 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
  * prior balance, the variance and that variance as a percentage of the prior figure. The section
  * helper in the export uses this for assets, liabilities and equity alike.
  */
-function accountExportRow(acc: ChartAccount, curBal: number, prvBal: number, isComparative: boolean): Record<string, string | number | null> {
+function accountExportRow(acc: ChartAccount, curBal: number, prvBal: number, isComparative: boolean, currency?: string): Record<string, string | number | null> {
   const variance = curBal - prvBal;
   return {
     name: acc.name,
     code: acc.code,
-    balance: curBal / 100,
-    prior: isComparative ? prvBal / 100 : null,
-    variance: isComparative ? variance / 100 : null,
+    balance: minorToMajor(curBal, currency),
+    prior: isComparative ? minorToMajor(prvBal, currency) : null,
+    variance: isComparative ? minorToMajor(variance, currency) : null,
     variancePct: isComparative && prvBal !== 0 ? ((variance / Math.abs(prvBal)) * 100).toFixed(1) + '%' : null
   };
 }
@@ -51,6 +52,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   const [columnMode, setColumnMode] = useState<ReportColumnMode>('total');
   const [showPercent, setShowPercent] = useState(false);
   const transactions = useLedgerStore(state => state.transactions || []);
+  const baseCurrency = useLedgerStore(state => state.baseCurrency) || 'USD';
   
   const [asOfDate, setAsOfDate] = usePageSyncedState(pageAsOfDate || '', pageAsOfDate || undefined, getLocalDateISO);
   const [isComparative, setIsComparative] = usePageSyncedState(JSON.stringify([pageAsOfDate, compareEndDate]), pageAsOfDate ? Boolean(compareEndDate) : undefined, false);
@@ -289,6 +291,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     ));
 
     const rows: (Record<string, string | number | null> | string[])[] = [];
+    const major = (cents: number) => minorToMajor(cents, baseCurrency);
 
     const pushSection = (title: string, type: 'asset' | 'liability' | 'equity', current: Record<string, number>, previous: Record<string, number>) => {
       rows.push([title.toUpperCase()]);
@@ -297,22 +300,23 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
         current[acc.id] || 0,
         isComparative ? previous[acc.id] || 0 : 0,
         isComparative,
+        baseCurrency,
       )));
     };
 
     pushSection(labels.assetsLabel, 'asset', currentData.assets, prevData.assets);
     rows.push({
       name: `Total ${labels.assetsLabel}`,
-      balance: currentData.totalAssets / 100,
-      prior: isComparative ? prevData.totalAssets / 100 : null
+      balance: major(currentData.totalAssets),
+      prior: isComparative ? major(prevData.totalAssets) : null
     });
     rows.push([]);
 
     pushSection(labels.liabilitiesLabel, 'liability', currentData.liabilities, prevData.liabilities);
     rows.push({
       name: `Total ${labels.liabilitiesLabel}`,
-      balance: currentData.totalLiabilities / 100,
-      prior: isComparative ? prevData.totalLiabilities / 100 : null
+      balance: major(currentData.totalLiabilities),
+      prior: isComparative ? major(prevData.totalLiabilities) : null
     });
     rows.push([]);
 
@@ -325,22 +329,22 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     rows.push({
       name: labels.retainedEarningsLabel,
       code: 'INC',
-      balance: curRetEarn / 100,
-      prior: isComparative ? prvRetEarn / 100 : null,
-      variance: isComparative ? reVariance / 100 : null,
+      balance: major(curRetEarn),
+      prior: isComparative ? major(prvRetEarn) : null,
+      variance: isComparative ? major(reVariance) : null,
       variancePct: isComparative && prvRetEarn !== 0 ? reVariancePct.toFixed(1) + '%' : null
     });
 
     rows.push({
       name: `Total ${labels.equityLabel}`,
-      balance: (currentData.totalEquity + currentData.netIncome) / 100,
-      prior: isComparative ? (prevData.totalEquity + prevData.netIncome) / 100 : null
+      balance: major(currentData.totalEquity + currentData.netIncome),
+      prior: isComparative ? major(prevData.totalEquity + prevData.netIncome) : null
     });
     rows.push([]);
     rows.push({
       name: labels.totalClaimsLabel,
-      balance: currentData.totalClaims / 100,
-      prior: isComparative ? prevData.totalClaims / 100 : null
+      balance: major(currentData.totalClaims),
+      prior: isComparative ? major(prevData.totalClaims) : null
     });
 
     await exportToExcel(columns, rows, {

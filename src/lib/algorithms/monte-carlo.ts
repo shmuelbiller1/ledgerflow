@@ -1,4 +1,5 @@
 import { resolveAccountRole } from '../accountUtils';
+import { formatDollars } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { standardDeviation, mean } from './math';
 import { isPostable, isCashAccount, lineAmount } from '../txFilters';
@@ -131,8 +132,8 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Risk of Exhaustion (Ruin %)', value: `${probabilityOfRuin.toFixed(2)}%`, trend: probabilityOfRuin < 10 ? 'positive' : 'negative', color: probabilityOfRuin < 10 ? 'green' : 'red' },
-        { label: 'Median Ending Cash', value: `$${medianEnd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-        { label: '10th Percentile (Worst Case)', value: `$${p10End.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
+        { label: 'Median Ending Cash', value: `${formatDollars(medianEnd, ctx.reportingCurrency)}` },
+        { label: '10th Percentile (Worst Case)', value: `${formatDollars(p10End, ctx.reportingCurrency)}` }
       ],
       charts: [
         {

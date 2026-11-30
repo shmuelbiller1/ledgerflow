@@ -149,8 +149,8 @@ class AIService {
     }
   }
 
-  async parseQuery(query: string, context: string, categories: string[] = [], projects: string[] = []): Promise<Partial<ReturnType<typeof IntentResolver.resolve>>> {
-    const resolved = IntentResolver.resolve(query, categories, projects);
+  async parseQuery(query: string, context: string, categories: string[] = [], projects: string[] = [], currency?: string): Promise<Partial<ReturnType<typeof IntentResolver.resolve>>> {
+    const resolved = IntentResolver.resolve(query, categories, projects, currency);
     if (resolved.category || resolved.project || resolved.minAmountCents || resolved.maxAmountCents || resolved.startDate || resolved.isAuditQuery) {
       return resolved;
     }

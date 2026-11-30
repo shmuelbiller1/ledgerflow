@@ -104,6 +104,9 @@ describe('Filing a tax return', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     const filed = await svc.fileTaxReturn(db, { workspaceId: ws, uid: 'o', startDate: '2026-07-01', endDate: '2026-09-30', reference: 'Q3' });
     assert.equal(filed.boxes.find(b => b.key === '5')?.cents, 2200);
     await assert.rejects(svc.fileTaxReturn(db, { workspaceId: ws, uid: 'o', startDate: '2026-07-01', endDate: '2026-09-30' }), /already filed/);
+    // an overlapping period (not identical) is refused too, so the same sales are not filed twice
+    await assert.rejects(svc.fileTaxReturn(db, { workspaceId: ws, uid: 'o', startDate: '2026-08-01', endDate: '2026-10-31' }), /overlapping period/);
+    await assert.rejects(svc.fileTaxReturn(db, { workspaceId: ws, uid: 'o', startDate: '2026-06-01', endDate: '2026-08-15' }), /overlapping period/);
     // a late change to a document in that period does not change the filed copy
     await db.collection('invoices').doc(id('zero')).update({ taxTreatment: 'standard', taxAmountCents: 1000, amountCents: 6000 });
     const [saved] = await svc.listTaxReturns(db, ws);

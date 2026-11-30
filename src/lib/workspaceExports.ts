@@ -115,7 +115,7 @@ export {
 
 import type {ChartAccount,Transaction} from '../types';
 import {isPostable,lineAmount,isCashAccount} from './txFilters';
-import {csvMoney,type CsvValue} from './csvExport';
+import {csvMoneyForBook,type CsvValue} from './csvExport';
 import {parseCsv} from './csv';
 import {validCustomReportPeriod,type CustomReportPeriod} from './reportCustomPeriod';
 import {balancesAsOf} from './closingSnapshot';
@@ -126,9 +126,10 @@ export interface ExportTable {headers:string[];rows:CsvValue[][]}
 export function ledgerExportTable(transactions:Transaction[],accounts:ChartAccount[],period:CustomReportPeriod,currency:string):ExportTable{
  if(!validCustomReportPeriod(period))throw new Error('Choose a valid period.');
  const names=new Map(accounts.map(account=>[account.id,account]));
+ const money=csvMoneyForBook(currency);
  return {headers:['Date','Transaction ID','Line','Description','Reference','Account ID','Account Code','Account Name','Debit','Credit','Base Currency','Status','Line Description'],rows:transactions.filter(tx=>isPostable(tx)&&tx.date>=period.startDate&&tx.date.slice(0,10)<=period.endDate).flatMap(tx=>tx.lines.map((line,index)=>{
   const amount=lineAmount(line,tx),account=names.get(line.accountId);
-  return [tx.date,tx.id,index+1,tx.description,tx.reference||'',line.accountId,account?.code||'',account?.name||line.accountName||'Unknown account',csvMoney(amount>0?amount:0),csvMoney(amount<0?-amount:0),currency,tx.status,line.description||''];
+  return [tx.date,tx.id,index+1,tx.description,tx.reference||'',line.accountId,account?.code||'',account?.name||line.accountName||'Unknown account',money(amount>0?amount:0),money(amount<0?-amount:0),currency,tx.status,line.description||''];
  }))};
 }
 /**
@@ -138,10 +139,11 @@ export function ledgerExportTable(transactions:Transaction[],accounts:ChartAccou
  * (importers read it as an account). Balances follow the closing-snapshot rule: opening balance
  * plus every counted line up to the date. Lines on a removed account are kept, named as such.
  */
-export function trialBalanceExportTable(transactions:Transaction[],accounts:ChartAccount[],asOfDate:string,layout:TrialBalanceLayout):ExportTable&{debitCents:number;creditCents:number}{
+export function trialBalanceExportTable(transactions:Transaction[],accounts:ChartAccount[],asOfDate:string,layout:TrialBalanceLayout,currency='USD'):ExportTable&{debitCents:number;creditCents:number}{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate))throw new Error('Choose the date of the trial balance.');
  const {balances}=balancesAsOf(accounts,transactions,asOfDate);
  const byId=new Map(accounts.map(account=>[account.id,account]));
+ const money=csvMoneyForBook(currency);
  const lines=Object.entries(balances).map(([id,cents])=>{
   const account=byId.get(id);
   return {code:account?.code||'',name:account?.name||`Unknown account (${id})`,type:account?.type||'',taxLine:account?.taxCategory||'',cents};
@@ -150,8 +152,8 @@ export function trialBalanceExportTable(transactions:Transaction[],accounts:Char
  const creditCents=lines.reduce((sum,line)=>sum+(line.cents<0?-line.cents:0),0);
  const head=['Account Number','Account Name','Account Type','Tax Line'];
  return layout==='balance'
-  ?{headers:[...head,'Balance'],rows:lines.map(line=>[line.code,line.name,line.type,line.taxLine,csvMoney(line.cents)]),debitCents,creditCents}
-  :{headers:[...head,'Debit','Credit'],rows:lines.map(line=>[line.code,line.name,line.type,line.taxLine,csvMoney(line.cents>0?line.cents:0),csvMoney(line.cents<0?-line.cents:0)]),debitCents,creditCents};
+  ?{headers:[...head,'Balance'],rows:lines.map(line=>[line.code,line.name,line.type,line.taxLine,money(line.cents)]),debitCents,creditCents}
+  :{headers:[...head,'Debit','Credit'],rows:lines.map(line=>[line.code,line.name,line.type,line.taxLine,money(line.cents>0?line.cents:0),money(line.cents<0?-line.cents:0)]),debitCents,creditCents};
 }
 /** Display columns remain spreadsheet-safe; Record JSON preserves types, whitespace and nested fields exactly. */
 export function recordExportTable(records:object[]):ExportTable{
@@ -174,11 +176,12 @@ export function bankExportLines(transactions:Transaction[],account:ChartAccount,
  if((account.currency||baseCurrency).toUpperCase()!==baseCurrency.toUpperCase())throw new Error('Bank exports currently require an account in the workspace base currency.');
  return transactions.filter(tx=>isPostable(tx)&&tx.date>=period.startDate&&tx.date.slice(0,10)<=period.endDate).flatMap(tx=>tx.lines.flatMap((line,index)=>line.accountId===account.id?[{...tx,id:JSON.stringify([tx.id,index]),date:tx.date.slice(0,10),lines:[line]}]:[]));
 }
-export function generateQIF(transactions:Transaction[]):string{
+export function generateQIF(transactions:Transaction[],currency='USD'):string{
  const text=(value:string)=>Array.from(value,char=>char.charCodeAt(0)<32?' ':char).join('');
+ const money=csvMoneyForBook(currency);
  return '!Type:Bank\n'+transactions.map(tx=>{
   const [year,month,day]=tx.date.split('-');
-  return `D${month}/${day}/${year}\nT${csvMoney(lineAmount(tx.lines[0],tx))}\nP${text(tx.payee||tx.description||'Transaction')}\nM${text(tx.description||'')}\nN${text(tx.id)}\n^`;
+  return `D${month}/${day}/${year}\nT${money(lineAmount(tx.lines[0],tx))}\nP${text(tx.payee||tx.description||'Transaction')}\nM${text(tx.description||'')}\nN${text(tx.id)}\n^`;
  }).join('\n')+'\n';
 }
 

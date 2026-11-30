@@ -27,6 +27,15 @@ describe('The amount in words', () => {
     assert.throws(() => amountInWords(-1));
     assert.throws(() => amountInWords(1.5));
   });
+
+  test('in a currency with different minor units', () => {
+    // JPY has no minor units: 123456 whole yen, no fraction
+    assert.equal(amountInWords(123456, 'JPY'), 'One hundred twenty-three thousand four hundred fifty-six');
+    // KWD has three: 123456 fils is 123 whole dinars and 456/1000
+    assert.equal(amountInWords(123456, 'KWD'), 'One hundred twenty-three and 456/1000');
+    // without a currency, two decimals as before
+    assert.equal(amountInWords(123456, 'USD'), 'One thousand two hundred thirty-four and 56/100');
+  });
 });
 
 describe('The cheque', () => {
@@ -44,6 +53,14 @@ describe('The cheque', () => {
       total: '1,234.56', unit: 'DOLLARS',
     });
     assert.equal(layoutCheque({ ...payment, currency: 'EUR' }, {}).unit, 'EUR');
+  });
+
+  test('writes the amounts in the payment currency’s own minor units', () => {
+    const layout = layoutCheque({ ...payment, currency: 'JPY' }, { name: 'Acme' });
+    assert.equal(layout.figures, '**123,456');
+    assert.equal(layout.total, '123,456');
+    assert.equal(layout.words, 'One hundred twenty-three thousand four hundred fifty-six');
+    assert.equal(layout.unit, 'JPY');
   });
 
   test('only a payment made to a vendor, not voided, with an amount', () => {

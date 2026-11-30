@@ -9,7 +9,7 @@ import { TransactionColumnGrid } from './TransactionColumnGrid';
 import { TransactionGridKeyboardRegion } from './TransactionGridKeyboardRegion';
 import { gridMinWidth } from '../../lib/transactionColumns';
 
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, parseAmountToCents } from '../../lib/utils';
 
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
@@ -22,6 +22,7 @@ import { VirtualRow } from './TransactionGridShared';
 import type { TransactionGridModel } from './TransactionGrid';
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
  const incomplete = useLedgerStore(state => state.isDataTruncated);
+ const baseCurrency = useLedgerStore(state => state.baseCurrency) || 'USD';
  const { naturalColumnOrder, columnOrder, stats, formId, filterCriteria, onFilterApplied, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
  // the highlight is logical (the list draws only the rows on screen): scroll it into view
  const listRef = useRef<List>(null);
@@ -342,7 +343,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   placeholder="0"
                                   className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-indigo-600 outline-none"
                                   value={filterCriteria?.minAmount || ''}
-                                  onChange={(e) => onFilterApplied({ ...filterCriteria, minAmount: e.target.value ? Number.parseFloat(e.target.value) : undefined })}
+                                  onChange={(e) => onFilterApplied({ ...filterCriteria, minAmount: e.target.value ? parseAmountToCents(e.target.value, { currency: baseCurrency }) / 100 : undefined })}
                                />
                              </div>
                           </div>
@@ -356,7 +357,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   placeholder="∞"
                                   className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-indigo-600 outline-none"
                                   value={filterCriteria?.maxAmount || ''}
-                                  onChange={(e) => onFilterApplied({ ...filterCriteria, maxAmount: e.target.value ? Number.parseFloat(e.target.value) : undefined })}
+                                  onChange={(e) => onFilterApplied({ ...filterCriteria, maxAmount: e.target.value ? parseAmountToCents(e.target.value, { currency: baseCurrency }) / 100 : undefined })}
                                />
                              </div>
                           </div>
