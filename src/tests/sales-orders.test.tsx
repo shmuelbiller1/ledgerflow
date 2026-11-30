@@ -5,6 +5,7 @@
  * gives every order line its share, so once everything is invoiced each line was invoiced exactly.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -229,3 +230,22 @@ describe('On the estimates screen', () => {
     assert.match(document.body.textContent || '', /#EST-13/);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} order totals and remaining balance use the books precision`, () => {
+    setComponentWorkspace('owner', currency);
+    markComponentCollectionsLoaded('estimates', 'customers', 'payments', 'invoices');
+    const matrixOrder = { ...order({ amountCents: 13345 }), currency };
+    useLedgerStore.setState({ estimates: [matrixOrder],
+      invoices: [invoice('matrix-inv', 1000, { currency })], payments: [], customers: [] });
+    const realFetch = globalThis.fetch; globalThis.fetch = async () => Response.json([]);
+    try {
+      render(<EstimatesView />);
+      assert.ok(document.body.textContent?.includes(`${money} left to invoice`));
+      fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+      assert.ok(screen.getByRole('button', { name: `Create ${money} invoice` }));
+    } finally { cleanup(); globalThis.fetch = realFetch; }
+  });
+}

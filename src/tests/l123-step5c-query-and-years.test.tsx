@@ -9,6 +9,7 @@
  * Years: the seven entries are in Y, plus one entry E8 dated 2021-06-30: the server's years are Y and 2021.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -199,3 +200,20 @@ describe('L-123 step 5c: GET /api/v1/balances/entry-query and /entry-years', { s
     assert.equal((await db.get('entry-years', {})).status, 400);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} query minimum uses its currency's input precision`, () => {
+    setComponentWorkspace('owner', currency); markComponentCollectionsLoaded('transactions');
+    useLedgerStore.setState({ transactions: [], accounts: [], truncatedCollections: {} });
+    try {
+      render(<QueryView />);
+      const minimum = screen.getByLabelText(`Min Amount (${currency})`) as HTMLInputElement;
+      fireEvent.change(minimum, { target: { value: input } });
+      assert.equal(minimum.value, input);
+      assert.equal(minimum.getAttribute('aria-invalid'), 'false');
+      assert.equal(typedAmountCents(input, currency), 12345);
+    } finally { cleanup(); }
+  });
+}

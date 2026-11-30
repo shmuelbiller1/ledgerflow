@@ -1,5 +1,6 @@
 // Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import { inlineEditName } from './helpers/inlineEditName';
+import { currencyBookCases } from './helpers/currencyBookCases';
 /**
  * Payment runs (K-24): every open bill due by a date, one payment per vendor, and a bank file with
  * each vendor's bank details; vendors keep their bank details on their page (an IBAN must pass its
@@ -149,3 +150,26 @@ describe('Bank details on the vendor page', () => {
     assert.doesNotMatch(document.body.textContent || '', /GB82 WEST/);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} payment run posts a same-currency bill in exact minor units`, async () => {
+    setComponentWorkspace('bookkeeper', currency);
+    useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Cash' })] });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'matrix-payment' } });
+    const previousClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = () => {};
+    URL.createObjectURL = () => 'blob:matrix'; URL.revokeObjectURL = () => {};
+    try {
+      render(<PaymentRunDialog bills={[bill('matrix', 'paper', 'Paper Co', '2026-01-01', 12345, { currency })]} vendors={vendors} onClose={() => {}} />);
+      assert.ok(document.body.textContent?.includes(money));
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Pay and download bank file' })); });
+      const sent = calls.filter(c => c.url === '/api/v1/payments');
+      assert.equal(sent.length, 1);
+      assert.equal((sent[0].body as Record<string, unknown>).amountCents, 12345);
+      assert.equal((sent[0].body as Record<string, unknown>).workspaceId, 'component-workspace');
+      assert.deepEqual((sent[0].body as Record<string, unknown>).allocations, [{ documentId: 'matrix', documentType: 'bill', amountCents: 12345 }]);
+    } finally { cleanup(); HTMLAnchorElement.prototype.click = previousClick; }
+  });
+}

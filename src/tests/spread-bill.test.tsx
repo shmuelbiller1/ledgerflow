@@ -6,6 +6,7 @@
  * shows how far it has got with "Undo spread".
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -163,3 +164,21 @@ describe('Re-posting a spread bill', () => {
     assert.deepEqual(sent.flat().map(t => t.metadata?.reversesTxId), ['own'], 'without a spread it voids as before');
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} bill spreading preserves the document minor units in its request`, async () => {
+    setComponentWorkspace('owner', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
+    try {
+      render(<SpreadBillDialog bill={{ ...bill, currency }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Amount (${currency})`) as HTMLInputElement;
+
+      fireEvent.change(amount, { target: { value: input } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
+      const sent = calls.find(c => c.url.endsWith('/spread'));
+      assert.ok(sent); assert.equal((sent.body as Record<string, unknown>).amountCents, 12345);
+    } finally { cleanup(); }
+  });
+}

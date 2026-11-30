@@ -7,6 +7,7 @@
  * leaves the spread alone, and un-posting it is refused until the spread is undone.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import { stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -121,3 +122,21 @@ describe('Re-posting a spread invoice', () => {
     assert.equal(sent.length, 0);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} revenue spreading uses the invoice currency for amount input`, async () => {
+    setComponentWorkspace('bookkeeper', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
+    try {
+      render(<SpreadDialog kind="invoice" document={{ ...invoice, currency, amountCents: 24690,
+        items: [{ amountCents: 24690, accountId: 'sales' }] }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Amount (${currency})`) as HTMLInputElement;
+ fireEvent.change(amount, { target: { value: input } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
+      const sent = calls.find(c => c.url.endsWith('/spread'));
+      assert.ok(sent); assert.equal((sent.body as Record<string, unknown>).amountCents, 12345);
+    } finally { cleanup(); }
+  });
+}

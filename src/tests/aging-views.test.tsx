@@ -4,6 +4,7 @@
  * due, in the base currency, the same rule as the /aging API (L-159).
  */
 import { stubFetch } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -128,3 +129,27 @@ describe('aging screens', () => {
     assert.match(power, /^Power Co-\$300\.00---\$300\.00/);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} aging displays unpaid minor units and opens the matching document`, () => {
+    setComponentWorkspace('owner', currency);
+    stubFetch(404);
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    useLedgerStore.setState({ customers: [makeCustomer({ id: 'matrix', name: 'Matrix customer' })], vendors: [],
+      invoices: [makeInvoice({ id: 'matrix-invoice', customerId: 'matrix', number: 'MATRIX-1', currency,
+        amountCents: 13345, amountPaidCents: 1000, status: 'partially_paid', date: ago(10), dueDate: ago(1) })],
+      bills: [], truncatedCollections: {}, isDataTruncated: false });
+    try {
+      render(<ARAgingReportView />);
+      const row = screen.getByRole('button', { name: 'Open Matrix customer' }).closest('tr')!;
+      assert.ok(row.textContent?.includes(money));
+      fireEvent.click(screen.getByRole('button', { name: 'Open Matrix customer' }));
+      const dialog = screen.getByRole('dialog');
+      assert.ok(dialog.textContent?.includes(money));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Open invoice MATRIX-1' }));
+      assert.deepEqual(useUIStore.getState().focusRecord, { type: 'invoice', id: 'matrix-invoice' });
+    } finally { cleanup(); }
+  });
+}

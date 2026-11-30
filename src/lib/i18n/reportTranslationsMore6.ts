@@ -2,6 +2,8 @@
 import type { ScreenStringEntry } from './screenTranslations';
 
 export const REPORT_STRINGS_6: ScreenStringEntry[] = [
+  { key: 'r.source-amounts-must-use-the-books-currency', en: 'Source amounts must use the books currency:', he: 'סכומי המקור חייבים להיות במטבע הספרים:' },
+  { key: 'r.this-comparison-does-not-convert-currencies', en: 'This comparison does not convert currencies.', he: 'ההשוואה אינה ממירה מטבעות.' },
   { key: 'r.not-ready-for-filing', en: 'not ready for filing', he: 'אינה מוכנה להגשה' },
   { key: 'r.historical-not-filed-caution', en: ': the layout dates to 2010 and current validation must be verified independently. Nothing is submitted from this screen.', he: ': המבנה משנת 2010, ויש לאמת בנפרד את התאמתו העדכנית. מסך זה אינו מגיש דבר.' },
   { key: 'r.pcn874-layout-checks', en: 'PCN874 layout checks', he: 'בדיקות מבנה PCN874' },

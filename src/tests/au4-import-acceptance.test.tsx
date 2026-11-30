@@ -21,10 +21,11 @@
  *    listed above, not guessed into cash); tax agrees. 2 accounts agree.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { amountCents, compareImport, readSourceTrialBalance, type LedgerRow } from '../lib/importAcceptance';
 import { makeChartAccount } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -58,7 +59,7 @@ const WRONG = [row('cash', 500_000), row('ar', 150_000, 30_000), row('office', 8
 const WRONG_CHART = CHART.filter(a => a.id !== 'petty');
 
 test('amounts as exports write them', () => {
-  assert.deepEqual(['1,234.56', '$1,234.56', '-12.00', '(12.00)', '', '7', '7.5', 'abc', '1.234'].map(amountCents), [123_456, 123_456, -1_200, -1_200, 0, 700, 750, null, null]);
+  assert.deepEqual(['1,234.56', '$1,234.56', '-12.00', '(12.00)', '', '7', '7.5', 'abc', '1.234'].map(text => amountCents(text)), [123_456, 123_456, -1_200, -1_200, 0, 700, 750, null, null]);
 });
 
 test('the QuickBooks export is read: titles skipped, codes taken from the name, the total row checked', () => {
@@ -149,4 +150,65 @@ test('#898 (Gitar/Codex on #975): chart accounts sharing a name are told apart b
   const source = readSourceTrialBalance('Account,Code,Debit,Credit\nChecking,1000,10.00,\nChecking,1010,20.00,\nOpening equity,3000,,30.00\n');
   const result = compareImport(source, accounts, [{ id: 'c1', debit: 1000, credit: 0 }, { id: 'c2', debit: 2000, credit: 0 }, { id: 'eq', debit: 0, credit: 3000 }] as never);
   assert.equal(result.accepted, true, result.problems.join(' | '));
+});
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input, money } of currencyBookCases) {
+  test(`${currency} trial-balance acceptance compares source amounts in the books minor units`, async () => {
+    setComponentWorkspace('viewer', currency);
+    useLedgerStore.setState({ accounts: CHART });
+    const realFetch = globalThis.fetch;
+    const methods: string[] = [];
+    globalThis.fetch = async (_url, init) => {
+      methods.push(init?.method || 'GET');
+      return Response.json({ accounts: [{ id: 'cash', debit: 12345, credit: 0 }, { id: 'obe', debit: 0, credit: 12345 }] });
+    };
+    try {
+      render(<ImportAcceptanceView />);
+      const source = `Account,Debit,Credit\n1010 Main Checking,${input},\n3200 Opening Balance Equity,,${input}\n`;
+      fireEvent.change(screen.getByLabelText('Source trial balance (CSV)'), { target: { files: [new File([source], 'matrix.csv', { type: 'text/csv' })] } });
+      const card = await waitFor(() => screen.getByTestId('import-acceptance'));
+      assert.ok(card.textContent?.includes(money));
+      assert.equal(readSourceTrialBalance(source, currency).totalDebitCents, 12345);
+      assert.ok(within(card).getByRole('status').textContent?.startsWith('Accepted'));
+      assert.deepEqual(methods, ['GET']);
+    } finally { cleanup(); globalThis.fetch = realFetch; }
+  });
+}
+
+
+test('source trial balances reject fractional minor units and unsafe integer amounts rather than rounding into acceptance', () => {
+  assert.equal(amountCents('1', 'JPY'), 1);
+  assert.equal(amountCents('0.001', 'KWD'), 1);
+  assert.equal(amountCents('(12.345)', 'KWD'), -12345);
+  assert.equal(amountCents('1.5', 'JPY'), null);
+  assert.equal(amountCents('0.0005', 'KWD'), null);
+  assert.equal(amountCents('9007199254740992', 'JPY'), null);
+  assert.equal(amountCents('9'.repeat(100000), 'KWD'), null);
+  assert.equal(amountCents('0'.repeat(1000) + '1', 'JPY'), 1);
+  assert.equal(amountCents('9007199254740991', 'JPY'), Number.MAX_SAFE_INTEGER);
+  assert.equal(amountCents('9007199254740.991', 'KWD'), Number.MAX_SAFE_INTEGER);
+  const source = readSourceTrialBalance('Account,Debit,Credit\nCash,12.345,\nEquity,,12.344\n', 'KWD');
+  assert.equal(source.totalDebitCents, 12345);
+  assert.equal(source.totalCreditCents, 12344);
+  assert.ok(compareImport(source, [], []).problems.some(problem => problem.includes('debits 12.345, credits 12.344')));
+});
+
+test('a delayed source-file read cannot certify a different workspace or precision', async () => {
+  const workspace = setComponentWorkspace('viewer', 'JPY');
+  useLedgerStore.setState({ accounts: CHART });
+  const realFetch = globalThis.fetch;
+  let calls = 0, finish!: (text: string) => void;
+  globalThis.fetch = async () => { calls++; return Response.json({ accounts: AGREES }); };
+  try {
+    render(<ImportAcceptanceView />);
+    fireEvent.change(screen.getByLabelText('Source trial balance (CSV)'), { target: { files: [{ name: 'old-books.csv', text: () => new Promise<string>(resolve => { finish = resolve; }) }] } });
+    await waitFor(() => assert.ok(finish));
+    const { useAuthStore } = await import('../stores/useAuthStore');
+    act(() => useAuthStore.setState({ workspaces: [{ ...workspace, id: 'next-book', currency: 'KWD' }], currentWorkspaceId: 'next-book' }));
+    await act(async () => { finish(SOURCE); });
+    assert.equal(screen.queryByTestId('import-acceptance'), null);
+    assert.equal(calls, 0);
+  } finally { cleanup(); globalThis.fetch = realFetch; }
 });

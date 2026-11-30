@@ -85,8 +85,9 @@ export function formatDollars(
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const safeDollars = (dollars === undefined || dollars === null || Number.isNaN(dollars)) ? 0 : dollars;
-  const divisor = getCurrencyDivisor(currency);
-  return formatCurrency(safeDollars * divisor, currency, moneyDisplay);
+  const targetCurrency = currency || readWindowBaseCurrency();
+  const divisor = getCurrencyDivisor(targetCurrency);
+  return formatCurrency(safeDollars * divisor, targetCurrency, moneyDisplay);
 }
 
 /**
