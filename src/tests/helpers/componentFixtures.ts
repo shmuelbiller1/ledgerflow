@@ -5,6 +5,7 @@ import type { Workspace } from '../../types';
 import type { WorkspaceRole } from '../../hooks/useCurrentRole';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { auth } from '../../firebase';
+import { TEST_CURRENCY } from './testCurrency';
 
 export function setComponentWorkspace(role: WorkspaceRole = 'owner'): Workspace {
   const user: User = {
@@ -14,7 +15,7 @@ export function setComponentWorkspace(role: WorkspaceRole = 'owner'): Workspace 
     getIdTokenResult: async () => ({ token: 'test-token', claims: {}, expirationTime: '', issuedAtTime: '', signInProvider: 'test' }),
     reload: async () => {},
   };
-  const workspace: Workspace = { id: 'component-workspace', uid: role === 'owner' ? user.uid : 'another-owner', name: 'Test workspace', businessType: 'custom', createdAt: '2026-01-01', currency: 'USD', roles: { [user.uid]: role } };
+  const workspace: Workspace = { id: 'component-workspace', uid: role === 'owner' ? user.uid : 'another-owner', name: 'Test workspace', businessType: 'custom', createdAt: '2026-01-01', currency: TEST_CURRENCY, roles: { [user.uid]: role } };
   useAuthStore.setState({ user, currentWorkspaceId: workspace.id, workspaces: [workspace], isGuest: false });
   // Screens that send through `runCommand` get their token from the auth singleton, not the store, so a test
   // workspace has to be signed in there too — otherwise the request goes out with no `Authorization` header and

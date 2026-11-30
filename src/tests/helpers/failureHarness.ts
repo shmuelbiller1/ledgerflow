@@ -180,6 +180,19 @@ export function assertLedgerUnchanged(before: Record<string, string>, why = 'not
 }
 
 /** Lets pending replies, effects and toasts run. */
+/**
+ * Waits for the save to reach the (stubbed) server, but fails within 3 s when the screen never sends it
+ * (CUR-2: a screen that refused to save left this waiting for ever, and Node then failed every other
+ * test in the file with "Promise resolution is still pending").
+ */
+export async function saveWasSent(server: Pick<ServerStub, 'saveSent' | 'saves'>, ms = 3000): Promise<ServerCall> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const never = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new assert.AssertionError({ message: 'the save was never sent to the server', actual: server.saves().length, expected: 1, operator: '>=' })), ms);
+  });
+  try { return await Promise.race([server.saveSent, never]); } finally { clearTimeout(timer); }
+}
+
 export async function settle(rounds = 8): Promise<void> {
   for (let i = 0; i < rounds; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
 }
@@ -307,7 +320,7 @@ export function describeSaveFailures(c: SaveCase): void {
       await c.open();
       toasts.calls.length = 0;
       await c.save();
-      await server.saveSent;
+      await saveWasSent(server);
       assertNoSuccess(toasts, 'before the server answered');
       const listsOfB = await switchWorkspace();
       const toldBefore = toasts.calls.length;

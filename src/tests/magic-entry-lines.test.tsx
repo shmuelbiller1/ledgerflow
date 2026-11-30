@@ -4,7 +4,7 @@
  * transaction. Protocol interrupted. Invalid transaction structure: at least 2 lines required."
  * These tests render the window, save through the real handleQuickAdd and stub only the server.
  */
-import { describeSaveFailures, standardChart, stubServer, serverScenarios, captureToasts, settle, assertNoSuccess, switchWorkspace, type ServerCall } from './helpers/failureHarness';
+import { describeSaveFailures, standardChart, stubServer, serverScenarios, captureToasts, settle, saveWasSent, assertNoSuccess, switchWorkspace, type ServerCall } from './helpers/failureHarness';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,9 +18,14 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 const SENTENCE = 'paid $80 lunch card yesterday';
 const isTxSave = (call: ServerCall) => call.method === 'POST' && /\/api\/v1\/transactions$/.test(call.url);
 
+// Quick entry posts only in two-decimal books and reads a bare $ as the books' dollars, so these
+// sentences are about dollar books on purpose: pinned to USD even in the yen/KWD runs (the JPY and CAD
+// tests below change the books after opening). CUR-2: unpinned, the yen run refused every sentence.
 async function openAndParse(sentence = SENTENCE) {
+  const { useAuthStore } = await import('../stores/useAuthStore');
+  useAuthStore.setState({ workspaces: useAuthStore.getState().workspaces.map(w => ({ ...w, currency: 'USD' })) });
   mock.method(aiService, 'parseMagicEntry', async () => null); // the local parser reads the sentence
-  useLedgerStore.setState({ accounts: standardChart(), transactions: [] });
+  useLedgerStore.setState({ accounts: standardChart(), transactions: [], baseCurrency: 'USD' });
   render(<MagicEntry />);
   fireEvent.change(screen.getByLabelText('Describe the transaction'), { target: { value: sentence } });
   await act(async () => { await new Promise(r => setTimeout(r, 900)); }); // the window parses after 800 ms
@@ -180,13 +185,15 @@ describe('quick entry: what it sends', () => {
   test('a save that finishes after the user opened other books does not close or clear the window', async () => {
     const server = stubServer(serverScenarios.slow(), { isSave: isTxSave });
     let closed = 0;
+    const { useAuthStore } = await import('../stores/useAuthStore');
+    useAuthStore.setState({ workspaces: useAuthStore.getState().workspaces.map(w => ({ ...w, currency: 'USD' })) }); // dollar books, as openAndParse
     mock.method(aiService, 'parseMagicEntry', async () => null);
-    useLedgerStore.setState({ accounts: standardChart(), transactions: [] });
+    useLedgerStore.setState({ accounts: standardChart(), transactions: [], baseCurrency: 'USD' });
     render(<MagicEntry isOpen onClose={() => { closed += 1; }} />);
     fireEvent.change(screen.getByLabelText('Describe the transaction'), { target: { value: SENTENCE } });
     await act(async () => { await new Promise(r => setTimeout(r, 900)); });
     await save();
-    await server.saveSent;
+    await saveWasSent(server);
     await switchWorkspace();
     server.answer({ status: 200, body: { status: 'success' } });
     await settle();

@@ -42,7 +42,7 @@ const column = (value: string, pl: ReturnType<typeof computeProfitAndLoss>): Lab
   accounts: Object.fromEntries(SECTIONS.flatMap(s => Object.entries(pl[s].accounts).filter(([, a]) => a.balance !== 0).map(([id, a]) => [id, a.balance]))),
 });
 
-export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string): LabelReport {
+export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency?: string): LabelReport {
   // each entry split into one copy per value, holding only that value's lines
   const byValue = new Map<string, Transaction[]>();
   for (const tx of transactions) {
@@ -55,9 +55,9 @@ export function profitByLabel(accounts: ChartAccount[], transactions: Transactio
     }
     for (const [value, lines] of parts) byValue.set(value, [...(byValue.get(value) || []), { ...tx, lines }]);
   }
-  const all = computeProfitAndLoss(accounts, transactions, startDate, endDate);
+  const all = computeProfitAndLoss(accounts, transactions, startDate, endDate, homeCurrency);
   const columns = [...byValue.entries()]
-    .map(([value, txs]) => column(value, computeProfitAndLoss(accounts, txs, startDate, endDate)))
+    .map(([value, txs]) => column(value, computeProfitAndLoss(accounts, txs, startDate, endDate, homeCurrency)))
     // a value with nothing on the profit and loss (only balance sheet lines) is left out
     .filter(c => Object.keys(c.accounts).length > 0)
     .sort((a, b) => (a.value === UNASSIGNED ? 1 : b.value === UNASSIGNED ? -1 : a.value.localeCompare(b.value, undefined, { numeric: true })));
@@ -90,7 +90,7 @@ export interface LabelBalanceSheet {
 /** L-123: what the entries before the ones given add, for the value and for the lines with no value (`balancesAsOf` by label). */
 export interface LabelOpening { value: OpeningCents; notLabelled: OpeningCents; notLabelledLines: number }
 
-export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening?: LabelOpening): LabelBalanceSheet {
+export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening?: LabelOpening, homeCurrency?: string): LabelBalanceSheet {
   const mine: Transaction[] = [];
   const none: Transaction[] = [];
   let lines = opening?.notLabelledLines || 0;
@@ -107,8 +107,8 @@ export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Tran
     if (unlabelled.length) { none.push({ ...tx, lines: unlabelled }); lines += unlabelled.length; }
   }
   const noOpenings = accounts.map(a => ({ ...a, openingBalanceCents: 0 }));
-  const sheet = computeBalanceSheet(noOpenings, mine, endDate, opening?.value);
-  const rest = computeBalanceSheet(accounts, none, endDate, opening?.notLabelled);
+  const sheet = computeBalanceSheet(noOpenings, mine, endDate, opening?.value, homeCurrency);
+  const rest = computeBalanceSheet(accounts, none, endDate, opening?.notLabelled, homeCurrency);
   const openings = accounts.filter(a => ['asset', 'liability', 'equity'].includes(a.type) && Number(a.openingBalanceCents)).length;
   const order = { asset: 0, liability: 1, equity: 2 } as const;
   const rows = accounts

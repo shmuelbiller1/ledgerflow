@@ -23,3 +23,9 @@ Tools that need the owner's approval (the Supabase connector, unless it is set t
 stop the whole session until someone answers; on 26–28 Sept that cost 2½ days. Call them only to
 apply a migration (never just to check something), after the code is committed and pushed, and
 list any migration that could not be applied in `docs/FOR_YOU.md`.
+
+## Money and currency (owner, 22 Nov)
+
+Never format or convert money without its currency: no fixed `* 100` / `/ 100`, no `toFixed(2)` on money,
+no `|| 'USD'` fallback. The count of risky spots (`currency-baseline.json`) and the yen/KWD known-failure
+list (`src/tests/currency-known-failures.json`) only go down. Full rule: `AGENTS.md` "Money and currency".

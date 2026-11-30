@@ -371,7 +371,9 @@ export function calculateNetIncome(
   transactions: Transaction[],
   accounts: ChartAccount[],
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  /** CUR-1b: the books' currency, for lines without a stored home amount (USD when left out) */
+  homeCurrency?: string,
 ): { income: number; cogs: number; expense: number; grossProfit: number; netIncome: number } {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -396,7 +398,7 @@ export function calculateNetIncome(
       const acc = accountMap.get(l.accountId);
       if (!acc) continue;
 
-      const amt = lineAmount(l, t);
+      const amt = lineAmount(l, t, homeCurrency);
 
       const isCogs = acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || acc.role === 'cogs';
 

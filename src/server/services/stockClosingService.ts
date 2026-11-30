@@ -14,7 +14,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { StockMove } from '../../lib/stockMoves';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../../lib/stockInvariants';
-import { balancesAsOf, snapshotFromEntries } from './balanceService';
+import { balancesAsOf, bookCurrencyOf, snapshotFromEntries } from './balanceService';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const stockClosingId = (workspaceId: string, asOf: string) => `${workspaceId}_${asOf}`;
@@ -84,7 +84,7 @@ export async function writeStockClosingInTransaction(db: Firestore, t: DbTransac
     const entries = entriesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
     const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
     const items = itemsSnap.docs.map(d => ({ ...(d.data() as { name?: string; quantityAtHand?: number; itemType?: string }), id: d.id }));
-    const snapshot = snapshotFromEntries(input.workspaceId, asOf, accounts, entries, input.uid);
+    const snapshot = snapshotFromEntries(input.workspaceId, asOf, accounts, entries, input.uid, bookCurrencyOf(ws));
     const inventoryBalanceCents = accounts
       .filter(a => resolveAccountRole(a) === 'inventory')
       .reduce((s, a) => s + (snapshot.accounts[a.id] || 0) + (Number(a.openingBalanceCents) || 0), 0);

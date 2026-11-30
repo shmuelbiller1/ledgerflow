@@ -6,7 +6,8 @@ import { convertMinorUnits } from "../../lib/currencyMinorUnits";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
-export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string) {
+/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
   const pl: {
@@ -36,7 +37,7 @@ export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Tra
     if (!isPostable(tx)) continue;
     if (!isTransactionInDateRange(tx, start, end)) continue;
     tx.lines?.forEach((line: TransactionLine) => {
-      const amount = lineAmount(line, tx);
+      const amount = lineAmount(line, tx, homeCurrency);
       if (pl.income.accounts[line.accountId]) {
         const val = -amount; 
         pl.income.accounts[line.accountId].balance += val;
@@ -52,7 +53,7 @@ export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Tra
       }
     });
   }
-  const totals = calculateNetIncome(transactions, accounts, start, end);
+  const totals = calculateNetIncome(transactions, accounts, start, end, homeCurrency);
   pl.grossProfit = totals.grossProfit;
   pl.netIncome = totals.netIncome;
   pl.income.total = totals.income;
@@ -74,7 +75,8 @@ export function openingNetIncome(accounts: ChartAccount[], opening: OpeningCents
   return calculateNetIncome([{ id: 'opening', date: '1970-01-01', status: 'completed', lines } as unknown as Transaction], accounts, '1970-01-01', '2099-12-31').netIncome;
 }
 
-export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate?: string, opening?: OpeningCents) {
+/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate?: string, opening?: OpeningCents, homeCurrency?: string) {
   const end = endDate || "2099-12-31";
 
   const balances: Record<string, number> = {};
@@ -90,19 +92,19 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
     if (!isTransactionInDateRange(tx, undefined, end)) continue;
     tx.lines?.forEach((line: TransactionLine) => {
       if (balances[line.accountId] !== undefined) {
-        balances[line.accountId] += lineAmount(line, tx);
+        balances[line.accountId] += lineAmount(line, tx, homeCurrency);
       } else {
         orphanedLines.push({
           accountId: line.accountId,
           transactionId: tx.id,
           date: tx.date,
-          amountCents: lineAmount(line, tx)
+          amountCents: lineAmount(line, tx, homeCurrency)
         });
       }
     });
   }
 
-  const netIncome = calculateNetIncome(transactions, accounts, "1970-01-01", end).netIncome + (opening ? openingNetIncome(accounts, opening) : 0);
+  const netIncome = calculateNetIncome(transactions, accounts, "1970-01-01", end, homeCurrency).netIncome + (opening ? openingNetIncome(accounts, opening) : 0);
 
   const assets: Record<string, number> = {};
   const liabilities: Record<string, number> = {};
@@ -149,7 +151,8 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
 /** L-123: the trial balance's opening, gross: each account's debits and credits (both positive) before the entries given. */
 export interface OpeningGross { debits: OpeningCents; credits: OpeningCents }
 
-export function computeTrialBalance(accounts: ChartAccount[], transactions: Transaction[], asOfDate?: string, opening?: OpeningGross) {
+/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+export function computeTrialBalance(accounts: ChartAccount[], transactions: Transaction[], asOfDate?: string, opening?: OpeningGross, homeCurrency?: string) {
   const trialBalance: Record<string, { name: string; code?: string; type: string; debit: number; credit: number; netSigned: number }> = {};
   accounts.forEach((acc) => {
     // N-13: the opening balance is in the account's own direction (netSigned's sign); debit and credit are the books'
@@ -184,7 +187,7 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
     if (!isPostable(tx)) continue;
     if (asOfDate && !isTransactionInDateRange(tx, undefined, asOfDate)) continue;
     tx.lines?.forEach((line: TransactionLine) => {
-      const amount = lineAmount(line, tx);
+      const amount = lineAmount(line, tx, homeCurrency);
       // #802: a line on an account the chart does not have is reported, never silently left out
       if (!trialBalance[line.accountId]) {
         if (amount !== 0) orphanedLines.push({ accountId: line.accountId, transactionId: tx.id, date: tx.date, amountCents: amount });
@@ -244,7 +247,8 @@ export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 
  * lines from every entry, so tax, inventory and the like were missing and its total didn't match
  * the cash at the bank.
  */
-export function computeCashFlow(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string) {
+/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+export function computeCashFlow(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
   const start = startDate ? String(startDate) : "1970-01-01";
   const end = endDate ? String(endDate) : "2099-12-31";
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -269,7 +273,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     // depreciation are not cash received, so they are not spread over the operating section
     const kind = String((tx.metadata as { type?: unknown } | undefined)?.type || '');
     if (kind === 'asset-disposal' || kind === 'asset-partial-disposal') {
-      const cash = lines.filter(isCash).reduce((sum, line) => sum + lineAmount(line, tx), 0);
+      const cash = lines.filter(isCash).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
       if (cash !== 0) {
         cashFlow.investing.total += cash;
         if (cash > 0) cashFlow.investing.inflow += cash;
@@ -285,7 +289,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     // The noncash legs classify the entry: when every noncash leg agrees on a section the cash
     // movement goes there; when they disagree each section carries its own signed share (below).
     const cashLines = lines.filter(isCash);
-    const cashDelta = cashLines.reduce((sum, line) => sum + lineAmount(line, tx), 0);
+    const cashDelta = cashLines.reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
     if (cashDelta === 0) return;
     const nonCashLines = lines.filter(l => !isCash(l));
     const sectionLines = nonCashLines.map(l => byId.get(l.accountId)).filter((a): a is ChartAccount => Boolean(a));
@@ -315,7 +319,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
       const a = byId.get(l.accountId);
       if (!a) continue;
       const sec = cashFlowSection(a) as SectionKey;
-      flows.set(sec, (flows.get(sec) || 0) - lineAmount(l, tx));
+      flows.set(sec, (flows.get(sec) || 0) - lineAmount(l, tx, homeCurrency));
     }
     const financing = flows.get('financing') || 0;
     if (flows.has('investing') && financing !== 0 && Math.sign(financing) !== Math.sign(cashDelta)) {
@@ -338,7 +342,8 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
   return cashFlow;
 }
 
-export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, targetAccountId?: string, opening?: OpeningCents) {
+/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, targetAccountId?: string, opening?: OpeningCents, homeCurrency?: string) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
 
@@ -358,7 +363,7 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
       if (tx.date && tx.date < start) {
         tx.lines?.forEach((line: TransactionLine) => {
           if (line.accountId === acc.id) {
-            const amt = lineAmount(line, tx);
+            const amt = lineAmount(line, tx, homeCurrency);
             openingBalanceCents += isDebitNature ? amt : -amt;
           }
         });
@@ -386,7 +391,7 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
     periodTxs.forEach((tx) => {
       tx.lines?.forEach((line: TransactionLine) => {
         if (line.accountId === acc.id) {
-          const amt = lineAmount(line, tx);
+          const amt = lineAmount(line, tx, homeCurrency);
           const debitCents = amt > 0 ? amt : 0;
           const creditCents = amt < 0 ? Math.abs(amt) : 0;
 

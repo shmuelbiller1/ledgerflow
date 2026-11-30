@@ -93,7 +93,9 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate);
     const transactions = entries as Transaction[];
-    const year = calculateNetIncome(transactions, accounts, yearStart, input.closingDate);
+    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    // CUR-1b: entries without a stored home amount convert into the books' currency, not USD
+    const year = calculateNetIncome(transactions, accounts, yearStart, input.closingDate, currency);
     const lockPeriod = Boolean(input.lockPeriod);
     let closingVersion: number | null = null;
 
@@ -112,7 +114,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       const stored = withClosing ? await readClosings(ctx.db, tx, ctx.workspaceId) : [];
       const now = new Date().toISOString();
       tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { lockDate: input.closingDate, updatedAt: now });
-      const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor);
+      const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor, currency);
       if (withSnapshot) writeSnapshot(ctx.db, tx, snapshot);
       if (withClosing) {
         closingVersion = writeClosing(ctx.db, tx, stored, {
@@ -122,15 +124,14 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       }
     }
 
-    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
     return { workspaceId: ctx.workspaceId, yearStart, closingDate: input.closingDate, lockPeriod, year, closingVersion, currency };
   },
   async preview(ctx, input) {
     assertYearCloseable(input.closingDate, ctx.workspace);
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await ctx.db.runTransaction(tx => readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate));
-    const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate);
     const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate, currency);
     const fmt = (cents: number) => minorToMajor(cents, currency).toFixed(currencyDigits(currency));
     const trapped = input.lockPeriod ? trappedDrafts(entries, ctx.workspace, input.closingDate) : 0;
     return {
