@@ -7,22 +7,26 @@
  */
 
 /** ISO 4217 currencies with three decimals (Intl gives some of them fewer: IQD). */
-export const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
+// one string per table keeps the first app chunk small (it loads this module)
+const codes = (list: string) => new Set(list.split(' '));
+export const THREE_DECIMAL_CURRENCIES = codes('BHD IQD JOD KWD LYD OMR TND');
+/** Four decimals (accounting units). */
+export const FOUR_DECIMAL_CURRENCIES = codes('CLF UYW');
+/** No decimals. */
+export const ZERO_DECIMAL_CURRENCIES = codes(
+  'ADP AFN ALL BIF BYR CLP COP DJF ESP GNF HUF IDR IRR ISK ITL JPY KMF KPW KRW LAK LBP LUF MGA MGF MMK MRO PKR PYG RWF SLL SOS STD SYP TMM TRL UGX UYI VND VUV XAF XOF XPF YER ZMK ZWD',
+);
 
 /**
- * The number of decimals of a currency: three for the dinars above, otherwise what Intl knows of ISO 4217 (0 for JPY,
- * KRW, ISK…), 2 when unknown or not given. The screens show amounts with the same rule (utils.getCurrencyFractionDigits).
+ * The number of decimals a currency's amounts are stored in: a fixed table, the same one the database's balance
+ * check uses (`public.lf_currency_digits`, a test keeps the two equal). It is not read from Intl: Intl's answer
+ * depends on the runtime's ICU data (Node 24 gives HUF 0 where older ICU gives 2), and stored amounts must not
+ * change meaning with a Node or browser upgrade (#1087, Codex on #1085). 2 when unknown or not given.
+ * Display uses the same table (moneyFormat.getCurrencyFractionDigits), so what is shown matches what is stored.
  */
 export function currencyDigits(currency?: string | null): number {
   const code = String(currency || '').trim().toUpperCase();
-  if (!code) return 2;
-  if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
-  try {
-    const digits = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits;
-    return typeof digits === 'number' ? digits : 2;
-  } catch {
-    return 2;
-  }
+  return THREE_DECIMAL_CURRENCIES.has(code) ? 3 : FOUR_DECIMAL_CURRENCIES.has(code) ? 4 : ZERO_DECIMAL_CURRENCIES.has(code) ? 0 : 2;
 }
 
 /**
