@@ -93,6 +93,12 @@ export class DomainEventBus {
     return matched;
   }
 
+  async emit(envelope: DomainEventEnvelope, ctx: DomainEventSubscriberContext): Promise<void> {
+    for (const sub of this.matchingSubscribers(envelope.type)) {
+      await sub.handler(envelope, ctx);
+    }
+  }
+
   subscriberIds(): string[] {
     return [...this.subscribers.keys()];
   }

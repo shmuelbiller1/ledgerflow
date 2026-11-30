@@ -1,0 +1,233 @@
+/**
+ * EXT-1 / DA-04 (Issue #1073 §5): Capability-Scoped Extension Execution Runtime.
+ *
+ * Extensions never receive raw `getDb()` or `ledgerDoor` access:
+ *  1. `store` reads and writes `extensionRecords` strictly scoped to `(ctx.workspaceId, extension.id)`.
+ *  2. `getOwnedRecord` / `updateOwnedRecord` enforce `extension.meta.ownedCollections` and verify
+ *     that every touched document belongs to `ctx.workspaceId`.
+ *  3. Any ledger posting flows through the registered `ExtensionPostingPort`, which executes the
+ *     core journal/posting service inside the active command transaction so every period lock,
+ *     minor-unit balance invariant, audit log, and outbox event is enforced identically.
+ */
+import type { z } from 'zod';
+import type { CommandContext, CommandRole } from '../server/commands/types';
+import type { DocumentData, DocumentReference, Transaction } from '../server/db/firestore';
+import type { ExtensionManifest } from './contract';
+
+const READABLE_DOMAIN_COLLECTIONS = new Set([
+  'loans',
+  'chartAccounts',
+  'customers',
+  'vendors',
+  'projects',
+  'invoices',
+  'bills',
+  'transactions',
+]);
+
+export interface ExtensionBalancedEntryLine {
+  accountId: string;
+  amountCents: number;
+  description?: string;
+}
+
+export interface ExtensionBalancedEntrySpec {
+  date?: string;
+  description: string;
+  lines: readonly ExtensionBalancedEntryLine[];
+  operationType: string;
+  auditAction: string;
+  auditDetails?: Record<string, unknown>;
+}
+
+export interface ExtensionPostingPort {
+  postBalancedEntry(
+    ctx: CommandContext,
+    tx: Transaction,
+    extensionId: string,
+    spec: ExtensionBalancedEntrySpec,
+  ): Promise<{ transactionId: string }>;
+}
+
+let activePostingPort: ExtensionPostingPort | null = null;
+
+export function registerExtensionPostingPort(port: ExtensionPostingPort): void {
+  activePostingPort = port;
+}
+
+function sanitizeSegment(raw: string, label: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 160 || /[\s/]/.test(trimmed)) {
+    throw new Error(`Invalid ${label} for extension storage`);
+  }
+  return trimmed.replace(/[^A-Za-z0-9_.:-]/g, '_');
+}
+
+export function extensionRecordDocId(workspaceId: string, extensionId: string, key: string): string {
+  return `extrec_${sanitizeSegment(workspaceId, 'workspaceId')}__${sanitizeSegment(extensionId, 'extensionId')}__${sanitizeSegment(key, 'key')}`;
+}
+
+export interface ExtensionScopedStore {
+  get<T extends Record<string, unknown> = Record<string, unknown>>(key: string): Promise<T | null>;
+  put(key: string, value: Record<string, unknown>, nowIso?: string): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(keyPrefix?: string): Promise<Array<{ key: string; value: Record<string, unknown> }>>;
+}
+
+export interface ExtensionContext<TSettings = Record<string, unknown>> {
+  readonly extensionId: string;
+  readonly workspaceId: string;
+  readonly actor: string;
+  readonly email?: string;
+  readonly role: CommandRole;
+  readonly settings: TSettings;
+  readonly store: ExtensionScopedStore;
+  readWorkspaceRecord(collectionName: string, id: string): Promise<Record<string, unknown> | null>;
+  getOwnedRecord<T extends Record<string, unknown> = Record<string, unknown>>(
+    collectionName: string,
+    id: string,
+  ): Promise<{ ref: DocumentReference; data: T } | null>;
+  updateOwnedRecord(
+    collectionName: string,
+    ref: DocumentReference,
+    patch: Record<string, unknown>,
+  ): void;
+  postBalancedLedgerEntry(spec: ExtensionBalancedEntrySpec): Promise<{ transactionId: string }>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function resolveExtensionSettings<TSettings extends z.ZodTypeAny>(
+  workspace: Record<string, unknown>,
+  extension: Pick<ExtensionManifest<TSettings>, 'id' | 'settingsSchema'>,
+): z.output<TSettings> {
+  const allSettings = isRecord(workspace.extensionSettings) ? workspace.extensionSettings : {};
+  const raw = isRecord(allSettings[extension.id]) ? allSettings[extension.id] : {};
+  return extension.settingsSchema.parse(raw);
+}
+
+export function createExtensionScopedStore(
+  ctx: Pick<CommandContext, 'db' | 'workspaceId'>,
+  tx: Transaction | null,
+  extensionId: string,
+): ExtensionScopedStore {
+  const workspaceId = ctx.workspaceId;
+  const coll = ctx.db.collection('extensionRecords');
+
+  return {
+    async get<T extends Record<string, unknown> = Record<string, unknown>>(key: string): Promise<T | null> {
+      const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
+      const snap = tx ? await tx.get(ref) : await ref.get();
+      const data = snap.data();
+      if (!snap.exists || !data || data.workspaceId !== workspaceId || data.extensionId !== extensionId) {
+        return null;
+      }
+      return (isRecord(data.value) ? { ...(data.value as T) } : null);
+    },
+
+    async put(key: string, value: Record<string, unknown>, nowIso = new Date().toISOString()): Promise<void> {
+      if (!isRecord(value)) throw new Error('Extension record value must be a plain object');
+      const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
+      const payload: DocumentData = {
+        workspaceId,
+        extensionId,
+        key: key.trim(),
+        value: { ...value },
+        updatedAt: nowIso,
+      };
+      if (tx) tx.set(ref, payload, { merge: true });
+      else await ref.set(payload, { merge: true });
+    },
+
+    async delete(key: string): Promise<void> {
+      const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
+      if (tx) tx.delete(ref);
+      else await ref.delete();
+    },
+
+    async list(keyPrefix = ''): Promise<Array<{ key: string; value: Record<string, unknown> }>> {
+      const query = coll.where('workspaceId', '==', workspaceId);
+      const snap = tx ? await tx.get(query) : await query.get();
+      const matches: Array<{ key: string; value: Record<string, unknown> }> = [];
+      for (const doc of snap.docs) {
+        const data = doc.data();
+        if (!data || data.workspaceId !== workspaceId || data.extensionId !== extensionId) continue;
+        const key = typeof data.key === 'string' ? data.key : '';
+        if (keyPrefix && !key.startsWith(keyPrefix)) continue;
+        if (isRecord(data.value)) matches.push({ key, value: { ...data.value } });
+      }
+      matches.sort((a, b) => a.key.localeCompare(b.key));
+      return matches;
+    },
+  };
+}
+
+export function createExtensionContext<TSettings extends z.ZodTypeAny>(
+  ctx: CommandContext,
+  tx: Transaction | null,
+  extension: ExtensionManifest<TSettings>,
+): ExtensionContext<z.output<TSettings>> {
+  const owned = new Set(extension.meta.ownedCollections || []);
+  const store = createExtensionScopedStore(ctx, tx, extension.id);
+  const settings = resolveExtensionSettings(ctx.workspace, extension);
+
+  return {
+    extensionId: extension.id,
+    workspaceId: ctx.workspaceId,
+    actor: ctx.actor,
+    email: ctx.email,
+    role: ctx.role,
+    settings,
+    store,
+
+    async readWorkspaceRecord(collectionName: string, id: string): Promise<Record<string, unknown> | null> {
+      if (!READABLE_DOMAIN_COLLECTIONS.has(collectionName)) {
+        throw new Error(`Extension "${extension.id}" may not read collection "${collectionName}"`);
+      }
+      const ref = ctx.db.collection(collectionName).doc(id);
+      const snap = tx ? await tx.get(ref) : await ref.get();
+      const data = snap.data();
+      if (!snap.exists || !data || data.workspaceId !== ctx.workspaceId) return null;
+      return { ...data, id: snap.id };
+    },
+
+    async getOwnedRecord<T extends Record<string, unknown> = Record<string, unknown>>(
+      collectionName: string,
+      id: string,
+    ): Promise<{ ref: DocumentReference; data: T } | null> {
+      if (!owned.has(collectionName)) {
+        throw new Error(`Extension "${extension.id}" does not own collection "${collectionName}"`);
+      }
+      const ref = ctx.db.collection(collectionName).doc(id);
+      const snap = tx ? await tx.get(ref) : await ref.get();
+      const data = snap.data() as T | undefined;
+      if (!snap.exists || !data || data.workspaceId !== ctx.workspaceId) return null;
+      return { ref, data };
+    },
+
+    updateOwnedRecord(collectionName: string, ref: DocumentReference, patch: Record<string, unknown>): void {
+      if (!owned.has(collectionName)) {
+        throw new Error(`Extension "${extension.id}" does not own collection "${collectionName}"`);
+      }
+      if (!tx) {
+        throw new Error(`Extension "${extension.id}" cannot mutate "${collectionName}" outside a command transaction`);
+      }
+      const safePatch = { ...patch };
+      delete safePatch.workspaceId;
+      delete safePatch.id;
+      tx.update(ref, safePatch);
+    },
+
+    async postBalancedLedgerEntry(spec: ExtensionBalancedEntrySpec): Promise<{ transactionId: string }> {
+      if (!tx) {
+        throw new Error(`Extension "${extension.id}" cannot post ledger entries outside a command transaction`);
+      }
+      if (!activePostingPort) {
+        throw new Error('ExtensionPostingPort has not been initialized');
+      }
+      return activePostingPort.postBalancedEntry(ctx, tx, extension.id, spec);
+    },
+  };
+}

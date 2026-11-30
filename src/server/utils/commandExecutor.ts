@@ -11,6 +11,8 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
 import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
 import { publishCommandOutbox } from '../events/outboxDispatcher';
+import { extensionRegistry } from '../../extensions/loader';
+import { ensureExtensionPostingBridge } from '../extensions/postingBridge';
 import type { AnyCommandDefinition, CommandAuditResult, CommandContext as RegisteredContext, CommandDefinition, CommandExecutionOutcome, CommandInvocation, CommandPreviewOutcome, CommandRole } from '../commands/types';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
 import { getDb } from '../db/firestore';
@@ -280,6 +282,7 @@ function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPr
 const PENDING_DELETION_ALLOWED = new Set(['workspace.canceldeletion', 'workspace.retention']);
 
 export function assertWorkspaceActiveForCommand(workspace: Record<string, unknown>, commandName: string): void {
+  ensureExtensionPostingBridge();
   // Finishing usage accounting is not a write to the books. The legacy meter also accepts a
   // completed sample after the workspace has been frozen or scheduled for deletion.
   if (commandName === 'billing.recordcompute') return;
@@ -288,6 +291,14 @@ export function assertWorkspaceActiveForCommand(workspace: Record<string, unknow
   }
   if (workspace.status === 'pending_deletion' && !PENDING_DELETION_ALLOWED.has(commandName)) {
     throw new CommandRefusal('This workspace is scheduled for deletion and cannot accept changes. Restore it first.', 409, 'WORKSPACE_PENDING_DELETION');
+  }
+  const owningExtension = extensionRegistry.ownerOfCommand(commandName);
+  if (owningExtension && !extensionRegistry.isEnabledForWorkspace(workspace, owningExtension.id)) {
+    throw new CommandRefusal(
+      `${owningExtension.meta.label.en} is turned off for this workspace. Enable it in Settings → Modules.`,
+      409,
+      'EXTENSION_DISABLED',
+    );
   }
 }
 

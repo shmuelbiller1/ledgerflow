@@ -103,6 +103,7 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'taxReturns', coll: 'taxReturns', onlyIfInBackup: true },
   { key: 'fixedAssets', coll: 'fixedAssets', onlyIfInBackup: true },
   { key: 'clientQueries', coll: 'clientQueries', onlyIfInBackup: true },
+  { key: 'extensionRecords', coll: 'extensionRecords', onlyIfInBackup: true },
   { key: 'documentRecords', coll: 'documents', onlyIfInBackup: true, holds: data => !isStoredFile(data) },
 ];
 
@@ -131,6 +132,7 @@ export const NOT_IN_BACKUP: Record<string, string> = {
   integrationSyncRuns: 'run history of connected tools',
   syncExceptions: 'items set aside from connected tools',
   integrationInboxEvents: 'received notices from connected tools',
+  transaction_lines: 'derived ledger-line projection, rebuilt automatically from transactions',
 };
 
 /** The attachment list a backup carries: each stored file's details and SHA-256, never its bytes. */
@@ -409,13 +411,98 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
   };
   if (transaction) await restore(transaction);
-  else await db.runTransaction(restore);
+  else {
+    await db.runTransaction(restore);
+    await verifyAndRebuildWorkspaceTransactionLines(db, workspaceId);
+  }
 
   return {
     restoredCollections: Array.from(new Set(RESTORE_COLLECTIONS.filter(c => backup[c.key] != null).map(c => c.key))),
     counts,
     ...(attachments ? { attachments } : {}),
   };
+}
+
+export interface TransactionLinesProjectionCheck {
+  rebuilt: boolean;
+  projectedLines: number;
+  postableNetBaseCents: number;
+}
+
+/**
+ * DB-1 (#1073): Rebuilds and verifies `public.transaction_lines` projection consistency for a
+ * workspace after backup restore (and verifies zero net base-currency drift on postable entries).
+ */
+export async function verifyAndRebuildWorkspaceTransactionLines(
+  db: Firestore,
+  workspaceId: string,
+): Promise<TransactionLinesProjectionCheck> {
+  const pool = (db as unknown as {
+    pool?: { query: (sql: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> };
+  }).pool;
+  if (pool?.query) {
+    try {
+      const rebuildRes = await pool.query(
+        'select public.lf_rebuild_workspace_transaction_lines($1) as projected_lines',
+        [workspaceId],
+      );
+      const projectedLines = Number(rebuildRes.rows[0]?.projected_lines ?? 0);
+      const driftRes = await pool.query(
+        `select coalesce(sum(base_amount_cents), 0)::bigint as net_base_cents
+           from public.transaction_lines
+          where workspace_id = $1 and is_postable = true`,
+        [workspaceId],
+      );
+      const postableNetBaseCents = Number(driftRes.rows[0]?.net_base_cents ?? 0);
+      if (postableNetBaseCents !== 0) {
+        throw new RestoreError(
+          400,
+          `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+        );
+      }
+      return { rebuilt: true, projectedLines, postableNetBaseCents };
+    } catch (error) {
+      if (error instanceof RestoreError) throw error;
+      const code = (error as { code?: unknown } | null)?.code;
+      // Older database schemas before the DB-1 migration simply skip SQL projection rebuild.
+      if (code !== '42883' && code !== '42P01') throw error;
+    }
+  }
+
+  const txSnap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
+  let projectedLines = 0;
+  let postableNetBaseCents = 0;
+  for (const doc of txSnap.docs) {
+    const data = doc.data() || {};
+    const lines = Array.isArray(data.lines) ? data.lines : [];
+    projectedLines += lines.length;
+    const status = String(data.status ?? 'completed').trim().toLowerCase() || 'completed';
+    const deletedAt = data.deletedAt;
+    const metadata = isRecord(data.metadata) ? data.metadata : {};
+    const postable = !['draft', 'void', 'failed', 'deleted'].includes(status)
+      && !(deletedAt !== undefined && deletedAt !== null && String(deletedAt) !== '')
+      && metadata.isYearEndClose !== true
+      && metadata.isGhost !== true
+      && data.type !== 'forecast'
+      && !doc.id.startsWith('ghost-')
+      && workspaceId !== 'simulation'
+      && workspaceId !== 'ghost-workspace';
+    if (!postable) continue;
+    for (const rawLine of lines) {
+      if (!isRecord(rawLine)) continue;
+      const base = typeof rawLine.baseAmountCents === 'number'
+        ? rawLine.baseAmountCents
+        : Math.round(Number(rawLine.amountCents || 0) * Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1));
+      postableNetBaseCents += base;
+    }
+  }
+  if (postableNetBaseCents !== 0) {
+    throw new RestoreError(
+      400,
+      `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+    );
+  }
+  return { rebuilt: false, projectedLines, postableNetBaseCents };
 }
 
 /** Collections a backup holds: one entry per table (old backups used "recurringRules" too). */

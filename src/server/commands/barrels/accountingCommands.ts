@@ -8,7 +8,6 @@ import { ledgerBulkCommand } from '../ledgerBulk';
 import { journalIntercompanyCommand } from '../journalIntercompany';
 import { journalDeleteCommand, journalEditCommand } from '../journalEdit';
 import { journalReverseCommand } from '../journalReverse';
-import { loanPaymentCommand } from '../loans';
 import {
   paymentApplyCommand,
   paymentCreditApplyCommand,
@@ -44,9 +43,8 @@ import {
 import { TAX_COMMANDS } from '../tagAndTax';
 import { TRANSACTION_COMMANDS } from '../transactions';
 import { TRANSACTION_HOUSEKEEPING_COMMANDS } from '../transactionHousekeeping';
-import { VERTICAL_ACCOUNTING_COMMANDS } from '../verticalAccounting';
 
-/** Core ledger, payment, period, reconciliation, payroll, tax, and vertical-accounting commands. */
+/** Core ledger, payment, period, reconciliation, payroll, and tax commands (vertical packs register via EXT-1). */
 export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   chartAccountCreateCommand,
   chartAccountRegisterCommand,
@@ -56,7 +54,6 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   budgetDeleteCommand,
   consolidationVerifyCommand,
   deepAuditCommand,
-  loanPaymentCommand,
   journalCreateCommand,
   ledgerBulkCommand,
   journalIntercompanyCommand,
@@ -91,6 +88,5 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   ...PAYROLL_COMMANDS,
   ...TRANSACTION_COMMANDS,
   ...TAX_COMMANDS,
-  ...VERTICAL_ACCOUNTING_COMMANDS,
   ...TRANSACTION_HOUSEKEEPING_COMMANDS,
 ];

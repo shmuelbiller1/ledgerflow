@@ -1423,7 +1423,7 @@ declare
 begin
   foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
     'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions',
-    'integrationInboxEvents'] loop
+    'integrationInboxEvents', 'extensionRecords', 'transaction_lines'] loop
     if not exists (
       select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
     ) then
@@ -1466,12 +1466,57 @@ begin
 
   insert into public."transactions" (id, data) values (
     '1073-cur1-jpy-usd',
-    '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","currency":"JPY","exchangeRate":0.0067,"lines":[{"accountId":"a2","amountCents":1000000},{"accountId":"a-fx","amountCents":-1000000}]}'::jsonb
+    '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","currency":"JPY","exchangeRate":0.0067,"customerId":"cust-proj-1","dimensions":{"dept":"ops"},"lines":[{"accountId":"a2","amountCents":1000000,"dimensions":{"region":"il"}},{"accountId":"a-fx","amountCents":-1000000}]}'::jsonb
   );
   select ((data->'lines'->0->>'baseAmountCents')::bigint) into jpy_base
     from public."transactions" where id = '1073-cur1-jpy-usd';
   if jpy_base is distinct from 670000 then
     raise exception 'FAIL #1073 1A CUR-1: expected JPY->USD settled baseAmountCents 670000, got %', jpy_base;
+  end if;
+
+  -- #1073 §4 DB-1: generated scalar columns and trigger-maintained transaction_lines projection.
+  if not exists (
+    select 1 from public."transactions"
+     where id = '1073-cur1-jpy-usd'
+       and book_date = '2026-03-10'
+       and status = 'completed'
+       and party_id = 'cust-proj-1'
+  ) then
+    raise exception 'FAIL #1073 DB-1: transactions generated scalar columns mismatch';
+  end if;
+
+  if not exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1'
+       and transaction_id = '1073-cur1-jpy-usd'
+       and line_idx = 0
+       and is_postable = true
+       and book_date = '2026-03-10'
+       and account_id = 'a2'
+       and amount_cents = 1000000
+       and base_amount_cents = 670000
+       and party_id = 'cust-proj-1'
+       and dimensions @> '{"dept":"ops","region":"il"}'::jsonb
+  ) then
+    raise exception 'FAIL #1073 DB-1: transaction_lines insert projection mismatch';
+  end if;
+
+  update public."transactions"
+     set data = jsonb_set(data, '{status}', '"void"'::jsonb, true)
+   where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd' and is_postable = true
+  ) then
+    raise exception 'FAIL #1073 DB-1: voided entry remained is_postable in transaction_lines';
+  end if;
+
+  delete from public."transactions" where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd'
+  ) then
+    raise exception 'FAIL #1073 DB-1: deleted entry remained in transaction_lines';
   end if;
 end $evt1$;
 

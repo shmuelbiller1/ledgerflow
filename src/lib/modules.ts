@@ -7,6 +7,11 @@
  * Settings → Modules (saved by the server, src/server/services/moduleService.ts).
  */
 
+import {
+  BUILT_IN_EXTENSION_MANIFESTS,
+  extensionDependenciesProblem,
+} from '../extensions/manifestRegistry';
+
 export interface ModuleDefinition {
   id: string;
   name: string;
@@ -16,7 +21,7 @@ export interface ModuleDefinition {
   tabs: string[];
 }
 
-export const MODULES: ModuleDefinition[] = [
+const CORE_MODULES: ModuleDefinition[] = [
   { id: 'estimates', name: 'Quotes and sales orders', about: 'Quotes a customer accepts become orders, invoiced in one go or in parts.', tabs: ['estimates'] },
   { id: 'purchase-orders', name: 'Purchase orders', about: 'Orders to vendors, goods received and three-way matching with the bill.', tabs: ['purchase-orders'] },
   { id: 'payroll', name: 'Payroll', about: 'Employees, pay runs, payslips and time off.', tabs: ['payroll'] },
@@ -30,6 +35,19 @@ export const MODULES: ModuleDefinition[] = [
   { id: 'projects', name: 'Projects', about: 'Projects with their pipeline and profitability.', tabs: ['projects'] },
   { id: 'budgets', name: 'Budgets', about: 'Budgets by account, compared with what actually happened.', tabs: ['budgets'] },
 ];
+
+const CORE_MODULE_IDS = new Set(CORE_MODULES.map(m => m.id));
+
+const EXTENSION_MODULES: ModuleDefinition[] = BUILT_IN_EXTENSION_MANIFESTS
+  .filter(manifest => !CORE_MODULE_IDS.has(manifest.id))
+  .map(manifest => ({
+    id: manifest.id,
+    name: manifest.meta.label.en,
+    about: manifest.meta.description.en,
+    tabs: (manifest.views?.sidebarTabs || []).map(tab => tab.id),
+  }));
+
+export const MODULES: ModuleDefinition[] = [...CORE_MODULES, ...EXTENSION_MODULES];
 
 export type Modules = Record<string, boolean>;
 
@@ -47,6 +65,12 @@ export const NEW_WORKSPACE_MODULES: Modules = {
   inventory: false,
   projects: false,
   budgets: false,
+  ...Object.fromEntries(
+    EXTENSION_MODULES.map(mod => {
+      const manifest = BUILT_IN_EXTENSION_MANIFESTS.find(m => m.id === mod.id);
+      return [mod.id, manifest?.meta.defaultForNewWorkspace === true];
+    }),
+  ),
 };
 
 const BUSINESS_MODULE_EXTRAS: Record<string, string[]> = {
@@ -64,6 +88,13 @@ export function modulesForBusiness(businessType: string | undefined): Modules {
   const next: Modules = { ...NEW_WORKSPACE_MODULES };
   for (const id of BUSINESS_MODULE_EXTRAS[businessType || ''] || []) {
     if (id in next) next[id] = true;
+  }
+  if (businessType) {
+    for (const manifest of BUILT_IN_EXTENSION_MANIFESTS) {
+      if (manifest.businessTypes?.includes(businessType as never) && manifest.id in next) {
+        next[manifest.id] = true;
+      }
+    }
   }
   return next;
 }
@@ -83,5 +114,5 @@ export function modulesProblem(modules: unknown): string | null {
     if (!MODULES.some(m => m.id === id)) return `There is no module "${id}"`;
     if (typeof on !== 'boolean') return `Say whether ${id} is on (true or false)`;
   }
-  return null;
+  return extensionDependenciesProblem(modules as Record<string, boolean>);
 }

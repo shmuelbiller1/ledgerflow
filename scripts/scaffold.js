@@ -278,7 +278,7 @@ test('${name}: registers cleanly and declares its API-key scope', () => {
   const title = name.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 
   write(`src/extensions/${name}/index.ts`, `import { z } from 'zod';
-import type { AnyCommandDefinition } from '../../server/commands/types';
+import { defineExtension } from '../contract';
 import { ${camel}PingCommand } from './${camel}Commands';
 
 export const ${camel}SettingsSchema = z.object({
@@ -289,12 +289,24 @@ export const ${camel}SettingsSchema = z.object({
  * Isolated vertical extension manifest (${title}).
  * Extensions must never import src/server/db/* or ledgerDoor directly (enforced by layers-guard).
  */
-export const ${camel}Extension = {
+export const ${camel}Extension = defineExtension({
   id: '${name}',
-  title: '${title}',
+  version: '1.0.0',
+  meta: {
+    label: { en: '${title}', he: '${title}' },
+    description: {
+      en: '${title} vertical domain pack.',
+      he: '${title} — חבילת הרחבה אנכית.',
+    },
+    category: 'industry',
+    defaultEnabled: true,
+    defaultForNewWorkspace: false,
+    recordCountCollection: 'extensionRecords',
+  },
   settingsSchema: ${camel}SettingsSchema,
-  commands: [${camel}PingCommand] as readonly AnyCommandDefinition[],
-} as const;
+  customFields: [],
+  commands: [${camel}PingCommand],
+});
 
 export type ${pascal}Settings = z.infer<typeof ${camel}SettingsSchema>;
 `);
@@ -343,7 +355,8 @@ import { ${camel}Extension } from '../extensions/${name}';
 
 test('${name} extension registers its commands cleanly', () => {
   const registry = new CommandRegistry();
-  for (const cmd of ${camel}Extension.commands) registry.register(cmd);
+  for (const cmd of ${camel}Extension.commands || []) registry.register(cmd);
+  assert.equal(${camel}Extension.meta.label.en, '${title}');
   assert.equal(registry.names('${area}').length, 1);
 });
 `);

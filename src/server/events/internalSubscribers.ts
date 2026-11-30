@@ -3,6 +3,7 @@ import { afterPaymentRecorded, paymentEffectIntents } from '../services/afterPay
 import { notifyApproval, type ApprovalEvent } from '../services/approvalNotifications';
 import { recordEffectIntents, type EffectIntent } from '../services/sandboxEffects';
 import { logger } from '../utils/logger';
+import { extensionRegistry } from '../../extensions/loader';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
 import type { DomainEventBus } from './outboxDispatcher';
 
@@ -14,6 +15,7 @@ export const BUILTIN_INTERNAL_SUBSCRIBER_IDS = [
   INTERNAL_WATERMARK_SUBSCRIBER_ID,
   INTERNAL_APPROVAL_SUBSCRIBER_ID,
   INTERNAL_PAYMENT_SUBSCRIBER_ID,
+  ...extensionRegistry.subscriberIds(),
 ] as const;
 
 export interface WorkspaceEventWatermark {
@@ -260,4 +262,6 @@ export function registerInternalDomainSubscribers(bus: DomainEventBus): void {
       await handlePaymentSideEffectsEvent(ctx.db, envelope);
     },
   );
+
+  extensionRegistry.bindEventHandlers(bus);
 }

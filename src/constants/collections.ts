@@ -81,6 +81,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'integrationSyncRuns', // INT-1 connector sync watermarks and run telemetry: server-only
   'syncExceptions', // INT-1 connector quarantine queue: server-only
   'integrationInboxEvents', // INT-1 inbound provider webhook deduplication & claim rows: server-only
+  'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */
