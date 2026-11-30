@@ -1,6 +1,7 @@
 import { ApiHubNavigation } from './ApiHubNavigation';
 import { ApiHubArchitecture } from './ApiHubArchitecture';
 import { ApiHubKeys } from './ApiHubKeys';
+import { ApiHubWebhooks } from './ApiHubWebhooks';
 import { ApiHubSandbox } from './ApiHubSandbox';
 import { ApiHubLogs } from './ApiHubLogs';
 import { ApiHubBilling } from './ApiHubBilling';
@@ -16,7 +17,7 @@ import { cn } from '../../lib/utils';
 
 import type { useApiHubModel } from './useApiHubModel';
 export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
- const { currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, activeTab, activeDoc, docLang, setDocLang } = model;
+ const { currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, activeTab, keysSubTab, setKeysSubTab, activeDoc, docLang, setDocLang } = model;
  return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pt-4 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[var(--line)]">
@@ -55,7 +56,39 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
       )}
 
       {activeTab === 'keys' && (
-        <ApiHubKeys model={model} />
+        <div className="space-y-4">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--ink)] border border-[var(--line)]">
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('keys')}
+              className={cn(
+                'px-3 py-1 text-[11px] font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'keys'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              API Keys
+            </button>
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('webhooks')}
+              className={cn(
+                'px-3 py-1 text-[11px] font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'webhooks'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              Outbound Webhooks
+            </button>
+          </div>
+          {keysSubTab === 'keys' ? (
+            <ApiHubKeys model={model} />
+          ) : (
+            <ApiHubWebhooks key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
+          )}
+        </div>
       )}
 
       {activeTab === 'docs' && (

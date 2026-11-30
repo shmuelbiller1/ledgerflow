@@ -1,0 +1,63 @@
+import type { AnyCommandDefinition } from '../types';
+import { documentRemoveCommand, documentSaveCommand } from '../attachments';
+import { customerBalanceCommand, vendorBalanceCommand } from '../contactBalances';
+import { customerCreateCommand, customerUpdateCommand, warrantyUpdateCommand } from '../customers';
+import { DOCUMENT_ADJUSTMENT_COMMANDS } from '../documentAdjustments';
+import { documentPostCommand } from '../documentPost';
+import {
+  billCreateCommand,
+  billDeleteCommand,
+  billUpdateCommand,
+  creditNoteCreateCommand,
+  creditNoteDeleteCommand,
+  creditNoteUpdateCommand,
+  invoiceCreateCommand,
+  invoiceDeleteCommand,
+  invoiceUpdateCommand,
+  vendorCreditCreateCommand,
+  vendorCreditDeleteCommand,
+  vendorCreditUpdateCommand,
+} from '../documents';
+import { employeeCreateCommand, employeeUpdateCommand } from '../employees';
+import { estimateDropshipCommand, estimateSaveCommand, estimateStatusCommand } from '../estimates';
+import { numberingUpdateCommand } from '../numbering';
+import { projectCreateCommand, projectDeleteCommand, projectRestoreCommand } from '../projects';
+import { RMA_COMMANDS } from '../returns';
+import { vendorCreateCommand, vendorUpdateCommand } from '../vendors';
+
+/** Commercial documents, parties, employees, projects, estimates, and RMA commands. */
+export const DOCUMENT_AND_PARTY_COMMANDS: readonly AnyCommandDefinition[] = [
+  employeeCreateCommand,
+  employeeUpdateCommand,
+  estimateDropshipCommand,
+  estimateSaveCommand,
+  estimateStatusCommand,
+  documentSaveCommand,
+  documentRemoveCommand,
+  documentPostCommand,
+  numberingUpdateCommand,
+  projectCreateCommand,
+  projectDeleteCommand,
+  projectRestoreCommand,
+  customerCreateCommand,
+  customerUpdateCommand,
+  warrantyUpdateCommand,
+  vendorCreateCommand,
+  vendorUpdateCommand,
+  customerBalanceCommand,
+  vendorBalanceCommand,
+  invoiceCreateCommand,
+  billCreateCommand,
+  creditNoteCreateCommand,
+  vendorCreditCreateCommand,
+  invoiceUpdateCommand,
+  billUpdateCommand,
+  creditNoteUpdateCommand,
+  vendorCreditUpdateCommand,
+  invoiceDeleteCommand,
+  billDeleteCommand,
+  creditNoteDeleteCommand,
+  vendorCreditDeleteCommand,
+  ...DOCUMENT_ADJUSTMENT_COMMANDS,
+  ...RMA_COMMANDS,
+];

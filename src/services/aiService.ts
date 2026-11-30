@@ -193,6 +193,27 @@ class AIService {
     }
   }
 
+  /** FLO-10: the exact OCR draft of a receipt or bill (minor units of its own currency); null when it could not be read. Writes nothing. */
+  async readDocument(file: File, fallbackCurrency: string | undefined, workspaceId: string): Promise<import('../lib/floReceipt').DocumentDraft | null> {
+    try {
+      // a file the browser cannot read is an error the person sees, never a wait that does not end
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
+        reader.onerror = () => reject(reader.error ?? new Error('The file could not be read'));
+        reader.readAsDataURL(file);
+      });
+      if (!base64Data) return null;
+      const result = await this.callBackend<{ draft?: import('../lib/floReceipt').DocumentDraft }>('read-document', {
+        // the workspace the person attached the file in, not whichever is open when the read finishes (Codex #1082)
+        workspaceId, base64Data, mimeType: file.type, ...(fallbackCurrency ? { fallbackCurrency } : {}),
+      });
+      return result?.draft ? scrubAiPayloadCards(result.draft) : null;
+    } catch {
+      return null;
+    }
+  }
+
   async parseStatement(input: File | string, context: string = '', userApiKey?: string, heuristicCache?: Record<string, unknown>, labels: string[] = []) {
     try {
       if (typeof input === 'string') {

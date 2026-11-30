@@ -1,5 +1,5 @@
-import type { Firestore } from '../db/firestore';
-import { ledgerCreate } from './ledgerDoor';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { depreciationThrough } from '../../lib/depreciationEngine';
@@ -41,14 +41,15 @@ export interface DisposeInput extends Actor {
   portionPercent?: number;
 }
 
-export async function disposeAsset(db: Firestore, input: DisposeInput) {
+export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?: DbTransaction) {
   if (!DAY.test(input.date)) throw new DisposalError(400, 'Choose the date it was sold or scrapped');
   const partial = input.portionPercent !== undefined && input.portionPercent !== 100;
   if (partial) {
     const problem = portionProblem(Number(input.portionPercent));
     if (problem) throw new DisposalError(400, problem);
   }
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new DisposalError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new DisposalError(403, 'Viewers cannot dispose of assets');
@@ -157,8 +158,9 @@ export async function disposeAsset(db: Firestore, input: DisposeInput) {
 }
 
 /** Undo a disposal: its entry is voided and the asset is as it was before, while the date is open. */
-export async function undoDisposal(db: Firestore, input: Actor & { assetId: string }) {
-  return db.runTransaction(async t => {
+export async function undoDisposal(db: Firestore, input: Actor & { assetId: string }, outerTx?: DbTransaction) {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new DisposalError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new DisposalError(403, 'Viewers cannot change assets');
@@ -187,7 +189,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       if (shareEntry && (shareEntry.metadata?.assetId !== input.assetId || shareEntry.metadata?.type !== 'asset-partial-disposal')) {
         throw new DisposalError(409, 'The entry for that sale is not this asset\'s; nothing was undone');
       }
-      if (shareEntry && shareEntry.status !== 'void') t.update(shareTx, { status: 'void', voidedReason: 'Partial disposal undone', voidedAt: now, updatedAt: now });
+      if (shareEntry && shareEntry.status !== 'void') ledgerMark(t, shareTx, { status: 'void', voidedReason: 'Partial disposal undone', voidedAt: now, updatedAt: now });
       // restore the original cost additions too, so undo undoes the scaled additions
       const { originalCostAdditions: restoredAdditions, ...restored } = last.before;
       t.update(assetRef, { ...restored, ...(restoredAdditions ? { costAdditions: restoredAdditions } : {}), partialDisposals: shares.slice(0, -1), updatedAt: now });
@@ -212,7 +214,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     if (lock) throw new DisposalError(409, lockMessage(String(entry?.date || asset.disposedOn), lock));
     const before = (entry?.metadata?.before || {}) as Record<string, unknown>;
     const now = new Date().toISOString();
-    if (entry && entry.status !== 'void') t.update(txRef, { status: 'void', voidedReason: 'Disposal undone', voidedAt: now, updatedAt: now });
+    if (entry && entry.status !== 'void') ledgerMark(t, txRef, { status: 'void', voidedReason: 'Disposal undone', voidedAt: now, updatedAt: now });
     t.update(assetRef, {
       status: before.status || 'active',
       accumulatedDepreciationCents: typeof before.accumulatedDepreciationCents === 'number' ? before.accumulatedDepreciationCents : asset.accumulatedDepreciationCents,

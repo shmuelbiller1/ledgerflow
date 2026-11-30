@@ -1,37 +1,67 @@
 import { z } from 'zod';
 import { TransactionSchema } from '../schemas';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { commandRegistry } from './commands/defaultRegistry';
 import { COMMAND_INPUT_SCHEMA_NAMES } from './commands/openApiSchemas.generated';
 
 import { BRAND_NAME } from '../config/brand';
 /**
  * The public API described for tools (Z-01): an OpenAPI 3.1 document built from the code. The entry
  * shape is the same schema the server checks requests with (`TransactionSchema`, as JSON Schema), so
- * the two cannot drift. Command input schemas and names come from the generated command manifest. Served at
- * GET /api/v1/openapi.json (no sign-in needed: it describes, it does not open anything).
+ * the two cannot drift. Command input schemas and names come directly from `commandRegistry`, avoiding
+ * bundling browser-only static manifest modules on the server. Served at GET /api/v1/openapi.json.
  */
-const generated = z.toJSONSchema(TransactionSchema, { io: 'input', unrepresentable: 'any' }) as { required?: string[] } & Record<string, unknown>;
-// the server fills in who made the entry; a client never sends it
-const entrySchema = { ...generated, required: (generated.required || []).filter(key => key !== 'uid') };
+interface CachedOpenApiCommandMetadata {
+  commandNameParam: Record<string, unknown>;
+  commandRequest: Record<string, unknown>;
+  commandInputSchemas: Record<string, unknown>;
+  entrySchema: Record<string, unknown>;
+}
+
+let cachedMetadata: CachedOpenApiCommandMetadata | null = null;
+
+function getOpenApiCommandMetadata(): CachedOpenApiCommandMetadata {
+  if (cachedMetadata) return cachedMetadata;
+  const generated = z.toJSONSchema(TransactionSchema, { io: 'input', unrepresentable: 'any' }) as { required?: string[] } & Record<string, unknown>;
+  const entrySchema = { ...generated, required: (generated.required || []).filter(key => key !== 'uid') };
+  const commands = commandRegistry.list();
+  const names = commands.map(command => command.name);
+  const commandNameParam = {
+    name: 'name',
+    in: 'path',
+    required: true,
+    description: 'A registered dotted command name.',
+    schema: { type: 'string', enum: names },
+  };
+  const commandInputSchemaRefs = names.map(name => ({
+    $ref: `#/components/schemas/${COMMAND_INPUT_SCHEMA_NAMES[name as keyof typeof COMMAND_INPUT_SCHEMA_NAMES]}`,
+  }));
+  const commandInputSchemas = Object.fromEntries(
+    commands.map(command => [
+      COMMAND_INPUT_SCHEMA_NAMES[command.name as keyof typeof COMMAND_INPUT_SCHEMA_NAMES],
+      z.toJSONSchema(command.input, { io: 'input', unrepresentable: 'any' }),
+    ]),
+  );
+  const commandRequest = {
+    type: 'object',
+    required: ['input'],
+    properties: {
+      workspaceId: { type: 'string', description: 'Omit only when an API key supplies its own workspace.' },
+      input: { anyOf: commandInputSchemaRefs },
+    },
+    additionalProperties: false,
+  };
+  cachedMetadata = { commandNameParam, commandRequest, commandInputSchemas, entrySchema };
+  return cachedMetadata;
+}
 
 const error = (description: string) => ({ description, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } });
 const json = (schema: object) => ({ 'application/json': { schema } });
 const workspaceParam = { name: 'workspaceId', in: 'query', required: true, schema: { type: 'string' } };
 const idParam = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
-const commandNameParam = { name: 'name', in: 'path', required: true, description: 'A registered dotted command name.', schema: { type: 'string', enum: COMMAND_MANIFEST.map(command => command.name) } };
-const commandInputSchemaRefs = COMMAND_MANIFEST.map(command => ({ $ref: `#/components/schemas/${COMMAND_INPUT_SCHEMA_NAMES[command.name]}` }));
-const commandInputSchemas = Object.fromEntries(COMMAND_MANIFEST.map(command => [COMMAND_INPUT_SCHEMA_NAMES[command.name], command.inputSchema]));
-const commandRequest = {
-  type: 'object', required: ['input'],
-  properties: {
-    workspaceId: { type: 'string', description: 'Omit only when an API key supplies its own workspace.' },
-    input: { anyOf: commandInputSchemaRefs },
-  },
-  additionalProperties: false,
-};
 const commandDefinition = { type: 'object', required: ['name', 'area', 'roles', 'risk', 'description', 'inputSchema', 'runPath', 'previewPath'], properties: { name: { type: 'string' }, area: { type: 'string' }, roles: { type: 'array', items: { type: 'string' } }, risk: { type: 'string', enum: ['normal', 'high'] }, description: { type: 'object', additionalProperties: true }, inputSchema: { type: 'object', additionalProperties: true }, runPath: { type: 'string' }, previewPath: { type: 'string' } } };
 
 export function openApiDocument(serverUrl = '/') {
+  const { commandNameParam, commandRequest, commandInputSchemas, entrySchema } = getOpenApiCommandMetadata();
   return {
     openapi: '3.1.0',
     info: {

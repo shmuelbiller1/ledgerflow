@@ -405,6 +405,7 @@ export const signLinkCreateInput = identity.extend({ estimateId: id }).strict();
 export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput, Record<string, unknown>> = {
   name: 'estimate.signlink',
   input: signLinkCreateInput,
+  apiKeyScope: 'write:workspaces',
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
     const today = await import('../../lib/calendarDate').then(m => m.formatTzDate(new Date(), 'UTC'));

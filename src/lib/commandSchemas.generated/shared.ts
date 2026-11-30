@@ -720,8 +720,51 @@ const schemaPart288 = {
   "dateRange": schemaPart241
 } as const;
 const schemaPart289 = { "type": "object", "properties": schemaPart288, "additionalProperties": false } as const;
-const schemaPart290 = [schemaPart254, schemaPart252, schemaPart249, schemaPart236] as const;
-const schemaPart291 = {
+const schemaPart290 = [
+  "*",
+  "invoice.created",
+  "invoice.updated",
+  "invoice.posted",
+  "invoice.voided",
+  "invoice.deleted",
+  "bill.created",
+  "bill.updated",
+  "bill.posted",
+  "bill.voided",
+  "bill.deleted",
+  "payment.received",
+  "payment.made",
+  "payment.applied",
+  "payment.refunded",
+  "payment.deposited",
+  "payment.voided",
+  "journal.posted",
+  "journal.edited",
+  "journal.reversed",
+  "journal.deleted",
+  "period.closed",
+  "period.reopened",
+  "fiscal_year.closed",
+  "reconciliation.completed",
+  "reconciliation.reopened",
+  "customer.created",
+  "customer.updated",
+  "customer.deleted",
+  "vendor.created",
+  "vendor.updated",
+  "vendor.deleted",
+  "asset.created",
+  "asset.disposed",
+  "asset.transferred",
+  "asset.depreciated",
+  "payroll.posted",
+  "tax_return.filed",
+  "command.committed"
+] as const;
+const schemaPart291 = [schemaPart254, schemaPart252, schemaPart249, schemaPart236] as const;
+const schemaPart292 = { "type": "string", "enum": schemaPart290 } as const;
+const schemaPart293 = { "minItems": 1, "type": "array", "items": schemaPart292 } as const;
+const schemaPart294 = {
   "type": schemaPart77,
   "targetAccountId": schemaPart105,
   "targetTransactionKind": schemaPart101,
@@ -743,8 +786,8 @@ const schemaPart291 = {
   "setAmountCents": schemaPart157,
   "deleteTransaction": schemaPart28
 } as const;
-const schemaPart292 = { "type": "object", "properties": schemaPart291, "additionalProperties": false } as const;
-const schemaPart293 = {
+const schemaPart295 = { "type": "object", "properties": schemaPart294, "additionalProperties": false } as const;
+const schemaPart296 = {
   "accountId": schemaPart50,
   "accountName": schemaPart25,
   "amountCents": schemaPart157,
@@ -765,8 +808,8 @@ const schemaPart293 = {
   "quantity": schemaPart78,
   "unitPriceCents": schemaPart136
 } as const;
-const schemaPart294 = { "type": "object", "properties": schemaPart293, "required": schemaPart44 } as const;
-const schemaPart295 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart294 } as const;
+const schemaPart297 = { "type": "object", "properties": schemaPart296, "required": schemaPart44 } as const;
+const schemaPart298 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart297 } as const;
 
 export const COMMAND_SCHEMA_PARTS = {
   part0: schemaPart0,
@@ -1065,4 +1108,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part293: schemaPart293,
   part294: schemaPart294,
   part295: schemaPart295,
+  part296: schemaPart296,
+  part297: schemaPart297,
+  part298: schemaPart298,
 } as const;

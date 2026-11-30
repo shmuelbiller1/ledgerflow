@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
 import { isCashAccount } from '../../lib/txFilters';
@@ -46,13 +46,14 @@ const legacyMarkerCleared = (entry: Transaction) => {
   return { metadata };
 };
 
-export async function recategorize(db: Firestore, input: { workspaceId: string; uid: string; email?: string; changes: Recategorization[] }) {
+export async function recategorize(db: Firestore, input: { workspaceId: string; uid: string; email?: string; changes: Recategorization[] }, outerTx?: DbTransaction) {
   const { workspaceId, uid, changes } = input;
   if (!changes.length) throw new RecategorizeError(400, 'Nothing to change');
   if (changes.length > MAX_RECATEGORIZE) throw new RecategorizeError(400, `At most ${MAX_RECATEGORIZE} entries at a time`);
   if (new Set(changes.map(c => c.id)).size !== changes.length) throw new RecategorizeError(400, 'The same entry is listed twice');
 
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
     if (!ws) throw new RecategorizeError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(ws as never, uid))) throw new RecategorizeError(403, 'Only owners, accountants and bookkeepers change entries');

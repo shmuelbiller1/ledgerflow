@@ -532,6 +532,15 @@
       }
     },
     {
+      "name": "plan_my_day",
+      "description": "Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_account_importarchive",
       "description": "Propose account.importarchive for review; never apply it to the live books. Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"archive\":{\"kind\":\"ledgerflow-account-archive\",\"schemaVersion\":1},\"from\":\"ws_old\"}\nINVALID_INPUT: The archive was changed after export, or has no such workspace. Use the unchanged file from \"Download full archive\".\nROLE_REQUIRED: The caller does not own this workspace. Create a workspace, then import into it.",
       "parametersJsonSchema": {
@@ -10383,6 +10392,217 @@
           "watchId"
         ],
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_create",
+      "description": "Propose webhook.create for review; never apply it to the live books. Register an HTTPS webhook endpoint to receive HMAC-signed workspace domain events; do not use for private or internal network URLs.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"url\":\"https://hooks.example.com/accounting-events\",\"description\":\"ERP invoice sync\",\"events\":[\"invoice.posted\",\"payment.received\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to register webhook endpoints. Ask a workspace owner to register webhook endpoints.\nPERSON_ONLY: An API key attempted to register webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to register webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range. Supply a publicly routable HTTPS endpoint.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_delete",
+      "description": "Propose webhook.delete for review; never apply it to the live books. Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_delete_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to delete webhook endpoints. Ask a workspace owner to delete webhook endpoints.\nPERSON_ONLY: An API key attempted to delete webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to delete webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to delete webhook endpoints. List workspace webhooks and pass an existing webhook ID to delete webhook endpoints.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_replay",
+      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to replay webhook deliveries. Ask a workspace owner to replay webhook deliveries.\nPERSON_ONLY: An API key attempted to replay webhook deliveries instead of a signed-in owner session. Sign in interactively as a workspace owner to replay webhook deliveries.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.\nEVENT_IN_FLIGHT: The target outbox event is currently held by an active processing lease (< 5 minutes old). Wait for the in-flight webhook delivery attempt to complete before replaying.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    {
+      "name": "propose_webhook_rotatesecret",
+      "description": "Propose webhook.rotatesecret for review; never apply it to the live books. Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_rotate_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to rotate webhook signing secrets. Ask a workspace owner to rotate webhook signing secrets.\nPERSON_ONLY: An API key attempted to rotate webhook signing secrets instead of a signed-in owner session. Sign in interactively as a workspace owner to rotate webhook signing secrets.\nNOT_FOUND: No webhook subscription with that ID exists to rotate webhook signing secrets. List workspace webhooks and pass an existing webhook ID to rotate webhook signing secrets.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_test",
+      "description": "Propose webhook.test for review; never apply it to the live books. Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.\nExample input: {\"id\":\"whsub_test_0123456789ab\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to send test webhook pings. Ask a workspace owner to send test webhook pings.\nPERSON_ONLY: An API key attempted to send test webhook pings instead of a signed-in owner session. Sign in interactively as a workspace owner to send test webhook pings.\nNOT_FOUND: No webhook subscription with that ID exists to send test webhook pings. List workspace webhooks and pass an existing webhook ID to send test webhook pings.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_update",
+      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to update webhook endpoints. Ask a workspace owner to update webhook endpoints.\nPERSON_ONLY: An API key attempted to update webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to update webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to update webhook endpoints. List workspace webhooks and pass an existing webhook ID to update webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range. Use an https:// URL pointing to a public hostname.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
       }
     },
     {

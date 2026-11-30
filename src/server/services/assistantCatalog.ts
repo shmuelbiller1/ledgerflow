@@ -35,13 +35,18 @@ function declaration(command: AnyCommandDefinition) {
   return tool;
 }
 
+/** The day plan is offered only for questions about the day; the other read tools always (Flo agent-first, #1067). */
+const DAY_QUESTION = /\b(?:today|todays?|this morning|my day|plan|to-?do|where (?:do|should) i start|what should i do|overdue|due this week)\b/i;
+export const readToolsFor = (question = '') => geminiReadTools.filter(tool => tool.name !== 'plan_my_day' || DAY_QUESTION.test(question));
+
 export function defaultAssistantTools(commands: readonly AnyCommandDefinition[]) {
   const byName = new Map(commands.map(command => [String(command.name), command]));
   const names = [...new Set([...preferred, ...byName.keys()])];
+  const reads = readToolsFor();
   return [{ functionDeclarations: [
-    ...geminiReadTools,
+    ...reads,
     ...names.flatMap(name => byName.has(name) ? [byName.get(name)!] : [])
-      .slice(0, ASSISTANT_TOOL_LIMIT - geminiReadTools.length).map(declaration),
+      .slice(0, ASSISTANT_TOOL_LIMIT - reads.length).map(declaration),
   ] }];
 }
 
@@ -99,9 +104,10 @@ export function assistantToolsFor(commands: readonly AnyCommandDefinition[], que
   const chosen = areas.flatMap(area => commands
     .filter(command => command.name.split('.')[0] === area)
     .sort((a, b) => rank(a.name) - rank(b.name) || byCodeUnit(a.name, b.name)));
+  const reads = readToolsFor(question);
   return [{ functionDeclarations: [
-    ...geminiReadTools,
-    ...[...new Set(chosen)].slice(0, ASSISTANT_TOOL_LIMIT - geminiReadTools.length).map(declaration),
+    ...reads,
+    ...[...new Set(chosen)].slice(0, ASSISTANT_TOOL_LIMIT - reads.length).map(declaration),
   ] }];
 }
 

@@ -12,7 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "groupName": COMMAND_SCHEMA_PARTS.part102,
         "groupIsActive": COMMAND_SCHEMA_PARTS.part28,
         "condition": COMMAND_SCHEMA_PARTS.part289,
-        "action": COMMAND_SCHEMA_PARTS.part292,
+        "action": COMMAND_SCHEMA_PARTS.part295,
         "confidence": COMMAND_SCHEMA_PARTS.part81,
         "isHardened": COMMAND_SCHEMA_PARTS.part28,
         "priority": COMMAND_SCHEMA_PARTS.part157,

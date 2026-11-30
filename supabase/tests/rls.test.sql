@@ -1413,6 +1413,27 @@ begin
   end if;
 end $cmd1$;
 
+do $evt1$
+declare
+  t text;
+  role_name text;
+begin
+  foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
+    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions'] loop
+    if not exists (
+      select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
+    ) then
+      raise exception 'FAIL EVT-1: public.% missing or RLS disabled', t;
+    end if;
+    foreach role_name in array array['anon', 'authenticated', 'lf_sandbox'] loop
+      if has_any_column_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE')
+        or has_table_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE, DELETE') then
+        raise exception 'FAIL EVT-1: % has direct table privilege on public.%', role_name, t;
+      end if;
+    end loop;
+  end loop;
+end $evt1$;
+
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

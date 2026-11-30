@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Firestore } from '../server/db/firestore';
+import { planMyDay } from '../server/services/floDayPlan';
+
+type Where = [string, string, unknown];
+const reads: Array<{ name: string; filters: Where[] }> = [];
+function books(data: Record<string, Array<Record<string, unknown>>>): Firestore {
+  const match = (r: Record<string, unknown>, [f, op, v]: Where) => {
+    const x = r[f];
+    if (op === '==') return x === v;
+    // like the database: a range filter only matches a stored string
+    if (typeof x !== 'string') return false;
+    return op === '<' ? x < String(v) : op === '<=' ? x <= String(v) : false;
+  };
+  const query = (name: string, filters: Where[]) => ({
+    where: (f: string, op: string, v: unknown) => query(name, [...filters, [f, op, v]]),
+    get: async () => {
+      reads.push({ name, filters });
+      return { docs: (data[name] ?? []).filter(r => filters.every(w => match(r, w))).map(r => ({ id: String(r.id), data: () => r })) };
+    },
+  });
+  return { collection: (name: string) => query(name, []) } as unknown as Firestore;
+}
+
+test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and unmatched bank lines, oldest first', async () => {
+  const plan = await planMyDay(books({
+    invoices: [
+      { id: 'i1', workspaceId: 'w', number: 'INV-1', customerName: 'Acme', status: 'sent', dueDate: '2026-11-01', amountCents: 50000, amountPaidCents: 10000 },
+      { id: 'i2', workspaceId: 'w', number: 'INV-2', customerName: 'Beta', status: 'sent', dueDate: '2026-10-15', amountCents: 20000 },
+      { id: 'i3', workspaceId: 'w', number: 'INV-3', status: 'sent', dueDate: '2026-11-01', amountCents: 9000, amountPaidCents: 9000 },
+      { id: 'i4', workspaceId: 'w', number: 'INV-4', status: 'void', dueDate: '2026-11-01', amountCents: 9000 },
+      { id: 'i5', workspaceId: 'w', number: 'INV-5', status: 'draft', date: '2026-11-28', amountCents: 7000 },
+      { id: 'i7', workspaceId: 'w', number: 'INV-7', status: 'cancelled', dueDate: '2026-11-01', amountCents: 8000 },
+      { id: 'i6', workspaceId: 'w', number: 'INV-6', status: 'sent', dueDate: '2026-12-30', amountCents: 7000 },
+      { id: 'x1', workspaceId: 'other', number: 'NOT-MINE', status: 'sent', dueDate: '2026-01-01', amountCents: 999999 },
+    ],
+    bills: [
+      { id: 'b1', workspaceId: 'w', vendorName: 'Power Co', status: 'open', dueDate: '2026-12-03', amountCents: 12000 },
+      { id: 'b2', workspaceId: 'w', vendorName: 'Rent', status: 'open', dueDate: '2026-12-20', amountCents: 100000 },
+    ],
+    bankLines: [
+      { id: 'l1', workspaceId: 'w', description: 'CARD 1234', date: '2026-11-27', amountCents: -4500 },
+      { id: 'l2', workspaceId: 'w', description: 'DEPOSIT', date: '2026-11-26', amountCents: 20000, status: 'matched' },
+    ],
+  }), 'w', '2026-11-29');
+
+  assert.equal(plan.today, '2026-11-29');
+  assert.deepEqual(plan.overdueInvoices.oldest.map(i => [i.number, i.amountCents]), [['INV-2', 20000], ['INV-1', 40000]]);
+  assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 60000 });
+  assert.deepEqual(plan.billsDueSoon.next.map(b => b.name), ['Power Co'], 'only bills due within 7 days');
+  assert.deepEqual(plan.draftInvoices.items.map(i => i.number), ['INV-5']);
+  assert.deepEqual(plan.unmatchedBankLines!.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
+  assert.ok(!JSON.stringify(plan).includes('NOT-MINE'), 'another workspace never shows');
+});
+
+test('day plan totals stay per currency and each item carries its currency (Codex #1075)', async () => {
+  const plan = await planMyDay(books({ invoices: [
+    { id: 'u', workspaceId: 'w', status: 'sent', dueDate: '2026-11-01', amountCents: 10000, currency: 'USD' },
+    { id: 'e', workspaceId: 'w', status: 'sent', dueDate: '2026-11-02', amountCents: 10000, currency: 'eur' },
+    { id: 'p', workspaceId: 'w', status: 'paid', dueDate: '2026-11-02', amountCents: 7000 },
+    { id: 'r', workspaceId: 'w', status: 'rejected', dueDate: '2026-11-02', amountCents: 5000 },
+  ] }), 'w', '2026-11-29', 'USD');
+  assert.deepEqual(plan.overdueInvoices.totalsByCurrency, { USD: 10000, EUR: 10000 });
+  assert.deepEqual(plan.overdueInvoices.oldest.map(i => i.currency), ['USD', 'EUR']);
+});
+
+test('the read-only assistant gets no bank lines in the day plan (Codex #1075)', async () => {
+  const plan = await planMyDay(books({ bankLines: [{ id: 'l', workspaceId: 'w', description: 'CARD', amountCents: -1 }] }), 'w', '2026-11-29', 'USD', { bankLines: false });
+  assert.equal(plan.unmatchedBankLines, undefined);
+});
+
+test('the day plan is offered only for questions about the day, so other questions keep their tools (#1067)', async () => {
+  const { readToolsFor } = await import('../server/services/assistantCatalog');
+  const names = (q: string) => readToolsFor(q).map(t => t.name);
+  assert.ok(names('What should I do today?').includes('plan_my_day'));
+  assert.ok(!names('Should we record a payment?').includes('plan_my_day'));
+});
+
+test('the day plan asks the database only for past-due and draft invoices and bills due this week (audit 29 Nov)', async () => {
+  reads.length = 0;
+  await planMyDay(books({}), 'w', '2026-11-29', 'USD', { bankLines: false });
+  const filters = (name: string) => reads.filter(r => r.name === name).map(r => r.filters.filter(([f]) => f !== 'workspaceId'));
+  assert.deepEqual(filters('invoices'), [[['dueDate', '<', '2026-11-29']], [['status', '==', 'draft']]]);
+  assert.deepEqual(filters('bills'), [[['dueDate', '<=', '2026-12-06']]]);
+  assert.ok(reads.every(r => r.filters.some(([f, , v]) => f === 'workspaceId' && v === 'w')), 'every read stays in the workspace');
+});

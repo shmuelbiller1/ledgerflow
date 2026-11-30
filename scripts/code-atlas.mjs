@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Offline code intelligence: committed Git blobs are the input, JSONL is the canonical store.
- * No production modules are imported/executed. See docs/CODE_ATLAS.md for limits and review rules.
+ * No production modules are imported/executed. See docs/archive/CODE_ATLAS.md (the atlas is generated on demand, not committed) for limits and review rules.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,6 +15,8 @@ export const SCHEMA = 1;
 const SELF = fileURLToPath(import.meta.url);
 const DEFAULT_INDEX = 'docs/CODE_ATLAS.jsonl';
 const ARTIFACTS = new Set([DEFAULT_INDEX, 'docs/CODE_ATLAS_VALIDATION.md']);
+// the committed atlas was retired on 29 Nov 2026; its reviewer notes and workflow traces seed a fresh generate (Codex #1080)
+export const ARCHIVED_SEED = 'docs/archive/CODE_ATLAS_NOTES_2026-10-16.jsonl';
 const CODE = /\.(?:[cm]?[jt]sx?|sql|sh|css|html)$/;
 const JS = /\.(?:[cm]?[jt]sx?)$/;
 const TEST = /(?:(?:^|\/)(?:tests?|e2e)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$)/;
@@ -278,7 +280,7 @@ function staleReview(review, byPath) {
   return { ...review, status: changed.length ? 'stale' : 'current', changedSources: changed.map(r => r.path) };
 }
 export function generate(root, rev, output = path.join(root, DEFAULT_INDEX), fresh = false) {
-  const pinned = revision(root, rev), tree = inventory(root, pinned), old = readIndex(fs.existsSync(output) ? output : path.join(root, DEFAULT_INDEX));
+  const pinned = revision(root, rev), tree = inventory(root, pinned), old = readIndex([output, path.join(root, DEFAULT_INDEX), path.join(root, ARCHIVED_SEED)].find(f => fs.existsSync(f)) ?? output);
   const snapshot = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-atlas-'));
   const extractorHash = digest(fs.readFileSync(SELF));
   let reused = 0;

@@ -236,9 +236,9 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId });
+    return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -279,9 +279,9 @@ export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundIn
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return refundCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return refundCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -317,10 +317,9 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
   name: 'payment.creditsautoapply',
   input: creditAutoApplyInput,
   roles: [...LEDGER_WRITERS],
-  async handler(ctx, _tx, input) {
-    // The service applies each credit in its own transaction; the route wrote one summary line after
-    // that (not inside it), and this writes the same line in the same place: after the applications.
-    const result = await autoApplyCredits(ctx.db, { workspaceId: ctx.workspaceId, kind: input.kind, partyId: input.partyId, uid: ctx.actor });
+  async handler(ctx, tx, input) {
+    // Runs in the caller's command transaction so ledger updates, summary audit line, and outbox event commit atomically.
+    const result = await autoApplyCredits(ctx.db, { workspaceId: ctx.workspaceId, kind: input.kind, partyId: input.partyId, uid: ctx.actor }, tx);
     if (result.applications.length) {
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId,
@@ -333,7 +332,7 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
           applications: result.applications,
           description: `Applied ${result.totalCents} cents of open credits to ${result.applications.length} ${input.kind === 'vendor' ? 'bill' : 'invoice'} line(s)`,
         },
-      }, { db: ctx.db });
+      }, { db: ctx.db, tx });
     }
     return result;
   },
@@ -370,9 +369,9 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return createDeposit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return createDeposit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -410,12 +409,12 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, date, ...rest } = input;
     return applyUnappliedPayment(ctx.db, {
       ...rest, date: date || ctx.effectiveDate || todayInWorkspace(ctx),
       workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId,
-    });
+    }, tx);
   },
   async preview(ctx, input) {
     const total = input.allocations.reduce((sum, allocation) => sum + allocation.amountCents, 0);
@@ -454,9 +453,9 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   input: voidInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {

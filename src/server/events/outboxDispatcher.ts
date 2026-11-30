@@ -1,0 +1,584 @@
+import { randomUUID } from 'node:crypto';
+import { SecurityService } from '../../services/securityService';
+import type { Firestore, Transaction } from '../db/firestore';
+import { logger } from '../utils/logger';
+import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
+import { recordWorkspaceEventWatermark, registerInternalDomainSubscribers } from './internalSubscribers';
+import { deliverDomainEventToWebhooks, type WebhookDeliveryDependencies } from './webhookDeliveryService';
+
+export type OutboxStatus = 'pending' | 'processing' | 'delivered' | 'retry' | 'dead_letter';
+
+export interface OutboxEventRecord {
+  id: string;
+  workspaceId: string;
+  type: DomainEventType;
+  status: OutboxStatus;
+  attempts: number;
+  maxAttempts: number;
+  nextAttemptAt: string;
+  processingStartedAt?: string | null;
+  leaseToken?: string | null;
+  completedSubscribers: string[];
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deliveredAt?: string | null;
+  deadLetteredAt?: string | null;
+  envelope: DomainEventEnvelope;
+}
+
+export interface DomainEventSubscriberContext {
+  db: Firestore;
+  webhookDeps?: WebhookDeliveryDependencies;
+}
+
+export type DomainEventHandler = (
+  envelope: DomainEventEnvelope,
+  ctx: DomainEventSubscriberContext,
+) => Promise<void> | void;
+
+interface RegisteredSubscriber {
+  id: string;
+  pattern: DomainEventType | '*';
+  handler: DomainEventHandler;
+}
+
+const DEFAULT_MAX_ATTEMPTS = 5;
+const STALE_PROCESSING_LEASE_MS = 5 * 60 * 1000;
+/** Deterministic backoff schedule in milliseconds: 30s, 2m, 10m, 1h (zero in-memory timers). */
+const BACKOFF_DELAYS_MS = [30_000, 120_000, 600_000, 3_600_000] as const;
+
+export function computeNextRetryAt(attempts: number, now: Date = new Date()): string {
+  const idx = Math.min(Math.max(0, attempts - 1), BACKOFF_DELAYS_MS.length - 1);
+  return new Date(now.getTime() + BACKOFF_DELAYS_MS[idx]).toISOString();
+}
+
+/**
+ * Typed in-process domain event bus backed by `outboxEvents`. Each subscriber has a stable `id`
+ * recorded in `completedSubscribers` so retrying a transient failure in one subscriber never
+ * re-invokes sibling subscribers that already succeeded for the same event.
+ */
+export class DomainEventBus {
+  private readonly subscribers = new Map<string, RegisteredSubscriber>();
+
+  subscribe(pattern: DomainEventType | '*', subscriberId: string, handler: DomainEventHandler): () => void {
+    if (!subscriberId.trim()) throw new Error('subscriberId must be non-empty');
+    this.subscribers.set(subscriberId, { id: subscriberId, pattern, handler });
+    return () => {
+      this.subscribers.delete(subscriberId);
+    };
+  }
+
+  matchingSubscribers(eventType: DomainEventType): RegisteredSubscriber[] {
+    const matched: RegisteredSubscriber[] = [];
+    for (const sub of this.subscribers.values()) {
+      if (sub.pattern === '*' || sub.pattern === eventType) matched.push(sub);
+    }
+    return matched;
+  }
+
+  subscriberIds(): string[] {
+    return [...this.subscribers.keys()];
+  }
+
+  /** True when any subscriber beyond the two built-in handlers is registered on this bus. */
+  hasCustomSubscribers(): boolean {
+    for (const id of this.subscribers.keys()) {
+      if (id !== 'internal.report_cache_watermark' && id !== 'webhooks.outbound') return true;
+    }
+    return false;
+  }
+}
+
+export const domainEventBus = new DomainEventBus();
+
+// Built-in internal subscriber: workspace report/read-model watermark invalidation.
+registerInternalDomainSubscribers(domainEventBus);
+
+// Built-in subscriber: signed outbound webhooks per workspace.
+domainEventBus.subscribe('*', 'webhooks.outbound', async (envelope, ctx) => {
+  await deliverDomainEventToWebhooks(ctx.db, envelope, ctx.webhookDeps);
+});
+
+/** Minimum interval between opportunistic background retry sweeps on a single server process. */
+const OPPORTUNISTIC_SWEEP_INTERVAL_MS = 30_000;
+const inFlightOutboxTasks = new Set<Promise<void>>();
+let lastOpportunisticSweepAtMs = 0;
+
+/**
+ * Registers a background outbox promise with the hosting platform's request-context `waitUntil`
+ * hook when available (e.g. Vercel Serverless Functions), without introducing any runtime dependency.
+ */
+function attachServerlessWaitUntil(task: Promise<void>): void {
+  try {
+    const ctxHolder = (globalThis as Record<symbol, unknown>)[Symbol.for('@vercel/request-context')] as
+      | { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined }
+      | undefined;
+    ctxHolder?.get?.()?.waitUntil?.(task);
+  } catch {
+    // Best-effort serverless extension; the committed outboxEvents row remains durable in PostgreSQL.
+  }
+}
+
+function trackBackgroundOutboxTask(work: () => Promise<void>): void {
+  const task = Promise.resolve()
+    .then(work)
+    .catch((err) => {
+      logger.warn('background outbox task deferred to sweep', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    })
+    .finally(() => {
+      inFlightOutboxTasks.delete(task);
+    });
+  inFlightOutboxTasks.add(task);
+  attachServerlessWaitUntil(task);
+}
+
+/**
+ * Awaits all detached post-commit and opportunistic outbox tasks currently in flight.
+ * Used by tests and graceful shutdown hooks to assert deterministic post-commit completion.
+ */
+export async function flushScheduledOutboxDrains(): Promise<void> {
+  while (inFlightOutboxTasks.size > 0) {
+    await Promise.allSettled([...inFlightOutboxTasks]);
+  }
+}
+
+export function resetOpportunisticOutboxSweepThrottle(): void {
+  lastOpportunisticSweepAtMs = 0;
+}
+
+/**
+ * Schedules a non-blocking post-commit drain for newly staged outbox events plus an opportunistic
+ * due-retry check, returning synchronously so slow webhook endpoints never delay command HTTP responses.
+ */
+export function schedulePostCommitOutboxDrain(
+  db: Firestore,
+  eventIds: readonly string[],
+  options: OutboxDispatchOptions = {},
+): void {
+  if (db.sandboxId || eventIds.length === 0) return;
+  trackBackgroundOutboxTask(async () => {
+    await drainStagedOutboxEvents(db, eventIds, options);
+    await runThrottledOpportunisticSweep(db, options);
+  });
+}
+
+async function runThrottledOpportunisticSweep(
+  db: Firestore,
+  options: OutboxDispatchOptions & { workspaceId?: string } = {},
+): Promise<void> {
+  if (db.sandboxId) return;
+  const nowMs = (options.now?.() ?? new Date()).getTime();
+  if (nowMs - lastOpportunisticSweepAtMs < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return;
+  lastOpportunisticSweepAtMs = nowMs;
+  await sweepPendingOutboxEvents(db, {
+    ...options,
+    limit: 25,
+  });
+}
+
+/**
+ * Piggybacks a throttled (30s per process), detached sweep of due `retry` and stale `processing`
+ * outbox events onto normal server traffic (`GET /api/v1/webhooks` and post-commit drains).
+ * Under active server traffic, transient failures retry shortly after their 30s / 2m / 10m / 1h
+ * `nextAttemptAt` window; during completely idle periods with zero incoming requests, the daily
+ * `outbox_sweep` scheduled job guarantees eventual delivery without any background timers (`AUD-05`).
+ */
+export function maybeScheduleOpportunisticOutboxSweep(
+  db: Firestore,
+  options: OutboxDispatchOptions & { workspaceId?: string } = {},
+): void {
+  if (db.sandboxId) return;
+  const nowMs = (options.now?.() ?? new Date()).getTime();
+  if (nowMs - lastOpportunisticSweepAtMs < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return;
+  trackBackgroundOutboxTask(() => runThrottledOpportunisticSweep(db, options));
+}
+
+/**
+ * Stages one or more domain event envelopes into `outboxEvents` inside the caller's active database
+ * transaction. If the command transaction rolls back, zero outbox events are persisted.
+ */
+export function stageDomainEventsInTx(
+  db: Firestore,
+  tx: Transaction,
+  envelopes: readonly DomainEventEnvelope[],
+  options: { maxAttempts?: number; now?: Date } = {},
+): string[] {
+  if (envelopes.length === 0) return [];
+  const nowIso = (options.now ?? new Date()).toISOString();
+  const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+  const ids: string[] = [];
+
+  for (const envelope of envelopes) {
+    const record: OutboxEventRecord = {
+      id: envelope.id,
+      workspaceId: envelope.workspaceId,
+      type: envelope.type,
+      status: 'pending',
+      attempts: 0,
+      maxAttempts,
+      nextAttemptAt: nowIso,
+      processingStartedAt: null,
+      leaseToken: null,
+      completedSubscribers: [],
+      lastError: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      deliveredAt: null,
+      deadLetteredAt: null,
+      envelope,
+    };
+    tx.set(db.collection('outboxEvents').doc(envelope.id), record);
+    ids.push(envelope.id);
+  }
+  return ids;
+}
+
+/**
+ * Stages domain events in the command's database transaction and schedules non-blocking post-commit
+ * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Also bumps the in-memory
+ * workspace event watermark synchronously on commit so same-process read models invalidate
+ * immediately without any pre-check race against concurrent `webhook.create` / `webhook.update` mutations.
+ */
+export function publishCommandOutbox(
+  ctx: { db: Firestore; afterCommit(callback: () => Promise<void> | void): void },
+  tx: Transaction,
+  envelopes: readonly DomainEventEnvelope[],
+): string[] {
+  if (ctx.db.sandboxId || envelopes.length === 0) return [];
+  const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
+  if (ids.length > 0) {
+    ctx.afterCommit(() => {
+      for (const envelope of envelopes) {
+        recordWorkspaceEventWatermark(envelope);
+      }
+      schedulePostCommitOutboxDrain(ctx.db, ids);
+    });
+  }
+  return ids;
+}
+
+export interface OutboxDispatchOptions {
+  bus?: DomainEventBus;
+  now?: () => Date;
+  webhookDeps?: WebhookDeliveryDependencies;
+}
+
+/**
+ * True when an `outboxEvents` row is currently held by an unexpired `processing` lease (`< 5m` old).
+ * Used both by worker claim checks and by `webhook.replay` to prevent manual replay from racing
+ * an active in-flight webhook delivery.
+ */
+export function hasActiveOutboxLease(record: OutboxEventRecord, now: Date = new Date()): boolean {
+  if (record.status !== 'processing') return false;
+  if (!record.processingStartedAt) return false;
+  const startedMs = Date.parse(record.processingStartedAt);
+  if (!Number.isFinite(startedMs)) return false;
+  return now.getTime() - startedMs < STALE_PROCESSING_LEASE_MS;
+}
+
+function canClaimOutboxRecord(record: OutboxEventRecord, now: Date): boolean {
+  if (record.status === 'delivered' || record.status === 'dead_letter') return false;
+  if (record.status === 'processing') {
+    return !hasActiveOutboxLease(record, now);
+  }
+  return Date.parse(record.nextAttemptAt) <= now.getTime();
+}
+
+function isLivePostgresOutboxDb(db: Firestore): boolean {
+  if (db.sandboxId) return false;
+  const candidate = db as unknown as {
+    poolInstance?: unknown;
+    tableSource?: unknown;
+    tables?: unknown;
+  };
+  return (
+    'poolInstance' in (db as object)
+    && candidate.poolInstance !== null
+    && typeof candidate.tableSource === 'function'
+    && typeof candidate.tables === 'function'
+  );
+}
+
+async function claimOutboxEventAtomically(
+  db: Firestore,
+  eventId: string,
+  claimTime: Date,
+): Promise<OutboxEventRecord | null> {
+  const claimIso = claimTime.toISOString();
+  const staleCutoffIso = new Date(claimTime.getTime() - STALE_PROCESSING_LEASE_MS).toISOString();
+  const leaseToken = randomUUID();
+
+  if (isLivePostgresOutboxDb(db)) {
+    const existing = await db.tables();
+    if (!existing.has('outboxEvents')) return null;
+    if ((db as unknown as { poolInstance?: unknown }).poolInstance === null) return null;
+    const { rows } = await db.pool.query<{ data: string }>(
+      `update ${db.tableSource('outboxEvents')}
+          set data = data || jsonb_build_object(
+                'status', 'processing',
+                'attempts', coalesce((data->>'attempts')::int, 0) + 1,
+                'processingStartedAt', $2::text,
+                'updatedAt', $2::text,
+                'leaseToken', $4::text
+              ),
+              updated_at = now()
+        where id = $1
+          and (
+            (data->>'status' in ('pending', 'retry') and coalesce(data->>'nextAttemptAt', '') <= $2)
+            or (data->>'status' = 'processing' and (data->>'processingStartedAt' is null or data->>'processingStartedAt' <= $3))
+          )
+        returning data::text as data`,
+      [eventId, claimIso, staleCutoffIso, leaseToken],
+    );
+    if (rows.length === 0) return null;
+    return JSON.parse(rows[0].data) as OutboxEventRecord;
+  }
+
+  return db.runTransaction(async tx => {
+    const ref = db.collection('outboxEvents').doc(eventId);
+    const snap = await tx.get(ref);
+    const current = snap.data() as OutboxEventRecord | undefined;
+    if (!current || !canClaimOutboxRecord(current, claimTime)) return null;
+    const next: OutboxEventRecord = {
+      ...current,
+      status: 'processing',
+      attempts: current.attempts + 1,
+      processingStartedAt: claimIso,
+      leaseToken,
+      updatedAt: claimIso,
+    };
+    tx.set(ref, next);
+    return next;
+  });
+}
+
+async function finalizeOutboxEventAtomically(
+  db: Firestore,
+  eventId: string,
+  leaseToken: string,
+  finalRecord: OutboxEventRecord,
+): Promise<boolean> {
+  if (isLivePostgresOutboxDb(db)) {
+    const existing = await db.tables();
+    if (!existing.has('outboxEvents')) return false;
+    if ((db as unknown as { poolInstance?: unknown }).poolInstance === null) return false;
+    const { rows } = await db.pool.query<{ id: string }>(
+      `update ${db.tableSource('outboxEvents')}
+          set data = $3::jsonb,
+              updated_at = now()
+        where id = $1
+          and data->>'status' = 'processing'
+          and data->>'leaseToken' = $2
+        returning id`,
+      [eventId, leaseToken, JSON.stringify(finalRecord)],
+    );
+    return rows.length > 0;
+  }
+
+  return db.runTransaction(async tx => {
+    const ref = db.collection('outboxEvents').doc(eventId);
+    const snap = await tx.get(ref);
+    const latest = snap.data() as OutboxEventRecord | undefined;
+    if (!latest || latest.status !== 'processing' || latest.leaseToken !== leaseToken) {
+      return false;
+    }
+    tx.set(ref, finalRecord);
+    return true;
+  });
+}
+
+export type SingleDispatchOutcome = 'delivered' | 'retry' | 'dead_letter' | 'skipped';
+
+/**
+ * Atomically claims one `outboxEvents` row via single-statement PostgreSQL CAS (or transactional CAS
+ * in memory tests) with a unique `leaseToken`, runs all not-yet-completed subscribers outside any DB
+ * transaction, and commits the resulting `delivered`, `retry`, or `dead_letter` state only if the
+ * caller's `leaseToken` still owns the row. Concurrent workers racing on the same `eventId` cleanly
+ * return `'skipped'`, and expired workers cannot overwrite a stolen or replayed row.
+ */
+export async function dispatchOutboxEventById(
+  db: Firestore,
+  eventId: string,
+  options: OutboxDispatchOptions = {},
+): Promise<SingleDispatchOutcome> {
+  const bus = options.bus ?? domainEventBus;
+  const nowFn = options.now ?? (() => new Date());
+  const claimTime = nowFn();
+
+  const claimed = await claimOutboxEventAtomically(db, eventId, claimTime);
+  if (!claimed || !claimed.leaseToken) return 'skipped';
+  const leaseToken = claimed.leaseToken;
+
+  const completed = new Set<string>(claimed.completedSubscribers ?? []);
+  const subscribers = bus.matchingSubscribers(claimed.envelope.type);
+  const errors: string[] = [];
+
+  for (const subscriber of subscribers) {
+    if (completed.has(subscriber.id)) continue;
+    try {
+      await subscriber.handler(claimed.envelope, { db, webhookDeps: options.webhookDeps });
+      completed.add(subscriber.id);
+    } catch (err) {
+      const safeMsg = SecurityService.scrubPII(err instanceof Error ? err.message : String(err)).slice(0, 500);
+      errors.push(`${subscriber.id}: ${safeMsg}`);
+    }
+  }
+
+  const finishDate = nowFn();
+  const finishIso = finishDate.toISOString();
+  const completedList = [...completed];
+
+  if (errors.length === 0) {
+    const finalized = await finalizeOutboxEventAtomically(db, eventId, leaseToken, {
+      ...claimed,
+      status: 'delivered',
+      processingStartedAt: null,
+      leaseToken: null,
+      completedSubscribers: completedList,
+      lastError: null,
+      updatedAt: finishIso,
+      deliveredAt: finishIso,
+    });
+    return finalized ? 'delivered' : 'skipped';
+  }
+
+  const exhausted = claimed.attempts >= claimed.maxAttempts;
+  const nextStatus: OutboxStatus = exhausted ? 'dead_letter' : 'retry';
+  const combinedError = errors.join(' | ').slice(0, 800);
+
+  const finalized = await finalizeOutboxEventAtomically(db, eventId, leaseToken, {
+    ...claimed,
+    status: nextStatus,
+    processingStartedAt: null,
+    leaseToken: null,
+    completedSubscribers: completedList,
+    lastError: combinedError,
+    nextAttemptAt: exhausted ? claimed.nextAttemptAt : computeNextRetryAt(claimed.attempts, finishDate),
+    updatedAt: finishIso,
+    ...(exhausted ? { deadLetteredAt: finishIso } : {}),
+  });
+
+  return finalized ? nextStatus : 'skipped';
+}
+
+/**
+ * Best-effort immediate post-commit drain for events staged during a command transaction.
+ * Failures never bubble into the command's HTTP response; undelivered rows remain queued for sweep.
+ */
+export async function drainStagedOutboxEvents(
+  db: Firestore,
+  eventIds: readonly string[],
+  options: OutboxDispatchOptions = {},
+): Promise<void> {
+  for (const eventId of eventIds) {
+    try {
+      await dispatchOutboxEventById(db, eventId, options);
+    } catch (err) {
+      logger.warn('post-commit outbox drain deferred to sweep', {
+        eventId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+}
+
+export interface OutboxSweepSummary {
+  scanned: number;
+  delivered: number;
+  retried: number;
+  deadLettered: number;
+  skipped: number;
+}
+
+/**
+ * Sweeps due `pending`, `retry`, and stale `processing` outbox events in bounded, indexed batches.
+ */
+export async function sweepPendingOutboxEvents(
+  db: Firestore,
+  options: OutboxDispatchOptions & { workspaceId?: string; limit?: number } = {},
+): Promise<OutboxSweepSummary> {
+  const nowFn = options.now ?? (() => new Date());
+  const now = nowFn();
+  const nowIso = now.toISOString();
+  const staleCutoffIso = new Date(now.getTime() - STALE_PROCESSING_LEASE_MS).toISOString();
+  const limit = Math.max(1, Math.min(options.limit ?? 100, 500));
+
+  let baseQuery = db.collection('outboxEvents');
+  if (options.workspaceId) {
+    baseQuery = baseQuery.where('workspaceId', '==', options.workspaceId) as unknown as typeof baseQuery;
+  }
+
+  const [pendingSnap, retrySnap, staleProcessingSnap] = await Promise.all([
+    baseQuery.where('status', '==', 'pending').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc').limit(limit).get(),
+    baseQuery.where('status', '==', 'retry').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc').limit(limit).get(),
+    baseQuery.where('status', '==', 'processing').where('processingStartedAt', '<=', staleCutoffIso).orderBy('processingStartedAt', 'asc').limit(limit).get(),
+  ]);
+
+  const candidates = new Map<string, OutboxEventRecord>();
+  for (const snap of [pendingSnap, retrySnap, staleProcessingSnap]) {
+    for (const doc of snap.docs) {
+      const data = doc.data() as OutboxEventRecord;
+      if (canClaimOutboxRecord(data, now)) {
+        candidates.set(doc.id, data);
+      }
+    }
+  }
+
+  const ordered = [...candidates.values()]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+    .slice(0, limit);
+
+  const summary: OutboxSweepSummary = { scanned: ordered.length, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
+  for (const record of ordered) {
+    const outcome = await dispatchOutboxEventById(db, record.id, options);
+    if (outcome === 'delivered') summary.delivered++;
+    else if (outcome === 'retry') summary.retried++;
+    else if (outcome === 'dead_letter') summary.deadLettered++;
+    else summary.skipped++;
+  }
+  return summary;
+}
+
+/**
+ * Requeues a `dead_letter` outbox event back to `pending` so workspace owners/operators can replay
+ * events after fixing a broken destination.
+ */
+export async function replayDeadLetterOutboxEvent(
+  db: Firestore,
+  workspaceId: string,
+  eventId: string,
+  now: () => Date = () => new Date(),
+): Promise<OutboxEventRecord> {
+  const nowDate = now();
+  const nowIso = nowDate.toISOString();
+  return db.runTransaction(async tx => {
+    const ref = db.collection('outboxEvents').doc(eventId);
+    const snap = await tx.get(ref);
+    const current = snap.data() as OutboxEventRecord | undefined;
+    if (!current || current.workspaceId !== workspaceId) {
+      throw new Error('Outbox event not found');
+    }
+    if (hasActiveOutboxLease(current, nowDate)) {
+      throw new Error('Outbox event is actively being delivered; wait for the current attempt to finish');
+    }
+    if (current.status !== 'dead_letter') {
+      throw new Error(`Only dead_letter events can be replayed (current status: ${current.status})`);
+    }
+    const reset: OutboxEventRecord = {
+      ...current,
+      status: 'pending',
+      attempts: 0,
+      nextAttemptAt: nowIso,
+      processingStartedAt: null,
+      leaseToken: null,
+      lastError: null,
+      deadLetteredAt: null,
+      updatedAt: nowIso,
+    };
+    tx.set(ref, reset);
+    return reset;
+  });
+}
