@@ -56,12 +56,52 @@ export function registerExtensionPostingPort(port: ExtensionPostingPort): void {
   activePostingPort = port;
 }
 
-function validateSegment(raw: string, label: string, allowSpaces = false): string {
+const MAX_EXTENSION_SEGMENT_LENGTH = 240;
+const MAX_EXTENSION_KEY_LENGTH = 1024;
+
+function validateSegment(raw: string, label: string): string {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 240 || (!allowSpaces && /[\s/]/.test(trimmed))) {
+  if (!trimmed || trimmed.length > MAX_EXTENSION_SEGMENT_LENGTH || /[\s/]/.test(trimmed)) {
     throw new Error(`Invalid ${label} for extension storage`);
   }
   return trimmed;
+}
+
+function validateExtensionKey(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_EXTENSION_KEY_LENGTH) {
+    throw new Error('Invalid key for extension storage');
+  }
+  return trimmed;
+}
+
+/**
+ * Escapes only `%`, `:`, and ASCII control characters so colon-delimited composite extension keys
+ * stay collision-free without 6x UTF-8 percent-encoding expansion on non-ASCII/Hebrew identifiers.
+ */
+export function encodeExtensionKeySegment(segment: string): string {
+  let out = '';
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment[i];
+    const code = segment.charCodeAt(i);
+    if (ch === '%') out += '%25';
+    else if (ch === ':') out += '%3A';
+    else if (code <= 0x1f || code === 0x7f) out += `%${code.toString(16).padStart(2, '0').toUpperCase()}`;
+    else out += ch;
+  }
+  return out;
+}
+
+export function safeExtensionKeySegment(segment: string, maxEncodedLength = 350): string {
+  const encoded = encodeExtensionKeySegment(segment);
+  if (encoded.length <= maxEncodedLength) return encoded;
+  return `sha256_${createHash('sha256').update(segment, 'utf8').digest('hex')}`;
+}
+
+export function decodeExtensionKeySegment(encoded: string): string {
+  return encoded.replace(/%(?:25|3A|[01][0-9A-F]|7F)/gi, match =>
+    String.fromCharCode(Number.parseInt(match.slice(1), 16)),
+  );
 }
 
 /**
@@ -72,7 +112,7 @@ function validateSegment(raw: string, label: string, allowSpaces = false): strin
 export function extensionRecordDocId(workspaceId: string, extensionId: string, key: string): string {
   const ws = validateSegment(workspaceId, 'workspaceId');
   const ext = validateSegment(extensionId, 'extensionId');
-  const cleanKey = validateSegment(key, 'key', true);
+  const cleanKey = validateExtensionKey(key);
   const digest = createHash('sha256')
     .update(`${ws.length}:${ws}\0${ext.length}:${ext}\0${cleanKey.length}:${cleanKey}`, 'utf8')
     .digest('hex');
@@ -141,22 +181,33 @@ export function createExtensionScopedStore(
 
     async put(key: string, value: Record<string, unknown>, nowIso = new Date().toISOString()): Promise<void> {
       if (!isRecord(value)) throw new Error('Extension record value must be a plain object');
-      const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
+      const cleanKey = validateExtensionKey(key);
+      const docId = extensionRecordDocId(workspaceId, extensionId, cleanKey);
+      const ref = coll.doc(docId);
       const payload: DocumentData = {
+        id: docId,
         workspaceId,
         extensionId,
-        key: key.trim(),
+        key: cleanKey,
         value: { ...value },
         updatedAt: nowIso,
       };
       if (tx) tx.set(ref, payload, { merge: true });
-      else await ref.set(payload, { merge: true });
+      else {
+        await ctx.db.runTransaction(async innerTx => {
+          innerTx.set(ref, payload, { merge: true });
+        });
+      }
     },
 
     async delete(key: string): Promise<void> {
       const ref = coll.doc(extensionRecordDocId(workspaceId, extensionId, key));
       if (tx) tx.delete(ref);
-      else await ref.delete();
+      else {
+        await ctx.db.runTransaction(async innerTx => {
+          innerTx.delete(ref);
+        });
+      }
     },
 
     async list(keyPrefix = ''): Promise<Array<{ key: string; value: Record<string, unknown> }>> {

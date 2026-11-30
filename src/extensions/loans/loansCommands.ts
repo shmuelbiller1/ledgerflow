@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '../../server/auth/requestUser';
 import type { CommandContext, CommandDefinition } from '../../server/commands/types';
-import { createExtensionContext } from '../runtime';
+import { createExtensionContext, safeExtensionKeySegment } from '../runtime';
 import { loansManifest } from './manifest';
 
 const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
@@ -51,7 +51,7 @@ export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, Loan
     ext.updateOwnedRecord('loans', owned.ref, { payments: next, updatedAt: nowIso });
     if (ext.settings.trackInstallmentLedgerLinks) {
       await ext.store.put(
-        `payment:${encodeURIComponent(input.loanId)}:${input.installment}`,
+        `payment:${safeExtensionKeySegment(input.loanId)}:${input.installment}`,
         {
           loanId: input.loanId,
           installment: input.installment,

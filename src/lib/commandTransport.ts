@@ -5,7 +5,7 @@
  * with stable idempotency keys, bounded 429/network retries, and stale-workspace protection,
  * while `GuestCommandTransport` isolates IndexedDB sample-company handlers.
  */
-import { runCommand, ServerCommandError } from './runCommand';
+import { runCommand, ServerCommandError, writeWasAccepted } from './runCommand';
 
 export class StaleDocumentCommandContextError extends Error {
   constructor(options?: ErrorOptions) {
@@ -91,6 +91,14 @@ export class ServerCommandTransport implements CommandTransport {
           throw new StaleDocumentCommandContextError({ cause: error });
         }
         if (error instanceof ServerCommandError) {
+          if (writeWasAccepted(error)) {
+            if (attempt < 1) {
+              await new Promise(resolve => setTimeout(resolve, 250));
+              continue;
+            }
+            payload = {};
+            break;
+          }
           if (error.status === 429 && attempt < 2) {
             await new Promise(resolve => setTimeout(resolve, 1000));
             continue;

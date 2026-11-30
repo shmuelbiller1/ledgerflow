@@ -6,7 +6,7 @@ import {
   type JournalDocumentSpec,
   type PreparedJournalDocument,
 } from '../../server/services/journalDocumentService';
-import { createExtensionContext } from '../runtime';
+import { createExtensionContext, safeExtensionKeySegment } from '../runtime';
 import { verticalAccountingManifest } from './manifest';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD format');
@@ -76,8 +76,8 @@ export const leaseCapitalizeCommand: CommandDefinition<typeof leaseCapitalizeInp
     );
     if (ext.settings.autoRecordScheduleState) {
       const leaseKey = input.leaseName
-        ? `lease:${encodeURIComponent(input.leaseName)}`
-        : `leaseTx:${encodeURIComponent(posted.transactionId)}`;
+        ? `lease:${safeExtensionKeySegment(input.leaseName)}`
+        : `leaseTx:${safeExtensionKeySegment(posted.transactionId)}`;
       await ext.store.put(leaseKey, {
         leaseName: input.leaseName || 'Operating Lease',
         pvAmountCents: input.pvAmountCents,
@@ -179,7 +179,7 @@ export const revenueRecognizeCommand: CommandDefinition<typeof revenueRecognizeI
       tx,
     );
     if (ext.settings.autoRecordScheduleState) {
-      const revenueKey = `revenue:${encodeURIComponent(input.contractId || '')}:${encodeURIComponent(input.periodId || posted.transactionId)}`;
+      const revenueKey = `revenue:${safeExtensionKeySegment(input.contractId || '')}:${safeExtensionKeySegment(input.periodId || posted.transactionId)}`;
       await ext.store.put(revenueKey, {
         contractId: input.contractId || null,
         periodId: input.periodId || null,

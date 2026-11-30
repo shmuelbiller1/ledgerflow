@@ -13,6 +13,11 @@
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import {
+  decodeExtensionKeySegment,
+  extensionRecordDocId,
+  safeExtensionKeySegment,
+} from '../../extensions/runtime';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -145,7 +150,8 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   const nextId = (old: string) => oldWorkspace && old.startsWith(`${oldWorkspace}_`) ? `${targetWorkspaceId}${old.slice(oldWorkspace.length)}` : newId();
   for (const [key, value] of Object.entries(backup)) {
     // a dimension node's id is its code ("L1"), which entries carry as their label: it stays as it is (Codex #1072)
-    if (!Array.isArray(value) || key === 'attachments' || key === 'dimensionNodes') continue;
+    // extensionRecords derive deterministic IDs from (workspaceId, extensionId, key) after referenced IDs remap
+    if (!Array.isArray(value) || key === 'attachments' || key === 'dimensionNodes' || key === 'extensionRecords') continue;
     for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id) ids.set(item.id, nextId(item.id));
   }
   for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, nextId(a.id));
@@ -218,6 +224,27 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   if (Array.isArray(out.dimensionNodes)) {
     out.dimensionNodes = (out.dimensionNodes as Array<Record<string, unknown>>).map(node => typeof node.id === 'string' && typeof node.dimensionId === 'string'
       ? { ...node, __rowId: `${targetWorkspaceId}_${node.dimensionId}_${node.id}` } : node);
+  }
+  if (Array.isArray(out.extensionRecords)) {
+    out.extensionRecords = (out.extensionRecords as Array<Record<string, unknown>>).map(row => {
+      if (!isRecord(row) || typeof row.extensionId !== 'string' || typeof row.key !== 'string') return row;
+      const nextKey = row.key
+        .split(':')
+        .map(segment => {
+          if (!segment) return segment;
+          const decoded = decodeExtensionKeySegment(segment);
+          const mapped = ids.get(decoded);
+          return mapped !== undefined ? safeExtensionKeySegment(mapped) : segment;
+        })
+        .join(':');
+      const nextDocId = extensionRecordDocId(targetWorkspaceId, row.extensionId, nextKey);
+      return {
+        ...row,
+        id: nextDocId,
+        workspaceId: targetWorkspaceId,
+        key: nextKey,
+      };
+    });
   }
   return { backup: out, ids };
 }

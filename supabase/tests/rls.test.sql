@@ -1522,13 +1522,14 @@ begin
   -- Ordinary transaction with no metadata flags must project is_postable = true cleanly (never SQL NULL).
   insert into public."transactions" (id, data) values (
     '1073-db1-ordinary-no-metadata',
-    '{"workspaceId":"ws1","date":"2026-03-11","lines":[{"accountId":"a1","amountCents":250},{"accountId":"a2","amountCents":-250}]}'::jsonb
+    '{"workspaceId":"ws1","date":"2026-03-11","lines":[{"accountId":"a2","amountCents":250},{"accountId":"a-fx","amountCents":-250}]}'::jsonb
   );
   if not exists (
     select 1 from public.transaction_lines
      where workspace_id = 'ws1'
        and transaction_id = '1073-db1-ordinary-no-metadata'
        and line_idx = 0
+       and id = '1073-db1-ordinary-no-metadata:0'
        and is_postable = true
        and amount_cents = 250
        and base_amount_cents = 250

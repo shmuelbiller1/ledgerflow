@@ -1,6 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { transactionRunner } from '../db/pg/commandStage';
+import { rebuildAndSumWorkspaceTransactionLinesSql, type SqlQueryPool } from '../db/pg/transactionLinesProjection';
+import { extensionRecordDocId } from '../../extensions/runtime';
 import { BRAND_NAME } from '../../config/brand';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
@@ -201,8 +203,17 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       // that readers use, such as a dimension node's (accountArchiveService)
       const { id: rawId, __rowId: rowKey, ...fields } = item;
       const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
-      const data = ownRowKey ? { ...fields, id: rawId } : fields;
-      const id = ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
+      const extCanonicalId = coll === 'extensionRecords'
+        && typeof fields.extensionId === 'string'
+        && fields.extensionId.trim() !== ''
+        && typeof fields.key === 'string'
+        && fields.key.trim() !== ''
+        ? extensionRecordDocId(workspaceId, fields.extensionId, fields.key)
+        : undefined;
+      const data = extCanonicalId
+        ? { ...fields, id: extCanonicalId }
+        : ownRowKey ? { ...fields, id: rawId } : fields;
+      const id = extCanonicalId ?? ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
       if (typeof id !== 'string' || !VALID_ID.test(id)) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
@@ -437,23 +448,13 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
   db: Firestore,
   workspaceId: string,
 ): Promise<TransactionLinesProjectionCheck> {
-  const pool = (db as unknown as {
-    pool?: { query: (sql: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> };
-  }).pool;
+  const pool = (db as unknown as { pool?: SqlQueryPool }).pool;
   if (pool?.query) {
     try {
-      const rebuildRes = await pool.query(
-        'select public.lf_rebuild_workspace_transaction_lines($1) as projected_lines',
-        [workspaceId],
+      const { projectedLines, postableNetBaseCents } = await rebuildAndSumWorkspaceTransactionLinesSql(
+        pool,
+        workspaceId,
       );
-      const projectedLines = Number(rebuildRes.rows[0]?.projected_lines ?? 0);
-      const driftRes = await pool.query(
-        `select coalesce(sum(base_amount_cents), 0)::bigint as net_base_cents
-           from public.transaction_lines
-          where workspace_id = $1 and is_postable = true`,
-        [workspaceId],
-      );
-      const postableNetBaseCents = Number(driftRes.rows[0]?.net_base_cents ?? 0);
       if (postableNetBaseCents !== 0) {
         throw new RestoreError(
           400,

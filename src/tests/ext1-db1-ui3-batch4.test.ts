@@ -23,7 +23,12 @@ import {
   activeExtensionRecordTabs,
   extensionDependenciesProblem,
 } from '../extensions/manifestRegistry';
-import { createExtensionContext, createExtensionScopedStore } from '../extensions/runtime';
+import {
+  createExtensionContext,
+  createExtensionScopedStore,
+  extensionRecordDocId,
+  safeExtensionKeySegment,
+} from '../extensions/runtime';
 import { verticalAccountingManifest } from '../extensions/verticalAccounting';
 import { MODULES, modulesForBusiness, modulesProblem } from '../lib/modules';
 import {
@@ -407,5 +412,89 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
       }).success,
       true,
     );
+  });
+
+  test('ServerCommandTransport retries a truncated 200 response with the same Idempotency-Key and treats accepted writes as saved', async () => {
+    const seenIdempotencyKeys: string[] = [];
+    let callCount = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      callCount++;
+      const headers = (init?.headers || {}) as Record<string, string>;
+      seenIdempotencyKeys.push(headers['Idempotency-Key'] || '');
+      // HTTP 200 with truncated JSON body triggers ServerCommandError(..., accepted = true)
+      return new Response('{"status":"success","data":{"id":"inv_', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    try {
+      let acceptedCallbacks = 0;
+      const transport = new ServerCommandTransport({
+        onAcceptedResult: () => {
+          acceptedCallbacks++;
+        },
+      });
+      const result = await transport.execute(
+        'invoice.create',
+        { id: 'inv_cut' },
+        { workspaceId: 'ws_live', actorUid: 'u1' },
+      );
+      assert.deepEqual(result, {});
+      assert.equal(callCount, 2, 'retries once with same idempotency key before accepting empty result');
+      assert.equal(seenIdempotencyKeys[0], seenIdempotencyKeys[1]);
+      assert.equal(acceptedCallbacks, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  test('long Hebrew identifiers and archive remapBackupIds preserve deterministic extensionRecordDocIds', async () => {
+    const { MemoryDb } = await import('./helpers/commandTestUtils');
+    const { remapBackupIds } = await import('../server/services/accountArchiveService');
+    const db = new MemoryDb();
+    const asFs = db as unknown as import('../server/db/firestore').Firestore;
+    const store = createExtensionScopedStore({ db: asFs, workspaceId: 'ws_src' }, null, 'loans');
+
+    const longHebrewLoanId = 'ה'.repeat(40);
+    const paymentKey = `payment:${safeExtensionKeySegment(longHebrewLoanId)}:1`;
+    await store.put(paymentKey, { loanId: longHebrewLoanId, installment: 1, date: '2026-03-01' });
+    assert.equal((await store.get(paymentKey))?.loanId, longHebrewLoanId);
+
+    const oldDocId = extensionRecordDocId('ws_src', 'loans', paymentKey);
+    const leaseDocId = extensionRecordDocId('ws_src', 'vertical-accounting', 'lease:Office');
+    const { backup, ids } = remapBackupIds(
+      {
+        workspace: { id: 'ws_src' },
+        loans: [{ id: longHebrewLoanId, workspaceId: 'ws_src', name: 'Hebrew Loan' }],
+        extensionRecords: [
+          {
+            id: oldDocId,
+            workspaceId: 'ws_src',
+            extensionId: 'loans',
+            key: paymentKey,
+            value: { loanId: longHebrewLoanId, installment: 1 },
+          },
+          {
+            id: leaseDocId,
+            workspaceId: 'ws_src',
+            extensionId: 'vertical-accounting',
+            key: 'lease:Office',
+            value: { leaseName: 'Office', pvAmountCents: 120000 },
+          },
+        ],
+      },
+      'ws_dst',
+    );
+    const newLoanId = ids.get(longHebrewLoanId)!;
+    assert.ok(newLoanId && newLoanId !== longHebrewLoanId);
+    const rows = backup.extensionRecords as Array<Record<string, unknown>>;
+    const expectedLoanKey = `payment:${safeExtensionKeySegment(newLoanId)}:1`;
+    assert.equal(rows[0].key, expectedLoanKey);
+    assert.equal(rows[0].id, extensionRecordDocId('ws_dst', 'loans', expectedLoanKey));
+    assert.equal((rows[0].value as Record<string, unknown>).loanId, newLoanId);
+    assert.equal(rows[1].key, 'lease:Office');
+    assert.equal(rows[1].id, extensionRecordDocId('ws_dst', 'vertical-accounting', 'lease:Office'));
   });
 });
