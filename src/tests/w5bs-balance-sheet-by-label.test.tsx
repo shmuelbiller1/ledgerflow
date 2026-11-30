@@ -19,6 +19,7 @@
  *   a line labelled C, a draft labelled A and an entry after 31 Jan: in none of A's figures.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -137,12 +138,12 @@ test('the screen shows A\'s sheet beside the not labelled column, and says when 
   const card = await waitFor(() => screen.getByTestId('label-balance-sheet'));
   assert.match(asked[0], /dimensionId=property&value=A&endDate=/);
   const rows = within(card).getAllByRole('row').map(r => r.textContent || '');
-  assert.ok(rows.some(t => /^1000 Cash\$71\.85$/.test(t)), rows.join(' | '));
-  assert.ok(rows.some(t => /^2100 Accounts payable\$33\.34\$20\.00$/.test(t)), rows.join(' | '));
-  assert.ok(rows.some(t => /^Total assets\$108\.89$/.test(t)), rows.join(' | '));
-  assert.ok(rows.some(t => /^Total liabilities and equity\$88\.89\$20\.00$/.test(t)), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`^1000 Cash${moneyPattern(7185)}$`).test(t)), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`^2100 Accounts payable${moneyPattern(3334)}${moneyPattern(2000)}$`).test(t)), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`^Total assets${moneyPattern(10889)}$`).test(t)), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`^Total liabilities and equity${moneyPattern(8889)}${moneyPattern(2000)}$`).test(t)), rows.join(' | '));
   // DIM-3: Property has no role here (informational), so the difference is a note, not an alarm
-  assert.match(within(card).getByRole('status').textContent || '', /does not balance by \$20\.00/);
+  assert.match(within(card).getByRole('status').textContent || '', new RegExp(String.raw`does not balance by ${moneyPattern(2000)}`));
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;

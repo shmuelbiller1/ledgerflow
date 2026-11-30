@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Spreading a bill on the screen (K-17): the dialog proposes the bill's biggest expense line, the
  * Prepaid Expenses account, 12 months from the bill's month, shows the monthly share, refuses what the
@@ -45,7 +46,7 @@ describe('Which line, and how far', () => {
 
 describe('The spread dialog', () => {
   beforeEach(() => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -96,7 +97,7 @@ describe('The spread dialog', () => {
 
 describe('The bills list', () => {
   beforeEach(() => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('bills', 'vendors');
   });
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
@@ -115,7 +116,7 @@ describe('The bills list', () => {
   });
 
   test('a viewer sees no Spread', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, vendors: [] as never, bills: [bill] });
     render(<Purchases />);

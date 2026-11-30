@@ -4,6 +4,7 @@
  * drafts are left out.
  */
 import { stubFetch } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -40,7 +41,7 @@ describe('Account Register', () => {
 
   test('bank: newest first, running balance from the opening balance, drafts left out', () => {
     render(<AccountRegisterView />);
-    assert.match(balanceCard('Current Register Balance'), /\$1,300\.00/);
+    assert.match(balanceCard('Current Register Balance'), new RegExp(moneyPattern(130000)));
     const [paid, sale] = rows();
     assert.match(paid, /Card paid.*1300\.00/);
     assert.match(sale, /Sale.*1500\.00/);
@@ -58,7 +59,7 @@ describe('Account Register', () => {
   test('cost of goods (type cogs) goes up with a debit, like other expenses', () => {
     render(<AccountRegisterView />);
     fireEvent.change(screen.getByLabelText('Register account'), { target: { value: 'cogs' } });
-    assert.match(balanceCard('Current Register Balance'), /\$200\.00/);
+    assert.match(balanceCard('Current Register Balance'), new RegExp(moneyPattern(20000)));
   });
 });
 

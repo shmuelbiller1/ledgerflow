@@ -6,6 +6,8 @@
  * cases themselves are in helpers/failureHarness.ts.
  */
 import { describeSaveFailures, standardChart, WORKSPACE_A } from './helpers/failureHarness';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import { inputMoney } from './helpers/currencyExpectations';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -95,13 +97,13 @@ describeSaveFailures({
     render(<CreditNotesView />);
     fireEvent.click(screen.getAllByRole('button', { name: 'New Credit Note' })[0]);
     type('Select Customer', 'c1');
-    type('Amount (USD)', '12.50');
+    type(`Amount (${TEST_CURRENCY})`, inputMoney(1250));
   },
   save: () => press('Save & Post'),
   draftKept() {
     assert.ok(screen.getByRole('button', { name: 'Save & Post' }), 'the form stays open');
     assert.equal(value('Select Customer'), 'c1');
-    assert.equal(value('Amount (USD)'), '12.50');
+    assert.equal(value(`Amount (${TEST_CURRENCY})`), inputMoney(1250));
   },
 });
 
@@ -114,13 +116,13 @@ describeSaveFailures({
     fireEvent.click(screen.getByText('Vendor Credits (A/P)'));
     fireEvent.click(screen.getAllByRole('button', { name: 'New Vendor Credit' })[0]);
     type('Select Vendor', 'v1');
-    type('Amount (USD)', '8.25');
+    type(`Amount (${TEST_CURRENCY})`, inputMoney(825));
   },
   save: () => press('Save & Post'),
   draftKept() {
     assert.ok(screen.getByRole('button', { name: 'Save & Post' }), 'the form stays open');
     assert.equal(value('Select Vendor'), 'v1');
-    assert.equal(value('Amount (USD)'), '8.25');
+    assert.equal(value(`Amount (${TEST_CURRENCY})`), inputMoney(825));
   },
 });
 
@@ -135,8 +137,8 @@ describeSaveFailures({
   save: () => press('Record & Post Payment'),
   draftKept() {
     assert.equal(paymentDialogClosed, 0, 'the dialog stays open');
-    assert.equal(value(/Amount/), '50.00');
-    assert.equal(value('Allocation amount for document INV-7'), '50.00');
+    assert.equal(value(/Amount/), inputMoney(5000));
+    assert.equal(value('Allocation amount for document INV-7'), inputMoney(5000));
   },
 });
 
@@ -150,7 +152,7 @@ describeSaveFailures({
   save: () => press('Record & Post Payment'),
   draftKept() {
     assert.equal(paymentDialogClosed, 0, 'the dialog stays open');
-    assert.equal(value(/Amount/), '40.00');
+    assert.equal(value(/Amount/), inputMoney(4000));
   },
 });
 

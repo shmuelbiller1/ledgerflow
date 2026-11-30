@@ -7,6 +7,8 @@
  * order of stock items never moved stock or cost.
  */
 import './helpers/dom';
+import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -165,13 +167,13 @@ describe('On the estimates screen', () => {
     fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a line' }));
     fireEvent.change(screen.getByLabelText('Item or description, line 2'), { target: { value: 'Delivery' } });
-    fireEvent.change(screen.getByLabelText('Price, line 2 (USD)'), { target: { value: '25.50' } });
-    assert.match(document.body.textContent || '', /\$385\.50 from the lines/);
+    fireEvent.change(screen.getByLabelText(`Price, line 2 (${TEST_CURRENCY})`), { target: { value: inputMoney(2550) } });
+    assert.match(document.body.textContent || '', new RegExp(String.raw`${moneyPattern(38550)} from the lines`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Estimate' })); });
     await waitFor(() => assert.ok(written(calls, 'estimates').length > 0));
     const quote = written(calls, 'estimates')[0];
     assert.equal(quote.amountCents, 38550);
-    assert.equal(quote.currency, 'USD');
+    assert.equal(quote.currency, TEST_CURRENCY);
     assert.deepEqual(quote.lines, [
       { itemId: 'item-chair', description: 'Oak chair', quantity: 3, unitPriceCents: 12000, amountCents: 36000 },
       { description: 'Delivery', quantity: 1, unitPriceCents: 2550, amountCents: 2550 },

@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -53,7 +54,7 @@ test('an opening balance with no movements still has a closing balance, not an e
   setComponentWorkspace('viewer'); globalThis.fetch = async () => Response.json({ items: [stock] });
   render(<InventoryDetailsReportView />); const table = await screen.findByRole('table', { name: 'Valve' });
   assert.deepEqual(Array.from(table.querySelectorAll('tbody tr, tfoot tr'), r => Array.from(r.children, c => c.textContent)), [
-    ['Opening', '1.25', '$7.50'], ['Closing (in 0, out 0)', '1.25', '$7.50'],
+    ['Opening', '1.25', expectedMoney(750)], ['Closing (in 0, out 0)', '1.25', expectedMoney(750)],
   ]); assert.equal(screen.queryByText('Bought in the period'), null);
 });
 

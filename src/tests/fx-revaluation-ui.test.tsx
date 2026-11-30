@@ -67,7 +67,7 @@ const PLAN = {
 };
 
 describe('the revaluation panel', () => {
-  beforeEach(() => { setComponentWorkspace('owner'); });
+  beforeEach(() => { setComponentWorkspace('owner', 'USD'); });
   // the panel talks to the API with plain fetch, which this test stubs; no database client is
   // created here, so nothing has to be disposed — the panel is only ever rendered and clicked.
   afterEach(() => cleanup());

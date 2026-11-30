@@ -5,6 +5,7 @@
  * first), Partial (a collection failed to load). The figures themselves do not change.
  */
 import "./helpers/dom";
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -111,7 +112,7 @@ describe("AUD-10: statement screens say where their figures come from", () => {
       useLedgerStore.getState().setCollectionTruncated("transactions", true);
       render(SCREENS.pl.render());
       await waitFor(() => assert.match(noteText(), /^Capped at 20,000 entries/));
-      assert.ok(screen.getAllByText("$1,000.00").length > 0);
+      assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100000))).length > 0);
     });
   });
 

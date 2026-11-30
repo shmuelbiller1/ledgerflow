@@ -5,6 +5,7 @@
  * are refused; undo takes the latest move back. The dialog says what will be posted first.
  */
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -136,7 +137,7 @@ describe('Move on the register', () => {
     const dialog = screen.getByRole('dialog', { name: 'Move Delivery van' });
     assert.equal(within(dialog).getByRole('status').textContent, 'Nothing changes yet.');
     fireEvent.change(within(dialog).getByLabelText('Asset account'), { target: { value: 'equipment' } });
-    assert.equal(within(dialog).getByRole('status').textContent, 'Moved Delivery van from Vehicles to Equipment. Posted on that day: $12,000.00 into Equipment.');
+    assert.equal(within(dialog).getByRole('status').textContent, ("Moved Delivery van from Vehicles to Equipment. Posted on that day: " + expectedMoney(1200000) + " into Equipment."));
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Move it' })); });
     await waitFor(() => assert.equal(calls.length, 1));
     assert.match(calls[0].url, /\/assets\/van\/transfer$/);

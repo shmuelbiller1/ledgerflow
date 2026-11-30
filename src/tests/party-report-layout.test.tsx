@@ -3,6 +3,7 @@
  * money columns over the rows shown (after search).
  */
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -39,7 +40,7 @@ describe('Report table', () => {
     const foot = container.querySelector('tfoot');
     assert.ok(foot);
     const cells = within(foot as HTMLElement).getAllByRole('cell').map(c => c.textContent);
-    assert.deepEqual(cells, ['Total (2)', '$50.00', '$100.00']);
+    assert.deepEqual(cells, ['Total (2)', expectedMoney(5000), expectedMoney(10000)]);
   });
 
   test('no totals row when none is asked for or nothing is shown', () => {

@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * A-193 screen: gross margin by item group. Widgets sold 10 × $10 in January of this year at a
  * recorded unit cost of $4 — margin 60%, marked estimated on screen (lib test works the figures).
@@ -19,7 +20,7 @@ const year = getLocalDateISO().slice(0, 4);
 describe('Gross margin by item group screen', () => {
   beforeEach(() => {
     stubFetch(404);
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('invoices', 'inventory', 'transactions', 'accounts');
     useDataNeedsStore.setState({ failed: {} as never });
     useLedgerStore.setState({

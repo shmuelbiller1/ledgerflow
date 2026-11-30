@@ -5,6 +5,8 @@ import { inlineEditName } from './helpers/inlineEditName';
  * changes nothing.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -62,7 +64,7 @@ test('a new credit note takes the next number of the series; without one nothing
   const fill = () => {
     fireEvent.click(screen.getByRole('button', { name: 'New Credit Note' }));
     fireEvent.change(screen.getByLabelText('Select Customer'), { target: { value: 'acme' } });
-    fireEvent.change(screen.getByLabelText('Amount (USD)'), { target: { value: '12.50' } });
+    fireEvent.change(screen.getByLabelText(`Amount (${TEST_CURRENCY})`), { target: { value: inputMoney(1250) } });
   };
   numberStatus = 403;
   fill();

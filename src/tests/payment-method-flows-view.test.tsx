@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ test('E-23 archive/export is blocked on incomplete or unverified payment history
 });
 
 test('E-23 new in/out section is reachable on the existing payment method report screen', () => {
-  setComponentWorkspace();
+  setComponentWorkspace('owner', 'USD');
   useLedgerStore.setState({ customers: [], payments: [payment] });
   useDataNeedsStore.setState({ loaded: { customers: true, payments: true }, loadedWorkspaceId: 'component-workspace', failed: {} });
   render(<PaymentMethodSummaryView startDate="2026-01-01" endDate="2026-12-31" />);
@@ -60,7 +61,7 @@ test('E-23 new in/out section is reachable on the existing payment method report
 const period = { startDate: '2026-03-01', endDate: '2026-03-31', compareStartDate: '2026-02-01', compareEndDate: '2026-02-28' };
 const received = { ...payment, direction: 'received' as const, method: 'card' as const };
 function receipts() {
-  setComponentWorkspace('viewer');
+  setComponentWorkspace('viewer', 'USD');
   useLedgerStore.setState({ customers: [], payments: [received], truncatedCollections: {}, isDataTruncated: false });
   useDataNeedsStore.setState({ loadedWorkspaceId: payment.workspaceId, loaded: { customers: true, payments: true }, failed: {} });
 }

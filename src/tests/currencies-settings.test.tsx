@@ -4,6 +4,7 @@
  * revaluation shows only when something in another currency is still open.
  */
 import './helpers/dom';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -40,7 +41,7 @@ describe('On screen', () => {
     markComponentCollectionsLoaded('bills', 'invoices');
     useLedgerStore.setState({ invoices: [{ id: 'i1', currency: 'EUR', exchangeRate: 1.12, date: '2026-03-01', status: 'paid' }] as never, bills: [] });
     const view = render(<CurrenciesSettings />);
-    const inUseTable = screen.getByRole('table', { name: 'Currencies used besides USD' });
+    const inUseTable = screen.getByRole('table', { name: `Currencies used besides ${TEST_CURRENCY}` });
     const eur = within(inUseTable).getByRole('rowheader', { name: 'EUR' });
     assert.match(eur.parentElement!.textContent || '', /EUR101\.12 on/);
     assert.equal(screen.queryByText(/revalu/i), null, 'nothing open: no revaluation');

@@ -10,6 +10,7 @@
  * The loaded list (capped) holds only the newest runs r3 and r4, so the browser alone misses r1 and r2.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -66,7 +67,7 @@ describe('L-123 step 4h: depreciation ledger (no database)', () => {
     render(<DepreciationLedgerReportView />);
     fireEvent.change(screen.getByLabelText('From'), { target: { value: from } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: to } });
-    await waitFor(() => assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', /\$12,000\.00\$1,200\.00\$400\.00\$1,600\.00\$10,400\.00/), { timeout: 5000 });
+    await waitFor(() => assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1200000)}${moneyPattern(120000)}${moneyPattern(40000)}${moneyPattern(160000)}${moneyPattern(1040000)}`)), { timeout: 5000 });
     assert.match(screen.getByTestId('depreciation-ledger-source').textContent || '', /read from every entry on the server/);
     assert.ok(asked.some(u => u.includes(`/api/v1/balances/depreciation-ledger?workspaceId=${ws}&from=${from}&to=${to}`)), asked.join('\n'));
   });

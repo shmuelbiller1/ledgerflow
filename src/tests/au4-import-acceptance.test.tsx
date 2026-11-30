@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * AU-4: accepting an import by reconciliation (src/lib/importAcceptance.ts, ImportAcceptanceView). Worked figures,
  * cents. The source is a QuickBooks trial balance export as of 2026-03-31:
@@ -105,7 +106,7 @@ test('a source file that does not balance is a problem, never accepted', () => {
 afterEach(() => cleanup());
 
 test(`the screen: upload the source, read ${BRAND_NAME}'s trial balance on the date, name the differences`, async () => {
-  setComponentWorkspace('viewer');
+  setComponentWorkspace('viewer', 'USD');
   useLedgerStore.setState({ accounts: WRONG_CHART } as never);
   const asked: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {

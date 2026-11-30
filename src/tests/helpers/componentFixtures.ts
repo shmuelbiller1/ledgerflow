@@ -6,6 +6,7 @@ import type { WorkspaceRole } from '../../hooks/useCurrentRole';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { auth } from '../../firebase';
 import { TEST_CURRENCY } from './testCurrency';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 
 /** `currency`: the books' (default: the run's, LF_TEST_CURRENCY); a test about two-decimal books passes 'USD'. */
 export function setComponentWorkspace(role: WorkspaceRole = 'owner', currency: string = TEST_CURRENCY): Workspace {
@@ -18,6 +19,9 @@ export function setComponentWorkspace(role: WorkspaceRole = 'owner', currency: s
   };
   const workspace: Workspace = { id: 'component-workspace', uid: role === 'owner' ? user.uid : 'another-owner', name: 'Test workspace', businessType: 'custom', createdAt: '2026-01-01', currency, roles: { [user.uid]: role } };
   useAuthStore.setState({ user, currentWorkspaceId: workspace.id, workspaces: [workspace], isGuest: false });
+  // Mirror workspace loading: auth, ledger calculations and browser formatting must agree.
+  // In particular, an explicit USD fixture must not retain the previous yen/dinar books.
+  useLedgerStore.getState().setBaseCurrency(currency);
   // Screens that send through `runCommand` get their token from the auth singleton, not the store, so a test
   // workspace has to be signed in there too — otherwise the request goes out with no `Authorization` header and
   // the fixture's "test-token" never appears on the wire.

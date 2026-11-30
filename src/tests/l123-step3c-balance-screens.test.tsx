@@ -26,6 +26,7 @@
  * stays the loaded entries' figure (nothing loaded is that old: 0).
  */
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -126,11 +127,11 @@ describe('L-123 step 3c: balance screens read the server opening', () => {
 
   test('petty cash: the box holds $165.00 by the books (−$35.00 from the loaded entries alone)', async () => {
     render(<PettyCashView />);
-    await waitFor(() => assert.ok(text().includes(formatCurrency(16_500, 'USD'))));
+    await waitFor(() => assert.ok(text().includes(expectedMoney(16500))));
     cleanup();
     useLedgerStore.setState({ serverOpening: null });
     render(<PettyCashView />);
-    await waitFor(() => assert.ok(text().includes(formatCurrency(-3_500, 'USD'))));
-    assert.ok(!text().includes(formatCurrency(16_500, 'USD')));
+    await waitFor(() => assert.ok(text().includes(expectedMoney(-3500))));
+    assert.ok(!text().includes(expectedMoney(16500)));
   });
 });

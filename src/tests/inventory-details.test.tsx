@@ -5,6 +5,7 @@
  * route reads the full history for any member and refuses outsiders (with LF_TEST_DATABASE_URL).
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -104,8 +105,8 @@ describe('Reports → Inventory Item Details', () => {
     render(<InventoryDetailsReportView />);
     await waitFor(() => assert.ok(screen.getByText('Chair', { selector: 'caption bdi' })));
     assert.ok(calls[0].url.startsWith('/api/v1/reports/inventory-details?workspaceId=component-workspace'));
-    assert.match(screen.getByText('Chair', { selector: 'caption bdi' }).closest('table')!.textContent || '', /Opening10\$100\.00.*Sold.*-37.*Bought.*\+512.*Closing \(in 5, out 3\)12\$130\.00/);
-    assert.match(screen.getByText('Bought in the period').closest('table')!.textContent || '', /Chair5\$60\.00\$12\.00/);
+    assert.match(screen.getByText('Chair', { selector: 'caption bdi' }).closest('table')!.textContent || '', new RegExp(String.raw`Opening10${moneyPattern(10000)}.*Sold.*-37.*Bought.*\+512.*Closing \(in 5, out 3\)12${moneyPattern(13000)}`));
+    assert.match(screen.getByText('Bought in the period').closest('table')!.textContent || '', new RegExp(String.raw`Chair5${moneyPattern(6000)}${moneyPattern(1200)}`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Sold on Feb 3, 2026/ })); });
     assert.deepEqual(useUIStore.getState().focusRecord, { type: 'transaction', id: 't-sale' });
   });

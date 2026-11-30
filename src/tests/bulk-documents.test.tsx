@@ -4,6 +4,7 @@
  * the reason, and one refusal doesn't stop the others.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -75,7 +76,7 @@ describe('Paying many at once', () => {
     render(<BulkPaymentDialog side="invoice" documents={invoices} onClose={() => { closed = true; }} onDone={ids => done.push(ids)} />);
     assert.deepEqual([...(screen.getByLabelText('Into bank account') as HTMLSelectElement).options].map(o => o.value), ['bank'], 'bank accounts only, not archived ones');
     assert.ok(screen.getByText(/Left out: INV-4/));
-    assert.ok(screen.getByText('Total $190.00'));
+    assert.ok(screen.getByText(moneyMatcher(("Total " + expectedMoney(19000)))));
     fireEvent.change(screen.getByLabelText('Payment date'), { target: { value: '2026-10-04' } });
     fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'check' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record 2 payments' })); });

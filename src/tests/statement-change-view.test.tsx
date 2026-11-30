@@ -1,4 +1,5 @@
 import { stubFetch } from './helpers/dom';
+import { moneyMatcher, moneyPattern, expectedMoney } from './helpers/currencyExpectations';
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -38,9 +39,9 @@ for (const kind of ['pl', 'bs'] as const) test(`${kind}: the actual comparison l
   const links = await panel.findAllByRole('link');
   assert.deepEqual(links.map(l => l.textContent), kind === 'pl' ? ['February sale', 'January sale', 'February rent'] : ['February sale', 'February rent']);
   for (const l of links) assert.equal(l.getAttribute('href'), `#transactions/transaction/${encodeURIComponent(l.textContent!)}`);
-  assert.match(links[0].closest('li')?.textContent || '', /\$130\.00/);
-  assert.match(links.at(-1)?.closest('li')?.textContent || '', /-\$30\.00/);
-  assert.ok(panel.getByText(formatCurrency(kind === 'pl' ? 2000 : 10000)));
+  assert.match(links[0].closest('li')?.textContent || '', new RegExp(moneyPattern(13000)));
+  assert.match(links.at(-1)?.closest('li')?.textContent || '', new RegExp(moneyPattern(-3000)));
+  assert.ok(panel.getByText(moneyMatcher(expectedMoney(kind === 'pl' ? 2000 : 10000))));
 });
 
 // A signed-in book reads the full server lines, never a local ranking after a refusal.
@@ -118,7 +119,7 @@ test('a label is sent to the explanation read and an answer for a different book
   assert.equal(received?.labelDimension, 'location');
   assert.equal(received?.labelValue, 'North');
   const panel = within(screen.getByRole('region', { name: prompt }));
-  assert.ok(panel.getByText('$50.00')); // $130 minus $80, South's rent is not in this comparison.
+  assert.ok(panel.getByText(moneyMatcher(expectedMoney(5000)))); // $130 minus $80, South's rent is not in this comparison.
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other' }));
   await act(async () => { resolve(Response.json({ lines: [{ transactionId: 'secret-fixture', description: 'Old book activity', amountCents: 1000 }] })); });
   assert.ok(!screen.queryByRole('link', { name: 'Old book activity' }));

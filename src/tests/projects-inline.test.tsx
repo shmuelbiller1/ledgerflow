@@ -1,5 +1,6 @@
 import { inlineEditName } from './helpers/inlineEditName';
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -15,7 +16,7 @@ afterEach(cleanup);
 test('project client, budget and status can be edited; viewers read only', () => {
   render(<ProjectInlineDetails project={project} />);
   for (const name of ['Client', 'Budget', 'Status']) assert.ok(screen.getByRole('button', { name: inlineEditName(`Edit ${name} of שלום`) }));
-  assert.ok(screen.getByText('$12.50')); cleanup(); setComponentWorkspace('viewer'); render(<ProjectInlineDetails project={project} />);
+  assert.ok(screen.getByText(moneyMatcher(expectedMoney(1250)))); cleanup(); setComponentWorkspace('viewer'); render(<ProjectInlineDetails project={project} />);
   assert.equal(screen.queryByRole('button', { name: /^Edit/ }), null);
 });
 test('Enter confirms a partial update and preserves a failed Hebrew draft for retry', async () => {

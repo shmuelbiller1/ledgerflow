@@ -5,6 +5,7 @@
  * on (U-10), an accountant sends the run for approval and an owner approves it or sends it back.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -133,7 +134,7 @@ describe('Payroll approval (U-10)', () => {
     open('owner', [waiting]);
     const list = screen.getByRole('list', { name: 'Pay runs waiting for approval' });
     assert.match(list.textContent || '', /prepared by acct@example\.test/);
-    assert.match(list.textContent || '', /costs \$5,382\.50/);
+    assert.match(list.textContent || '', new RegExp(String.raw`costs ${moneyPattern(538250)}`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Approve and post the pay run of/ })); });
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns[0].status, 'processed'));
     assert.match(calls[0].url, /\/pay-runs\/pr9\/approve$/);

@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * A-190 screen: top customers. Big Ltd invoiced $1,000 this January inside the default
  * year-to-date period and ranks above Small Ltd's $200 (lib test works the full figures).
@@ -19,7 +20,7 @@ const year = getLocalDateISO().slice(0, 4);
 describe('Top customers and vendors screen', () => {
   beforeEach(() => {
     stubFetch(404);
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('customers', 'invoices', 'payments', 'creditNotes', 'vendors', 'bills', 'vendorCredits');
     useLedgerStore.setState({
       customers: [

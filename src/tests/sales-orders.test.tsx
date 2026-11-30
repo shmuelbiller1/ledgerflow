@@ -130,7 +130,7 @@ describe('On the estimates screen', () => {
   });
 
   test('a quote becomes an order with the customer\'s reference', async () => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ estimates: [order({ orderedAt: undefined, status: 'sent' })], invoices: [], payments: [], customers: [] });
     const calls = stubServer();
     render(<EstimatesView />);
@@ -144,7 +144,7 @@ describe('On the estimates screen', () => {
   });
 
   test('an order shows what is invoiced and left; a part becomes a draft invoice', async () => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ estimates: [order({ customerReference: 'PO-77' })], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
     const calls = stubServer('INV-2');
     render(<EstimatesView />);
@@ -166,7 +166,7 @@ describe('On the estimates screen', () => {
   });
 
   test('invoicing the rest finishes the order', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
     const calls = stubServer('INV-3');
     render(<EstimatesView />);
@@ -177,7 +177,7 @@ describe('On the estimates screen', () => {
   });
 
   test('leaving the order invoice with a part chosen asks first (I-07)', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [], payments: [], customers: [] });
     stubServer();
     render(<EstimatesView />);

@@ -163,8 +163,8 @@ describe('Foreign-currency postings', () => {
 });
 
 describe('Repost check', () => {
-  const inv = (fields: Partial<Invoice>): Invoice => makeInvoice({ customerId: 'c1', customerName: 'Acme', dueDate: '2026-04-10', ...fields });
-  const accrual = (id: string, invoiceId: string, cents: number, fields: Partial<Transaction> = {}): Transaction => makeTransaction({
+  const inv = (fields: Partial<Invoice>): Invoice => makeInvoice({ currency: 'USD', customerId: 'c1', customerName: 'Acme', dueDate: '2026-04-10', ...fields });
+  const accrual = (id: string, invoiceId: string, cents: number, fields: Partial<Transaction> = {}): Transaction => makeTransaction({ currency: 'USD',
     id, date: '2026-03-10', status: 'completed', exchangeRate: 1,
     metadata: { invoiceId, type: 'invoice-accrual' },
     lines: [{ id: 'a', accountId: 'ar', amountCents: cents }, { id: 'b', accountId: 'rev', amountCents: -cents }],
@@ -191,7 +191,7 @@ describe('Repost check', () => {
         // the old double conversion: 11000 base cents stored with rate 1.1 → 12100
         accrual('t-fx', 'fx', 11000, { exchangeRate: 1.1 }),
         // an old entry reversed, then a correct one
-        accrual('t-old', 'reposted', 4000), makeTransaction({ id: 't-rev', date: '2026-03-11', status: 'completed', metadata: { invoiceId: 'reposted', type: 'invoice-reversal', reversesTxId: 't-old', isReversal: true }, lines: [] }),
+        accrual('t-old', 'reposted', 4000), makeTransaction({ currency: 'USD', id: 't-rev', date: '2026-03-11', status: 'completed', metadata: { invoiceId: 'reposted', type: 'invoice-reversal', reversesTxId: 't-old', isReversal: true }, lines: [] }),
         accrual('t-new', 'reposted', 5000),
         accrual('t-disc', 'disc', 10000),
         accrual('t-draft', 'draft', 5000, { status: 'draft' }),
@@ -208,8 +208,8 @@ describe('Repost check', () => {
   test('bills: the payable side is checked', () => {
     const issues = findPostingMismatches({
       invoices: [],
-      bills: [makeBill({ id: 'b1', number: 'B-1', vendorId: 'v', vendorName: 'Supplier', amountCents: 7000, status: 'pending', dueDate: '2026-04-01' } as never)],
-      transactions: [makeTransaction({ id: 'tb', date: '2026-03-01', status: 'completed', metadata: { billId: 'b1', type: 'bill-accrual' }, lines: [{ id: 'x', accountId: 'exp', amountCents: 6000 }, { id: 'y', accountId: 'ap', amountCents: -6000 }] })],
+      bills: [makeBill({ currency: 'USD', id: 'b1', number: 'B-1', vendorId: 'v', vendorName: 'Supplier', amountCents: 7000, status: 'pending', dueDate: '2026-04-01' } as never)],
+      transactions: [makeTransaction({ currency: 'USD', id: 'tb', date: '2026-03-01', status: 'completed', metadata: { billId: 'b1', type: 'bill-accrual' }, lines: [{ id: 'x', accountId: 'exp', amountCents: 6000 }, { id: 'y', accountId: 'ap', amountCents: -6000 }] })],
     });
     assert.deepEqual(issues.map(i => [i.id, i.issue, i.expectedCents, i.postedCents]), [['b1', 'amount', 7000, 6000]]);
   });

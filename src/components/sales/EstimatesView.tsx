@@ -1,3 +1,4 @@
+import { amountStep } from '../../lib/currencyMinorUnits';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { workspaceActor } from '../../lib/guestActor';
 import { RecordInlineField } from '../ui/RecordInlineField';
@@ -288,8 +289,8 @@ export default function EstimatesView() {
                 <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label={`Amount (${workspaceCurrency === 'USD' ? '$' : workspaceCurrency}) *`}>
                   <input
                     type="number"
-                    step="0.01"
-                    min="0.01"
+                    step={amountStep(workspaceCurrency)}
+                    min={amountStep(workspaceCurrency)}
                     placeholder="0.00"
                     value={amountDollars}
                     onChange={e => setAmountDollars(e.target.value)}

@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * A-49 / A-175, A-35, A-18 on screen: Customer quote acceptance list with Y-20 signing links on
  * Reports and on the customer portal, one-page proposals with optional items, and recurring
@@ -45,7 +46,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
   const realFetch = globalThis.fetch;
 
   beforeEach(() => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('estimates', 'customers');
     useDataNeedsStore.setState({ failed: {} as never });
     useLedgerStore.setState({
