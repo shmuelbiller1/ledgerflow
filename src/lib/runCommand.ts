@@ -90,6 +90,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   // `token: null` is the explicit "no session yet" a public page passes. `??` would treat it as
   // missing and attach the signed-in person's credentials to a request that must not have them.
   const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
   const res = await fetch(path, {
     method,
     ...(signal ? { signal } : {}),
@@ -98,15 +99,13 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
-    ...(form ? { body: form }
-      : rawBody !== undefined ? { body: rawBody }
-        : body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(payload === undefined ? {} : { body: payload }),
   });
   if (!res.ok) {
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
-    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers.get('Retry-After'));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'));
   }
   const cutOff = 'The answer from the server was cut off. Try again.';
   let raw: unknown;
@@ -118,7 +117,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   try {
     text = await res.text();
   } catch {
-    throw new ServerCommandError(res.status, cutOff, undefined);
+    throw new ServerCommandError(res.status, cutOff);
   }
   if (text.trim() === '') raw = null;
   else {

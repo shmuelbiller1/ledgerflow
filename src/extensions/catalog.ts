@@ -31,8 +31,6 @@ export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
     name: 'Loans',
     about: 'Loans with their repayment schedule, posted month by month.',
     tabs: ['loans'],
-    defaultEnabled: true,
-    defaultForNewWorkspace: false,
     businessTypes: ['realestate'],
   },
   {
@@ -40,7 +38,6 @@ export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
     name: 'Lease & Revenue Compliance',
     about: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
     tabs: [],
-    defaultEnabled: true,
     defaultForNewWorkspace: true,
     businessTypes: ['realestate', 'service', 'construction'],
   },
@@ -51,16 +48,12 @@ export function extensionDependenciesProblem(
   entries: readonly (ExtensionModuleSpec | ExtensionCatalogEntry | ExtensionManifest)[] = EXTENSION_MODULE_SPECS,
 ): string | null {
   if (!modules) return null;
-  for (const entry of entries) {
-    const defaultOn = 'meta' in entry ? entry.meta.defaultEnabled !== false : entry.defaultEnabled !== false;
-    const enabled = entry.id in modules ? modules[entry.id] === true : defaultOn;
-    if (!enabled) continue;
-    const deps = 'meta' in entry ? entry.meta.dependsOn : entry.dependsOn;
-    for (const depId of deps || []) {
-      const depEnabled = depId in modules ? modules[depId] === true : true;
-      if (!depEnabled) {
-        const label = 'meta' in entry ? entry.meta.label.en : entry.name;
-        return `"${label}" requires "${depId}" to remain enabled.`;
+  for (const e of entries) {
+    const m = 'meta' in e ? e.meta : e;
+    if (!(e.id in modules ? modules[e.id] === true : m.defaultEnabled !== false)) continue;
+    for (const dep of m.dependsOn || []) {
+      if (dep in modules && !modules[dep]) {
+        return `"${'meta' in e ? e.meta.label.en : e.name}" requires "${dep}" to remain enabled.`;
       }
     }
   }
