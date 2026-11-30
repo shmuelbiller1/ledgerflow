@@ -4,7 +4,9 @@
     "src/lib/taxCodes.ts",
     "src/lib/documentMath.ts",
     "src/lib/moneyFormat.ts",
-    "src/lib/hourlyPay.ts"
+    "src/lib/hourlyPay.ts",
+    "src/lib/currencyMinorUnits.ts",
+    "src/lib/txFilters.ts:91-171"
   ],
   "testRunner": "command",
   "commandRunner": {
