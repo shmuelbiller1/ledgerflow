@@ -12,6 +12,7 @@ import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActio
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import TagInput from './TagInput';
 import AsyncButton from '../ui/AsyncButton';
+import { RowTable } from '../ui/RowTable';
 import EntryLinks from './EntryLinks';
 import EntryQuestions from './EntryQuestions';
 import type { TransactionEditModalModel } from './TransactionEditModal';
@@ -33,6 +34,17 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
     ? transaction.currency
     : (originalCurrency || transaction.currency || baseCurrency);
   const currencyOptions = Array.from(new Set([baseCurrency, originalCurrency, 'USD', 'EUR', 'GBP', 'ILS', 'JPY', 'CAD', 'KWD'].filter(Boolean)));
+  const fxReviewRows = fxPreview ? [
+    ...fxPreview.lines.map((line, position) => ({
+      key: `source:${lineKeys[position]}`,
+      account: accounts.find(account => account.id === line.accountId)?.name || line.accountName,
+      sourceAmount: formatCurrency(fxPreview.sourceLines[position].amountCents, fxPreview.sourceLines[position].currency),
+      rate: String(fxPreview.sourceLines[position].exchangeRate),
+      homeAmount: formatCurrency(line.amountCents, baseCurrency),
+    })),
+    { key: 'exchange-difference', account: fxAccounts.find(account => account.id === fxAccountId)?.name || 'Exchange gain/loss (choose account)',
+      sourceAmount: '—', rate: '—', homeAmount: formatCurrency(fxPreview.differenceCents, baseCurrency) },
+  ] : [];
   return (
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
@@ -701,16 +713,14 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                 Include the reviewed exchange-difference line
               </label>
               <div role="region" aria-label="Proposed exchange-difference lines" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-sm"><caption>Proposed entry in {baseCurrency}</caption>
-                  <thead><tr><th scope="col">Account</th><th scope="col">Source amount</th><th scope="col">Rate to {baseCurrency}</th><th scope="col">Home amount</th></tr></thead>
-                  <tbody>{fxPreview.lines.map((line, index) => <tr key={lineKeys[index]}>
-                    <td>{accounts.find(account => account.id === line.accountId)?.name || line.accountName}</td>
-                    <td>{formatCurrency(fxPreview.sourceLines[index].amountCents, fxPreview.sourceLines[index].currency)}</td>
-                    <td>{fxPreview.sourceLines[index].exchangeRate}</td>
-                    <td>{formatCurrency(line.amountCents, baseCurrency)}</td>
-                  </tr>)}<tr><td>{fxAccounts.find(account => account.id === fxAccountId)?.name || 'Exchange gain/loss (choose account)'}</td>
-                    <td>—</td><td>—</td><td>{formatCurrency(fxPreview.differenceCents, baseCurrency)}</td></tr></tbody>
-                </table>
+                <RowTable caption={<>Proposed entry in {baseCurrency}</>} captionClassName="text-center"
+                  tableClassName="w-full text-sm" rows={fxReviewRows} rowKey={row => row.key}
+                  columns={[
+                    { header: 'Account', cell: row => row.account },
+                    { header: 'Source amount', align: 'right', cell: row => row.sourceAmount },
+                    { header: `Rate to ${baseCurrency}`, align: 'right', cell: row => row.rate },
+                    { header: 'Home amount', align: 'right', cell: row => row.homeAmount },
+                  ]} />
               </div>
             </section>
           )}

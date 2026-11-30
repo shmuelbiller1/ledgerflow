@@ -195,37 +195,37 @@ function useTransactionEditModalModel({
   const savingRef = useRef(false);
 
   /** Validates double-entry balance, normalizes dimension nodes, preserves workspace project IDs, and commits changes. */
-  const saveDraft = async () => {
+  const saveDraft = async (): Promise<boolean> => {
     if (currentWorkspace?.id !== openedWorkspaceId.current || (transaction.workspaceId && transaction.workspaceId !== currentWorkspace?.id)) {
       toast.error('Workspace changed. Close this entry and reopen it in its own books.');
-      return;
+      return false;
     }
     if (!isReverseMode && isDocBacked) {
       toast.error('This entry belongs to a document. Void or credit the source invoice, bill, or payment instead.');
-      return;
+      return false;
     }
     if (isLocked) {
       toast.error('Period is sealed. Changes are prohibited to protect general ledger integrity.');
-      return;
+      return false;
     }
 
     if (!description.trim()) {
       toast.error('Description must be specified.');
-      return;
+      return false;
     }
 
     // Check if any line has unassigned account
     const hasUnassigned = lines.some(l => !l.accountId || l.accountId === '' || l.accountId === 'uncategorized' || l.accountId === 'unassigned');
     if (hasUnassigned) {
       toast.error('All transaction ledger lines must be linked to a valid chart of account.');
-      return;
+      return false;
     }
 
     // Perform rigid double-entry offset check to protect ledger consistency
     const balancedSum = lines.reduce((acc, l) => acc + (l.amountCents || 0), 0);
     if (balancedSum !== 0) {
       toast.error('Double-entry violation: Debits (positive) and Credits (negative) must sum to exactly zero.');
-      return;
+      return false;
     }
 
     // In double-entry ledger bookkeeping, the gross transaction size is the total debit value (or absolute credit size)
@@ -253,7 +253,7 @@ function useTransactionEditModalModel({
         line.amountCents === line.baseAmountCents);
     if (homeNativeFx && (headerRateChanged || currencyChanged)) {
       toast.error('This journal is already posted in the books currency. To change its foreign exchange basis, reverse and repost the journal.');
-      return;
+      return false;
     }
     const recalculateBaseAmounts = currencyChanged || amountsChanged || headerRateChanged;
     let finalLines: TransactionLine[] = lines.map(l => {
@@ -300,7 +300,7 @@ function useTransactionEditModalModel({
       const reviewed = previewExchangeDifference(finalLines, originalCurrency, baseCurrency, exchangeRate);
       if (!fxApproved || !account || !reviewed || reviewed.differenceCents !== fxPreview.differenceCents) {
         toast.error('Review the exchange difference and choose its gain/loss account before recording.');
-        return;
+        return false;
       }
       finalLines = includeExchangeDifference(reviewed, account);
       calculatedTotal = finalLines.reduce((sum, line) => sum + Math.max(0, line.amountCents), 0);
@@ -312,15 +312,15 @@ function useTransactionEditModalModel({
     if (isReverseMode) {
       if (closed(reversalDate)) {
         toast.error(`Reversal date (${reversalDate}) must be in an open period (after ${lockDate}).`);
-        return;
+        return false;
       }
       if (closed(date)) {
         toast.error(`Replacement date (${date}) must be in an open period (after ${lockDate}).`);
-        return;
+        return false;
       }
       if (!onReverseAndCorrect) {
         toast.error('Reverse and correct operation is not available.');
-        return;
+        return false;
       }
 
       await onReverseAndCorrect(transaction.id, reversalDate, correctionReason.trim(), {
@@ -340,7 +340,7 @@ function useTransactionEditModalModel({
         totalAmountCents: calculatedTotal
       });
       onClose();
-      return;
+      return true;
     }
 
     const saveResult = await onUpdate(transaction.id, {
@@ -362,19 +362,21 @@ function useTransactionEditModalModel({
       ...(fxAudit ? { metadata: { ...transaction.metadata, ...fxAudit } } : {}),
       totalAmountCents: calculatedTotal
     });
-    if (saveResult === false) return;
+    if (saveResult === false) return false;
 
     toast.success('Ledger state synchronized with extreme precision');
     onClose();
+    return true;
   };
 
-  const handleSave = async () => {
-    if (savingRef.current) return;
+  const handleSave = async (): Promise<boolean> => {
+    if (savingRef.current) return false;
     savingRef.current = true;
     try {
-      await saveDraft();
+      return await saveDraft();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not record the entry. Your draft is still open.');
+      return false;
     } finally {
       savingRef.current = false;
     }
