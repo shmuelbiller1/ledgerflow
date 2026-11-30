@@ -22,7 +22,7 @@ import {
   ServerCommandTransport,
   type CommandTransport,
   type CommandTransportContext,
-} from '../lib/runCommand';
+} from '../lib/commandTransport';
 import { isOpenBill, isOpenInvoice } from '../lib/txFilters';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
 import { toBaseCents } from '../server/reports/partyReports';

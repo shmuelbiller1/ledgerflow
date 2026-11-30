@@ -9,6 +9,7 @@
  *     core journal/posting service inside the active command transaction so every period lock,
  *     minor-unit balance invariant, audit log, and outbox event is enforced identically.
  */
+import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import type { CommandContext, CommandRole } from '../server/commands/types';
 import type { DocumentData, DocumentReference, Transaction } from '../server/db/firestore';
@@ -55,16 +56,27 @@ export function registerExtensionPostingPort(port: ExtensionPostingPort): void {
   activePostingPort = port;
 }
 
-function sanitizeSegment(raw: string, label: string): string {
+function validateSegment(raw: string, label: string, allowSpaces = false): string {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 160 || /[\s/]/.test(trimmed)) {
+  if (!trimmed || trimmed.length > 240 || (!allowSpaces && /[\s/]/.test(trimmed))) {
     throw new Error(`Invalid ${label} for extension storage`);
   }
-  return trimmed.replace(/[^A-Za-z0-9_.:-]/g, '_');
+  return trimmed;
 }
 
+/**
+ * Derives a collision-resistant, Unicode-preserving document ID for `public.extensionRecords`.
+ * Never uses lossy ASCII character replacement so distinct non-ASCII keys (e.g. Hebrew IDs)
+ * remain distinct rows while preserving the exact `key` inside `data.key`.
+ */
 export function extensionRecordDocId(workspaceId: string, extensionId: string, key: string): string {
-  return `extrec_${sanitizeSegment(workspaceId, 'workspaceId')}__${sanitizeSegment(extensionId, 'extensionId')}__${sanitizeSegment(key, 'key')}`;
+  const ws = validateSegment(workspaceId, 'workspaceId');
+  const ext = validateSegment(extensionId, 'extensionId');
+  const cleanKey = validateSegment(key, 'key', true);
+  const digest = createHash('sha256')
+    .update(`${ws.length}:${ws}\0${ext.length}:${ext}\0${cleanKey.length}:${cleanKey}`, 'utf8')
+    .digest('hex');
+  return `extrec_${digest}`;
 }
 
 export interface ExtensionScopedStore {

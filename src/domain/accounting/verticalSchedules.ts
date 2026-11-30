@@ -71,9 +71,11 @@ export function buildLeaseAmortizationSchedule(
     const paymentCents = paymentsCents[i];
     const isLast = i === paymentsCents.length - 1;
     const rawInterest = Math.round(liability * periodicRate);
+    // Allow negative principal reduction during payment holidays or below-interest periods so
+    // accrued unpaid interest capitalizes onto the liability; settle rounding residual on the last period.
     const principalReductionCents = isLast
       ? liability
-      : Math.max(0, Math.min(liability, paymentCents - rawInterest));
+      : Math.min(liability, paymentCents - rawInterest);
     const interestCents = paymentCents - principalReductionCents;
     const closingLiabilityCents = liability - principalReductionCents;
     lines.push({

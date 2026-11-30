@@ -75,8 +75,10 @@ export const leaseCapitalizeCommand: CommandDefinition<typeof leaseCapitalizeInp
       tx,
     );
     if (ext.settings.autoRecordScheduleState) {
-      const slug = (input.leaseName || posted.transactionId).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-      await ext.store.put(`lease:${slug}`, {
+      const leaseKey = input.leaseName
+        ? `lease:${encodeURIComponent(input.leaseName)}`
+        : `leaseTx:${encodeURIComponent(posted.transactionId)}`;
+      await ext.store.put(leaseKey, {
         leaseName: input.leaseName || 'Operating Lease',
         pvAmountCents: input.pvAmountCents,
         rouAssetAccountId: input.rouAssetAccountId,
@@ -177,10 +179,8 @@ export const revenueRecognizeCommand: CommandDefinition<typeof revenueRecognizeI
       tx,
     );
     if (ext.settings.autoRecordScheduleState) {
-      const slug = `${input.contractId || 'contract'}_${input.periodId || posted.transactionId}`
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '_');
-      await ext.store.put(`revenue:${slug}`, {
+      const revenueKey = `revenue:${encodeURIComponent(input.contractId || '')}:${encodeURIComponent(input.periodId || posted.transactionId)}`;
+      await ext.store.put(revenueKey, {
         contractId: input.contractId || null,
         periodId: input.periodId || null,
         amountCents: input.amountCents,

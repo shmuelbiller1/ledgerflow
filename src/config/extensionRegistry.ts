@@ -1,12 +1,12 @@
 /**
  * Central UI extension contribution helpers (`EXT-1`, Issue #1073 §5).
- * Lives in a `.ts` module beside `registry.tsx` so Vite Fast Refresh on `registry.tsx` stays clean.
+ * Imports from the zero-Zod `catalog.ts` so initial app bootstrap stays compact.
  */
 export {
   activeExtensionRecordActions,
   activeExtensionRecordTabs,
-  BUILT_IN_EXTENSION_MANIFESTS,
-  getExtensionManifest,
-  getExtensionManifests,
+  BUILT_IN_EXTENSION_CATALOG,
+  getExtensionCatalogEntries,
+  getExtensionCatalogEntry as getExtensionManifest,
   isExtensionActive,
-} from '../extensions/manifestRegistry';
+} from '../extensions/catalog';

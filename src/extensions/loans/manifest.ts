@@ -3,6 +3,7 @@ import { computeLoanInstallmentBreakdown } from '../../domain/accounting';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { LOANS_CATALOG_ENTRY } from '../catalog';
 import { defineExtensionManifest } from '../contract';
 
 export const loansSettingsSchema = z.object({
@@ -42,21 +43,7 @@ export const loanInstallmentEstimatorAlgorithm: AlgorithmDefinition = {
 };
 
 export const loansManifest = defineExtensionManifest({
-  id: 'loans',
-  version: '1.0.0',
-  meta: {
-    label: { en: 'Loans', he: 'הלוואות' },
-    description: {
-      en: 'Loan schedules, interest and principal repayments.',
-      he: 'לוחות סילוקין, החזרי קרן וריבית על הלוואות.',
-    },
-    category: 'lending',
-    defaultEnabled: true,
-    defaultForNewWorkspace: false,
-    recordCountCollection: 'loans',
-    ownedCollections: ['loans'],
-  },
-  businessTypes: ['realestate'],
+  ...LOANS_CATALOG_ENTRY,
   settingsSchema: loansSettingsSchema,
   customFields: [
     {
@@ -73,21 +60,4 @@ export const loansManifest = defineExtensionManifest({
     },
   ],
   algorithms: [loanInstallmentEstimatorAlgorithm],
-  views: {
-    sidebarTabs: [
-      {
-        id: 'loans',
-        label: { en: 'Loans', he: 'הלוואות' },
-        groupId: 'money_out',
-      },
-    ],
-    recordActions: [
-      {
-        id: 'record-loan-installment',
-        entity: 'loan',
-        label: { en: 'Record Installment', he: 'רישום תשלום הלוואה' },
-        commandName: 'loan.payment',
-      },
-    ],
-  },
 });

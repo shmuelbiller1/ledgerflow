@@ -4,6 +4,7 @@ import {
   computeDeferredRevenueSlice,
   type LeaseScheduleLine,
 } from '../../domain/accounting';
+import { VERTICAL_ACCOUNTING_CATALOG_ENTRY } from '../catalog';
 import { defineExtensionManifest } from '../contract';
 
 export const verticalAccountingSettingsSchema = z.object({
@@ -24,20 +25,7 @@ export function summarizeLeaseSchedule(
 }
 
 export const verticalAccountingManifest = defineExtensionManifest({
-  id: 'vertical-accounting',
-  version: '1.0.0',
-  meta: {
-    label: { en: 'Lease & Revenue Compliance', he: 'חכירות והכרה בהכנסה' },
-    description: {
-      en: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
-      he: 'היוון חכירות (ASC 842) והכרה מדורגת בהכנסה נדחית (ASC 606).',
-    },
-    category: 'compliance',
-    defaultEnabled: true,
-    defaultForNewWorkspace: false,
-    recordCountCollection: 'extensionRecords',
-  },
-  businessTypes: ['realestate', 'service', 'construction'],
+  ...VERTICAL_ACCOUNTING_CATALOG_ENTRY,
   settingsSchema: verticalAccountingSettingsSchema,
   customFields: [
     {
@@ -67,21 +55,4 @@ export const verticalAccountingManifest = defineExtensionManifest({
       compute: computeDeferredRevenueSlice as unknown as (...args: never[]) => unknown,
     },
   ],
-  views: {
-    recordTabs: [
-      {
-        id: 'compliance-schedule',
-        entity: 'invoice',
-        label: { en: 'Revenue Schedule', he: 'לוח הכרה בהכנסה' },
-      },
-    ],
-    recordActions: [
-      {
-        id: 'recognize-deferred-revenue',
-        entity: 'invoice',
-        label: { en: 'Recognize Deferred Revenue', he: 'הכרה בהכנסה נדחית' },
-        commandName: 'revenue.recognize',
-      },
-    ],
-  },
 });

@@ -64,7 +64,12 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     }
 
     const ops = read('src/hooks/useEntityOperations.ts');
-    const transportSources = [ops, read('src/lib/runCommand.ts'), read('src/services/commandTransportService.ts')].join('\n');
+    const transportSources = [
+      ops,
+      read('src/lib/runCommand.ts'),
+      read('src/lib/commandTransport.ts'),
+      read('src/services/commandTransportService.ts'),
+    ].join('\n');
     for (const command of [
       'invoice.create', 'invoice.update', 'invoice.delete',
       'bill.create', 'bill.update', 'bill.delete',
@@ -78,7 +83,12 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
 
   test('AF-13: customer and vendor create/update paths use profile commands outside guest/sample workspaces', () => {
     const ops = read('src/hooks/useEntityOperations.ts');
-    const transportSources = [ops, read('src/lib/runCommand.ts'), read('src/services/commandTransportService.ts')].join('\n');
+    const transportSources = [
+      ops,
+      read('src/lib/runCommand.ts'),
+      read('src/lib/commandTransport.ts'),
+      read('src/services/commandTransportService.ts'),
+    ].join('\n');
     for (const command of ['customer.create', 'vendor.create']) {
       assert.ok(ops.includes(`'${command}'`), `Expected party UI to invoke ${command}`);
     }

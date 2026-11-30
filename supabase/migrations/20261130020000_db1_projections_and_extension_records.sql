@@ -190,25 +190,39 @@ create policy scoped_overlay on sandbox.transaction_lines to lf_sandbox
   with check (sandbox_id = (select sandbox.active_id()) and workspace_id = (select sandbox.active_workspace()));
 
 -- Predicate matching isPostable() in src/lib/txFilters.ts and lf_enforce_balanced_ledger().
+-- Always returns a non-null boolean even when optional metadata flags are absent or null.
 create or replace function public.lf_tx_is_postable(tx_id text, ws text, data jsonb)
 returns boolean
 language sql immutable set search_path = ''
 as $$
-  select
+  select coalesce((
     coalesce(ws, '') <> ''
     and ws not in ('simulation', 'ghost-workspace')
     and coalesce(tx_id, '') not like 'ghost-%'
     and lower(coalesce(nullif(btrim(data->>'status'), ''), 'completed')) not in ('draft', 'void', 'failed', 'deleted')
-    and not (data ? 'deletedAt' and data->'deletedAt' <> 'null'::jsonb and coalesce(data->>'deletedAt', '') <> '')
     and not (
-      jsonb_typeof(data->'metadata'->'isYearEndClose') = 'boolean'
-      and (data->'metadata'->>'isYearEndClose')::boolean
+      coalesce(data, '{}'::jsonb) ? 'deletedAt'
+      and data->'deletedAt' <> 'null'::jsonb
+      and coalesce(data->>'deletedAt', '') <> ''
     )
-    and not (
-      jsonb_typeof(data->'metadata'->'isGhost') = 'boolean'
-      and (data->'metadata'->>'isGhost')::boolean
+    and not coalesce(
+      case
+        when jsonb_typeof(data->'metadata'->'isYearEndClose') = 'boolean'
+        then (data->'metadata'->>'isYearEndClose')::boolean
+        else false
+      end,
+      false
+    )
+    and not coalesce(
+      case
+        when jsonb_typeof(data->'metadata'->'isGhost') = 'boolean'
+        then (data->'metadata'->>'isGhost')::boolean
+        else false
+      end,
+      false
     )
     and coalesce(data->>'type', '') <> 'forecast'
+  ), false)
 $$;
 
 revoke execute on function public.lf_tx_is_postable(text, text, jsonb)
@@ -251,7 +265,7 @@ begin
     return;
   end if;
 
-  postable := public.lf_tx_is_postable(tx_id, ws, data);
+  postable := coalesce(public.lf_tx_is_postable(tx_id, ws, data), false);
   entry_date := left(coalesce(data->>'date', ''), 10);
   entry_party := coalesce(
     nullif(btrim(data->>'customerId'), ''),

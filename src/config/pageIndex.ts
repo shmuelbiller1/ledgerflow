@@ -1,5 +1,4 @@
 import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from './registry';
-import { getExtensionManifest } from './extensionRegistry';
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
 
@@ -124,11 +123,10 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
   const disabledModules: PageEntry[] = opts.modules
     ? MODULES.filter(m => !isModuleOn(opts.modules, m.id)).map(m => {
       const localTabNames = (APP_TABS as Labelled[]).filter(t => m.tabs.includes(t.id)).map(t => name(t, language)).join(' ');
-      const extLabelHe = getExtensionManifest(m.id)?.meta.label.he;
       return {
         page: { tab: 'settings', sub: 'modules' },
         label: language === 'he'
-          ? `${localTabNames || extLabelHe || m.name} (כבוי) — להפעלה בהגדרות → מודולים`
+          ? `${localTabNames || m.name} (כבוי) — להפעלה בהגדרות → מודולים`
           : `${m.name} (off) — turn on in Settings → Modules`,
         keywords: `${m.id} ${m.name} ${m.about} ${m.tabs.join(' ')} module turn on enable settings ${localTabNames} ${language === 'he' ? 'להפעיל להדליק הפעלה' : ''}`,
         disabledModuleId: m.id,

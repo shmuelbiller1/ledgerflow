@@ -17,9 +17,9 @@ import { learnedPatternId } from '../lib/learnedPatterns';
 import { deletePlainRecord, savePlainRecord } from '../lib/recordWrites';
 import {
   isStaleDocumentCommandContext,
-  runCommand as runServerCommand,
   type CommandTransportContext,
-} from '../lib/runCommand';
+} from '../lib/commandTransport';
+import { runCommand as runServerCommand } from '../lib/runCommand';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../lib/saveWorkspace';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
 import {
@@ -127,14 +127,13 @@ export function useEntityOperations() {
   const recordLearnedPattern = async (description: string, accountId: string, accountName: string) => {
     if (!user || !currentWorkspaceId || !description) return;
     const cleanDesc = description.toLowerCase().trim();
-    if (cleanDesc.length < 3) return;
-    const patternId = learnedPatternId(cleanDesc);
+    if (cleanDesc.length < 3 || !learnedPatternId(cleanDesc)) return;
     try {
       const existing = analyticalPatternCache[cleanDesc];
       await runDocumentCommand(
         'autorule.learn',
         currentWorkspaceId,
-        { description: cleanDesc, accountId, accountName, patternId },
+        { description: cleanDesc, accountId, accountName },
         { patternCount: existing?.count || 0 },
       );
     } catch (e) {
@@ -346,8 +345,13 @@ export function useEntityOperations() {
           { sampleSession, localRecord: finalData },
         );
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
-        const targetCustId = (existingInvoice as Partial<Invoice>).customerId || finalData.customerId;
-        if (targetCustId) void syncEntityBalance('customers', targetCustId, sampleSession);
+        for (const custId of new Set(
+          [finalData.customerId, (existingInvoice as Partial<Invoice>).customerId].filter(
+            (v): v is string => Boolean(v),
+          ),
+        )) {
+          void syncEntityBalance('customers', custId, sampleSession);
+        }
       } else if (path === 'bills') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a bill.');
         const existingBill = (await readSavedDocumentRecord<{ vendorId?: string }>('bills', id)) || {};
@@ -357,8 +361,11 @@ export function useEntityOperations() {
           { id, data: finalData, postingDay: postingToday() },
           { sampleSession, localRecord: finalData },
         );
-        const targetVendId = existingBill.vendorId || finalData.vendorId;
-        if (targetVendId) void syncEntityBalance('vendors', targetVendId, sampleSession);
+        for (const vendId of new Set(
+          [finalData.vendorId, existingBill.vendorId].filter((v): v is string => Boolean(v)),
+        )) {
+          void syncEntityBalance('vendors', vendId, sampleSession);
+        }
       } else if (path === 'creditNotes') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a credit note.');
         await runDocumentCommand(

@@ -8,9 +8,9 @@
  */
 
 import {
-  BUILT_IN_EXTENSION_MANIFESTS,
+  EXTENSION_MODULE_SPECS,
   extensionDependenciesProblem,
-} from '../extensions/manifestRegistry';
+} from '../extensions/catalog';
 
 export interface ModuleDefinition {
   id: string;
@@ -38,13 +38,13 @@ const CORE_MODULES: ModuleDefinition[] = [
 
 const CORE_MODULE_IDS = new Set(CORE_MODULES.map(m => m.id));
 
-const EXTENSION_MODULES: ModuleDefinition[] = BUILT_IN_EXTENSION_MANIFESTS
-  .filter(manifest => !CORE_MODULE_IDS.has(manifest.id))
-  .map(manifest => ({
-    id: manifest.id,
-    name: manifest.meta.label.en,
-    about: manifest.meta.description.en,
-    tabs: (manifest.views?.sidebarTabs || []).map(tab => tab.id),
+const EXTENSION_MODULES: ModuleDefinition[] = EXTENSION_MODULE_SPECS
+  .filter(spec => !CORE_MODULE_IDS.has(spec.id))
+  .map(spec => ({
+    id: spec.id,
+    name: spec.name,
+    about: spec.about,
+    tabs: [...spec.tabs],
   }));
 
 export const MODULES: ModuleDefinition[] = [...CORE_MODULES, ...EXTENSION_MODULES];
@@ -67,8 +67,8 @@ export const NEW_WORKSPACE_MODULES: Modules = {
   budgets: false,
   ...Object.fromEntries(
     EXTENSION_MODULES.map(mod => {
-      const manifest = BUILT_IN_EXTENSION_MANIFESTS.find(m => m.id === mod.id);
-      return [mod.id, manifest?.meta.defaultForNewWorkspace === true];
+      const spec = EXTENSION_MODULE_SPECS.find(s => s.id === mod.id);
+      return [mod.id, spec?.defaultForNewWorkspace === true];
     }),
   ),
 };
@@ -90,9 +90,9 @@ export function modulesForBusiness(businessType: string | undefined): Modules {
     if (id in next) next[id] = true;
   }
   if (businessType) {
-    for (const manifest of BUILT_IN_EXTENSION_MANIFESTS) {
-      if (manifest.businessTypes?.includes(businessType as never) && manifest.id in next) {
-        next[manifest.id] = true;
+    for (const spec of EXTENSION_MODULE_SPECS) {
+      if (spec.businessTypes?.includes(businessType as never) && spec.id in next) {
+        next[spec.id] = true;
       }
     }
   }

@@ -31,7 +31,7 @@ import {
   resolveCommandTransport,
   ServerCommandTransport,
   StaleDocumentCommandContextError,
-} from '../lib/runCommand';
+} from '../lib/commandTransport';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import type { CommandContext } from '../server/commands/types';
 import { DomainEventBus } from '../server/events/outboxDispatcher';
@@ -205,6 +205,21 @@ describe('EXT-1: Vertical Extensions & Domain Packs (#1073 §5)', () => {
     assert.equal(await offStore.get('invoicePosted:evt_off_1'), null);
   });
 
+  test('scoped store preserves distinct non-ASCII / Hebrew keys without collision', async () => {
+    const db = new MemoryDb();
+    const store = createExtensionScopedStore({ db: db as never, workspaceId: 'ws_hebrew' }, null, 'loans');
+    await store.put('payment:אב:1', { loanId: 'אב', amountCents: 1_000 });
+    await store.put('payment:גד:1', { loanId: 'גד', amountCents: 2_000 });
+
+    const first = await store.get('payment:אב:1');
+    const second = await store.get('payment:גד:1');
+    assert.deepEqual(first, { loanId: 'אב', amountCents: 1_000 });
+    assert.deepEqual(second, { loanId: 'גד', amountCents: 2_000 });
+
+    const listed = await store.list('payment:');
+    assert.equal(listed.length, 2);
+  });
+
   test('scaffold:extension generates a compliant defineExtension pack that passes layers-guard', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-ext-scaffold-'));
     try {
@@ -241,6 +256,15 @@ describe('ENG-1b: Pure Zero-I/O Accounting Kernel Schedules (#1073 §7)', () => 
     assert.equal(schedule[11].closingLiabilityCents, 0);
     const totalPrincipal = schedule.reduce((sum, line) => sum + line.principalReductionCents, 0);
     assert.equal(totalPrincipal, pv);
+  });
+
+  test('ASC 842 lease amortization accrues unpaid interest onto liability during payment holidays', () => {
+    const holidaySchedule = buildLeaseAmortizationSchedule([0, 120_000], 0.12, 12);
+    assert.equal(holidaySchedule[0].openingLiabilityCents, 117_636);
+    assert.equal(holidaySchedule[0].interestCents, 1_176);
+    assert.equal(holidaySchedule[0].principalReductionCents, -1_176);
+    assert.equal(holidaySchedule[0].closingLiabilityCents, 118_812);
+    assert.equal(holidaySchedule[1].closingLiabilityCents, 0);
   });
 
   test('ASC 606 deferred-revenue recognition settles final-period remainder to exact contract cents', () => {
@@ -365,10 +389,23 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
     }
   });
 
-  test('useEntityOperations delegates writes through CommandTransport without duplicated sample-posting branches', () => {
+  test('useEntityOperations delegates writes through CommandTransport without duplicated sample-posting branches', async () => {
     const hookSrc = fs.readFileSync(path.join(process.cwd(), 'src/hooks/useEntityOperations.ts'), 'utf8');
     assert.doesNotMatch(hookSrc, /withSamplePosting/);
     assert.doesNotMatch(hookSrc, /LedgerPostService/);
     assert.match(hookSrc, /getWorkspaceCommandTransport\(/);
+    assert.doesNotMatch(hookSrc, /\{\s*description:\s*cleanDesc,\s*accountId,\s*accountName,\s*patternId\s*\}/);
+    assert.match(hookSrc, /\[finalData\.customerId,\s*\(existingInvoice as Partial<Invoice>\)\.customerId\]/);
+    assert.match(hookSrc, /\[finalData\.vendorId,\s*existingBill\.vendorId\]/);
+
+    const { autoRuleLearnInput } = await import('../server/commands/rulePatterns');
+    assert.equal(
+      autoRuleLearnInput.safeParse({
+        description: 'office supplies',
+        accountId: 'acc_1',
+        accountName: 'Office Expense',
+      }).success,
+      true,
+    );
   });
 });

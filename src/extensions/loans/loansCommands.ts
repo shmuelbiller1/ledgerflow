@@ -51,7 +51,7 @@ export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, Loan
     ext.updateOwnedRecord('loans', owned.ref, { payments: next, updatedAt: nowIso });
     if (ext.settings.trackInstallmentLedgerLinks) {
       await ext.store.put(
-        `payment:${input.loanId}:${input.installment}`,
+        `payment:${encodeURIComponent(input.loanId)}:${input.installment}`,
         {
           loanId: input.loanId,
           installment: input.installment,
