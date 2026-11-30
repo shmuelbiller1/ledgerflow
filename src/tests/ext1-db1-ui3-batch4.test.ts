@@ -486,7 +486,13 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
     const { backup, ids } = remapBackupIds(
       {
         workspace: { id: 'ws_src' },
-        loans: [{ id: longHebrewLoanId, workspaceId: 'ws_src', name: 'Hebrew Loan' }],
+        loans: [
+          { id: longHebrewLoanId, workspaceId: 'ws_src', name: 'Hebrew Loan' },
+          { id: '1', workspaceId: 'ws_src', name: 'Numeric Loan One' },
+        ],
+        transactions: [
+          { id: 'tx_src_1', workspaceId: 'ws_src', description: 'Posting' },
+        ],
         extensionRecords: [
           {
             id: oldDocId,
@@ -499,21 +505,58 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
             id: leaseDocId,
             workspaceId: 'ws_src',
             extensionId: 'vertical-accounting',
-            key: 'lease:Office',
-            value: { leaseName: 'Office', pvAmountCents: 120000 },
+            key: 'lease:1',
+            value: { leaseName: '1', pvAmountCents: 120000 },
+          },
+          {
+            id: extensionRecordDocId('ws_src', 'loans', 'payment:1:1'),
+            workspaceId: 'ws_src',
+            extensionId: 'loans',
+            key: 'payment:1:1',
+            value: { loanId: '1', installment: 1 },
+          },
+          {
+            id: extensionRecordDocId('ws_src', 'vertical-accounting', 'revenue:1:1'),
+            workspaceId: 'ws_src',
+            extensionId: 'vertical-accounting',
+            key: 'revenue:1:1',
+            value: { contractId: '1', periodId: '1', transactionId: 'tx_src_1' },
+          },
+          {
+            id: extensionRecordDocId('ws_src', 'vertical-accounting', 'revenue:1:tx_src_1'),
+            workspaceId: 'ws_src',
+            extensionId: 'vertical-accounting',
+            key: 'revenue:1:tx_src_1',
+            value: { contractId: '1', periodId: null, transactionId: 'tx_src_1' },
           },
         ],
       },
       'ws_dst',
     );
     const newLoanId = ids.get(longHebrewLoanId)!;
+    const newNumericLoanId = ids.get('1')!;
+    const newTxId = ids.get('tx_src_1')!;
     assert.ok(newLoanId && newLoanId !== longHebrewLoanId);
+    assert.ok(newNumericLoanId && newNumericLoanId !== '1');
     const rows = backup.extensionRecords as Array<Record<string, unknown>>;
     const expectedLoanKey = `payment:${safeExtensionKeySegment(newLoanId)}:1`;
     assert.equal(rows[0].key, expectedLoanKey);
     assert.equal(rows[0].id, extensionRecordDocId('ws_dst', 'loans', expectedLoanKey));
     assert.equal((rows[0].value as Record<string, unknown>).loanId, newLoanId);
-    assert.equal(rows[1].key, 'lease:Office');
-    assert.equal(rows[1].id, extensionRecordDocId('ws_dst', 'vertical-accounting', 'lease:Office'));
+    assert.equal(rows[1].key, 'lease:1', 'plain lease name colliding with loan ID 1 is never remapped');
+    assert.equal(rows[1].id, extensionRecordDocId('ws_dst', 'vertical-accounting', 'lease:1'));
+
+    const expectedNumericLoanKey = `payment:${safeExtensionKeySegment(newNumericLoanId)}:1`;
+    assert.equal(rows[2].key, expectedNumericLoanKey, 'installment segment 1 stays literal 1 when loanId is 1');
+    assert.equal(rows[2].id, extensionRecordDocId('ws_dst', 'loans', expectedNumericLoanKey));
+
+    assert.equal(rows[3].key, 'revenue:1:1', 'explicit contractId/periodId labels colliding with loan ID 1 stay literal');
+    assert.equal((rows[3].value as Record<string, unknown>).contractId, '1');
+    assert.equal((rows[3].value as Record<string, unknown>).periodId, '1');
+    assert.equal((rows[3].value as Record<string, unknown>).transactionId, newTxId);
+
+    const expectedRevenueTxKey = `revenue:1:${safeExtensionKeySegment(newTxId)}`;
+    assert.equal(rows[4].key, expectedRevenueTxKey, 'fallback transactionId segment in revenue key remaps while contractId label stays literal');
+    assert.equal(rows[4].id, extensionRecordDocId('ws_dst', 'vertical-accounting', expectedRevenueTxKey));
   });
 });

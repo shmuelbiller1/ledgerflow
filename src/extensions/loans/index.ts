@@ -1,10 +1,21 @@
 import { defineExtension } from '../contract';
+import { decodeExtensionKeySegment, safeExtensionKeySegment } from '../runtime';
 import { loanPaymentCommand, loanPaymentInput, type LoanPaymentRecorded } from './loansCommands';
 import { loansManifest, loansSettingsSchema, type LoansExtensionSettings } from './manifest';
 
 export const loansExtension = defineExtension({
   ...loansManifest,
   commands: [loanPaymentCommand],
+  remapRecordKey(key, _rawValue, remapId) {
+    const parts = key.split(':');
+    if (parts[0] === 'payment' && parts.length === 3 && parts[1]) {
+      const mappedLoanId = remapId(decodeExtensionKeySegment(parts[1]));
+      if (mappedLoanId !== undefined) {
+        return `payment:${safeExtensionKeySegment(mappedLoanId)}:${parts[2]}`;
+      }
+    }
+    return key;
+  },
   eventHandlers: [
     {
       id: 'loans.trackPostedLoanActivity',

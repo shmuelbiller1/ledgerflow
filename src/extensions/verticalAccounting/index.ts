@@ -1,4 +1,5 @@
 import { defineExtension } from '../contract';
+import { decodeExtensionKeySegment, safeExtensionKeySegment } from '../runtime';
 import {
   summarizeLeaseSchedule,
   verticalAccountingManifest,
@@ -19,6 +20,23 @@ import {
 export const verticalAccountingExtension = defineExtension({
   ...verticalAccountingManifest,
   commands: VERTICAL_ACCOUNTING_COMMANDS,
+  remapRecordKey(key, rawValue, remapId) {
+    const parts = key.split(':');
+    if (parts[0] === 'leaseTx' && parts.length === 2 && parts[1]) {
+      const mappedTxId = remapId(decodeExtensionKeySegment(parts[1]));
+      return mappedTxId !== undefined ? `leaseTx:${safeExtensionKeySegment(mappedTxId)}` : key;
+    }
+    if (parts[0] === 'revenue' && parts.length === 3 && parts[2]) {
+      const hasExplicitPeriod = typeof rawValue?.periodId === 'string' && rawValue.periodId.length > 0;
+      if (!hasExplicitPeriod) {
+        const mappedTxId = remapId(decodeExtensionKeySegment(parts[2]));
+        if (mappedTxId !== undefined) {
+          return `revenue:${parts[1]}:${safeExtensionKeySegment(mappedTxId)}`;
+        }
+      }
+    }
+    return key;
+  },
   eventHandlers: [
     {
       id: 'vertical-accounting.trackInvoiceDeferredFlag',

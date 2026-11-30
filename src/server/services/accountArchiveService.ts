@@ -13,11 +13,8 @@
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import {
-  decodeExtensionKeySegment,
-  extensionRecordDocId,
-  safeExtensionKeySegment,
-} from '../../extensions/runtime';
+import { extensionRegistry } from '../../extensions/loader';
+import { extensionRecordDocId } from '../../extensions/runtime';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -226,23 +223,31 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
       ? { ...node, __rowId: `${targetWorkspaceId}_${node.dimensionId}_${node.id}` } : node);
   }
   if (Array.isArray(out.extensionRecords)) {
-    out.extensionRecords = (out.extensionRecords as Array<Record<string, unknown>>).map(row => {
+    const rawRows = Array.isArray(rest.extensionRecords)
+      ? (rest.extensionRecords as Array<Record<string, unknown>>)
+      : [];
+    out.extensionRecords = (out.extensionRecords as Array<Record<string, unknown>>).map((row, idx) => {
       if (!isRecord(row) || typeof row.extensionId !== 'string' || typeof row.key !== 'string') return row;
-      const nextKey = row.key
-        .split(':')
-        .map(segment => {
-          if (!segment) return segment;
-          const decoded = decodeExtensionKeySegment(segment);
-          const mapped = ids.get(decoded);
-          return mapped !== undefined ? safeExtensionKeySegment(mapped) : segment;
-        })
-        .join(':');
+      const rawVal = isRecord(rawRows[idx]?.value) ? (rawRows[idx].value as Record<string, unknown>) : undefined;
+      const ext = extensionRegistry.get(row.extensionId);
+      const nextKey = ext?.remapRecordKey
+        ? ext.remapRecordKey(row.key, rawVal, oldId => ids.get(oldId))
+        : row.key;
+      const nextValue = (
+        row.extensionId === 'vertical-accounting'
+        && row.key.startsWith('revenue:')
+        && isRecord(row.value)
+        && rawVal
+      )
+        ? { ...row.value, contractId: rawVal.contractId ?? null, periodId: rawVal.periodId ?? null }
+        : row.value;
       const nextDocId = extensionRecordDocId(targetWorkspaceId, row.extensionId, nextKey);
       return {
         ...row,
         id: nextDocId,
         workspaceId: targetWorkspaceId,
         key: nextKey,
+        value: nextValue,
       };
     });
   }

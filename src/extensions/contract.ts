@@ -127,6 +127,16 @@ export interface LedgerFlowExtension<TSettings extends z.ZodTypeAny = z.ZodTypeA
   extends ExtensionManifest<TSettings> {
   readonly commands?: readonly AnyCommandDefinition[];
   readonly eventHandlers?: readonly ExtensionEventHandler[];
+  /**
+   * Optional hook used during signed archive import (`remapBackupIds`) to rewrite only
+   * reference-bearing segments of an `extensionRecords.key`, leaving namespace literals,
+   * plain labels, and numeric counters (such as installment numbers) unchanged.
+   */
+  remapRecordKey?(
+    key: string,
+    rawValue: Record<string, unknown> | undefined,
+    remapId: (oldId: string) => string | undefined,
+  ): string;
 }
 
 export function defineExtensionManifest<TSettings extends z.ZodTypeAny>(
