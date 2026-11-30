@@ -13,6 +13,8 @@
  * memory without a message. Compare it yourself: `assert.ok(el === null, 'why')`.
  */
 import './helpers/dom';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -56,7 +58,7 @@ describe('Money In / Money Out on the banking page', () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     open('in');
     assert.equal(screen.getByRole('heading', { name: 'Money In' }).textContent, 'Money In');
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '125.50' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(12_550) } });
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-05' } });
     fireEvent.change(screen.getByLabelText('Money goes into'), { target: { value: 'checking' } });
     fireEvent.change(screen.getByLabelText('What is it for?'), { target: { value: 'sales' } });
@@ -64,17 +66,17 @@ describe('Money In / Money Out on the banking page', () => {
     await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions' && c.method === 'POST')));
     const saved = posted(calls);
     assert.equal(saved.date, '2026-10-05');
-    assert.equal(saved.currency, 'USD');
+    assert.equal(saved.currency, TEST_CURRENCY);
     assert.equal(saved.totalAmountCents, 12550, 'the amount of the entry is what came in, not the sum of the lines');
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [['checking', 12550], ['sales', -12550]]);
-    assert.ok(await screen.findByText(/Money received: \$125\.50 into Business Checking\./));
+    assert.ok(await screen.findByText(new RegExp(String.raw`Money received: ${moneyPattern(12550)} into Business Checking\.`)));
   });
 
   test('money out asks the other questions and posts the mirrored entry', async () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     open('out');
     assert.ok(screen.queryByRole('button', { name: 'Record money in' }) === null, 'money out has its own button');
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '900' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(90_000) } });
     fireEvent.change(screen.getByLabelText('Money comes out of'), { target: { value: 'checking' } });
     fireEvent.change(screen.getByLabelText('What was it for?'), { target: { value: 'rent' } });
     fireEvent.change(screen.getByLabelText('Who you paid (optional)'), { target: { value: 'Landlord Inc' } });

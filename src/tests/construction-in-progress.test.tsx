@@ -5,6 +5,7 @@
  * makes it in progress again until it has been depreciated. On the register: Add cost, Place in service.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -126,7 +127,7 @@ describe('Construction in progress on the register', () => {
     assert.match(screen.getByRole('row', { name: /Warehouse/ }).textContent || '', /Being built since/);
     fireEvent.click(screen.getByRole('button', { name: 'Add cost to Warehouse' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a cost to Warehouse' });
-    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '1250.50' } });
+    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: inputMoney(125_050) } });
     fireEvent.change(within(dialog).getByLabelText('What for (optional)'), { target: { value: 'Roof' } });
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Add' })); });
     // `asset.costaddition` takes the ONE cost: the command reads the list and derives the basis, so the tab sends

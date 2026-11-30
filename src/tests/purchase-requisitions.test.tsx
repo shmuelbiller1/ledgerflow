@@ -5,6 +5,7 @@
  * waits.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -70,7 +71,7 @@ describe('On the purchase orders screen', () => {
     fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'paper' } });
     fireEvent.change(screen.getByLabelText('Item 1 description'), { target: { value: 'Chairs' } });
     fireEvent.change(screen.getByLabelText('Item 1 quantity'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('Item 1 unit price'), { target: { value: '60' } });
+    fireEvent.change(screen.getByLabelText('Item 1 unit price'), { target: { value: inputMoney(6000) } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send for approval' })); });
     await waitFor(() => assert.ok(saved().some(d => d.poNumber)));
     const po = saved().find(d => d.poNumber)!;

@@ -1,4 +1,5 @@
 import { stubFetch } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -32,8 +33,8 @@ for (const side of ['customer', 'vendor'] as const) {
     let back = 0;
     const view = render(side === 'customer' ? <CustomerRecordPage customerId="cust-1" onBack={() => back++} /> : <VendorRecordPage vendorId="vend-1" onBack={() => back++} />);
     assert.ok(view.getByRole('heading', { name: side === 'customer' ? 'לקוח Acme' : 'ספק Supply' }));
-    assert.match(view.getByText(side === 'customer' ? 'Outstanding Balance' : 'Outstanding Payable').parentElement!.textContent!, /\$75\.00/);
-    assert.match(view.getByText(side === 'customer' ? 'Lifetime Sales' : 'Lifetime Purchases').parentElement!.textContent!, /\$100\.00/);
+    assert.match(view.getByText(side === 'customer' ? 'Outstanding Balance' : 'Outstanding Payable').parentElement!.textContent!, new RegExp(moneyPattern(7500)));
+    assert.match(view.getByText(side === 'customer' ? 'Lifetime Sales' : 'Lifetime Purchases').parentElement!.textContent!, new RegExp(moneyPattern(10000)));
     assert.ok(view.getByText(side === 'customer' ? 'Ref: קבלה-1' : 'Ref: תשלום-1'));
     fireEvent.click(view.getByRole('button', { name: side === 'customer' ? 'Back to Customers' : 'Back to Vendors' }));
     assert.equal(back, 1);
@@ -50,7 +51,7 @@ for (const side of ['customer', 'vendor'] as const) {
     const view = render(side === 'customer' ? <ARAgingReportView /> : <APAgingReportView />);
     const name = side === 'customer' ? 'לקוח Acme' : 'ספק Supply';
     const row = view.getByText(name).closest('tr')!;
-    assert.match(row.textContent!, /\$75\.00/);
+    assert.match(row.textContent!, new RegExp(moneyPattern(7500)));
     const search = view.getByRole('textbox');
     fireEvent.change(search, { target: { value: 'אין-התאמה' } });
     assert.equal(view.queryByText(name), null);
@@ -69,7 +70,7 @@ test('statement switches customer/vendor activity and applies the selected perio
   const view = render(<StatementView startDate="2026-03-01" endDate="2026-03-31" />);
   assert.ok(view.getByText('#INV-עברית'));
   assert.ok(view.getByText('#קבלה-1'));
-  assert.match(view.getByText('Ending Outstanding Balance').parentElement!.textContent!, /\$75\.00/);
+  assert.match(view.getByText('Ending Outstanding Balance').parentElement!.textContent!, new RegExp(moneyPattern(7500)));
   fireEvent.click(view.getByRole('button', { name: 'Vendor Statement' }));
   assert.equal(view.queryByText('#INV-עברית'), null);
   assert.ok(view.getByText('#BILL-עברית'));
@@ -77,7 +78,7 @@ test('statement switches customer/vendor activity and applies the selected perio
   fireEvent.change(view.getByLabelText('From'), { target: { value: '2026-03-11' } });
   assert.equal(view.queryByText('#BILL-עברית'), null);
   assert.equal(view.queryByText('#תשלום-1'), null);
-  assert.match(view.getByText('Opening Balance').parentElement!.textContent!, /\$75\.00/);
+  assert.match(view.getByText('Opening Balance').parentElement!.textContent!, new RegExp(moneyPattern(7500)));
 });
 
 test('statement with no contacts offers a clear selection instruction', () => {

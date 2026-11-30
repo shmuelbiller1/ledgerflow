@@ -8,6 +8,7 @@
  * all three good 125000 + 40000 (New Client 400.00) + 500 = 165500 = $1,655.00.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -109,9 +110,9 @@ describe('The dialog on the EG-14 open-item import (preview, then confirm)', () 
     await waitFor(() => assert.equal(calls('preview').length, 1));
     assert.deepEqual(calls('preview')[0].body, { workspaceId: 'component-workspace', side: 'customer', csv: CSV });
     const table = await screen.findByRole('table');
-    assert.match(table.textContent || '', /Preview: 2 to add · \$1,255\.00 · 1 with a problem/);
+    assert.match(table.textContent || '', new RegExp(String.raw`Preview: 2 to add · ${moneyPattern(125500)} · 1 with a problem`));
     assert.match(table.textContent || '', /"New Client" is not in your contacts: add it first/);
-    assert.match(table.textContent || '', /\$1,250\.00/);
+    assert.match(table.textContent || '', new RegExp(moneyPattern(125000)));
     // the server refuses the whole file while a row has a problem, so the dialog does not offer to add
     assert.equal((screen.getByRole('button', { name: 'Add 2 opening invoices' }) as HTMLButtonElement).disabled, true);
   });
@@ -129,7 +130,7 @@ describe('The dialog on the EG-14 open-item import (preview, then confirm)', () 
     render(<OpeningDocumentsDialog side="customer" onClose={() => { closed++; }} />);
     fireEvent.change(screen.getByLabelText('Paste the invoices'), { target: { value: PASTE } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check' })); });
-    assert.match((await screen.findByRole('table')).textContent || '', /Preview: 3 to add · \$1,655\.00/);
+    assert.match((await screen.findByRole('table')).textContent || '', new RegExp(String.raw`Preview: 3 to add · ${moneyPattern(165500)}`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add 3 opening invoices' })); });
     await waitFor(() => assert.equal(calls('confirm').length, 1));
     // the server has no preview token: the "token" is the previewed file itself, sent again byte for byte

@@ -5,6 +5,7 @@
  * asset keeps the bill line it came from.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -58,7 +59,7 @@ describe('Assets from bills', () => {
     assert.deepEqual([
       (screen.getByLabelText('Name') as HTMLInputElement).value, (screen.getByLabelText('Cost') as HTMLInputElement).value,
       (screen.getByLabelText('Bought on') as HTMLInputElement).value, (screen.getByLabelText('Asset account (optional)') as HTMLSelectElement).value,
-    ], ['Laptop for Dana', '1800.00', '2026-09-20', 'equip']);
+    ], ['Laptop for Dana', inputMoney(180_000), '2026-09-20', 'equip']);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
     // a new asset is an ordinary record: it is created by naming `record.save`
     const creates = () => calls.filter(c => c.url.includes('/commands/record.save'))

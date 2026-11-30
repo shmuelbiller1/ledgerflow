@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -42,7 +43,7 @@ test('Top Line Items asks for the complete chart-backed ranking; a refusal is re
     topExpenses: [{ id: 'rent', description: 'Full-history rent', date: '2026-03-01', accountName: 'Rent', amountCents: 200_000 }], topIncome: [],
   })));
   assert.ok(screen.getByText('Full-history rent'));
-  assert.ok(screen.getByText('$2,000.00'));
+  assert.ok(screen.getByText(moneyMatcher(expectedMoney(200000))));
   assert.ok(exportCsv());
 });
 
@@ -62,7 +63,7 @@ for (const [name, View, empty] of reports) {
     assert.ok(screen.getByText('Loading report records…'));
     act(() => useDataNeedsStore.getState().markFailed('transactions', 'Unavailable'));
     assert.ok(!screen.queryByText(empty));
-    assert.ok(!screen.queryByText('$0.00'));
+    assert.ok(!screen.queryByText(moneyMatcher(expectedMoney(0))));
     assert.ok(!screen.queryByRole('button', { name: 'Export CSV' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     assert.ok(screen.getByText('Loading report records…'));

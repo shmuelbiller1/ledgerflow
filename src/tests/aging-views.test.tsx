@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * The A/R and A/P aging screens (H-09, H-10): what is still owed per customer/vendor by days past
  * due, in the base currency, the same rule as the /aging API (L-159).
@@ -23,7 +24,7 @@ const bodyRows = (name: RegExp) => within(screen.getByRole('table', { name })).g
 describe('aging screens', () => {
   beforeEach(() => {
     stubFetch(404);
-    setComponentWorkspace();
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
     useLedgerStore.setState({
       truncatedCollections: {}, isDataTruncated: false,

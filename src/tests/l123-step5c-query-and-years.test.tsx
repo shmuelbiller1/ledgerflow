@@ -144,7 +144,7 @@ describe('L-123 step 5c: query and years (no database)', () => {
   });
 
   test('QueryView: a minimum too large to hold exactly is refused visibly and the last good minimum stays (CodeRabbit on #516)', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('transactions');
     useLedgerStore.setState({ accounts: chart(ws), transactions: loaded, truncatedCollections: {} } as never);
     render(<QueryView />);

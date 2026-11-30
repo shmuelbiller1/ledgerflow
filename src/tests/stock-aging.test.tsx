@@ -4,6 +4,7 @@
  * before the history is said apart; the last sale; from the server; on screen.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -59,7 +60,7 @@ describe('Stock aging', () => {
     render(<StockAgingReportView />);
     await waitFor(() => assert.ok(screen.getByRole('rowheader', { name: 'Chair' })));
     assert.ok(calls[0].url.startsWith('/api/v1/reports/stock-aging?workspaceId=component-workspace&asOf='));
-    assert.match(screen.getByRole('rowheader', { name: 'Chair' }).parentElement!.textContent || '', /11\$119\.0056.*Mar 1, 2026 \(60 days ago\)/);
+    assert.match(screen.getByRole('rowheader', { name: 'Chair' }).parentElement!.textContent || '', new RegExp(String.raw`11${moneyPattern(11900)}56.*Mar 1, 2026 \(60 days ago\)`));
     assert.equal(screen.getByRole('rowheader', { name: 'Chair' }).parentElement!.querySelector('time')?.dateTime, '2026-03-01');
     assert.ok(screen.getByRole('columnheader', { name: 'Before the history' }));
   });

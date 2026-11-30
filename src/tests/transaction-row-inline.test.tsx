@@ -4,6 +4,7 @@ import { inlineEditName } from './helpers/inlineEditName';
  * first), and class / location on every line; locked or split entries are not changed here.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -115,7 +116,7 @@ describe('Transaction list: date, description and amount in place', () => {
       fireEvent.change(screen.getByLabelText(`${name} of GitHub`), { target: { value } });
       await act(async () => { fireEvent.keyDown(screen.getByLabelText(`${name} of GitHub`), { key: 'Enter' }); });
     };
-    await edit('Amount', '30.50');
+    await edit('Amount', inputMoney(3050));
     assert.deepEqual([updates[0].totalAmountCents, updates[0].lines?.map(l => [l.accountId, l.amountCents])], [3050, [['soft', 3050], ['bank', -3050]]]);
     await edit('Date', '2026-05-09');
     assert.deepEqual(updates[1], { date: '2026-05-09' });
@@ -182,7 +183,7 @@ describe('Keyboard editors in the list (Enter on a cell)', () => {
     assert.equal(updates.length, 0);
     cleanup();
     grid(plain, 'amountCents', (_id, u) => updates.push(u));
-    await type('Transaction amount', '40');
+    await type('Transaction amount', inputMoney(4000));
     assert.deepEqual(updates[0].lines?.map(l => l.amountCents), [4000, -4000]);
   });
 });

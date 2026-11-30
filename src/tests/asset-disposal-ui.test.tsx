@@ -5,6 +5,7 @@
  * (X-04): the share's book value and gain or loss, and what stays on the register.
  */
 import './helpers/dom';
+import { inputMoney, expectedMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -46,11 +47,11 @@ describe('Sell or scrap a fixed asset', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sell or scrap Delivery van' }));
     const dialog = screen.getByRole('dialog', { name: 'Sell or scrap Delivery van' });
     fireEvent.change(within(dialog).getByLabelText('Date sold or scrapped'), { target: { value: '2026-10-05' } });
-    fireEvent.change(within(dialog).getByLabelText('Amount received (0 if scrapped)'), { target: { value: '10000' } });
+    fireEvent.change(within(dialog).getByLabelText('Amount received (0 if scrapped)'), { target: { value: inputMoney(1_000_000) } });
     assert.equal((within(dialog).getByLabelText('The money went to') as HTMLSelectElement).value, 'bank', 'the bank account first');
     assert.equal((within(dialog).getByLabelText('Account for the loss') as HTMLSelectElement).value, 'loss', 'an account named for disposals is suggested');
     assert.equal(within(dialog).getByRole('status').textContent,
-      'Book value on that date: $10,200.00 (cost $12,000.00, depreciation $1,800.00, of which $200.00 is posted now). Loss on disposal: $200.00.');
+      ("Book value on that date: " + expectedMoney(1020000) + " (cost " + expectedMoney(1200000) + ", depreciation " + expectedMoney(180000) + ", of which " + expectedMoney(20000) + " is posted now). Loss on disposal: " + expectedMoney(20000) + "."));
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Record the sale' })); });
     await waitFor(() => assert.equal(calls.length, 1));
     assert.deepEqual(calls[0], { url: '/api/v1/workspaces/component-workspace/assets/van/disposal', method: 'POST',
@@ -65,7 +66,7 @@ describe('Sell or scrap a fixed asset', () => {
     markComponentCollectionsLoaded('assets');
     render(<FixedAssetsView />);
     const row = screen.getByRole('row', { name: /Delivery van/ });
-    assert.match(row.textContent || '', /Sold .*· loss \$200\.00/);
+    assert.match(row.textContent || '', new RegExp(String.raw`Sold .*· loss ${moneyPattern(20000)}`));
     assert.equal(screen.queryByRole('button', { name: /Sell or scrap/ }), null);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Undo disposal of Delivery van' })); });
     await waitFor(() => assert.ok(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/assets/van/disposal'))));
@@ -79,11 +80,11 @@ describe('Sell or scrap a fixed asset', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sell or scrap Delivery van' }));
     const dialog = screen.getByRole('dialog', { name: 'Sell or scrap Delivery van' });
     fireEvent.change(within(dialog).getByLabelText('Date sold or scrapped'), { target: { value: '2026-10-05' } });
-    fireEvent.change(within(dialog).getByLabelText('Amount received (0 if scrapped)'), { target: { value: '2500' } });
+    fireEvent.change(within(dialog).getByLabelText('Amount received (0 if scrapped)'), { target: { value: inputMoney(250_000) } });
     fireEvent.change(within(dialog).getByLabelText('How much'), { target: { value: 'part' } });
     fireEvent.change(within(dialog).getByLabelText('Share sold or scrapped (%)'), { target: { value: '25' } });
     assert.equal(within(dialog).getByRole('status').textContent,
-      'Book value of 25% on that date: $2,550.00 (cost $3,000.00, depreciation $450.00; $200.00 of depreciation still due on the whole asset is posted now). Loss on disposal: $50.00. $9,000.00 of cost stays on the register.');
+      ("Book value of 25% on that date: " + expectedMoney(255000) + " (cost " + expectedMoney(300000) + ", depreciation " + expectedMoney(45000) + "; " + expectedMoney(20000) + " of depreciation still due on the whole asset is posted now). Loss on disposal: " + expectedMoney(5000) + ". " + expectedMoney(900000) + " of cost stays on the register."));
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Record the sale' })); });
     await waitFor(() => assert.equal(calls.length, 1));
     assert.equal(calls[0].body.portionPercent, 25);
@@ -96,7 +97,7 @@ describe('Sell or scrap a fixed asset', () => {
     useLedgerStore.setState({ assets: [kept], accounts } as never);
     markComponentCollectionsLoaded('assets');
     render(<FixedAssetsView />);
-    assert.match(screen.getByRole('row', { name: /Delivery van/ }).textContent || '', /25% sold .*· loss \$50\.00/);
+    assert.match(screen.getByRole('row', { name: /Delivery van/ }).textContent || '', new RegExp(String.raw`25% sold .*· loss ${moneyPattern(5000)}`));
     assert.ok(screen.getByRole('button', { name: 'Sell or scrap Delivery van' }), 'the rest can still be sold');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Undo last part sold of Delivery van' })); });
     await waitFor(() => assert.ok(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/assets/van/disposal'))));

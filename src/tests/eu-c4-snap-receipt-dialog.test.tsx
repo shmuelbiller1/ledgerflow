@@ -3,6 +3,8 @@
  * boundary (`writes`), so these tests see exactly what would be saved, and in which order.
  */
 import './helpers/dom';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -31,7 +33,7 @@ function stubWrites(calls: Call[], fail: Partial<Record<keyof ReceiptWrites, str
   return { saveDocument: step('saveDocument', 'doc-1'), saveBill: step('saveBill', 'bill-1'), linkDocument: step('linkDocument', undefined) } as ReceiptWrites;
 }
 
-async function fillIn(amount = '42.50') {
+async function fillIn(amount = inputMoney(4250)) {
   const photo = new window.File([new Uint8Array([1, 2, 3])], 'IMG_0042.JPG', { type: 'image/jpeg' });
   await act(async () => { fireEvent.change(screen.getByTestId('snap-receipt-photo'), { target: { files: [photo] } }); });
   await screen.findByAltText('Snapped receipt');
@@ -66,7 +68,7 @@ describe('EU-C4: Snap a receipt', () => {
     });
     assert.deepEqual(calls[1][1][0], {
       vendorId: 'v1', vendorName: 'Corner Hardware', amountCents: 4_250, amountPaidCents: 0,
-      date: '2026-11-12', issueDate: '2026-11-12', dueDate: '2026-11-12', currency: 'USD',
+      date: '2026-11-12', issueDate: '2026-11-12', dueDate: '2026-11-12', currency: TEST_CURRENCY,
       status: 'draft', posted: false, tags: ['Receipt'],
       splits: [{ amountCents: 4_250, accountId: '', description: 'Receipt' }],
       metadata: { source: 'phone-receipt', receiptDocId: 'doc-1' },

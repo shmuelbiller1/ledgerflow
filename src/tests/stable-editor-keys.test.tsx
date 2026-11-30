@@ -36,7 +36,7 @@ function legacyLines(): TransactionLine[] {
 }
 
 function splitTransaction(lines = legacyLines()) {
-  return makeTransaction({
+  return makeTransaction({ currency: 'USD',
     description: 'Office purchase',
     totalAmountCents: lines.reduce((sum, line) => sum + line.amountCents, 0),
     lines,
@@ -156,7 +156,7 @@ describe('Stable editable transaction rows', () => {
   test('duplicate legacy lines in the transaction dialog retain identity while their content changes', context => {
     const errors = captureDuplicateKeyErrors(context);
     const duplicate = { accountId: expense.id, accountName: expense.name, amountCents: 1500, description: 'Office supplies' };
-    const transaction = makeTransaction({
+    const transaction = makeTransaction({ currency: 'USD',
       description: 'Office purchase',
       totalAmountCents: 3000,
       lines: [{ ...duplicate }, { ...duplicate }, { accountId: bank.id, accountName: bank.name, amountCents: -3000, description: 'Bank payment' }],
@@ -183,7 +183,7 @@ describe('Stable editable transaction rows', () => {
       { accountId: expense.id, accountName: expense.name, amountCents: 1500, description: 'Office supplies' },
       { accountId: bank.id, accountName: bank.name, amountCents: -3000, description: 'Bank payment' },
     ];
-    const transaction = makeTransaction({ description: 'Office purchase', totalAmountCents: 3000, lines });
+    const transaction = makeTransaction({ currency: 'USD', description: 'Office purchase', totalAmountCents: 3000, lines });
     let saved: { id: string; updates: Partial<Transaction> } | undefined;
     render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}} onUpdate={(id, updates) => { saved = { id, updates }; }} />);
     fireEvent.change(descriptionInputs(modalDescription)[1], { target: { value: 'Edited supplies line' } });

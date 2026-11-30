@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Purchase returns on screen (BF-07): a vendor credit for one of the vendor's bills lists the bill's
  * stock lines; what goes back offers its cost as the credit, is saved with the credit, and its entry
@@ -25,7 +26,7 @@ describe('Sending stock back on a vendor credit', () => {
   let calls: Array<{ url: string; body: Record<string, unknown> }> = [];
   beforeEach(() => {
     calls = [];
-    workspace = setComponentWorkspace('owner');
+    workspace = setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
     useLedgerStore.setState({
       creditNotes: [], vendorCredits: [], invoices: [], customers: [], transactions: [], bills: [bill],

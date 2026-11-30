@@ -3,6 +3,7 @@
  * Equity, so it shows in aging and is paid like any other, and never counts as sales or expenses.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -105,7 +106,7 @@ describe('On the contact page', () => {
     }) as typeof fetch;
     render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
     fireEvent.change(screen.getByLabelText('Opening balance date'), { target: { value: '2026-01-01' } });
-    fireEvent.change(screen.getByLabelText('Opening balance of Paper Co'), { target: { value: '40.00' } });
+    fireEvent.change(screen.getByLabelText('Opening balance of Paper Co'), { target: { value: inputMoney(4000) } });
     await act(async () => { fireEvent.keyDown(screen.getByLabelText('Opening balance of Paper Co'), { key: 'Enter' }); });
     // The UI invokes the registered command; the server builds the ledger entry from its bill input.
     const isSave = (call: { url: string }) => call.url === '/api/v1/commands/bill.create';

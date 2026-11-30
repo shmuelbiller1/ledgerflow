@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Deposits from estimates on the screen (BE-05): "Deposit" on an open estimate records a payment linked
  * to it (applied to nothing); the estimate shows what was received; the issued invoice made from it
@@ -26,7 +27,7 @@ const deposit = { id: 'p1', direction: 'received', contactId: 'c1', customerId: 
 
 describe('The deposit dialog', () => {
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -58,7 +59,7 @@ describe('Estimates and the invoice made from one', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('the estimate shows the deposit received and offers Deposit while open', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, estimates: [estimate, { ...estimate, id: 'e2', number: 'E-2', status: 'converted' }] as never, payments: [deposit] as never, customers: [] as never });
     render(<EstimatesView />);
@@ -68,7 +69,7 @@ describe('Estimates and the invoice made from one', () => {
   });
 
   test('the issued invoice applies the waiting deposit up to what is due; a draft does not offer it', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
     const invoice = { id: 'i1', uid: 'u', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Acme', number: 'INV-1', amountCents: 20000, status: 'sent', date: '2026-09-20', dueDate: '2026-10-20', currency: 'USD', metadata: { convertedFromEstimateId: 'e1' } } as Invoice;
     useLedgerStore.setState({ accounts, invoices: [invoice, { ...invoice, id: 'i2', number: 'INV-2', status: 'draft' }], payments: [deposit] as never, customers: [{ id: 'c1', name: 'Acme' }] as never });

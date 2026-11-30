@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import { inlineEditName } from './helpers/inlineEditName';
 /**
  * Payment runs (K-24): every open bill due by a date, one payment per vendor, and a bank file with
@@ -69,7 +70,7 @@ describe('The payment run dialog', () => {
   const realClick = HTMLAnchorElement.prototype.click;
   let downloads = 0;
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' })] });
     URL.createObjectURL = () => 'blob:run';
     URL.revokeObjectURL = () => {};
@@ -125,7 +126,7 @@ describe('Bank details on the vendor page', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('an IBAN with a typo is refused; a good one is saved without spaces', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     render(<VendorRecordPage vendorId="ink" onBack={() => {}} />);
     const label = 'Account number or IBAN of Ink Ltd';
     fireEvent.click(screen.getByRole('button', { name: inlineEditName(`Edit ${label}`) }));
@@ -142,7 +143,7 @@ describe('Bank details on the vendor page', () => {
   });
 
   test('a viewer sees only the last four digits', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     render(<VendorRecordPage vendorId="paper" onBack={() => {}} />);
     assert.match(document.body.textContent || '', /•••• 5432/);
     assert.doesNotMatch(document.body.textContent || '', /GB82 WEST/);

@@ -3,6 +3,7 @@
  * lines that carry the label count; the server's figures, which know no label, are not used then.
  */
 import { stubFetch } from './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -35,18 +36,18 @@ beforeEach(() => {
 });
 afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
 
-const has = (view: ReturnType<typeof render>, text: string) => view.queryAllByText(text).length > 0;
+const has = (view: ReturnType<typeof render>, text: string) => view.queryAllByText(text.replace(/\s+/g, ' ')).length > 0;
 
 test('all lines count until a label is chosen; then only that label\'s lines do', async () => {
   const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
-  await waitFor(() => assert.ok(has(view, '$500.00'), 'income 300.00 + 200.00'));
+  await waitFor(() => assert.ok(has(view, expectedMoney(50000)), 'income 300.00 + 200.00'));
   fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
   fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'tel aviv' } });
-  await waitFor(() => assert.ok(has(view, '$300.00'), 'Tel Aviv income only'));
-  assert.ok(!has(view, '$500.00'), 'Haifa is left out');
-  assert.ok(has(view, '$200.00'), 'net profit 300.00 - 100.00');
+  await waitFor(() => assert.ok(has(view, expectedMoney(30000)), 'Tel Aviv income only'));
+  assert.ok(!has(view, expectedMoney(50000)), 'Haifa is left out');
+  assert.ok(has(view, expectedMoney(20000)), 'net profit 300.00 - 100.00');
   fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Haifa' } });
-  await waitFor(() => assert.ok(!has(view, '$100.00'), 'Haifa paid no rent'));
+  await waitFor(() => assert.ok(!has(view, expectedMoney(10000)), 'Haifa paid no rent'));
   fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
-  await waitFor(() => assert.ok(has(view, '$500.00'), 'back to everything'));
+  await waitFor(() => assert.ok(has(view, expectedMoney(50000)), 'back to everything'));
 });

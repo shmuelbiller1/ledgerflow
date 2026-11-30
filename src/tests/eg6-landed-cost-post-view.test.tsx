@@ -5,6 +5,7 @@
  * freight 200.00 by value → chairs +50.00 (55.00 a unit), tables +150.00 (165.00 a unit).
  */
 import './helpers/dom';
+import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -75,9 +76,9 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     assert.deepEqual([sent[0].body.dryRun, sent[0].body.basis, sent[0].body.receiptBillIds, sent[0].body.charge], [true, 'value', ['bill-1'], { kind: 'bill', billId: 'frt-1', line: 0 }]);
     const text = panel.textContent || '';
     assert.match(text, /Will post on 2026-10-23/);
-    assert.match(text, /Freight in.*-\$200\.00|Freight in.*−\$200\.00|Freight in.*\(\$200\.00\)/);
-    assert.match(text, /Chair: \+\$50\.00, unit cost \$50\.00 → \$55\.00/);
-    assert.match(text, /Table: \+\$150\.00, unit cost \$150\.00 → \$165\.00/);
+    assert.match(text, new RegExp(String.raw`Freight in.*${moneyPattern(-20000)}|Freight in.*−${moneyPattern(20000)}|Freight in.*\(${moneyPattern(20000)}\)`));
+    assert.match(text, new RegExp(String.raw`Chair: \+${moneyPattern(5000)}, unit cost ${moneyPattern(5000)} → ${moneyPattern(5500)}`));
+    assert.match(text, new RegExp(String.raw`Table: \+${moneyPattern(15000)}, unit cost ${moneyPattern(15000)} → ${moneyPattern(16500)}`));
     await act(async () => { fireEvent.click(post); });
     assert.equal(sent.length, 2);
     assert.equal(sent[1].body.dryRun, false);
@@ -98,7 +99,7 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     const panel = screen.getByRole('region', { name: 'Post landed cost' });
     await act(async () => { fireEvent.change(within(panel).getByLabelText('Charge to land'), { target: { value: '__manual__' } }); });
     await act(async () => {
-      fireEvent.change(within(panel).getByLabelText('Amount to land'), { target: { value: '30.00' } });
+      fireEvent.change(within(panel).getByLabelText('Amount to land'), { target: { value: inputMoney(3000) } });
       fireEvent.change(within(panel).getByLabelText('Offset account'), { target: { value: 'freight' } });
     });
     const review = () => act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Review what will post' })); });
@@ -110,7 +111,7 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     await post();
     assert.equal(idOf(1), idOf(0));
     assert.equal(idOf(2), idOf(0), 'a retry of the same charge keeps its id (the server posts it once)');
-    await act(async () => { fireEvent.change(within(panel).getByLabelText('Amount to land'), { target: { value: '12.00' } }); });
+    await act(async () => { fireEvent.change(within(panel).getByLabelText('Amount to land'), { target: { value: inputMoney(1200) } }); });
     await review();
     assert.notEqual(idOf(3), idOf(0), 'a new charge after the post gets a fresh id');
     assert.equal((sent[3].body.charge as { amountCents: number }).amountCents, 1200);
@@ -126,7 +127,7 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Post landed cost' })); });
     assert.match(screen.getByRole('status').textContent || '', /changed since it was reviewed/);
     assert.match(panel.textContent || '', /Will post on/);
-    assert.match(panel.textContent || '', /\$50\.00 → \$56\.00/, 'the new plan is on screen');
+    assert.match(panel.textContent || '', new RegExp(String.raw`${moneyPattern(5000)} → ${moneyPattern(5600)}`), 'the new plan is on screen');
     assert.equal(within(panel).queryByRole('button', { name: 'Undo landed cost' }), null, 'nothing posted');
     await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Post landed cost' })); });
     assert.equal(sent[sent.length - 1].body.expectedPlanHash, 'b'.repeat(32), 'the next post confirms the new plan');

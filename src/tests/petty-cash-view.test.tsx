@@ -9,6 +9,7 @@
  * at the top of `src/tests/cash-movement-ui.test.tsx`.
  */
 import './helpers/dom';
+import { moneyMatcher, moneyPattern, inputMoney, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -73,13 +74,13 @@ describe('Petty cash screen', () => {
     render(<PettyCashView />);
     assert.ok(screen.getByRole('heading', { level: 1, name: /Petty cash/ }));
     chooseBox();
-    assert.ok(screen.getByText('$164.53'), 'the balance: $200.00 in, $35.47 out');
+    assert.ok(screen.getByText(moneyMatcher(expectedMoney(16453))), ("the balance: " + expectedMoney(20000) + " in, " + expectedMoney(3547) + " out"));
     const movements = screen.getByRole('region', { name: 'Latest movements of the petty cash box' });
     const rows = within(movements).getAllByRole('row').slice(1); // minus the header row
     assert.equal(rows.length, 2);
     assert.match(rows[0].textContent || '', /2026-03-05.*Petty cash: stamps.*PC-0041/, 'newest first');
-    assert.match(rows[0].textContent || '', /35\.47/);
-    assert.match(rows[1].textContent || '', /2026-03-02.*top-up.*200\.00/);
+    assert.match(rows[0].textContent || '', new RegExp(moneyPattern(-3547)));
+    assert.match(rows[1].textContent || '', new RegExp(String.raw`2026-03-02.*top-up.*${moneyPattern(20000)}`));
     assert.equal(movements.getAttribute('tabindex'), '0', 'the sideways-scrolling table is keyboard reachable');
     assert.equal(urls.length, 0, 'looking at the box never fetches or writes');
   });
@@ -89,7 +90,7 @@ describe('Petty cash screen', () => {
     render(<PettyCashView />);
     chooseBox();
     const spend = section('Spend from petty cash');
-    fireEvent.change(spend.getByLabelText('Amount'), { target: { value: '12.00' } });
+    fireEvent.change(spend.getByLabelText('Amount'), { target: { value: inputMoney(1_200) } });
     fireEvent.change(spend.getByLabelText('Category (expense account)'), { target: { value: 'supplies' } });
     fireEvent.change(spend.getByLabelText('Note'), { target: { value: 'stamps' } });
     fireEvent.change(spend.getByLabelText('Receipt number (optional)'), { target: { value: 'PC-0042' } });
@@ -103,7 +104,7 @@ describe('Petty cash screen', () => {
     assert.equal(saved.totalAmountCents, 1_200);
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [['supplies', 1_200], ['box', -1_200]]);
     assert.deepEqual(saved.metadata, { pettyCash: 'spend' });
-    assert.ok(await screen.findByText('$12.00 spent from Petty cash box on Office supplies.'));
+    assert.ok(await screen.findByText(moneyMatcher((expectedMoney(1200) + " spent from Petty cash box on Office supplies."))));
   });
 
   test('a top-up is a transfer from the bank into the box', async () => {
@@ -111,7 +112,7 @@ describe('Petty cash screen', () => {
     render(<PettyCashView />);
     chooseBox();
     const topUp = section('Top up from bank');
-    fireEvent.change(topUp.getByLabelText('Amount'), { target: { value: '50' } });
+    fireEvent.change(topUp.getByLabelText('Amount'), { target: { value: inputMoney(5000) } });
     fireEvent.change(topUp.getByLabelText('From bank account'), { target: { value: 'bank' } });
     fireEvent.change(topUp.getByLabelText('Date'), { target: { value: '2026-03-07' } });
     await act(async () => { fireEvent.click(topUp.getByRole('button', { name: 'Record the top-up' })); });
@@ -120,7 +121,7 @@ describe('Petty cash screen', () => {
     assert.equal(saved.totalAmountCents, 5_000);
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [['box', 5_000], ['bank', -5_000]]);
     assert.deepEqual(saved.metadata, { pettyCash: 'top-up' });
-    assert.ok(await screen.findByText('$50.00 moved from Business Checking into Petty cash box.'));
+    assert.ok(await screen.findByText(moneyMatcher((expectedMoney(5000) + " moved from Business Checking into Petty cash box."))));
   });
 
   test('a count that comes up short posts the difference to the over/short account', async () => {
@@ -128,8 +129,8 @@ describe('Petty cash screen', () => {
     render(<PettyCashView />);
     chooseBox();
     const count = section('Count the box');
-    fireEvent.change(count.getByLabelText('Cash in the box (counted)'), { target: { value: '163.50' } });
-    assert.ok(screen.getByText('$1.03 short of the $164.53 the books say.'), 'the difference is shown before anything posts');
+    fireEvent.change(count.getByLabelText('Cash in the box (counted)'), { target: { value: inputMoney(16_350) } });
+    assert.ok(screen.getByText(moneyMatcher((expectedMoney(103) + " short of the " + expectedMoney(16453) + " the books say."))), 'the difference is shown before anything posts');
     fireEvent.change(count.getByLabelText('Over/short account'), { target: { value: 'overshort' } });
     fireEvent.change(count.getByLabelText('Date'), { target: { value: '2026-03-31' } });
     await act(async () => { fireEvent.click(count.getByRole('button', { name: 'Record the count' })); });
@@ -138,7 +139,7 @@ describe('Petty cash screen', () => {
     assert.equal(saved.totalAmountCents, 103);
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [['overshort', 103], ['box', -103]]);
     assert.deepEqual(saved.metadata, { pettyCash: 'count', countedCents: 16_350, bookCents: 16_453 });
-    assert.ok(await screen.findByText('Count recorded: $1.03 short, booked to Cash over and short.'));
+    assert.ok(await screen.findByText(moneyMatcher(("Count recorded: " + expectedMoney(103) + " short, booked to Cash over and short."))));
   });
 
   test('counting exactly what the books say posts nothing', async () => {
@@ -146,7 +147,7 @@ describe('Petty cash screen', () => {
     render(<PettyCashView />);
     chooseBox();
     const count = section('Count the box');
-    fireEvent.change(count.getByLabelText('Cash in the box (counted)'), { target: { value: '164.53' } });
+    fireEvent.change(count.getByLabelText('Cash in the box (counted)'), { target: { value: inputMoney(16_453) } });
     fireEvent.change(count.getByLabelText('Over/short account'), { target: { value: 'overshort' } });
     await act(async () => { fireEvent.click(count.getByRole('button', { name: 'Record the count' })); });
     assert.ok(await screen.findAllByText('The count agrees with the books — nothing to post.'));
@@ -158,7 +159,7 @@ describe('Petty cash screen', () => {
     setComponentWorkspace('viewer');
     render(<PettyCashView />);
     chooseBox();
-    assert.ok(screen.getByText('$164.53'));
+    assert.ok(screen.getByText(moneyMatcher(expectedMoney(16453))));
     assert.equal(screen.queryByRole('button', { name: 'Record the spending' }), null);
     assert.equal(screen.queryByRole('button', { name: 'Record the top-up' }), null);
     assert.equal(screen.queryByRole('button', { name: 'Record the count' }), null);

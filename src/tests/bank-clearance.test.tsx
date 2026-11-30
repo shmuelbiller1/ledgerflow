@@ -4,6 +4,7 @@
  * should show; undone entries left out; on screen.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -46,7 +47,7 @@ describe('Bank clearance summary', () => {
     render(<BankClearanceReportView />);
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-01' } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } });
-    assert.match(document.body.textContent || '', /The bank should show on .*\$1,500\.00/);
-    assert.match(screen.getByRole('button', { name: /^cheque/ }).closest('tr')!.textContent || '', /\$300\.00Outstanding/);
+    assert.match(document.body.textContent || '', new RegExp(String.raw`The bank should show on .*${moneyPattern(150000)}`));
+    assert.match(screen.getByRole('button', { name: /^cheque/ }).closest('tr')!.textContent || '', new RegExp(String.raw`${moneyPattern(30000)}Outstanding`));
   });
 });

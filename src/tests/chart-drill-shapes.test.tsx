@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -169,7 +170,7 @@ test('guest account balances use demo scope even after logout leaves a real work
   assert.match(screen.getByRole('status').textContent || '', /Guest demonstration/);
   fireEvent.click(screen.getByText('Account balances table'));
   assert.match(screen.getByRole('table').textContent || '', /DEMO_BALANCE/);
-  assert.match(screen.getByRole('table').textContent || '', /123\.45/);
+  assert.match(screen.getByRole('table').textContent || '', new RegExp(moneyPattern(12345)));
   assert.doesNotMatch(document.body.textContent || '', /PRIVATE_REAL_BALANCE/);
 });
 

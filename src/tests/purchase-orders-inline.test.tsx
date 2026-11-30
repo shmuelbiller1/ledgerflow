@@ -5,6 +5,7 @@ import { inlineEditName } from './helpers/inlineEditName';
  * "Same as last order" fills a new order with the vendor's latest lines (I-23).
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -132,7 +133,7 @@ test('a line can be a stock item: its name and cost fill in, and the order keeps
   fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'ink' } });
   fireEvent.change(screen.getByLabelText('Item 1 stock item'), { target: { value: 'desk' } });
   assert.equal((screen.getByLabelText('Item 1 description') as HTMLInputElement).value, 'Desk');
-  assert.equal((screen.getByLabelText('Item 1 unit price') as HTMLInputElement).value, '450.00');
+  assert.equal((screen.getByLabelText('Item 1 unit price') as HTMLInputElement).value, inputMoney(45000));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Save purchase order/ })); });
   await waitFor(() => assert.ok(writes.some(w => JSON.stringify(w.body).includes('"itemId":"desk"')), JSON.stringify(writes)));
 });

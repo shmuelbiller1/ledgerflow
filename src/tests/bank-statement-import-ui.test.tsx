@@ -19,7 +19,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/bank-statemen
 const originalParse = aiService.parseStatement;
 let aiCalls = 0;
 beforeEach(() => {
-  setComponentWorkspace();
+  setComponentWorkspace('owner', 'USD'); // Source fixtures are two-decimal USD statements; non-two-decimal refusal is tested below.
   stubFetch(200, {});
   useLedgerStore.setState({ accounts: [], transactions: [] });
   useUIStore.setState({ isImporterOpen: false });

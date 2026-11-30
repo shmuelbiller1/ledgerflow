@@ -12,6 +12,7 @@
  *   informational (the default) → no findings at all, whatever the lines say.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -149,7 +150,7 @@ describe('Balance sheet by label: only a self-balancing label must balance', () 
 
   test('self-balancing: A off by 20.00 is an alert that points to Data Health', async () => {
     await show('self-balancing');
-    assert.match(screen.getByRole('alert').textContent || '', /does not balance by \$20\.00, and Property is self-balancing/);
+    assert.match(screen.getByRole('alert').textContent || '', new RegExp(String.raw`does not balance by ${moneyPattern(2000)}, and Property is self-balancing`));
   });
 
   test('informational: the same difference is a note, with the way to have it checked', async () => {

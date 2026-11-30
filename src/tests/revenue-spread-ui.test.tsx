@@ -1,3 +1,4 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Spreading an invoice's income on the screen (K-16): the dialog proposes the biggest income line (lines
  * without an account count for the default income account; tax is not income), the Deferred Revenue
@@ -33,7 +34,7 @@ const invoice = {
 
 describe('The spread dialog for an invoice', () => {
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -70,7 +71,7 @@ describe('The invoice list', () => {
   afterEach(() => { cleanup(); });
 
   test('a sent invoice offers Spread; a spread one shows its progress and Undo; a draft offers neither', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     stubFetchWithBodies(200, []);
     const spread = { ...invoice, id: 'i2', number: 'INV-10', revenueSchedule: { id: 's', amountCents: 12000, months: 12, startMonth: '2026-01', revenueAccountId: 'sales', deferredAccountId: 'def', transactionIds: [], createdAt: '' } };
     useLedgerStore.setState({ accounts, customers: [{ id: 'c1', name: 'Acme' }] as never, invoices: [invoice, spread, { ...invoice, id: 'i3', number: 'INV-11', status: 'draft' }] });
@@ -84,7 +85,7 @@ describe('The invoice list', () => {
   });
 
   test('a viewer sees no Spread', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, customers: [] as never, invoices: [invoice] });
     render(<Sales />);

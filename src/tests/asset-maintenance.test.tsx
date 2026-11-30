@@ -4,6 +4,7 @@
  * log on the register, where an entry is noted and the next service set.
  */
 import './helpers/dom';
+import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -84,11 +85,11 @@ describe('On the register', () => {
       return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : {}), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<FixedAssetsView />);
-    assert.match(screen.getByText(/Maintenance log \(1\)/).textContent || '', /\$400\.00 in all/);
+    assert.match(screen.getByText(/Maintenance log \(1\)/).textContent || '', new RegExp(String.raw`${moneyPattern(40000)} in all`));
     assert.ok(screen.getByText('New tyres'));
     fireEvent.change(screen.getByLabelText('Day done'), { target: { value: '2026-09-15' } });
     fireEvent.change(screen.getByLabelText('What was done'), { target: { value: 'Oil change' } });
-    fireEvent.change(screen.getByLabelText('Cost'), { target: { value: '120' } });
+    fireEvent.change(screen.getByLabelText('Cost'), { target: { value: inputMoney(12_000) } });
     fireEvent.change(screen.getByLabelText('Next service'), { target: { value: '2027-03-15' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Note it' })); });
     // saved through the database's update call for the assets table
