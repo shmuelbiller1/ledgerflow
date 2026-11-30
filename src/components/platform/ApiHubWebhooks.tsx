@@ -6,6 +6,8 @@ import { copyText } from '../../lib/clipboard';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { workspaceScope } from '../../lib/serverAction';
 import { cn } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
+import InlineEdit from '../ui/InlineEdit';
 
 async function invokeWebhookCommand<T>(
   command: string,
@@ -96,6 +98,16 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     };
   }, [workspaceId]);
 
+  const authUserUid = useAuthStore(s => s.user?.uid);
+  const matchedWorkspace = useAuthStore(s => (workspaceId ? s.workspaces.find(w => w.id === workspaceId) : undefined));
+  const canEditWebhook = Boolean(
+    workspaceId && (
+      !matchedWorkspace
+      || (authUserUid && (matchedWorkspace.uid === authUserUid || matchedWorkspace.roles?.[authUserUid] === 'owner'))
+    ),
+  );
+
+  const pendingKeysRef = useRef<Set<string>>(new Set());
   const [trackedWorkspaceId, setTrackedWorkspaceId] = useState(workspaceId);
   const [subscriptions, setSubscriptions] = useState<ClientWebhookSubscription[]>([]);
   const [deliveries, setDeliveries] = useState<ClientWebhookDelivery[]>([]);
@@ -104,8 +116,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
   const [url, setUrl] = useState('');
   const [description, setDescription] = useState('');
   const [selectedEvents, setSelectedEvents] = useState<WebhookEventChoice[]>(['invoice.posted', 'payment.received']);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [busyActionId, setBusyActionId] = useState<string | null>(null);
+  const [pendingActionIds, setPendingActionIds] = useState<string[]>([]);
   const [armedConfirmKey, setArmedConfirmKey] = useState<string | null>(null);
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -121,8 +132,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     setUrl('');
     setDescription('');
     setSelectedEvents(['invoice.posted', 'payment.received']);
-    setIsSubmitting(false);
-    setBusyActionId(null);
+    setPendingActionIds([]);
     setArmedConfirmKey(null);
     setRevealedSecret(null);
     setCopiedSecret(false);
@@ -188,15 +198,39 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     });
   };
 
+  const isActionPending = (actionKey: string): boolean => pendingActionIds.includes(actionKey);
+
+  const runPendingAction = async (
+    actionKey: string,
+    task: (scope: ReturnType<typeof workspaceScope>, activeWorkspaceId: string) => Promise<boolean>,
+  ): Promise<boolean> => {
+    if (!workspaceId || !canEditWebhook) return false;
+    const fullKey = `${workspaceId}:${actionKey}`;
+    if (pendingKeysRef.current.has(fullKey)) return false;
+    const activeWorkspaceId = workspaceId;
+    const scope = workspaceScope(() => workspaceIdRef.current);
+    pendingKeysRef.current.add(fullKey);
+    setPendingActionIds(prev => (prev.includes(actionKey) ? prev : [...prev, actionKey]));
+    try {
+      return await task(scope, activeWorkspaceId);
+    } catch (err) {
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
+      return false;
+    } finally {
+      pendingKeysRef.current.delete(fullKey);
+      if (scope.isCurrent()) {
+        setPendingActionIds(prev => prev.filter(id => id !== actionKey));
+      }
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
-    if (!workspaceId || !url.trim() || selectedEvents.length === 0) return false;
-    const scope = workspaceScope(() => workspaceIdRef.current);
-    setIsSubmitting(true);
-    try {
+    if (!url.trim() || selectedEvents.length === 0) return false;
+    return runPendingAction('create', async (scope, activeWorkspaceId) => {
       const res = await invokeWebhookCommand<{ subscription: ClientWebhookSubscription; signingSecret?: string }>(
         'webhook.create',
-        workspaceId,
+        activeWorkspaceId,
         {
           url: url.trim(),
           ...(description.trim() ? { description: description.trim() } : {}),
@@ -213,44 +247,68 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       toast.success('Webhook endpoint registered');
       await loadWebhooks();
       return true;
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
+    });
+  };
+
+  const handleUpdateMetadata = async (
+    sub: ClientWebhookSubscription,
+    patch: { url?: string; description?: string },
+  ): Promise<ClientWebhookSubscription> => {
+    if (!workspaceId || !canEditWebhook) {
+      throw new Error('Only workspace owners can update webhook endpoints');
+    }
+    const fullKey = `${workspaceId}:${sub.id}`;
+    if (pendingKeysRef.current.has(fullKey)) {
+      throw new Error('Wait for the current endpoint action to finish before saving changes');
+    }
+    const activeWorkspaceId = workspaceId;
+    const scope = workspaceScope(() => workspaceIdRef.current);
+    pendingKeysRef.current.add(fullKey);
+    setPendingActionIds(prev => (prev.includes(sub.id) ? prev : [...prev, sub.id]));
+    try {
+      let res: { subscription: ClientWebhookSubscription };
+      try {
+        res = await invokeWebhookCommand<{ subscription: ClientWebhookSubscription }>(
+          'webhook.update',
+          activeWorkspaceId,
+          { subscriptionId: sub.id, ...patch },
+        );
+      } catch (err) {
+        throw new Error(commandErrorMessage(err), { cause: err });
+      }
+      if (scope.isCurrent()) {
+        if (res?.subscription) {
+          setSubscriptions(prev => prev.map(item => (item.id === sub.id ? res.subscription : item)));
+        }
+        toast.success('Webhook endpoint updated');
+        await loadWebhooks();
+      }
+      return res.subscription;
     } finally {
-      if (scope.isCurrent()) setIsSubmitting(false);
+      pendingKeysRef.current.delete(fullKey);
+      if (scope.isCurrent()) {
+        setPendingActionIds(prev => prev.filter(id => id !== sub.id));
+      }
     }
   };
 
-  const handleToggleEnabled = async (sub: ClientWebhookSubscription): Promise<boolean> => {
-    if (!workspaceId) return false;
-    const scope = workspaceScope(() => workspaceIdRef.current);
-    setBusyActionId(sub.id);
-    try {
-      await invokeWebhookCommand(
-        'webhook.update',
-        workspaceId,
-        { subscriptionId: sub.id, enabled: !sub.enabled },
-      );
+  const handleToggleEnabled = async (sub: ClientWebhookSubscription): Promise<boolean> =>
+    runPendingAction(sub.id, async (scope, activeWorkspaceId) => {
+      await invokeWebhookCommand('webhook.update', activeWorkspaceId, {
+        subscriptionId: sub.id,
+        enabled: !sub.enabled,
+      });
       if (!scope.isCurrent()) return false;
       toast.success(sub.enabled ? 'Webhook paused' : 'Webhook resumed');
       await loadWebhooks();
       return true;
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
-    } finally {
-      if (scope.isCurrent()) setBusyActionId(null);
-    }
-  };
+    });
 
-  const handleTestPing = async (sub: ClientWebhookSubscription): Promise<boolean> => {
-    if (!workspaceId) return false;
-    const scope = workspaceScope(() => workspaceIdRef.current);
-    setBusyActionId(sub.id);
-    try {
+  const handleTestPing = async (sub: ClientWebhookSubscription): Promise<boolean> =>
+    runPendingAction(sub.id, async (scope, activeWorkspaceId) => {
       const res = await invokeWebhookCommand<{ ping?: { delivered: boolean; httpStatus: number | null; durationMs: number; error: string | null } }>(
         'webhook.test',
-        workspaceId,
+        activeWorkspaceId,
         { id: sub.id },
       );
       if (!scope.isCurrent()) return false;
@@ -261,29 +319,21 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       }
       await loadWebhooks();
       return Boolean(res.ping?.delivered);
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
-    } finally {
-      if (scope.isCurrent()) setBusyActionId(null);
-    }
-  };
+    });
 
   const handleRotateSecret = async (sub: ClientWebhookSubscription): Promise<boolean> => {
-    if (!workspaceId) return false;
+    if (!workspaceId || !canEditWebhook || pendingKeysRef.current.has(`${workspaceId}:${sub.id}`)) return false;
     const confirmKey = `rotate:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
       toast.info('Click Rotate Secret again to confirm secret rotation');
       return false;
     }
-    const scope = workspaceScope(() => workspaceIdRef.current);
     setArmedConfirmKey(null);
-    setBusyActionId(sub.id);
-    try {
+    return runPendingAction(sub.id, async (scope, activeWorkspaceId) => {
       const res = await invokeWebhookCommand<{ signingSecret?: string }>(
         'webhook.rotatesecret',
-        workspaceId,
+        activeWorkspaceId,
         { id: sub.id },
       );
       if (!scope.isCurrent()) return false;
@@ -294,63 +344,36 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       toast.success('Signing secret rotated');
       await loadWebhooks();
       return true;
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
-    } finally {
-      if (scope.isCurrent()) setBusyActionId(null);
-    }
+    });
   };
 
   const handleDelete = async (sub: ClientWebhookSubscription): Promise<boolean> => {
-    if (!workspaceId) return false;
+    if (!workspaceId || !canEditWebhook || pendingKeysRef.current.has(`${workspaceId}:${sub.id}`)) return false;
     const confirmKey = `delete:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
       toast.info('Click Delete again to permanently remove this endpoint');
       return false;
     }
-    const scope = workspaceScope(() => workspaceIdRef.current);
     setArmedConfirmKey(null);
-    setBusyActionId(sub.id);
-    try {
-      await invokeWebhookCommand(
-        'webhook.delete',
-        workspaceId,
-        { id: sub.id },
-      );
+    return runPendingAction(sub.id, async (scope, activeWorkspaceId) => {
+      await invokeWebhookCommand('webhook.delete', activeWorkspaceId, { id: sub.id });
       if (!scope.isCurrent()) return false;
       toast.success('Webhook deleted');
       await loadWebhooks();
       return true;
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
-    } finally {
-      if (scope.isCurrent()) setBusyActionId(null);
-    }
+    });
   };
 
   const handleReplay = async (eventId?: string): Promise<boolean> => {
-    if (!workspaceId) return false;
-    const scope = workspaceScope(() => workspaceIdRef.current);
-    setBusyActionId(eventId ?? 'sweep');
-    try {
-      await invokeWebhookCommand(
-        'webhook.replay',
-        workspaceId,
-        eventId ? { eventId } : {},
-      );
+    const actionKey = eventId ? `event:${eventId}` : 'sweep';
+    return runPendingAction(actionKey, async (scope, activeWorkspaceId) => {
+      await invokeWebhookCommand('webhook.replay', activeWorkspaceId, eventId ? { eventId } : {});
       if (!scope.isCurrent()) return false;
       toast.success(eventId ? `Requeued event ${eventId}` : 'Swept pending webhook retries');
       await loadWebhooks();
       return true;
-    } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err));
-      return false;
-    } finally {
-      if (scope.isCurrent()) setBusyActionId(null);
-    }
+    });
   };
 
   const handleCopySecret = async (): Promise<boolean> => {
@@ -364,6 +387,11 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     }
     return ok;
   };
+
+  const urlSuggestions = Array.from(new Set(subscriptions.map(sub => sub.url).filter(Boolean)));
+  const descriptionSuggestions = Array.from(new Set(subscriptions.map(sub => sub.description).filter(Boolean)));
+  const isCreating = isActionPending('create');
+  const isSweeping = isActionPending('sweep');
 
   return (
     <div className="space-y-6">
@@ -427,11 +455,20 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 id="webhook-target-url"
                 type="url"
                 required
+                disabled={!canEditWebhook}
+                list={urlSuggestions.length ? 'webhook-url-suggestions' : undefined}
                 placeholder="https://hooks.example.com/events"
                 value={url}
                 onChange={e => setUrl(e.target.value)}
                 className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs font-mono text-[var(--text)]"
               />
+              {urlSuggestions.length > 0 && (
+                <datalist id="webhook-url-suggestions">
+                  {urlSuggestions.map(candidate => (
+                    <option key={candidate} value={candidate} />
+                  ))}
+                </datalist>
+              )}
             </div>
             <div>
               <label htmlFor="webhook-description" className="block text-[11px] font-bold text-[var(--muted)] mb-1">
@@ -441,11 +478,20 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 id="webhook-description"
                 type="text"
                 maxLength={240}
+                disabled={!canEditWebhook}
+                list={descriptionSuggestions.length ? 'webhook-description-suggestions' : undefined}
                 placeholder="ERP / CRM / Slack bridge"
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)]"
               />
+              {descriptionSuggestions.length > 0 && (
+                <datalist id="webhook-description-suggestions">
+                  {descriptionSuggestions.map(candidate => (
+                    <option key={candidate} value={candidate} />
+                  ))}
+                </datalist>
+              )}
             </div>
           </div>
 
@@ -476,11 +522,11 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
           <div className="pt-1 flex justify-end">
             <button
               type="submit"
-              disabled={isSubmitting || !workspaceId || !url.trim()}
+              disabled={isCreating || !canEditWebhook || !url.trim()}
               className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5"
             >
               <Plus size={14} />
-              {isSubmitting ? 'Registering…' : 'Create Endpoint'}
+              {isCreating ? 'Registering…' : 'Create Endpoint'}
             </button>
           </div>
         </form>
@@ -520,12 +566,12 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
 
           <button
             type="button"
-            disabled={busyActionId === 'sweep'}
+            disabled={isSweeping || !canEditWebhook}
             onClick={() => void handleReplay()}
             className="btn-secondary w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <RotateCcw size={13} />
-            {busyActionId === 'sweep' ? 'Sweeping…' : 'Sweep Pending Retries'}
+            {isSweeping ? 'Sweeping…' : 'Sweep Pending Retries'}
           </button>
         </div>
       </div>
@@ -539,10 +585,10 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         ) : (
           <div className="divide-y divide-[var(--line)]">
             {subscriptions.map(sub => {
-              const busy = busyActionId === sub.id;
+              const busy = isActionPending(sub.id);
               return (
                 <div key={sub.id} className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={cn(
@@ -552,13 +598,41 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       >
                         {sub.enabled ? 'Enabled' : 'Paused'}
                       </span>
-                      <code className="text-xs font-mono font-bold text-[var(--text)] break-all">{sub.url}</code>
+                      <InlineEdit
+                        value={sub.url}
+                        label={`Webhook URL for ${sub.description || sub.id}`}
+                        canEdit={canEditWebhook}
+                        suggestions={urlSuggestions.filter(candidate => candidate !== sub.url)}
+                        validate={next => {
+                          const trimmed = String(next).trim();
+                          if (!trimmed) return 'Enter an HTTPS destination URL';
+                          try {
+                            const parsed = new URL(trimmed);
+                            return parsed.protocol === 'https:' ? null : 'Webhook URL must start with https://';
+                          } catch {
+                            return 'Enter a valid HTTPS destination URL';
+                          }
+                        }}
+                        onSave={next => handleUpdateMetadata(sub, { url: String(next).trim() })}
+                        display={<code className="text-xs font-mono font-bold text-[var(--text)] break-all">{sub.url}</code>}
+                        inputClassName="font-mono text-xs"
+                      />
                       <span className="text-[11px] font-mono text-[var(--muted)]">
                         secret ••••{sub.secretLastFour}
                       </span>
                     </div>
-                    {sub.description && (
-                      <p className="text-xs text-[var(--muted)]">{sub.description}</p>
+                    {(canEditWebhook || Boolean(sub.description)) && (
+                      <div className="text-xs text-[var(--muted)]">
+                        <InlineEdit
+                          value={sub.description}
+                          label={`Webhook description for ${sub.url}`}
+                          placeholder="Add description"
+                          canEdit={canEditWebhook}
+                          suggestions={descriptionSuggestions.filter(candidate => candidate !== sub.description)}
+                          validate={next => (String(next).trim().length > 240 ? 'Description must be 240 characters or fewer' : null)}
+                          onSave={next => handleUpdateMetadata(sub, { description: String(next).trim() })}
+                        />
+                      </div>
                     )}
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {sub.events.map(ev => (
@@ -577,7 +651,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !canEditWebhook}
                       onClick={() => void handleTestPing(sub)}
                       className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
                     >
@@ -586,7 +660,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !canEditWebhook}
                       onClick={() => void handleToggleEnabled(sub)}
                       className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
                     >
@@ -595,7 +669,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !canEditWebhook}
                       onClick={() => void handleRotateSecret(sub)}
                       className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
                     >
@@ -604,7 +678,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !canEditWebhook}
                       onClick={() => void handleDelete(sub)}
                       aria-label={`Delete webhook ${sub.url}`}
                       className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold text-rose-600 flex items-center gap-1"
@@ -654,7 +728,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                   {d.status === 'failed' && !d.eventId.startsWith('evt_ping_') && (
                     <button
                       type="button"
-                      disabled={busyActionId === d.eventId}
+                      disabled={isActionPending(`event:${d.eventId}`) || !canEditWebhook}
                       onClick={() => void handleReplay(d.eventId)}
                       className="btn-secondary px-2 py-1 text-[10px] font-bold inline-flex items-center gap-1"
                     >

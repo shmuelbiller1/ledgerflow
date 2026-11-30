@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ApiHubWebhooks } from '../components/platform/ApiHubWebhooks';
 import { describeChanges } from '../lib/accountMerge';
 import { getSupabase } from '../lib/db/client';
+import { useAuthStore } from '../stores/useAuthStore';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { paymentDepositCommand } from '../server/commands/payments';
 import { payRunUndoCommand } from '../server/commands/payroll';
@@ -381,5 +382,166 @@ describe('PR #1078 Codex & Independent Review Regressions (#1–#14)', () => {
     assert.equal(topExceptions.length, 2);
     assert.equal(topExceptions[0].externalId, 'pi_5');
     assert.equal((await sweepPendingOutboxEvents(asFirestore, { workspaceId, limit: 2 })).scanned, 0);
+  });
+
+  test('#15: ApiHubWebhooks tracks pending endpoint actions independently and rejects duplicate activations', async () => {
+    const origFetch = globalThis.fetch;
+    const supabase = getSupabase();
+    const origGetSession = supabase.auth.getSession;
+    supabase.auth.getSession = (async () => ({ data: { session: { access_token: 'tok-owner' } }, error: null })) as unknown as typeof supabase.auth.getSession;
+
+    let resolvePingA!: () => void;
+    let resolvePingB!: () => void;
+    const barrierA = new Promise<void>(r => { resolvePingA = r; });
+    const barrierB = new Promise<void>(r => { resolvePingB = r; });
+    const pingIds: string[] = [];
+
+    const subs = [
+      {
+        id: 'whsub_a', workspaceId: 'ws-conc', url: 'https://hooks.example.com/a', description: 'Endpoint A',
+        events: ['invoice.posted'], enabled: true, secretLastFour: '1111', consecutiveFailures: 0,
+        createdAt: '2026-11-29T10:00:00.000Z', updatedAt: '2026-11-29T10:00:00.000Z',
+      },
+      {
+        id: 'whsub_b', workspaceId: 'ws-conc', url: 'https://hooks.example.com/b', description: 'Endpoint B',
+        events: ['bill.posted'], enabled: true, secretLastFour: '2222', consecutiveFailures: 0,
+        createdAt: '2026-11-29T10:01:00.000Z', updatedAt: '2026-11-29T10:01:00.000Z',
+      },
+    ];
+    const jsonResp = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = typeof input === 'string' ? input : input.toString();
+      if (target.startsWith('/api/v1/webhooks')) {
+        return jsonResp({ subscriptions: subs, deliveries: [], outboxCounts: { pending: 0, retry: 0, deadLetter: 0 } });
+      }
+      if (target.endsWith('/api/v1/commands/webhook.test')) {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as { input?: { id?: string } };
+        const id = parsed.input?.id ?? '';
+        pingIds.push(id);
+        if (id === 'whsub_a') await barrierA;
+        if (id === 'whsub_b') await barrierB;
+        return jsonResp({ ok: true, data: { subscriptionId: id, ping: { delivered: true, httpStatus: 200, durationMs: 12, error: null } } });
+      }
+      return jsonResp({ ok: true, data: {} });
+    }) as typeof fetch;
+
+    try {
+      render(<ApiHubWebhooks workspaceId="ws-conc" />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      const testButtons = screen.getAllByRole('button', { name: /Test Ping/i });
+      assert.equal(testButtons.length, 2);
+
+      // Click A, then B, then attempt A again while both are still pending
+      await act(async () => {
+        fireEvent.click(testButtons[0]);
+        fireEvent.click(testButtons[1]);
+        fireEvent.click(testButtons[0]);
+      });
+
+      assert.deepEqual(pingIds, ['whsub_a', 'whsub_b'], 'duplicate activation on A rejected while A and B are concurrently pending');
+      assert.equal((testButtons[0] as HTMLButtonElement).disabled, true, 'A remains disabled after B starts');
+      assert.equal((testButtons[1] as HTMLButtonElement).disabled, true, 'B is disabled while pending');
+
+      // Completing B re-enables only B while A stays disabled until A settles
+      await act(async () => { resolvePingB(); await Promise.resolve(); });
+      assert.equal((testButtons[0] as HTMLButtonElement).disabled, true, 'A still disabled after B finishes');
+      assert.equal((testButtons[1] as HTMLButtonElement).disabled, false, 'B re-enabled once B finishes');
+
+      await act(async () => { resolvePingA(); await Promise.resolve(); });
+      assert.equal((testButtons[0] as HTMLButtonElement).disabled, false, 'A re-enabled once A finishes');
+    } finally {
+      globalThis.fetch = origFetch;
+      supabase.auth.getSession = origGetSession;
+    }
+  });
+
+  test('#16: ApiHubWebhooks edits URL and description in place via InlineEdit, retains failed drafts, and renders plain text for viewers', async () => {
+    const origFetch = globalThis.fetch;
+    const supabase = getSupabase();
+    const origGetSession = supabase.auth.getSession;
+    const prevAuthState = useAuthStore.getState();
+    supabase.auth.getSession = (async () => ({ data: { session: { access_token: 'tok-owner' } }, error: null })) as unknown as typeof supabase.auth.getSession;
+
+    let currentSub = {
+      id: 'whsub_edit_1', workspaceId: 'ws-edit', url: 'https://hooks.example.com/v1', description: 'Initial bridge',
+      events: ['invoice.posted'], enabled: true, secretLastFour: 'abcd', consecutiveFailures: 0,
+      createdAt: '2026-11-29T10:00:00.000Z', updatedAt: '2026-11-29T10:00:00.000Z',
+    };
+    const updates: Array<Record<string, unknown>> = [];
+    let failNextUpdate = false;
+    const jsonResp = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = typeof input === 'string' ? input : input.toString();
+      if (target.startsWith('/api/v1/webhooks')) {
+        return jsonResp({ subscriptions: [currentSub], deliveries: [], outboxCounts: { pending: 0, retry: 0, deadLetter: 0 } });
+      }
+      if (target.endsWith('/api/v1/commands/webhook.update')) {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as { input: Record<string, unknown> };
+        updates.push(parsed.input);
+        if (failNextUpdate) {
+          failNextUpdate = false;
+          return jsonResp({ ok: false, error: 'Destination refused by SSRF check', code: 'UNSAFE_WEBHOOK_TARGET' }, 422);
+        }
+        currentSub = {
+          ...currentSub,
+          ...(typeof parsed.input.url === 'string' ? { url: parsed.input.url } : {}),
+          ...(typeof parsed.input.description === 'string' ? { description: parsed.input.description } : {}),
+        };
+        return jsonResp({ ok: true, data: { subscription: currentSub } });
+      }
+      return jsonResp({ ok: true, data: {} });
+    }) as typeof fetch;
+
+    try {
+      useAuthStore.setState({
+        user: { uid: 'u-owner', email: 'owner@example.com' } as never,
+        workspaces: [{ id: 'ws-edit', uid: 'u-owner', name: 'Books', currency: 'USD', members: ['u-owner'], roles: { 'u-owner': 'owner' } }] as never,
+        currentWorkspaceId: 'ws-edit',
+      });
+
+      const view = render(<ApiHubWebhooks workspaceId="ws-edit" />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+      // Edit URL in place via InlineEdit
+      fireEvent.click(screen.getByText('https://hooks.example.com/v1'));
+      const urlInput = screen.getByLabelText(/Webhook URL for/i) as HTMLInputElement;
+      fireEvent.change(urlInput, { target: { value: 'https://hooks.example.com/v2' } });
+      await act(async () => {
+        fireEvent.keyDown(urlInput, { key: 'Enter' });
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      assert.deepEqual(updates[0], { subscriptionId: 'whsub_edit_1', url: 'https://hooks.example.com/v2' });
+      assert.ok(screen.getByText('https://hooks.example.com/v2'));
+
+      // Failed save reopens InlineEdit with typed description draft intact
+      failNextUpdate = true;
+      fireEvent.click(screen.getByText('Initial bridge'));
+      const descInput = screen.getByLabelText(/Webhook description for/i) as HTMLInputElement;
+      fireEvent.change(descInput, { target: { value: 'Draft kept on failure' } });
+      await act(async () => {
+        fireEvent.keyDown(descInput, { key: 'Enter' });
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      const reopenedInput = screen.getByLabelText(/Webhook description for/i) as HTMLInputElement;
+      assert.equal(reopenedInput.value, 'Draft kept on failure', 'InlineEdit retains typed draft when webhook.update fails');
+
+      // Non-owner viewer sees plain text (no InlineEdit buttons)
+      view.unmount();
+      useAuthStore.setState({
+        user: { uid: 'u-viewer', email: 'viewer@example.com' } as never,
+        workspaces: [{ id: 'ws-edit', uid: 'u-owner', name: 'Books', currency: 'USD', members: ['u-owner', 'u-viewer'], roles: { 'u-owner': 'owner', 'u-viewer': 'viewer' } }] as never,
+        currentWorkspaceId: 'ws-edit',
+      });
+      const viewerView = render(<ApiHubWebhooks workspaceId="ws-edit" />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      assert.ok(screen.getByText('https://hooks.example.com/v2'));
+      assert.equal(viewerView.container.querySelectorAll('[data-inline-edit]').length, 0, 'viewers see plain text without InlineEdit triggers');
+    } finally {
+      useAuthStore.setState(prevAuthState);
+      globalThis.fetch = origFetch;
+      supabase.auth.getSession = origGetSession;
+    }
   });
 });
