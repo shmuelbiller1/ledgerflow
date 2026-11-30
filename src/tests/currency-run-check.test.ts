@@ -59,25 +59,55 @@ test('a file or suite that failed as a whole always blocks, apart from the tests
   assert.ok(!update(parseReport(whole), known, 'JPY', true).some(k => k.file === 'src/tests/e.test.tsx'));
 });
 
-test('the reporter reports a file whose process died, and a suite whose hook threw, as failed as a whole', async () => {
+test('the reporter reports a file whose process died, and a suite whose hook threw, as failed as a whole', { timeout: 60_000 }, async () => {
   const { execFileSync } = await import('node:child_process');
   const os = await import('node:os');
   const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'currency-reporter-'));
   try {
     fs.writeFileSync(path.join(dir, 'killed.test.mjs'), "import test from 'node:test';\ntest('first', () => {});\ntest('dies', () => { process.kill(process.pid, 'SIGKILL'); });\ntest('never runs', () => {});\n");
+    fs.writeFileSync(path.join(dir, 'exits.test.mjs'), "import test from 'node:test';\ntest('fails', () => { throw new Error('known'); });\n");
+    fs.writeFileSync(path.join(dir, 'aborts.test.mjs'), "import test from 'node:test';\ntest('fails', () => { throw new Error('known'); });\ntest('dies', () => { process.abort(); });\n");
     fs.writeFileSync(path.join(dir, 'hook.test.mjs'), "import test, { describe, before } from 'node:test';\ndescribe('hooked', () => { before(() => { throw new Error('hook broke'); }); test('inside', () => {}); });\ndescribe('plain', () => { test('fails', () => { throw new Error('no'); }); test('passes', () => {}); });\n");
     const out = path.join(dir, 'report.jsonl');
     try {
-      execFileSync(process.execPath, ['--test', `--test-reporter=${path.resolve('scripts/currency-reporter.mjs')}`, `--test-reporter-destination=${out}`, 'killed.test.mjs', 'hook.test.mjs'], { cwd: dir, stdio: 'ignore', env: { ...process.env, NODE_TEST_CONTEXT: undefined, NODE_OPTIONS: undefined } }); // a run of its own, not a part of this one
+      execFileSync(process.execPath, ['--test', `--test-reporter=${path.resolve('scripts/currency-reporter.mjs')}`, `--test-reporter-destination=${out}`, 'killed.test.mjs', 'hook.test.mjs', 'exits.test.mjs', 'aborts.test.mjs'], { cwd: dir, stdio: 'ignore', env: { ...process.env, NODE_TEST_CONTEXT: undefined, NODE_OPTIONS: undefined } }); // a run of its own, not a part of this one
     } catch { /* the run fails, as it should */ }
     const results = parseReport(fs.readFileSync(out, 'utf8'));
     const whole = results.filter(r => r.whole).map(r => `${r.test} | ${r.message}`);
-    assert.equal(whole.length, 2, JSON.stringify(results));
+    assert.equal(whole.length, 3, JSON.stringify(results));
+    assert.ok(whole.includes('aborts.test.mjs (the file itself) | test failed'), 'a crash after a failing test still counts');
+    assert.deepEqual(results.filter(r => r.file === 'exits.test.mjs').map(r => `${r.test}=${r.status}`), ['fails=fail'], 'exit code 1 after a failing test is that failure');
     assert.ok(whole.includes('killed.test.mjs (the file itself) | test failed'), 'the killed file');
     assert.ok(whole.includes('hooked (the suite itself) | hook broke'), 'the suite whose hook threw');
     assert.deepEqual(results.filter(r => !r.whole && r.file.endsWith('hook.test.mjs')).map(r => `${r.test}=${r.status}`), ['hooked > inside=cancelled', 'plain > fails=fail', 'plain > passes=pass'], 'a suite that only has failing tests is not failed as a whole');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('exit code 1 after the file\'s failing tests (one defined in a helper too) is those failures; with none, or by a signal, it counts', async () => {
+  // what node sends when --test-force-exit loses the end of a file's stream: every test, then "test failed"
+  // for the file with exit code 1 (seen in CI on loans-view and locally on save-failures-books)
+  const cwd = process.cwd();
+  const leaf = (file: string, name: string, ok: boolean) => [
+    { type: 'test:start', data: { nesting: 0, name, file: `${cwd}/${file}` } },
+    { type: ok ? 'test:pass' : 'test:fail', data: { nesting: 0, name, file: `${cwd}/${file}`, details: { type: 'test', ...(ok ? {} : { error: { failureType: 'testCodeFailure', message: 'known' } }) } } },
+  ];
+  const fileFailed = (file: string, exitCode: number | null, signal: string | null) => [
+    { type: 'test:fail', data: { nesting: 0, name: file, file: `${cwd}/${file}`, details: { type: 'test', error: { failureType: 'testCodeFailure', message: 'test failed', exitCode, signal } } } },
+  ];
+  const events = [
+    ...leaf('src/tests/own.test.tsx', 'a', true), ...leaf('src/tests/own.test.tsx', 'b', false), ...fileFailed('src/tests/own.test.tsx', 1, null),
+    ...leaf('src/tests/shared.test.tsx', 'module loads', true), ...leaf('src/tests/helpers/harness.ts', 'shared case', false), ...fileFailed('src/tests/shared.test.tsx', 1, null),
+    ...leaf('src/tests/passing.test.tsx', 'a', true), ...fileFailed('src/tests/passing.test.tsx', 1, null),
+    ...leaf('src/tests/oom.test.tsx', 'a', false), ...fileFailed('src/tests/oom.test.tsx', null, 'SIGKILL'),
+    ...leaf('src/tests/crash.test.tsx', 'a', false), ...fileFailed('src/tests/crash.test.tsx', 7, null),
+  ];
+  const { default: reporter } = await import('../../scripts/currency-reporter.mjs');
+  let out = '';
+  for await (const chunk of reporter(events)) out += chunk;
+  const whole = parseReport(out).filter(r => r.whole).map(r => r.file);
+  assert.deepEqual(whole, ['src/tests/passing.test.tsx', 'src/tests/oom.test.tsx', 'src/tests/crash.test.tsx']);
+  assert.equal(parseReport(out).filter(r => !r.whole).length, 7, 'every test still reported');
 });
 
 test('the committed list is well formed: yen or KWD only, each test once, a category for each', () => {
