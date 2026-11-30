@@ -23,9 +23,11 @@ export default function ImportAcceptanceView() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
   const [asOf, setAsOf] = useState(getLocalDateISO());
-  const [source, setSource] = useState<{ name: string; data: SourceTrialBalance } | null>(null);
+  const [sourceFile, setSource] = useState<{ scope: string; name: string; data: SourceTrialBalance } | null>(null);
   const [result, setResult] = useState<{ key: string; rows?: LedgerRow[]; error?: string } | null>(null);
   const currency = workspace?.currency || 'USD';
+  const scope = JSON.stringify([workspace?.id, currency]);
+  const source = sourceFile?.scope === scope ? sourceFile : null;
   const key = workspace && source && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? new URLSearchParams({ workspaceId: workspace.id, asOfDate: asOf }).toString() : '';
 
   useEffect(() => {
@@ -45,16 +47,19 @@ export default function ImportAcceptanceView() {
   const readFile = async (file: File | undefined) => {
     if (!file) return;
     const text = await file.text();
-    setSource({ name: file.name, data: readSourceTrialBalance(text) });
+    const current = useAuthStore.getState().getCurrentWorkspace();
+    if (current?.id !== workspace?.id || current?.currency !== workspace?.currency) return;
+    setSource({ scope, name: file.name, data: readSourceTrialBalance(text, currency) });
   };
 
   return (
     <section aria-labelledby="import-acceptance-title" className="space-y-4">
       <h2 id="import-acceptance-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.import-acceptance', 'Import acceptance')}</h2>
       <p className="text-sm text-[var(--muted)]">{reportText('r.upload-the-old-system-s-trial-balance-for-the-da', 'Upload the old system\'s trial balance for the date the books moved (QuickBooks: Reports → Trial Balance → Export to CSV). Each account and the main totals are set against')} {BRAND_NAME}{reportText('r.s-on-the-same-date', '\'s on the same date.')}</p>
+      <p className="text-sm text-[var(--muted)]">{reportText('r.source-amounts-must-use-the-books-currency', 'Source amounts must use the books currency:')} {currency}. {reportText('r.this-comparison-does-not-convert-currencies', 'This comparison does not convert currencies.')}</p>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.source-trial-balance-csv', 'Source trial balance (CSV)')}
-          <input type="file" accept=".csv,text/csv" onChange={e => { void readFile(e.target.files?.[0]); }} className="text-[var(--text)]" />
+          <input key={scope} type="file" accept=".csv,text/csv" onChange={e => { void readFile(e.target.files?.[0]); }} className="text-[var(--text)]" />
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={field} /></label>
       </div>

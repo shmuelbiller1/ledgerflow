@@ -5,6 +5,7 @@
  * offers "Apply deposit", which applies the waiting deposits up to what is due.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -83,3 +84,25 @@ describe('Estimates and the invoice made from one', () => {
     assert.deepEqual((applied[0].body as { allocations: unknown[] }).allocations, [{ documentId: 'i1', documentType: 'invoice', amountCents: 20000 }]);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input, money } of currencyBookCases) {
+  test(`${currency} deposit input saves exact minor units and currency`, async () => {
+    setComponentWorkspace('bookkeeper', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'matrix-payment' } });
+    try {
+      render(<EstimateDepositDialog estimate={{ ...estimate, currency }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Deposit (${currency})`) as HTMLInputElement;
+      assert.equal(amount.inputMode, 'decimal');
+      fireEvent.change(amount, { target: { value: input } });
+      const button = screen.getByRole('button', { name: `Record ${money} deposit` });
+      await act(async () => { fireEvent.click(button); });
+      const posted = calls.filter(c => c.url === '/api/v1/payments');
+      assert.equal(posted.length, 1);
+      assert.equal((posted[0].body as Record<string, unknown>).amountCents, 12345);
+      assert.equal((posted[0].body as Record<string, unknown>).workspaceId, 'component-workspace');
+      assert.equal((posted[0].body as Record<string, unknown>).estimateId, 'e1');
+    } finally { cleanup(); }
+  });
+}

@@ -5,6 +5,7 @@
  * estimate schedules with drafts due.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -125,3 +126,20 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
     assert.equal(acceptLink.getAttribute('href'), '/e/est_tok_101');
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} quote proposal retains its currency and amount after optional-item selection`, () => {
+    setComponentWorkspace('owner', currency); markComponentCollectionsLoaded('estimates', 'customers');
+    useDataNeedsStore.setState({ failed: {} as never });
+    useLedgerStore.setState({ estimates: [{ ...openEst, amountCents: 12345,
+      lines: [{ description: 'Matrix service', quantity: 1, unitPriceCents: 12345, amountCents: 12345 }] }], customers: [customer], truncatedCollections: {} });
+    try {
+      render(<CustomerQuotesReportView />);
+      fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
+      assert.ok(screen.getByLabelText('One-page proposal text').textContent?.includes(`Total: ${input} ${currency}`));
+      assert.ok(screen.getByRole('link', { name: '/e/est_tok_101' }));
+    } finally { cleanup(); }
+  });
+}

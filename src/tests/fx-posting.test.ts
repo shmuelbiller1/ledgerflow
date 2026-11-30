@@ -160,6 +160,25 @@ describe('Foreign-currency postings', () => {
     assert.deepEqual(allocateCents(10000, [6000, 4000]), [6000, 4000]);
     assert.deepEqual(allocateCents(500, [0, 0]), [500, 0]);
   });
+
+  for (const [currency, foreignCurrency, amountCents, rate, expectedHome] of [
+    ['JPY', 'USD', 10000, 150, 15000],
+    ['KWD', 'USD', 10000, 0.3075, 30750],
+  ] as const) {
+    test(`${currency} books post a foreign invoice at its quoted major-unit rate exactly once`, async () => {
+      sent.length = 0;
+      const ctx = context(); ctx.workspaces = [{ ...ctx.workspaces[0], currency }];
+      await LedgerPostService.postInvoiceLedger('matrix-fx', {
+        number: 'MATRIX-FX', customerId: 'c1', date: '2026-03-10', dueDate: '2026-04-10',
+        amountCents, currency: foreignCurrency, exchangeRate: rate, status: 'sent',
+      }, 'w1', 'u1', undefined, ctx);
+      const entry = sent[0][0];
+      assert.equal(entry.currency, currency);
+      assert.equal(entry.metadata?.documentExchangeRate, rate);
+      assert.deepEqual(byAccount(entry), { ar: expectedHome, rev: -expectedHome });
+    });
+  }
+
 });
 
 describe('Repost check', () => {

@@ -161,3 +161,14 @@ describe('Data-health checks added later', () => {
     assert.deepEqual(runDataChecks({ ...ctx, payments: undefined }).filter(f => f.checkId === 'payment-ledger'), [], 'not checked without the payments');
   });
 });
+
+for (const [currency, expected] of [['JPY', '¥12,345'], ['KWD', 'KWD\u00a012.345']] as const) {
+  test(`${currency} data-check findings show the unbalanced amount in the books minor units`, () => {
+    const ctx = base(); ctx.baseCurrency = currency;
+    ctx.transactions = [makeTransaction({ id: 'matrix-off', currency, exchangeRate: 1, date: '2026-09-01',
+      lines: [{ accountId: 'cash', amountCents: 13345 }, { accountId: 'rev', amountCents: -1000 }] })];
+    const finding = runDataChecks(ctx).find(f => f.checkId === 'unbalanced');
+    assert.ok(finding); assert.ok(finding.description.includes(expected));
+    assert.equal(finding.record?.id, 'matrix-off');
+  });
+}
