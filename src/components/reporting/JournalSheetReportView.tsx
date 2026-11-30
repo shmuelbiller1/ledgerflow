@@ -27,8 +27,8 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
 
   const { startDate: from, endDate: to } = startDate || endDate ? { startDate, endDate } : yearRange(selectedYear);
   const sheet = useMemo(
-    () => computeJournalSheet(transactions || [], accounts || [], from, to),
-    [transactions, accounts, from, to]
+    () => computeJournalSheet(transactions || [], accounts || [], from, to, bookCurrency),
+    [transactions, accounts, from, to, bookCurrency]
   );
   const unbalancedCount = sheet.unbalanced.length;
   // R-5: the first page draws at once; an unbalanced entry is always drawn, as the header counts it

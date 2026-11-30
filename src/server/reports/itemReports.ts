@@ -177,7 +177,7 @@ export interface JournalSheet {
  * are left out via isPostable), oldest first, with debits and credits in the base currency.
  * Balance is checked on the amounts as posted, the same rule the posting validator applies.
  */
-export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string): JournalSheet {
+export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string, homeCurrency?: string): JournalSheet {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const entries = transactions
     .filter(tx => isPostable(tx) && inDocumentRange(tx.date, startDate, endDate))
@@ -186,7 +186,7 @@ export function computeJournalSheet(transactions: Transaction[], accounts: Chart
       let creditCents = 0;
       let rawNet = 0;
       const lines = (tx.lines || []).map((line, i) => {
-        const base = lineAmount(line, tx);
+        const base = lineAmount(line, tx, homeCurrency);
         rawNet += Math.round(line.amountCents || 0);
         if (base > 0) debitCents += base; else creditCents -= base;
         return {
