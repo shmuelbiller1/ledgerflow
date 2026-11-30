@@ -58,7 +58,7 @@ function assertVendorWorkspace(workspaceId: string, value: string | undefined): 
 }
 
 export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, VendorResult> = {
-  name: 'vendor.create',
+  name: 'vendor.create', apiKeyScope: 'write:vendors',
   input: vendorCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: VendorCreateInput) {
@@ -107,7 +107,7 @@ export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, Ve
 };
 
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
-  name: 'vendor.update',
+  name: 'vendor.update', apiKeyScope: 'write:vendors',
   input: vendorUpdateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: VendorUpdateInput) {

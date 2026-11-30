@@ -119,6 +119,7 @@ export interface MergeInput {
 export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{ kept: string; removed: string; moved: Record<string, number> }> {
   const side = SIDES[input.side];
   if (input.keepId === input.mergeId) throw new ContactMergeError(400, 'Choose two different contacts');
+  const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
 
   return db.runTransaction(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -175,12 +176,32 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       if (hit) updates.set(`recurring/${d.id}`, { collection: 'recurring', id: d.id, data });
     }
 
+    const externalLinkDocs = hasExternalEntityLinks
+      ? (await t.get(
+          db.collection('externalEntityLinks')
+            .where('workspaceId', '==', input.workspaceId)
+            .where('entityType', '==', input.side)
+            .where('internalId', '==', input.mergeId),
+        )).docs
+      : [];
+
     const now = new Date().toISOString();
     const note: ContactNote = { id: `merge-${input.mergeId}`, text: `Merged with "${String(dup.name || input.mergeId)}"`, at: now, ...(input.email ? { by: input.email } : {}) };
     const moved: Record<string, number> = {};
     for (const { collection, id, data } of updates.values()) {
       t.set(db.collection(collection).doc(id), { ...data, updatedAt: now });
       moved[collection] = (moved[collection] || 0) + 1;
+    }
+    for (const linkDoc of externalLinkDocs) {
+      const linkData = linkDoc.data();
+      if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === input.side && linkData.internalId === input.mergeId) {
+        t.set(db.collection('externalEntityLinks').doc(linkDoc.id), {
+          ...linkData,
+          internalId: input.keepId,
+          updatedAt: now,
+        });
+        moved.externalEntityLinks = (moved.externalEntityLinks || 0) + 1;
+      }
     }
     // Delete the duplicate before updating the kept record so a carried-over
     // unique value (e.g. customers.linkedVendorId) never collides with itself.

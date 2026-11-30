@@ -140,6 +140,9 @@ const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'webhook.test',
   'webhook.replay',
   'webhook.rotatesecret',
+  'integration.sync',
+  'integration.retryexception',
+  'integration.dismissexception',
 ]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -167,6 +170,10 @@ function resolveDynamicEventType(
 ): DomainEventType {
   if (commandName === 'payment.receive' && isPlainRecord(result) && isPlainRecord(result.payment)) {
     if (result.payment.direction === 'made') return 'payment.made';
+    return 'payment.received';
+  }
+  if (commandName === 'reconciliations.banklinepay' && isPlainRecord(result)) {
+    if (result.direction === 'made') return 'payment.made';
     return 'payment.received';
   }
   if (commandName === 'document.post' && isPlainRecord(input)) {
@@ -205,11 +212,20 @@ function deriveAuditlessCommandEvents(
     const docId = String(inp.docId ?? '');
     if (!docId) return [];
     const type = resolveDynamicEventType(commandName, input, result);
+    const approval = isPlainRecord(res.approvalNotice) && typeof res.approvalNotice.invoiceId === 'string' && typeof res.approvalNotice.event === 'string'
+      ? {
+          approvalNotice: {
+            invoiceId: res.approvalNotice.invoiceId,
+            event: res.approvalNotice.event,
+            ...(isPlainRecord(res.approvalNotice.invoiceSnapshot) ? { invoiceSnapshot: res.approvalNotice.invoiceSnapshot } : {}),
+          },
+        }
+      : {};
     return [{
       type,
       entityType: collection || 'document',
       entityId: docId,
-      payload: { action: String(inp.action ?? 'post') },
+      payload: { action: String(inp.action ?? 'post'), ...approval },
     }];
   }
   if (commandName === 'contact.delete' && !inp.checkOnly) {
@@ -532,6 +548,25 @@ export function deriveCommandDomainEvents(
 
   if (summaries.length === 0) return [];
   const mappedType = resolveDynamicEventType(command.name, input, result);
+  const res = isPlainRecord(result) ? result : {};
+  const inp = isPlainRecord(input) ? input : {};
+  const approvalExtra = isPlainRecord(res.approvalNotice)
+    && typeof res.approvalNotice.invoiceId === 'string'
+    && typeof res.approvalNotice.event === 'string'
+    ? {
+        approvalNotice: {
+          invoiceId: res.approvalNotice.invoiceId,
+          event: res.approvalNotice.event,
+          ...(isPlainRecord(res.approvalNotice.invoiceSnapshot) ? { invoiceSnapshot: res.approvalNotice.invoiceSnapshot } : {}),
+        },
+      }
+    : {};
+  const paymentExtra = (command.name === 'payment.receive' || command.name === 'reconciliations.banklinepay')
+    ? {
+      ...(typeof res.paymentId === 'string' && res.paymentId ? { paymentId: res.paymentId } : {}),
+      ...(inp.sendRemittance === true ? { sendRemittance: true } : {}),
+    }
+    : {};
 
   return summaries.map((summary, index) => ({
     id: allocateOutboxEventId(ctx.db, index, ctx.allocateEventId),
@@ -548,6 +583,8 @@ export function deriveCommandDomainEvents(
       action: summary.action,
       description: summary.description,
       ...(summary.details ? { details: summary.details } : {}),
+      ...approvalExtra,
+      ...paymentExtra,
     },
   }));
 }

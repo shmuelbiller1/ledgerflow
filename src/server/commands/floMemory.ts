@@ -24,7 +24,7 @@ export const setMemoryInput = z.object({
 }).strict();
 
 export const setMemoryCommand: CommandDefinition<typeof setMemoryInput, { settings: MemorySettings }> = {
-  name: 'assistant.setmemory',
+  name: 'assistant.setmemory', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: setMemoryInput,
   roles: [...ALL_ROLES],
@@ -54,7 +54,7 @@ export const setMemoryCommand: CommandDefinition<typeof setMemoryInput, { settin
 export const forgetMemoryInput = z.object({}).strict();
 
 export const forgetMemoryCommand: CommandDefinition<typeof forgetMemoryInput, { deleted: number }> = {
-  name: 'assistant.forgetmemory',
+  name: 'assistant.forgetmemory', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: forgetMemoryInput,
   roles: [...ALL_ROLES],

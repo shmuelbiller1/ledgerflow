@@ -36,7 +36,7 @@ type RestoreInput = z.output<typeof projectRestoreInput>;
 type ProjectRow = Record<string, unknown> & { id?: string };
 
 export const projectDeleteCommand: CommandDefinition<typeof projectDeleteInput, { project: ProjectRow }> = {
-  name: 'project.delete',
+  name: 'project.delete', apiKeyScope: 'write:projects',
   input: projectDeleteInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
@@ -100,7 +100,7 @@ export const projectDeleteCommand: CommandDefinition<typeof projectDeleteInput, 
 };
 
 export const projectRestoreCommand: CommandDefinition<typeof projectRestoreInput, { project: ProjectRow }> = {
-  name: 'project.restore',
+  name: 'project.restore', apiKeyScope: 'write:projects',
   input: projectRestoreInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: RestoreInput) {
@@ -174,7 +174,7 @@ function projectFields(input: z.output<typeof projectCreateInput>) {
 type CreatedProject = ReturnType<typeof projectFields> & { id: string; workspaceId: string; createdAt: string };
 
 export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, { project: CreatedProject }> = {
-  name: 'project.create',
+  name: 'project.create', apiKeyScope: 'write:projects',
   input: projectCreateInput,
   roles: ROLES,
   allowPlatformAdmin: true,

@@ -12,7 +12,7 @@ type StageDefineResult = Awaited<ReturnType<typeof defineStagesInTransaction>>;
 type StageMoveResult = Awaited<ReturnType<typeof moveToStageInTransaction>>;
 
 export const stageDefineCommand: CommandDefinition<typeof stageDefineInput, StageDefineResult> = {
-  name: 'stages.define',
+  name: 'stages.define', apiKeyScope: 'write:workspaces',
   input: stageDefineInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: StageDefineInput) {
@@ -52,7 +52,7 @@ export const stageDefineCommand: CommandDefinition<typeof stageDefineInput, Stag
 };
 
 export const stageMoveCommand: CommandDefinition<typeof stageMoveInput, StageMoveResult> = {
-  name: 'stages.move',
+  name: 'stages.move', apiKeyScope: 'write:workspaces',
   input: stageMoveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: StageMoveInput) {

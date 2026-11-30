@@ -25,7 +25,7 @@ export const rmaRequestInput = z.object({
 }).strict();
 
 export const rmaRequestCommand: CommandDefinition<typeof rmaRequestInput, Record<string, unknown>> = {
-  name: 'rma.request',
+  name: 'rma.request', apiKeyScope: 'write:transactions',
   input: rmaRequestInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {
@@ -83,7 +83,7 @@ export const rmaMoveInput = z.object({
 }).strict();
 
 export const rmaMoveCommand: CommandDefinition<typeof rmaMoveInput, Record<string, unknown>> = {
-  name: 'rma.move',
+  name: 'rma.move', apiKeyScope: 'write:transactions',
   input: rmaMoveInput,
   roles: [...WRITERS],
   async handler(ctx, _tx, input) {

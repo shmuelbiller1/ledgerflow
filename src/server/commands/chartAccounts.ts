@@ -70,7 +70,7 @@ async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<
 }
 
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {
-  name: 'chartaccount.update',
+  name: 'chartaccount.update', apiKeyScope: 'write:ledger',
   input: chartAccountUpdateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
@@ -193,7 +193,7 @@ type CreateInput = z.output<typeof chartAccountCreateInput>;
 export type AccountCreated = { id: string; code: string; name: string; created: boolean };
 
 export const chartAccountCreateCommand: CommandDefinition<typeof chartAccountCreateInput, AccountCreated> = {
-  name: 'chartaccount.create',
+  name: 'chartaccount.create', apiKeyScope: 'write:ledger',
   input: chartAccountCreateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: CreateInput) {
@@ -298,7 +298,7 @@ const ACCOUNT_REFERENCES: ReadonlyArray<{ collection: string; fields: readonly s
 ];
 
 export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDeleteInput, AccountRemoved> = {
-  name: 'chartaccount.delete',
+  name: 'chartaccount.delete', apiKeyScope: 'write:ledger',
   input: chartAccountDeleteInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
@@ -377,7 +377,7 @@ function accountIdConflict() {
 }
 
 export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountRegisterInput, { account: RegisteredAccount }> = {
-  name: 'chartaccount.register',
+  name: 'chartaccount.register', apiKeyScope: 'write:ledger',
   input: chartAccountRegisterInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

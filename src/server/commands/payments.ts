@@ -1,11 +1,9 @@
-import { deferEffects } from '../services/sandboxEffects';
 import { z } from 'zod';
 import type { Transaction } from '../db/firestore';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { formatMoney } from '../../lib/moneyFormat';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { findPaymentType } from '../../lib/paymentTypes';
-import { afterPaymentRecorded, paymentEffectIntents } from '../services/afterPayment';
 import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
@@ -132,7 +130,7 @@ async function previewPayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
 }
 
 export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput, PaymentResult, PreparedPayment> = {
-  name: 'payment.receive',
+  name: 'payment.receive', apiKeyScope: 'write:transactions',
   input: paymentReceiveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   // the legacy route skipped its role check for a platform admin (audit F4/F5 pin that)
@@ -168,12 +166,6 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
         : /NOT_FOUND|not found/i.test(message) ? 404 : 400;
       throw Object.assign(new Error(message), { status });
     }
-    const payment = { ...result.payment, id: result.paymentId };
-    const options = { remittance: Boolean(_input.sendRemittance) };
-    deferEffects(ctx.db, paymentEffectIntents(ctx.workspace, payment, options), ctx.afterCommit, async () => {
-      const remittance = await afterPaymentRecorded(ctx.db, payment, ctx.actor, options);
-      return _input.sendRemittance ? { remittance } : undefined;
-    });
     return result;
   },
   preview: previewPayment,
@@ -231,7 +223,7 @@ const creditApplyInput = z.object({
 }).strict();
 
 export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInput, Record<string, unknown>> = {
-  name: 'payment.creditapply',
+  name: 'payment.creditapply', apiKeyScope: 'write:transactions',
   input: creditApplyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -274,7 +266,7 @@ const creditRefundInput = z.object({
 }).strict();
 
 export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundInput, Record<string, unknown>> = {
-  name: 'payment.creditrefund',
+  name: 'payment.creditrefund', apiKeyScope: 'write:transactions',
   input: creditRefundInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -314,7 +306,7 @@ const creditAutoApplyInput = z.object({
 }).strict();
 
 export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAutoApplyInput, Awaited<ReturnType<typeof autoApplyCredits>>> = {
-  name: 'payment.creditsautoapply',
+  name: 'payment.creditsautoapply', apiKeyScope: 'write:transactions',
   input: creditAutoApplyInput,
   roles: [...LEDGER_WRITERS],
   async handler(ctx, tx, input) {
@@ -364,7 +356,7 @@ const depositInput = z.object({
 }).strict();
 
 export const paymentDepositCommand: CommandDefinition<typeof depositInput, Awaited<ReturnType<typeof createDeposit>>> = {
-  name: 'payment.deposit',
+  name: 'payment.deposit', apiKeyScope: 'write:transactions',
   input: depositInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -404,7 +396,7 @@ const applyInput = z.object({
 }).strict();
 
 export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<ReturnType<typeof applyUnappliedPayment>>> = {
-  name: 'payment.apply',
+  name: 'payment.apply', apiKeyScope: 'write:transactions',
   input: applyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -449,7 +441,7 @@ const voidInput = z.object({
 }).strict();
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {
-  name: 'payment.void',
+  name: 'payment.void', apiKeyScope: 'write:transactions',
   input: voidInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',

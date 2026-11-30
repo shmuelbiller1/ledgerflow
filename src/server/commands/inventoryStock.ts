@@ -45,7 +45,7 @@ const cogsFor = (ctx: { workspaceId: string; actor: string; email?: string; user
 });
 
 export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, CogsResult, CogsAccounts> = {
-  name: 'inventory.cogs',
+  name: 'inventory.cogs', apiKeyScope: 'write:transactions',
   input: inventoryCogsInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -196,6 +196,7 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
       };
     },
     inverse() { return null; },
+    apiKeyScope: 'write:transactions',
     risk: 'normal',
     describe: {
       sentence,
@@ -255,7 +256,7 @@ const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record
 });
 
 export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueInput, StockRevaluationResult, StockRevaluationSetup> = {
-  name: 'inventory.revalue',
+  name: 'inventory.revalue', apiKeyScope: 'write:transactions',
   input: inventoryRevalueInput,
   roles: ['owner', 'accountant'],
   dated: 'date',

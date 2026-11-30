@@ -9,6 +9,7 @@ import { requirePlanCapacity } from '../middleware/planCapacity';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
+import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
 import { publishCommandOutbox } from '../events/outboxDispatcher';
 import type { AnyCommandDefinition, CommandAuditResult, CommandContext as RegisteredContext, CommandDefinition, CommandExecutionOutcome, CommandInvocation, CommandPreviewOutcome, CommandRole } from '../commands/types';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
@@ -425,15 +426,18 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
       }, { db: ctx.db, tx });
     }
   }
-  if (outboxWriter && !ctx.db.sandboxId) {
-    const envelopes = deriveCommandDomainEvents(
-      command,
-      allocateEventId ? { ...ctx, allocateEventId } : ctx,
-      input,
-      result,
-      summaries,
-    );
-    if (envelopes.length > 0) outboxWriter(ctx, tx, envelopes);
+  const effectiveAllocator = allocateEventId
+    ?? ((ctx.db.sandboxId || !outboxWriter) ? (index: number) => `sandbox_evt_${index}` : undefined);
+  const envelopes = deriveCommandDomainEvents(
+    command,
+    effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx,
+    input,
+    result,
+    summaries,
+  );
+  recordDomainEventEffectIntents(ctx.db, ctx.workspace, envelopes, input, result);
+  if (outboxWriter && !ctx.db.sandboxId && envelopes.length > 0) {
+    outboxWriter(ctx, tx, envelopes);
   }
   // The sandbox uses the first summary to label a step; every summary goes to the live audit chain.
   return { result, summary: summaries[0] ?? null };

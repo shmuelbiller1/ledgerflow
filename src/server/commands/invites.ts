@@ -49,7 +49,7 @@ async function target({ db, user }: Context, { token }: z.output<typeof input>, 
 }
 
 export const inviteAcceptCommand: CommandDefinition<typeof input, { workspaceId: string; role?: string }> = {
-  name: 'invite.accept', input, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true, risk: 'high',
+  name: 'invite.accept', apiKeyScope: 'write:workspaces', input, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true, risk: 'high',
   async authorizeInput({ user }) { requireVerifiedEmail(user); },
   async handler(ctx, tx, fields) {
     const { inviteRef, invite, wsRef, data, members, alreadyListed } = await target(ctx, fields, tx);

@@ -32,7 +32,7 @@ type TaskStatusResult = Awaited<ReturnType<typeof setTaskStatusInTransaction>>;
 type TaskRecordResult = { task: Task };
 
 export const taskCreateCommand: CommandDefinition<typeof taskCreateInput, TaskRecordResult> = {
-  name: 'tasks.create',
+  name: 'tasks.create', apiKeyScope: 'write:workspaces',
   input: taskCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: TaskCreateInput) {
@@ -113,7 +113,7 @@ export const taskCreateCommand: CommandDefinition<typeof taskCreateInput, TaskRe
 };
 
 export const taskStatusCommand: CommandDefinition<typeof taskStatusInput, TaskStatusResult> = {
-  name: 'tasks.status',
+  name: 'tasks.status', apiKeyScope: 'write:workspaces',
   input: taskStatusInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: TaskStatusInput) {
@@ -172,7 +172,7 @@ export const taskStatusCommand: CommandDefinition<typeof taskStatusInput, TaskSt
 };
 
 export const taskRemoveCommand: CommandDefinition<typeof taskRemoveInput, Task> = {
-  name: 'tasks.remove',
+  name: 'tasks.remove', apiKeyScope: 'write:workspaces',
   input: taskRemoveInput,
   // Any member who created the task may remove it, even if their role changed after creation.
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],

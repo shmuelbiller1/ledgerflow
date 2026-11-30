@@ -24,7 +24,7 @@ function validateLinkInput(input: EntryLinkCreateInput): asserts input is EntryL
 }
 
 export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInput, EntryLinkCreateResult> = {
-  name: 'entrylink.create',
+  name: 'entrylink.create', apiKeyScope: 'write:workspaces',
   input: entryLinkCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: EntryLinkCreateInput) {
@@ -79,7 +79,7 @@ export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInp
 };
 
 export const entryLinkRemoveCommand: CommandDefinition<typeof entryLinkRemoveInput, EntryLink> = {
-  name: 'entrylink.remove',
+  name: 'entrylink.remove', apiKeyScope: 'write:workspaces',
   input: entryLinkRemoveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: EntryLinkRemoveInput) {

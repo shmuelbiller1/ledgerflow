@@ -33,7 +33,6 @@ import {
   type UpdateBankLinePrepared,
 } from '../services/reconciliationWriteService';
 import {
-  afterPaymentRecorded,
   payFromBankLineInTransaction,
   preparePayFromBankLine,
   prepareSplitBankLine,
@@ -62,7 +61,7 @@ export const reconcileInput = z.object({
 }).strict();
 
 export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status: 'ok' }, ReconcilePrepared> = {
-  name: 'reconciliations.reconcile',
+  name: 'reconciliations.reconcile', apiKeyScope: 'write:transactions',
   input: reconcileInput,
   roles: [...LEDGER_WRITERS],
   allowPlatformAdmin: true,
@@ -128,7 +127,7 @@ export const clearEntriesCommandInput = z.object({
 }).strict();
 
 export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandInput, { clearedCount: number; undo: boolean }, ClearEntriesPrepared> = {
-  name: 'reconciliations.clear',
+  name: 'reconciliations.clear', apiKeyScope: 'write:transactions',
   input: clearEntriesCommandInput,
   roles: [...LEDGER_WRITERS],
   allowPlatformAdmin: true,
@@ -192,7 +191,7 @@ export const updateBankLineCommandInput = z.object({
 }).strict();
 
 export const updateBankLineCommand: CommandDefinition<typeof updateBankLineCommandInput, { id: string; data: Record<string, unknown> }, UpdateBankLinePrepared> = {
-  name: 'reconciliations.bankline',
+  name: 'reconciliations.bankline', apiKeyScope: 'write:transactions',
   input: updateBankLineCommandInput,
   roles: [...LEDGER_WRITERS],
   allowPlatformAdmin: true,
@@ -241,7 +240,7 @@ export const completeReconciliationCommand: CommandDefinition<
   { reconciliationId: string; completedAt: string; reconciledCount: number },
   CompleteReconciliationPrepared
 > = {
-  name: 'reconciliations.complete',
+  name: 'reconciliations.complete', apiKeyScope: 'write:transactions',
   input: completeReconciliationCommandInput,
   roles: [...LEDGER_WRITERS],
   allowPlatformAdmin: true,
@@ -315,7 +314,7 @@ export const bankLinePayInput = z.object({
 }).strict();
 
 export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { paymentId: string; transactionId: string; unappliedCents: number }, PayFromBankLinePrepared> = {
-  name: 'reconciliations.banklinepay',
+  name: 'reconciliations.banklinepay', apiKeyScope: 'write:transactions',
   input: bankLinePayInput,
   roles: [...LEDGER_WRITERS],
   async prepare(ctx, input) {
@@ -340,9 +339,10 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       },
       ctx.prepared as PayFromBankLinePrepared,
     );
-    // the receipt and the notice go out after the books commit, never inside a retryable callback
-    ctx.afterCommit(async () => { await afterPaymentRecorded(ctx.db, record, ctx.actor); });
-    return result;
+    return {
+      ...result,
+      direction: record.direction === 'made' ? 'made' : 'received',
+    };
   },
   async preview(ctx, input) {
     preparePayFromBankLine({
@@ -398,7 +398,7 @@ export const bankLineSplitInput = z.object({
 }).strict();
 
 export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, { transactionId: string }, SplitBankLinePrepared> = {
-  name: 'reconciliations.banklinesplit',
+  name: 'reconciliations.banklinesplit', apiKeyScope: 'write:transactions',
   input: bankLineSplitInput,
   roles: [...LEDGER_WRITERS],
   async prepare(ctx, input) {
@@ -473,7 +473,7 @@ export const bankRulesRerunInput = z.object({
 }).strict();
 
 export const bankRulesRerunCommand: CommandDefinition<typeof bankRulesRerunInput, { checked: number; changed: number; suggested: number; truncated: boolean; nextCursor?: string }, { workspace: Record<string, unknown> }> = {
-  name: 'reconciliations.bankrules',
+  name: 'reconciliations.bankrules', apiKeyScope: 'write:transactions',
   input: bankRulesRerunInput,
   roles: ['owner', 'accountant'],
   async prepare(ctx) {

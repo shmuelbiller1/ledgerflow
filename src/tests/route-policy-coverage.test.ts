@@ -124,6 +124,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'GET "/api/v1/public/registration-status"',
       "POST '/api/webhook/plaid'",
       "POST '/api/webhook/stripe'",
+      "POST '/api/webhooks/:provider'",
       'POST "/api/v1/telemetry/errors"',
       'POST CSP_REPORT_PATH',
     ]);
@@ -195,6 +196,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'registrationStatusRoutes.ts',
       'stripeWebhookRoutes.ts',
       'plaidWebhookRoutes.ts',
+      'inboundWebhookGatewayRoutes.ts',
       'invitePublicRoutes.ts',
       'customerPortalRoutes.ts',
       'publicInvoiceRoutes.ts',

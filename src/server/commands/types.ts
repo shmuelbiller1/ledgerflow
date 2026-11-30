@@ -109,8 +109,8 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
    */
   apiKeyAllowed?: boolean;
   /**
-   * Explicit API-key scope required to invoke or preview this command (#1073). When omitted,
-   * `requiredApiKeyScope` falls back to `COMMAND_AREA_SCOPE[area] ?? 'write:workspaces'` (fail-closed).
+   * Explicit API-key scope required to invoke or preview this command (#1073 §1C). Every registered command
+   * declares its policy (`extensibility-guardrails.test.ts`); unknown commands fail closed to `'write:workspaces'`.
    */
   apiKeyScope?: ApiKeyCommandScope;
   /** Dot path into the validated input; the runner checks this date against the workspace period lock. */

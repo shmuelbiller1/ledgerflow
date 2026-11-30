@@ -205,6 +205,11 @@ export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
       + 'it records already goes through createPaymentIdempotent; wrapping the batch in a command '
       + 'would promise an atomicity the processor does not offer.',
   },
+  {
+    file: 'src/server/routes/inboundWebhookGatewayRoutes.ts',
+    route: '/api/webhooks/:provider',
+    why: 'INT-1 (#1073) external provider webhook gateway: verifies raw-body HMAC + replay window per integration connection and deduplicates in integrationInboxEvents; all downstream accounting mutations route exclusively through ingestExternalRecordViaCommand -> runRegisteredCommand.',
+  },
 ];
 
 /**

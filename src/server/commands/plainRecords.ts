@@ -101,7 +101,7 @@ function idOf(ref: unknown, fallback?: string): string {
 }
 
 export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, RecordSaved> = {
-  name: 'record.save',
+  name: 'record.save', apiKeyScope: 'write:workspaces',
   input: recordSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
@@ -169,7 +169,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
 };
 
 export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, RecordDeleted> = {
-  name: 'record.delete',
+  name: 'record.delete', apiKeyScope: 'write:workspaces',
   input: recordDeleteInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {

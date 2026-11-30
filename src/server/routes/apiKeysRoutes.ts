@@ -10,7 +10,7 @@ import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatche
 import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
 import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
-import { listSyncExceptions } from "../integrations/syncQuarantine";
+import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -166,13 +166,14 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
     try {
       const workspaceId = String(req.query.workspaceId || '').trim();
       const db = getDb();
-      const [connections, openExceptions] = await Promise.all([
+      const [connections, openExceptions, recentRuns] = await Promise.all([
         listIntegrationConnections(db, workspaceId),
         listSyncExceptions(db, workspaceId, { status: 'open' }),
+        listIntegrationSyncRuns(db, workspaceId, 20),
       ]);
 
       const provider = req.query.provider ? String(req.query.provider).trim() as IntegrationProvider : undefined;
-      const connectionId = req.query.connectionId ? String(req.query.connectionId).trim() : undefined;
+      const connectionId = req.query.connectionId ? String(req.query.connectionId).trim() as string : undefined;
       const entityType = req.query.entityType ? String(req.query.entityType).trim() as ExternalLinkEntityType : undefined;
       const externalId = req.query.externalId ? String(req.query.externalId).trim() : undefined;
 
@@ -183,7 +184,8 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
       res.json({
         status: 'success',
         connections,
-        openExceptions: openExceptions.slice(0, 100),
+        openExceptions: openExceptions.slice(0, 100).map(redactSyncExceptionForClient),
+        recentRuns,
         ...(resolvedLink ? { resolvedLink } : {}),
       });
     } catch (err) {

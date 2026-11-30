@@ -49,7 +49,7 @@ type UserPreferencesInput = z.output<typeof userPreferencesInput>;
 export type UserPreferencesResult = { changed: string[] };
 
 export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInput, UserPreferencesResult> = {
-  name: 'user.preferences',
+  name: 'user.preferences', apiKeyScope: 'write:workspaces',
   input: userPreferencesInput,
   roles: ['owner'],
   scope: 'person',

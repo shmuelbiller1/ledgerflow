@@ -14,6 +14,7 @@ export interface CsrfOptions {
 export function csrfProtection(options: CsrfOptions) {
   const ignoredPrefixes = [
     '/api/webhook/',
+    '/api/webhooks/',
     '/api/v1/workspaces/webhooks/',
     '/api/v1/public/',
     '/api/ai/',

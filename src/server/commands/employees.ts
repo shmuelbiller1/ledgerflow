@@ -105,7 +105,7 @@ async function requireEmployee(ctx: CommandContext, tx: { get(ref: unknown): Pro
 }
 
 export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput, EmployeeSaved> = {
-  name: 'employee.create',
+  name: 'employee.create', apiKeyScope: 'write:workspaces',
   input: employeeCreateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: CreateInput) {
@@ -156,7 +156,7 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
 };
 
 export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput, EmployeeSaved> = {
-  name: 'employee.update',
+  name: 'employee.update', apiKeyScope: 'write:workspaces',
   input: employeeUpdateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: UpdateInput) {

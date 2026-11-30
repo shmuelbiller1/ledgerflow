@@ -9,7 +9,7 @@ type BudgetControlResult = { workspaceId: string; before: BudgetControl; budgetC
 
 /** Change the posting policy and its audit in the runner's transaction. */
 export const workspaceBudgetControlCommand: CommandDefinition<typeof budgetControlInput, BudgetControlResult> = {
-  name: 'workspace.budgetcontrol', input: budgetControlInput, roles: ['owner'],
+  name: 'workspace.budgetcontrol', apiKeyScope: 'write:workspaces', input: budgetControlInput, roles: ['owner'],
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     // The runner read and authorized this exact workspace snapshot in the transaction.

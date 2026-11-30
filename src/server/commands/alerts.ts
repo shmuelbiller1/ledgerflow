@@ -23,7 +23,7 @@ function assertAlertSettings(input: AlertSettings): void {
 }
 
 export const alertSettingsUpdateCommand: CommandDefinition<typeof alertSettingsUpdateInput, AlertSettingsWriteResult> = {
-  name: 'alerts.update',
+  name: 'alerts.update', apiKeyScope: 'write:workspaces',
   input: alertSettingsUpdateInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: AlertSettingsUpdateInput) {

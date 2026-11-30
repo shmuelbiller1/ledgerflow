@@ -25,7 +25,7 @@ function postInput(ctx: Pick<CommandContext, 'workspaceId'>, input: Input, idemp
 }
 
 export const documentPostCommand: CommandDefinition<typeof inputSchema, DocumentPostResult, PreparedDocumentRequest> = {
-  name: 'document.post',
+  name: 'document.post', apiKeyScope: 'write:transactions',
   input: inputSchema,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

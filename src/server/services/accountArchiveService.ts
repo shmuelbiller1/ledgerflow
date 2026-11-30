@@ -304,7 +304,7 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
 export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200).optional() }).strict();
 
 export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
-  name: 'account.importarchive',
+  name: 'account.importarchive', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: importArchiveInput,
   roles: ['owner'],
