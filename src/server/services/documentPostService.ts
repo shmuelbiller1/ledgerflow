@@ -55,6 +55,11 @@ export interface DocumentPostResult {
   /** the entries as written (empty for a replay or a document that posts nothing) */
   transactions: Transaction[];
   cogsPendingReason?: string;
+  approvalNotice?: {
+    invoiceId: string;
+    event: 'requested' | 'approved' | 'rejected';
+    invoiceSnapshot?: Record<string, unknown>;
+  };
 }
 
 export interface DocumentPostExecutionOptions {
@@ -417,6 +422,7 @@ export async function commitPreparedDocumentPost(
     body: result.body,
     transactions: result.transactions,
     ...(prepared.cogsPendingReason ? { cogsPendingReason: prepared.cogsPendingReason } : {}),
+    ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
 }
 

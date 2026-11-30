@@ -199,6 +199,26 @@ async function updateWorkspaceConnection(
   return redactConnection(updated);
 }
 
+export async function rotateIntegrationCredentials(
+  db: Firestore,
+  workspaceId: string,
+  connectionId: string,
+  credentials: IntegrationCredentialMaterial,
+  now: () => Date = () => new Date(),
+): Promise<PublicIntegrationConnection> {
+  const encryptedPayload = SecurityService.encryptSensitiveField(JSON.stringify(credentials));
+  const lastFour = extractCredentialLastFour(credentials);
+  return updateWorkspaceConnection(db, workspaceId, connectionId, now, (record, nowIso) => ({
+    ...record,
+    status: 'connected',
+    credentialsEncrypted: encryptedPayload,
+    credentialLastFour: lastFour,
+    tokenExpiresAt: credentials.expiresAt ?? null,
+    lastError: null,
+    updatedAt: nowIso,
+  }));
+}
+
 export async function markConnectionReauthRequired(
   db: Firestore,
   workspaceId: string,

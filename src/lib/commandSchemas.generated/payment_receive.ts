@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part271
+      "items": COMMAND_SCHEMA_PARTS.part274
     },
     "sendRemittance": COMMAND_SCHEMA_PARTS.part28,
     "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part133,

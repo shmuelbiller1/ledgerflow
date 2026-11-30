@@ -46,7 +46,7 @@ type AssetDisposeInput = z.output<typeof assetDisposeInput>;
 type DisposalResult = { transactionId: string; gainLossCents: number; catchUpCents: number };
 
 export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, DisposalResult> = {
-  name: 'asset.dispose',
+  name: 'asset.dispose', apiKeyScope: 'write:transactions',
   input: assetDisposeInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input: AssetDisposeInput) {
@@ -82,7 +82,7 @@ export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, Di
 export const assetUndoDisposalInput = assetPath;
 
 export const assetUndoDisposalCommand: CommandDefinition<typeof assetUndoDisposalInput, Record<string, unknown>> = {
-  name: 'asset.undispose',
+  name: 'asset.undispose', apiKeyScope: 'write:transactions',
   input: assetUndoDisposalInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -117,7 +117,7 @@ export const assetTransferInput = assetPath.extend({
 type AssetTransferInput = z.output<typeof assetTransferInput>;
 
 export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, Record<string, unknown>> = {
-  name: 'asset.transfer',
+  name: 'asset.transfer', apiKeyScope: 'write:transactions',
   input: assetTransferInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input: AssetTransferInput) {
@@ -147,7 +147,7 @@ export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, 
 export const assetUndoTransferInput = assetPath;
 
 export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransferInput, Record<string, unknown>> = {
-  name: 'asset.undotransfer',
+  name: 'asset.undotransfer', apiKeyScope: 'write:transactions',
   input: assetUndoTransferInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -178,7 +178,7 @@ export const assetPlaceInServiceInput = assetPath.extend({
 type AssetPlaceInServiceInput = z.output<typeof assetPlaceInServiceInput>;
 
 export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInServiceInput, Record<string, unknown>> = {
-  name: 'asset.placeservice',
+  name: 'asset.placeservice', apiKeyScope: 'write:transactions',
   input: assetPlaceInServiceInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input: AssetPlaceInServiceInput) {
@@ -208,7 +208,7 @@ export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInSe
 export const assetUndoPlaceInServiceInput = assetPath;
 
 export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoPlaceInServiceInput, Record<string, unknown>> = {
-  name: 'asset.undoplaceservice',
+  name: 'asset.undoplaceservice', apiKeyScope: 'write:transactions',
   input: assetUndoPlaceInServiceInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -263,7 +263,7 @@ type AssetRow = Record<string, unknown> & {
 export type AssetCostAdded = { assetId: string; purchasePriceCents: number; additions: number };
 
 export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditionInput, AssetCostAdded> = {
-  name: 'asset.costaddition',
+  name: 'asset.costaddition', apiKeyScope: 'write:transactions',
   input: assetCostAdditionInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: CostInput) {

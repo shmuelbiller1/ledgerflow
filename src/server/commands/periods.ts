@@ -84,7 +84,7 @@ type PeriodYearCloseResult = {
 };
 
 export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInput, PeriodYearCloseResult> = {
-  name: 'period.yearclose',
+  name: 'period.yearclose', apiKeyScope: 'write:workspaces',
   input: periodYearCloseInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -176,7 +176,7 @@ export const periodBalancesRebuildInput = z.object({}).strict();
 type PeriodBalancesRebuildResult = Awaited<ReturnType<typeof rebuildSnapshotsInTransaction>> & { workspaceId: string };
 
 export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalancesRebuildInput, PeriodBalancesRebuildResult> = {
-  name: 'period.balancesrebuild',
+  name: 'period.balancesrebuild', apiKeyScope: 'write:workspaces',
   input: periodBalancesRebuildInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -220,7 +220,7 @@ type PeriodFxRevaluationInput = z.output<typeof periodFxRevaluationInput>;
 type PeriodFxRevaluationResult = Awaited<ReturnType<typeof revaluateForeignBalances>>;
 
 export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevaluationInput, PeriodFxRevaluationResult> = {
-  name: 'period.fxrevaluation',
+  name: 'period.fxrevaluation', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
@@ -267,7 +267,7 @@ type PeriodFxRevaluationUndoInput = z.output<typeof periodFxRevaluationUndoInput
 type PeriodFxRevaluationUndoResult = Awaited<ReturnType<typeof undoRevaluation>>;
 
 export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRevaluationUndoInput, PeriodFxRevaluationUndoResult> = {
-  name: 'period.fxrevaluationundo',
+  name: 'period.fxrevaluationundo', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationUndoInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
@@ -310,7 +310,7 @@ type PeriodCloseInput = z.output<typeof periodCloseInput>;
 type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
 
 export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, PeriodCloseResult> = {
-  name: 'period.close',
+  name: 'period.close', apiKeyScope: 'write:workspaces',
   input: periodCloseInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodCloseInput) {
@@ -357,7 +357,7 @@ type PeriodReopenInput = z.output<typeof periodReopenInput>;
 type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
 
 export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, PeriodReopenResult> = {
-  name: 'period.reopen',
+  name: 'period.reopen', apiKeyScope: 'write:workspaces',
   input: periodReopenInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodReopenInput) {
@@ -391,7 +391,7 @@ type PeriodUnlockInput = z.output<typeof periodUnlockInput>;
 type PeriodUnlockResult = Awaited<ReturnType<typeof partialUnlock>>;
 
 export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, PeriodUnlockResult> = {
-  name: 'period.unlock',
+  name: 'period.unlock', apiKeyScope: 'write:workspaces',
   input: periodUnlockInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodUnlockInput) {
@@ -421,7 +421,7 @@ export const periodRelockInput = z.object({}).strict();
 type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
-  name: 'period.relock',
+  name: 'period.relock', apiKeyScope: 'write:workspaces',
   input: periodRelockInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx) {
@@ -465,7 +465,7 @@ type PeriodSignOffInput = z.output<typeof periodSignOffInput>;
 type PeriodSignOffResult = Awaited<ReturnType<typeof signOff>>;
 
 export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, PeriodSignOffResult> = {
-  name: 'period.signoff',
+  name: 'period.signoff', apiKeyScope: 'write:workspaces',
   input: periodSignOffInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: PeriodSignOffInput) {
@@ -508,7 +508,7 @@ type PeriodCloseStepsInput = z.output<typeof periodCloseStepsInput>;
 type PeriodCloseStepsResult = Awaited<ReturnType<typeof saveCloseSteps>>;
 
 export const periodCloseStepsCommand: CommandDefinition<typeof periodCloseStepsInput, PeriodCloseStepsResult> = {
-  name: 'period.closesteps',
+  name: 'period.closesteps', apiKeyScope: 'write:workspaces',
   input: periodCloseStepsInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodCloseStepsInput) {
@@ -557,7 +557,7 @@ type PeriodDepreciationInput = z.output<typeof periodDepreciationInput>;
 type PeriodDepreciationResult = Awaited<ReturnType<typeof runDepreciation>>;
 
 export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciationInput, PeriodDepreciationResult> = {
-  name: 'period.depreciation',
+  name: 'period.depreciation', apiKeyScope: 'write:workspaces',
   input: periodDepreciationInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: PeriodDepreciationInput) {

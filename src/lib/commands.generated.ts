@@ -22,6 +22,7 @@ import { EMPLOYEE_COMMAND_MANIFEST } from './commandManifests.generated/employee
 import { ENTRYLINK_COMMAND_MANIFEST } from './commandManifests.generated/entrylink';
 import { ESTIMATE_COMMAND_MANIFEST } from './commandManifests.generated/estimate';
 import { GROUPS_COMMAND_MANIFEST } from './commandManifests.generated/groups';
+import { INTEGRATION_COMMAND_MANIFEST } from './commandManifests.generated/integration';
 import { INVENTORY_COMMAND_MANIFEST } from './commandManifests.generated/inventory';
 import { INVENTORYITEM_COMMAND_MANIFEST } from './commandManifests.generated/inventoryitem';
 import { INVITE_COMMAND_MANIFEST } from './commandManifests.generated/invite';
@@ -85,6 +86,7 @@ export const COMMAND_MANIFEST = [
   ...ENTRYLINK_COMMAND_MANIFEST,
   ...ESTIMATE_COMMAND_MANIFEST,
   ...GROUPS_COMMAND_MANIFEST,
+  ...INTEGRATION_COMMAND_MANIFEST,
   ...INVENTORY_COMMAND_MANIFEST,
   ...INVENTORYITEM_COMMAND_MANIFEST,
   ...INVITE_COMMAND_MANIFEST,

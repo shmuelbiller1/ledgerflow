@@ -24,7 +24,7 @@ type ReadInput = z.output<typeof notificationsReadInput>;
 export type NotificationsRead = { marked: number; readAt: string };
 
 export const notificationsReadCommand: CommandDefinition<typeof notificationsReadInput, NotificationsRead> = {
-  name: 'notification.read',
+  name: 'notification.read', apiKeyScope: 'write:workspaces',
   input: notificationsReadInput,
   roles: ['owner'],
   scope: 'person',

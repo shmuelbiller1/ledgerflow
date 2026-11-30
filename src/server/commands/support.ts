@@ -67,7 +67,7 @@ function messageRow(ticketId: string, workspaceId: string, authorUid: string, bo
 }
 
 export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, SupportTicketOpened> = {
-  name: 'support.ticket',
+  name: 'support.ticket', apiKeyScope: 'write:workspaces',
   input: supportTicketInput,
   roles: MEMBER_ROLES,
   async handler(ctx: CommandContext, tx, input: TicketInput) {
@@ -128,7 +128,7 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
 };
 
 export const supportMessageCommand: CommandDefinition<typeof supportMessageInput, SupportMessageAdded> = {
-  name: 'support.message',
+  name: 'support.message', apiKeyScope: 'write:workspaces',
   input: supportMessageInput,
   roles: MEMBER_ROLES,
   async handler(ctx: CommandContext, tx, input: MessageInput) {
@@ -185,7 +185,7 @@ export const supportMessageCommand: CommandDefinition<typeof supportMessageInput
 };
 
 export const supportStatusCommand: CommandDefinition<typeof supportStatusInput, SupportStatusChanged> = {
-  name: 'support.status',
+  name: 'support.status', apiKeyScope: 'write:workspaces',
   input: supportStatusInput,
   roles: TRIAGE_ROLES,
   async handler(ctx: CommandContext, tx, input: StatusInput) {

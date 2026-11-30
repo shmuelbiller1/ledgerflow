@@ -39,7 +39,7 @@ type LoanRow = Record<string, unknown> & {
 export type LoanPaymentRecorded = { loanId: string; installment: number; payments: number; created: boolean };
 
 export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, LoanPaymentRecorded> = {
-  name: 'loan.payment',
+  name: 'loan.payment', apiKeyScope: 'write:transactions',
   input: loanPaymentInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx: CommandContext, tx, input: PaymentInput) {

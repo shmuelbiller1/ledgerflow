@@ -1417,9 +1417,13 @@ do $evt1$
 declare
   t text;
   role_name text;
+  empty_deleted_rejected boolean := false;
+  unbalanced_home_rejected boolean := false;
+  jpy_base bigint;
 begin
   foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
-    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions'] loop
+    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions',
+    'integrationInboxEvents'] loop
     if not exists (
       select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
     ) then
@@ -1432,6 +1436,43 @@ begin
       end if;
     end loop;
   end loop;
+
+  -- #1073 §1A: postable row with deletedAt:"" cannot bypass lf_enforce_balanced_ledger, and CUR-1
+  -- minor-unit scaling settles foreign JPY (0 digits) into USD (2 digits) accurately.
+  perform set_config('request.jwt.claims', '', true);
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-empty-deletedat-bypass',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","deletedAt":"","lines":[{"accountId":"a2","amountCents":500},{"accountId":"a-fx","amountCents":-400}]}'::jsonb
+    );
+  exception when others then
+    empty_deleted_rejected := true;
+  end;
+  if not empty_deleted_rejected then
+    raise exception 'FAIL #1073 1A: deletedAt empty string bypassed balanced-entry trigger';
+  end if;
+
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-unbalanced-home',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","lines":[{"accountId":"a2","amountCents":500,"baseAmountCents":500},{"accountId":"a-fx","amountCents":-500,"baseAmountCents":-499}]}'::jsonb
+    );
+  exception when others then
+    unbalanced_home_rejected := true;
+  end;
+  if not unbalanced_home_rejected then
+    raise exception 'FAIL #1073 1A: unbalanced baseAmountCents accepted on public.transactions';
+  end if;
+
+  insert into public."transactions" (id, data) values (
+    '1073-cur1-jpy-usd',
+    '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","currency":"JPY","exchangeRate":0.0067,"lines":[{"accountId":"a2","amountCents":1000000},{"accountId":"a-fx","amountCents":-1000000}]}'::jsonb
+  );
+  select ((data->'lines'->0->>'baseAmountCents')::bigint) into jpy_base
+    from public."transactions" where id = '1073-cur1-jpy-usd';
+  if jpy_base is distinct from 670000 then
+    raise exception 'FAIL #1073 1A CUR-1: expected JPY->USD settled baseAmountCents 670000, got %', jpy_base;
+  end if;
 end $evt1$;
 
 select 'ALL RLS TESTS PASSED' as result;

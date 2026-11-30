@@ -57,7 +57,7 @@ function metadataWithLabel(existing: Record<string, unknown> | undefined, label:
 }
 
 export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, BudgetSaveResult> = {
-  name: 'budget.save',
+  name: 'budget.save', apiKeyScope: 'write:ledger',
   input: budgetSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
@@ -122,7 +122,7 @@ export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, Budget
 };
 
 export const budgetDeleteCommand: CommandDefinition<typeof budgetDeleteInput, { id: string; targetId?: string }> = {
-  name: 'budget.delete',
+  name: 'budget.delete', apiKeyScope: 'write:ledger',
   input: budgetDeleteInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {

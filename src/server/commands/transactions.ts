@@ -32,7 +32,7 @@ export const transactionsRecategorizeInput = z.object({
 }).strict();
 
 export const transactionsRecategorizeCommand: CommandDefinition<typeof transactionsRecategorizeInput, Record<string, unknown>> = {
-  name: 'journal.recategorize',
+  name: 'journal.recategorize', apiKeyScope: 'write:transactions',
   input: transactionsRecategorizeInput,
   roles: [...WRITERS],
   async handler(ctx, tx, input) {
@@ -84,7 +84,7 @@ export const transactionsBatchInput = z.object({
 }).loose();
 
 export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatchInput, { updated: number }> = {
-  name: 'journal.batchupdate',
+  name: 'journal.batchupdate', apiKeyScope: 'write:transactions',
   input: transactionsBatchInput,
   roles: [...WRITERS],
   // the old /batch handler let a platform admin through without a writer role (`!user.admin && …`);

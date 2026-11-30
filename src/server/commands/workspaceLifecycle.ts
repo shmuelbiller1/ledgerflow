@@ -19,7 +19,7 @@ function assertPendingDeletion(status: unknown): void {
 }
 
 export const workspaceCancelDeletionCommand: CommandDefinition<typeof workspaceCancelDeletionInput, WorkspaceCancelDeletionResult> = {
-  name: 'workspace.canceldeletion',
+  name: 'workspace.canceldeletion', apiKeyScope: 'write:workspaces',
   input: workspaceCancelDeletionInput,
   roles: ['owner'],
   async handler(ctx, tx) {

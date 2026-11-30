@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "url": COMMAND_SCHEMA_PARTS.part50,
     "description": COMMAND_SCHEMA_PARTS.part25,
-    "events": COMMAND_SCHEMA_PARTS.part293
+    "events": COMMAND_SCHEMA_PARTS.part296
   },
   "required": [
     "url",

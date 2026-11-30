@@ -48,7 +48,7 @@ type ApplyTemplateInput = z.output<typeof workspaceApplyTemplateInput>;
 type TemplateResult = { created: number; removed: number; kept: number };
 
 export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceApplyTemplateInput, TemplateResult> = {
-  name: 'workspace.applytemplate',
+  name: 'workspace.applytemplate', apiKeyScope: 'write:workspaces',
   input: workspaceApplyTemplateInput,
   roles: ['owner', 'accountant'],
   async prepare(_ctx, input: ApplyTemplateInput) {
@@ -99,7 +99,7 @@ type ImportResult = {
 };
 
 export const workspaceImportRecordsCommand: CommandDefinition<typeof workspaceImportRecordsInput, ImportResult, { prepped: PreparedImport; allowAccounts: boolean }> = {
-  name: 'workspace.importrecords',
+  name: 'workspace.importrecords', apiKeyScope: 'write:workspaces',
   input: workspaceImportRecordsInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async prepare(ctx, input: ImportInput) {
@@ -152,7 +152,7 @@ export const workspaceUndoImportInput = z.object({
 type UndoImportResult = { kind: string; removed: number; kept: string[]; reversalTransactionId: string | null };
 
 export const workspaceUndoImportCommand: CommandDefinition<typeof workspaceUndoImportInput, UndoImportResult, { allowAccounts: boolean }> = {
-  name: 'workspace.undoimport',
+  name: 'workspace.undoimport', apiKeyScope: 'write:workspaces',
   input: workspaceUndoImportInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async prepare(ctx, input) {
@@ -197,7 +197,7 @@ export const workspaceUpdateRoleInput = z.object({
 type UpdateRoleResult = { targetUid: string; role: string; previousRole: string };
 
 export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdateRoleInput, UpdateRoleResult> = {
-  name: 'workspace.updaterole',
+  name: 'workspace.updaterole', apiKeyScope: 'write:workspaces',
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceUpdateRoleInput,
@@ -293,7 +293,7 @@ export const workspaceInviteInput = z.object({
 type InviteResult = { invite: { id?: string; inviteId?: string; workspaceId: string; email: string; role: string; expiresAt: string; token: string; status: string } };
 
 export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInput, InviteResult, { maxSeats: number; usedSeats: number }> = {
-  name: 'workspace.invite',
+  name: 'workspace.invite', apiKeyScope: 'write:workspaces',
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceInviteInput,
@@ -373,7 +373,7 @@ export const workspaceScheduleDeletionInput = z.object({}).strict();
 type ScheduleDeletionResult = { scheduledPurgeAt: string; graceDays: number };
 
 export const workspaceScheduleDeletionCommand: CommandDefinition<typeof workspaceScheduleDeletionInput, ScheduleDeletionResult> = {
-  name: 'workspace.scheduledeletion',
+  name: 'workspace.scheduledeletion', apiKeyScope: 'write:workspaces',
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceScheduleDeletionInput,
@@ -442,7 +442,7 @@ type SaveTemplateInput = z.output<typeof workspaceSaveTemplateInput>;
 export type TemplateSaved = { id: string; name: string; accounts: number };
 
 export const workspaceSaveTemplateCommand: CommandDefinition<typeof workspaceSaveTemplateInput, TemplateSaved> = {
-  name: 'workspace.savetemplate',
+  name: 'workspace.savetemplate', apiKeyScope: 'write:workspaces',
   input: workspaceSaveTemplateInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: SaveTemplateInput) {

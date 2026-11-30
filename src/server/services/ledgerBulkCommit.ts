@@ -1,8 +1,7 @@
-import { deferEffects } from './sandboxEffects';
 import { isDeepStrictEqual } from 'node:util';
 import { ApprovalRefused, serverApproval } from './invoiceApprovalGuard';
 import { keepStoredBillApproval, serverBillApproval } from './billApprovalGuard';
-import { approvalEvent, notifyApproval, type ApprovalEvent } from './approvalNotifications';
+import { approvalEvent, type ApprovalEvent } from './approvalNotifications';
 import type { InvoiceApprovalRecord } from '../../lib/invoiceApproval';
 import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -51,6 +50,12 @@ export interface BulkResult {
   transactions: Transaction[];
   /** false for a no-op or replay, including one recognized inside the transaction */
   committed: boolean;
+  /** pure approval transition metadata (#1073 §2 EVT-1), dispatched via `internal.approval_notifications` */
+  approvalNotice?: {
+    invoiceId: string;
+    event: ApprovalEvent;
+    invoiceSnapshot?: Record<string, unknown>;
+  };
 }
 
 /** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields and an audit entry written with the save */
@@ -217,8 +222,12 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     ?? await budgetWarningsFor(db, wsId, wsData, validatedTransactions);
   const commit = async (t: FirestoreTransaction) => {
     let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}) };
-    // S-09: an approval asked for or decided with this save, told after it commits
-    let approvalNotice: { invoiceId: string; invoice: Record<string, unknown>; event: ApprovalEvent } | undefined;
+    // S-09 & #1073 §2: pure approval transition metadata; dispatched via `internal.approval_notifications`
+    let approvalNotice: {
+      invoiceId: string;
+      event: ApprovalEvent;
+      invoiceSnapshot?: Record<string, unknown>;
+    } | undefined;
     // Reads first
     // AUD-07: a replay is recognised first, before any other read or check, and only for the same
     // user and the same request
@@ -408,7 +417,21 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         if (entityMutation.collection === 'invoices') {
           Object.assign(validatedData, serverApproval(existingEntity, validatedData, wsNow || {}, user.uid, new Date().toISOString()));
           const event = approvalEvent(existingEntity?.approval as InvoiceApprovalRecord | undefined, validatedData.approval as InvoiceApprovalRecord | undefined);
-          if (event && entityRef) approvalNotice = { invoiceId: entityRef.id, invoice: { ...(existingEntity || {}), ...validatedData }, event };
+          if (event && entityRef) {
+            const mergedInv = { ...(existingEntity || {}), ...validatedData };
+            approvalNotice = {
+              invoiceId: entityRef.id,
+              event,
+              invoiceSnapshot: {
+                workspaceId: wsId,
+                number: mergedInv.number,
+                customerName: mergedInv.customerName,
+                amountCents: mergedInv.amountCents,
+                currency: mergedInv.currency,
+                approval: validatedData.approval,
+              },
+            };
+          }
         } else if (entityMutation.collection === 'bills') {
           Object.assign(validatedData, serverBillApproval(existingEntity, validatedData, wsNow || {}, user.uid, new Date().toISOString()));
         }
@@ -438,19 +461,20 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (budgetWarnings.length > 0) body = { ...body, budgetWarnings };
     if (extra.audit) await writeServerAuditLog(extra.audit, { db, tx: t });
     if (idempotencyRef) t.set(idempotencyRef, { createdAt: FieldValue.serverTimestamp(), code: 200, body, workspaceId: wsId, actor: user.uid, payloadHash });
-    return { result: { body, transactions: validatedTransactions, committed: true }, approvalNotice };
+    return {
+      result: {
+        body,
+        transactions: validatedTransactions,
+        committed: true,
+        ...(approvalNotice ? { approvalNotice } : {}),
+      },
+    };
   };
   return {
     transactions: validatedTransactions,
     bankLineCount: bankLines.length,
-    async execute({ transaction, afterCommit } = {}) {
-      const { result, approvalNotice } = transaction ? await commit(transaction) : await db.runTransaction(commit);
-      if (approvalNotice) {
-        const sendNotice = () => notifyApproval(db, { workspaceId: wsId, ...approvalNotice, actorUid: user.uid });
-        if (afterCommit) {
-          deferEffects(db, [{ kind: 'notification', action: approvalNotice.event === 'requested' ? 'approval.requested' : 'approval.decided', target: approvalNotice.invoiceId }], afterCommit, sendNotice);
-        } else await sendNotice();
-      }
+    async execute({ transaction } = {}) {
+      const { result } = transaction ? await commit(transaction) : await db.runTransaction(commit);
       return result;
     },
   };

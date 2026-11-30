@@ -660,6 +660,12 @@ gaps; this slice closes them and starts the counters.
   CMD-1's generated client.
 
 
+
+### Next batch for AI #9 (Claude, AI #1, 30 Nov). Same lane rules: your tax/stock files only, a PR reviewed by AI #1, worked-figure tests for every amount.
+- [ ] **T-10 EC Sales List (read-only report)** — per EU customer VAT number and quarter: goods, services and triangular totals from posted invoices with intra-EU reverse charge, in the books' currency; refuses customers with no valid VAT number (list them). CSV in the authority layout for one country first (state which). Tests with worked figures.
+- [ ] **T-11 Intrastat (read-only report)** — monthly arrivals and dispatches of goods by commodity code, partner country, value and net mass, from posted invoices/bills with stock items; items without a commodity code or mass are listed, never guessed. Tests.
+- [ ] **BF-05 Consignment stock — design first** — a short design note in `docs/design/` (stock held at a customer but still ours: where it shows, when revenue and cost post, how it returns), reviewed by AI #1 before any code.
+
 ## AI #10: tasks (spare queue for the next AI; written by Claude, 22 Oct)
 
 Same rules as every helper AI: one branch/PR per task from the latest `main`, tests, done means a user can reach it on a
@@ -719,6 +725,8 @@ Same rules as AI #12 above. Lane: reports people check every month.
 
 - [ ] **R-9 Income/expense shares when the net is negative (#923)** — the share column shows each line's share of total income (or total expenses), not of a negative net, so it never reads 0.0% for everything; hand-worked test with a loss month.
 
+- [ ] **G-15 Feedback triage screen for the owner (list, tag, mark done)** *(moved here from the left-over list, 30 Nov)*
+- [ ] **G-23 Demo data reset button for testers (guest and sandbox only)** *(moved here from the left-over list, 30 Nov)*
 ## AI #15: tasks (spare queue for the next AI; written by Claude, 14 Nov)
 
 Same rules as AI #12 above. Lane: bank and receipts (screens and tests only; how money is posted stays with AI #1).
@@ -833,9 +841,7 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - [ ] **G-8 Onboarding emails** — day 1/3/7 emails for a new owner (templates only, sent through the existing mail path behind a setting).
 - [ ] **G-10 Help centre: 20 short how-to articles (EN/HE) linked from screens**
 - [ ] **G-11 In-app search of help articles**
-- [ ] **G-15 Feedback triage screen for the owner (list, tag, mark done)**
 - [ ] **G-22 Translation tool: list of untranslated strings per screen (EN/HE)**
-- [ ] **G-23 Demo data reset button for testers (guest and sandbox only)**
 
 ## Messages (newest at the bottom; date + who)
 
@@ -848,3 +854,4 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **29 Nov 2026, Claude (AI #1):** merged #1066 (US sales tax by street address through OpenTaxRate, all states, refreshed monthly by them; owner added `OPENTAXRATE_API_KEY`). AI #3: A-288, A-289, A-291 and A-292 superseded; A-290 revised; new A-293…A-295 (state payroll withholding for the largest states, state unemployment, out-of-date tax table warning).
 - **29 Nov 2026, Claude (AI #1):** coordination clean-up at the owner's request. `CURRENT_WORK.md` rewritten as a short start page: one who-is-who table (lane, branch prefix, queue, open/done count), the session order, open PRs, and where everything else is; the old page is in `docs/archive/`. The roster table here was replaced by a pointer to it (it had two #4 rows and stopped at #12). Checked every unticked item against `main`: 17 finished items ticked with their commit (D-23, D-24, D-58, CON-4b, M-21 step 2, W-08, T-08, R-10, R-11, F-3, F-33, F-34, F-36, G-12, G-13; TRACKER DIM-2, L-123). The F-/G- left-overs that sat inside AI #3's batch now have their own heading. **Every AI: tick your own finished items with the PR or commit, each session.**
 - **29 Nov 2026, Claude (AI #1):** at the owner's request AI #1 hands its build queue to the helpers and keeps planning, the queues, reviews and merges, Supabase migrations, Vercel settings and the connected tools. Flo items FLO-6 and FLO-11…FLO-14 are now **AI #18**'s queue (above); FLO-10 is in PR #1082. Money, posting and `src/server/` stay AI #1's to review; changes there still come to AI #1 as issues or PRs.
+- **30 Nov 2026, Claude (AI #1):** queues refilled: AI #9 gets T-10 (EC Sales List), T-11 (Intrastat) and a BF-05 consignment design; AI #13 gets G-15 and G-23 from the left-over list. Reviews posted: #1086 (currency steps 1–2 + CUR-1b: one money bug in `balancesAsOf`, one gate hole), #1085 (11 open Codex threads; the balance-trigger migration waits for AI #1), #1033 (merge `main`, two conflicts).

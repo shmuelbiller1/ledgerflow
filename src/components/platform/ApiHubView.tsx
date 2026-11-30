@@ -2,6 +2,7 @@ import { ApiHubNavigation } from './ApiHubNavigation';
 import { ApiHubArchitecture } from './ApiHubArchitecture';
 import { ApiHubKeys } from './ApiHubKeys';
 import { ApiHubWebhooks } from './ApiHubWebhooks';
+import { ApiHubIntegrations } from './ApiHubIntegrations';
 import { ApiHubSandbox } from './ApiHubSandbox';
 import { ApiHubLogs } from './ApiHubLogs';
 import { ApiHubBilling } from './ApiHubBilling';
@@ -82,11 +83,25 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
             >
               Outbound Webhooks
             </button>
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('integrations')}
+              className={cn(
+                'px-3 py-1 text-[11px] font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'integrations'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              Integrations &amp; Quarantine
+            </button>
           </div>
           {keysSubTab === 'keys' ? (
             <ApiHubKeys model={model} />
-          ) : (
+          ) : keysSubTab === 'webhooks' ? (
             <ApiHubWebhooks key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
+          ) : (
+            <ApiHubIntegrations key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
           )}
         </div>
       )}

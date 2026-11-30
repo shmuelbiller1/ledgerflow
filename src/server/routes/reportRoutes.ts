@@ -32,10 +32,27 @@ import { serverProvenance, type ReportProvenance } from '../../lib/reportProvena
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { reportReadScope } from '../reports/readScope';
+import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 
 /** a P&L or balance sheet worked out in the last minute, with the moment it was (`at`) */
-const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number }>();
+const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number; workspaceId?: string }>();
 const CACHE_TTL_MS = 60000; // 60 seconds
+
+/** #1073 §2 (EVT-1): evict cached server reports for a workspace immediately when any domain event commits. */
+export function invalidateWorkspaceReportCache(workspaceId: string): number {
+  let evicted = 0;
+  for (const [key, entry] of REPORT_CACHE) {
+    if (entry.workspaceId === workspaceId) {
+      REPORT_CACHE.delete(key);
+      evicted++;
+    }
+  }
+  return evicted;
+}
+
+registerReportCacheInvalidator((workspaceId) => {
+  invalidateWorkspaceReportCache(workspaceId);
+});
 
 /** AUD-10: every report answer says where it comes from (reportProvenance.ts); a cached one says when */
 function withProvenance<T extends object>(data: T, cachedAt?: number): T & { provenance: ReportProvenance } {
@@ -49,15 +66,15 @@ function withProvenance<T extends object>(data: T, cachedAt?: number): T & { pro
  */
 export const REPORT_CACHE_LIMIT = 500;
 
-export function rememberReport(key: string, data: object, now = Date.now()) {
+export function rememberReport(key: string, data: object, now = Date.now(), workspaceId?: string) {
   if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) {
     for (const [k, v] of REPORT_CACHE) if (v.expiry <= now) REPORT_CACHE.delete(k);
     if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) REPORT_CACHE.clear();
   }
-  REPORT_CACHE.set(key, { data, expiry: now + CACHE_TTL_MS, at: now });
+  REPORT_CACHE.set(key, { data, expiry: now + CACHE_TTL_MS, at: now, ...(workspaceId ? { workspaceId } : {}) });
 }
-const remember = (key: string | null, data: object) => {
-  if (key !== null) rememberReport(key, data);
+const remember = (key: string | null, data: object, workspaceId?: string) => {
+  if (key !== null) rememberReport(key, data, Date.now(), workspaceId);
 };
 
 /** The number of cached report answers (for the #645 test). */
@@ -190,12 +207,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         // the minor-unit shift; the same rate-only conversion made cash-basis revenue 100x too small.
         const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
         const pl = { ...computeProfitAndLoss(accounts, entries, startDate, endDate, baseCurrency), basis: 'cash', leftOut };
-        remember(cacheKey, pl);
+        remember(cacheKey, pl, workspaceId);
         return res.json(withProvenance(pl));
       }
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);
       const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate, baseCurrency);
-      remember(cacheKey, pl);
+      remember(cacheKey, pl, workspaceId);
       res.json(withProvenance(pl));
     } catch (error) {
       reportError(res, error);
@@ -219,7 +236,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         const opening = await openingBefore(db, workspaceId, accounts, endDate, { gross: true });
         if (opening) {
           const bs = computeBalanceSheet(accounts, transactions, endDate, opening.accounts, baseCurrency);
-          remember(cacheKey, bs);
+          remember(cacheKey, bs, workspaceId);
           return res.json(withProvenance(bs));
         }
       }
@@ -228,11 +245,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       if (cash) {
         const payments = await loadCashBasisPayments(db, workspaceId);
         const cashBs = cashBasisBalanceSheet(accounts, transactions, payments, endDate || undefined, baseCurrency);
-        remember(cacheKey, cashBs);
+        remember(cacheKey, cashBs, workspaceId);
         return res.json(withProvenance(cashBs));
       }
       const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
-      remember(cacheKey, bs);
+      remember(cacheKey, bs, workspaceId);
       res.json(withProvenance(bs));
     } catch (error) {
       reportError(res, error);

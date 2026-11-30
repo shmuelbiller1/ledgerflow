@@ -52,7 +52,7 @@ const canMove = (from: TimeStatus, to: TimeStatus, own: boolean, approver: boole
   || (to === 'open' && approver && (from === 'submitted' || from === 'approved'));
 
 export const timeLogCommand: CommandDefinition<typeof timeLogInput, TimeEntry> = {
-  name: 'time.log',
+  name: 'time.log', apiKeyScope: 'write:workspaces',
   input: timeLogInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: TimeLogInput) {
@@ -95,7 +95,7 @@ export const timeLogCommand: CommandDefinition<typeof timeLogInput, TimeEntry> =
 };
 
 export const timeUpdateCommand: CommandDefinition<typeof timeUpdateInput, TimeEntryWriteResult> = {
-  name: 'time.update',
+  name: 'time.update', apiKeyScope: 'write:workspaces',
   input: timeUpdateInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: TimeUpdateInput) {
@@ -158,7 +158,7 @@ export const timeUpdateCommand: CommandDefinition<typeof timeUpdateInput, TimeEn
 };
 
 export const timeRemoveCommand: CommandDefinition<typeof timeRemoveInput, TimeRemoveResult> = {
-  name: 'time.remove',
+  name: 'time.remove', apiKeyScope: 'write:workspaces',
   input: timeRemoveInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: TimeRemoveInput) {
@@ -189,7 +189,7 @@ export const timeRemoveCommand: CommandDefinition<typeof timeRemoveInput, TimeRe
 };
 
 export const timeMoveCommand: CommandDefinition<typeof timeMoveInput, TimeMoveWriteResult> = {
-  name: 'time.move',
+  name: 'time.move', apiKeyScope: 'write:workspaces',
   input: timeMoveInput,
   roles: ['owner', 'accountant', 'bookkeeper', 'viewer'],
   async handler(ctx, tx, input: TimeMoveInput) {
@@ -265,7 +265,7 @@ export const timeMoveCommand: CommandDefinition<typeof timeMoveInput, TimeMoveWr
 };
 
 export const timeInvoiceCommand: CommandDefinition<typeof timeInvoiceInput, TimeInvoiceResult> = {
-  name: 'time.invoice',
+  name: 'time.invoice', apiKeyScope: 'write:workspaces',
   input: timeInvoiceInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: TimeInvoiceInput) {
@@ -319,7 +319,7 @@ export const timeInvoiceCommand: CommandDefinition<typeof timeInvoiceInput, Time
 };
 
 export const timeRatesCommand: CommandDefinition<typeof timeRatesInput, TimeRatesResult> = {
-  name: 'time.rates',
+  name: 'time.rates', apiKeyScope: 'write:workspaces',
   input: timeRatesInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: TimeRatesInput) {

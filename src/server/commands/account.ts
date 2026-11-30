@@ -19,7 +19,7 @@ export type AccountMakeRecoveryCodesResult = { codes: string[]; uid: string };
 const NO_FACTOR = 'Turn on two-step login first; recovery codes are for when the authenticator is lost';
 
 export const accountMakeRecoveryCodesCommand: CommandDefinition<typeof accountMakeRecoveryCodesInput, AccountMakeRecoveryCodesResult> = {
-  name: 'account.makerecoverycodes',
+  name: 'account.makerecoverycodes', apiKeyScope: 'write:workspaces',
   input: accountMakeRecoveryCodesInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -75,7 +75,7 @@ export type AccountUseRecoveryCodeInput = z.output<typeof accountUseRecoveryCode
 export type AccountUseRecoveryCodeResult = { left: number; uid: string };
 
 export const accountUseRecoveryCodeCommand: CommandDefinition<typeof accountUseRecoveryCodeInput, AccountUseRecoveryCodeResult> = {
-  name: 'account.userecoverycode',
+  name: 'account.userecoverycode', apiKeyScope: 'write:workspaces',
   input: accountUseRecoveryCodeInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -153,7 +153,7 @@ export const accountSetNotificationEmailInput = z.object({ mode: notificationMod
 export type AccountSetNotificationEmailResult = { mode: NotificationEmailMode; previousMode: NotificationEmailMode; uid: string };
 
 export const accountSetNotificationEmailCommand: CommandDefinition<typeof accountSetNotificationEmailInput, AccountSetNotificationEmailResult> = {
-  name: 'account.setnotificationemail',
+  name: 'account.setnotificationemail', apiKeyScope: 'write:workspaces',
   input: accountSetNotificationEmailInput,
   roles: COMMAND_ROLES,
   scope: 'person',

@@ -3,7 +3,12 @@ import { SecurityService } from '../../services/securityService';
 import type { Firestore, Transaction } from '../db/firestore';
 import { logger } from '../utils/logger';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
-import { recordWorkspaceEventWatermark, registerInternalDomainSubscribers } from './internalSubscribers';
+import {
+  BUILTIN_INTERNAL_SUBSCRIBER_IDS,
+  recordWorkspaceEventWatermark,
+  registerInternalDomainSubscribers,
+  runImmediateInternalSubscribers,
+} from './internalSubscribers';
 import { deliverDomainEventToWebhooks, type WebhookDeliveryDependencies } from './webhookDeliveryService';
 
 export type OutboxStatus = 'pending' | 'processing' | 'delivered' | 'retry' | 'dead_letter';
@@ -39,7 +44,7 @@ export type DomainEventHandler = (
 
 interface RegisteredSubscriber {
   id: string;
-  pattern: DomainEventType | '*';
+  patterns: ReadonlySet<DomainEventType | '*'>;
   handler: DomainEventHandler;
 }
 
@@ -61,9 +66,20 @@ export function computeNextRetryAt(attempts: number, now: Date = new Date()): st
 export class DomainEventBus {
   private readonly subscribers = new Map<string, RegisteredSubscriber>();
 
-  subscribe(pattern: DomainEventType | '*', subscriberId: string, handler: DomainEventHandler): () => void {
+  subscribe(
+    pattern: DomainEventType | '*' | readonly (DomainEventType | '*')[],
+    subscriberId: string,
+    handler: DomainEventHandler,
+  ): () => void {
     if (!subscriberId.trim()) throw new Error('subscriberId must be non-empty');
-    this.subscribers.set(subscriberId, { id: subscriberId, pattern, handler });
+    const incoming = Array.isArray(pattern) ? pattern : [pattern];
+    if (incoming.length === 0) throw new Error('At least one event pattern is required');
+    const existing = this.subscribers.get(subscriberId);
+    const mergedPatterns = new Set<DomainEventType | '*'>([
+      ...(existing ? existing.patterns : []),
+      ...incoming,
+    ]);
+    this.subscribers.set(subscriberId, { id: subscriberId, patterns: mergedPatterns, handler });
     return () => {
       this.subscribers.delete(subscriberId);
     };
@@ -72,7 +88,7 @@ export class DomainEventBus {
   matchingSubscribers(eventType: DomainEventType): RegisteredSubscriber[] {
     const matched: RegisteredSubscriber[] = [];
     for (const sub of this.subscribers.values()) {
-      if (sub.pattern === '*' || sub.pattern === eventType) matched.push(sub);
+      if (sub.patterns.has('*') || sub.patterns.has(eventType)) matched.push(sub);
     }
     return matched;
   }
@@ -81,10 +97,11 @@ export class DomainEventBus {
     return [...this.subscribers.keys()];
   }
 
-  /** True when any subscriber beyond the two built-in handlers is registered on this bus. */
+  /** True when any subscriber beyond the built-in internal & webhook handlers is registered on this bus. */
   hasCustomSubscribers(): boolean {
+    const builtins = new Set<string>([...BUILTIN_INTERNAL_SUBSCRIBER_IDS, 'webhooks.outbound']);
     for (const id of this.subscribers.keys()) {
-      if (id !== 'internal.report_cache_watermark' && id !== 'webhooks.outbound') return true;
+      if (!builtins.has(id)) return true;
     }
     return false;
   }
@@ -204,7 +221,7 @@ export function stageDomainEventsInTx(
   db: Firestore,
   tx: Transaction,
   envelopes: readonly DomainEventEnvelope[],
-  options: { maxAttempts?: number; now?: Date } = {},
+  options: { maxAttempts?: number; now?: Date; preClaimedLeases?: ReadonlyMap<string, string> } = {},
 ): string[] {
   if (envelopes.length === 0) return [];
   const nowIso = (options.now ?? new Date()).toISOString();
@@ -212,16 +229,17 @@ export function stageDomainEventsInTx(
   const ids: string[] = [];
 
   for (const envelope of envelopes) {
+    const preLease = options.preClaimedLeases?.get(envelope.id) ?? null;
     const record: OutboxEventRecord = {
       id: envelope.id,
       workspaceId: envelope.workspaceId,
       type: envelope.type,
-      status: 'pending',
-      attempts: 0,
+      status: preLease ? 'processing' : 'pending',
+      attempts: preLease ? 1 : 0,
       maxAttempts,
       nextAttemptAt: nowIso,
-      processingStartedAt: null,
-      leaseToken: null,
+      processingStartedAt: preLease ? nowIso : null,
+      leaseToken: preLease,
       completedSubscribers: [],
       lastError: null,
       createdAt: nowIso,
@@ -238,23 +256,35 @@ export function stageDomainEventsInTx(
 
 /**
  * Stages domain events in the command's database transaction and schedules non-blocking post-commit
- * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Also bumps the in-memory
- * workspace event watermark synchronously on commit so same-process read models invalidate
- * immediately without any pre-check race against concurrent `webhook.create` / `webhook.update` mutations.
+ * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Stages rows with an active
+ * `processing` lease token so an overlapping `sweepPendingOutboxEvents` pass can never race
+ * immediate post-commit subscribers (`payment_side_effects`, `approval_notifications`).
  */
 export function publishCommandOutbox(
-  ctx: { db: Firestore; afterCommit(callback: () => Promise<void> | void): void },
+  ctx: {
+    db: Firestore;
+    afterCommit(callback: () => Promise<Record<string, unknown> | void> | Record<string, unknown> | void): void;
+  },
   tx: Transaction,
   envelopes: readonly DomainEventEnvelope[],
 ): string[] {
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
-  const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
+  const outboxCol = ctx.db.collection('outboxEvents') as unknown as { where?: unknown };
+  if (typeof outboxCol.where !== 'function') return [];
+
+  const preClaimedLeases = new Map<string, string>();
+  for (const envelope of envelopes) {
+    preClaimedLeases.set(envelope.id, randomUUID());
+  }
+  const ids = stageDomainEventsInTx(ctx.db, tx, envelopes, { preClaimedLeases });
   if (ids.length > 0) {
-    ctx.afterCommit(() => {
+    ctx.afterCommit(async () => {
       for (const envelope of envelopes) {
         recordWorkspaceEventWatermark(envelope);
       }
-      schedulePostCommitOutboxDrain(ctx.db, ids);
+      const { fields, preCompletedByEvent } = await runImmediateInternalSubscribers(ctx.db, envelopes);
+      schedulePostCommitOutboxDrain(ctx.db, ids, { preCompletedByEvent, preClaimedLeases });
+      return Object.keys(fields).length > 0 ? fields : undefined;
     });
   }
   return ids;
@@ -264,6 +294,10 @@ export interface OutboxDispatchOptions {
   bus?: DomainEventBus;
   now?: () => Date;
   webhookDeps?: WebhookDeliveryDependencies;
+  /** Subscriber IDs already completed immediately post-commit in this process for specific event IDs. */
+  preCompletedByEvent?: ReadonlyMap<string, readonly string[]>;
+  /** Lease tokens pre-claimed inside `publishCommandOutbox` during the command transaction. */
+  preClaimedLeases?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -408,11 +442,26 @@ export async function dispatchOutboxEventById(
   const nowFn = options.now ?? (() => new Date());
   const claimTime = nowFn();
 
-  const claimed = await claimOutboxEventAtomically(db, eventId, claimTime);
+  const preLeaseToken = !options.bus ? options.preClaimedLeases?.get(eventId) : undefined;
+  let claimed: OutboxEventRecord | null = null;
+  if (preLeaseToken) {
+    const snap = await db.collection('outboxEvents').doc(eventId).get();
+    const current = snap.data() as OutboxEventRecord | undefined;
+    if (current && current.status === 'processing' && current.leaseToken === preLeaseToken) {
+      claimed = current;
+    }
+  } else {
+    claimed = await claimOutboxEventAtomically(db, eventId, claimTime);
+  }
   if (!claimed || !claimed.leaseToken) return 'skipped';
   const leaseToken = claimed.leaseToken;
 
   const completed = new Set<string>(claimed.completedSubscribers ?? []);
+  if (!options.bus) {
+    for (const preId of options.preCompletedByEvent?.get(eventId) ?? []) {
+      completed.add(preId);
+    }
+  }
   const subscribers = bus.matchingSubscribers(claimed.envelope.type);
   const errors: string[] = [];
 

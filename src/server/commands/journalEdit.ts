@@ -33,7 +33,7 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
 }
 
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {
-  name: 'journal.edit', input: editInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
   async prepare(ctx, input) {
     if (input.partialUpdate) return {};
     const raw = input.transaction;
@@ -118,7 +118,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
 const deleteInput = z.object({ id }).strict();
 type DeleteResult = { deletedId: string; deleted: Record<string, unknown> };
 export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteResult> = {
-  name: 'journal.delete', input: deleteInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.delete', apiKeyScope: 'write:transactions', input: deleteInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('transactions').doc(input.id);
     const doc = await tx.get(ref);

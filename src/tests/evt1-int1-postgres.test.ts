@@ -13,6 +13,17 @@ import {
 } from '../server/events/outboxDispatcher';
 import { listWebhookDeliveries } from '../server/events/webhookDeliveryService';
 import { claimExternalEntityLinkInTx, resolveInternalIdForExternalEntity } from '../server/integrations/externalLinks';
+import { ingestExternalRecordViaCommand } from '../server/integrations/commandIngestion';
+import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
+import {
+  handleInboundProviderWebhook,
+  registerInboundWebhookProcessor,
+  signShopifyWebhookPayload,
+} from '../server/integrations/inboundWebhookGateway';
+import {
+  registerIntegrationSyncAdapter,
+  runIntegrationConnectionSync,
+} from '../server/integrations/syncEngine';
 import { listSyncExceptions, quarantineSyncException } from '../server/integrations/syncQuarantine';
 import { mergeAccounts } from '../server/services/accountMergeService';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
@@ -38,9 +49,9 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
   after(async () => {
     await flushScheduledOutboxDrains();
     for (const table of [
-      'outboxEvents', 'webhookDeliveries', 'webhookSubscriptions', 'externalEntityLinks',
-      'syncExceptions', 'integrationSyncRuns', 'integrationConnections', 'transactions',
-      'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
+      'integrationInboxEvents', 'outboxEvents', 'webhookDeliveries', 'webhookSubscriptions',
+      'externalEntityLinks', 'syncExceptions', 'integrationSyncRuns', 'integrationConnections',
+      'customers', 'transactions', 'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
     ]) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
@@ -186,5 +197,113 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
     assert.equal(boundedExceptions.length, 2);
     assert.equal(boundedExceptions[0].externalId, 'xero_b_3');
     assert.equal((await sweepPendingOutboxEvents(db as never, { workspaceId: ws, limit: 10 })).scanned, 0);
+  });
+
+  test('PostgreSQL integrationInboxEvents CAS deduplicates 5 concurrent webhook deliveries and fences syncLeaseToken', async () => {
+    const now = new Date('2026-11-29T18:00:00.000Z');
+    const secret = 'whsec_pg_inbound_secret_5566';
+    const conn = await upsertIntegrationConnection(db as never, {
+      connectionId: id('conn_pg_shop'),
+      workspaceId: ws,
+      actorUid: OWNER,
+      provider: 'shopify',
+      displayName: 'PG Shopify',
+      credentials: { webhookSecret: secret, accessToken: 'shpat_pg_1234' },
+      now: () => now,
+    });
+
+    let processorRuns = 0;
+    const unregisterWh = registerInboundWebhookProcessor('shopify', async () => {
+      processorRuns++;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    const unregisterSync = registerIntegrationSyncAdapter('shopify', {
+      async pullPage() {
+        await new Promise(resolve => setTimeout(resolve, 25));
+        return { records: [], nextCursor: 'pg_cur_1', hasMore: false };
+      },
+    });
+
+    try {
+      const rawBody = Buffer.from(JSON.stringify({ id: 999888, type: 'orders/paid' }), 'utf8');
+      const sig = signShopifyWebhookPayload(secret, rawBody);
+      const outcomes = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          handleInboundProviderWebhook({
+            db: db as never,
+            provider: 'shopify',
+            connectionId: conn.id,
+            rawBody,
+            headers: {
+              'x-shopify-hmac-sha256': sig,
+              'x-shopify-webhook-id': 'pg_evt_999',
+              'x-shopify-topic': 'orders/paid',
+              'x-shopify-triggered-at': now.toISOString(),
+            },
+            now: () => now,
+          }),
+        ),
+      );
+      assert.equal(processorRuns, 1, 'live Postgres CAS ran webhook processor once across 5 concurrent requests');
+      assert.equal(outcomes.filter(o => o.httpStatus === 200 && 'deduplicated' in o.body && !o.body.deduplicated).length, 1);
+
+      const hufDigits = await db.pool.query<{ d: number }>(`select public.lf_currency_digits('HUF') as d`);
+      assert.equal(hufDigits.rows[0]?.d, 0, 'SQL lf_currency_digits matches Node Intl currencyDigits(HUF) = 0');
+
+      const syncOutcomes = await Promise.all([
+        runIntegrationConnectionSync(db as never, { workspaceId: ws, connectionId: conn.id, now: () => now }),
+        runIntegrationConnectionSync(db as never, { workspaceId: ws, connectionId: conn.id, now: () => now }),
+      ]);
+      assert.equal(syncOutcomes.filter(o => o.kind === 'completed').length, 1);
+      assert.equal(syncOutcomes.filter(o => o.kind === 'busy').length, 1);
+
+      const [ingA, ingB] = await Promise.all([
+        ingestExternalRecordViaCommand({
+          db: db as never,
+          workspaceId: ws,
+          actorUser: { uid: OWNER, email_verified: true },
+          connectionId: conn.id,
+          provider: 'shopify',
+          entityType: 'customer',
+          externalId: 'pg_race_cust_1',
+          externalVersion: 'v1',
+          commandName: 'customer.create',
+          input: { customer: { name: 'PG Serialized Co', email: 'v1@pg.example' } },
+          onExistingLink: existing => ({
+            commandName: 'customer.update',
+            input: { id: existing.internalId, data: { email: 'v1@pg.example' } },
+          }),
+          runnerDependencies: { checkCapacity: async () => {} },
+          now: () => now,
+        }),
+        ingestExternalRecordViaCommand({
+          db: db as never,
+          workspaceId: ws,
+          actorUser: { uid: OWNER, email_verified: true },
+          connectionId: conn.id,
+          provider: 'shopify',
+          entityType: 'customer',
+          externalId: 'pg_race_cust_1',
+          externalVersion: 'v2',
+          commandName: 'customer.create',
+          input: { customer: { name: 'PG Serialized Co', email: 'v2@pg.example' } },
+          onExistingLink: existing => ({
+            commandName: 'customer.update',
+            input: { id: existing.internalId, data: { email: 'v2@pg.example' } },
+          }),
+          runnerDependencies: { checkCapacity: async () => {} },
+          now: () => now,
+        }),
+      ]);
+      assert.deepEqual([ingA.status, ingB.status], ['imported', 'updated']);
+      const custCount = await db.pool.query<{ count: string }>(
+        `select count(*)::text as count from public."customers" where workspace_id = $1`,
+        [ws],
+      );
+      assert.equal(Number(custCount.rows[0]?.count ?? 0), 1);
+    } finally {
+      unregisterWh();
+      unregisterSync();
+    }
   });
 });

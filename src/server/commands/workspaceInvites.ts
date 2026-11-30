@@ -30,7 +30,7 @@ async function readWorkspaceInvite(ctx: { db: import('../db/firestore').Firestor
 }
 
 export const workspaceInviteRevokeCommand: CommandDefinition<typeof workspaceInviteRevokeInput, WorkspaceInviteRevokeResult> = {
-  name: 'workspace.revokeinvite',
+  name: 'workspace.revokeinvite', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: workspaceInviteRevokeInput,
   roles: ['owner'],

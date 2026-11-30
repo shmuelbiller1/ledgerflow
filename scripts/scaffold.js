@@ -266,7 +266,7 @@ test('${name}: registers cleanly and declares its API-key scope', () => {
 });
 `);
 
-  console.log('\nRegister the command in src/server/commands/defaultRegistry.ts and run: npm run commands:generate');
+  console.log('\nRegister the command in the matching barrel under src/server/commands/barrels/ and run: npm run commands:generate');
 } else if (type === 'extension') {
   if (!/^[a-z][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
     console.error('✖ Extension slugs must be kebab-case, e.g. retainage-pack.');

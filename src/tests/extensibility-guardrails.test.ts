@@ -5,11 +5,43 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
+import { API_KEY_SCOPE_IDS } from '../lib/apiScopes';
+import { commandRegistry } from '../server/commands/defaultRegistry';
 import { CommandRegistry } from '../server/commands/registry';
 import { requiredApiKeyScope } from '../server/auth/apiAuthenticate';
 import { layersViolationsForSource } from './layers-guard.test';
 
 describe('#1073 extensibility guardrails', () => {
+  test('every registered command explicitly declares a valid apiKeyScope and COMMAND_AREA_SCOPE is retired', () => {
+    const allowedScopes = new Set<string>([...API_KEY_SCOPE_IDS, 'write:workspaces']);
+    const registered = commandRegistry.list();
+    assert.ok(registered.length >= 230, `expected >= 230 registered commands, saw ${registered.length}`);
+
+    const missing: string[] = [];
+    const invalid: string[] = [];
+    for (const cmd of registered) {
+      if (!cmd.apiKeyScope) {
+        missing.push(cmd.name);
+      } else if (!allowedScopes.has(cmd.apiKeyScope)) {
+        invalid.push(`${cmd.name}:${cmd.apiKeyScope}`);
+      } else {
+        assert.equal(
+          requiredApiKeyScope('POST', `/api/v1/commands/${cmd.name}`),
+          cmd.apiKeyScope,
+          `${cmd.name} must resolve to its own declared apiKeyScope`,
+        );
+      }
+    }
+
+    assert.deepEqual(missing, [], 'every registered command must declare explicit apiKeyScope metadata');
+    assert.deepEqual(invalid, [], 'every command apiKeyScope must be an issued API-key scope or fail-closed write:workspaces');
+    assert.equal(
+      fs.readFileSync(path.join(process.cwd(), 'src/server/auth/apiAuthenticate.ts'), 'utf8').includes('COMMAND_AREA_SCOPE'),
+      false,
+      'hardcoded COMMAND_AREA_SCOPE map must not exist in apiAuthenticate.ts',
+    );
+  });
+
   test('CommandDefinition.apiKeyScope overrides area defaults and fails closed when omitted', () => {
     const registry = new CommandRegistry();
     registry.register({
@@ -63,14 +95,18 @@ describe('#1073 extensibility guardrails', () => {
     );
   });
 
-  test('scripts/scaffold.js generates valid command and extension files that pass layer checks', () => {
+  test('scripts/scaffold.js and npm run scaffold:command generate valid command and extension files that pass layer checks', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+    assert.equal(pkg.scripts?.['scaffold:command'], 'node scripts/scaffold.js command');
+    assert.equal(pkg.scripts?.['scaffold:extension'], 'node scripts/scaffold.js extension');
+
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-scaffold-'));
     try {
-      execFileSync(process.execPath, ['scripts/scaffold.js', 'command', 'invoice.remind'], {
+      execFileSync('npm', ['run', 'scaffold:command', '--', 'invoice.remind'], {
         cwd: process.cwd(),
         env: { ...process.env, LF_SCAFFOLD_ROOT: tmp },
       });
-      execFileSync(process.execPath, ['scripts/scaffold.js', 'extension', 'retainage-pack'], {
+      execFileSync('npm', ['run', 'scaffold:extension', '--', 'retainage-pack'], {
         cwd: process.cwd(),
         env: { ...process.env, LF_SCAFFOLD_ROOT: tmp },
       });
