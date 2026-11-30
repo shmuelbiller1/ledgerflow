@@ -13,6 +13,7 @@
     "command": "npm run test:mutation:unit"
   },
   "coverageAnalysis": "off",
+  "thresholds": { "high": 90, "low": 70, "break": 55 },
   "concurrency": 4,
   "timeoutMS": 5000,
   "timeoutFactor": 2,
