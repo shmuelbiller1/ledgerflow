@@ -7,7 +7,9 @@
  *
  *   - fails on a failure that is NOT on the list (a new currency bug, or a new test that assumes USD);
  *   - fails when a listed test now PASSES: take it off the list, so the list only shrinks;
- *   - skipped / cancelled tests count as neither. Listed tests that did not run (another shard) are ignored.
+ *   - skipped / cancelled tests count as neither. Listed tests that did not run (another shard) are ignored;
+ *   - a whole file or suite that failed by itself (`whole`: the process died, a hook threw) always fails, under
+ *     its own heading, and is never put on the list: its other tests did not run.
  *
  * Without LF_TEST_CURRENCY (or with USD) the list is empty: any failure fails, as in the normal run.
  *
@@ -22,7 +24,8 @@
 import fs from 'fs';
 
 export interface KnownFailure { currency: string; file: string; test: string; category: string }
-export interface Result { file: string; test: string; status: 'pass' | 'fail' | 'skip' | 'cancelled'; message?: string }
+/** `whole`: a file or suite that failed by itself, not one test (see the reporter). */
+export interface Result { file: string; test: string; status: 'pass' | 'fail' | 'skip' | 'cancelled'; message?: string; whole?: boolean }
 
 export const LIST = 'src/tests/currency-known-failures.json';
 
@@ -35,15 +38,16 @@ const keyOf = (r: { file: string; test: string }) => `${r.file} :: ${r.test}`;
 
 export function check(results: Result[], known: KnownFailure[], currency: string) {
   const listed = new Set(known.filter(k => k.currency === currency).map(keyOf));
-  const failures = results.filter(r => r.status === 'fail');
+  const failures = results.filter(r => r.status === 'fail' && !r.whole);
   const unexpected = failures.filter(r => !listed.has(keyOf(r)));
   const nowPassing = results.filter(r => r.status === 'pass' && listed.has(keyOf(r)));
-  return { failures, unexpected, nowPassing };
+  const broken = results.filter(r => r.status === 'fail' && r.whole);
+  return { failures, unexpected, nowPassing, broken };
 }
 
 export function update(results: Result[], known: KnownFailure[], currency: string, addNew: boolean): KnownFailure[] {
   const ran = new Set(results.filter(r => r.status === 'pass' || r.status === 'fail').map(keyOf));
-  const failing = new Map(results.filter(r => r.status === 'fail').map(r => [keyOf(r), r]));
+  const failing = new Map(results.filter(r => r.status === 'fail' && !r.whole).map(r => [keyOf(r), r]));
   const kept = known.filter(k => k.currency !== currency || !ran.has(keyOf(k)) || failing.has(keyOf(k)));
   if (addNew) {
     const have = new Set(kept.filter(k => k.currency === currency).map(keyOf));
@@ -73,7 +77,7 @@ if (process.argv[1] && /currency-run-check\.ts$/.test(process.argv[1])) {
     console.error(`${reportPath} has no test results.`);
     process.exit(1);
   }
-  const { failures, unexpected, nowPassing } = check(results, known, currency);
+  const { failures, unexpected, nowPassing, broken } = check(results, known, currency);
   const ran = results.filter(r => r.status === 'pass' || r.status === 'fail').length;
   console.log(`\n${currency} books: ${ran} tests ran, ${failures.length} failed (${failures.length - unexpected.length} known), ${nowPassing.length} known failures now pass.`);
   if (unexpected.length) {
@@ -86,6 +90,19 @@ if (process.argv[1] && /currency-run-check\.ts$/.test(process.argv[1])) {
       + `\n  LF_TEST_CURRENCY=${currency} npx tsx scripts/currency-run-check.ts ${reportPath} --update`);
     for (const r of nowPassing) console.log(`  ${r.file} :: ${r.test}`);
   }
-  if (unexpected.length || nowPassing.length) process.exit(1);
+  if (broken.length) {
+    console.log(`\n✖ ${broken.length} test file(s) or suite(s) failed as a whole on ${currency} books: the process stopped`
+      + ' (out of memory, a crash) or a hook threw, so some of their tests did not run. Not necessarily about currency;'
+      + ' run the file alone to see why.');
+    for (const r of broken) console.log(`  ${r.file} :: ${r.test}${r.message ? `\n      ${r.message}` : ''}`);
+  }
+  if (process.env.GITHUB_ACTIONS) {
+    // annotations: readable on the PR (and through the API) without opening the job log
+    const esc = (s: string) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    for (const r of unexpected) console.log(`::error file=${r.file},title=New failure on ${currency} books::${esc(`${r.test}${r.message ? ` — ${r.message}` : ''}`)}`);
+    for (const r of nowPassing) console.log(`::error file=${r.file},title=Passes now on ${currency} books: take it off the known list::${esc(r.test)}`);
+    for (const r of broken) console.log(`::error file=${r.file},title=Failed as a whole on ${currency} books (some tests did not run)::${esc(`${r.test}${r.message ? ` — ${r.message}` : ''}`)}`);
+  }
+  if (unexpected.length || nowPassing.length || broken.length) process.exit(1);
   console.log('✔ no new currency failures, and the known list is current.');
 }

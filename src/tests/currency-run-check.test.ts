@@ -48,6 +48,38 @@ test('--update drops what ran and passed, keeps what did not run, and adds new f
   assert.ok(withNew.some(k => k.currency === 'JPY' && k.test === 'totals' && k.category === 'triage'));
 });
 
+test('a file or suite that failed as a whole always blocks, apart from the tests, and never goes on the list', () => {
+  const whole = `${report}\n${JSON.stringify({ file: 'src/tests/e.test.tsx', test: 'src/tests/e.test.tsx', status: 'fail', whole: true, message: 'test failed' })}`;
+  const { failures, unexpected, broken } = check(parseReport(whole), known, 'JPY');
+  assert.equal(failures.length, 2, 'not counted as a test');
+  assert.deepEqual(unexpected.map(r => r.test), ['totals']);
+  assert.deepEqual(broken.map(r => r.file), ['src/tests/e.test.tsx']);
+  const listedToo: KnownFailure[] = [...known, { currency: 'JPY', file: 'src/tests/e.test.tsx', test: 'src/tests/e.test.tsx', category: 'bug' }];
+  assert.equal(check(parseReport(whole), listedToo, 'JPY').broken.length, 1, 'listing it does not excuse it');
+  assert.ok(!update(parseReport(whole), known, 'JPY', true).some(k => k.file === 'src/tests/e.test.tsx'));
+});
+
+test('the reporter reports a file whose process died, and a suite whose hook threw, as failed as a whole', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'currency-reporter-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'killed.test.mjs'), "import test from 'node:test';\ntest('first', () => {});\ntest('dies', () => { process.kill(process.pid, 'SIGKILL'); });\ntest('never runs', () => {});\n");
+    fs.writeFileSync(path.join(dir, 'hook.test.mjs'), "import test, { describe, before } from 'node:test';\ndescribe('hooked', () => { before(() => { throw new Error('hook broke'); }); test('inside', () => {}); });\ndescribe('plain', () => { test('fails', () => { throw new Error('no'); }); test('passes', () => {}); });\n");
+    const out = path.join(dir, 'report.jsonl');
+    try {
+      execFileSync(process.execPath, ['--test', `--test-reporter=${path.resolve('scripts/currency-reporter.mjs')}`, `--test-reporter-destination=${out}`, 'killed.test.mjs', 'hook.test.mjs'], { cwd: dir, stdio: 'ignore', env: { ...process.env, NODE_TEST_CONTEXT: undefined, NODE_OPTIONS: undefined } }); // a run of its own, not a part of this one
+    } catch { /* the run fails, as it should */ }
+    const results = parseReport(fs.readFileSync(out, 'utf8'));
+    const whole = results.filter(r => r.whole).map(r => `${r.test} | ${r.message}`);
+    assert.equal(whole.length, 2, JSON.stringify(results));
+    assert.ok(whole.includes('killed.test.mjs (the file itself) | test failed'), 'the killed file');
+    assert.ok(whole.includes('hooked (the suite itself) | hook broke'), 'the suite whose hook threw');
+    assert.deepEqual(results.filter(r => !r.whole && r.file.endsWith('hook.test.mjs')).map(r => `${r.test}=${r.status}`), ['hooked > inside=cancelled', 'plain > fails=fail', 'plain > passes=pass'], 'a suite that only has failing tests is not failed as a whole');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the committed list is well formed: yen or KWD only, each test once, a category for each', () => {
   const list = JSON.parse(fs.readFileSync(LIST, 'utf8')) as KnownFailure[];
   const keys = list.map(k => `${k.currency}|${k.file}|${k.test}`);

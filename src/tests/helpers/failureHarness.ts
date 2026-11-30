@@ -247,6 +247,11 @@ export interface SaveCase {
   name: string;
   /** lists to mark loaded so the screen shows (useLedgerCollections) */
   collections?: LedgerKey[];
+  /**
+   * The books' currency (default: the run's, LF_TEST_CURRENCY). Pin it only when the screen itself is
+   * limited to that currency, so the save is reached at all (e.g. QIF import: two-decimal books only).
+   */
+  currency?: string;
   /** seed workspace A, render the screen and fill the draft (the server stub is already in place) */
   open(): Promise<void> | void;
   /** press save */
@@ -273,7 +278,7 @@ export function describeSaveFailures(c: SaveCase): void {
   describe(`${c.name}: when the save does not go through`, () => {
     let toasts: ToastLog;
     beforeEach(() => {
-      setComponentWorkspace('owner');
+      setComponentWorkspace('owner', c.currency);
       useLedgerStore.getState().resetStore();
       if (c.collections?.length) markComponentCollectionsLoaded(...c.collections);
       toasts = captureToasts();

@@ -7,6 +7,7 @@
  * there is no document — while `render` goes on working, which makes it look like something else.
  */
 import 'global-jsdom/register';
+import './domAssert';
 import { GoTrueClient } from '@supabase/auth-js';
 import { RealtimeClient } from '@supabase/realtime-js';
 import { TEST_CURRENCY } from './testCurrency';

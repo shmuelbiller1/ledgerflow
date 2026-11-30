@@ -458,36 +458,6 @@
  {
   "currency": "JPY",
   "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > no connection: no success, an error in words, nothing written, the draft kept",
-  "category": "triage"
- },
- {
-  "currency": "JPY",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
-  "category": "triage"
- },
- {
-  "currency": "JPY",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
-  "category": "triage"
- },
- {
-  "currency": "JPY",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > the server fails: no success, an error in words, nothing written, the draft kept",
-  "category": "triage"
- },
- {
-  "currency": "JPY",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > the server refuses: no success, the reason in words, nothing written, the draft kept",
-  "category": "triage"
- },
- {
-  "currency": "JPY",
-  "file": "src/tests/helpers/failureHarness.ts",
   "test": "customer credit note (Credit notes screen): when the save does not go through > no connection: no success, an error in words, nothing written, the draft kept",
   "category": "test:expects-usd-text"
  },
@@ -1480,36 +1450,6 @@
   "file": "src/tests/gross-margin-by-group-view.test.tsx",
   "test": "Gross margin by item group screen > the group shows its January margin and the estimate mark",
   "category": "test:expects-usd-text"
- },
- {
-  "currency": "KWD",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > no connection: no success, an error in words, nothing written, the draft kept",
-  "category": "triage"
- },
- {
-  "currency": "KWD",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > slow, the user opens another workspace, then the save succeeds: no success there and its lists untouched",
-  "category": "triage"
- },
- {
-  "currency": "KWD",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > slow, the user opens another workspace, then the server refuses: no success there and its lists untouched",
-  "category": "triage"
- },
- {
-  "currency": "KWD",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > the server fails: no success, an error in words, nothing written, the draft kept",
-  "category": "triage"
- },
- {
-  "currency": "KWD",
-  "file": "src/tests/helpers/failureHarness.ts",
-  "test": "bank statement import (review dialog): when the save does not go through > the server refuses: no success, the reason in words, nothing written, the draft kept",
-  "category": "triage"
  },
  {
   "currency": "KWD",
