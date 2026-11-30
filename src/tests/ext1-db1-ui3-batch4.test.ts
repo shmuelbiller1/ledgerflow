@@ -489,6 +489,7 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
         loans: [
           { id: longHebrewLoanId, workspaceId: 'ws_src', name: 'Hebrew Loan' },
           { id: '1', workspaceId: 'ws_src', name: 'Numeric Loan One' },
+          { id: ':'.repeat(120), workspaceId: 'ws_src', name: 'Hashed Segment Loan' },
         ],
         transactions: [
           { id: 'tx_src_1', workspaceId: 'ws_src', description: 'Posting' },
@@ -529,15 +530,24 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
             key: 'revenue:1:tx_src_1',
             value: { contractId: '1', periodId: null, transactionId: 'tx_src_1' },
           },
+          {
+            id: extensionRecordDocId('ws_src', 'loans', `payment:${safeExtensionKeySegment(':'.repeat(120))}:1`),
+            workspaceId: 'ws_src',
+            extensionId: 'loans',
+            key: `payment:${safeExtensionKeySegment(':'.repeat(120))}:1`,
+            value: { loanId: ':'.repeat(120), installment: 1 },
+          },
         ],
       },
       'ws_dst',
     );
     const newLoanId = ids.get(longHebrewLoanId)!;
     const newNumericLoanId = ids.get('1')!;
+    const newHashedLoanId = ids.get(':'.repeat(120))!;
     const newTxId = ids.get('tx_src_1')!;
     assert.ok(newLoanId && newLoanId !== longHebrewLoanId);
     assert.ok(newNumericLoanId && newNumericLoanId !== '1');
+    assert.ok(newHashedLoanId);
     const rows = backup.extensionRecords as Array<Record<string, unknown>>;
     const expectedLoanKey = `payment:${safeExtensionKeySegment(newLoanId)}:1`;
     assert.equal(rows[0].key, expectedLoanKey);
@@ -558,5 +568,9 @@ describe('UI-3: Unified CommandTransport Seam (#1073 §6)', () => {
     const expectedRevenueTxKey = `revenue:1:${safeExtensionKeySegment(newTxId)}`;
     assert.equal(rows[4].key, expectedRevenueTxKey, 'fallback transactionId segment in revenue key remaps while contractId label stays literal');
     assert.equal(rows[4].id, extensionRecordDocId('ws_dst', 'vertical-accounting', expectedRevenueTxKey));
+
+    const expectedHashedLoanKey = `payment:${safeExtensionKeySegment(newHashedLoanId)}:1`;
+    assert.equal(rows[5].key, expectedHashedLoanKey, 'sha256-hashed key segment resolves original loanId via rawValue.loanId');
+    assert.equal(rows[5].id, extensionRecordDocId('ws_dst', 'loans', expectedHashedLoanKey));
   });
 });

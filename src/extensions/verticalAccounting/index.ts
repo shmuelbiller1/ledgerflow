@@ -23,13 +23,19 @@ export const verticalAccountingExtension = defineExtension({
   remapRecordKey(key, rawValue, remapId) {
     const parts = key.split(':');
     if (parts[0] === 'leaseTx' && parts.length === 2 && parts[1]) {
-      const mappedTxId = remapId(decodeExtensionKeySegment(parts[1]));
+      const origTxId = typeof rawValue?.transactionId === 'string'
+        ? rawValue.transactionId
+        : decodeExtensionKeySegment(parts[1]);
+      const mappedTxId = remapId(origTxId);
       return mappedTxId !== undefined ? `leaseTx:${safeExtensionKeySegment(mappedTxId)}` : key;
     }
     if (parts[0] === 'revenue' && parts.length === 3 && parts[2]) {
       const hasExplicitPeriod = typeof rawValue?.periodId === 'string' && rawValue.periodId.length > 0;
       if (!hasExplicitPeriod) {
-        const mappedTxId = remapId(decodeExtensionKeySegment(parts[2]));
+        const origTxId = typeof rawValue?.transactionId === 'string'
+          ? rawValue.transactionId
+          : decodeExtensionKeySegment(parts[2]);
+        const mappedTxId = remapId(origTxId);
         if (mappedTxId !== undefined) {
           return `revenue:${parts[1]}:${safeExtensionKeySegment(mappedTxId)}`;
         }

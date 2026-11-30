@@ -6,10 +6,13 @@ import { loansManifest, loansSettingsSchema, type LoansExtensionSettings } from 
 export const loansExtension = defineExtension({
   ...loansManifest,
   commands: [loanPaymentCommand],
-  remapRecordKey(key, _rawValue, remapId) {
+  remapRecordKey(key, rawValue, remapId) {
     const parts = key.split(':');
     if (parts[0] === 'payment' && parts.length === 3 && parts[1]) {
-      const mappedLoanId = remapId(decodeExtensionKeySegment(parts[1]));
+      const origLoanId = typeof rawValue?.loanId === 'string'
+        ? rawValue.loanId
+        : decodeExtensionKeySegment(parts[1]);
+      const mappedLoanId = remapId(origLoanId);
       if (mappedLoanId !== undefined) {
         return `payment:${safeExtensionKeySegment(mappedLoanId)}:${parts[2]}`;
       }
