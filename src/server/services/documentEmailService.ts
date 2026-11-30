@@ -180,27 +180,48 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
  * payment settled part of. Best effort: never throws, so a payment is never held up by an email;
  * every send or failure is in the invoice's send log. Returns what happened per invoice.
  */
-export async function thankForPayment(db: Firestore, input: { workspaceId: string; allocations: Array<{ documentId: string; documentType: string; amountCents: number }> }): Promise<Array<{ invoiceId: string; result: string }>> {
+export async function thankForPayment(
+  db: Firestore,
+  input: { id?: string; workspaceId: string; allocations: Array<{ documentId: string; documentType: string; amountCents: number }> },
+): Promise<Array<{ invoiceId: string; result: string }>> {
   guardEffect({ kind: 'email', action: 'payment-receipt' }, db);
   const out: Array<{ invoiceId: string; result: string }> = [];
   const invoices = (input.allocations || []).filter(a => a.documentType === 'invoice' && a.amountCents > 0);
   if (invoices.length === 0) return out;
   const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!workspace?.reminderSettings?.thankYou) return invoices.map(a => ({ invoiceId: a.documentId, result: 'off' }));
+  const paymentId = typeof input.id === 'string' && input.id ? input.id : undefined;
   for (const allocation of invoices) {
     let result: string;
     try {
-      result = await sendReceipt(db, workspace, input.workspaceId, allocation.documentId, allocation.amountCents);
+      result = await sendReceipt(db, workspace, input.workspaceId, allocation.documentId, allocation.amountCents, paymentId);
     } catch (err) {
       result = 'failed';
-      await logEmailEvent(db, { workspaceId: input.workspaceId, documentType: 'invoice', documentId: allocation.documentId, invoiceId: allocation.documentId, template: 'receipt', event: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : String(err), sentBy: 'payment' }).catch(() => undefined);
+      await logEmailEvent(db, {
+        workspaceId: input.workspaceId,
+        documentType: 'invoice',
+        documentId: allocation.documentId,
+        invoiceId: allocation.documentId,
+        ...(paymentId ? { paymentId } : {}),
+        template: 'receipt',
+        event: 'failed',
+        error: err instanceof Error ? err.message.slice(0, 300) : String(err),
+        sentBy: 'payment',
+      }).catch(() => undefined);
     }
     out.push({ invoiceId: allocation.documentId, result });
   }
   return out;
 }
 
-async function sendReceipt(db: Firestore, workspace: DocumentData, workspaceId: string, invoiceId: string, amountCents: number): Promise<string> {
+async function sendReceipt(
+  db: Firestore,
+  workspace: DocumentData,
+  workspaceId: string,
+  invoiceId: string,
+  amountCents: number,
+  paymentId?: string,
+): Promise<string> {
   const invoice = (await db.collection('invoices').doc(invoiceId).get()).data();
   if (!invoice || invoice.workspaceId !== workspaceId) return 'no invoice';
   const customer = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
@@ -208,6 +229,19 @@ async function sendReceipt(db: Firestore, workspace: DocumentData, workspaceId: 
   if (!isEmailShape(to)) return 'no email';
   if (await isSuppressed(db, to)) return 'suppressed';
   if (!isMailConfigured()) return 'mail not set up';
+  if (paymentId) {
+    const prior = await db.collection('emailEvents')
+      .where('workspaceId', '==', workspaceId)
+      .where('documentId', '==', invoiceId)
+      .limit(100)
+      .get();
+    if (prior.docs.some(d => {
+      const e = d.data();
+      return e.template === 'receipt' && e.event === 'sent' && e.paymentId === paymentId;
+    })) {
+      return 'already sent';
+    }
+  }
   const currency = String(invoice.currency || workspace.currency || 'USD');
   const values: TemplateValues = {
     company: String(workspace.name || ''),
@@ -218,7 +252,20 @@ async function sendReceipt(db: Firestore, workspace: DocumentData, workspaceId: 
   };
   const message = renderEmail(resolveTemplate('receipt', workspace.emailTemplates as EmailTemplates | undefined), values);
   const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text });
-  await logEmailEvent(db, { workspaceId, documentType: 'invoice', documentId: invoiceId, invoiceId, template: 'receipt', subject: message.subject, recipient: to, sentBy: 'payment', event: 'sent', provider: sent.provider, messageId: sent.messageId || null });
+  await logEmailEvent(db, {
+    workspaceId,
+    documentType: 'invoice',
+    documentId: invoiceId,
+    invoiceId,
+    ...(paymentId ? { paymentId } : {}),
+    template: 'receipt',
+    subject: message.subject,
+    recipient: to,
+    sentBy: 'payment',
+    event: 'sent',
+    provider: sent.provider,
+    messageId: sent.messageId || null,
+  });
   return 'sent';
 }
 
@@ -303,6 +350,17 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   if (!isEmailShape(to)) return 'no email';
   if (await isSuppressed(db, to)) return 'suppressed';
   if (!isMailConfigured()) return 'mail not set up';
+  const paymentId = typeof payment.id === 'string' && payment.id ? payment.id : undefined;
+  if (paymentId) {
+    const prior = await db.collection('emailEvents')
+      .where('workspaceId', '==', payment.workspaceId)
+      .where('documentId', '==', paymentId)
+      .limit(50)
+      .get();
+    if (prior.docs.some(d => d.data().template === 'remittance' && d.data().event === 'sent')) {
+      return 'sent';
+    }
+  }
   const allocations = (Array.isArray(payment.allocations) ? payment.allocations : []) as Array<{ documentId: string; documentType: string; amountCents: number }>;
   const labels: string[] = [];
   for (const a of allocations.filter(x => x.documentType === 'bill')) {

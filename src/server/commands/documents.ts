@@ -105,6 +105,7 @@ type DocumentCommandResult = {
   body: Record<string, unknown>;
   transactions: LedgerTransaction[];
   cogsPendingReason?: string;
+  approvalNotice?: { invoiceId: string; event: 'requested' | 'approved' | 'rejected' };
 };
 
 type PrepareContext = Omit<CommandContext, 'prepared' | 'afterCommit'>;
@@ -239,6 +240,7 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     body: result.body,
     transactions: result.transactions,
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
+    ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
 }
 

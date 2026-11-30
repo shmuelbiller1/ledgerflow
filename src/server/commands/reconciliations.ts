@@ -33,7 +33,6 @@ import {
   type UpdateBankLinePrepared,
 } from '../services/reconciliationWriteService';
 import {
-  afterPaymentRecorded,
   payFromBankLineInTransaction,
   preparePayFromBankLine,
   prepareSplitBankLine,
@@ -340,9 +339,10 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       },
       ctx.prepared as PayFromBankLinePrepared,
     );
-    // the receipt and the notice go out after the books commit, never inside a retryable callback
-    ctx.afterCommit(async () => { await afterPaymentRecorded(ctx.db, record, ctx.actor); });
-    return result;
+    return {
+      ...result,
+      direction: record.direction === 'made' ? 'made' : 'received',
+    };
   },
   async preview(ctx, input) {
     preparePayFromBankLine({

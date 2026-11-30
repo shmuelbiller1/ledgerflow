@@ -49,6 +49,10 @@ function record(intents: readonly EffectIntent[], db?: Scope): boolean {
   return true;
 }
 
+export function recordEffectIntents(db: Scope, intents: readonly EffectIntent[]): void {
+  record(intents, db);
+}
+
 export function deferEffects<T>(db: Scope, intents: readonly EffectIntent[], afterCommit: (job: () => T) => void, send: () => T): void {
   record(intents, db);
   if (!db.sandboxId) afterCommit(send);

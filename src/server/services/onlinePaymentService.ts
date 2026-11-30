@@ -9,12 +9,15 @@
  * twice: it is the customer's credit, kept in Customer Deposits (created on first use, so A/R never goes below
  * zero), and the payment is flagged for refund review with a notice to the books' people.
  */
+import { randomUUID } from 'node:crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { createPaymentInTransaction } from './paymentService';
 import { notify } from './notificationService';
 import { advanceAccount } from '../../lib/advancePayments';
 import type { ChartAccount } from '../../types';
-import { afterPaymentRecorded } from './afterPayment';
+import type { DomainEventEnvelope } from '../events/domainEvents';
+import { runImmediateInternalSubscribers, recordWorkspaceEventWatermark } from '../events/internalSubscribers';
+import { schedulePostCommitOutboxDrain, stageDomainEventsInTx } from '../events/outboxDispatcher';
 import { logger } from '../utils/logger';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -143,8 +146,28 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
         refundReview: { status: 'open', overpaidCents, invoiceId: invoiceRef.id, reason: due > 0 ? 'paid_more_than_due' : 'invoice_already_paid', flaggedAt: new Date().toISOString() },
       });
     }
-    t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, paymentId: payment.paymentId, outcome: overpaidCents > 0 ? 'recorded_overpaid' : 'recorded', workspaceId, invoiceId: invoiceRef.id, amountCents: paidCents, ...(overpaidCents > 0 ? { overpaidCents } : {}), processedAt: new Date().toISOString() });
-    return { ...payment, overpaidCents };
+    const nowIso = new Date().toISOString();
+    const outboxEnvelope: DomainEventEnvelope = {
+      id: `evt_${randomUUID().replace(/-/g, '')}`,
+      type: 'payment.received',
+      version: 1,
+      workspaceId,
+      actorUid: 'system',
+      commandName: 'payment.online',
+      entityType: 'payment',
+      entityId: payment.paymentId,
+      occurredAt: nowIso,
+      idempotencyKey: eventId,
+      payload: {
+        paymentId: payment.paymentId,
+        invoiceId: invoiceRef.id,
+        amountCents: paidCents,
+        source: 'stripe_checkout',
+      },
+    };
+    stageDomainEventsInTx(db, t, [outboxEnvelope]);
+    t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, paymentId: payment.paymentId, outcome: overpaidCents > 0 ? 'recorded_overpaid' : 'recorded', workspaceId, invoiceId: invoiceRef.id, amountCents: paidCents, ...(overpaidCents > 0 ? { overpaidCents } : {}), processedAt: nowIso });
+    return { ...payment, overpaidCents, outboxEnvelope };
   });
   let result: Awaited<ReturnType<typeof run>>;
   try {
@@ -156,7 +179,9 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     result = await run();
   }
   if (!result) return { status: 'already_processed' };
-  await afterPaymentRecorded(db, result.payment);
+  recordWorkspaceEventWatermark(result.outboxEnvelope);
+  const { preCompletedByEvent } = await runImmediateInternalSubscribers(db, [result.outboxEnvelope]);
+  schedulePostCommitOutboxDrain(db, [result.outboxEnvelope.id], { preCompletedByEvent });
   if (result.overpaidCents > 0) {
     const cur = String(invoice.currency || workspace.currency || 'USD').toUpperCase();
     const money = (cents: number) => `${minorToMajor(cents, cur).toFixed(currencyDigits(cur))} ${cur}`;

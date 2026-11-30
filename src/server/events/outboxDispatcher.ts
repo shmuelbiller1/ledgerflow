@@ -3,7 +3,12 @@ import { SecurityService } from '../../services/securityService';
 import type { Firestore, Transaction } from '../db/firestore';
 import { logger } from '../utils/logger';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
-import { recordWorkspaceEventWatermark, registerInternalDomainSubscribers } from './internalSubscribers';
+import {
+  BUILTIN_INTERNAL_SUBSCRIBER_IDS,
+  recordWorkspaceEventWatermark,
+  registerInternalDomainSubscribers,
+  runImmediateInternalSubscribers,
+} from './internalSubscribers';
 import { deliverDomainEventToWebhooks, type WebhookDeliveryDependencies } from './webhookDeliveryService';
 
 export type OutboxStatus = 'pending' | 'processing' | 'delivered' | 'retry' | 'dead_letter';
@@ -81,10 +86,11 @@ export class DomainEventBus {
     return [...this.subscribers.keys()];
   }
 
-  /** True when any subscriber beyond the two built-in handlers is registered on this bus. */
+  /** True when any subscriber beyond the built-in internal & webhook handlers is registered on this bus. */
   hasCustomSubscribers(): boolean {
+    const builtins = new Set<string>([...BUILTIN_INTERNAL_SUBSCRIBER_IDS, 'webhooks.outbound']);
     for (const id of this.subscribers.keys()) {
-      if (id !== 'internal.report_cache_watermark' && id !== 'webhooks.outbound') return true;
+      if (!builtins.has(id)) return true;
     }
     return false;
   }
@@ -243,18 +249,23 @@ export function stageDomainEventsInTx(
  * immediately without any pre-check race against concurrent `webhook.create` / `webhook.update` mutations.
  */
 export function publishCommandOutbox(
-  ctx: { db: Firestore; afterCommit(callback: () => Promise<void> | void): void },
+  ctx: {
+    db: Firestore;
+    afterCommit(callback: () => Promise<Record<string, unknown> | void> | Record<string, unknown> | void): void;
+  },
   tx: Transaction,
   envelopes: readonly DomainEventEnvelope[],
 ): string[] {
   if (ctx.db.sandboxId || envelopes.length === 0) return [];
   const ids = stageDomainEventsInTx(ctx.db, tx, envelopes);
   if (ids.length > 0) {
-    ctx.afterCommit(() => {
+    ctx.afterCommit(async () => {
       for (const envelope of envelopes) {
         recordWorkspaceEventWatermark(envelope);
       }
-      schedulePostCommitOutboxDrain(ctx.db, ids);
+      const { fields, preCompletedByEvent } = await runImmediateInternalSubscribers(ctx.db, envelopes);
+      schedulePostCommitOutboxDrain(ctx.db, ids, { preCompletedByEvent });
+      return Object.keys(fields).length > 0 ? fields : undefined;
     });
   }
   return ids;
@@ -264,6 +275,8 @@ export interface OutboxDispatchOptions {
   bus?: DomainEventBus;
   now?: () => Date;
   webhookDeps?: WebhookDeliveryDependencies;
+  /** Subscriber IDs already completed immediately post-commit in this process for specific event IDs. */
+  preCompletedByEvent?: ReadonlyMap<string, readonly string[]>;
 }
 
 /**
@@ -413,6 +426,11 @@ export async function dispatchOutboxEventById(
   const leaseToken = claimed.leaseToken;
 
   const completed = new Set<string>(claimed.completedSubscribers ?? []);
+  if (!options.bus) {
+    for (const preId of options.preCompletedByEvent?.get(eventId) ?? []) {
+      completed.add(preId);
+    }
+  }
   const subscribers = bus.matchingSubscribers(claimed.envelope.type);
   const errors: string[] = [];
 
