@@ -50,6 +50,7 @@ export {
   labelKinds,
   sumEntries,
   snapshotFromEntries,
+  bookCurrencyOf,
   readSnapshotInputs,
   writeSnapshot,
   buildSnapshot,

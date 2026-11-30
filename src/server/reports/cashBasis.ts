@@ -226,12 +226,12 @@ export function tradeAccountIds(accounts: ChartAccount[]): Set<string> {
  * are shown as they are, without that line.
  */
 export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], endDate?: string, baseCurrency = 'USD') {
-  const accrual = computeBalanceSheet(accounts, transactions, endDate);
+  const accrual = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
   const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency);
   const trade = tradeAccountIds(accounts);
   const kept = accounts.filter(a => !trade.has(a.id));
   const without = entries.map(t => ({ ...t, lines: (t.lines || []).filter(l => !trade.has(l.accountId)) }));
-  const bs = computeBalanceSheet(kept, without, endDate);
+  const bs = computeBalanceSheet(kept, without, endDate, undefined, baseCurrency);
   const notApplied = accrual.isBalanced ? bs.totalAssets - bs.totalClaims : 0;
   return {
     ...bs, orphanedLines: [], basis: 'cash' as const, leftOut, notApplied,

@@ -62,7 +62,7 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /"\$EVENT" != pull_request \]; then/);
-  for (const name of ['validate', 'unit', 'timezones']) {
+  for (const name of ['validate', 'unit', 'timezones', 'currencies']) {
     assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' \}\}$/m, name);
   }
   // The build is the one long job with its own output: a documentation, unit-test, spec or
