@@ -47,7 +47,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part157,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part61,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part174,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part272,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part273,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part28
       },
       "required": [

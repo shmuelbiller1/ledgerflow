@@ -60,7 +60,109 @@ const DIRECT_ACCOUNTING_SERVICES = new Set([
   'src/server/services/creditService',
   'src/server/services/depositService',
   'src/server/services/cogsStockService',
+  'src/server/services/transactionWriteService',
 ]);
+
+const FORBIDDEN_EXTENSION_PACKAGES = /^(?:pg|express|@supabase\/)/;
+
+const FORBIDDEN_KERNEL_PACKAGES = /^(?:react|react-dom|zustand|express|pg|@supabase\/|node:(?:fs|net|http|https|child_process)|fs|net|http|https|child_process)(?:$|\/)/;
+
+export const PURE_ACCOUNTING_KERNEL_FILES = new Set([
+  'src/lib/currencyMinorUnits.ts',
+  'src/lib/documentMath.ts',
+  'src/lib/documentTotals.ts',
+  'src/lib/postingCheck.ts',
+  'src/lib/periodLock.ts',
+  'src/lib/allocationRules.ts',
+  'src/lib/depreciationEngine.ts',
+  'src/lib/fxRevaluation.ts',
+  'src/lib/closeChecklist.ts',
+  'src/lib/closeComparison.ts',
+  'src/lib/closeJourney.ts',
+  'src/lib/closePackage.ts',
+  'src/lib/closeSteps.ts',
+  'src/lib/stockValuation.ts',
+  'src/lib/stockInvariants.ts',
+  'src/lib/agedInventoryByLot.ts',
+  'src/lib/expiringLots.ts',
+  'src/lib/taxCodes.ts',
+  'src/lib/taxExemption.ts',
+  'src/lib/taxRecompute.ts',
+]);
+
+export function isPureAccountingKernelFile(file: string): boolean {
+  return (
+    file.startsWith('src/domain/')
+    || file.startsWith('src/lib/tax/')
+    || PURE_ACCOUNTING_KERNEL_FILES.has(file)
+  );
+}
+
+function stripCommentsAndStrings(line: string): string {
+  return line
+    .replace(/\/\/.*$/, '')
+    .replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+export function pureKernelViolationsForSource(file: string, source: string): string[] {
+  if (!isPureAccountingKernelFile(file)) return [];
+  const violations: string[] = [];
+
+  for (const { specifier, line } of importsOf(source)) {
+    if (!specifier.startsWith('.')) {
+      if (FORBIDDEN_KERNEL_PACKAGES.test(specifier)) {
+        violations.push(`${file}:${line} — pure accounting kernel must not import framework/I/O package (${specifier})`);
+      }
+      continue;
+    }
+    const resolved = path.relative(process.cwd(), path.resolve(path.dirname(file), specifier)).split(path.sep).join('/');
+    if (
+      resolved.startsWith('src/components/')
+      || resolved.startsWith('src/hooks/')
+      || resolved.startsWith('src/stores/')
+      || resolved.startsWith('src/services/')
+      || resolved === 'src/firebase'
+      || resolved.startsWith('src/firebase.')
+    ) {
+      violations.push(`${file}:${line} — pure accounting kernel must not import stateful UI/store/service module (${specifier})`);
+    }
+    const layer = layerOf(file, specifier);
+    if (isServerLayer(layer)) {
+      violations.push(`${file}:${line} — pure accounting kernel must not import server I/O module (${specifier})`);
+    }
+  }
+
+  let inBlockComment = false;
+  source.split('\n').forEach((rawLine, idx) => {
+    let chunk = rawLine;
+    if (inBlockComment) {
+      const closeIdx = chunk.indexOf('*/');
+      if (closeIdx === -1) return;
+      chunk = chunk.slice(closeIdx + 2);
+      inBlockComment = false;
+    }
+    while (chunk.includes('/*')) {
+      const start = chunk.indexOf('/*');
+      const end = chunk.indexOf('*/', start + 2);
+      if (end === -1) {
+        chunk = chunk.slice(0, start);
+        inBlockComment = true;
+        break;
+      }
+      chunk = `${chunk.slice(0, start)} ${chunk.slice(end + 2)}`;
+    }
+    const code = stripCommentsAndStrings(chunk);
+    const lineNo = idx + 1;
+    if (/\bfetch\s*\(/.test(code)) {
+      violations.push(`${file}:${lineNo} — pure accounting kernel must not perform network fetch()`);
+    }
+    if (/\bDate\.now\s*\(/.test(code) || /\bnew\s+Date\s*\(\s*\)/.test(code)) {
+      violations.push(`${file}:${lineNo} — pure accounting kernel must receive explicit dates instead of reading wall-clock Date`);
+    }
+  });
+
+  return violations;
+}
 
 /** Where a specifier points, in repository terms. */
 export function layerOf(
@@ -86,11 +188,13 @@ function isServerLayer(layer: ReturnType<typeof layerOf>): boolean {
 
 export function layersViolationsForSource(file: string, source: string): string[] {
   const violations: string[] = [];
-  const clientNonUiPrefix = ['src/lib/', 'src/hooks/', 'src/stores/', 'src/services/'].find(p => file.startsWith(p));
+  const clientNonUiPrefix = ['src/domain/', 'src/lib/', 'src/hooks/', 'src/stores/', 'src/services/'].find(p => file.startsWith(p));
   const isComponent = file.startsWith('src/components/');
   const isExtension = file.startsWith('src/extensions/');
   const isIntegration = file.startsWith('src/server/integrations/');
-  if (!clientNonUiPrefix && !isComponent && !isExtension && !isIntegration) return violations;
+  if (!clientNonUiPrefix && !isComponent && !isExtension && !isIntegration && !isPureAccountingKernelFile(file)) {
+    return violations;
+  }
 
   for (const { specifier, line } of importsOf(source)) {
     const layer = layerOf(file, specifier);
@@ -106,8 +210,22 @@ export function layersViolationsForSource(file: string, source: string): string[
     if (isComponent && isServerLayer(layer)) {
       violations.push(`${file}:${line} — components/ must not import server/ outside src/server/reports (${specifier})`);
     }
-    if (isExtension && (layer === 'server-db' || layer === 'server-ledger-door')) {
-      violations.push(`${file}:${line} — extensions/ must not import server/db or ledgerDoor directly (${specifier})`);
+    if (isExtension) {
+      if (!specifier.startsWith('.') && FORBIDDEN_EXTENSION_PACKAGES.test(specifier)) {
+        violations.push(`${file}:${line} — extensions/ must not import raw database/HTTP package (${specifier})`);
+      }
+      if (layer === 'server-db' || layer === 'server-ledger-door') {
+        violations.push(`${file}:${line} — extensions/ must not import server/db or ledgerDoor directly (${specifier})`);
+      } else if (specifier.startsWith('.')) {
+        const resolvedNoExt = path
+          .relative(process.cwd(), path.resolve(path.dirname(file), specifier))
+          .split(path.sep)
+          .join('/')
+          .replace(/\.[jt]sx?$/, '');
+        if (DIRECT_ACCOUNTING_SERVICES.has(resolvedNoExt)) {
+          violations.push(`${file}:${line} — extensions/ must not import direct accounting write service (${specifier})`);
+        }
+      }
     }
     if (isIntegration && specifier.startsWith('.')) {
       const resolvedNoExt = path
@@ -120,6 +238,7 @@ export function layersViolationsForSource(file: string, source: string): string[
       }
     }
   }
+  violations.push(...pureKernelViolationsForSource(file, source));
   return violations;
 }
 
@@ -134,6 +253,7 @@ export function layersViolations(files: string[]): string[] {
 const optionalFilesIn = (dir: string) => (fs.existsSync(dir) ? filesIn(dir) : []);
 
 const scoped = [
+  ...optionalFilesIn('src/domain'),
   ...filesIn('src/lib'),
   ...filesIn('src/hooks'),
   ...filesIn('src/stores'),
@@ -185,5 +305,41 @@ describe('F-40 architecture layers', () => {
     assert.deepEqual(parsed.map(p => p.specifier), ['../server/db/firestore', '../components/Thing', './local']);
     assert.deepEqual(parsed.map(p => p.line), [1, 2, 3]);
     assert.equal(layersViolationsForSource(file, "import { x } from '../server/db/firestore';\nimport { y } from '../components/Thing';\n").length, 2);
+  });
+
+  test('pure accounting kernel (ENG-1b) rejects React, Zustand, pg, fetch, and wall-clock Date while allowing explicit dates', () => {
+    const kernelFile = 'src/domain/accounting/sampleKernel.ts';
+    const impureSource = [
+      "import { useState } from 'react';",
+      "import { create } from 'zustand';",
+      "import { Pool } from 'pg';",
+      "import { useLedgerStore } from '../../stores/useLedgerStore';",
+      'export async function bad() {',
+      "  await fetch('/api/v1/rates');",
+      '  const a = new Date();',
+      '  const b = Date.now();',
+      '  return [useState, create, Pool, useLedgerStore, a, b];',
+      '}',
+    ].join('\n');
+    const violations = layersViolationsForSource(kernelFile, impureSource);
+    assert.equal(violations.length, 7, violations.join('\n'));
+
+    const pureSource = [
+      '/* new Date() and fetch("/ignored") in comments do not count */',
+      "export function parseExplicitIso(iso: string): number { return new Date(iso).getTime(); }",
+    ].join('\n');
+    assert.deepEqual(layersViolationsForSource(kernelFile, pureSource), []);
+  });
+
+  test('extensions (EXT-1) reject raw pg/express packages, server/db, ledgerDoor, and direct accounting services', () => {
+    const extFile = 'src/extensions/sample-pack/commands.ts';
+    const badExt = [
+      "import { Pool } from 'pg';",
+      "import { getDb } from '../../server/db/firestore';",
+      "import { checkLedgerEntry } from '../../server/services/ledgerDoor';",
+      "import { postPayment } from '../../server/services/paymentService';",
+    ].join('\n');
+    const violations = layersViolationsForSource(extFile, badExt);
+    assert.equal(violations.length, 4, violations.join('\n'));
   });
 });

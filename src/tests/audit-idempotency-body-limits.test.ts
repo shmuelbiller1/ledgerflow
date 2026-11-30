@@ -14,7 +14,7 @@ describe('C-3 / F-09 / F-10 / M-8: Audit coverage, shared idempotency, and JSON 
     assert.match(inventory, /\bexecuteCommand\s*\(\s*req\s*,\s*res\s*,\s*\{/);
     assert.match(inventory, /withLegacyInputIdempotencyHash\(/);
     const steps = read('src/server/services/journalDocumentService.ts');
-    const commands = read('src/server/commands/verticalAccounting.ts');
+    const commands = `${read('src/extensions/verticalAccounting/verticalAccountingCommands.ts')}\n${read('src/server/extensions/postingBridge.ts')}`;
     const runner = read('src/server/utils/commandExecutor.ts');
     for (const [rel, command] of [
       ['src/server/routes/leaseRoutes.ts', 'leaseCapitalizeCommand'],

@@ -1,23 +1,9 @@
 import { z } from 'zod';
-import { HttpError } from '../auth/requestUser';
-import type { CommandContext, CommandDefinition } from './types';
+import { HttpError } from '../../server/auth/requestUser';
+import type { CommandContext, CommandDefinition } from '../../server/commands/types';
+import { createExtensionContext, safeExtensionKeySegment } from '../runtime';
+import { loansManifest } from './manifest';
 
-/**
- * One payment against a loan: the record of what the ledger entry already posted.
- *
- * `LoansView` posts the entry through the same transaction route every posting screen uses, and then appended
- * `{ installment, date, transactionId }` to the loan's `payments` with an `updateDoc` from the tab. The entry is the
- * posting; this list is what the screen reads back to show which instalments are done — so a lost append shows a
- * paid instalment as still due, and a doubled one hides an instalment nobody paid.
- *
- * Three things the browser write could not promise, all of them in the answer:
- *
- * - the payment belongs to this workspace's loan (the tab could name any id);
- * - an instalment is recorded once (`CONFLICT` otherwise) — a retried save answers with "already recorded" instead of
- *   appending a second line;
- * - `payments` and `updatedAt` are written from the read inside the transaction, so two tabs recording two instalments
- *   keep both.
- */
 const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const text = (max: number) => z.string().trim().max(max);
 
@@ -39,35 +25,49 @@ type LoanRow = Record<string, unknown> & {
 export type LoanPaymentRecorded = { loanId: string; installment: number; payments: number; created: boolean };
 
 export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, LoanPaymentRecorded> = {
-  name: 'loan.payment', apiKeyScope: 'write:transactions',
+  name: 'loan.payment',
+  apiKeyScope: 'write:transactions',
   input: loanPaymentInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx: CommandContext, tx, input: PaymentInput) {
-    const ref = ctx.db.collection('loans').doc(input.loanId);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as LoanRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
+    const ext = createExtensionContext(ctx, tx, loansManifest);
+    const owned = await ext.getOwnedRecord<LoanRow>('loans', input.loanId);
+    if (!owned) {
       throw Object.assign(new HttpError('This loan is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
-    const payments = Array.isArray(existing.payments) ? existing.payments : [];
+    const payments = Array.isArray(owned.data.payments) ? owned.data.payments : [];
     if (payments.some(payment => payment.installment === input.installment)) {
       throw Object.assign(new HttpError(
         `Instalment ${input.installment} of this loan is already recorded; nothing was added.`,
         409,
       ), { code: 'CONFLICT' });
     }
+    const nowIso = new Date().toISOString();
     const next = [...payments, {
       installment: input.installment,
       date: input.date,
       ...(input.transactionId ? { transactionId: input.transactionId } : {}),
     }];
-    tx.update(ref, { payments: next, updatedAt: new Date().toISOString() });
+    ext.updateOwnedRecord('loans', owned.ref, { payments: next, updatedAt: nowIso });
+    if (ext.settings.trackInstallmentLedgerLinks) {
+      await ext.store.put(
+        `payment:${safeExtensionKeySegment(input.loanId)}:${input.installment}`,
+        {
+          loanId: input.loanId,
+          installment: input.installment,
+          date: input.date,
+          ...(input.transactionId ? { transactionId: input.transactionId } : {}),
+          recordedBy: ext.actor,
+        },
+        nowIso,
+      );
+    }
     return { loanId: input.loanId, installment: input.installment, payments: next.length, created: true };
   },
   async preview(ctx: CommandContext, input: PaymentInput) {
-    const snapshot = await ctx.db.collection('loans').doc(input.loanId).get();
-    const existing = snapshot.data() as LoanRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
+    const ext = createExtensionContext(ctx, null, loansManifest);
+    const existing = (await ext.readWorkspaceRecord('loans', input.loanId)) as LoanRow | null;
+    if (!existing) {
       throw new HttpError('This loan is not in the selected workspace.', 404);
     }
     const recorded = (existing.payments || []).some(payment => payment.installment === input.installment);
@@ -94,9 +94,7 @@ export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, Loan
       { code: 'CONFLICT', when: 'That instalment of this loan is already recorded.', next: 'Open the loan and check which instalments are still due.' },
       { code: 'NOT_FOUND', when: 'The loan is not in the selected workspace.', next: 'Reload the loans and choose one in this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to record the payment.' },
+      { code: 'EXTENSION_DISABLED', when: 'The Loans module is turned off for this workspace.', next: 'Enable Loans in Settings → Modules.' },
     ],
-    // no next step is offered: the instalment after this one is recorded the same way, and every name in `next`
-    // must be a command the registry has (record-next-step.test.ts holds that)
-
   },
 };

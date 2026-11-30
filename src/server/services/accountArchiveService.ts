@@ -13,6 +13,8 @@
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { extensionRegistry } from '../../extensions/loader';
+import { extensionRecordDocId } from '../../extensions/runtime';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -145,7 +147,8 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   const nextId = (old: string) => oldWorkspace && old.startsWith(`${oldWorkspace}_`) ? `${targetWorkspaceId}${old.slice(oldWorkspace.length)}` : newId();
   for (const [key, value] of Object.entries(backup)) {
     // a dimension node's id is its code ("L1"), which entries carry as their label: it stays as it is (Codex #1072)
-    if (!Array.isArray(value) || key === 'attachments' || key === 'dimensionNodes') continue;
+    // extensionRecords derive deterministic IDs from (workspaceId, extensionId, key) after referenced IDs remap
+    if (!Array.isArray(value) || key === 'attachments' || key === 'dimensionNodes' || key === 'extensionRecords') continue;
     for (const item of value) if (isRecord(item) && typeof item.id === 'string' && item.id) ids.set(item.id, nextId(item.id));
   }
   for (const a of (backup.attachments as Array<{ id?: unknown }>) || []) if (typeof a?.id === 'string' && !ids.has(a.id)) ids.set(a.id, nextId(a.id));
@@ -218,6 +221,47 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   if (Array.isArray(out.dimensionNodes)) {
     out.dimensionNodes = (out.dimensionNodes as Array<Record<string, unknown>>).map(node => typeof node.id === 'string' && typeof node.dimensionId === 'string'
       ? { ...node, __rowId: `${targetWorkspaceId}_${node.dimensionId}_${node.id}` } : node);
+  }
+  if (Array.isArray(out.extensionRecords)) {
+    const rawRows = Array.isArray(rest.extensionRecords)
+      ? (rest.extensionRecords as Array<Record<string, unknown>>)
+      : [];
+    out.extensionRecords = (out.extensionRecords as Array<Record<string, unknown>>).map((row, idx) => {
+      if (!isRecord(row) || typeof row.key !== 'string') return row;
+      const rawRow = isRecord(rawRows[idx]) ? rawRows[idx] : undefined;
+      const origExtensionId = typeof rawRow?.extensionId === 'string'
+        ? rawRow.extensionId
+        : (typeof row.extensionId === 'string' ? row.extensionId : '');
+      if (!origExtensionId) return row;
+      const rawVal = isRecord(rawRow?.value) ? (rawRow.value as Record<string, unknown>) : undefined;
+      const ext = extensionRegistry.get(origExtensionId);
+      const nextKey = ext?.remapRecordKey
+        ? ext.remapRecordKey(row.key, rawVal, oldId => ids.get(oldId))
+        : row.key;
+      let nextValue = row.value;
+      if (isRecord(row.value) && rawVal) {
+        const literalOverrides: Record<string, unknown> = {};
+        if (origExtensionId === 'vertical-accounting' && row.key.startsWith('revenue:')) {
+          literalOverrides.contractId = rawVal.contractId ?? null;
+          literalOverrides.periodId = rawVal.periodId ?? null;
+        }
+        if (typeof rawVal.eventId === 'string') {
+          literalOverrides.eventId = rawVal.eventId;
+        }
+        if (Object.keys(literalOverrides).length > 0) {
+          nextValue = { ...row.value, ...literalOverrides };
+        }
+      }
+      const nextDocId = extensionRecordDocId(targetWorkspaceId, origExtensionId, nextKey);
+      return {
+        ...row,
+        id: nextDocId,
+        workspaceId: targetWorkspaceId,
+        extensionId: origExtensionId,
+        key: nextKey,
+        value: nextValue,
+      };
+    });
   }
   return { backup: out, ids };
 }
