@@ -51,6 +51,7 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
   const invA2 = `inv_a2_${tag}`;
   const invB = `inv_b_${tag}`;
   const payB = `pay_b_${tag}`;
+  const payAUndep = `pay_a_undep_${tag}`;
   const custB = `cust_b_${tag}`;
   let tokOwnerA = '';
   let tokBookkeeperA = '';
@@ -91,40 +92,37 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
     ] as const) {
       await makeAccount(db, id, ws, code, name, type, category);
     }
-    const invoice = (id: string, ws: string, number: string) => ({
-      id, workspaceId: ws, invoiceNumber: number, customerId: `${ws}_cust`, customerName: 'Client', arAccountId: `${ws}_ar`,
+    const invoiceRow = (ws: string, number: string, amount: number) => ({
+      workspaceId: ws, invoiceNumber: number, arAccountId: `${ws}_ar`, customerId: `${ws}_cust`, customerName: 'Client Co',
       issueDate: '2026-06-15', dueDate: '2026-07-15', status: 'sent', currency: 'USD',
-      subtotalCents: 100000, taxAmountCents: 0, totalAmountCents: 100000, amountCents: 100000, amountPaidCents: 0,
-      lines: [{ description: 'Work', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }], createdAt: now,
+      subtotalCents: amount, taxAmountCents: 0, totalAmountCents: amount, amountCents: amount, amountPaidCents: 0,
+      lines: [{ description: 'Consulting', quantity: 1, unitPriceCents: amount, amountCents: amount }], createdAt: now,
     });
-    await db.collection('invoices').doc(invA).set(invoice(invA, wsA, 'INV-A-1'));
-    await db.collection('invoices').doc(invA2).set(invoice(invA2, wsA, 'INV-A-2'));
-    await db.collection('invoices').doc(invB).set(invoice(invB, wsB, 'INV-B-1'));
-    await db.collection('customers').doc(custB).set({
-      id: custB, workspaceId: wsB, name: 'Bravo Secret Client Ltd', email: 'billing@bravo.test', createdAt: now,
+    for (const [id, ws, num] of [[invA, wsA, 'S2B-A-001'], [invA2, wsA, 'S2B-A-002'], [invB, wsB, 'S2B-B-001']] as const) {
+      await db.collection('invoices').doc(id).set({ id, ...invoiceRow(ws, num, 100000) });
+    }
+    for (const [id, ws, name, mail] of [
+      [`${wsA}_cust`, wsA, 'Alpha Client Co', 'billing@alpha.test'],
+      [custB, wsB, 'Bravo Confidential Client', 'billing@bravo.test'],
+    ] as const) {
+      await db.collection('customers').doc(id).set({ id, workspaceId: ws, name, email: mail, createdAt: now });
+    }
+    const paymentRow = (ws: string, cents: number, cashId: string, extra: Record<string, unknown> = {}) => ({
+      workspaceId: ws, uid: ws === wsA ? ownerA : ownerB, amountCents: cents, status: 'recorded', paymentDate: '2026-06-20',
+      currency: 'USD', cashAccountId: cashId, customerId: `${ws}_cust`, createdAt: now, ...extra,
     });
-    await db.collection('customers').doc(`${wsA}_cust`).set({
-      id: `${wsA}_cust`, workspaceId: wsA, name: 'Alpha Client Ltd', email: 'billing@alpha.test', createdAt: now,
+    await db.collection('payments').doc(payB).set({ id: payB, unappliedCents: 100000, ...paymentRow(wsB, 100000, `${wsB}_cash`) });
+    await db.collection('payments').doc(payAUndep).set({ id: payAUndep, ...paymentRow(wsA, 30000, `${wsA}_undeposited`, { paymentDate: '2026-06-18' }) });
+    const bankLineRow = (ws: string, desc: string, cents: number) => ({
+      workspaceId: ws, bankAccountId: `${ws}_cash`, date: '2026-06-15', description: desc, amountCents: cents, currency: 'USD', status: 'pending', createdAt: now,
     });
-    await db.collection('payments').doc(payB).set({
-      id: payB, workspaceId: wsB, uid: ownerB, amountCents: 100000, unappliedCents: 100000,
-      status: 'recorded', paymentDate: '2026-06-20', currency: 'USD', customerId: custB,
-      cashAccountId: `${wsB}_cash`, createdAt: now,
-    });
-    await db.collection('bankLines').doc(`bl_a_${tag}`).set({
-      id: `bl_a_${tag}`, workspaceId: wsA, bankAccountId: `${wsA}_cash`,
-      date: '2026-06-15', description: 'Alpha bank line', amountCents: 50000, currency: 'USD', status: 'pending', createdAt: now,
-    });
-    await db.collection('bankLines').doc(`bl_b_${tag}`).set({
-      id: `bl_b_${tag}`, workspaceId: wsB, bankAccountId: `${wsB}_cash`,
-      date: '2026-06-15', description: 'Bravo secret bank line', amountCents: 425000, currency: 'USD', status: 'pending', createdAt: now,
-    });
+    for (const [id, ws, desc, cents] of [
+      [`bl_a_${tag}`, wsA, 'Alpha pending line', 50000],
+      [`bl_b_${tag}`, wsB, 'Bravo confidential line', 612000],
+    ] as const) {
+      await db.collection('bankLines').doc(id).set({ id, ...bankLineRow(ws, desc, cents) });
+    }
     await makeAccount(db, `${wsA}_undeposited`, wsA, '1200', 'Alpha Undeposited Funds', 'Asset', 'Other Current Asset');
-    await db.collection('payments').doc(`pay_a_undep_${tag}`).set({
-      id: `pay_a_undep_${tag}`, workspaceId: wsA, uid: ownerA, amountCents: 30000,
-      status: 'recorded', paymentDate: '2026-06-18', currency: 'USD', customerId: `${wsA}_cust`,
-      cashAccountId: `${wsA}_undeposited`, createdAt: now,
-    });
     await db.collection('creditNotes').doc(`credit_a_${tag}`).set({
       id: `credit_a_${tag}`, workspaceId: wsA, customerId: `${wsA}_cust`, number: 'CN-A-1',
       amountCents: 50000, remainingCents: 50000, currency: 'USD', status: 'open', date: '2026-06-16', createdAt: now,
@@ -255,10 +253,10 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       assert.equal(applied.status, 200, `own credit application should succeed, got ${applied.status} (${applied.text.slice(0, 220)})`);
       assert.equal((await read()('creditNotes', `credit_a_${tag}`))?.remainingCents, 30000, 'credit remaining must drop by the applied amount');
       const deposited = await call('POST', '/api/v1/payments/deposits', tokOwnerA, {
-        workspaceId: wsA, bankAccountId: `${wsA}_cash`, paymentIds: [`pay_a_undep_${tag}`], date: '2026-06-30',
+        workspaceId: wsA, bankAccountId: `${wsA}_cash`, paymentIds: [payAUndep], date: '2026-06-30',
       });
       assert.equal(deposited.status, 200, `own deposit should succeed, got ${deposited.status} (${deposited.text.slice(0, 220)})`);
-      assert.ok((await read()('payments', `pay_a_undep_${tag}`))?.depositTransactionId, 'deposited payment must carry its deposit transaction');
+      assert.ok((await read()('payments', payAUndep))?.depositTransactionId, 'deposited payment must carry its deposit transaction');
       assert.deepEqual(await bCounts(), before, 'own credit/deposit must not touch B');
     });
   });
