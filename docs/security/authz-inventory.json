@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1a86fe0bead55c9c28ec8215cd511d43203bf1d8",
+  "sourceRevision": "1847d0f235ba90f886229a6558d43aac156f1084",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -79,7 +79,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -96,7 +97,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -113,7 +115,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -130,7 +133,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -147,7 +151,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -164,7 +169,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -181,7 +187,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -198,7 +205,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -215,7 +223,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -232,7 +241,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -249,7 +259,8 @@
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -9485,6 +9496,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -9774,6 +9786,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10063,6 +10076,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10352,6 +10366,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10641,6 +10656,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10930,6 +10946,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11219,6 +11236,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11508,6 +11526,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11797,6 +11816,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -12086,6 +12106,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13083,6 +13104,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13372,6 +13394,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13661,6 +13684,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13950,6 +13974,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14239,6 +14264,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14528,6 +14554,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -23954,6 +23981,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -23996,6 +24024,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24038,6 +24067,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24081,6 +24111,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24124,6 +24155,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24167,6 +24199,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24209,6 +24242,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24252,6 +24286,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24295,6 +24330,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24338,6 +24374,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24381,6 +24418,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24424,6 +24462,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24466,6 +24505,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24509,6 +24549,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24551,6 +24592,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24594,6 +24636,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24637,6 +24680,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24679,6 +24723,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24722,6 +24767,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24765,6 +24811,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24808,6 +24855,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24851,6 +24899,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24894,6 +24943,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24937,6 +24987,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24980,6 +25031,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25023,6 +25075,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25066,6 +25119,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25109,6 +25163,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25149,6 +25204,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25191,6 +25247,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25233,6 +25290,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25276,6 +25334,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25319,6 +25378,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25362,6 +25422,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
