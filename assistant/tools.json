@@ -4337,6 +4337,78 @@
       }
     },
     {
+      "name": "propose_integration_stripeconnectrefresh",
+      "description": "Propose integration.stripeconnectrefresh for review; never apply it to the live books. Refresh the workspace Stripe Connect account readiness (charges, payouts, verification requirements) from Stripe.\nExample input: {\"connectionId\":\"intconn_demo_stripe\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to refresh Stripe Connect readiness. Ask a workspace owner or accountant to refresh Stripe Connect readiness.\nPERSON_ONLY: An API key attempted to refresh Stripe Connect readiness instead of a signed-in person. Sign in interactively as an owner or accountant to refresh Stripe Connect readiness.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "connectionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_stripeconnectstart",
+      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to start Stripe Connect onboarding. Ask a workspace owner or accountant to start Stripe Connect onboarding.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "returnUrl": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          },
+          "refreshUrl": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "businessEmail": {
+            "type": "string",
+            "maxLength": 240,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "cashAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "revenueAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "feeAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "returnUrl",
+          "refreshUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_integration_sync",
       "description": "Propose integration.sync for review; never apply it to the live books. Run an incremental sync pass for one connected external account; do not use this command to edit books directly.\nExample input: {\"connectionId\":\"intconn_demo_1\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to run an integration sync. Ask a workspace owner or accountant to run an integration sync.\nPERSON_ONLY: An API key attempted to run an integration sync instead of a signed-in person. Sign in interactively as an owner or accountant to run an integration sync.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
       "parametersJsonSchema": {

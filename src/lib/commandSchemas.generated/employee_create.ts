@@ -4,22 +4,22 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part102,
-    "name": COMMAND_SCHEMA_PARTS.part104,
-    "email": COMMAND_SCHEMA_PARTS.part245,
-    "role": COMMAND_SCHEMA_PARTS.part60,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part136,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part152,
-    "filingStatus": COMMAND_SCHEMA_PARTS.part54,
-    "workerType": COMMAND_SCHEMA_PARTS.part116,
-    "state": COMMAND_SCHEMA_PARTS.part54,
-    "localTaxCode": COMMAND_SCHEMA_PARTS.part53,
+    "id": COMMAND_SCHEMA_PARTS.part103,
+    "name": COMMAND_SCHEMA_PARTS.part105,
+    "email": COMMAND_SCHEMA_PARTS.part247,
+    "role": COMMAND_SCHEMA_PARTS.part61,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part138,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part154,
+    "filingStatus": COMMAND_SCHEMA_PARTS.part55,
+    "workerType": COMMAND_SCHEMA_PARTS.part118,
+    "state": COMMAND_SCHEMA_PARTS.part55,
+    "localTaxCode": COMMAND_SCHEMA_PARTS.part54,
     "status": {
       "default": "Active",
       "type": "string",
-      "enum": COMMAND_SCHEMA_PARTS.part66
+      "enum": COMMAND_SCHEMA_PARTS.part67
     },
-    "createdAt": COMMAND_SCHEMA_PARTS.part54
+    "createdAt": COMMAND_SCHEMA_PARTS.part55
   },
   "required": [
     "id",

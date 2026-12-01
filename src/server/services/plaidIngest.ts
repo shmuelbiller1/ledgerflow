@@ -3,6 +3,12 @@ import type { Firestore } from '../db/firestore';
 import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { daysInMonth } from '../../lib/calendarDate';
+import { externalEntityLinkDocId, type ExternalEntityKey } from '../integrations/externalLinks';
+import {
+  deleteExternalEntityLinksByDocIdsInTx,
+  readExistingExternalLinksInTx,
+  writeExternalEntityLinkInTx,
+} from '../integrations/importerLinks';
 
 /** One row of Plaid's /transactions/sync `added` or `modified` list, as far as a bank line needs it. */
 interface PlaidRow {
@@ -193,7 +199,22 @@ async function storePlaidChunk(db: Firestore, input: {
     });
     const refs = fresh.map(line => db.collection('bankLines').doc(line.id));
     const taken = refs.length > 0 ? new Set((await t.getAll(...refs)).filter(s => s.exists).map(s => s.id)) : new Set<string>();
-    const write = fresh.filter((_, i) => !taken.has(refs[i].id));
+    const plaidKeyFor = (importIdentity: string): ExternalEntityKey => ({
+      workspaceId: input.workspaceId,
+      provider: 'plaid',
+      connectionId: input.bankRef.id,
+      entityType: 'bankLine',
+      externalId: importIdentity,
+    });
+    const candidateFresh = fresh.filter((_, i) => !taken.has(refs[i].id));
+    const existingLinks = await readExistingExternalLinksInTx(
+      db,
+      t,
+      candidateFresh.map(l => plaidKeyFor(l.importIdentity)),
+    );
+    const write = candidateFresh.filter(
+      l => !existingLinks.has(externalEntityLinkDocId(plaidKeyFor(l.importIdentity))),
+    );
     const changes = [
       ...(input.modified || []).map(line => ({ kind: 'modified' as const, line, id: line.id })),
       ...(input.removed || []).map(txId => ({ kind: 'removed' as const, line: undefined, id: `plaid_${crypto.createHash('sha256').update(`${input.workspaceId}:${txId}`).digest('hex').slice(0, 40)}` })),
@@ -212,8 +233,15 @@ async function storePlaidChunk(db: Firestore, input: {
     const now = new Date().toISOString();
     for (const line of write) {
       t.create(db.collection('bankLines').doc(line.id), { ...line, ...rules.fieldsFor(line), workspaceId: input.workspaceId, uid: input.uid, createdAt: now });
+      writeExternalEntityLinkInTx(db, t, {
+        ...plaidKeyFor(line.importIdentity),
+        internalId: line.id,
+        payloadForHash: { date: line.date, amountCents: line.amountCents, currency: line.currency, description: line.description },
+        nowIso: now,
+      });
     }
     rules.apply();
+    const removedLinkDocIds: string[] = [];
     changes.forEach((change, i) => {
       const snap = changeSnaps[i];
       const current = snap?.exists ? snap.data() || {} : undefined;
@@ -226,6 +254,9 @@ async function storePlaidChunk(db: Firestore, input: {
         result.flagged += 1;
       } else if (change.kind === 'removed') {
         t.delete(ref);
+        if (typeof current.importIdentity === 'string' && current.importIdentity) {
+          removedLinkDocIds.push(externalEntityLinkDocId(plaidKeyFor(current.importIdentity)));
+        }
         result.removed += 1;
       } else if (change.line) {
         // (Codex on #439) the rule suggestion was made for the old text and amount: it is dropped, not offered
@@ -233,6 +264,7 @@ async function storePlaidChunk(db: Firestore, input: {
         result.corrected += 1;
       }
     });
+    deleteExternalEntityLinksByDocIdsInTx(db, t, removedLinkDocIds);
     if (input.bankUpdate) t.update(db.collection('banks').doc(input.bankRef.id), input.bankUpdate);
     result.stored = write.length;
   });

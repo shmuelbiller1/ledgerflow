@@ -229,3 +229,16 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     return { assetId: input.assetId };
   });
 }
+
+export const disposeAssetInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: Parameters<typeof disposeAsset>[1],
+) => disposeAsset(db, input, tx);
+
+export const undoDisposalInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: Parameters<typeof undoDisposal>[1],
+) => undoDisposal(db, input, tx);
+

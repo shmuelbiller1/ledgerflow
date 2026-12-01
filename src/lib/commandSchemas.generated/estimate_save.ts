@@ -4,19 +4,19 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part105,
-    "number": COMMAND_SCHEMA_PARTS.part54,
-    "customerId": COMMAND_SCHEMA_PARTS.part105,
-    "customerName": COMMAND_SCHEMA_PARTS.part105,
-    "date": COMMAND_SCHEMA_PARTS.part125,
-    "expiryDate": COMMAND_SCHEMA_PARTS.part125,
-    "amountCents": COMMAND_SCHEMA_PARTS.part136,
+    "id": COMMAND_SCHEMA_PARTS.part106,
+    "number": COMMAND_SCHEMA_PARTS.part55,
+    "customerId": COMMAND_SCHEMA_PARTS.part106,
+    "customerName": COMMAND_SCHEMA_PARTS.part106,
+    "date": COMMAND_SCHEMA_PARTS.part127,
+    "expiryDate": COMMAND_SCHEMA_PARTS.part127,
+    "amountCents": COMMAND_SCHEMA_PARTS.part138,
     "currency": {
       "type": "string",
       "minLength": 3,
       "maxLength": 8
     },
-    "description": COMMAND_SCHEMA_PARTS.part64,
+    "description": COMMAND_SCHEMA_PARTS.part65,
     "status": {
       "type": "string",
       "enum": [
@@ -34,16 +34,16 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "itemId": COMMAND_SCHEMA_PARTS.part61,
-          "dropShip": COMMAND_SCHEMA_PARTS.part28,
+          "itemId": COMMAND_SCHEMA_PARTS.part62,
+          "dropShip": COMMAND_SCHEMA_PARTS.part29,
           "description": {
             "type": "string",
             "minLength": 1,
             "maxLength": 300
           },
-          "quantity": COMMAND_SCHEMA_PARTS.part133,
-          "unitPriceCents": COMMAND_SCHEMA_PARTS.part136,
-          "amountCents": COMMAND_SCHEMA_PARTS.part136
+          "quantity": COMMAND_SCHEMA_PARTS.part135,
+          "unitPriceCents": COMMAND_SCHEMA_PARTS.part138,
+          "amountCents": COMMAND_SCHEMA_PARTS.part138
         },
         "required": [
           "description",
@@ -60,11 +60,11 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part102,
-          "label": COMMAND_SCHEMA_PARTS.part98,
-          "percent": COMMAND_SCHEMA_PARTS.part122,
-          "due": COMMAND_SCHEMA_PARTS.part125,
-          "invoicedAt": COMMAND_SCHEMA_PARTS.part54
+          "id": COMMAND_SCHEMA_PARTS.part103,
+          "label": COMMAND_SCHEMA_PARTS.part99,
+          "percent": COMMAND_SCHEMA_PARTS.part124,
+          "due": COMMAND_SCHEMA_PARTS.part127,
+          "invoicedAt": COMMAND_SCHEMA_PARTS.part55
         },
         "required": [
           "id",

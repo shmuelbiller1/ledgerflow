@@ -9,6 +9,15 @@ import type { ImportIssue, ImportKind, ImportRow } from '../../lib/recordImport'
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
+import { externalEntityLinkDocId, type ExternalEntityKey } from '../integrations/externalLinks';
+import {
+  deleteExternalEntityLinksByDocIdsInTx,
+  mapImportKindToExternalEntityType,
+  normalizeImporterProvider,
+  readExistingExternalLinksInTx,
+  resolveImportRowExternalId,
+  writeExternalEntityLinkInTx,
+} from '../integrations/importerLinks';
 
 /**
  * Bulk import of customers, vendors, items or accounts (K-01), all rows in one database
@@ -36,6 +45,9 @@ export interface ImportRecordsInput {
   openingDate?: string;
   /** Check only: report what would be imported, save nothing. */
   dryRun?: boolean;
+  /** Optional external source provider & connection for canonical `externalEntityLinks` deduplication (`#1073 §3 INT-1`). */
+  provider?: string;
+  connectionId?: string;
 }
 
 const OPENING_STOCK_TYPE = 'opening-stock-import';
@@ -95,11 +107,46 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
 
   const existing = (await t.get(db.collection(definition.collection).where('workspaceId', '==', input.workspaceId))).docs;
   const taken = new Set(existing.flatMap(d => identityKeys(input.kind, d.data())));
+
+  // #1073 §3 (INT-1): check canonical `externalEntityLinks` so re-imports never duplicate records even if renamed in LedgerFlow.
+  const provider = normalizeImporterProvider(input.provider);
+  const connectionId = input.connectionId?.trim() || 'spreadsheet_import';
+  const entityType = mapImportKindToExternalEntityType(input.kind);
+  const externalKeyByRow = new Map<number, ExternalEntityKey>();
+  for (const r of prepared.records) {
+    const rawRow = input.rows[r.row - 1] as Record<string, unknown> | undefined;
+    const explicitExtId = resolveImportRowExternalId(rawRow);
+    const fallbackExtId = input.provider ? r.keys[0] : null;
+    const externalId = explicitExtId ?? fallbackExtId;
+    if (externalId) {
+      externalKeyByRow.set(r.row, {
+        workspaceId: input.workspaceId,
+        provider,
+        connectionId,
+        entityType,
+        externalId,
+      });
+    }
+  }
+  const existingExternalLinks = await readExistingExternalLinksInTx(db, t, [...externalKeyByRow.values()]);
+  const seenExternalDocIdsInBatch = new Set<string>();
+
   const skipped: ImportIssue[] = [];
   const toCreate = prepared.records.filter(r => {
-    if (!r.keys.some(k => taken.has(k))) return true;
-    skipped.push({ row: r.row, message: `${r.label} already exists` });
-    return false;
+    if (r.keys.some(k => taken.has(k))) {
+      skipped.push({ row: r.row, message: `${r.label} already exists` });
+      return false;
+    }
+    const extKey = externalKeyByRow.get(r.row);
+    if (extKey) {
+      const extDocId = externalEntityLinkDocId(extKey);
+      if (existingExternalLinks.has(extDocId) || seenExternalDocIdsInBatch.has(extDocId)) {
+        skipped.push({ row: r.row, message: `${r.label} already linked (${extKey.externalId})` });
+        return false;
+      }
+      seenExternalDocIdsInBatch.add(extDocId);
+    }
+    return true;
   });
 
   const batchId = `imp_${crypto.randomBytes(8).toString('hex')}`;
@@ -148,7 +195,27 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   const now = new Date().toISOString();
   toCreate.forEach((record, i) => {
     const extra = input.kind === 'accounts' ? { balanceCents: 0, isArchived: false } : {};
-    t.create(itemRefs[i], { ...record.data, ...extra, id: itemRefs[i].id, uid: input.uid, workspaceId: input.workspaceId, importBatchId: batchId, createdAt: now, updatedAt: now });
+    const extKey = externalKeyByRow.get(record.row);
+    const extDocId = extKey ? externalEntityLinkDocId(extKey) : undefined;
+    t.create(itemRefs[i], {
+      ...record.data,
+      ...extra,
+      ...(extDocId ? { externalLinkId: extDocId } : {}),
+      id: itemRefs[i].id,
+      uid: input.uid,
+      workspaceId: input.workspaceId,
+      importBatchId: batchId,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (extKey) {
+      writeExternalEntityLinkInTx(db, t, {
+        ...extKey,
+        internalId: itemRefs[i].id,
+        payloadForHash: record.data,
+        nowIso: now,
+      });
+    }
   });
   if (openingTx) {
     ledgerCreate(t, db.collection('transactions').doc(String(openingTx.id)), { ...openingTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
@@ -269,8 +336,12 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
     if (kind === 'accounts' && !input.allowAccounts) throw new ImportError(403, 'Only owners and accountants can change the chart of accounts');
 
     const used = await usedIds(db, t, input.workspaceId, kind, docs.map(d => d.id), historyKept);
-    const removable = docs.filter(d => !used.has(d.id) && d.get('isSystem') !== true);
-    const kept = docs.filter(d => !removable.includes(d)).map(d => String(d.get('name') || d.id));
+    const readField = (doc: QueryDocumentSnapshot, field: string) =>
+      typeof (doc as { get?: unknown }).get === 'function'
+        ? doc.get(field)
+        : (doc.data() as Record<string, unknown> | undefined)?.[field];
+    const removable = docs.filter(d => !used.has(d.id) && readField(d, 'isSystem') !== true);
+    const kept = docs.filter(d => !removable.includes(d)).map(d => String(readField(d, 'name') || d.id));
 
     // Items: take the removed items' opening stock back out of the books (a reversing entry).
     let reversal: DocumentData | null = null;
@@ -305,7 +376,11 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
           .where('workspaceId', '==', input.workspaceId).where('itemId', 'in', removable.slice(n * 200, n * 200 + 200).map(d => d.id)))))).flatMap(s => s.docs)
       : [];
 
+    const removedExternalLinkDocIds = removable
+      .map(d => (d.data() as Record<string, unknown> | undefined)?.externalLinkId)
+      .filter((v): v is string => typeof v === 'string' && v.length > 0);
     removable.forEach(d => t.delete(d.ref));
+    deleteExternalEntityLinksByDocIdsInTx(db, t, removedExternalLinkDocIds);
     removedHistory.forEach(d => t.delete(d.ref));
     if (reversal) ledgerCreate(t, db.collection('transactions').doc(String(reversal.id)), { ...reversal, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const label = IMPORT_DEFINITIONS[kind].label.toLowerCase();

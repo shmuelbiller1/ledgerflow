@@ -5,9 +5,8 @@
  * so the commands add the registered door — the runner checks the workspace, the caller's role, the
  * plan and the period in one order — and the routes keep their legacy answers.
  *
- * The service keeps its own transaction (`db.runTransaction`), which is why these commands do not
- * touch the runner's transaction: the service's reads follow its writes, which only its own
- * transaction allows. That is the same shape the payment batch's credit and deposit commands use.
+ * Each service accepts `outerTx` (`tx`) from `commandExecutor` so ledger mutations, asset status updates,
+ * audit log entries, and domain outbox events commit in one atomic transaction.
  *
  * None of them declares `dated`. A closed period is the service's own answer — a 409 in its own
  * words, after it has looked at the asset and the workspace's lock — and the runner's dated check

@@ -9,6 +9,7 @@ import type { ChartAccount } from '../../types';
 import { postDocument } from './documentPostService';
 import { BulkRefusal } from './ledgerBulkCommit';
 import { writeServerAuditLog } from './auditLogService';
+import { claimExternalEntityLink, findExternalEntityLink } from '../integrations/externalLinks';
 
 /**
  * EG-14: opening open items, from a CSV (src/lib/openItemImport.ts). `preview` reads the file on the server against
@@ -77,11 +78,24 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
   const read = readOpenItemsCsv(input.csv, { cutOverDate, currency: String(workspace.currency || 'USD'), contacts, existing });
   if (read.fileProblem) throw new OpenItemImportError(400, read.fileProblem);
   // a document this import saved and someone voided since: its id (and idempotency key) would replay the first save
+  const linkEntityType = side === 'customer' ? 'invoice' : 'bill';
   for (const row of read.rows) {
     if (row.problem || !row.contactId) continue;
-    const earlier = (await db.collection(docCollection).doc(openItemDocId(workspaceId, side, row.contactId, row.number)).get()).data();
+    const extId = `${side}:${row.contactId}:${row.number.trim().toLowerCase()}`;
+    const existingLink = await findExternalEntityLink(db, {
+      workspaceId,
+      provider: 'csv_import',
+      connectionId: 'open_items_import',
+      entityType: linkEntityType,
+      externalId: extId,
+    });
+    const candidateDocId = existingLink?.internalId ?? openItemDocId(workspaceId, side, row.contactId, row.number);
+    const earlier = (await db.collection(docCollection).doc(candidateDocId).get()).data();
     if (earlier && (earlier.status === 'void' || earlier.status === 'voided' || earlier.status === 'cancelled')) {
       row.problem = `${row.number} was imported and voided; restore or re-enter it`;
+      read.openTotalCents -= row.openCents;
+    } else if (existingLink && earlier) {
+      row.problem = `${row.number} was already imported (${existingLink.internalId})`;
       read.openTotalCents -= row.openCents;
     }
   }
@@ -100,6 +114,14 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
     const data = { ...base, metadata: { ...base.metadata, openItemImport: true, originalAmountCents: row.amountCents, cutOverDate } } as Record<string, unknown>;
     try {
       await postDocument(db, user, { collection: docCollection, docId, workspaceId, action: 'create', data, idempotencyKey: `open-item-${docId}` });
+      await claimExternalEntityLink(db, {
+        workspaceId,
+        provider: 'csv_import',
+        connectionId: 'open_items_import',
+        entityType: linkEntityType,
+        externalId: `${side}:${party.id}:${row.number.trim().toLowerCase()}`,
+        proposedInternalId: docId,
+      });
     } catch (err) {
       const message = err instanceof BulkRefusal ? String(err.body.error || err.message) : err instanceof Error ? err.message : String(err);
       throw new OpenItemImportError(err instanceof BulkRefusal ? err.status : 500,

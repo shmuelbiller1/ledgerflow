@@ -72,6 +72,8 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "groups.update": "CommandInput_groups_update",
   "integration.dismissexception": "CommandInput_integration_dismissexception",
   "integration.retryexception": "CommandInput_integration_retryexception",
+  "integration.stripeconnectrefresh": "CommandInput_integration_stripeconnectrefresh",
+  "integration.stripeconnectstart": "CommandInput_integration_stripeconnectstart",
   "integration.sync": "CommandInput_integration_sync",
   "inventory.adjust": "CommandInput_inventory_adjust",
   "inventory.categoryrename": "CommandInput_inventory_categoryrename",

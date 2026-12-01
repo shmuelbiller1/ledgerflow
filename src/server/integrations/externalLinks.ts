@@ -133,6 +133,15 @@ export async function resolveInternalIdForExternalEntity(
   return data;
 }
 
+export const findExternalEntityLink = resolveInternalIdForExternalEntity;
+
+export async function claimExternalEntityLink(
+  db: Firestore,
+  input: Parameters<typeof claimExternalEntityLinkInTx>[2],
+): Promise<ClaimExternalLinkResult> {
+  return db.runTransaction(tx => claimExternalEntityLinkInTx(db, tx, input));
+}
+
 export async function listExternalLinksForInternalEntity(
   db: Firestore,
   workspaceId: string,

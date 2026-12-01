@@ -193,3 +193,16 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
     return { invoiceId: input.invoiceId, transactionId: ledgerTx.id, reopenedCents: writtenOff };
   });
 }
+
+export const writeOffInvoiceInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof writeOffInvoice>[1],
+) => writeOffInvoice(db, input, tx);
+
+export const reverseWriteOffInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof reverseWriteOff>[1],
+) => reverseWriteOff(db, input, tx);
+

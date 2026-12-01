@@ -79,10 +79,12 @@ export function registerIntegrationSyncAdapter(
   provider: IntegrationProvider,
   adapter: IntegrationSyncAdapter,
 ): () => void {
+  const previous = syncAdapters.get(provider);
   syncAdapters.set(provider, adapter);
   return () => {
     if (syncAdapters.get(provider) === adapter) {
-      syncAdapters.delete(provider);
+      if (previous) syncAdapters.set(provider, previous);
+      else syncAdapters.delete(provider);
     }
   };
 }
@@ -473,6 +475,7 @@ export async function retryQuarantinedSyncException(
       });
     } else if (exc.retryTarget) {
       const savedTarget = exc.retryTarget;
+      const isUpdateRetry = savedTarget.isExistingLinkUpdate === true || /\.update$/i.test(savedTarget.commandName);
       item = {
         entityType: exc.entityType,
         externalId: exc.externalId,
@@ -480,8 +483,13 @@ export async function retryQuarantinedSyncException(
         contentHash: savedTarget.contentHash ?? null,
         commandName: savedTarget.commandName,
         input: savedTarget.input,
-        ...(savedTarget.isExistingLinkUpdate
-          ? { onExistingLink: () => ({ commandName: savedTarget.commandName, input: savedTarget.input }) }
+        ...(isUpdateRetry
+          ? {
+              onExistingLink: link => ({
+                commandName: savedTarget.commandName,
+                input: 'id' in savedTarget.input ? savedTarget.input : { id: link.internalId, ...savedTarget.input },
+              }),
+            }
           : {}),
         diagnosticPayload: exc.sanitizedPayload,
       };
