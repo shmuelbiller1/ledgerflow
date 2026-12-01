@@ -29,7 +29,7 @@
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read.",
-      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.writeoff#1",
