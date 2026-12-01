@@ -69,9 +69,23 @@ test('E-15: supports documented valid structural alternatives', () => {
     ['FR', 'FR123456789'],
     ['ES', '12345678Z'],
     ['GB', 'GD123'],
+    ['GB', '123456789012'],
+    ['GB', 'HA123'],
   ] as const) {
     assert.equal(checkVatNumber(local, country).status, 'valid-format', country + ' ' + local);
   }
+});
+
+test('E-15: a French two-letter key that is also a country code is not a foreign prefix', () => {
+  // France's VAT key is two characters from [A-HJ-NP-Z0-9], so a key like AT, DE or SE is part
+  // of the number, not a foreign country prefix. The whole number must be judged against the
+  // selected country before any prefix-mismatch warning.
+  assert.equal(checkVatNumber('AT123456789', 'FR').status, 'valid-format');
+  assert.equal(checkVatNumber('AT123456789', 'FR').problem, null);
+  assert.equal(checkVatNumber('DE123456789', 'FR').status, 'valid-format');
+  assert.equal(checkVatNumber('SE999999999', 'FR').status, 'valid-format');
+  // A number that does not match France at all still reports the foreign prefix.
+  assert.equal(checkVatNumber('NL123456789B01', 'FR').problem, 'country-mismatch');
 });
 
 test('E-15: Greece uses EL VAT prefix even when the chosen ISO country is GR', () => {

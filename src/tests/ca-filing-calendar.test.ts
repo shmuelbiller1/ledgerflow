@@ -36,10 +36,12 @@ test('GST/HST: the CRA bands pick exactly one frequency, boundaries on the lower
 });
 
 test('QST: the Revenu Québec bands; provincial sales taxes are monthly with no band', () => {
-  assert.equal(caFilingBandFor('QST', 120_000_000)?.frequency, 'annual', 'exactly $1.2M is still annual');
-  assert.equal(caFilingBandFor('QST', 120_000_001)?.frequency, 'quarterly');
+  assert.equal(caFilingBandFor('QST', 150_000_000)?.frequency, 'annual', 'exactly $1.5M is still annual');
+  assert.equal(caFilingBandFor('QST', 130_000_000)?.frequency, 'annual', 'a filer between $1.2M and $1.5M is annual, not quarterly');
+  assert.equal(caFilingBandFor('QST', 150_000_001)?.frequency, 'quarterly');
+  assert.equal(caFilingBandFor('QST', 600_000_000)?.frequency, 'quarterly', 'exactly $6M is still quarterly');
   assert.equal(caFilingBandFor('QST', 600_000_001)?.frequency, 'monthly');
-  assert.match(caFilingBandFor('QST', 100)?.due || '', /four months after the end of the fiscal year/);
+  assert.match(caFilingBandFor('QST', 100)?.due || '', /three months after the end of the fiscal year/);
   for (const tax of ['BC PST', 'SK PST', 'MB RST'] as const) {
     const rows = caFilingRows(tax);
     assert.equal(rows.length, 1, tax);

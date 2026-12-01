@@ -290,11 +290,19 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     throw new BulkRefusal(403, { error: `Forbidden: Entity ${docId} does not belong to authorized workspace.` });
   }
 
+  // PR-025: a `create` with a caller-supplied id that names an existing document of the same
+  // workspace would merge into it while skipping every guard keyed to `action === 'update'`:
+  // settled/written-off limits, applied/refunded credit limits, the spread lock and the
+  // posting-date lock. Treat the action as `update` for every guard, so the same protections
+  // run; the document is still saved (the posting service legitimately posts existing drafts
+  // through the create path), but no guard is skipped.
+  const guardAction = existing && action === 'create' ? 'update' : action;
+
   // A8-005 / A8-008: strip server-managed settlement/schedule fields from client payloads and block
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
   const sanitizedData = action === 'delete' ? {} : stripServerManagedFields(input.data);
-  assertDocumentMutationAllowed(collection, action, existing, sanitizedData);
-  assertClaimDecision(collection, action, existing, sanitizedData, workspace, user.uid);
+  assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData);
+  assertClaimDecision(collection, guardAction, existing, sanitizedData, workspace, user.uid);
 
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
@@ -314,7 +322,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // A8-007: check period lock on BOTH existing live posted dates (so locked documents cannot be re-dated
   // into an open period or mutated) AND the target document date. Drafts with no posted entries may still move.
   const dateSet = new Set<string>();
-  if (action !== 'create') {
+  if (guardAction !== 'create') {
     for (const d of liveExistingDates) if (d) dateSet.add(d);
     if (existing && !UNPOSTED_DOCUMENT_STATUSES.has(String(existing.status || '')) && typeof existing.date === 'string' && existing.date) {
       dateSet.add(existing.date);
@@ -369,11 +377,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
-    assertDocumentMutationAllowed(collection, action, state.existingEntity, sanitizedData);
-    assertClaimDecision(collection, action, state.existingEntity, sanitizedData, state.workspace, user.uid);
+    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
+    assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     try {
       for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid);
-      if (action !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {
+      if (guardAction !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {
         assertPostingOpen(state.existingEntity.date, state.workspace as never, user.uid);
       }
     } catch (err) {

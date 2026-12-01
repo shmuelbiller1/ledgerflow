@@ -115,7 +115,28 @@ export function resolveSellerProfile(profiles: TaxProfiles | null | undefined, d
     if (out.advanceTaxRatePercent === undefined && profile.advanceTaxRatePercent !== undefined) out.advanceTaxRatePercent = profile.advanceTaxRatePercent;
     if (out.advanceTaxFrequency === undefined && profile.advanceTaxFrequency !== undefined) out.advanceTaxFrequency = profile.advanceTaxFrequency;
     if (out.registrations === undefined && profile.registrations?.length) out.registrations = profile.registrations;
-    if (profile.place) out.place = { ...profile.place, ...stripEmpty(out.place) };
+    if (profile.place) {
+      const current = out.place;
+      // A locality field (county, city, district, postalCode) describes where within a state. It is
+      // inherited from a less specific profile only when that profile is in the same state (or
+      // region) as the place already resolved, so a Texas branch never picks up a California city
+      // or postal code from the books. When neither place names a state there is no mismatch to
+      // guard against and the inheritance proceeds as before.
+      const localityFields: Array<'county' | 'city' | 'district' | 'postalCode'> = ['county', 'city', 'district', 'postalCode'];
+      const currentState = current ? placeState(current) : '';
+      const lessState = placeState(profile.place);
+      const base: TaxPlace = { ...profile.place };
+      if (current) {
+        for (const field of localityFields) {
+          const currentVal = current[field];
+          if (currentVal !== undefined && currentVal !== '') continue; // the nearer place wins below
+          const lessVal = profile.place[field];
+          if (lessVal === undefined || lessVal === '') continue;
+          if (currentState && lessState && currentState !== lessState) delete base[field];
+        }
+      }
+      out.place = { ...base, ...stripEmpty(current) };
+    }
   }
   return out;
 }

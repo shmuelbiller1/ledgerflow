@@ -7,7 +7,7 @@ import { claimOf } from '../../lib/expenseClaims';
 import { checkExpenseClaim, parseExpensePolicy, EXPENSE_POLICY_METADATA_KEY, type ExpenseBreach, type ExpenseNotice } from '../../lib/expensePolicy';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { downloadCsv } from '../../lib/csvExport';
+import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
@@ -93,7 +93,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
       </label>
       <button type="button" className="btn-secondary min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
         `expense-policy-${from}-${to}.csv`, CSV_HEADERS,
-        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, (row.amountCents / 100).toFixed(2), row.finding, row.rule, row.ask]),
+        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(currency)(row.amountCents), row.finding, row.rule, row.ask]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

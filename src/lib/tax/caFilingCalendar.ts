@@ -69,17 +69,17 @@ export const CA_FILING_CALENDAR: CaFilingBandRow[] = [
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'annual',
-    minAnnualRevenueCents: null, maxAnnualRevenueCents: 120_000_000,
-    due: 'four months after the end of the fiscal year',
+    minAnnualRevenueCents: null, maxAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents,
+    due: 'three months after the end of the fiscal year',
     validFrom: '2026-01-01', source: RQ, checked: CHECKED,
-    note: 'total revenues of $1.2M or less for the preceding fiscal year; Revenu Québec assigns or approves the reporting period',
+    note: 'total revenues of $1.5M or less for the preceding fiscal year (the same bands Revenu Québec uses for GST); Revenu Québec assigns or approves the reporting period',
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'quarterly',
-    minAnnualRevenueCents: 120_000_000, maxAnnualRevenueCents: 600_000_000,
+    minAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents, maxAnnualRevenueCents: CA_GST_HST_BANDS.quarterlyUpToCents,
     due: 'one month after the end of the reporting period',
     validFrom: '2026-01-01', source: RQ, checked: CHECKED,
-    note: 'total revenues over $1.2M and not over $6M for the preceding fiscal year',
+    note: 'total revenues over $1.5M and not over $6M for the preceding fiscal year',
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'monthly',

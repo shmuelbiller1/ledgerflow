@@ -253,7 +253,10 @@ export function holidayCalendarYears(): number[] {
 export function holidayCalendarMonthsForYear(year: number): HolidayCalendarMonth[] {
   const out: HolidayCalendarMonth[] = [];
   for (const row of holidayCalendarRowsForYear(year)) {
-    const month = row.from.slice(0, 7);
+    const fromMonth = row.from.slice(0, 7);
+    // A window that started in the previous year is active in this one: label it under the first
+    // month of this year, so a 2027 view never shows a row under the month '2026-10'.
+    const month = Number(fromMonth.slice(0, 4)) < year ? `${year}-01` : fromMonth;
     const last = out[out.length - 1];
     if (last && last.month === month) last.rows.push(row);
     else out.push({ month, rows: [row] });

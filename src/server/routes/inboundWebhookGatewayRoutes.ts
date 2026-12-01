@@ -1,6 +1,10 @@
 import express from 'express';
 import { getDb, type Firestore } from '../db/firestore';
-import { handleInboundProviderWebhook } from '../integrations/inboundWebhookGateway';
+import {
+  handleInboundProviderWebhook,
+  hasInboundWebhookProcessor,
+} from '../integrations/inboundWebhookGateway';
+import { registerStripeConnectWebhookProcessor } from '../integrations/stripeConnectService';
 import { plaidWebhookLimiter } from '../middleware/rateLimiters';
 
 function normalizeHeaders(raw: express.Request['headers']): Record<string, string | undefined> {
@@ -42,6 +46,9 @@ export async function dispatchInboundWebhookRequest(
  * Mounted before `express.json()` so HMAC-SHA256 signatures are verified over exact raw bytes.
  */
 export function registerInboundWebhookGatewayRoutes(app: express.Express): void {
+  if (!hasInboundWebhookProcessor('stripe')) {
+    registerStripeConnectWebhookProcessor();
+  }
   app.post('/api/webhooks/:provider', plaidWebhookLimiter, express.raw({ type: '*/*', limit: '512kb' }), (req, res) => {
     dispatchInboundWebhookRequest(req, res).catch(() => {
       if (!res.headersSent) {

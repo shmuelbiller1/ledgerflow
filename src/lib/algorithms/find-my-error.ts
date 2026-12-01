@@ -1,4 +1,5 @@
 import { Transaction } from '../../types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 
 // The "Accountant's Folklore" heuristics encoded into O(1) lookups
@@ -105,7 +106,7 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Discrepancy', value: `$${(errorAmt/100).toFixed(2)}`, color: 'text-red-400' },
+        { label: 'Discrepancy', value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
         { label: 'Diagnoses Found', value: suspects.length },
         { label: 'Suspect Entries', value: totalSuspects }
       ],

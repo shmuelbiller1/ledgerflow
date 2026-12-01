@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../txFilters';
 import { calendarDateISO, parseLocalDate } from '../utils';
 import { byCodeUnit } from '../codeUnitOrder';
@@ -155,8 +156,8 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Recent Spikes', value: recentSpikes, color: recentSpikes > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'Max Daily Velocity', value: `$${(maxVelocity / 100).toLocaleString()}` },
-        { label: 'Latest Daily Velocity', value: `$${(currentVelocity / 100).toLocaleString()}` }
+        { label: 'Max Daily Velocity', value: `${formatCurrency(maxVelocity, ctx.reportingCurrency)}` },
+        { label: 'Latest Daily Velocity', value: `${formatCurrency(currentVelocity, ctx.reportingCurrency)}` }
       ],
       charts: [
         {

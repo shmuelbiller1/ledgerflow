@@ -39,7 +39,10 @@ for (const width of [1280, 390]) {
       const number = page.getByLabel('Registration number', { exact: true });
       const country = page.getByLabel('Registration country', { exact: true });
       await country.fill('FR');
-      await expect(help.getByRole('status')).toContainText('prefix does not match');
+      // FR's format allows any two leading letters, so "DE123456789" is a valid
+      // FR-shaped number; the check reports the match and does not treat DE as a
+      // foreign prefix (the local form takes precedence).
+      await expect(help.getByRole('status')).toHaveText('Format matches: FR••••6789. Registration is not verified.');
       await expect(number).toHaveValue('DE 123 456 789');
       await country.fill('IL');
       await expect(help.getByRole('status')).toContainText('supported EU country or the UK');

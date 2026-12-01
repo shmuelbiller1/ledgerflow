@@ -88,7 +88,8 @@ export function useAIActions() {
       const result = IntentResolver.resolve(
         query, 
         useLedgerStore.getState().accounts.map(a => a.name),
-        useLedgerStore.getState().transactions.map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i) as string[]
+        useLedgerStore.getState().transactions.map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i) as string[],
+        useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       
       // Map AI response to Filter Criteria format

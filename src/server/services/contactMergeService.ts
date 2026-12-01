@@ -33,6 +33,8 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
       { collection: 'estimates', path: ['customerId'], name: 'customerName' },
       { collection: 'creditNotes', path: ['customerId'], name: 'customerName' },
       { collection: 'payments', path: ['contactId'], name: 'contactName' },
+      { collection: 'payments', path: ['customerId'] },
+      { collection: 'paymentAllocations', path: ['partyId'] },
       { collection: 'transactions', path: ['metadata', 'customerId'] },
       { collection: 'transactions', path: ['metadata', 'contactId'] },
     ],
@@ -46,6 +48,8 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
       { collection: 'vendorCredits', path: ['vendorId'], name: 'vendorName' },
       { collection: 'purchaseOrders', path: ['vendorId'], name: 'vendorName' },
       { collection: 'payments', path: ['contactId'], name: 'contactName' },
+      { collection: 'payments', path: ['vendorId'] },
+      { collection: 'paymentAllocations', path: ['partyId'] },
       { collection: 'transactions', path: ['metadata', 'vendorId'] },
       { collection: 'transactions', path: ['metadata', 'contactId'] },
       // CA-29: the customer that is the same business keeps its link to the kept vendor
@@ -85,6 +89,16 @@ function readPath(data: DocumentData, path: string[]): unknown {
 export function mergedPartyFields(keep: DocumentData, dup: DocumentData, note: ContactNote): DocumentData {
   const out: DocumentData = {};
   for (const [key, value] of Object.entries(dup)) {
+    if (key === 'metadata') {
+      // PR-041: a payment's metadata can carry RMAs and other keys the kept contact does not have;
+      // combine the two maps so nothing from the removed contact is dropped when the kept one has some.
+      const keepMeta = (keep.metadata && typeof keep.metadata === 'object' && !Array.isArray(keep.metadata))
+        ? keep.metadata as DocumentData : {};
+      const dupMeta = (value && typeof value === 'object' && !Array.isArray(value)) ? value as DocumentData : {};
+      const merged = { ...keepMeta, ...dupMeta };
+      if (Object.keys(merged).length) out.metadata = merged;
+      continue;
+    }
     if (!OWN_FIELDS.has(key) && isEmpty(keep[key]) && !isEmpty(value)) out[key] = value;
   }
   const people = [...((keep.contacts as ContactPerson[]) || []), ...((dup.contacts as ContactPerson[]) || [])];

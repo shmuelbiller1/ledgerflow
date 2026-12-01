@@ -43,8 +43,8 @@ export function legacyAnswer(answer: LegacyAnswer) {
       // `details.closed`, which the dialog names in its answer
       return { status: outcome.status, body: { status: 'error', message: outcome.message, ...(outcome.details !== undefined ? { details: outcome.details } : {}) } };
     }
-    const cause = outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? outcome.message);
-    return { status: 500, body: { status: 'error', message: answer.failed, details: cause } };
+    // PR-019: never leak the raw internal error text; errorOutcome already masked the 5xx message.
+    return { status: 500, body: { status: 'error', message: answer.failed, details: outcome.message } };
   };
 }
 

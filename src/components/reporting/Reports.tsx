@@ -11,6 +11,7 @@ import {
 import { AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, workspaceYearMonth } from '../../lib/utils';
 const ReportPackDialog = React.lazy(() => import('./reportPack/ReportPackDialog'));
+const RegisteredReportExplorer = React.lazy(() => import('./RegisteredReportExplorer'));
 const DrillDownModal = React.lazy(() => import('../layout/DrillDownModal'));
 type ExplainRequest = import('../layout/DrillDownModal').ExplainRequest;
 
@@ -75,6 +76,7 @@ const Reports = React.memo(() => {
   const [customPeriod, setCustomPeriod] = useState(() => linked.startDate && linked.endDate ? { startDate: linked.startDate, endDate: linked.endDate } : undefined);
   const [compareMode, setCompareMode] = useState<CompareMode>(linked.compare);
   const [packPeriod, setPackPeriod] = useState<{ startDate: string; endDate: string }>();
+  const [showCanonicalReports, setShowCanonicalReports] = useState(false);
   /**
    * A-218: the columns the report on screen actually has, measured when Print is pressed, so a wide
    * table (balance sheet with comparison, trial balance with many accounts) turns the sheet instead
@@ -430,6 +432,13 @@ const Reports = React.memo(() => {
             <div className="h-4 w-px bg-[var(--line)]" />
             
             <button className="min-h-11 px-3 border border-[var(--line)] rounded-md text-xs" onClick={() => setPackPeriod({ startDate: period.startDate, endDate: period.endDate })}>{reportText('r.report-pack', 'Report pack')}</button>
+            <button
+              type="button"
+              className="min-h-11 px-3 border border-[var(--line)] rounded-md text-xs"
+              onClick={() => setShowCanonicalReports(prev => !prev)}
+            >
+              {reportText('r.canonical-reports', 'Server Excel (.xlsx)')}
+            </button>
             <EmailMeMondays reportTab={activeTab} />
             <ReportViewsControls state={reportState} onUse={next => {
               setLinked(next);
@@ -444,6 +453,16 @@ const Reports = React.memo(() => {
       </div>
 
       {packPeriod && <React.Suspense fallback={<p role="status">{reportText('r.loading-report-pack', 'Loading report pack…')}</p>}><ReportPackDialog {...packPeriod} onClose={() => setPackPeriod(undefined)} /></React.Suspense>}
+      {showCanonicalReports && (
+        <React.Suspense fallback={<p role="status">{reportText('r.loading-report', 'Loading report…')}</p>}>
+          <RegisteredReportExplorer
+            activeTab={activeTab}
+            startDate={period.startDate}
+            endDate={period.endDate}
+            onClose={() => setShowCanonicalReports(false)}
+          />
+        </React.Suspense>
+      )}
 
       <nav role="navigation" data-print-hide data-testid="report-tabs" aria-label={reportText('r.report-pages', 'Report pages')}>
         <ReportPicker activeTab={activeTab} onSelect={setActiveTab} />

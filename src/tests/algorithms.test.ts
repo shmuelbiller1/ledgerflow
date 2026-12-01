@@ -6,6 +6,7 @@ import { EXPENSE_VELOCITY_ALGO } from '../lib/algorithms/expense-velocity.js';
 import { MONTE_CARLO_ALGO } from '../lib/algorithms/monte-carlo.js';
 import { assetAmortizer } from '../lib/algorithms/asset-amortizer.js';
 import { parseNaturalLanguageEntry } from '../lib/algorithms/nl-parser.js';
+import { COMPLIANCE_1099_ALGO } from '../lib/algorithms/compliance-1099.js';
 import { buildAlgorithmContext } from '../lib/algorithms/types.js';
 import { isPostable, isSimulationTransaction } from '../lib/txFilters.js';
 
@@ -153,7 +154,7 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
     // Depreciable base should be on $100,000 (10,000,000 cents), not $101,000
     const baseMetric = res.metrics.find(m => m.label === 'Identified Capital Base');
     assert.ok(baseMetric);
-    assert.equal(baseMetric.value, '$100,000');
+    assert.equal(baseMetric.value, '$100,000.00');
     
     // Half-year convention: 5-year asset produces 6 periods (Year 1 to Year 6)
     assert.equal(res.charts[0].data.length, 6);
@@ -203,5 +204,28 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
     const queryIntent = parseNaturalLanguageEntry('show maui repair expenses');
     assert.equal(queryIntent.type, 'query');
     assert.equal(queryIntent.queryText, 'maui repair expenses');
+  });
+
+  test('1099-NEC uses the product threshold for the year, not a hard-coded $600', () => {
+    const vendor = { id: 'v1', uid: 'vu1', workspaceId: 'w1', name: 'Ann Design', category: 'service_provider', is1099: true };
+    const bill = (paidCents: number, date: string) => ({
+      id: 'b1', uid: 'u1', workspaceId: 'w1', vendorId: 'v1', amountCents: paidCents,
+      status: 'paid' as const, currency: 'USD', exchangeRate: 1, amountPaidCents: paidCents, date, dueDate: date, paidAt: date,
+    });
+    const ctx = (b: ReturnType<typeof bill>) =>
+      buildAlgorithmContext([], [], '2026-12-31', { start: '2026-01-01', end: '2026-12-31' }, 'USD', { vendors: [vendor], bills: [b] });
+
+    // 2026: $1,500 is below the product's $2,000 threshold -> not reportable
+    const under = COMPLIANCE_1099_ALGO.compute(ctx(bill(150_000, '2026-03-10')), { year: '2026', threshold: 2000 });
+    assert.equal(under.metrics[0].value, 0);
+    assert.match(under.insights[0], /IRS 2026 threshold/);
+
+    // 2026: $2,000 meets the threshold -> reportable
+    const at = COMPLIANCE_1099_ALGO.compute(ctx(bill(200_000, '2026-03-10')), { year: '2026', threshold: 2000 });
+    assert.equal(at.metrics[0].value, 1);
+
+    // 2025: $600 meets the old $600 threshold (the table's own year)
+    const old = COMPLIANCE_1099_ALGO.compute(ctx(bill(60_000, '2025-03-10')), { year: '2025', threshold: 600 });
+    assert.equal(old.metrics[0].value, 1);
   });
 });

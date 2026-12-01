@@ -1,4 +1,5 @@
 import { Transaction } from '../../types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { byCodeUnit } from '../codeUnitOrder';
 
@@ -118,7 +119,7 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
         { label: 'Timeline Span', value: `${sortedDates.length} days` },
-        { label: `Balance on Day ${queryIdx}`, value: `$${(balanceAsOf/100).toFixed(2)}`, color: 'text-indigo-400' }
+        { label: `Balance on Day ${queryIdx}`, value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
       ],
       charts: [
          {

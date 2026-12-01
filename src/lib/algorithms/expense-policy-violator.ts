@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/utils';
 import { isOutflow } from '../txFilters';
 
@@ -71,14 +72,14 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
     } else {
       insights.push(`Detected ${weekendCount} transactions occurring on weekends.`);
       insights.push(`Detected ${roundNumberCount} round-number transactions (multiples of $100) over the threshold.`);
-      insights.push(`Total potential out-of-policy spending at risk: $${(totalRiskAmount / 100).toLocaleString()}`);
+      insights.push(`Total potential out-of-policy spending at risk: ${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`);
     }
 
     return {
       metrics: [
         { label: 'Weekend Tx', value: weekendCount, color: weekendCount > 0 ? 'text-amber-500' : 'text-slate-500' },
         { label: 'Round Number Tx', value: roundNumberCount, color: roundNumberCount > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'At-Risk Volume', value: `$${(totalRiskAmount / 100).toLocaleString()}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
+        { label: 'At-Risk Volume', value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {

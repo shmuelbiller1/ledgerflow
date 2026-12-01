@@ -12,7 +12,9 @@ const ASSET_SERVER_KEYS = [
   'disposalProceedsCents', 'disposalGainLossCents', 'disposalTransactionId', 'partialDisposals', 'transfers', 'placedInService',
 ] as const;
 const LOCKED_ESTIMATE = new Set(['accepted', 'converted', 'invoiced']);
-const ESTIMATE_DEAL_KEYS = ['status', 'items', 'lines', 'subtotalCents', 'taxCents', 'discountCents', 'totalCents', 'customerId', 'currency'] as const;
+// PR-028: amountCents is what the order-limit check reads (ledgerBulkCommit) and milestones carry the
+// agreed payment schedule; both are part of the deal an accepted estimate must not change.
+const ESTIMATE_DEAL_KEYS = ['status', 'items', 'lines', 'subtotalCents', 'taxCents', 'discountCents', 'totalCents', 'amountCents', 'milestones', 'customerId', 'currency'] as const;
 const RECEIVED_PO = new Set(['partially_received', 'received', 'billed', 'closed']);
 /** the order a received purchase order may still move in: more receipts, then the bill, then closing */
 const PO_STEP: Record<string, number> = { partially_received: 1, received: 2, billed: 3, closed: 4 };

@@ -129,8 +129,18 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
     if (print !== sent.fingerprint) {
       const [accounts, transactions, budgets] = await Promise.all(['chartAccounts', 'transactions', 'budgets'].map(async table =>
         (await db.collection(table).where('workspaceId', '==', workspaceId).limit(table === 'transactions' ? 20000 : 2000).get()).docs.map(d => ({ ...d.data(), id: d.id }))));
-      const cash = cashPosition(accounts as ChartAccount[], transactions as Transaction[], today, currency);
-      const action = cashLowAction(settings, sent, cash);
+      // PR-045: the read is capped and unordered, so a full page is a partial, arbitrary subset. The
+      // cash figure and the budget actuals over it would be wrong (and change as rows are added), so
+      // skip the alerts rather than report a figure that is not the books.
+      const txCap = 20000;
+      // PR-045: skip the cash and budget figures (and their alerts) when the read is capped, but still
+      // record the fingerprint so the monitor does not retry the same partial read every run.
+      const truncated = transactions.length >= txCap;
+      if (truncated) {
+        logger.warn('book alerts skipped: transactions read is capped', { workspaceId, read: transactions.length });
+      }
+      const cash = truncated ? 0 : cashPosition(accounts as ChartAccount[], transactions as Transaction[], today, currency);
+      const action = truncated ? 'reset' : cashLowAction(settings, sent, cash);
       if (action === 'tell') {
         told += await notify(db, {
           workspaceId, kind: 'cash.low', title: 'Cash is low',
@@ -141,7 +151,7 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
       } else if (action === 'reset') {
         sent.cashLow = false;
       }
-      if (wantsBudgets) {
+      if (wantsBudgets && !truncated) {
         const accountBudgets = (budgets as SavedBudget[]).filter(b => b.targetType === 'account');
         const toldBudgets = { ...(sent.budgets || {}) };
         for (const over of budgetsOver(accountBudgets, accounts as ChartAccount[], transactions as Transaction[], today)) {

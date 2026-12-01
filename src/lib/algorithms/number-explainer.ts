@@ -1,4 +1,5 @@
 import { Transaction, ChartAccount } from '../../types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, isRevenueAccount, isExpenseAccount } from '../txFilters';
 import { workspaceYearMonth } from '../utils';
@@ -99,9 +100,9 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Net Profit', value: `$${(result.netProfit/100).toFixed(2)}` },
-        { label: 'Revenue', value: `$${(result.revenue/100).toFixed(2)}` },
-        { label: 'Expenses', value: `$${(result.expenses/100).toFixed(2)}` },
+        { label: 'Net Profit', value: `${formatCurrency(result.netProfit, ctx.reportingCurrency)}` },
+        { label: 'Revenue', value: `${formatCurrency(result.revenue, ctx.reportingCurrency)}` },
+        { label: 'Expenses', value: `${formatCurrency(result.expenses, ctx.reportingCurrency)}` },
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
       ],
       charts: [],

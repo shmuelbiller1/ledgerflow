@@ -11,6 +11,8 @@
  */
 export type DuplicateBillSignal = 'same-document-number' | 'same-reference' | 'same-day' | 'within-3-days';
 
+import { csvMoneyIn } from './csvExport';
+
 export interface ReviewBill {
   id: string;
   vendorId: string;
@@ -164,13 +166,15 @@ export const DUPLICATE_BILL_CSV_HEADERS = [
   'Amount', 'Currency', 'Days apart', 'Evidence', 'Review strength',
 ];
 
-/** Amounts are written as a plain decimal; the screen shows the formatted money value. */
-export function duplicateBillCsvRows(pairs: readonly DuplicateBillPair[]): Array<Array<string>> {
+/** Amounts are written as a plain decimal in the bill's own currency; the screen shows the formatted
+ * money value. `homeCurrency` is the workspace currency a "HOME" pair is written in. */
+export function duplicateBillCsvRows(pairs: readonly DuplicateBillPair[], homeCurrency?: string): Array<Array<string>> {
+  const money = (currency: string) => csvMoneyIn(currency === 'HOME' ? homeCurrency : currency);
   return pairs.map(pair => [
     pair.left.vendor,
     pair.left.number, pair.left.id, pair.left.date,
     pair.right.number, pair.right.id, pair.right.date,
-    (pair.amountCents / 100).toFixed(2), pair.currency === 'HOME' ? '' : pair.currency,
+    money(pair.currency)(pair.amountCents), pair.currency === 'HOME' ? '' : pair.currency,
     String(pair.daysApart),
     pair.signals.map(signal => signal === 'same-document-number' ? 'Same document number'
       : signal === 'same-reference' ? 'Same order reference'

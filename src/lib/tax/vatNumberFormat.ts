@@ -61,7 +61,10 @@ export const VAT_COUNTRY_FORMATS: Readonly<Record<VatCountry, VatCountryFormat>>
   SI: eu(/^[0-9]{8}$/),
   ES: eu(/^(?:[A-Z][0-9]{7}[A-Z0-9]|[0-9]{8}[A-Z])$/),
   SE: eu(/^[0-9]{10}01$/),
-  GB: { pattern: /^(?:[0-9]{9}|GD[0-9]{3})$/, source: UK_SOURCE, reviewedOn: REVIEWED },
+  // HMRC issues 9-digit registrations, 12-digit branch numbers (the registration
+  // followed by a 3-digit branch), and GD + 3 digits (government departments) and
+  // HA + 3 digits (health authorities).
+  GB: { pattern: /^(?:[0-9]{9}|[0-9]{12}|GD[0-9]{3}|HA[0-9]{3})$/, source: UK_SOURCE, reviewedOn: REVIEWED },
   XI: eu(/^[0-9]{9}$/),
 };
 
@@ -114,25 +117,30 @@ export function checkVatNumber(value: unknown, selectedCountry: unknown): VatFor
   // because the user selected another country. Greece is written EL, not GR.
   const embedded = compact.slice(0, 2);
   const prefixed = Object.prototype.hasOwnProperty.call(VAT_COUNTRY_FORMATS, embedded);
-  if (prefixed && embedded !== country) {
-    return { status: 'warning', country, problem: 'country-mismatch', masked: null };
-  }
   // Some countries allow initial letters as part of the national portion
   // (for example France). Prefer a matching local form rather than erasing
   // those letters as if they must be a country prefix.
   const local = VAT_COUNTRY_FORMATS[country].pattern.test(compact)
     ? compact : prefixed && embedded === country ? compact.slice(2) : compact;
-  if (!VAT_COUNTRY_FORMATS[country].pattern.test(local)) {
-    return { status: 'warning', country, problem: 'format', masked: null };
+  // A number that already matches the selected country's own format is valid
+  // whatever its leading letters happen to spell. Only when it does NOT match
+  // is a leading foreign country prefix worth reporting as a mismatch (for
+  // France the two-letter key is part of the number, so a key like AT is not a
+  // foreign prefix).
+  if (VAT_COUNTRY_FORMATS[country].pattern.test(local)) {
+    // Even an otherwise well-shaped all-zero registration is a common dummy.
+    if (!/[1-9]/.test(local)) {
+      return { status: 'warning', country, problem: 'placeholder', masked: null };
+    }
+    return {
+      status: 'valid-format', country, problem: null,
+      masked: country + '••••' + (local.length > 4 ? local.slice(-4) : ''),
+    };
   }
-  // Even an otherwise well-shaped all-zero registration is a common dummy.
-  if (!/[1-9]/.test(local)) {
-    return { status: 'warning', country, problem: 'placeholder', masked: null };
+  if (prefixed && embedded !== country) {
+    return { status: 'warning', country, problem: 'country-mismatch', masked: null };
   }
-  return {
-    status: 'valid-format', country, problem: null,
-    masked: country + '••••' + (local.length > 4 ? local.slice(-4) : ''),
-  };
+  return { status: 'warning', country, problem: 'format', masked: null };
 }
 
 /** Accessible, nonblocking warning. Neither message nor result echoes the VAT number. */

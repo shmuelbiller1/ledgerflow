@@ -13,7 +13,7 @@
  * claim submission or posting.
  */
 import type { Bill } from '../types';
-import { parseAmountToCents } from './utils';
+import { formatDecimal, parseAmountToCents } from './utils';
 
 export interface CorporateCardCharge {
   rowNumber: number;
@@ -235,7 +235,9 @@ export function parseCorporateCardCsv(
       date,
       description,
       amountCents: signedCents,
-      amountText: (signedCents / 100).toFixed(2),
+      // Written in the claim currency's own minor units so reading it back with readAmountCents
+      // (which scales by the currency) returns the same minor units — not a fixed two-decimal round trip.
+      amountText: formatDecimal(signedCents, expectedCurrency),
       ...(rowCurrency ? { currency: rowCurrency } : {}),
       ...(cardholder ? { cardholder } : {}),
       ...(reference ? { reference } : {}),

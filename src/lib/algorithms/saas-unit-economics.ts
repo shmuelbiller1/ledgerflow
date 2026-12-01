@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { byCodeUnit } from '../codeUnitOrder';
 
@@ -34,7 +35,8 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
              const name = (acc.name || '').toLowerCase();
              const type = (acc.type || '').toLowerCase();
              const cat = (acc.category || '').toLowerCase();
-             const amt = Math.abs(lineAmount(l, tx));
+             // PR-054: signed amounts. Revenue/income lines are credits (negative); expenses/COGS are debits.
+            const amt = lineAmount(l, tx);
              
              // Require expense type or marketing category to count as marketing spend
              const isExpense = type === 'expense' || cat === 'expense' || cat === 'marketing';
@@ -45,7 +47,7 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
                 hasRelevantLine = true;
              }
              if (type === 'income' || type === 'revenue' || cat === 'revenue' || cat === 'income' || cat === 'sales') {
-                monthlyRevenue[monthKey] = (monthlyRevenue[monthKey] || 0) + amt;
+                monthlyRevenue[monthKey] = (monthlyRevenue[monthKey] || 0) + -amt;
                 hasRelevantLine = true;
              }
              if (type === 'cost_of_goods' || cat === 'cogs' || (isExpense && (name.includes('hosting') || name.includes('cloud') || name.includes('infrastructure')))) {
@@ -110,8 +112,8 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'LTV:CAC Ratio', value: `${ltvCacRatio.toFixed(1)}x`, color: ratioColor },
-        { label: 'Customer Lifetime Value', value: `$${(ltv/100).toLocaleString(undefined, {maximumFractionDigits:0})}` },
-        { label: 'Customer Acquisition Cost', value: `$${(cac/100).toLocaleString(undefined, {maximumFractionDigits:0})}` },
+        { label: 'Customer Lifetime Value', value: `${formatCurrency(ltv, ctx.reportingCurrency)}` },
+        { label: 'Customer Acquisition Cost', value: `${formatCurrency(cac, ctx.reportingCurrency)}` },
         { label: 'Payback Period', value: `${paybackMonths.toFixed(1)} Mos` }
       ],
       charts: [

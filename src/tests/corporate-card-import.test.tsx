@@ -57,6 +57,18 @@ describe('A-134 corporate card CSV import + async file guard', () => {
     assert.equal(res.statementDate, '2026-10-14');
   });
 
+  test('writes the line text in the claim currency’s own minor units so it reads back the same', () => {
+    const jpyCsv = ['Date,Merchant,Amount,Currency', '2026-10-12,Hotel,5000,JPY'].join('\n');
+    const jpy = parseCorporateCardCsv(jpyCsv, { claimCurrency: 'JPY' });
+    assert.equal(jpy.charges[0].amountCents, 5000);
+    assert.equal(jpy.charges[0].amountText, '5000', 'JPY has no minor units');
+
+    const kwdCsv = ['Date,Merchant,Amount,Currency', '2026-10-12,Taxi,1.250,KWD'].join('\n');
+    const kwd = parseCorporateCardCsv(kwdCsv, { claimCurrency: 'KWD' });
+    assert.equal(kwd.charges[0].amountCents, 1250);
+    assert.equal(kwd.charges[0].amountText, '1.250', 'KWD has three minor units');
+  });
+
   test('refuses foreign-currency rows rather than guessing an exchange rate, and refuses malformed rows all-or-nothing', () => {
     const eurCsv = [
       'Date,Merchant,Amount,Currency',

@@ -95,7 +95,19 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
     // a customer's opening balance (BA-02) is money owed from before, not a sale
     if (isOpeningBalanceDocument(inv)) continue;
 
-    for (const line of inv.items || []) {
+    // PR-015: on a tax-inclusive invoice the line amounts include the tax, but the P&L books revenue
+    // as total minus tax (TransactionTemplates.buildInvoiceLines). Net each line's tax out so Sales by
+    // Item agrees with the revenue posted; a tax-exclusive invoice's line amounts are already net.
+    // Only net when pricesIncludeTax is explicitly true — the line amounts are the contract. A
+    // taxVersion/taxInclusive document flag does not mean the line amounts include the tax (the
+    // sample year and w7/w8 fixtures use taxVersion: 2 with net line amounts and tax added on top).
+    const invItems = inv.items || [];
+    const grossSum = invItems.reduce((sum, l) => sum + (l.amountCents || 0), 0);
+    const pricesIncludeTax = inv.pricesIncludeTax === true;
+    const taxCents = inv.taxAmountCents || inv.taxCents || inv.salesTaxCents || 0;
+    const netFactor = pricesIncludeTax && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
+
+    for (const line of invItems) {
       const item = line.itemId ? itemById.get(line.itemId) : undefined;
       const key = line.itemId || NO_ITEM_KEY;
       let row = rows.get(key);
@@ -111,7 +123,7 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
       }
       const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
       row.quantity += quantity;
-      row.salesCents += toBaseCents(line.amountCents || 0, inv.exchangeRate, inv.currency, baseCurrency);
+      row.salesCents += toBaseCents(Math.round((line.amountCents || 0) * netFactor), inv.exchangeRate, inv.currency, baseCurrency);
 
       if (!line.itemId) continue;
       const postedCost = posted.get(`${inv.id}/${line.id}`);

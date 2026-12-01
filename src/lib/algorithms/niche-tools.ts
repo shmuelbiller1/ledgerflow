@@ -1,4 +1,5 @@
 import { AlgorithmDefinition } from './types';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import type { ChartAccount } from '../../types';
 import { isOutflow, isInflow, transactionDate } from '../txFilters';
 
@@ -48,9 +49,9 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Monthly Payment', value: `$${Math.round(monthlyPayment).toLocaleString()}`, color: 'emerald' },
-        { label: 'Total Interest (Full Term)', value: `$${Math.round(totalInterest).toLocaleString()}`, color: 'amber' },
-        { label: 'Year 1 Tax Deductible Interest', value: `$${schedule[0] ? schedule[0].Interest.toLocaleString() : 0}`, trend: 'Tax Deductible' }
+        { label: 'Monthly Payment', value: `${formatCurrency(Math.round(monthlyPayment) * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: 'Total Interest (Full Term)', value: `${formatCurrency(Math.round(totalInterest) * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'amber' },
+        { label: 'Year 1 Tax Deductible Interest', value: `${formatCurrency(schedule[0] ? schedule[0].Interest : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, trend: 'Tax Deductible' }
       ],
       charts: [
         {
@@ -118,8 +119,8 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Active Subscriptions', value: recurringList.length, color: 'blue' },
-        { label: 'Annualized Recurring Spend', value: `$${Math.round(annualRunrateCents / 100).toLocaleString()}`, color: 'red' },
-        { label: 'Monthly Runrate', value: `$${Math.round((annualRunrateCents / 12) / 100).toLocaleString()}`, color: 'amber' }
+        { label: 'Annualized Recurring Spend', value: `${formatCurrency(annualRunrateCents, ctx.reportingCurrency)}`, color: 'red' },
+        { label: 'Monthly Runrate', value: `${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}`, color: 'amber' }
       ],
       charts: [
         {
@@ -131,8 +132,8 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Identified ${recurringList.length} recurring vendors totaling $${Math.round((annualRunrateCents / 12) / 100).toLocaleString()}/month in fixed commitment.`,
-        `Top recurring vendor: ${recurringList[0] ? recurringList[0].payee : 'None'} ($${recurringList[0] ? recurringList[0].AnnualEst.toLocaleString() : 0}/yr).`
+        `Identified ${recurringList.length} recurring vendors totaling ${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}/month in fixed commitment.`,
+        `Top recurring vendor: ${recurringList[0] ? recurringList[0].payee : 'None'} (${formatCurrency(recurringList[0] ? recurringList[0].AnnualEst : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}/yr).`
       ]
     };
   }
@@ -185,9 +186,9 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Deductible Expenses', value: `$${Math.round(deductibleCents / 100).toLocaleString()}`, color: 'emerald' },
+        { label: 'Deductible Expenses', value: `${formatCurrency(deductibleCents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: 'Identified Line Items', value: deductibleCount, color: 'blue' },
-        { label: 'Estimated Tax Savings', value: `$${estSavings.toLocaleString()}`, color: 'brass', trend: `${inputs.taxRate ?? 25}% Marginal Bracket` }
+        { label: 'Estimated Tax Savings', value: `${formatCurrency(estSavings * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'brass', trend: `${inputs.taxRate ?? 25}% Marginal Bracket` }
       ],
       charts: [
         {
@@ -199,7 +200,7 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Scanned ledger and isolated $${Math.round(deductibleCents / 100).toLocaleString()} in write-off eligible expenses.`,
+        `Scanned ledger and isolated ${formatCurrency(deductibleCents, ctx.reportingCurrency)} in write-off eligible expenses.`,
         `At a ${inputs.taxRate ?? 25}% tax bracket, this reduces federal/state tax liability by approximately $${estSavings.toLocaleString()}.`
       ]
     };
@@ -259,9 +260,9 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Portfolio NOI', value: `$${Math.round(totalNOICents / 100).toLocaleString()}`, color: 'emerald' },
+        { label: 'Total Portfolio NOI', value: `${formatCurrency(totalNOICents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: 'Properties Tracked', value: chartData.length, color: 'blue' },
-        { label: 'Est. Portfolio Value', value: `$${estValuation.toLocaleString()}`, color: 'amber', trend: `At ${inputs.targetCapRate ?? 6.5}% Cap Rate` }
+        { label: 'Est. Portfolio Value', value: `${formatCurrency(estValuation * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'amber', trend: `At ${inputs.targetCapRate ?? 6.5}% Cap Rate` }
       ],
       charts: [
         {
@@ -277,8 +278,8 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Portfolio generates $${Math.round(totalNOICents / 100).toLocaleString()} in aggregate Net Operating Income (NOI).`,
-        `At a target ${inputs.targetCapRate ?? 6.5}% cap rate, implied portfolio asset valuation is $${estValuation.toLocaleString()}.`
+        `Portfolio generates ${formatCurrency(totalNOICents, ctx.reportingCurrency)} in aggregate Net Operating Income (NOI).`,
+        `At a target ${inputs.targetCapRate ?? 6.5}% cap rate, implied portfolio asset valuation is ${formatCurrency(estValuation * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}.`
       ]
     };
   }
@@ -335,7 +336,7 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Unspent Restricted Funds', value: `$${Math.round(totalRemainingCents / 100).toLocaleString()}`, color: 'emerald' },
+        { label: 'Unspent Restricted Funds', value: `${formatCurrency(totalRemainingCents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: 'Active Restricted Grants', value: chartData.length, color: 'blue' },
         { label: 'Compliance Status', value: '100% Audit Ready', color: 'brass' }
       ],
@@ -353,7 +354,7 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Currently holding $${Math.round(totalRemainingCents / 100).toLocaleString()} in unspent donor-restricted funds across ${chartData.length} active programs.`,
+        `Currently holding ${formatCurrency(totalRemainingCents, ctx.reportingCurrency)} in unspent donor-restricted funds across ${chartData.length} active programs.`,
         `All disbursements are linked to specific ledger dimensions to fulfill 501(c)(3) / audit requirements.`
       ]
     };
@@ -414,7 +415,7 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Most Profitable Job', value: list[0] ? list[0].Project : 'None', color: 'emerald' },
         { label: 'Average Job Margin', value: `${avgMargin}%`, color: 'blue' },
-        { label: 'Top Job Net Profit', value: `$${list[0] ? list[0].NetProfit.toLocaleString() : 0}`, color: 'brass' }
+        { label: 'Top Job Net Profit', value: `${formatCurrency(list[0] ? list[0].NetProfit : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'brass' }
       ],
       charts: [
         {

@@ -77,8 +77,9 @@ export async function postPaymentLedger(
       date: reversalDate(prevTx.date, today, context),
       description: `Reversal of prior payment posting (Payment ${paymentId})`,
       totalAmountCents: prevTx.totalAmountCents,
-      currency: prevTx.currency || 'USD',
-      exchangeRate: prevTx.exchangeRate || 1,
+      // PR-011: fall back to the payment's own currency/rate, not a hard-coded USD/1.
+      currency: prevTx.currency || paymentData.currency || 'USD',
+      exchangeRate: prevTx.exchangeRate || paymentData.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
       createdAt: new Date().toISOString(),
