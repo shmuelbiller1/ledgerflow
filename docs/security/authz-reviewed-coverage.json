@@ -4,7 +4,7 @@
   "entries": [
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "989c68f8c310c0c8613ba4f6cc38c5a90d4cf14a7c7099d1d5e70ac33efe15fd",
+      "fingerprint": "cede68471d43d829343f5d3eb7ef65ce3d0dda67801bef3f623ce72baebc8f4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29,7 +29,7 @@
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read.",
-      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.writeoff#1",
