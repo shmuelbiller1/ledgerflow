@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import assert from 'node:assert/strict';
 import { SignJWT } from 'jose';
 
 export type Db = Awaited<ReturnType<(typeof import('../../server/db/firestore'))['getDb']>>;
@@ -112,6 +113,45 @@ export async function makeApiKey(db: Db, id: string, ws: string, uid: string, sc
 
 export const countRows = (db: Db) => async (table: string, ws: string) =>
   (await db.pool.query<{ c: number }>(`SELECT count(*)::int AS c FROM public."${table}" WHERE workspace_id = $1`, [ws])).rows[0].c;
+
+export interface RlsProbe {
+  /** Row count of a public table restricted to one workspace, as the browser role. */
+  countIn: (table: string, ws: string) => Promise<number>;
+  /** An INSERT whose data claims another workspace must fail with the RLS 42501 (rolled back). */
+  expectRlsInsert: (table: string, id: string, data: Record<string, unknown>) => Promise<void>;
+}
+
+/**
+ * One transaction-scoped PostgreSQL session as the browser `authenticated` role with the given
+ * JWT claims, shared by the SEC suites' RLS cases (S-8 probes other tables itself). Everything
+ * runs inside one BEGIN ... ROLLBACK, so probes never persist rows.
+ */
+export async function withBrowserRole(db: Db, uid: string, email: string, fn: (probe: RlsProbe) => Promise<void>): Promise<void> {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE authenticated');
+    await client.query(
+      `SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`,
+      [uid, JSON.stringify({ sub: uid, role: 'authenticated', email })],
+    );
+    const probe: RlsProbe = {
+      countIn: (table, ws) =>
+        client.query<{ c: number }>(`SELECT count(*)::int AS c FROM public."${table}" WHERE workspace_id = $1`, [ws]).then(r => r.rows[0].c),
+      expectRlsInsert: async (table, id, data) => {
+        await client.query('SAVEPOINT rls_insert');
+        await assert.rejects(
+          client.query(`INSERT INTO public."${table}" (id, data) VALUES ($1, $2::jsonb)`, [id, JSON.stringify(data)]),
+          (err: { code?: string }) => err.code === '42501',
+        );
+        await client.query('ROLLBACK TO SAVEPOINT rls_insert');
+      },
+    };
+    await fn(probe);
+  } finally {
+    try { await client.query('ROLLBACK'); } finally { client.release(); }
+  }
+}
 
 export const readDoc = (db: Db) => async (collection: string, id: string) =>
   (await db.collection(collection).doc(id).get()).data() as Record<string, unknown> | undefined;

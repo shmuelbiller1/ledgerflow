@@ -33,7 +33,7 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import {
   countRows, insertUser, makeAccount, makeWorkspace, mintJwt,
-  readDoc, refused, request, restoreEnv, saveEnv, setTestEnv, startServer, withServer,
+  readDoc, refused, request, restoreEnv, saveEnv, setTestEnv, startServer, withBrowserRole, withServer,
   type CreateApp, type Db,
 } from './helpers/secHarness';
 
@@ -350,30 +350,12 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
     // Both B tables must actually hold rows, or the zero-visibility assertion would be vacuous.
     assert.ok(await read()('payments', payB), 'B payment fixture must exist');
     assert.ok(await read()('bankLines', `bl_b_${tag}`), 'B bank line fixture must exist');
-    const client = await db.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query('SET LOCAL ROLE authenticated');
-      await client.query(
-        `SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`,
-        [ownerA, JSON.stringify({ sub: ownerA, role: 'authenticated', email: `ownerA_${tag}@sec2b.test` })],
-      );
+    await withBrowserRole(db, ownerA, `ownerA_${tag}@sec2b.test`, async probe => {
       for (const table of ['payments', 'bankLines']) {
-        const sel = await client.query(`SELECT count(*)::int AS c FROM public."${table}" WHERE workspace_id = $1`, [wsB]);
-        assert.equal(sel.rows[0].c, 0, `RLS leaked Tenant B rows from public.${table}`);
-        const own = await client.query(`SELECT count(*)::int AS c FROM public."${table}" WHERE workspace_id = $1`, [wsA]);
-        assert.ok(own.rows[0].c >= 1, `A should see its own rows in public.${table}`);
-        await client.query(`SAVEPOINT s2b_${table}`);
-        await assert.rejects(
-          client.query(`INSERT INTO public."${table}" (id, data) VALUES ($1, $2::jsonb)`,
-            [`s2b_forged_${tag}`, JSON.stringify({ id: `s2b_forged_${tag}`, workspaceId: wsB, name: 'Intruder' })]),
-          (err: { code?: string }) => err.code === '42501',
-        );
-        await client.query(`ROLLBACK TO SAVEPOINT s2b_${table}`);
+        assert.equal(await probe.countIn(table, wsB), 0, `RLS leaked Tenant B rows from public.${table}`);
+        assert.ok(await probe.countIn(table, wsA) >= 1, `A should see its own rows in public.${table}`);
+        await probe.expectRlsInsert(table, `s2b_forged_${tag}`, { id: `s2b_forged_${tag}`, workspaceId: wsB, name: 'Intruder' });
       }
-      await client.query('ROLLBACK');
-    } finally {
-      try { await client.query('ROLLBACK'); } finally { client.release(); }
-    }
+    });
   });
 });
