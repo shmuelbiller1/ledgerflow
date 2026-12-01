@@ -22,8 +22,8 @@ Test file: `src/tests/security-sec2-cross-workspace.test.ts` — **6 passed; 0 f
 | 1 | Delete B's attachment (`documents` row) from A | Legacy `DELETE /workspaces/:wsA/attachments/:id`, command `document.remove`, API key, viewer deleting another member's file | Refused (404/403); B row intact; owner deleting own file succeeds (200) |
 | 2 | Write off B's invoice from A | Legacy `POST /workspaces/:wsA/invoices/:id/write-off`, command `invoice.writeoff`; bookkeeper in own workspace | Refused; B invoice/ledger/audit/outbox unchanged; owner writing off own invoice succeeds and settles it |
 | 3 | List/delete B's journal template from A | `GET/DELETE /workspaces/:ws/journal-templates` | Refused; B template intact; owner deleting own template succeeds |
-| 4 | Read/accept B's sandbox draft from A; assistant token on wrong sandbox | Person router (`GET`, `POST accept`), assistant router (`GET /sandboxes/:id`), API-key list | Refused (404/403); assistant token reads own sandbox (200), refused for another (403 `ASSISTANT_SANDBOX_MISMATCH`); B owner reads own sandbox (200) |
-| 5 | Read/export B's AI memory from A; API key reads memory | `GET /workspaces/:ws/sandboxes/memory` and `/memory/export` | Refused (403); B marker never in response; A owner reads own memory (200) |
+| 4 | Read/accept B's sandbox draft from A; assistant token on wrong sandbox | Person router (`GET`, `POST accept`), assistant router (`GET /sandboxes/:id`), API-key list | Refused (404/403); assistant token reads own sandbox (200), refused for another (403 `ASSISTANT_SANDBOX_MISMATCH`); B owner reads own sandbox (200); B sandbox row, audit and outbox counts unchanged by independent reads |
+| 5 | Read/export B's AI memory from A; write memory into B via command | `GET /workspaces/:ws/sandboxes/memory` and `/memory/export`; commands `assistant.setmemory` (cross envelope + API key) and `assistant.forgetmemory` (non-member envelope) | Refused (403); B marker never in response; A owner reads and exports own memory (200), setmemory persists a verified `memorySettings` row; B owner forgetmemory deletes exactly their own rows; B message count unchanged across refusals |
 | 6 | Direct SQL as browser `authenticated` role with A claims | `SELECT`/`INSERT` on `public.documents` for B | 0 B rows visible; cross-tenant insert fails `42501`; A rows visible |
 
 Why these hold (source, for the reviewer): `document.remove` and `document.save` compare the stored
@@ -37,8 +37,10 @@ source shape.
 ## Reviewed-coverage associations
 
 `docs/security/authz-reviewed-coverage.json` now records 9 manually reviewed entries (5 commands,
-4 routes) pinned to this test file, its assertions and revision `1847d0f…`. The SEC-1 gate fails
-if any of those entries' source, policy or metadata changes, until a reviewer re-checks them.
+4 routes) pinned to this test file, its assertions and revision `1847d0f…`. Each pin states only
+what the test actually asserts (the memory command pins describe command-envelope refusals and
+positive controls, not the GET routes). The SEC-1 gate fails if any of those entries' source,
+policy or metadata changes, until a reviewer re-checks them.
 
 ## Inventory regeneration
 

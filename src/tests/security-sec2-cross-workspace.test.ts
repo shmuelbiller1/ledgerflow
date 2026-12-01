@@ -198,6 +198,11 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
       const sandboxA = (res.json as { sandbox: { id: string } }).sandbox.id;
       const assistantA = (res.json as { assistant: { token: string } }).assistant.token;
 
+      // Independent reads bracketing the denied operations: B's sandbox row, audit and outbox.
+      const sbBefore = (await db.pool.query('SELECT id, workspace_id, status FROM sandbox.sandboxes WHERE id = $1', [sandboxB])).rows[0];
+      const bAuditBefore = await rows()('auditLogs', wsB);
+      const bOutboxBefore = await rows()('outboxEvents', wsB);
+
       res = await call('GET', `/api/v1/workspaces/${wsA}/sandboxes/${sandboxB}`, tokOwnerA);
       assert.ok(refused(res.status), `cross-workspace read must refuse, got ${res.status} (${res.text.slice(0, 200)})`);
       res = await call('GET', `/api/v1/workspaces/${wsB}/sandboxes/${sandboxB}`, tokOwnerA);
@@ -208,6 +213,11 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
       assert.ok(refused(res.status), `non-member accept must refuse, got ${res.status}`);
       res = await call('GET', `/api/v1/workspaces/${wsA}/sandboxes/`, keyA);
       assert.equal(res.status, 403, `API key must not list sandboxes, got ${res.status}`);
+
+      const sbAfter = (await db.pool.query('SELECT id, workspace_id, status FROM sandbox.sandboxes WHERE id = $1', [sandboxB])).rows[0];
+      assert.deepEqual(sbAfter, sbBefore, 'refusals must leave B sandbox row unchanged');
+      assert.equal(await rows()('auditLogs', wsB), bAuditBefore, 'refusals must not append audit rows in B');
+      assert.equal(await rows()('outboxEvents', wsB), bOutboxBefore, 'refusals must not enqueue outbox events in B');
 
       res = await call('GET', `/api/v1/sandboxes/${sandboxA}`, assistantA);
       assert.equal(res.status, 200, `assistant token should read its own sandbox, got ${res.status} (${res.text.slice(0, 200)})`);
@@ -220,9 +230,12 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
     });
   });
 
-  it('AI memory: B memory cannot be read or exported from A; API keys are refused', async () => {
+  it('AI memory: B memory cannot be read, exported or commanded from A; API keys are refused', async () => {
     await withServer(createApp!, async fresh => {
       const call = (m: string, p: string, a?: string, b?: unknown) => request(fresh, m, p, a, b);
+      const settings = { enabled: true, compressAfterDays: 30, budgetTokens: 8000 as const };
+      const bMessagesBefore = (await db.pool.query('SELECT count(*)::int AS c FROM assistant."conversationMessages" WHERE workspace_id = $1', [wsB])).rows[0].c;
+
       let res = await call('GET', `/api/v1/workspaces/${wsB}/sandboxes/memory/export`, tokOwnerA);
       assert.ok(refused(res.status), `cross-workspace export must refuse, got ${res.status}`);
       assert.equal(res.text.includes(`BRAVO-SECRET-MEMORY-${tag}`), false, 'B memory must not leak');
@@ -230,8 +243,25 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
       assert.ok(refused(res.status), `cross-workspace memory read must refuse, got ${res.status}`);
       res = await call('GET', `/api/v1/workspaces/${wsA}/sandboxes/memory`, keyA);
       assert.equal(res.status, 403, `API key must not read memory, got ${res.status}`);
-      res = await call('GET', `/api/v1/workspaces/${wsA}/sandboxes/memory`, tokOwnerA);
-      assert.equal(res.status, 200, `owner reading own memory should succeed, got ${res.status} (${res.text.slice(0, 200)})`);
+      res = await call('POST', '/api/v1/commands/assistant.setmemory', tokOwnerA, { workspaceId: wsB, input: settings });
+      assert.ok(refused(res.status), `A must not write memory settings into B via command envelope, got ${res.status} (${res.text.slice(0, 200)})`);
+      res = await call('POST', '/api/v1/commands/assistant.setmemory', keyA, { workspaceId: wsA, input: settings });
+      assert.equal(res.status, 403, `API key must not set memory via command, got ${res.status}`);
+      res = await call('POST', '/api/v1/commands/assistant.forgetmemory', tokOwnerB, { workspaceId: wsA, input: {} });
+      assert.ok(refused(res.status), `B must not clear A memory via command envelope, got ${res.status}`);
+
+      res = await call('POST', '/api/v1/commands/assistant.setmemory', tokOwnerA, { workspaceId: wsA, input: settings });
+      assert.equal(res.status, 200, `owner setting own memory should succeed, got ${res.status} (${res.text.slice(0, 200)})`);
+      const saved = (await db.pool.query('SELECT enabled, compress_after_days, budget_tokens FROM assistant."memorySettings" WHERE workspace_id = $1 AND user_id = $2', [wsA, ownerA])).rows[0];
+      assert.deepEqual(saved, { enabled: true, compress_after_days: 30, budget_tokens: 8000 });
+      res = await call('GET', `/api/v1/workspaces/${wsA}/sandboxes/memory/export`, tokOwnerA);
+      assert.equal(res.status, 200, `owner exporting own memory should succeed, got ${res.status} (${res.text.slice(0, 200)})`);
+
+      assert.equal((await db.pool.query('SELECT count(*)::int AS c FROM assistant."conversationMessages" WHERE workspace_id = $1', [wsB])).rows[0].c, bMessagesBefore, 'refusals must not touch B messages');
+      res = await call('POST', '/api/v1/commands/assistant.forgetmemory', tokOwnerB, { workspaceId: wsB, input: {} });
+      assert.equal(res.status, 200, `B owner clearing own memory should succeed, got ${res.status} (${res.text.slice(0, 200)})`);
+      assert.deepEqual((res.json as { data?: { deleted?: number } }).data?.deleted, bMessagesBefore);
+      assert.equal((await db.pool.query('SELECT count(*)::int AS c FROM assistant."conversationMessages" WHERE workspace_id = $1', [wsB])).rows[0].c, 0);
     });
   });
 

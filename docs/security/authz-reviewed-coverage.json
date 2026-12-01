@@ -112,7 +112,7 @@
       "tests": [
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
-      "assertions": "API key reading A memory is refused 403 (person only); A owner reading own memory succeeds. Memory set/forget commands share the person-only gate; cross-workspace export refused.",
+      "assertions": "A owner writing memory settings into B via cross-workspace command envelope is refused; API key command refused 403; owner setting own memory succeeds and an independent assistant.memorySettings read shows enabled/compress/budget; B message count unchanged across refusals.",
       "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
     },
     {
@@ -141,7 +141,7 @@
       "tests": [
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
-      "assertions": "Cross-workspace memory export from A is refused and B memory marker never appears in the response; API key refused.",
+      "assertions": "B owner clearing A memory via non-member command envelope is refused; B owner clearing own memory succeeds with deleted count equal to the independent message count, leaving zero rows.",
       "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
     },
     {
@@ -207,7 +207,7 @@
       "tests": [
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
-      "assertions": "A owner reading B sandbox is refused; assistant token reads its own sandbox (200) and is refused for another sandbox (403 ASSISTANT_SANDBOX_MISMATCH).",
+      "assertions": "A owner reading B sandbox is refused; assistant token reads its own sandbox (200) and is refused for another sandbox (403 ASSISTANT_SANDBOX_MISMATCH); B sandbox row, audit and outbox counts unchanged across refusals by independent reads.",
       "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
     },
     {
