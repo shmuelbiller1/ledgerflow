@@ -102,8 +102,8 @@ export default function ActiveSessionsSection() {
     };
   }, [uid, available, fetchSessionList]);
 
-  const handleRevokeOne = async (session: ActiveAuthSessionItem) => {
-    if (revokingId || revokingAll) return;
+  const handleRevokeOne = async (session: ActiveAuthSessionItem): Promise<boolean> => {
+    if (revokingId || revokingAll) return false;
     setRevokingId(session.id);
     setError('');
     try {
@@ -114,27 +114,31 @@ export default function ActiveSessionsSection() {
       });
       setSessions(prev => (prev ? prev.filter(item => item.id !== session.id) : prev));
       toast.success(session.current ? 'Signed out this device.' : 'Signed out device session.');
+      return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not sign out that device.';
       setError(msg);
       toast.error(`Failed to sign out device: ${msg}`);
+      return false;
     } finally {
       setRevokingId(null);
     }
   };
 
-  const handleRevokeAll = async () => {
-    if (revokingAll || revokingId) return;
+  const handleRevokeAll = async (): Promise<boolean> => {
+    if (revokingAll || revokingId) return false;
     setRevokingAll(true);
     setError('');
     try {
       await runCommand({ path: '/api/v1/auth/revoke-sessions', method: 'POST' });
       setSessions([]);
       toast.success('Sessions revoked. You will be signed out.');
+      return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to revoke sessions';
       setError(msg);
       toast.error('Failed to revoke sessions: ' + msg);
+      return false;
     } finally {
       setRevokingAll(false);
     }
