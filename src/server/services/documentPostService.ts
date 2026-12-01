@@ -290,6 +290,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     throw new BulkRefusal(403, { error: `Forbidden: Entity ${docId} does not belong to authorized workspace.` });
   }
 
+  // PR-025: a `create` with a caller-supplied id that names an existing document of the same
+  // workspace would merge into it while skipping every guard keyed to `action === 'update'`:
+  // settled/written-off limits, applied/refunded credit limits, the spread lock and the
+  // posting-date lock. Refuse the create up front so the caller must use `update` instead,
+  // which runs all of those checks.
+  if (existing && action === 'create') {
+    throw new BulkRefusal(409, { error: `${NAMES[collection]} ${docId} already exists; use update instead of create.` });
+  }
+
   // A8-005 / A8-008: strip server-managed settlement/schedule fields from client payloads and block
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
   const sanitizedData = action === 'delete' ? {} : stripServerManagedFields(input.data);
