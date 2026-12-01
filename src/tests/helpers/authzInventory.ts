@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
+import { isDeepStrictEqual } from 'node:util';
 import { commandRegistry } from '../../server/commands/defaultRegistry';
 import { ASSISTANT_READ_TOOL_NAMES, proposedToolName } from '../../server/services/assistantToolDefinitions';
 import { API_KEY_SCOPE_IDS } from '../../lib/apiScopes';
@@ -17,7 +18,6 @@ export interface Surface {
   policy: string;
   details: Record<string, unknown>;
   relatedTests: string[];
-  verifiedTests: string[];
   evidence: 'SOURCE_PATTERN';
 }
 
@@ -37,7 +37,7 @@ export function filesUnder(root: string, directory: string): string[] {
 }
 
 /** Keep unresolved expressions (loop paths, computed methods, aliases) visible instead of dropping them. */
-export function discoverTypeScript(file: string, text: string): Omit<Surface, 'id' | 'relatedTests' | 'verifiedTests' | 'evidence'>[] {
+export function discoverTypeScript(file: string, text: string): Omit<Surface, 'id' | 'relatedTests' | 'evidence'>[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const rows: ReturnType<typeof discoverTypeScript> = [];
   const routers = new Set(['app', 'router']);
@@ -82,15 +82,16 @@ export function discoverTypeScript(file: string, text: string): Omit<Surface, 'i
         const known = /^(get|post|put|patch|delete|head|options|all|use|route)$/i.test(method);
         if (known || computed) {
           const route = node.arguments[0];
-          const pathExpression = route && (ts.isArrowFunction(route) || ts.isFunctionExpression(route)) ? '(pathless middleware)' : route ? expression(route, source) : '(no arguments)';
-          const middleware = node.arguments.slice(1).filter(arg => !ts.isArrowFunction(arg) && !ts.isFunctionExpression(arg)).map(arg => expression(arg, source));
+          const pathless = method === 'use' && route && (ts.isArrowFunction(route) || ts.isFunctionExpression(route) || (node.arguments.length === 1 && !ts.isStringLiteralLike(route) && !ts.isArrayLiteralExpression(route)));
+          const pathExpression = pathless ? '(pathless middleware)' : route ? expression(route, source) : '(no arguments)';
+          const middleware = node.arguments.slice(pathless ? 0 : 1).filter(arg => !ts.isArrowFunction(arg) && !ts.isFunctionExpression(arg)).map(arg => expression(arg, source));
           const guardCalls = new Set<string>();
           visitAll(node, child => {
             if (ts.isCallExpression(child) && /(?:auth|[Rr]ole|[Mm]ember|[Oo]wn|[Ss]cope|[Aa]ccess|[Ss]ession|[Ss]ign[Ii]n|executeCommand|[Tt]oken|[Ss]andbox)/.test(child.expression.getText(source))) guardCalls.add(expression(child.expression, source));
           });
           add(method === 'use' ? 'express-mount' : 'express-route', node, `${expression(receiver, source).split('(')[0]}.${method} ${pathExpression}`, 'route-unreviewed', {
             method: method.toUpperCase(), pathExpression, middleware, guardCallCandidates: [...guardCalls].sort(compare),
-            pathResolution: route && (ts.isStringLiteral(route) || ts.isNoSubstitutionTemplateLiteral(route)) ? 'literal-local-path' : 'expression-needs-expansion',
+            pathResolution: pathless ? 'pathless' : route && (ts.isStringLiteral(route) || ts.isNoSubstitutionTemplateLiteral(route)) ? 'literal-local-path' : 'expression-needs-expansion',
             note: 'Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review.',
           });
         }
@@ -123,20 +124,64 @@ export function discoverTypeScript(file: string, text: string): Omit<Surface, 'i
   return rows;
 }
 
+/** Mask non-structural SQL while retaining offsets/newlines for declaration and statement boundaries. */
+function sqlStructure(text: string): string {
+  const masked = text.split('');
+  const erase = (start: number, end: number) => {
+    for (let j = start; j < end; j++) if (text[j] !== '\n') masked[j] = ' ';
+  };
+  let i = 0;
+  while (i < text.length) {
+    const start = i;
+    if (text.startsWith('--', i)) {
+      const end = text.indexOf('\n', i);
+      i = end < 0 ? text.length : end;
+    } else if (text.startsWith('/*', i)) {
+      let depth = 1;
+      i += 2;
+      while (i < text.length && depth) {
+        if (text.startsWith('/*', i)) { depth++; i += 2; }
+        else if (text.startsWith('*/', i)) { depth--; i += 2; }
+        else i++;
+      }
+      if (depth) throw new Error('Unterminated SQL comment in authorization inventory');
+    } else if (text[i] === "'" || text[i] === '"') {
+      const quote = text[i++];
+      let closed = false;
+      while (i < text.length) {
+        if (text[i] === quote && text[i + 1] === quote) i += 2;
+        else if (text[i] === quote) { i++; closed = true; break; }
+        else if (text[i] === '\\' && quote === "'") i += 2;
+        else i++;
+      }
+      if (!closed) throw new Error('Unterminated SQL quote in authorization inventory');
+    } else if (text[i] === '$') {
+      const delimiter = /^\$(?:[A-Za-z_][\w]*)?\$/.exec(text.slice(i));
+      if (!delimiter) { i++; continue; }
+      const close = text.indexOf(delimiter[0], i + delimiter[0].length);
+      if (close < 0) throw new Error('Unterminated SQL body in authorization inventory');
+      i = close + delimiter[0].length;
+    } else { i++; continue; }
+    erase(start, i);
+  }
+  return masked.join('');
+}
+
 /** Historical definitions, including replaced functions; deployed grants are intentionally not inferred. */
 export function discoverSql(file: string, text: string): ReturnType<typeof discoverTypeScript> {
   const rows: ReturnType<typeof discoverTypeScript> = [];
-  const declarations = /\bcreate\s+(?:or\s+replace\s+)?function\s+((?:"?[\w]+"?\.)?"?[\w]+"?)\s*\(/gi;
-  for (const match of text.matchAll(declarations)) {
+  const structure = sqlStructure(text);
+  for (const match of structure.matchAll(/\bcreate\s+(?:or\s+replace\s+)?function\b/gi)) {
     const start = match.index!;
-    const tail = text.slice(start);
-    const delimiter = /\$(?:[A-Za-z_][\w]*)?\$/.exec(tail);
-    const close = delimiter ? tail.indexOf(delimiter[0], delimiter.index + delimiter[0].length) : -1;
-    const end = close >= 0 && delimiter ? close + delimiter[0].length : tail.indexOf(';') + 1;
-    const definition = tail.slice(0, end || tail.length);
+    const name = /^\s*((?:"(?:[^"]|"")+"|[\w]+)(?:\.(?:"(?:[^"]|"")+"|[\w]+))?)\s*\(/.exec(text.slice(start + match[0].length));
+    if (!name) throw new Error(`Unresolved SQL function name in ${file}`);
+    const terminator = structure.indexOf(';', start);
+    if (terminator < 0) throw new Error(`Unterminated SQL function statement in ${file}`);
+    const end = terminator + 1;
+    const attributes = structure.slice(start, end);
     rows.push({ kind: 'sql-function-definition', source: file, line: text.slice(0, start).split('\n').length,
-      operation: match[1], fingerprint: digest(definition), policy: 'sql-unreviewed', details: {
-        securityDefiner: /\bsecurity\s+definer\b/i.test(definition),
+      operation: name[1], fingerprint: digest(text.slice(start, end)), policy: 'sql-unreviewed', details: {
+        securityDefiner: /\bsecurity\s+definer\b/i.test(attributes),
         note: 'Migration history only; later replacements, grants, RLS and applied deployment state need verification.',
       } });
   }
@@ -213,14 +258,15 @@ export function collectAuthzInventory(root = process.cwd()): Surface[] {
   const sourceText = new Map(sources.map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
   const rows = sources.flatMap(file => discoverTypeScript(file, sourceText.get(file)!));
   rows.push(...filesUnder(root, 'supabase/migrations').filter(file => file.endsWith('.sql')).flatMap(file => discoverSql(file, fs.readFileSync(path.join(root, file), 'utf8'))));
-  const supplemental = (kind: string, operation: string, source: string, policy: string, details: Record<string, unknown>) => rows.push({ kind, operation, source, line: 1, fingerprint: digest(JSON.stringify(details)), policy, details });
+  // SHA-256 fingerprints static source text, never passwords/API keys; metadata is compared structurally too.
+  const supplemental = (kind: string, operation: string, source: string, policy: string, details: Record<string, unknown>) => rows.push({ kind, operation, source, line: 1, fingerprint: digest(sourceText.get(source)!), policy, details });
   for (const command of commandRegistry.list()) {
     const details = {
       roles: [...command.roles], scope: command.scope ?? 'workspace', risk: command.risk,
       apiKeyScope: command.apiKeyScope ?? null, peopleOnly: command.peopleOnly ?? false,
       apiKeyAllowed: command.apiKeyAllowed ?? false, denyWorkspaceApiKey: command.denyWorkspaceApiKey ?? false,
       allowPlatformAdmin: command.allowPlatformAdmin ?? false, recentSignInSec: command.recentSignInSec ?? null,
-      authorizeInput: !!command.authorizeInput, dated: command.dated ?? null,
+      authorizeInput: !!command.authorizeInput, dated: command.dated ?? null, capacity: command.capacity ?? null,
     };
     const definitionSource = sources.find(file => file.startsWith('src/server/commands/') && new RegExp(`name:\\s*['"]${command.name.replace('.', '\\.')}['"]`).test(sourceText.get(file)!));
     supplemental('command', command.name, definitionSource ?? 'src/server/commands/defaultRegistry.ts', command.scope === 'person' ? 'command-person' : 'command-workspace', details);
@@ -237,6 +283,33 @@ export function collectAuthzInventory(root = process.cwd()): Surface[] {
     const stem = path.posix.basename(row.source).replace(/\.[^.]+$/, '');
     const relatedTests = tests.filter(test => test.text.includes(`/${stem}'`) || test.text.includes(`/${stem}"`) ||
       (row.kind === 'command' && (test.text.includes(`'${row.operation}'`) || test.text.includes(`"${row.operation}"`)))).map(test => test.file);
-    return { id: `${key}#${count}`, ...row, relatedTests, verifiedTests: [], evidence: 'SOURCE_PATTERN' as const };
+    return { id: `${key}#${count}`, ...row, relatedTests, evidence: 'SOURCE_PATTERN' as const };
   }).sort((a, b) => compare(a.id, b.id));
+}
+
+
+export interface ReviewedCoverage {
+  id: string;
+  fingerprint: string;
+  policy: string;
+  details: Record<string, unknown>;
+  tests: string[];
+  assertions: string;
+  reviewedAtRevision: string;
+}
+
+/** Manual assertion evidence lives separately: regeneration cannot erase it or silently refresh its revision. */
+export function reviewedCoverageProblems(entries: Surface[], reviews: ReviewedCoverage[]): string[] {
+  const current = new Map(entries.map(entry => [entry.id, entry]));
+  const seen = new Set<string>();
+  return reviews.flatMap(review => {
+    const entry = current.get(review.id);
+    const problems: string[] = [];
+    if (seen.has(review.id)) problems.push(`Duplicate coverage association: ${review.id}`);
+    seen.add(review.id);
+    if (!entry) problems.push(`Retired or unknown coverage entry: ${review.id}`);
+    else if (entry.fingerprint !== review.fingerprint || entry.policy !== review.policy || !isDeepStrictEqual(entry.details, review.details)) problems.push(`Stale assertion evidence needs re-review: ${review.id}`);
+    if (!review.tests.length || !review.assertions.trim() || !/^[a-f0-9]{40}$/.test(review.reviewedAtRevision)) problems.push(`Incomplete assertion evidence: ${review.id}`);
+    return problems;
+  });
 }

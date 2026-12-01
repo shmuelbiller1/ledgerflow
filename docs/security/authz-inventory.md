@@ -37,13 +37,15 @@ reachable/complete. The static scan supplies additional navigation evidence for 
 - `policy` references the top-level `policies` dictionary. Each profile records caller, workspace source,
   role-check location and privileged-connection status. **UNKNOWN is intentional**, not a claim of no guard.
 - For commands, `details` records actual roles, person/workspace scope, API-key restrictions, recent-sign-in
-  requirement, risk, platform-admin override, date gate and input-authorization hook presence.
+  requirement, risk, platform-admin override, capacity, date gate and input-authorization hook presence.
   Person-scoped roles are informational; they do not grant a workspace role.
 - Route middleware/guard names are **candidates**. Their existence does not prove correct ordering, inherited
   mount policy, target-record ownership, child-record authority or transactional reauthorization.
 - `relatedTests` finds exact module imports or command-name literals. This can miss indirect coverage and can
-  include a test without a relevant assertion. **It is not verified coverage.** `verifiedTests` stays empty
-  until a reviewer maps the exact actor, operation and target assertions; execution is reported separately below.
+  include a test without a relevant assertion. **It is not verified coverage.** Manual assertion evidence lives
+  separately in `authz-reviewed-coverage.json`, initially empty. Regeneration never overwrites that file; each
+  association pins the entry ID, source fingerprint, policy and metadata, plus actual tests/assertions/revision.
+  Changed source or metadata makes the evidence stale and fails the gate until a reviewer rechecks it.
 - Local route `line` values are source positions. Supplemental registry/tool entries use the owning module's
   first line as an anchor, not an asserted definition position; factory-built commands can point to the registry.
 - The 7 expression-valued local route registrations retain their expressions rather than silently disappearing.
@@ -59,7 +61,10 @@ reachable/complete. The static scan supplies additional navigation evidence for 
 `src/tests/authz-inventory.test.ts` fails on added/deleted discovered surfaces, route-handler fingerprints,
 command policy metadata drift, or a changed actual mounted method/path list. It also exercises the discovery
 code with comments/string false positives, dynamic paths, computed verbs, chained routes, SQL definitions,
-RPCs, nested/shared mounts and cleanup on exceptions.
+RPCs, nested/shared mounts and cleanup on exceptions. Non-string/mixed-array mount paths fail closed;
+pathless middleware factories remain middleware. SQL fingerprints include attributes after quoted bodies,
+while strings, comments and body text cannot masquerade as SECURITY DEFINER attributes. These are still
+source-discovery candidates, not a full PostgreSQL grammar or effective privilege analysis.
 
 The runtime enumerator patches the **shared owner** of `Router.use`, not one returned router instance's private
 prototype. Mounts are recorded per parent/child edge; a router shared by `/a/left` and `/b/right` must not invent
@@ -105,12 +110,13 @@ This is not a live Supabase deployment check. Temporary binaries/data/logs are i
 
 | Check | Result |
 |---|---|
-| New inventory/parser/runtime-route tests | **8 passed; 0 failed; 0 skipped** |
+| New inventory/parser/runtime-route tests | **12 passed; 0 failed; 0 skipped** |
 | `npm run test:rules` on disposable DB | **ALL RLS TESTS PASSED** |
 | Existing S-11 session-hardening, S-8/S-38/S-39 tenant/role/RLS isolation, sandbox review, sandbox assistant-token routes, sandbox effects, `safeFetch.test.ts` | **32 passed; 0 failed; 0 skipped** |
 | Existing `safeFetch-pinning.test.ts` | **7 passed; 0 failed; 0 skipped** |
 | TypeScript | Passed with `NODE_OPTIONS=--max-old-space-size=3072`; default heap first exhausted memory |
 | ESLint on added test/helper files | Passed with zero warnings |
+| Source/CI utility tests (including doc-selector expected-list update) | **115 passed; 0 failed; 0 skipped** |
 | Full suite, browser journeys, JPY/KWD matrices, deployed Supabase grants | Not established by these targeted runs; inspect this PR's CI separately |
 
 The 32-test command used `NODE_ENV=test`, `LF_TEST_DATABASE_URL` pointing only to the disposable DB,
@@ -173,3 +179,11 @@ No handoff's third-party accounting hypothesis is being asserted as a LedgerFlow
    command executor, background jobs and posting services: extend the passing S-11 controls to fresh/stale aal2,
    revocation during commit, every API-key scope, and concurrent double payment. Require exact minor-unit journal
    expectations (including JPY/KWD/FX), and zero ledger/audit/outbox change for every refused operation.
+
+## Review follow-up
+
+AI #1 and CodeRabbit findings were addressed together: SQL trailing attributes/body masking, unsupported
+mount refusal, separate durable manual coverage evidence, pathless factory classification, and command capacity
+metadata. SHA-256 source fingerprints are retained; no password/key is hashed. Registry entries now fingerprint
+their owning static source file while their actual runtime metadata is also compared structurally. The new
+doc-reading suite is added to the pinned docs-only selector test, not excluded from it.

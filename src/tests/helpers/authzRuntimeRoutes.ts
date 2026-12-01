@@ -11,7 +11,11 @@ export async function enumerateRoutes(build: () => Promise<express.Express>): Pr
   const mounts = new Map<unknown, Map<unknown, string[]>>();
   const note = (parent: unknown, args: unknown[]) => {
     const first = args[0];
-    const paths = typeof first === 'string' ? [first] : Array.isArray(first) && first.every(x => typeof x === 'string') ? first as string[] : [''];
+    let paths: string[];
+    if (typeof first === 'string') paths = [first];
+    else if (Array.isArray(first) && first.length > 0 && first.every(x => typeof x === 'string')) paths = first as string[];
+    else if (typeof first === 'function') paths = [''];
+    else throw new Error('Unresolved non-string mount path; extend the inventory enumerator');
     for (const child of args.flat(Infinity)) {
       if (typeof child !== 'function' || !Array.isArray((child as RouterStack).stack)) continue;
       const children = mounts.get(parent) ?? new Map<unknown, string[]>();

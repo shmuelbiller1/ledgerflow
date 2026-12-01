@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "note": "Manually reviewed assertion associations only; discovery regeneration must not rewrite this file. Empty means no per-entry assertion review has been recorded, not that no tests exist.",
+  "entries": []
+}

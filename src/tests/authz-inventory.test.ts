@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import express from 'express';
 import { collectRuntimeRoutes, enumerateRoutes } from './helpers/authzRuntimeRoutes';
-import { AUTHZ_POLICIES, collectAuthzInventory, discoverSql, discoverTypeScript, type Surface } from './helpers/authzInventory';
+import { AUTHZ_POLICIES, collectAuthzInventory, discoverSql, discoverTypeScript, reviewedCoverageProblems, type ReviewedCoverage, type Surface } from './helpers/authzInventory';
 
 const inventoryPath = 'docs/security/authz-inventory.json';
 
@@ -15,6 +15,9 @@ test('SEC-1: discovered entry points and command authorization metadata match th
   assert.match(inventory.sourceRevision, /^[a-f0-9]{40}$/);
   assert.deepEqual(inventory.policies, AUTHZ_POLICIES, 'Policy semantics changed; review the inventory documentation');
   const actual = collectAuthzInventory();
+  const reviews = JSON.parse(fs.readFileSync('docs/security/authz-reviewed-coverage.json', 'utf8')) as { entries: ReviewedCoverage[] };
+  assert.deepEqual(reviewedCoverageProblems(actual, reviews.entries), []);
+  for (const review of reviews.entries) for (const file of review.tests) assert.ok(fs.existsSync(file), `Missing reviewed test: ${file}`);
   const recorded = new Map(inventory.entries.map(entry => [entry.id, entry]));
   assert.equal(recorded.size, inventory.entries.length, 'Duplicate inventory IDs');
   const current = new Map(actual.map(entry => [entry.id, entry]));
@@ -121,6 +124,27 @@ test('runtime instrumentation restores Express methods even when app constructio
   assert.equal(express.Router().use, routerUse);
 });
 
+test('runtime inventory refuses a RegExp mount instead of silently making it pathless', async () => {
+  const appUse = express.application.use;
+  const routerUse = express.Router().use;
+  await assert.rejects(enumerateRoutes(async () => {
+    const app = express();
+    const router = express.Router();
+    router.get('/item', (_req, res) => res.end());
+    app.use(/^\/re/, router);
+    return app;
+  }), /Unresolved non-string mount path; extend the inventory enumerator/);
+  assert.equal(express.application.use, appUse);
+  assert.equal(express.Router().use, routerUse);
+  assert.deepEqual(await enumerateRoutes(async () => {
+    const app = express();
+    const router = express.Router();
+    router.get('/item', (_req, res) => res.end());
+    app.use(router);
+    return app;
+  }), [{ method: 'GET', path: '/item' }]);
+});
+
 test('SEC-1: every actually mounted Express method/path is inventoried, including dynamic registrations', async () => {
   const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) as { runtimeRoutes: Array<{ method: string; path: string }> };
   const actual = await collectRuntimeRoutes();
@@ -128,4 +152,50 @@ test('SEC-1: every actually mounted Express method/path is inventoried, includin
   assert.deepEqual(actual, inventory.runtimeRoutes, 'Mounted route drift: review every added/removed method and full URL');
   assert.ok(actual.some(route => route.path === '/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept' && route.method === 'POST'));
   assert.ok(actual.some(route => route.path === '/api/cron/daily' && route.method === 'GET'));
+});
+
+
+test('SQL attributes after bodies affect fingerprints; body strings, comments and fake declarations do not become policy', () => {
+  const scan = (attribute: string) => discoverSql('supabase/migrations/fixture.sql', `
+    -- create function public.fake() returns int as $$$$;
+    create function public.real() returns text
+      as $body$ select 'security definer; create function public.fake()' $body$
+      language sql ${attribute};
+    create function public."quoted"() returns int as 'select 1' language sql
+      /* security definer */ security invoker;
+  `);
+  const invoker = scan('security invoker');
+  const definer = scan('security definer');
+  assert.deepEqual(invoker.map(entry => entry.operation), ['public.real', 'public."quoted"']);
+  assert.ok(invoker.every(entry => entry.details.securityDefiner === false));
+  assert.equal(definer[0].details.securityDefiner, true);
+  assert.notEqual(invoker[0].fingerprint, definer[0].fingerprint);
+  assert.equal(invoker[1].details.securityDefiner, false);
+});
+
+test('pathless middleware factories stay middleware, while explicit paths stay paths', () => {
+  const entries = discoverTypeScript('server.ts', `
+    app.use(csrfProtection({ isAllowedOrigin }));
+    app.use('/api/reports', authenticate, reportRouter);
+  `);
+  assert.equal(entries[0].details.pathExpression, '(pathless middleware)');
+  assert.equal(entries[0].details.pathResolution, 'pathless');
+  assert.deepEqual(entries[0].details.middleware, ['csrfProtection({ isAllowedOrigin })']);
+  assert.equal(entries[1].details.pathExpression, "'/api/reports'");
+  assert.deepEqual(entries[1].details.middleware, ['authenticate', 'reportRouter']);
+});
+
+test('separate manual assertion evidence survives discovery and requires re-review for changed source, metadata or policy', () => {
+  const raw = discoverTypeScript('src/server/routes/fixture.ts', "router.post('/pay', pay);")[0];
+  const entry: Surface = { ...raw, id: 'fixture', relatedTests: [], evidence: 'SOURCE_PATTERN' };
+  const review: ReviewedCoverage = { id: entry.id, fingerprint: entry.fingerprint, policy: entry.policy, details: entry.details,
+    tests: ['src/tests/authz-inventory.test.ts'], assertions: 'Owner allowed, viewer refused; independent persisted state unchanged',
+    reviewedAtRevision: '1a86fe0bead55c9c28ec8215cd511d43203bf1d8' };
+  const original = JSON.stringify(review);
+  assert.deepEqual(reviewedCoverageProblems([entry], [review]), []);
+  assert.match(reviewedCoverageProblems([{ ...entry, fingerprint: 'changed' }], [review]).join(), /Stale assertion evidence/);
+  assert.match(reviewedCoverageProblems([{ ...entry, details: { ...entry.details, capacity: 'seats' } }], [review]).join(), /Stale assertion evidence/);
+  assert.match(reviewedCoverageProblems([{ ...entry, policy: 'changed' }], [review]).join(), /Stale assertion evidence/);
+  assert.match(reviewedCoverageProblems([], [review]).join(), /Retired or unknown/);
+  assert.equal(JSON.stringify(review), original, 'validation must never rewrite manual evidence');
 });
