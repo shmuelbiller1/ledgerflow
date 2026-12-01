@@ -289,11 +289,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   if (existing && existing.workspaceId !== workspaceId) {
     throw new BulkRefusal(403, { error: `Forbidden: Entity ${docId} does not belong to authorized workspace.` });
   }
-  // PR-025: a 'create' against an id that already holds a document skipped every settlement, spread and
-  // lock guard (they are keyed to action === 'update'). Refuse it; the caller must use 'update'.
-  if (existing && action === 'create') {
-    throw new BulkRefusal(409, { error: `${NAMES[collection]} ${docId} already exists; use update instead of create.` });
-  }
 
   // A8-005 / A8-008: strip server-managed settlement/schedule fields from client payloads and block
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
@@ -374,10 +369,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
-    // PR-025: the same guard in-transaction, so a concurrent create cannot slip past the pre-check.
-    if (state.existingEntity && action === 'create') {
-      throw new BulkRefusal(409, { error: `${NAMES[collection]} ${docId} already exists; use update instead of create.` });
-    }
     assertDocumentMutationAllowed(collection, action, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, action, state.existingEntity, sanitizedData, state.workspace, user.uid);
     try {

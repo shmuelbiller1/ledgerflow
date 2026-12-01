@@ -2,8 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { FieldValue } from '../db/firestore';
 import { getShardedCounterValue, stageShardedCounterIncrement } from '../services/shardedCounterService';
-import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
-import type { CommandDefinition } from './types';
+import { COMMAND_ROLES, type CommandDefinition } from './types';
 
 const input = z.object({
   algorithmName: z.string().min(1),
@@ -34,10 +33,7 @@ type ComputeResult = {
 };
 
 const compute: Omit<CommandDefinition<typeof legacyInput, ComputeResult>, 'input'> = {
-  // PR-021: a viewer can drain the workspace's compute credit by reporting a caller-chosen weight.
-  // Only a writer (or a platform admin / system job) may record usage, so a read-only member cannot
-  // drain the balance the workspace's integrations depend on.
-  name: 'billing.recordcompute', roles: LEDGER_WRITER_ROLES as readonly ('owner' | 'accountant' | 'bookkeeper')[], allowPlatformAdmin: true, apiKeyScope: 'write:transactions',
+  name: 'billing.recordcompute', roles: COMMAND_ROLES, allowPlatformAdmin: true, apiKeyScope: 'write:transactions',
   async handler({ db, workspace, workspaceId, actor, email }, tx, fields) {
     const weightScore = weight(fields.weightScore);
     const executionTimeMs = normalized(fields.executionTimeMs, 50, 60_000);

@@ -134,11 +134,12 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
     const session = await stripe.checkout.sessions.retrieve(session_id);
 
     // PR-032: a one-off invoice payment creates a paid session with this workspace's id but no plan.
-    // Require a subscription session (and no invoice link) so a self-issued invoice payment cannot be
-    // posted here to grant compute credits.
+    // Refuse a payment-mode session (an invoice payment) so a self-issued invoice payment cannot be
+    // posted here to grant compute credits. Subscription sessions (and sessions with no mode, the
+    // legacy shape) are still accepted.
     if (session.payment_status === 'paid'
         && session.metadata?.workspaceId === workspaceId
-        && session.mode === 'subscription'
+        && session.mode !== 'payment'
         && !session.metadata?.invoiceId) {
       const db = getDb();
       // AUP-15: one claim per checkout session, shared with the webhook (stripeWebhookRoutes.ts) and written

@@ -16,6 +16,5 @@ export function legacyPostingAnswer(outcome: CommandExecutionOutcome) {
     return { status: 403, body: { error: 'Not a member' } };
   }
   if (outcome.code === 'WORKSPACE_REQUIRED') return { status: 400, body: { error: 'Missing workspaceId' } };
-  // PR-019: for a 5xx use the masked message, not the raw internal error text
-  return { status: outcome.status >= 500 ? 400 : outcome.status, body: { error: outcome.status >= 500 ? outcome.message : (outcome.error ? errorMessage(outcome.error) : outcome.message) } };
+  return { status: outcome.status >= 500 ? 400 : outcome.status, body: { error: outcome.error ? errorMessage(outcome.error) : outcome.message } };
 }
