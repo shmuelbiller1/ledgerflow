@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -97,16 +98,17 @@ describe('Consolidation verification (database)', { skip: !url && 'LF_TEST_DATAB
 
   test('ledger scans run outside the write transaction, and a replay checks access without rescanning', async (t) => {
     const ledgerScans: boolean[] = [];
-    let writeOpen = false;
+    // async context, not a shared flag: an unrelated write transaction opened at the same moment
+    // (another request or a background job) must not count as this scan running inside the write
+    const insideWrite = new AsyncLocalStorage<boolean>();
     const run = db.runTransaction.bind(db);
     t.mock.method(db, 'runTransaction', async <R>(work: (tx: Transaction) => Promise<R>, options?: TransactionOptions) => {
       if (options?.readOnly) return run(work, options);
-      writeOpen = true;
-      try { return await run(work, options); } finally { writeOpen = false; }
+      return insideWrite.run(true, () => run(work, options));
     });
     const query = db.runQuery.bind(db);
     t.mock.method(db, 'runQuery', <T = DocumentData>(target: Query<T>, tx: Parameters<typeof db.runQuery>[1]) => {
-      if (target.collectionId === 'transactions') ledgerScans.push(tx !== null || writeOpen);
+      if (target.collectionId === 'transactions') ledgerScans.push(tx !== null || insideWrite.getStore() === true);
       return query(target, tx);
     });
     const first = await invoke('secondary-scope');
