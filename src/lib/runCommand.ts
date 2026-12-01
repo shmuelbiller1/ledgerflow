@@ -134,6 +134,30 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
 }
 
 /**
+ * Run an authenticated binary download (such as `.xlsx` or PDF export) through the shared API transport.
+ */
+export async function runBlobCommand(request: Omit<CommandRequest<Blob>, 'parse'>): Promise<Blob> {
+  const { path, method = 'GET', body, rawBody, form, signal, headers } = request;
+  const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
+  const res = await fetch(path, {
+    method,
+    ...(signal ? { signal } : {}),
+    headers: {
+      ...(body === undefined && rawBody === undefined || form ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    ...(payload === undefined ? {} : { body: payload }),
+  });
+  if (!res.ok) {
+    const refusal = await res.json().catch(() => ({}));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'));
+  }
+  return res.blob();
+}
+
+/**
  * Did the server take this request, even though the answer could not be read?
  *
  * A 2xx with a body cut in half throws `ServerCommandError(accepted)`. The write is **committed**. A write

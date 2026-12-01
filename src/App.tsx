@@ -25,7 +25,6 @@ import { applyUiLanguage } from './lib/i18n/uiLanguage';
 // Core Architectural Imports
 import { AuthScreen } from './core/auth/AuthScreen';
 import { InitializationScreen } from './core/auth/InitializationScreen';
-import { SecondFactorScreen } from './core/auth/SecondFactorScreen';
 import { redeemRecoveryCode } from './core/auth/recoveryCode';
 import { useTwoStepSetup } from './core/auth/twoStepSetup';
 import { FallbackBoundary } from './components/FallbackBoundary';
@@ -134,6 +133,9 @@ const StatusPage = lazy(() => import('./components/system/StatusPage'));
 const FreeInvoiceMaker = lazy(() => import('./components/public/FreeInvoiceMaker'));
 const TwoStepSetupScreen = lazy(() => import('./core/auth/TwoStepSetupScreen'));
 const NewPasswordScreen = lazy(() => import('./core/auth/NewPasswordScreen'));
+const SecondFactorScreen = lazy(() =>
+  import('./core/auth/SecondFactorScreen').then(m => ({ default: m.SecondFactorScreen })),
+);
 const LegalModal = createRetryableLazy(() => import('./components/legal/LegalModal'));
 
 
@@ -547,11 +549,13 @@ const shortcutMap = useMemo(() => {
 
   if (pendingSecondFactor) {
     return (
-      <SecondFactorScreen
-        onVerify={(code) => verifySecondFactor(auth, code)}
-        onCancel={() => { void signOut(auth); }}
-        onRecover={redeemRecoveryCode}
-      />
+      <Suspense fallback={<InitializationScreen language={language} />}>
+        <SecondFactorScreen
+          onVerify={(code) => verifySecondFactor(auth, code)}
+          onCancel={() => { void signOut(auth); }}
+          onRecover={redeemRecoveryCode}
+        />
+      </Suspense>
     );
   }
 
