@@ -190,15 +190,14 @@ async function claimInboxEvent(
   };
 
   if (await hasLiveInboxTable(db)) {
-    const tbl = db.tableSource('integrationInboxEvents');
     const ins = await db.pool.query<{ data: string }>(
-      `insert into ${tbl} (id, data, created_at, updated_at) values ($1, $2::jsonb, now(), now()) on conflict do nothing returning data::text as data`,
+      `insert into ${db.tableSource('integrationInboxEvents')} (id, data, created_at, updated_at) values ($1, $2::jsonb, now(), now()) on conflict do nothing returning data::text as data`,
       [seed.id, JSON.stringify(initial)],
     );
     if (ins.rows.length > 0) return { kind: 'claimed', record: JSON.parse(ins.rows[0].data) as IntegrationInboxEventRecord };
 
     const rec = await db.pool.query<{ data: string }>(
-      `update ${tbl}
+      `update ${db.tableSource('integrationInboxEvents')}
           set data = data || jsonb_build_object('status', 'processing', 'attempts', coalesce((data->>'attempts')::int, 0) + 1, 'leaseToken', $2::text, 'processingStartedAt', $3::text, 'updatedAt', $3::text),
               updated_at = now()
         where id = $1 and (data->>'status' = 'failed' or (data->>'status' = 'processing' and coalesce(data->>'processingStartedAt', '') <= $4))

@@ -134,13 +134,12 @@ async function acquirePgLock(
     return null;
   }
 
-  const tbl = db.tableSource('integrationInboxEvents');
   const lockId = `inglock_${externalEntityLinkDocId(key).slice(8)}`;
   const token = `inglease_${crypto.randomUUID().replace(/-/g, '')}`;
   const extEvId = `__entity_lock__:${key.entityType}:${key.externalId.trim()}`;
   const deadline = Date.now() + 3_000;
   const release = async () => {
-    await db.pool.query(`delete from ${tbl} where id = $1 and data->>'leaseToken' = $2`, [lockId, token]);
+    await db.pool.query(`delete from ${db.tableSource('integrationInboxEvents')} where id = $1 and data->>'leaseToken' = $2`, [lockId, token]);
   };
 
   while (true) {
@@ -166,13 +165,13 @@ async function acquirePgLock(
     };
 
     const ins = await db.pool.query<{ id: string }>(
-      `insert into ${tbl} (id, data, created_at, updated_at) values ($1, $2::jsonb, now(), now()) on conflict (id) do nothing returning id`,
+      `insert into ${db.tableSource('integrationInboxEvents')} (id, data, created_at, updated_at) values ($1, $2::jsonb, now(), now()) on conflict (id) do nothing returning id`,
       [lockId, JSON.stringify(lockDoc)],
     );
     if (ins.rows.length > 0) return release;
 
     const rec = await db.pool.query<{ id: string }>(
-      `update ${tbl} set data = data || jsonb_build_object('leaseToken', $2::text, 'processingStartedAt', $3::text, 'updatedAt', $3::text), updated_at = now() where id = $1 and coalesce(data->>'processingStartedAt', '') <= $4 returning id`,
+      `update ${db.tableSource('integrationInboxEvents')} set data = data || jsonb_build_object('leaseToken', $2::text, 'processingStartedAt', $3::text, 'updatedAt', $3::text), updated_at = now() where id = $1 and coalesce(data->>'processingStartedAt', '') <= $4 returning id`,
       [lockId, token, nowIso, cutoffIso],
     );
     if (rec.rows.length > 0) return release;
