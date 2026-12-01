@@ -71,11 +71,15 @@ export class AIBackendService {
         const txs = (payload.transactions as Array<{ date?: string; totalAmountCents?: number }>) || [];
         const horizon = (payload.horizon as number) || 3;
         if (!ai || txs.length === 0) {
-          const points = txs.map((t) => ({ date: t.date, value: (t.totalAmountCents || 0) / 100 }));
+          // PR-042: do not present the historical totals as a forecast with a fake confidence, and do not
+          // charge for a canned answer. Report it as degraded with no figures.
           return {
-            points,
-            confidence: points.length > 5 ? 88 : 60,
-            anomalies: []
+            points: [],
+            confidence: null,
+            anomalies: [],
+            degraded: true,
+            source: 'unavailable',
+            message: 'AI forecast is unavailable; no forecast was generated.',
           };
         }
         try {
@@ -154,10 +158,14 @@ export class AIBackendService {
       case 'analyze-trends': {
         const txs = (payload.transactions as unknown[]) || [];
         if (!ai) {
+          // PR-042: a fixed sentence is not an analysis; report it as degraded with no figures.
           return {
-            trends: ["Expense velocity consistent with operations."],
+            trends: [],
             anomalies: [],
-            strategicAdvice: ["AI trend analysis complete."]
+            strategicAdvice: [],
+            degraded: true,
+            source: 'unavailable',
+            message: 'AI trend analysis is unavailable; no analysis was generated.',
           };
         }
         try {

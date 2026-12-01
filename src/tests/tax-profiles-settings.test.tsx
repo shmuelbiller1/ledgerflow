@@ -222,7 +222,9 @@ test('VAT format help uses the registration country only, masks output and never
   assert.doesNotMatch(help.textContent||'',/123 456 789/);
   assert.match(help.textContent||'',/Registration is not verified/);
   fireEvent.change(country,{target:{value:'FR'}});
-  assert.match(help.textContent||'',/prefix does not match/);
+  // PR-007: a French two-letter key that is also a country code (DE) is part of the
+  // number, not a foreign prefix — judged against France, it matches.
+  assert.match(help.textContent||'',/Format matches: FR••••6789/);
   fireEvent.change(country,{target:{value:'IL'}});
   assert.match(help.textContent||'',/supported EU country or the UK/);
   fireEvent.change(country,{target:{value:'DE'}});

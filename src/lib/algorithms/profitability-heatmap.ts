@@ -30,11 +30,12 @@ export const PROFITABILITY_HEATMAP_ALGO: AlgorithmDefinition = {
              
              if (!projectData[projectId]) projectData[projectId] = { revenue: 0, costs: 0 };
              
-             const amt = Math.abs(lineAmount(l, tx));
+             // PR-054: signed amounts. Revenue/income lines are credits (negative) -> negate; expenses/COGS are debits.
+            const amt = lineAmount(l, tx);
              
              if (type === 'income' || type === 'revenue' || cat === 'revenue') {
-                projectData[projectId].revenue += amt;
-                totalRevenue += amt;
+                projectData[projectId].revenue += -amt;
+                totalRevenue += -amt;
              } else if (type === 'expense' || type === 'cost_of_goods' || cat === 'cogs') {
                 projectData[projectId].costs += amt;
                 totalCosts += amt;

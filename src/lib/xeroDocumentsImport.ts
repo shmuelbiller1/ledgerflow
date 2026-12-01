@@ -29,6 +29,7 @@
  */
 import { parseCsv } from './csv';
 import { bankStatementDate } from './bankStatementDate';
+import { currencyDigits } from './currencyMinorUnits';
 
 export type XeroDocumentKind = 'invoices' | 'bills';
 export type XeroDateOrder = 'dmy' | 'mdy';
@@ -124,8 +125,9 @@ function fail(row: number, message: string): never {
   throw new Error(`Xero CSV row ${row}: ${message}`);
 }
 
-/** `1,234.56`, `-12`, `(12.00)`, `₪`/`$` symbols ignored. Returns integer cents. */
-export function xeroMoneyCents(value: string, row = 1): number {
+/** `1,234.56`, `-12`, `(12.00)`, `₪`/`$` symbols ignored. Returns integer minor units of `currency`
+ * (the workspace currency's own exponent: whole yen, three-decimal dinars), not a fixed two decimals. */
+export function xeroMoneyCents(value: string, row = 1, currency?: string): number {
   let input = String(value ?? '').trim();
   if (!input) return 0;
   input = input.replace(/[₪$€£¥]/g, '').replace(/\u00A0/g, ' ').trim();
@@ -133,14 +135,15 @@ export function xeroMoneyCents(value: string, row = 1): number {
   if (/^\(.*\)$/.test(input)) { negative = true; input = input.slice(1, -1).trim(); }
   if (input.startsWith('-')) { negative = !negative; input = input.slice(1).trim(); }
   if (input.startsWith('+')) input = input.slice(1).trim();
-  if (!/^\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?$|^\d+(?:\.\d{1,2})?$/.test(input)) {
-    return fail(row, `"${String(value ?? '').trim()}" is not an amount with at most two decimals.`);
+  const exp = currencyDigits(currency);
+  if (!(exp === 0 ? /^\d{1,3}(?:,\d{3})*$|^\d+$/.test(input) : new RegExp(`^\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,${exp}})?$|^\\d+(?:\\.\\d{1,${exp}})?$`).test(input))) {
+    return fail(row, `"${String(value ?? '').trim()}" is not an amount with at most ${exp} decimals.`);
   }
   const [whole, fraction = ''] = input.replace(/,/g, '').split('.');
   if (whole.length > 14) return fail(row, 'Amount exceeds the safe cent range.');
-  const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) return fail(row, 'Amount exceeds the safe cent range.');
-  return Number(negative ? -cents : cents);
+  const minor = BigInt(whole) * 10n ** BigInt(exp) + BigInt(fraction.padEnd(exp, '0'));
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return fail(row, 'Amount exceeds the safe cent range.');
+  return Number(negative ? -minor : minor);
 }
 
 /** A quantity with up to four decimals, positive. Returned scaled by 10,000 as an integer. */
@@ -309,7 +312,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
     if (!description) return fail(rowNumber, `Missing line description on document ${number}.`);
 
     const discount = cell(row, at.discount);
-    if (discount && xeroMoneyCents(discount, rowNumber) !== 0) {
+    if (discount && xeroMoneyCents(discount, rowNumber, workspaceCurrency) !== 0) {
       skipped.push({ number, row: rowNumber, reason: 'has a discount, and a Xero export does not say whether that column is a percentage or an amount.' });
       doc.lines = [];
       continue;
@@ -325,10 +328,10 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
 
     const quantityScaled = xeroQuantity(cell(row, at.quantity), rowNumber);
     if (quantityScaled <= 0) return fail(rowNumber, `Line "${description}" on ${number} must have a positive quantity.`);
-    const unitCents = xeroMoneyCents(cell(row, at.unitAmount), rowNumber);
+    const unitCents = xeroMoneyCents(cell(row, at.unitAmount), rowNumber, workspaceCurrency);
     if (unitCents < 0) return fail(rowNumber, `Line "${description}" on ${number} has a negative unit amount.`);
     const netCents = lineNetCents(quantityScaled, unitCents, rowNumber);
-    const taxCents = xeroMoneyCents(cell(row, at.taxAmount), rowNumber);
+    const taxCents = xeroMoneyCents(cell(row, at.taxAmount), rowNumber, workspaceCurrency);
     if (taxCents < 0) return fail(rowNumber, `Line "${description}" on ${number} has a negative tax amount.`);
 
     const taxType = cell(row, at.taxType);
@@ -366,7 +369,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
   for (const [number, entries] of rawTotals) {
     const doc = byNumber.get(number);
     if (!doc || failed.has(number)) continue;
-    const cents = entries.map(entry => xeroMoneyCents(entry.value, entry.row));
+    const cents = entries.map(entry => xeroMoneyCents(entry.value, entry.row, workspaceCurrency));
     const distinct = new Set(cents);
     let problem: string | undefined;
     if (distinct.size === 1) {

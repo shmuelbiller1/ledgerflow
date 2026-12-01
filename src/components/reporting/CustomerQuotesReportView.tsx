@@ -34,7 +34,7 @@ import {
   recurringEstimateProblem,
   recurringEstimateSchedule,
 } from '../../lib/recurringEstimates';
-import { downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
@@ -199,7 +199,7 @@ function CustomerQuotesContent() {
         r.customerName,
         r.date,
         r.expiryDate || '',
-        (r.amountCents / 100).toFixed(2),
+        csvMoneyIn(r.currency || homeCurrency)(r.amountCents),
         (r.currency || homeCurrency).toUpperCase(),
         r.state,
         r.signToken ? `/e/${r.signToken}` : '',

@@ -609,7 +609,47 @@ export async function runRegisteredCommand(
 
   try {
     let result: unknown;
-    if (operationId) {
+    // PR-023: a self-committing command's handler runs its own `db.runTransaction` (via a service), so
+    // the executor must not hold an outer transaction while it waits for a second connection (pool
+    // starvation). Run the handler directly with no transaction, then write the idempotency record,
+    // audit and outbox in a follow-up transaction, so a serializable retry cannot lose the record.
+    if (command.selfCommitting) {
+      const scopedKey = operationId ? deriveScopedOperationKey(workspaceId, operationType, operationId) : null;
+      // 1. Replay a completed operation before doing any work.
+      if (scopedKey) {
+        const prior = (await db.collection('idempotencyKeys').doc(scopedKey).get()).data() as { status?: string; result?: unknown; actor?: string; payloadHash?: string } | undefined;
+        if (prior?.status === 'success') { assertSameRequest(prior, idempotencyActor, payloadHash); result = prior.result; }
+      }
+      // 2. Run the handler outside any transaction (the service commits its own); audit and outbox are
+      //    written in the follow-up transaction below.
+      let auditSummary: ReturnType<AnyCommandDefinition['audit']> = null;
+      if (result === undefined) {
+        const ran = await handlePreparedCommand(command, context, undefined as unknown as CommandTransaction, input, false, false, allocateEventId);
+        result = ran.result; auditSummary = ran.summary; didRunHandler = true;
+      }
+      const summaries = Array.isArray(auditSummary) ? auditSummary : auditSummary ? [auditSummary] : [];
+      // 3. Write the idempotency record, the command audit and the outbox after the service committed.
+      if ((scopedKey || auditSummary) && didRunHandler) {
+        await db.runTransaction(async (t) => {
+          if (scopedKey) {
+            const ref = db.collection('idempotencyKeys').doc(scopedKey);
+            const cur = (await t.get(ref)).data() as { status?: string } | undefined;
+            if (!cur || cur.status !== 'success') {
+              t.set(ref, { id: scopedKey, actor: idempotencyActor, workspaceId, operationType, ...(payloadHash ? { payloadHash } : {}), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), status: 'success', result: result !== undefined ? result : null, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() }, { merge: true });
+            }
+          }
+          if (summaries.length && dependencies.auditWriter) {
+            for (const summary of summaries) {
+              await dependencies.auditWriter({ workspaceId, uid: (context.user as { uid?: string }).uid || '', email: (context.user as { email?: string }).email || '', action: summary.action, entityType: summary.entityType, entityId: summary.entityId, details: { description: summary.description, ...(summary.details || {}) } }, { db, tx: t });
+            }
+          }
+          if (summaries.length && dependencies.outboxWriter && !db.sandboxId) {
+            const envelopes = deriveCommandDomainEvents(command, { ...context, allocateEventId }, input, result, summaries);
+            if (envelopes.length > 0) dependencies.outboxWriter(context, t, envelopes);
+          }
+        });
+      }
+    } else if (operationId) {
       const scopedKey = deriveScopedOperationKey(workspaceId, operationType, operationId);
       result = await executeIdempotent(scopedKey, {
         actor: idempotencyActor,

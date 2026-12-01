@@ -109,6 +109,17 @@ test('E-28 money and quantities are exact integer cents, never floats', () => {
   assert.equal(readXeroDocumentsCsv(row, options).documents[0].lines[0].netCents, 100);
 });
 
+test('E-28 money is read in the workspace currency’s own minor units', () => {
+  // JPY (0 decimals): 55,000 is 55,000 minor units, not 5,500,000
+  assert.equal(xeroMoneyCents('55,000', 1, 'JPY'), 55_000);
+  // KWD (3 decimals): 1.250 is 1250 fils, not 125
+  assert.equal(xeroMoneyCents('1.250', 1, 'KWD'), 1250);
+  // USD (2 decimals) is unchanged
+  assert.equal(xeroMoneyCents('1,234.56', 1, 'USD'), 123_456);
+  // a 3-decimal figure is refused in a two-decimal currency
+  assert.throws(() => xeroMoneyCents('1.250', 2, 'USD'), /row 2: .* is not an amount/);
+});
+
 test('E-28 refuses a row without the facts a draft needs', () => {
   const base = 'ContactName,InvoiceNumber,InvoiceDate,DueDate,Description,Quantity,UnitAmount,AccountCode,TaxAmount\n';
   const line = 'Acme,INV-9,01/02/2024,01/02/2024,Work,1,10.00,4000,1.70';

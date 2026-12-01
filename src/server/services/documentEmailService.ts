@@ -18,6 +18,8 @@ import { loadStatement, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
 import { againstPreference, sendsByEmail } from '../../lib/delivery';
 import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '../../lib/invoiceApproval';
+import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
+import { approvesInPlace } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 
 /**
@@ -104,6 +106,13 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
         ? 'An owner or an accountant sent this invoice back — fix what they wrote before it goes to the customer'
         : 'This invoice is over the approval limit: an owner or an accountant must approve it first (Settings → Emails & Reminders)');
     }
+    // PR-044: emailing a held invoice must obey the same two-person rule as saving it. The preparer (or
+    // the sole approver) cannot sign off by email; only someone allowed to approve may, and a delegate
+    // approving in place counts the same way serverApproval treats it.
+    const preparedBy = (invoice.approval as { requestedBy?: string } | undefined)?.requestedBy || (invoice.uid as string | undefined);
+    if (twoPersonOn(workspace) && !mayApprove(true, input.uid, preparedBy)) {
+      throw new EmailSendError(409, TWO_PERSON_REFUSAL);
+    }
   }
 
   let token = typeof invoice.paymentToken === 'string' ? invoice.paymentToken : '';
@@ -155,8 +164,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     paymentToken: token,
     // pending/approved → sent (all are issued, already in the books); other statuses stay
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
-    // an approver sending a held invoice signs it off on the spot (BE-04)
-    ...(held && approver && !input.system
+    // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
+    // but only when the two-person rule permits it (PR-044)
+    ...(held && (approver || Boolean(approvesInPlace(workspace, input.uid, now.slice(0, 10)))) && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
     metadata,

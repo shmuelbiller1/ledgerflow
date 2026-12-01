@@ -52,7 +52,7 @@ function amountWithSuffixToCents(text: string): number {
 }
 
 export class IntentResolver {
-  static resolve(query: string, categories: string[] = [], projects: string[] = []): ResolvedIntent {
+  static resolve(query: string, categories: string[] = [], projects: string[] = [], currency?: string): ResolvedIntent {
     const lowerQuery = query.normalize('NFC').toLowerCase().trim();
     const result: ResolvedIntent = { searchTerm: query };
 
@@ -80,7 +80,7 @@ export class IntentResolver {
 
     // 3. Precision Pattern Extraction
     const parseAmt = (valStr: string) => {
-        let cents = TruthEngine.parseAmountToCents(valStr);
+        let cents = TruthEngine.parseAmountToCents(valStr, currency);
         if (lowerQuery.includes('grand') || lowerQuery.includes('thousand') || lowerQuery.includes(' k ')) cents *= 1000;
         if (lowerQuery.includes('mil') || lowerQuery.includes('million') || lowerQuery.includes(' m ')) cents *= 1000000;
         return cents;

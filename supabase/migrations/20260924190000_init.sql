@@ -172,7 +172,7 @@ as $$
     (select case
               when coalesce(w.data->>'lockDate', '') = '' then true
               when d is null then false
-              else d > (w.data->>'lockDate')
+              else left(d, 10) > (w.data->>'lockDate')
             end
        from public.workspaces w where w.id = ws),
     true)

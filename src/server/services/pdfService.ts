@@ -12,6 +12,7 @@ import { drawLine, wrapText } from './pdfText';
 import { DOCUMENT_WORDS, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
 import { splitTrimmedLines } from '../../lib/textShape';
 import { registrationsOn, type TaxProfile } from '../../lib/tax/profile';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -175,7 +176,9 @@ export function layoutDocumentPdf(
   // amounts in the document's own currency, as a code (unambiguous on paper)
   const currency = String(doc.currency || workspace?.currency || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'USD';
   const money = (cents: number) => {
-    const text = `${currency} ${(Math.abs(Math.round(cents)) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const digits = currencyDigits(currency);
+    const value = Math.abs(Math.round(cents)) / 10 ** digits;
+    const text = `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
     return cents < 0 ? `-${text}` : text;
   };
   const totalCents = Number(doc.amountCents) || 0;

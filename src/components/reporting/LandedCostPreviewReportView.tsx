@@ -19,8 +19,8 @@ import {
   type SpreadBasis,
 } from '../../lib/landedCostPreview';
 import { findItemByBarcode, isScannerBurst, readScan } from '../../lib/barcodeScan';
-import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
+import { formatCurrency, formatDate, readAmountCents } from '../../lib/utils';
 import type { Bill, ChartAccount, InventoryItem, Vendor } from '../../types';
 import ReportSchedule from './ReportSchedule';
 import LandedCostPostPanel from './LandedCostPostPanel';
@@ -40,11 +40,9 @@ interface ReceiptOption {
   lines: Array<LandedCostLine & { sku?: string }>;
 }
 
-const toCents = (text: string): number => {
-  const cleaned = text.trim().replace(/,/g, '');
-  if (!cleaned) return 0;
-  const num = Number(cleaned);
-  return Number.isFinite(num) ? Math.round(num * 100) : -1;
+const toCents = (text: string, currency?: string): number => {
+  // MU-01: the typed amount is read in the currency's own minor units, not a fixed ×100.
+  return readAmountCents(text, { currency }) ?? -1;
 };
 
 export default function LandedCostPreviewReportView() {
@@ -131,7 +129,7 @@ export default function LandedCostPreviewReportView() {
     return base;
   }, [selectedReceipt, scannedLines]);
 
-  const parsedExtraCents = useMemo(() => toCents(extraInput), [extraInput]);
+  const parsedExtraCents = useMemo(() => toCents(extraInput, activeCurrency), [extraInput, activeCurrency]);
 
   const problem = useMemo(() => {
     if (parsedExtraCents < 0) return 'Freight, duty and handling cannot be negative.';
@@ -187,6 +185,7 @@ export default function LandedCostPreviewReportView() {
 
   const exportCsv = () => {
     if (!preview) return;
+    const money = csvMoneyIn(activeCurrency);
     downloadCsv(
       `landed-cost-preview-${selectedReceipt?.refNumber || 'draft'}.csv`,
       ['Item', 'SKU', 'Quantity', 'Unit Cost Before', 'Goods Value', 'Allocated Freight & Duty', 'Landed Total', 'Landed Unit Cost', 'Currency'],
@@ -196,11 +195,11 @@ export default function LandedCostPreviewReportView() {
           line.description,
           meta?.sku || '',
           line.quantity,
-          (line.unitCostCents / 100).toFixed(2),
-          (line.goodsCents / 100).toFixed(2),
-          (line.allocatedCents / 100).toFixed(2),
-          (line.landedCents / 100).toFixed(2),
-          (line.landedUnitCents / 100).toFixed(2),
+          money(line.unitCostCents),
+          money(line.goodsCents),
+          money(line.allocatedCents),
+          money(line.landedCents),
+          money(line.landedUnitCents),
           activeCurrency,
         ];
       }),

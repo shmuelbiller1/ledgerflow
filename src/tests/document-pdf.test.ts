@@ -68,6 +68,15 @@ describe('What the PDF prints (layoutDocumentPdf)', () => {
     assert.equal(layout.terms, undefined);
     assert.equal(layoutDocumentPdf('statement', { amountCents: -500 }, {}).summary.at(-1)?.value, '-USD 5.00');
   });
+
+  test('money uses the document currency’s own minor units', () => {
+    // JPY (0 decimals): 123456 whole yen is ¥123,456, not ¥1,234.56
+    const jpy = layoutDocumentPdf('payment', { number: 'P', amountCents: 123456, currency: 'JPY' }, {});
+    assert.deepEqual(jpy.rows, [{ description: 'Payment receipt P', quantity: '1', amount: 'JPY 123,456' }]);
+    // KWD (3 decimals): 123456 fils is KWD 123.456
+    const kwd = layoutDocumentPdf('payment', { number: 'P', amountCents: 123456, currency: 'KWD' }, {});
+    assert.deepEqual(kwd.rows, [{ description: 'Payment receipt P', quantity: '1', amount: 'KWD 123.456' }]);
+  });
 });
 
 describe('Page styles (Y-11)', () => {

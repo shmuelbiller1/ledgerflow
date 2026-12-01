@@ -1,4 +1,5 @@
 import { parseAmountToCents } from '../utils';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { unquoteSearchValue } from '../textNormalization';
 import { AlgorithmDefinition } from './types';
 import { addToDateISO, getLocalDateISO } from '../utils';
@@ -111,7 +112,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d+(?:\.\d+)?$/.test(w));
     const description = words.join(' ') || (action === 'revenue' ? 'Income Event' : 'Expense Event');
 
-    const formattedAmount = (amountCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    const formattedAmount = formatCurrency(amountCents, currency);
     const summary = `${action === 'revenue' ? 'Record Revenue' : 'Record Expense'}: ${formattedAmount} for "${description}"${payee ? ` (${payee})` : ''} via ${method}`;
 
     return {
@@ -135,7 +136,7 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
   name: 'Deterministic NL Entry Grammar',
   description: 'Parses natural sentences like "paid $40 gas cash yesterday" or "new project: Aspen" using PEG-lite regex slots.',
   inputs: [],
-  compute: (_ctx, _inputs) => {
+  compute: (ctx, _inputs) => {
     const start = performance.now();
     const sample = "paid $40 gas cash yesterday";
     const result = parseNaturalLanguageEntry(sample);
@@ -145,7 +146,7 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Sample Input', value: `"${sample}"` },
         { label: 'Parsed Intent', value: result.type },
-        { label: 'Amount Parsed', value: `$${((result.amountCents || 0)/100).toFixed(2)}` },
+        { label: 'Amount Parsed', value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
         { label: 'Category/Desc', value: result.description || 'Unknown' },
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
       ],

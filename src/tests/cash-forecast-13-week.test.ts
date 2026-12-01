@@ -111,3 +111,10 @@ test('A-186: the CSV writes one row per week with whole amounts', () => {
   assert.deepEqual(rows[0].slice(0, 6), ['1', '2026-01-05', '2026-01-11', '1234.56', '0.00', '1234.56']);
   assert.equal(rows[0][6], '2234.56');
 });
+
+test('A-186: the CSV writes the amounts in the home currency’s own minor units', () => {
+  // JPY home currency: 500000 minor units is ¥500,000, written whole, not 5000.00
+  const report = forecast({ homeCurrency: 'JPY', openingCashCents: 800000, invoices: [invoice('i1', '2026-01-05', 500000, { currency: 'JPY' })] });
+  const rows = cashForecastCsvRows(report);
+  assert.deepEqual(rows[0].slice(3, 7), ['500000', '0', '500000', '1300000']);
+});

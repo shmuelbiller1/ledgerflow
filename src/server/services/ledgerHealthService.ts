@@ -67,13 +67,19 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   const data = Object.fromEntries(loaded) as unknown as Omit<CheckContext, 'today' | 'baseCurrency'>;
   // EG-7: a source read up to its cap is partial: the checks over it say so instead of comparing
   data.truncated = loaded.filter(([key, rows]) => rows.length >= SOURCES[key as keyof typeof SOURCES].cap).map(([key]) => key);
+  // PR-045: the reconciliation drift and the unusual-entry scan compute balances and sums over the
+  // (capped, unordered) transactions subset as if it were complete. Skip them when the transactions
+  // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
+  const transactionsTruncated = data.truncated.includes('transactions');
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
   const findings = runDataChecks({ ...data, today, baseCurrency: String(ws.currency || 'USD'), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
   // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;
-  const { baselines, drifted } = reconciliationDrift(data.accounts as ChartAccount[], data.transactions as Transaction[],
-    (data as unknown as { reconciliations: ReconciliationRecord[] }).reconciliations || [], kept);
+  const { baselines, drifted } = transactionsTruncated
+    ? { baselines: kept, drifted: [] }
+    : reconciliationDrift(data.accounts as ChartAccount[], data.transactions as Transaction[],
+      (data as unknown as { reconciliations: ReconciliationRecord[] }).reconciliations || [], kept);
   const summary = { ...healthSummary(findings, now.toISOString(), fingerprint), reconciled: baselines };
   await wsRef.update({ ledgerHealth: summary });
   const currency = String(ws.currency || 'USD');
@@ -92,7 +98,7 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
     });
   }
   // S-17: entries of the last two weeks far bigger than their account usually sees (once per entry)
-  for (const u of unusualEntries(data.transactions as Transaction[], data.accounts as ChartAccount[], today)) {
+  for (const u of (transactionsTruncated ? [] : unusualEntries(data.transactions as Transaction[], data.accounts as ChartAccount[], today))) {
     await notify(db, {
       workspaceId, kind: 'transaction.unusual', title: `An unusual entry on ${u.account.name}`,
       message: `${formatCurrency(u.amountCents, currency)} on ${String(u.transaction.date).slice(0, 10)}${u.transaction.description ? ` ("${String(u.transaction.description).slice(0, 80)}")` : ''}; it usually sees about ${formatCurrency(u.usualCents, currency)}. Check it is right.`,

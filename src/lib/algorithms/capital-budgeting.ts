@@ -1,4 +1,5 @@
 import type { AlgoResultRow } from './types';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { calculateNPV, calculateIRR } from './math';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -54,9 +55,10 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         tx.lines.forEach(l => {
           const amt = lineAmount(l, tx);
           if (accounting.isRevenue(l.accountId)) {
-            netImpact += Math.abs(amt);
+            // PR-054: revenue is a credit (negative); negate so credit notes reduce the operating impact.
+            netImpact += -amt;
           } else if (accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)) {
-            netImpact -= Math.abs(amt);
+            netImpact -= amt;
           }
         });
       }
@@ -132,7 +134,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
 
     const insights = [
       `The enterprise hurdle rate (WACC) is calculated at ${waccPct}%, factoring an equity weight of ${inputs['equityDebtRatio']}% and a tax shield on debt of ${inputs['taxRatePct']}%.`,
-      `The projected NPV stands at $${npv.toLocaleString(undefined, { maximumFractionDigits: 0, minimumFractionDigits: 0 })} against an initial capital outlay of $${initialInvestment.toLocaleString()}.`,
+      `The projected NPV stands at ${formatCurrency(npv * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)} against an initial capital outlay of ${formatCurrency(initialInvestment * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}.`,
       !Number.isNaN(irr) 
         ? (isIrrViable ? `The Internal Rate of Return (IRR) is ${irrFormatted}, clearing the ${waccPct}% WACC hurdle rate and indicating a value-accretive investment.` : `The Internal Rate of Return (IRR) is ${irrFormatted}, failing to meet the ${waccPct}% hurdle rate.`)
         : 'Internal Rate of Return (IRR) could not be calculated due to non-standard cash flow pattern.',
@@ -151,7 +153,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'WACC (Hurdle Rate)', value: `${waccPct}%`, color: 'blue' },
         { label: 'Internal Rate of Return (IRR)', value: irrFormatted, color: isIrrViable ? 'green' : !Number.isNaN(irr) ? 'red' : 'gray' },
-        { label: 'Net Present Value', value: `$${Math.round(npv).toLocaleString()}`, color: npv >= 0 ? 'green' : 'red' },
+        { label: 'Net Present Value', value: `${formatCurrency(Math.round(npv) * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: npv >= 0 ? 'green' : 'red' },
         { label: 'Profitability Index', value: profitabilityIndex.toFixed(2), color: profitabilityIndex >= 1 ? 'green' : 'red' },
         { label: 'Discounted Payback', value: discountedPayback !== -1 ? `${discountedPayback.toFixed(1)} Yrs` : 'Never', color: discountedPayback !== -1 ? 'green' : 'red' }
       ],

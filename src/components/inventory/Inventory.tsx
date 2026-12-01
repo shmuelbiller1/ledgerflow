@@ -2,7 +2,7 @@ import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
-import { csvMoney } from '../../lib/csvExport';
+import { csvMoneyForBook } from '../../lib/csvExport';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { toast } from 'sonner';
 import { StrategicEngine } from '../../services/strategicEngine';
@@ -493,8 +493,8 @@ export default function Inventory() {
               item.sku || '',
               item.category || '',
               String(item.quantityAtHand ?? 0),
-              csvMoney(item.unitCostCents || 0),
-              csvMoney(item.unitPriceCents || 0),
+              csvMoneyForBook(baseCurrency)(item.unitCostCents || 0),
+              csvMoneyForBook(baseCurrency)(item.unitPriceCents || 0),
               item.measurementUnit || '',
               String(item.reorderPoint ?? 0),
               item.description || '',

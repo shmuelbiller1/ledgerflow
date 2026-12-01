@@ -30,8 +30,8 @@ export function recategorizeAnswer(outcome: CommandExecutionOutcome): { status: 
     const entryId = (outcome.error as { entryId?: string } | undefined)?.entryId;
     return { status: outcome.status, body: { error: outcome.message, ...(entryId ? { entryId } : {}) } };
   }
-  const cause = outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? outcome.message);
-  return { status: 500, body: { error: cause } };
+  // PR-019: never leak the raw internal error text; errorOutcome already masked the 5xx message
+  return { status: 500, body: { error: outcome.message } };
 }
 
 /**
@@ -58,6 +58,7 @@ export function batchAnswer(outcome: CommandExecutionOutcome): { status: number;
   const status = outcome.status === 403 ? 403 : 400;
   // the handler answered with the thrown sentence; the runner replaces a status-less error's message
   // (e.g. "Period Locked: … closed through …" from assertPostingOpen) with its generic 500 wording
-  const message = outcome.status >= 500 && outcome.error instanceof Error ? outcome.error.message : outcome.message;
+  // PR-019: for a 5xx use the masked message, not the raw internal error text
+  const message = outcome.message;
   return { status, body: { error: message } };
 }

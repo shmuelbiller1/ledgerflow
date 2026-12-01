@@ -9,6 +9,7 @@ import { spreadProgress } from '../../lib/prepaidSchedule';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { claimOf } from '../../lib/expenseClaims';
 import { inBackground } from '../../lib/inBackground';
+import { daysOverdue } from '../../lib/aging';
 import { billMayBeVoided } from './billVoidEligibility';
 
 type PurchaseText = (key: string, fallback: string) => string;
@@ -108,7 +109,14 @@ export function buildBillColumns({
       header: purchasesText('col.status', 'Status'),
       cell: ({ row }) => {
         const b = row.original;
-        const isOverdue = b.dueDate && new Date(b.dueDate) < new Date() && b.status !== 'paid' && b.status !== 'void';
+        // Same rule as the bill page: whole local days past the due date, excluding closed, draft
+        // and settled bills, so the list and the page agree on what is overdue.
+        const isClosed = ['void', 'cancelled', 'rejected'].includes(b.status);
+        const isDraft = b.status === 'draft';
+        const amountDue = calculateAmountDue(b);
+        const isSettled = !isClosed && (b.status === 'paid' || ((b.amountCents || 0) > 0 && amountDue === 0));
+        const remaining = isClosed || isSettled ? 0 : amountDue;
+        const isOverdue = !isClosed && !isDraft && !isSettled && remaining > 0 && b.dueDate && daysOverdue(b, getLocalDateISO()) > 0;
         return (
           <div>
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -137,7 +145,7 @@ export function buildBillColumns({
       header: purchasesText('col.amount', 'Amount'),
       cell: ({ row }) => (
         <span className="block text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-          {formatCurrency(row.original.amountCents || 0)}
+          {formatCurrency(row.original.amountCents || 0, row.original.currency)}
         </span>
       ),
     },

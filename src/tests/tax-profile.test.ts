@@ -141,6 +141,22 @@ describe('#628: nothing tax-related is inherited across a country border', () =>
     assert.deepEqual(resolveSellerProfile(p, { world: 'us/texas' }, ['world']).place, { country: 'US', state: 'TX' });
   });
 
+  test('a branch in one state does not inherit a city or postal code from books in another state', () => {
+    // Same country (US), different state: the California books' city and postal code must not be
+    // inherited by the Texas branch, even though the country check alone would let them through.
+    const p: TaxProfiles = {
+      books: { place: { country: 'US', state: 'CA', city: 'Los Angeles', postalCode: '90012' } },
+      labels: { 'world:us/texas': { place: { country: 'US', state: 'TX' } } },
+    };
+    assert.deepEqual(resolveSellerProfile(p, { world: 'us/texas' }, ['world']).place, { country: 'US', state: 'TX' });
+    // The same-state case still inherits the locality fields.
+    const tx: TaxProfiles = {
+      books: { place: { country: 'US', state: 'TX', city: 'Austin', postalCode: '73301' } },
+      labels: { 'world:us/texas': { place: { country: 'US', state: 'TX' } } },
+    };
+    assert.deepEqual(resolveSellerProfile(tx, { world: 'us/texas' }, ['world']).place, { country: 'US', state: 'TX', city: 'Austin', postalCode: '73301' });
+  });
+
   test('the mirror image: an Israeli branch of California books gets no California permit or state', () => {
     const p: TaxProfiles = {
       books: { name: 'Acme California LLC', place: { country: 'US', state: 'CA' }, advanceTaxRatePercent: 3,

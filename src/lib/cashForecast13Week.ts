@@ -9,6 +9,7 @@
  */
 import { addDaysYMD, addMonthsYMD, dayNumber } from './fiscalCalendar';
 import { resolveAccountRole } from './accountUtils';
+import { csvMoneyForBook } from './csvExport';
 import type { ChartAccount, RecurringTransaction } from '../types';
 
 export type ForecastDirection = 'inflow' | 'outflow';
@@ -249,9 +250,11 @@ export function cashForecast13Week(input: CashForecastInput): CashForecastReport
 export const CASH_FORECAST_CSV_HEADERS = ['Week', 'Week start', 'Week end', 'Expected in', 'Expected out', 'Net', 'Projected balance'];
 
 export function cashForecastCsvRows(report: CashForecastReport): Array<Array<string>> {
+  // The report's figures are in the home currency, so write them in its own minor units.
+  const money = csvMoneyForBook(report.homeCurrency);
   return report.weeks.map(week => [
     String(week.index), week.startDate, week.endDate,
-    (week.inflowCents / 100).toFixed(2), (week.outflowCents / 100).toFixed(2),
-    (week.netCents / 100).toFixed(2), (week.closingCents / 100).toFixed(2),
+    money(week.inflowCents), money(week.outflowCents),
+    money(week.netCents), money(week.closingCents),
   ]);
 }

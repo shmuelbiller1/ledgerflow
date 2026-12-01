@@ -134,11 +134,22 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     };
   },
   audit(_input, result) {
+    // PR-031: payment-critical bank details (the fields a payment is routed by) must be auditable, so
+    // record the current bank details in the trail rather than only "the vendor was updated".
+    const vendor = result.vendor;
+    const details: Record<string, unknown> = {};
+    const bank = vendor.bankDetails as { accountName?: string; accountNumber?: string; routingCode?: string } | undefined;
+    if (bank) {
+      details.bankAccount = bank.accountNumber ?? null;
+      details.bankRouting = bank.routingCode ?? null;
+      details.bankAccountName = bank.accountName ?? null;
+    }
     return {
       action: 'VENDOR_UPDATED',
       entityType: 'vendors',
-      entityId: String(result.vendor.id),
-      description: `Updated vendor "${String(result.vendor.name)}"`,
+      entityId: String(vendor.id),
+      description: `Updated vendor "${String(vendor.name)}"`,
+      details,
     };
   },
   inverse() { return null; },

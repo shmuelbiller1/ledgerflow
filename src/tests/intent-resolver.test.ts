@@ -21,6 +21,15 @@ describe('Search phrases', () => {
     assert.equal(IntentResolver.resolve('around 40').minAmountCents, undefined, '"around" sets neither bound');
   });
 
+  test('amounts: read in the books currency’s own minor units when one is given', () => {
+    // JPY (0 decimals): "over 5000" is 5000 minor units, not 500000
+    assert.equal(IntentResolver.resolve('expenses over 5000', [], [], 'JPY').minAmountCents, 5000);
+    // KWD (3 decimals): "over 1.250" is 1250 fils
+    assert.equal(IntentResolver.resolve('expenses over 1.250', [], [], 'KWD').minAmountCents, 1250);
+    // no currency: two-decimal cents as before
+    assert.equal(IntentResolver.resolve('expenses over 5000').minAmountCents, 500000);
+  });
+
   test('dates: a month and year, a year, an explicit range', () => {
     const march = IntentResolver.resolve('rent in march 2026');
     assert.deepEqual([march.startDate, march.endDate], ['2026-03-01', '2026-03-31']);

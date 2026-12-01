@@ -97,17 +97,26 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       const uploadWorkspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : '';
       // the caller must belong to the workspace named; dates are read as written, so its time zone is not needed
       if (uploadWorkspaceId) await assertWorkspaceAccess(getDb(), uploadWorkspaceId, authReq.user);
+      // PR-033: a `d/m/y` file is read wrong as `m/d/y`. The caller can pass `dateOrder`
+      // ('us' | 'day' | 'auto'); in `auto` the order is decided from the whole file (any first part
+      // above 12 can only be a day), and an ambiguous file (every part ≤ 12, no way to tell) is
+      // refused rather than guessed.
+      const dateOrder = req.body?.dateOrder === 'us' || req.body?.dateOrder === 'day'
+        ? req.body.dateOrder
+        : 'auto';
       // AUP-30: a date that cannot be read is an error for that row, never today's date
-      const normalizeDate = (rawDate: string): string => {
+      const normalizeDate = (rawDate: string, order: 'us' | 'day'): string => {
         const s = (rawDate || '').trim();
         if (!s) throw new Error('The date is empty');
         let ymd: string | null = null;
         if (/^\d{4}-\d{2}-\d{2}$/.test(s)) ymd = s;
-        const usMatch = s.match(/^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/);
-        if (!ymd && usMatch) {
-          const [, m, d, yRaw] = usMatch;
+        const parts = s.match(/^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/);
+        if (!ymd && parts) {
+          const [, a, b, yRaw] = parts;
           const y = yRaw.length === 2 ? (Number.parseInt(yRaw, 10) > 50 ? '19' : '20') + yRaw : yRaw;
-          ymd = `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+          // order 'us' means month-first; 'day' means day-first
+          const [first, second] = order === 'us' ? [a, b] : [b, a];
+          ymd = `${y.padStart(4, '0')}-${first.padStart(2, '0')}-${second.padStart(2, '0')}`;
         }
         // a timestamp keeps the day written in it; YYYY/MM/DD is read as written
         const isoPrefix = !ymd ? /^(\d{4})-(\d{2})-(\d{2})[T ]/.exec(s) || /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(s) : null;
@@ -123,6 +132,33 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       };
       // a filled-in debit or credit cell that is not a number is an error, not zero
       const cellCents = (value: string | undefined): number => (value === undefined || value.trim() === '' ? 0 : TruthEngine.parseAmountToCents(value));
+
+      // PR-033: decide the date order before reading any row. Collect the numeric date parts and
+      // look for a decisive part: a first part above 12 can only be a day (day-first); a second part
+      // above 12 can only be a month (month-first). If the file has no decisive part, refuse it.
+      const dateOrderDecided: 'us' | 'day' | null = dateOrder !== 'auto' ? dateOrder : null;
+      let resolvedOrder: 'us' | 'day' = 'us';
+      if (!dateOrderDecided) {
+        const firsts: number[] = [];
+        const seconds: number[] = [];
+        for (const r of records) {
+          const raw = dateKey ? r[dateKey] : '';
+          const m = /^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/.exec((raw || '').trim());
+          if (m) { firsts.push(Number.parseInt(m[1], 10)); seconds.push(Number.parseInt(m[2], 10)); }
+        }
+        const dayFirst = firsts.some((v) => v > 12);
+        const monthFirst = seconds.some((v) => v > 12);
+        if (dayFirst && monthFirst) {
+          return res.status(422).json({ status: 'error', message: 'The file has dates that read as day-first in some rows and month-first in others. Pass a dateOrder (us or day) and upload it again.' });
+        }
+        if (dayFirst) resolvedOrder = 'day';
+        else if (monthFirst) resolvedOrder = 'us';
+        else {
+          return res.status(422).json({ status: 'error', message: 'The file has ambiguous dates (every day and month is 12 or below), so the date order cannot be told. Pass a dateOrder (us or day) and upload it again.' });
+        }
+      } else {
+        resolvedOrder = dateOrderDecided;
+      }
 
       const batchId = crypto.randomUUID().split('-')[0];
       const transactions: Array<{ id: string; date: string; description: string; amountCents: number; category?: string }> = [];
@@ -142,7 +178,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
           }
 
           const rawDate = dateKey ? r[dateKey] : '';
-          const date = normalizeDate(rawDate);
+          const date = normalizeDate(rawDate, resolvedOrder);
           const description = (descKey ? r[descKey] : '') || "Bank Transaction";
           const categoryVal = categoryKey ? r[categoryKey] : null;
 

@@ -1,7 +1,7 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Activity, BarChart, Zap, Calendar, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
-import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -80,16 +80,16 @@ export default function CashFlowPredictor() {
     () =>
       evaluateHiringAffordability({
         runway: thirteenWeek,
-        annualBaseSalaryCents: Math.max(0, Math.round(hireSalaryDollars * 100)),
+        annualBaseSalaryCents: Math.max(0, readAmountCents(String(hireSalaryDollars), { currency: workspace?.currency }) ?? 0),
         payrollBurdenBps: 1800,
         startWeekNumber: hireStartWeek,
       }),
-    [thirteenWeek, hireSalaryDollars, hireStartWeek],
+    [thirteenWeek, hireSalaryDollars, hireStartWeek, workspace?.currency],
   );
   
   const forecastData = useMemo(() => {
-    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts);
-  }, [transactions, accounts]);
+    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts, startingCashCents, workspace?.currency);
+  }, [transactions, accounts, startingCashCents, workspace?.currency]);
 
   // L-123 step 3e: when the loaded entries are capped, the oldest loaded month may be cut part-way: its bar is the server's
   const [cutFrom, cutTo] = monthRange(useMemo(() => openingCutoff(transactions), [transactions]));
