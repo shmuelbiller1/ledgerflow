@@ -135,32 +135,28 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       const before = await bCounts();
       const invBBefore = await read()('invoices', invB);
 
-      // A owner with Tenant B's workspace envelope.
-      let res = await call('POST', '/api/v1/payments', tokOwnerA, {
-        workspaceId: wsB, amountCents: 10000, cashAccountId: `${wsB}_cash`, paymentDate: '2026-06-30',
+      const payBody = (ws: string, extra: Record<string, unknown> = {}) => ({
+        workspaceId: ws, amountCents: 10000, cashAccountId: `${ws}_cash`, paymentDate: '2026-06-30', ...extra,
       });
-      assert.ok(refused(res.status), `B envelope payment must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
-      // A owner allocating Tenant B's invoice inside A's own envelope (parent-child reuse).
-      res = await call('POST', '/api/v1/payments', tokOwnerA, {
-        workspaceId: wsA, amountCents: 10000, cashAccountId: `${wsA}_cash`, paymentDate: '2026-06-30',
-        allocations: [{ documentId: invB, documentType: 'invoice', amountCents: 10000 }],
-      });
-      assert.ok(refused(res.status), `payment allocated to B invoice must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
-      // Viewer on the legacy route.
-      res = await call('POST', '/api/v1/payments', tokViewerA, {
-        workspaceId: wsA, amountCents: 10000, cashAccountId: `${wsA}_cash`, paymentDate: '2026-06-30',
-      });
-      assert.equal(res.status, 403, `viewer legacy payment must be 403, got ${res.status}`);
-
+      // B envelope; B invoice allocated inside A's own envelope (parent-child reuse); viewer on the route.
+      const createDenials: Array<[string, Record<string, unknown>, string]> = [
+        [tokOwnerA, payBody(wsB), 'B envelope payment'],
+        [tokOwnerA, payBody(wsA, { allocations: [{ documentId: invB, documentType: 'invoice', amountCents: 10000 }] }), 'payment allocated to B invoice'],
+        [tokViewerA, payBody(wsA), 'viewer legacy payment'],
+      ];
+      for (const [auth, body, label] of createDenials) {
+        const res = await call('POST', '/api/v1/payments', auth, body);
+        assert.ok(refused(res.status) || (label === 'viewer legacy payment' && res.status === 403), `${label} must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
+      }
       assert.deepEqual(await bCounts(), before, 'refusals must leave B rows, audit and outbox unchanged');
       assert.deepEqual(await read()('invoices', invB), invBBefore);
 
       // Positive control: A owner pays A's own invoice through the same route.
-      res = await call('POST', '/api/v1/payments', tokOwnerA, {
+      const own = await call('POST', '/api/v1/payments', tokOwnerA, {
         workspaceId: wsA, amountCents: 100000, cashAccountId: `${wsA}_cash`, paymentDate: '2026-06-30', customerId: `${wsA}_cust`,
         allocations: [{ documentId: invA, documentType: 'invoice', amountCents: 100000 }],
       });
-      assert.equal(res.status, 200, `own payment should succeed, got ${res.status} (${res.text.slice(0, 200)})`);
+      assert.equal(own.status, 200, `own payment should succeed, got ${own.status} (${own.text.slice(0, 200)})`);
       assert.deepEqual(await bCounts(), before, 'own payment must not touch B');
       assert.equal((await read()('invoices', invA))?.amountPaidCents, 100000);
     });
@@ -208,18 +204,16 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       const call = (m: string, p: string, a?: string, b?: unknown) => request(fresh, m, p, a, b);
       const before = await bCounts();
 
-      let res = await call('POST', '/api/v1/payments/credits/apply', tokOwnerA, {
-        workspaceId: wsB, kind: 'customer', creditId: 'credit_x', documentId: invB, amountCents: 5000,
-      });
-      assert.ok(refused(res.status), `B envelope credit apply must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
-      res = await call('POST', '/api/v1/payments/credits/apply', tokOwnerA, {
-        workspaceId: wsA, kind: 'customer', creditId: 'credit_a', documentId: invB, amountCents: 5000,
-      });
-      assert.ok(refused(res.status), `credit applied to B invoice under A envelope must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
-      res = await call('POST', '/api/v1/payments/credits/auto-apply', tokOwnerA, { workspaceId: wsB, kind: 'customer' });
-      assert.ok(refused(res.status), `B envelope auto-apply must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
-      res = await call('POST', '/api/v1/payments/deposits', tokOwnerA, { workspaceId: wsB, bankAccountId: `${wsB}_cash`, paymentIds: [] });
-      assert.ok(refused(res.status), `B envelope deposit must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
+      const creditDenials: Array<[string, unknown, string]> = [
+        ['/credits/apply', { workspaceId: wsB, kind: 'customer', creditId: 'credit_x', documentId: invB, amountCents: 5000 }, 'B envelope credit apply'],
+        ['/credits/apply', { workspaceId: wsA, kind: 'customer', creditId: 'credit_a', documentId: invB, amountCents: 5000 }, 'credit applied to B invoice under A envelope'],
+        ['/credits/auto-apply', { workspaceId: wsB, kind: 'customer' }, 'B envelope auto-apply'],
+        ['/deposits', { workspaceId: wsB, bankAccountId: `${wsB}_cash`, paymentIds: [] }, 'B envelope deposit'],
+      ];
+      for (const [path, body, label] of creditDenials) {
+        const res = await call('POST', `/api/v1/payments${path}`, tokOwnerA, body);
+        assert.ok(refused(res.status), `${label} must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
+      }
 
       assert.deepEqual(await bCounts(), before, 'refusals must leave B rows, audit and outbox unchanged');
     });
