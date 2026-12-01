@@ -675,6 +675,46 @@ describe('Review Regression Guards — Accounting, Currency & Cutoff Edge Cases'
     assert.equal(pkg.summary.openReceivablesCents, 10_000);
   });
 
+  test('buildLenderReadyPackage writes book-currency figures in the workspace minor units and converts open AR to home', () => {
+    const accounts = [
+      { id: 'ar', uid: 'u', workspaceId: 'ws', code: '1100', name: 'Accounts Receivable', type: 'asset', balanceCents: 0 },
+      { id: 'inc', uid: 'u', workspaceId: 'ws', code: '4000', name: 'Product Sales', type: 'income', balanceCents: 0 },
+    ] as unknown as ChartAccount[];
+
+    const transactions: Transaction[] = [
+      {
+        id: 'tx-sale', uid: 'u', workspaceId: 'ws', date: '2026-10-10', description: 'October sale',
+        totalAmountCents: 1_000_000, currency: 'JPY', status: 'completed', type: 'actual',
+        lines: [
+          { accountId: 'ar', accountName: 'Accounts Receivable', amountCents: 1_000_000 },
+          { accountId: 'inc', accountName: 'Product Sales', amountCents: -1_000_000 },
+        ],
+      },
+    ];
+
+    // A foreign-currency open invoice: EUR 10,000 at rate 1.10 -> $11,000 home for the total.
+    const eurInvoice = {
+      id: 'inv-eur', uid: 'u', workspaceId: 'ws', customerId: 'c1', customerName: 'Acme', number: 'INV-EUR',
+      date: '2026-10-10', dueDate: '2026-10-25', amountCents: 1_000_000, currency: 'EUR', exchangeRate: 1.1, status: 'sent',
+    } as unknown as Invoice;
+
+    const pkg = buildLenderReadyPackage({
+      workspace: { id: 'ws', name: 'Test Co', currency: 'JPY' },
+      period: { from: '2026-10-01', to: '2026-10-31' },
+      generatedAt: '2026-11-11T12:00:00',
+      accounts, transactions, invoices: [eurInvoice], bills: [], payments: [], auditLogs: [],
+    });
+
+    // The revenue certificate line is whole yen, not 10000.00
+    const cert = pkg.files.find(f => f.name === '00-INTEGRITY-CERTIFICATE.txt')!;
+    assert.match(cert.text, /Period Revenue:\s+1000000 JPY/);
+    // The open AR total is converted to home (JPY): EUR 10,000.00 (1,000,000 minor) at 1.1 = ¥11,000
+    assert.equal(pkg.summary.openReceivablesCents, 11_000);
+    // The aging row keeps the document's own currency and figure
+    const aging = pkg.files.find(f => f.name === '04-ar-ap-aging.csv')!;
+    assert.match(aging.text, /"10000\.00","EUR"/);
+  });
+
   test('buildSelfProvingEliminations translates cross-currency pairs or flags unsupported_translation without fake discrepancies', () => {
     const usdTx: Transaction = {
       id: 'ic-usd',

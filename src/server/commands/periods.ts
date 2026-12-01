@@ -40,12 +40,17 @@ const fiscalYearCloseDate = z.string().regex(ISO_DATE).refine((date) => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }, 'Closing date must be a real calendar date');
 
-/** The day after the same date one year earlier: the first day of the year ending on `closingDate`. */
+/**
+ * The first day of the fiscal year ending on `closingDate`: the day after the year before it ended.
+ * A fiscal year closes on a month end, so the year before ended on the last day of the same month one
+ * year earlier (end-of-month aware). This keeps a Feb 28 close in a year after a leap February from
+ * starting on Feb 29, which would count that day in both year-close P&Ls.
+ */
 export function fiscalYearStart(closingDate: string): string {
-  const [y, md] = [Number(closingDate.slice(0, 4)), closingDate.slice(5)];
-  const yearBefore = Date.parse(`${y - 1}-${md}T00:00:00Z`);
-  const base = Number.isNaN(yearBefore) || new Date(yearBefore).toISOString().slice(5, 10) !== md ? Date.parse(`${y - 1}-02-28T00:00:00Z`) : yearBefore;
-  return new Date(base + 86400000).toISOString().slice(0, 10);
+  const y = Number(closingDate.slice(0, 4));
+  const m = Number(closingDate.slice(5, 7));
+  const prevYearEnd = new Date(Date.UTC(y - 1, m, 0)).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${prevYearEnd}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 }
 
 function assertYearCloseable(closingDate: string, workspace: Record<string, unknown>): void {

@@ -93,3 +93,13 @@ test('A-195: the CSV carries the evidence and never offers an action column', ()
   assert.equal(rows[0][10], 'Within 3 days');
   assert.ok(!DUPLICATE_BILL_CSV_HEADERS.some(header => /delete|merge|action/i.test(header)));
 });
+
+test('A-195: the CSV writes the amount in the bill currency’s own minor units', () => {
+  const review = findDuplicateBills([
+    bill({ id: 'b1', number: 'A-1', date: '2026-03-02', currency: 'JPY', amountCents: 500000 }),
+    bill({ id: 'b2', number: 'A-2', date: '2026-03-03', currency: 'JPY', amountCents: 500000 }),
+  ]);
+  const rows = duplicateBillCsvRows(review.pairs, 'JPY');
+  assert.equal(rows[0][7], '500000', 'JPY writes whole yen');
+  assert.equal(rows[0][8], 'JPY');
+});

@@ -144,7 +144,9 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.get('/deliveries/:deliveryId/note', stockGate(dependencies, ['owner', 'accountant', 'bookkeeper', 'viewer']), async (req, res) => {
     try {
       const { deliveryId } = req.params as Record<string, string>;
-      const workspaceId = String(req.query.workspaceId || '');
+      // PR-036: use the workspace the gate authorized (res.locals), not a raw query value that could
+      // differ from the one the caller was checked against.
+      const workspaceId = String((res.locals as { workspaceId?: string }).workspaceId || req.query.workspaceId || '');
       const orderId = String(req.query.orderId || '');
       if (!DELIVERY_ID.test(deliveryId) || !workspaceId || !orderId) return res.status(400).json({ error: 'Say which delivery' });
       const db = (dependencies.getDb || getDb)();
@@ -219,13 +221,19 @@ function stockGate(
   roles: readonly string[],
 ): express.RequestHandler {
   return async (req, res, next) => {
-    const workspaceId = String(
-      (req.body as { workspaceId?: unknown } | undefined)?.workspaceId
-      || (req.params as Record<string, string>).workspaceId
-      || (req.query as Record<string, unknown> | undefined)?.workspaceId
-      || '',
-    );
+    const bodyWs = (req.body as { workspaceId?: unknown } | undefined)?.workspaceId;
+    const paramWs = (req.params as Record<string, string>).workspaceId;
+    const queryWs = (req.query as Record<string, unknown> | undefined)?.workspaceId;
+    // PR-036: the delivery-note GET reads the workspace from the query while a POST reads the body;
+    // if they name different workspaces the gate would check one and the handler would act on the
+    // other. Refuse when they disagree (the #375 rule) and remember the one checked.
+    const named = [bodyWs, paramWs, queryWs]
+      .filter((v): v is string => typeof v === 'string' && v !== '')
+      .map(String);
+    if (new Set(named).size > 1) return void res.status(400).json({ error: 'The request names two different workspaces' });
+    const workspaceId = String(named[0] || '');
     if (!workspaceId) return void res.status(400).json({ error: 'Workspace ID required' });
+    res.locals.workspaceId = workspaceId;
     try {
       const db = (dependencies.getDb || getDb)();
       await validateWorkspaceMember(db, workspaceId, (req as unknown as { user: RequestUser }).user);

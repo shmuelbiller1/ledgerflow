@@ -27,6 +27,20 @@ const normalized = (value: unknown, fallback: number, max: number) =>
 const weight = (value: unknown) => normalized(value, 10, 1000);
 const quota = (value: number) => Math.round(value * 0.1);
 
+/**
+ * PR-021: a single user (viewer included) must not be able to drain the workspace's
+ * compute-credit balance in one month. Each call subtracts the caller-chosen weightScore
+ * (up to 1000), so 100 calls with weightScore 1000 would consume 100,000 credits — the
+ * entire default balance — and leave every API-key request failing with 402. Cap the total
+ * weight one user may meter per calendar month; the cap is high enough for legitimate use
+ * but low enough to prevent the drain.
+ */
+const PER_USER_MONTHLY_COMPUTE_WEIGHT_CAP = 10_000;
+
+function computeMonthStart(now: Date): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0)).toISOString();
+}
+
 type ComputeResult = {
   traceRecord: Record<string, unknown> & { id: string };
   updatedMetrics: Record<string, number>;
@@ -39,6 +53,22 @@ const compute: Omit<CommandDefinition<typeof legacyInput, ComputeResult>, 'input
     const executionTimeMs = normalized(fields.executionTimeMs, 50, 60_000);
     const quotaCents = quota(weightScore);
     const wsData = workspace as Record<string, number | undefined>;
+    // PR-021: before deducting, sum this user's metered weight this month from the trace
+    // collection. If adding this call would exceed the per-user monthly cap, refuse with 409.
+    const monthStart = computeMonthStart(new Date());
+    const userTraces = await tx.get(
+      db.collection('billingLedgerTraces')
+        .where('workspaceId', '==', workspaceId)
+        .where('uid', '==', actor)
+        .where('timestamp', '>=', monthStart),
+    );
+    let userMonthlyWeight = 0;
+    userTraces.forEach(doc => { userMonthlyWeight += doc.data()?.weightScore || 0; });
+    if (userMonthlyWeight + weightScore > PER_USER_MONTHLY_COMPUTE_WEIGHT_CAP) {
+      const capError = new Error(`Compute credit cap reached: this user has metered ${userMonthlyWeight} of the ${PER_USER_MONTHLY_COMPUTE_WEIGHT_CAP} monthly weight allowance.`) as Error & { status: number };
+      capError.status = 409;
+      throw capError;
+    }
     const [queries, credits] = await Promise.all([
       getShardedCounterValue(db, workspaceId, 'totalQueriesThisMonth', wsData.totalQueriesThisMonth || 0, tx),
       getShardedCounterValue(db, workspaceId, 'computeCreditBalance', wsData.computeCreditBalance ?? 100_000, tx),

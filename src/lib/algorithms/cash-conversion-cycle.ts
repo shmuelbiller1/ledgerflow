@@ -36,11 +36,13 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
           accountBalances[l.accountId] = (accountBalances[l.accountId] || 0) + amt;
           
           if (accounting.isCOGS(l.accountId)) {
-            cogs += Math.abs(amt);
+            // PR-054: COGS is a debit (positive); a reversal credit reduces it.
+            cogs += amt;
             hasRelevantLine = true;
           }
           if (accounting.isRevenue(l.accountId)) {
-            revenue += Math.abs(amt);
+            // PR-054: revenue is a credit (negative); negate so credit notes reduce revenue.
+            revenue += -amt;
             hasRelevantLine = true;
           }
           const acc = accounts.find(a => a.id === l.accountId);

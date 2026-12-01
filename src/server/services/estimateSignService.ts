@@ -30,9 +30,19 @@ export async function createSignLink(db: Firestore, input: { workspaceId: string
     const state = signState(est, today);
     if (state === 'signed') throw new SignError(409, 'This estimate is already accepted');
     if (state !== 'open') throw new SignError(409, est.status === 'draft' ? 'Send the estimate first (it is a draft)' : 'This estimate can no longer be accepted');
-    if (typeof est.signToken === 'string' && SIGN_TOKEN.test(est.signToken)) return { token: est.signToken };
+    if (typeof est.signToken === 'string' && SIGN_TOKEN.test(est.signToken)) {
+      // PR-020: if the person who originally created this link has since lost the writer role
+      // (demoted, removed, or never a writer), the link is permanently refused by signEstimate.
+      // An authorized replacement writer must get a working link, so rotate the token to them
+      // rather than handing back the same rejected one.
+      const existingCreator = typeof est.signTokenBy === 'string' ? est.signTokenBy : '';
+      const creatorStillWriter = !existingCreator || WRITERS.includes(workspaceRole(ws as never, existingCreator));
+      if (creatorStillWriter) return { token: est.signToken };
+    }
     const token = `es_${crypto.randomBytes(24).toString('hex')}`;
-    t.update(ref, { signToken: token, signTokenAt: new Date().toISOString() });
+    // PR-020: record who asked the customer to sign, so a link cannot keep working after the person
+    // who made it loses the role that lets them make one (a demoted or removed writer's link is refused).
+    t.update(ref, { signToken: token, signTokenBy: input.uid, signTokenAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ESTIMATE_SIGN_LINK', entityType: 'estimates', entityId: input.estimateId,
       details: { description: `Made the signing link of estimate ${String(est.number || input.estimateId)}` },
@@ -80,10 +90,17 @@ export async function signEstimate(db: Firestore, token: string, input: { name?:
   const result = await db.runTransaction(async t => {
     const est = (await t.get(found.ref)).data();
     if (!est || est.signToken !== token) throw new SignError(404, 'This link is not valid any more. Ask for a new one.');
+    const ws = (await t.get(db.collection('workspaces').doc(String(est.workspaceId)))).data() || {};
+    // PR-020: a signing link only works while the person who made it can still make one. A viewer who
+    // read the token out of the estimate's data cannot sign through a link its creator has lost the
+    // role for (demoted, removed, or never a writer).
+    const creator = typeof est.signTokenBy === 'string' ? est.signTokenBy : '';
+    if (creator && !WRITERS.includes(workspaceRole(ws as never, creator))) {
+      throw new SignError(403, 'This signing link is no longer valid. Ask for a new one.');
+    }
     const state = signState(est, today);
     if (state === 'signed') throw new SignError(409, 'This estimate is already accepted');
     if (state !== 'open') throw new SignError(409, state === 'expired' ? 'This estimate has expired. Ask for a new one.' : 'This estimate can no longer be accepted');
-    const ws = (await t.get(db.collection('workspaces').doc(String(est.workspaceId)))).data() || {};
     const now = new Date().toISOString();
     const signature: EstimateSignature = {
       name: String(input.name).trim(), signedAt: now,

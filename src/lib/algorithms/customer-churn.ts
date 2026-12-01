@@ -33,7 +33,8 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
        tx.lines.forEach(l => {
           if (accounting.isRevenue(l.accountId)) {
              isRevenue = true;
-             txAmount += Math.abs(lineAmount(l, tx));
+             // PR-054: revenue is a credit (negative); negate so a credit note reduces the customer's value.
+             txAmount += -lineAmount(l, tx);
           }
        });
 

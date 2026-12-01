@@ -58,6 +58,9 @@ test('the vendor’s own approval always wins, and an expired one falls back wit
   assert.match(expired.reason, /expired/);
 
   assert.equal(suggestedWithholdingRate({ paymentType: 'royalty', residence: 'israel', date: DATE }), undefined, 'nothing is suggested where the table has no answer');
+  // Before the table's own start there is no default: a screen that reads ratePercent must not be
+  // pre-filled with the row's rate.
+  assert.equal(suggestedWithholdingRate({ paymentType: 'services-or-assets', residence: 'israel', date: '2025-06-01' }), undefined, 'no default is asserted before the table starts');
 });
 
 test('the suggestion reads a stored vendor through the existing helper', () => {

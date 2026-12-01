@@ -54,6 +54,28 @@ test('hand-checked thresholds and tests', () => {
   assert.equal(nexusThreshold('IL', '2026-01-02')?.transactions, null, 'the transaction test was removed');
 });
 
+test('the repealed 200-transaction tests no longer fire (AK, LA, ME, WY, IN)', () => {
+  // Each state repealed its transaction test; today (DATE) the row is revenue-only, and the watch
+  // no longer crosses on 250 orders. The repeal dates keep the historical rows intact.
+  for (const state of ['AK', 'LA', 'ME', 'WY', 'IN']) {
+    assert.equal(nexusThreshold(state, DATE)?.transactions, null, `${state}: revenue-only today`);
+    const watch = nexusWatch({ state, salesCents: 5_000_000, orders: 250 }, DATE)!;
+    assert.equal(watch.crossed, false, `${state}: $50,000 and 250 orders does not cross`);
+  }
+  // Before the repeal the transaction test was in force.
+  assert.equal(nexusThreshold('ME', '2021-06-01')?.transactions, 200, 'Maine before 1 Jan 2022');
+  assert.equal(nexusThreshold('LA', '2023-01-01')?.transactions, 200, 'Louisiana before 1 Aug 2023');
+  assert.equal(nexusThreshold('WY', '2024-01-01')?.transactions, 200, 'Wyoming before 1 Jul 2024');
+  assert.equal(nexusThreshold('AK', '2024-01-01')?.transactions, 200, 'Alaska before 1 Jan 2025');
+  assert.equal(nexusThreshold('IN', '2023-06-01')?.transactions, 200, 'Indiana before 1 Jan 2024');
+  // The repeal dates themselves flip to revenue-only.
+  assert.equal(nexusThreshold('ME', '2022-01-01')?.transactions, null);
+  assert.equal(nexusThreshold('LA', '2023-08-01')?.transactions, null);
+  assert.equal(nexusThreshold('WY', '2024-07-01')?.transactions, null);
+  assert.equal(nexusThreshold('AK', '2025-01-01')?.transactions, null);
+  assert.equal(nexusThreshold('IN', '2024-01-01')?.transactions, null);
+});
+
 test('the watch warns at 80% and crosses when the state’s test is met', () => {
   assert.equal(NEXUS_WARNING_RATIO, 0.8);
   const quiet = nexusWatch({ state: 'TX', salesCents: 100_000_00, orders: 5 }, DATE)!;

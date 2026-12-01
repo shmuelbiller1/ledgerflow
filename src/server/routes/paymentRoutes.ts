@@ -12,7 +12,7 @@ import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 
 import { computePlatformFeeQuote, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
-import { checkoutParamsFingerprint, getStripe, type Stripe } from '../services/stripeService';
+import { getStripe, type Stripe } from '../services/stripeService';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -267,14 +267,51 @@ paymentRouter.post('/payout-run', async (req, res) => {
         const replay = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, payoutFingerprint);
         if (replay) {
           const replayId = String((replay as { paymentId?: string; id?: string }).paymentId || (replay as { id?: string }).id || item.operationId);
-          const replayRef = String((replay as { referenceNumber?: string }).referenceNumber || `REPLAY-${item.operationId.slice(-8)}`);
+          const replayRef = (replay as { referenceNumber?: string }).referenceNumber;
+          const alreadyTransferred = typeof replayRef === 'string' && replayRef.length > 0;
+          let payoutReference: string;
+          if (alreadyTransferred) {
+            // The payment was booked and the transfer already sent on a previous attempt.
+            payoutReference = replayRef;
+          } else {
+            // PR-034 resumability: the payment was booked but the Stripe transfer failed before
+            // reaching the processor (or was rejected). The idempotency key for the transfer is
+            // stable per operationId, so retrying here sends the transfer that was never delivered
+            // without re-booking the payment or sending a second one.
+            const vendorDoc = vendorById.get(item.vendorId);
+            const connectDestination = vendorDoc && typeof vendorDoc.stripeConnectAccountId === 'string'
+              ? vendorDoc.stripeConnectAccountId.trim() : '';
+            if (!connectDestination) {
+              throw new Error(`Vendor "${item.vendorName}" has no connected payout account (stripeConnectAccountId). Use "Pay and download bank file" until connected.`);
+            }
+            const transferParams = {
+              amount: item.amountCents,
+              currency: payoutCurrency,
+              destination: connectDestination,
+              description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
+              metadata: {
+                workspaceId,
+                vendorId: item.vendorId,
+                payoutBatchId,
+                operationId: item.operationId,
+                platformFeeCents: String(feeQuote.platformFeeCents),
+              },
+            };
+            const transferKey = `payout_${workspaceId}_${item.operationId}`.slice(0, 255);
+            const transfer = await stripe.transfers.create(transferParams, { idempotencyKey: transferKey });
+            payoutReference = transfer.id;
+            await db.collection('payments').doc(replayId).update({
+              referenceNumber: payoutReference,
+              memo: `Processor ACH payout (${payoutBatchId}) · ${payoutReference}`,
+            });
+          }
           completed.push({
             vendorId: item.vendorId,
             vendorName: item.vendorName,
             paymentId: replayId,
             amountCents: item.amountCents,
             platformFeeCents: feeQuote.platformFeeCents,
-            payoutReference: replayRef,
+            payoutReference,
           });
           totalDisbursedCents += item.amountCents;
           totalPlatformFeeCents += feeQuote.platformFeeCents;
@@ -292,6 +329,31 @@ paymentRouter.post('/payout-run', async (req, res) => {
           throw new Error(`Vendor "${item.vendorName}" has no connected payout account (stripeConnectAccountId). Use "Pay and download bank file" until connected.`);
         }
 
+        // PR-034: validate and book the payment BEFORE any money moves. createPaymentIdempotent runs
+        // createPaymentInTransaction (approval limit, locked period, cash account, currency and
+        // overpayment checks) and writes the payment in one transaction; if it refuses, no transfer is
+        // sent, so a refusal can never leave unbooked cash out. The Stripe idempotency key is stable
+        // per operationId (the date is not in the fingerprint), so retrying the same operation cannot
+        // send a second transfer.
+        const created = await createPaymentIdempotent(
+          db,
+          {
+            workspaceId,
+            uid: authReq.user.uid,
+            amountCents: item.amountCents,
+            paymentDate: effectiveDate,
+            cashAccountId,
+            paymentMethod: 'vendor_payout',
+            memo: `Processor ACH payout (${payoutBatchId})`,
+            vendorId: item.vendorId,
+            entityName: item.vendorName,
+            allocations: item.allocations,
+          },
+          item.operationId,
+          payoutFingerprint,
+        );
+        const paymentId = String((created as { paymentId?: string; id?: string }).paymentId || (created as { id?: string }).id || item.operationId);
+
         const transferParams = {
           amount: item.amountCents,
           currency: payoutCurrency,
@@ -305,29 +367,15 @@ paymentRouter.post('/payout-run', async (req, res) => {
             platformFeeCents: String(feeQuote.platformFeeCents),
           },
         };
-        const transferKey = `payout_${workspaceId}_${item.operationId}_${checkoutParamsFingerprint(transferParams)}`.slice(0, 255);
+        const transferKey = `payout_${workspaceId}_${item.operationId}`.slice(0, 255);
         const transfer = await stripe.transfers.create(transferParams, { idempotencyKey: transferKey });
         const payoutReference = transfer.id;
 
-        const created = await createPaymentIdempotent(
-          db,
-          {
-            workspaceId,
-            uid: authReq.user.uid,
-            amountCents: item.amountCents,
-            paymentDate: effectiveDate,
-            cashAccountId,
-            paymentMethod: 'vendor_payout',
-            referenceNumber: payoutReference,
-            memo: `Processor ACH payout (${payoutBatchId}) · ${payoutReference}`,
-            vendorId: item.vendorId,
-            entityName: item.vendorName,
-            allocations: item.allocations,
-          },
-          item.operationId,
-          payoutFingerprint,
-        );
-        const paymentId = String((created as { paymentId?: string; id?: string }).paymentId || (created as { id?: string }).id || item.operationId);
+        // record the processor reference on the payment that is already booked
+        await db.collection('payments').doc(paymentId).update({
+          referenceNumber: payoutReference,
+          memo: `Processor ACH payout (${payoutBatchId}) · ${payoutReference}`,
+        });
         completed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,

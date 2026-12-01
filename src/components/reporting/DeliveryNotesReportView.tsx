@@ -18,7 +18,7 @@ import {
   type DeliveryNoteOrder,
 } from '../../lib/deliveryNoteDocument';
 import { orderDeliveries, type Delivery } from '../../lib/deliveries';
-import { downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { Customer, Estimate, InventoryItem, Invoice, Transaction } from '../../types';
 import ReportTableScroll from './ReportTableScroll';
@@ -224,6 +224,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
 
   const exportCsv = () => {
     if (!doc || !selected) return;
+    const money = csvMoneyIn(selected.currency);
     downloadCsv(
       `delivery-note-${doc.number}.csv`,
       columns,
@@ -231,8 +232,8 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
         const base: Array<string | number> = [r.item, r.quantity];
         if (doc.showPrices) {
           base.push(
-            r.unitPriceCents !== undefined ? (r.unitPriceCents / 100).toFixed(2) : '',
-            r.amountCents !== undefined ? (r.amountCents / 100).toFixed(2) : '',
+            r.unitPriceCents !== undefined ? money(r.unitPriceCents) : '',
+            r.amountCents !== undefined ? money(r.amountCents) : '',
           );
         }
         if (hasSerials) base.push(r.serials || '');

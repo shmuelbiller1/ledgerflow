@@ -11,6 +11,7 @@ import { customerTaxCertificates } from '../../lib/customerTaxCertificates';
 import { taxExemptionOf } from '../../lib/taxExemption';
 import {
   certificateTypeName,
+  SST_ASSOCIATE_STATES,
   SST_MEMBER_STATES,
   US_EXEMPTION_CERTIFICATE_TYPES,
 } from '../../lib/tax/usExemptionCertificates';
@@ -85,7 +86,7 @@ function ScopedCertificates(){
     />
     <details className="text-xs text-[var(--muted)] space-y-2 pt-2 border-t border-[var(--line)]">
       <summary className="cursor-pointer font-medium text-[var(--text)]">{reportText('r.us-sales-tax-exemption-certificate-types-multist', 'US sales-tax exemption certificate types & multistate forms (reference)')}</summary>
-      <p>{reportText('r.streamlined-sales-tax-sst-full-member-states', 'Streamlined Sales Tax (SST) full member states (')}{SST_MEMBER_STATES.length}): {SST_MEMBER_STATES.join(', ')}{reportText('r.each-state-s-own-instructions-govern-which-certi', '. Each state’s own instructions govern which certificates it accepts.')}</p>
+      <p>{reportText('r.streamlined-sales-tax-sst-full-member-states', 'Streamlined Sales Tax (SST) full member states (')}{SST_MEMBER_STATES.length}): {SST_MEMBER_STATES.join(', ')}{SST_ASSOCIATE_STATES.length>0?`; ${reportText('r.associate-member', 'associate member')} ${SST_ASSOCIATE_STATES.join(', ')}`:''}{reportText('r.each-state-s-own-instructions-govern-which-certi', '. Each state’s own instructions govern which certificates it accepts.')}</p>
       <dl className="space-y-1">
         {US_EXEMPTION_CERTIFICATE_TYPES.map(t=>(
           <div key={t.id}>

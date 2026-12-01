@@ -313,7 +313,7 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
     ];
 
     test('calculateSafeToSpend calculates tax reserve, recommended operating reserve, and disposable cash', () => {
-      const result = calculateSafeToSpend(mockTransactions, mockAccounts, 'c_corp');
+      const result = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'c_corp' });
 
       assert.equal(result.revenueCents, 5000000);
       assert.equal(result.expensesCents, 1000000);
@@ -324,7 +324,7 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
     });
 
     test('calculateSafeToSpend pass_through tax rate calculates 25% blended tax', () => {
-      const result = calculateSafeToSpend(mockTransactions, mockAccounts, 'pass_through');
+      const result = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'pass_through' });
       assert.equal(result.estimatedTaxCents, 1000000);
       assert.equal(result.safeToSpendCents, 3000000);
     });

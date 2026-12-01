@@ -7,7 +7,8 @@ import {
   type HashChainableAuditEntry,
 } from './auditHashChain';
 import { isIncomeAccount, resolveAccountRole } from './accountUtils';
-import { csvMoney, toCsv } from './csvExport';
+import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
+import { convertMinorUnits } from './currencyMinorUnits';
 import { calculateAmountDue, depositAppliedCents } from './documentMath';
 import { isPostable, lineAmount } from './txFilters';
 import { trimChar } from './textShape';
@@ -196,6 +197,8 @@ export function buildLenderReadyPackage(
   input: LenderReadyPackageInput,
 ): { files: EvidenceFile[]; summary: LenderPackageSummary } {
   const currency = input.workspace.currency || 'USD';
+  // Every book-currency figure is written in the workspace currency's own minor units.
+  const bookMoney = csvMoneyForBook(currency);
   const accountById = new Map<string, ChartAccount>();
   for (const acc of input.accounts) {
     accountById.set(acc.id, acc);
@@ -262,9 +265,9 @@ export function buildLenderReadyPackage(
       acc?.code || '',
       acc?.name || accId,
       acc?.type || 'unclassified',
-      csvMoney(bal.debits),
-      csvMoney(bal.credits),
-      csvMoney(bal.net),
+      bookMoney(bal.debits),
+      bookMoney(bal.credits),
+      bookMoney(bal.net),
       currency,
     ]);
   }
@@ -272,9 +275,9 @@ export function buildLenderReadyPackage(
     '',
     'TOTAL TRIAL BALANCE',
     '',
-    csvMoney(totalDebitsCents),
-    csvMoney(totalCreditsCents),
-    csvMoney(totalDebitsCents - totalCreditsCents),
+    bookMoney(totalDebitsCents),
+    bookMoney(totalCreditsCents),
+    bookMoney(totalDebitsCents - totalCreditsCents),
     currency,
   ]);
 
@@ -298,19 +301,19 @@ export function buildLenderReadyPackage(
       // Revenue / income is credit-normal (-net)
       const rev = -per.net;
       revenueCents += rev;
-      isRows.push(['Revenue', acc?.code || '', acc?.name || accId, csvMoney(rev), currency]);
+      isRows.push(['Revenue', acc?.code || '', acc?.name || accId, bookMoney(rev), currency]);
     } else {
       // Cost of Goods Sold and Expense are debit-normal (+net)
       const exp = per.net;
       expenseCents += exp;
       const label = section === 'cogs' ? 'Cost of Goods Sold' : 'Expense';
-      isRows.push([label, acc?.code || '', acc?.name || accId, csvMoney(exp), currency]);
+      isRows.push([label, acc?.code || '', acc?.name || accId, bookMoney(exp), currency]);
     }
   }
   const netIncomeCents = revenueCents - expenseCents;
-  isRows.push(['Summary', '', 'Total Revenue', csvMoney(revenueCents), currency]);
-  isRows.push(['Summary', '', 'Total Expenses', csvMoney(expenseCents), currency]);
-  isRows.push(['Summary', '', 'Net Income', csvMoney(netIncomeCents), currency]);
+  isRows.push(['Summary', '', 'Total Revenue', bookMoney(revenueCents), currency]);
+  isRows.push(['Summary', '', 'Total Expenses', bookMoney(expenseCents), currency]);
+  isRows.push(['Summary', '', 'Net Income', bookMoney(netIncomeCents), currency]);
 
   // 03 — Balance Sheet as of period.to
   let totalAssetsCents = 0;
@@ -326,28 +329,28 @@ export function buildLenderReadyPackage(
     if (section === 'liability') {
       const liab = -bal.net;
       totalLiabilitiesCents += liab;
-      bsRows.push(['Liability', acc?.code || '', acc?.name || accId, csvMoney(liab), currency]);
+      bsRows.push(['Liability', acc?.code || '', acc?.name || accId, bookMoney(liab), currency]);
     } else if (section === 'equity') {
       const eq = -bal.net;
       statedEquityCents += eq;
-      bsRows.push(['Equity', acc?.code || '', acc?.name || accId, csvMoney(eq), currency]);
+      bsRows.push(['Equity', acc?.code || '', acc?.name || accId, bookMoney(eq), currency]);
     } else {
       // Asset (or unclassified balance-sheet account): debit-normal (+net)
       totalAssetsCents += bal.net;
-      bsRows.push(['Asset', acc?.code || '', acc?.name || accId, csvMoney(bal.net), currency]);
+      bsRows.push(['Asset', acc?.code || '', acc?.name || accId, bookMoney(bal.net), currency]);
     }
   }
 
   const retainedEarningsTotalCents = priorIncomeAndExpenseNetCents.value + netIncomeCents;
   if (retainedEarningsTotalCents !== 0 || bsRows.length > 0) {
-    bsRows.push(['Equity', 'RE-CURR', 'Retained Earnings & Current Period Net Income', csvMoney(retainedEarningsTotalCents), currency]);
+    bsRows.push(['Equity', 'RE-CURR', 'Retained Earnings & Current Period Net Income', bookMoney(retainedEarningsTotalCents), currency]);
   }
   const totalEquityWithRetainedCents = statedEquityCents + retainedEarningsTotalCents;
   const bsDifferenceCents = totalAssetsCents - (totalLiabilitiesCents + totalEquityWithRetainedCents);
-  bsRows.push(['Summary', '', 'Total Assets', csvMoney(totalAssetsCents), currency]);
-  bsRows.push(['Summary', '', 'Total Liabilities', csvMoney(totalLiabilitiesCents), currency]);
-  bsRows.push(['Summary', '', 'Total Equity (incl. Retained Earnings)', csvMoney(totalEquityWithRetainedCents), currency]);
-  bsRows.push(['Summary', '', 'Balance Check (Assets - Liabilities - Equity)', csvMoney(bsDifferenceCents), currency]);
+  bsRows.push(['Summary', '', 'Total Assets', bookMoney(totalAssetsCents), currency]);
+  bsRows.push(['Summary', '', 'Total Liabilities', bookMoney(totalLiabilitiesCents), currency]);
+  bsRows.push(['Summary', '', 'Total Equity (incl. Retained Earnings)', bookMoney(totalEquityWithRetainedCents), currency]);
+  bsRows.push(['Summary', '', 'Balance Check (Assets - Liabilities - Equity)', bookMoney(bsDifferenceCents), currency]);
 
   // 04 — AR & AP Aging reconstructed as of period.to
   const agingRows: string[][] = [];
@@ -359,7 +362,8 @@ export function buildLenderReadyPackage(
     const dueCents = reconstructDocumentOpenCentsAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments);
     if (dueCents <= 0) continue;
     const invDate = String(inv.date || '').slice(0, 10);
-    openReceivablesCents += dueCents;
+    // The row keeps the document's own figure in its own currency; the total is converted to home.
+    openReceivablesCents += convertMinorUnits(dueCents, inv.exchangeRate && inv.exchangeRate > 0 ? inv.exchangeRate : 1, inv.currency || currency, currency);
     const dueDay = String(inv.dueDate || inv.date || input.period.to).slice(0, 10);
     const pastDue = dayDiff(dueDay, input.period.to);
     agingRows.push([
@@ -370,7 +374,7 @@ export function buildLenderReadyPackage(
       dueDay,
       String(Math.max(0, pastDue)),
       agingBucket(pastDue),
-      csvMoney(dueCents),
+      csvMoneyIn(inv.currency || currency)(dueCents),
       inv.currency || currency,
     ]);
   }
@@ -379,7 +383,7 @@ export function buildLenderReadyPackage(
     const dueCents = reconstructDocumentOpenCentsAsOf(bill, 'bill', input.period.to, generatedDay, input.payments);
     if (dueCents <= 0) continue;
     const billDate = String(bill.date || '').slice(0, 10);
-    openPayablesCents += dueCents;
+    openPayablesCents += convertMinorUnits(dueCents, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency || currency, currency);
     const dueDay = String(bill.dueDate || bill.date || input.period.to).slice(0, 10);
     const pastDue = dayDiff(dueDay, input.period.to);
     agingRows.push([
@@ -390,7 +394,7 @@ export function buildLenderReadyPackage(
       dueDay,
       String(Math.max(0, pastDue)),
       agingBucket(pastDue),
-      csvMoney(dueCents),
+      csvMoneyIn(bill.currency || currency)(dueCents),
       bill.currency || currency,
     ]);
   }
@@ -425,7 +429,7 @@ export function buildLenderReadyPackage(
       'Bank Reconciliation',
       acc?.name || accId,
       String(r.statementDate || '').slice(0, 10),
-      `Statement balance ${csvMoney(stmtBal)} ${currency} · ${clearedIds.length} cleared · diff ${csvMoney(diff)}`,
+      `Statement balance ${bookMoney(stmtBal)} ${currency} · ${clearedIds.length} cleared · diff ${bookMoney(diff)}`,
     ]);
   }
 
@@ -474,14 +478,14 @@ export function buildLenderReadyPackage(
     `  Chained Audit Entries Verified:                ${chainVerification.chainedCount} (legacy pre-chain: ${chainVerification.legacyUnchainedCount})`,
     '',
     'KEY FINANCIAL FIGURES',
-    `  Period Revenue:                                ${csvMoney(revenueCents)} ${currency}`,
-    `  Period Operating Expenses:                     ${csvMoney(expenseCents)} ${currency}`,
-    `  Period Net Income:                             ${csvMoney(netIncomeCents)} ${currency}`,
-    `  Ending Total Assets:                           ${csvMoney(totalAssetsCents)} ${currency}`,
-    `  Ending Total Liabilities:                      ${csvMoney(totalLiabilitiesCents)} ${currency}`,
-    `  Ending Total Equity (incl. Retained):          ${csvMoney(totalEquityWithRetainedCents)} ${currency}`,
-    `  Open Accounts Receivable:                      ${csvMoney(openReceivablesCents)} ${currency}`,
-    `  Open Accounts Payable:                         ${csvMoney(openPayablesCents)} ${currency}`,
+    `  Period Revenue:                                ${bookMoney(revenueCents)} ${currency}`,
+    `  Period Operating Expenses:                     ${bookMoney(expenseCents)} ${currency}`,
+    `  Period Net Income:                             ${bookMoney(netIncomeCents)} ${currency}`,
+    `  Ending Total Assets:                           ${bookMoney(totalAssetsCents)} ${currency}`,
+    `  Ending Total Liabilities:                      ${bookMoney(totalLiabilitiesCents)} ${currency}`,
+    `  Ending Total Equity (incl. Retained):          ${bookMoney(totalEquityWithRetainedCents)} ${currency}`,
+    `  Open Accounts Receivable:                      ${bookMoney(openReceivablesCents)} ${currency}`,
+    `  Open Accounts Payable:                         ${bookMoney(openPayablesCents)} ${currency}`,
     '',
     'SCHEDULE SHA-256 CHECKSUM MANIFEST (verify with `shasum -a 256 -c`)',
     ...manifestLines,

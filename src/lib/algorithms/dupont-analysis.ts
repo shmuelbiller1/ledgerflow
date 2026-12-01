@@ -32,11 +32,12 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
        tx.lines.forEach(l => {
           const amt = lineAmount(l, tx);
           if (accounting.isRevenue(l.accountId)) {
-             const absAmt = Math.abs(amt);
-             revenue += absAmt;
-             netIncome += absAmt;
+             // PR-054: revenue lines are credits (negative); negate so sales add and credit notes/reversals subtract.
+             revenue += -amt;
+             netIncome += -amt;
           } else if (accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)) {
-             netIncome -= Math.abs(amt);
+             // Expenses/COGS are debits (positive); a reversal credit reduces them.
+             netIncome -= amt;
           }
        });
     });

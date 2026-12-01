@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
@@ -116,7 +117,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     const concentrationPct = sortedEntities.length > 0 ? (entitiesTo80 / sortedEntities.length) * 100 : 0;
     
     const insights = [];
-    insights.push(`Analyzed ${sortedEntities.length} unique entities generating $${(totalVolume / 100).toLocaleString()}.`);
+    insights.push(`Analyzed ${sortedEntities.length} unique entities generating ${formatCurrency(totalVolume, ctx.reportingCurrency)}.`);
     
     if (concentrationPct <= 20) {
       insights.push(`⚠️ High Concentration Risk: 80% of volume comes from just ${entitiesTo80} entities (${concentrationPct.toFixed(1)}% of total pool).`);

@@ -15,7 +15,7 @@ import { findItemByBarcode, isScannerBurst, readScan } from '../../lib/barcodeSc
 import { loadWorkspaceStockMoves } from '../../lib/cycleCountApi';
 import { NO_LOCATION, type StockMove } from '../../lib/stockMoves';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getCurrencyDivisor, getLocalDateISO } from '../../lib/utils';
 import WarehouseOperationsReportView from './WarehouseOperationsReportView';
 import InventoryWorkflowTabs from './InventoryWorkflowTabs';
 import ReportEmptyState from './ReportEmptyState';
@@ -178,11 +178,14 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
         <span className={`text-xs px-2 py-1 rounded ${marked ? 'bg-[var(--panel)] text-[var(--text)]' : 'bg-[var(--panel)] text-[var(--muted)]'}`}>{marked ? fill(reportText('r.ready-marked-by-0', 'Ready — marked by {0}'), { 0: sheet.markedReadyBy || 'a person' }) : reportText('r.open', 'Open')}</span>
         <button type="button" onClick={onMarkReady} disabled={marked || Boolean(problem)} className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">{reportText('r.mark-ready-no-posting', 'Mark ready (no posting)')}</button>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
-          onClick={() => downloadCsv(`cycle-count-${sheet.date}`, CSV_HEADERS, sheet.rows.map(row => [
+          onClick={() => downloadCsv(`cycle-count-${sheet.date}`, CSV_HEADERS, sheet.rows.map(row => {
+            const divisor = getCurrencyDivisor(currency);
+            return [
             row.itemName, row.sku || '', row.expected, row.counted ?? '', row.counted === undefined ? '' : row.counted - row.expected,
-            row.unitCostCents / 100, row.counted === undefined ? '' : ((row.counted - row.expected) * row.unitCostCents) / 100,
+            row.unitCostCents / divisor, row.counted === undefined ? '' : ((row.counted - row.expected) * row.unitCostCents) / divisor,
             row.unexplained ? 'No — check the history' : 'Yes',
-          ]))}>{reportText('r.export-csv', 'Export CSV')}</button>
+            ];
+          }))}>{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
 
       <p className="text-sm text-[var(--text)]">
