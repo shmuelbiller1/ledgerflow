@@ -42,6 +42,17 @@ what the test actually asserts (the memory command pins describe command-envelop
 positive controls, not the GET routes). The SEC-1 gate fails if any of those entries' source,
 policy or metadata changes, until a reviewer re-checks them.
 
+### Re-review: `document.remove` after #1094 (revision `c98dfb9…`)
+
+#1094 (PR-027) changed `src/server/commands/attachments.ts`: `document.save`'s **preview** now 404s
+when the stored document belongs to another workspace. A command fingerprint covers the whole owning
+file, so the `document.remove` pin went stale and the SEC-1 gate turned `main` red. Re-checked:
+`documentRemoveCommand` (handler, preview, `checkRemoval`), `mayRemoveAttachment`, its roles and
+API-key metadata are unchanged, and `document.remove` is not `selfCommitting`, so the new PR-023 executor
+branch from the same PR does not apply to it. `security-sec2-cross-workspace.test.ts` ran against a fresh
+PostgreSQL 17.7 with all migrations: **6 passed, 0 failed**, including the attachments case. The pin's
+assertions still hold as written. Only `fingerprint` and `reviewedAtRevision` changed.
+
 ## Inventory regeneration
 
 `docs/security/authz-inventory.json` was regenerated (entries only; `runtimeRoutes` preserved)
