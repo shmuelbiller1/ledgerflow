@@ -542,6 +542,182 @@
       ],
       "assertions": "SEC-2b: assistant-token tools get_record/search_records never surface B rows (404 for B id, zero matches for B secret name) while own ids answer 200; B rows unchanged.",
       "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/usage'#1",
+      "fingerprint": "9c5c3dba9c44a21b0b881db3c8199f70ff1df3dd5d731959c6032feafebcc013",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:workspaceId/usage'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's /usage is refused (403/404, never downgraded to a viewer read) with no B data in the answer; B owner reads own usage 200; A owner reads own 200; member viewer reads own 200 (viewer-permitted route).",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/modules/records'#1",
+      "fingerprint": "7b58d081d18dada9b91af34c86c9d38ad16cd4bb30f2e6baf3f66fc4beb0b76e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:workspaceId/modules/records'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's modules/records is refused with no B data in the answer; B owner reads own 200; A owner and member viewer read own 200.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/roles'#1",
+      "fingerprint": "04addcf9f13c99d5bab41a4e397d7fec34bfe29c456c4838043668dc7b50e48b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:workspaceId/roles'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "validateWorkspaceMember"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's /roles (which returns ownerUid and role assignments) is refused with no B data in the answer; B owner reads own 200; A owner and member viewer read own 200.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/repostRoutes.ts:repostRouter.get '/queue'#1",
+      "fingerprint": "9ac1491b0a1124af1e0e1220c7c5468c2c26c6b6b0655a8b7b308b61f0bb813c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/queue'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "/Unauthorized|not a member|FORBIDDEN/i.test",
+          "res.status(/Unauthorized|not a member|FORBIDDEN/i.test(errorMessage(e)) ? 403 : 400).json",
+          "validateWorkspaceMember"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's repost queue via ?workspaceId= is refused with no B data in the answer; B owner reads own 200; A owner and member viewer read own 200.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/stockClosingRoutes.ts:router.get '/stock-closing'#1",
+      "fingerprint": "b0f5da48b6177803656bde486d1a20f0c9b2d0127dc78396279cb1b6ea9def2b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/stock-closing'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's stock-closing via ?workspaceId= is refused with no B data in the answer; B owner reads own 200; A owner and member viewer read own 200.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/invites'#1",
+      "fingerprint": "90c8ce9bd3d4fd9db512d5fc99cbfcb646fb247c19856782cdea1d8bf3dd2aab",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:workspaceId/invites'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A reading B's /invites is refused with no B data in the answer; B owner reads own 200; A owner reads own 200; member viewer is 403 (owner/accountant-only route).",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
+      "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/webhooks\"",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A listing B's webhooks via ?workspaceId= is refused with no B data in the answer; B owner lists own 200; A owner lists own 200; member viewer is 403.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
+      "fingerprint": "86e9f0b2bd10130ecba1ccea3a468c51f103e73a680b3558b3aef78fb22668ee",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/integrations\"",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner', 'accountant'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assertions": "SEC-2c: non-member owner-A listing B's integrations via ?workspaceId= is refused with no B data in the answer; B owner lists own 200; A owner lists own 200; member viewer is 403.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
     }
   ]
 }
