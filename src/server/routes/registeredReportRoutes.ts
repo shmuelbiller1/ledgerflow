@@ -15,6 +15,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import type { ReportReadScope } from '../reports/readScope';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { formatRegisteredReportCsv, type ReportOutput } from '../reports/registry';
+import { formatRegisteredReportXlsx } from '../reports/registry/xlsxWriter';
 import {
   executeRegisteredReport,
   listRegisteredReportsMetadata,
@@ -101,11 +102,11 @@ export function createRegisteredReportRouter(
     }
 
     const formatRaw = typeof req.query.format === 'string' ? req.query.format : 'json';
-    if (formatRaw !== 'json' && formatRaw !== 'csv') {
+    if (formatRaw !== 'json' && formatRaw !== 'csv' && formatRaw !== 'xlsx') {
       return res.status(400).json({
         status: 'error',
         code: 'INVALID_INPUT',
-        message: 'format must be json or csv',
+        message: 'format must be json, csv, or xlsx',
       });
     }
     const locale = req.query.locale === 'he' ? 'he' : 'en';
@@ -150,6 +151,16 @@ export function createRegisteredReportRouter(
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="${safeId}-${datePart}.csv"`);
         return res.send(formatRegisteredReportCsv(output, locale));
+      }
+
+      if (formatRaw === 'xlsx') {
+        const safeId = output.reportId.replace(/[^a-z0-9-]/gi, '-');
+        const datePart = output.generatedAt.slice(0, 10);
+        const xlsxBuffer = formatRegisteredReportXlsx(output, locale);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeId}-${datePart}.xlsx"`);
+        res.setHeader('Content-Length', String(xlsxBuffer.length));
+        return res.send(xlsxBuffer);
       }
 
       return res.json(output);

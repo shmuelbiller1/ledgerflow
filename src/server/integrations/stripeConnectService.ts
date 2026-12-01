@@ -9,16 +9,25 @@
 import type { Firestore } from '../db/firestore';
 import { guardEffect } from '../services/sandboxEffects';
 import { getStripe, type Stripe } from '../services/stripeService';
+import { ingestExternalRecordViaCommand } from './commandIngestion';
 import {
+  disconnectIntegrationConnection,
   listIntegrationConnections,
+  markConnectionReauthRequired,
   upsertIntegrationConnection,
   type PublicIntegrationConnection,
 } from './connectionVault';
+import {
+  registerInboundWebhookProcessor,
+  type InboundWebhookContext,
+  type InboundWebhookProcessor,
+} from './inboundWebhookGateway';
 import {
   registerIntegrationSyncAdapter,
   type ExternalSyncItem,
   type IntegrationSyncAdapter,
 } from './syncEngine';
+import { quarantineSyncException } from './syncQuarantine';
 
 export interface StripeConnectClientLike {
   accounts: {
@@ -411,4 +420,200 @@ export function registerStripeConnectSyncAdapter(
   deps: { stripe?: StripeConnectClientLike } = {},
 ): () => void {
   return registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter(deps));
+}
+
+function asPlainObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * Stripe Connect inbound webhook lifecycle processor (`#1073 §3 INT-1` Phase 2).
+ *
+ * Handles:
+ *  - `account.updated`: updates connected-account capabilities & onboarding state in `integrationConnections`,
+ *    marking `reauth_required` when Stripe disables the account for past-due or rejected requirements.
+ *  - `account.application.deauthorized`: marks the workspace's Stripe connection `disconnected`.
+ *  - `payout.paid`: posts an idempotent clearing-to-bank transfer (`journal.create`) via `externalEntityLinks`,
+ *    or quarantines `UNMAPPED_ACCOUNT` when `cashAccountId` / `payoutBankAccountId` is not yet configured.
+ *  - `payout.failed`: records a diagnostic exception in `syncExceptions` for operator triage.
+ */
+export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
+  return async (ctx: InboundWebhookContext): Promise<void> => {
+    const { db, connection, eventType, payload } = ctx;
+    const dataWrapper = asPlainObject(payload.data);
+    const obj = asPlainObject(dataWrapper.object);
+    const nowIso = new Date().toISOString();
+
+    if (eventType === 'account.application.deauthorized') {
+      await disconnectIntegrationConnection(db, connection.workspaceId, connection.id);
+      return;
+    }
+
+    if (eventType === 'account.updated') {
+      const chargesEnabled = Boolean(obj.charges_enabled);
+      const payoutsEnabled = Boolean(obj.payouts_enabled);
+      const detailsSubmitted = Boolean(obj.details_submitted);
+      const reqs = asPlainObject(obj.requirements);
+      const disabledReason =
+        typeof reqs.disabled_reason === 'string' && reqs.disabled_reason.trim()
+          ? reqs.disabled_reason.trim()
+          : null;
+
+      const needsReauth =
+        disabledReason !== null &&
+        (disabledReason.startsWith('requirements.past_due') || disabledReason.startsWith('rejected.'));
+      if (needsReauth) {
+        await markConnectionReauthRequired(
+          db,
+          connection.workspaceId,
+          connection.id,
+          `Stripe Connect account requires attention (${disabledReason})`,
+        );
+      }
+      await db.runTransaction(async tx => {
+        const ref = db.collection('integrationConnections').doc(connection.id);
+        const snap = await tx.get(ref);
+        if (!snap.exists) return;
+        const existing = asPlainObject(snap.data());
+        const prevMeta = asPlainObject(existing.metadata);
+        const nextMeta: Record<string, unknown> = {
+          ...prevMeta,
+          chargesEnabled,
+          payoutsEnabled,
+          detailsSubmitted,
+          disabledReason,
+          onboardingComplete: chargesEnabled && detailsSubmitted,
+        };
+        const nextStatus = needsReauth
+          ? 'reauth_required'
+          : chargesEnabled && detailsSubmitted
+            ? 'connected'
+            : (existing.status ?? connection.status);
+        tx.set(ref, {
+          ...existing,
+          metadata: nextMeta,
+          status: nextStatus,
+          ...(nextStatus === 'connected' ? { lastError: null } : {}),
+          updatedAt: nowIso,
+        });
+      });
+      return;
+    }
+
+    if (eventType === 'payout.failed') {
+      const payoutId = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : ctx.externalEventId;
+      const failureCode = typeof obj.failure_code === 'string' ? obj.failure_code : 'payout_failed';
+      const failureMessage =
+        typeof obj.failure_message === 'string' && obj.failure_message.trim()
+          ? obj.failure_message.trim()
+          : `Stripe payout ${payoutId} failed (${failureCode})`;
+      await quarantineSyncException(db, {
+        workspaceId: connection.workspaceId,
+        connectionId: connection.id,
+        provider: 'stripe',
+        entityType: 'transaction',
+        externalId: payoutId,
+        reasonCode: 'VALIDATION_REFUSED',
+        message: failureMessage,
+        payload: {
+          payoutId,
+          failureCode,
+          amount: obj.amount ?? null,
+          currency: obj.currency ?? null,
+        },
+      });
+      return;
+    }
+
+    if (eventType === 'payout.paid') {
+      const payoutId = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : '';
+      const rawAmount = typeof obj.amount === 'number' && Number.isFinite(obj.amount) ? Math.round(obj.amount) : 0;
+      if (!payoutId || rawAmount <= 0) return;
+
+      const meta = (connection.metadata ?? {}) as Record<string, unknown>;
+      const clearingAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId.trim() : '';
+      const payoutBankAccountId =
+        typeof meta.payoutBankAccountId === 'string' ? meta.payoutBankAccountId.trim() : '';
+      const currency =
+        typeof obj.currency === 'string' && obj.currency.trim()
+          ? obj.currency.trim().toUpperCase()
+          : 'USD';
+
+      if (!clearingAccountId || !payoutBankAccountId) {
+        await quarantineSyncException(db, {
+          workspaceId: connection.workspaceId,
+          connectionId: connection.id,
+          provider: 'stripe',
+          entityType: 'transaction',
+          externalId: payoutId,
+          reasonCode: 'UNMAPPED_ACCOUNT',
+          message:
+            'Stripe payout received before cashAccountId and payoutBankAccountId were mapped on the connection.',
+          payload: {
+            payoutId,
+            amount: rawAmount,
+            currency,
+          },
+        });
+        return;
+      }
+
+      const arrivalSec =
+        typeof obj.arrival_date === 'number' && Number.isFinite(obj.arrival_date)
+          ? obj.arrival_date
+          : typeof obj.created === 'number' && Number.isFinite(obj.created)
+            ? obj.created
+            : Math.floor(Date.now() / 1000);
+      const dateIso = new Date(arrivalSec * 1000).toISOString().slice(0, 10);
+      const description =
+        typeof obj.description === 'string' && obj.description.trim()
+          ? obj.description.trim()
+          : `Stripe payout ${payoutId}`;
+
+      const wsSnap = await db.collection('workspaces').doc(connection.workspaceId).get();
+      const ownerUid =
+        typeof wsSnap.data()?.uid === 'string' && wsSnap.data()?.uid
+          ? String(wsSnap.data()?.uid)
+          : connection.createdBy || 'system:stripe-webhook';
+
+      await ingestExternalRecordViaCommand({
+        db,
+        workspaceId: connection.workspaceId,
+        actorUser: { uid: ownerUid },
+        connectionId: connection.id,
+        provider: 'stripe',
+        entityType: 'transaction',
+        externalId: payoutId,
+        externalVersion: 'paid',
+        commandName: 'journal.create',
+        input: {
+          transaction: {
+            workspaceId: connection.workspaceId,
+            date: dateIso,
+            description,
+            currency,
+            totalAmountCents: rawAmount,
+            status: 'completed',
+            type: 'actual',
+            lines: [
+              { accountId: payoutBankAccountId, amountCents: rawAmount, description },
+              { accountId: clearingAccountId, amountCents: -rawAmount, description },
+            ],
+          },
+        },
+        diagnosticPayload: {
+          payoutId,
+          amount: rawAmount,
+          currency,
+          date: dateIso,
+        },
+      });
+    }
+  };
+}
+
+export function registerStripeConnectWebhookProcessor(): () => void {
+  return registerInboundWebhookProcessor('stripe', createStripeConnectWebhookProcessor());
 }

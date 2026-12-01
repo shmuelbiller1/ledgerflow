@@ -5,7 +5,12 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
 import { useTeamRequests } from './useTeamRequests';
 import { multiFactor } from '../lib/db/auth';
-import { accessReviewRows, TWO_STEP_CHANGED, type AccessReviewRow } from '../lib/accessReview';
+import {
+  accessReviewRows,
+  TWO_STEP_CHANGED,
+  type AccessReviewRow,
+  type MemberSecurityOverride,
+} from '../lib/accessReview';
 
 /**
  * Everything the access review (C-35) and the audit evidence pack (C-36) read: the workspace's
@@ -28,6 +33,7 @@ interface TeamState {
   members: string[];
   ownerUid: string;
   roles: Record<string, string>;
+  memberSecurity?: Record<string, MemberSecurityOverride>;
   error: string;
 }
 
@@ -45,15 +51,26 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
   const loadTeam = useCallback(async () => {
     setTeam(current => ({ ...current, status: 'loading', error: '' }));
     try {
-      const [members, roles] = await Promise.all([
-        request(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/members`),
-        request(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/roles`),
+      const encWs = encodeURIComponent(workspaceId);
+      const [members, roles, security] = await Promise.all([
+        request(`/api/v1/workspaces/${encWs}/members`),
+        request(`/api/v1/workspaces/${encWs}/roles`),
+        request(`/api/v1/auth/workspaces/${encWs}/member-security`).catch(() => null),
       ]);
+      const memberSecurity =
+        security &&
+        typeof security === 'object' &&
+        security.members &&
+        typeof security.members === 'object' &&
+        !Array.isArray(security.members)
+          ? (security.members as unknown as Record<string, MemberSecurityOverride>)
+          : undefined;
       setTeam({
         status: 'ready',
         members: Array.isArray(members.members) ? members.members : [],
         ownerUid: String(members.ownerUid || roles.ownerUid || workspace?.uid || ''),
         roles: { ...(roles.roles || {}), ...(members.roles || {}) },
+        memberSecurity,
         error: '',
       });
     } catch (err) {
@@ -100,6 +117,7 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
     selfUid: user?.uid,
     selfTwoStep,
     emails,
+    memberSecurity: team.memberSecurity,
   }), [team, workspace?.requireTwoStep, auditLogs, user?.uid, selfTwoStep, emails]);
 
   const failure = team.status === 'error'

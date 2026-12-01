@@ -50,12 +50,18 @@ export function registerInboundWebhookProcessor(
   provider: IntegrationProvider,
   processor: InboundWebhookProcessor,
 ): () => void {
+  const previous = inboundProcessors.get(provider);
   inboundProcessors.set(provider, processor);
   return () => {
     if (inboundProcessors.get(provider) === processor) {
-      inboundProcessors.delete(provider);
+      if (previous) inboundProcessors.set(provider, previous);
+      else inboundProcessors.delete(provider);
     }
   };
+}
+
+export function hasInboundWebhookProcessor(provider: IntegrationProvider): boolean {
+  return typeof inboundProcessors.get(provider) === 'function';
 }
 
 export function isSupportedWebhookProvider(value: string): value is IntegrationProvider {

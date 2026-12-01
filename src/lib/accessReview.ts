@@ -60,6 +60,10 @@ export type TwoStepState =
   | 'self-off'
   /** this is the reader but their own status could not be read */
   | 'self-unknown'
+  /** authoritative server check confirmed a verified authenticator on this member's account (S-21) */
+  | 'member-on'
+  /** authoritative server check confirmed no verified authenticator on this member's account (S-21) */
+  | 'member-off'
   /** no workspace rule, and another person's authenticator status is not readable from this app */
   | 'not-visible';
 
@@ -69,8 +73,16 @@ export const TWO_STEP_LABELS: Record<TwoStepState, string> = {
   'self-on': 'On (your account)',
   'self-off': 'Off (your account)',
   'self-unknown': 'Could not read your account',
+  'member-on': 'On (verified on server)',
+  'member-off': 'Off (checked on server)',
   'not-visible': 'Only that person can see it',
 };
+
+export interface MemberSecurityOverride {
+  email?: string | null;
+  lastSignInAt?: string | null;
+  mfaEnrolled?: boolean | null;
+}
 
 export interface AccessReviewInput {
   /** the workspace creator: always an owner, whether or not the roles map names them */
@@ -86,6 +98,8 @@ export interface AccessReviewInput {
   selfTwoStep?: boolean | null;
   /** email per uid where the app can see one (the audit trail and presence records) */
   emails?: Readonly<Record<string, string>>;
+  /** S-21: optional authoritative server-side sign-in & MFA snapshot per member uid */
+  memberSecurity?: Readonly<Record<string, MemberSecurityOverride>>;
 }
 
 export interface AccessReviewRow {
@@ -163,15 +177,32 @@ export function twoStepRuleChangedAt(logs: readonly AccessAuditEntry[]): Date | 
 
 function twoStepFor(input: AccessReviewInput, uid: string, signInAt: Date | null, ruleChangedAt: Date | null): TwoStepState {
   const isSelf = Boolean(input.selfUid) && input.selfUid === uid;
+  const serverMfa = input.memberSecurity?.[uid]?.mfaEnrolled;
   if (input.requireTwoStep) {
+    if (serverMfa === true) return 'member-on';
+    if (serverMfa === false) return 'member-off';
     // The server and the database refuse a password-only session of every member once the rule is on,
     // so a sign-in recorded after it was turned on is proof the person passed two-step login.
     return ruleChangedAt && signInAt && signInAt.getTime() >= ruleChangedAt.getTime() ? 'required-on' : 'required-no-signin';
   }
-  if (!isSelf) return 'not-visible';
-  if (input.selfTwoStep === true) return 'self-on';
-  if (input.selfTwoStep === false) return 'self-off';
-  return 'self-unknown';
+  if (isSelf) {
+    if (input.selfTwoStep === true) return 'self-on';
+    if (input.selfTwoStep === false) return 'self-off';
+    if (serverMfa === true) return 'member-on';
+    if (serverMfa === false) return 'member-off';
+    return 'self-unknown';
+  }
+  if (serverMfa === true) return 'member-on';
+  if (serverMfa === false) return 'member-off';
+  return 'not-visible';
+}
+
+function resolveMemberSignIn(auditSignIn: Date | null, serverIso: string | null | undefined): Date | null {
+  const parsedServer = typeof serverIso === 'string' && serverIso.trim() ? new Date(serverIso) : null;
+  const validServer = parsedServer && !Number.isNaN(parsedServer.getTime()) ? parsedServer : null;
+  if (!auditSignIn) return validServer;
+  if (!validServer) return auditSignIn;
+  return validServer.getTime() > auditSignIn.getTime() ? validServer : auditSignIn;
 }
 
 /** One row per person, owner first, in the order the workspace lists them. */
@@ -180,11 +211,13 @@ export function accessReviewRows(input: AccessReviewInput): AccessReviewRow[] {
   return accessPeople(input).map(uid => {
     const isOwner = uid === input.ownerUid;
     const change = lastRoleChange(input.auditLogs, uid);
-    const signInAt = lastSignIn(input.auditLogs, uid);
+    const serverEntry = input.memberSecurity?.[uid];
+    const signInAt = resolveMemberSignIn(lastSignIn(input.auditLogs, uid), serverEntry?.lastSignInAt);
     const changeAt = change ? auditTime(change) : null;
+    const serverEmail = typeof serverEntry?.email === 'string' && serverEntry.email.trim() ? serverEntry.email.trim() : '';
     return {
       uid,
-      email: input.emails?.[uid] || personEmail(input.auditLogs, uid),
+      email: input.emails?.[uid] || serverEmail || personEmail(input.auditLogs, uid),
       role: isOwner ? 'owner' : accessRole(input.roles[uid]),
       isSelf: Boolean(input.selfUid) && input.selfUid === uid,
       lastSignInAt: signInAt,

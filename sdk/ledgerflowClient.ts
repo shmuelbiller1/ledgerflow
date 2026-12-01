@@ -55,7 +55,7 @@ export interface RegisteredReportCatalogItem {
   category: string;
   description: string;
   columns: readonly RegisteredReportColumn[];
-  supportedExports: readonly ('json' | 'csv')[];
+  supportedExports: readonly ('json' | 'csv' | 'xlsx')[];
   inputSchema: Record<string, unknown>;
 }
 
@@ -311,5 +311,26 @@ export class LedgerFlowClient {
       throw new LedgerFlowError(res.status, `Report CSV export failed (${res.status})`, text);
     }
     return text;
+  }
+
+  /** Downloads the deterministic OOXML `.xlsx` workbook export for a registered report (`RPT-1`, `AUD-01`). */
+  async exportReportXlsx(
+    workspaceId: string,
+    reportId: string,
+    params: Record<string, string | number | boolean | undefined> = {},
+  ): Promise<Uint8Array> {
+    const query = new URLSearchParams({ workspaceId, format: 'xlsx' });
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) query.set(key, String(value));
+    }
+    const res = await this.fetchImpl(
+      `${this.base}/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`,
+      { method: 'GET', headers: { 'X-API-Key': this.options.apiKey } },
+    );
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new LedgerFlowError(res.status, `Report XLSX export failed (${res.status})`, errText);
+    }
+    return new Uint8Array(await res.arrayBuffer());
   }
 }

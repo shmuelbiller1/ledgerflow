@@ -20,6 +20,7 @@ export interface RegisteredReportViewProps {
   onRefresh?: () => void;
   onDrilldown?: (target: ReportDrilldownTarget) => void;
   onDownloadCsv?: (csv: string, filename: string) => void;
+  onDownloadXlsx?: (output: ReportOutput, filename: string) => void;
 }
 
 /**
@@ -36,6 +37,7 @@ export function RegisteredReportView({
   onRefresh,
   onDrilldown,
   onDownloadCsv,
+  onDownloadXlsx,
 }: RegisteredReportViewProps): React.ReactElement {
   const isRtl = locale === 'he';
 
@@ -180,6 +182,16 @@ export function RegisteredReportView({
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>CSV</span>
           </button>
+          {onDownloadXlsx ? (
+            <button
+              type="button"
+              onClick={() => onDownloadXlsx(output, `${output.reportId}-${output.generatedAt.slice(0, 10)}.xlsx`)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Excel</span>
+            </button>
+          ) : null}
         </div>
       </header>
 

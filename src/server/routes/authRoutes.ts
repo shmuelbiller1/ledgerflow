@@ -1,4 +1,4 @@
-import { errorMessage, requestUser } from "../auth/requestUser";
+import { errorMessage, HttpError, requestUser } from "../auth/requestUser";
 import { z } from "zod";
 import type { ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
@@ -10,6 +10,7 @@ import { recordAuthEvent } from "../services/authAuditService";
 import { writeServerAuditLog } from "../services/auditLogService";
 import { authAuditRateLimiter, authRateLimiter } from "../middleware/rateLimiters";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
+import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
 import type { RequestUser } from "../auth/requestUser";
 
 /** S-28: sessions belong to a person; API keys and assistant tokens have none to manage. */
@@ -64,7 +65,7 @@ export function registerAuthRoutes(app: express.Express, _ctx: ServerContext): v
   });
 
   // S-28: the signed-in person's own sessions (devices), newest activity first; `current` marks this one
-  app.get("/api/v1/auth/sessions", apiAuthenticate, async (req, res) => {
+  app.get("/api/v1/auth/sessions", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
     try {
       const user = requestUser(req);
       if (!isPersonSignIn(user)) return res.status(403).json({ error: 'Sessions can only be listed by the person, not by an API key.' });
@@ -94,7 +95,7 @@ export function registerAuthRoutes(app: express.Express, _ctx: ServerContext): v
   // Auth Audit Event Recording: only for the signed-in person (it used to take any uid from the
   // body without a sign-in, so anyone could add sign-ins to another person's security log)
   const AuthAuditBody = z.object({
-    event: z.enum(['login', 'logout', 'token_refresh']),
+    event: z.enum(['login', 'logout', 'token_refresh', 'failed_login']),
     workspaceId: z.string().min(1).max(128).optional(),
     metadata: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional()
       .refine(m => !m || Object.keys(m).length <= 20, 'Too many metadata fields'),
@@ -134,6 +135,24 @@ export function registerAuthRoutes(app: express.Express, _ctx: ServerContext): v
       res.json({ status: "success", loginAudits });
     } catch (error) {
       res.status(500).json({ error: errorMessage(error) });
+    }
+  });
+
+  // #945 / S-21: authoritative per-member sign-in timestamps and MFA enrollment for workspace owners & accountants
+  app.get("/api/v1/auth/workspaces/:workspaceId/member-security", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
+    try {
+      const user = requestUser(req);
+      if (!isPersonSignIn(user)) {
+        return res.status(403).json({ error: 'Member security status can only be read by a signed-in person.' });
+      }
+      const members = await getWorkspaceMemberSecurity(getDb(), String(req.params.workspaceId || ''), user);
+      res.json({ status: 'success', members });
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return res.status(error.status).json({ error: error.message });
+      }
+      console.error('Failed to load workspace member security:', error);
+      res.status(500).json({ error: 'Failed to load workspace member security' });
     }
   });
 }

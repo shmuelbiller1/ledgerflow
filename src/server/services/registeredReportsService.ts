@@ -8,14 +8,11 @@
  *  - `<RegisteredReportView />` and scheduled report summaries (`AUD-01` parity).
  */
 import { z } from 'zod';
+import type { ChartAccount } from '../../types';
 import type { RequestUser } from '../auth/requestUser';
-import type { DocumentData, Firestore, Query } from '../db/firestore';
+import type { Firestore } from '../db/firestore';
 import type { ReportReadScope } from '../reports/readScope';
-import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
-import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
-import { allocations } from '../../accounting';
 import { serverProvenance } from '../../lib/reportProvenance';
-const { agingBucket, daysOverdue, outstandingBaseCents } = allocations;
 import {
   computeBalanceSheet,
   computeCashFlow,
@@ -24,136 +21,56 @@ import {
 } from '../reports/computeReports';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { openingBefore } from '../reports/reportOpening';
-import type { Bill, ChartAccount, Invoice, Transaction as LedgerTransaction } from '../../types';
 import type {
-  RegisteredReportMetadata,
-  ReportCategory,
-  ReportColumnSpec,
-  ReportExportFormat,
   ReportOutput,
   ReportRow,
   ReportScope,
 } from '../reports/registry';
+import {
+  dayParam,
+  defineReport,
+  getRegisteredReport,
+  listRegisteredReportsMetadata,
+  loadWorkspaceAccountsAndTransactions,
+  registerReport,
+  ReportRegistryError,
+  type RegisteredReportDefinition,
+  type ReportComputationResult,
+  type ReportComputeContext,
+} from './registeredReportCore';
+import {
+  apAgingSummaryReport,
+  arAgingSummaryReport,
+  expensesByVendorReport,
+  generalLedgerReport,
+  salesByCustomerReport,
+} from './registeredOperationalReports';
+import {
+  budgetVsActualReport,
+  inventoryValuationReport,
+  paymentLedgerReport,
+  taxSummaryReport,
+} from './registeredComplianceReports';
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const dayParam = z.string().regex(DAY_RE, 'Expected YYYY-MM-DD');
-
-export class ReportRegistryError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly details?: unknown,
-  ) {
-    super(message);
-    this.name = 'ReportRegistryError';
-  }
-}
-
-export interface ReportComputeContext {
-  readonly db: Firestore;
-  readonly scope: ReportScope;
-  readonly workspaceData: Record<string, unknown>;
-}
-
-export interface ReportComputationResult<TMeta = Record<string, unknown>> {
-  rows: ReportRow[];
-  totals?: Record<string, string | number | null>;
-  metadata?: TMeta;
-  scope?: Partial<Pick<ReportScope, 'basis' | 'period' | 'labelFilter'>>;
-}
-
-export interface RegisteredReportDefinition<
-  TSchema extends z.ZodType = z.ZodType,
-  TMeta = Record<string, unknown>,
-> {
-  readonly id: string;
-  readonly title: string;
-  readonly titleHe?: string;
-  readonly category: ReportCategory;
-  readonly description: string;
-  readonly paramsSchema: TSchema;
-  readonly columns: readonly ReportColumnSpec[];
-  readonly emptyMessage: string;
-  readonly supportedExports?: readonly ReportExportFormat[];
-  compute(
-    ctx: ReportComputeContext,
-    params: z.output<TSchema>,
-  ): Promise<ReportComputationResult<TMeta>>;
-}
-
-export function defineReport<TSchema extends z.ZodType, TMeta = Record<string, unknown>>(
-  def: RegisteredReportDefinition<TSchema, TMeta>,
-): RegisteredReportDefinition<TSchema, TMeta> {
-  if (!/^[a-z][a-z0-9-]{1,63}$/.test(def.id)) {
-    throw new Error(`Invalid report id "${def.id}": must match /^[a-z][a-z0-9-]{1,63}$/`);
-  }
-  if (!def.title.trim()) {
-    throw new Error(`Report "${def.id}" requires a non-empty title`);
-  }
-  if (def.columns.length === 0) {
-    throw new Error(`Report "${def.id}" must declare at least one column`);
-  }
-  return def;
-}
-
-const REGISTRY = new Map<string, RegisteredReportDefinition<z.ZodType, unknown>>();
-
-export function registerReport<TSchema extends z.ZodType, TMeta = Record<string, unknown>>(
-  definition: RegisteredReportDefinition<TSchema, TMeta>,
-): RegisteredReportDefinition<TSchema, TMeta> {
-  REGISTRY.set(definition.id, definition as unknown as RegisteredReportDefinition<z.ZodType, unknown>);
-  return definition;
-}
-
-export function getRegisteredReport(
-  reportId: string,
-): RegisteredReportDefinition<z.ZodType, unknown> | undefined {
-  return REGISTRY.get(reportId);
-}
-
-export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {
-  return [...REGISTRY.values()].map(def => ({
-    id: def.id,
-    title: def.title,
-    ...(def.titleHe ? { titleHe: def.titleHe } : {}),
-    category: def.category,
-    description: def.description,
-    columns: def.columns,
-    supportedExports: def.supportedExports ?? ['json', 'csv'],
-    inputSchema: z.toJSONSchema(def.paramsSchema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>,
-  }));
-}
-
-async function loadWorkspaceAccountsAndTransactions(
-  db: Firestore,
-  workspaceId: string,
-  startDate?: string,
-  endDate?: string,
-): Promise<{ accounts: ChartAccount[]; transactions: LedgerTransaction[] }> {
-  const accountsSnap = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
-  let txQuery: Query = db.collection('transactions').where('workspaceId', '==', workspaceId);
-  if (startDate) txQuery = txQuery.where('date', '>=', startDate);
-  if (endDate) txQuery = txQuery.where('date', '<', addDaysYMD(endDate, 1));
-
-  const transactions: LedgerTransaction[] = [];
-  const maybeStream = (txQuery as unknown as { stream?: () => AsyncIterable<{ id: string; data: () => DocumentData }> }).stream;
-  if (typeof maybeStream === 'function') {
-    for await (const chunk of maybeStream.call(txQuery)) {
-      transactions.push({ ...chunk.data(), id: chunk.id } as LedgerTransaction);
-    }
-  } else {
-    const snap = await txQuery.get();
-    for (const doc of snap.docs) {
-      transactions.push({ ...doc.data(), id: doc.id } as LedgerTransaction);
-    }
-  }
-
-  return {
-    accounts: accountsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as ChartAccount),
-    transactions,
-  };
-}
+export {
+  apAgingSummaryReport,
+  arAgingSummaryReport,
+  budgetVsActualReport,
+  defineReport,
+  expensesByVendorReport,
+  generalLedgerReport,
+  getRegisteredReport,
+  inventoryValuationReport,
+  listRegisteredReportsMetadata,
+  paymentLedgerReport,
+  registerReport,
+  ReportRegistryError,
+  salesByCustomerReport,
+  taxSummaryReport,
+  type RegisteredReportDefinition,
+  type ReportComputationResult,
+  type ReportComputeContext,
+};
 
 async function loadCashPaymentsForReport(db: Firestore, workspaceId: string): Promise<CashBasisPayment[]> {
   const payments = (await db.collection('payments').where('workspaceId', '==', workspaceId).get())
@@ -591,134 +508,19 @@ export const cashFlowStatementReport = defineReport({
   },
 });
 
-const agingParams = z
-  .object({
-    asOfDate: dayParam.optional(),
-  })
-  .strict();
-
-function buildAgingReportDefinition(side: 'ar' | 'ap') {
-  const isAr = side === 'ar';
-  return defineReport({
-    id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
-    title: isAr ? 'Accounts Receivable Aging Summary' : 'Accounts Payable Aging Summary',
-    titleHe: isAr ? 'גיול חובות לקוחות' : 'גיול חובות ספקים',
-    category: isAr ? 'receivables' : 'payables',
-    description: isAr
-      ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
-      : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.',
-    paramsSchema: agingParams,
-    columns: [
-      { id: 'party', header: isAr ? 'Customer' : 'Vendor', headerHe: isAr ? 'לקוח' : 'ספק', kind: 'text', align: 'left' },
-      { id: 'currentCents', header: 'Current', headerHe: 'שוטף', kind: 'money_cents', align: 'right' },
-      { id: 'd1_30Cents', header: '1–30 Days', headerHe: '1–30 יום', kind: 'money_cents', align: 'right' },
-      { id: 'd31_60Cents', header: '31–60 Days', headerHe: '31–60 יום', kind: 'money_cents', align: 'right' },
-      { id: 'd61_90Cents', header: '61–90 Days', headerHe: '61–90 יום', kind: 'money_cents', align: 'right' },
-      { id: 'd90PlusCents', header: '90+ Days', headerHe: '90+ יום', kind: 'money_cents', align: 'right' },
-      { id: 'totalCents', header: 'Total', headerHe: 'סה״כ', kind: 'money_cents', align: 'right' },
-    ],
-    emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
-    async compute(ctx, params) {
-      const { workspaceId, baseCurrency, timezone } = ctx.scope;
-      const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const collectionName = isAr ? 'invoices' : 'bills';
-      const partySide = isAr ? 'customer' : 'vendor';
-      const snap = await ctx.db.collection(collectionName).where('workspaceId', '==', workspaceId).get();
-      const docs = snap.docs
-        .map(doc => ({ ...doc.data(), id: doc.id }) as Invoice | Bill)
-        .filter(item => (isAr ? isOpenInvoice(item as Invoice) : isOpenBill(item as Bill)));
-
-      interface PartyBuckets {
-        partyId: string;
-        partyName: string;
-        currentCents: number;
-        d1_30Cents: number;
-        d31_60Cents: number;
-        d61_90Cents: number;
-        d90PlusCents: number;
-        totalCents: number;
-      }
-
-      const byParty = new Map<string, PartyBuckets>();
-      const summary = {
-        currentCents: 0,
-        d1_30Cents: 0,
-        d31_60Cents: 0,
-        d61_90Cents: 0,
-        d90PlusCents: 0,
-        totalCents: 0,
-      };
-
-      for (const doc of docs) {
-        const outstanding = outstandingBaseCents(doc, partySide, baseCurrency);
-        if (outstanding <= 0) continue;
-        const rec = doc as unknown as Record<string, unknown>;
-        const partyId = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
-        const partyName = String(rec[isAr ? 'customerName' : 'vendorName'] || rec.entityName || partyId);
-        let entry = byParty.get(partyId);
-        if (!entry) {
-          entry = {
-            partyId,
-            partyName,
-            currentCents: 0,
-            d1_30Cents: 0,
-            d31_60Cents: 0,
-            d61_90Cents: 0,
-            d90PlusCents: 0,
-            totalCents: 0,
-          };
-          byParty.set(partyId, entry);
-        }
-        const bucket = agingBucket(daysOverdue(doc, asOfIso));
-        const colKeyMap = {
-          current: 'currentCents',
-          d1_30: 'd1_30Cents',
-          d31_60: 'd31_60Cents',
-          d61_90: 'd61_90Cents',
-          d90plus: 'd90PlusCents',
-        } as const;
-        const colKey = colKeyMap[bucket];
-        entry[colKey] += outstanding;
-        entry.totalCents += outstanding;
-        summary[colKey] += outstanding;
-        summary.totalCents += outstanding;
-      }
-
-      const rows: ReportRow[] = [...byParty.values()]
-        .sort((a, b) => b.totalCents - a.totalCents || a.partyName.localeCompare(b.partyName))
-        .map(entry => ({
-          id: `party:${entry.partyId}`,
-          cells: {
-            party: entry.partyName,
-            currentCents: entry.currentCents,
-            d1_30Cents: entry.d1_30Cents,
-            d31_60Cents: entry.d31_60Cents,
-            d61_90Cents: entry.d61_90Cents,
-            d90PlusCents: entry.d90PlusCents,
-            totalCents: entry.totalCents,
-          },
-          drilldown: { kind: 'party', targetId: entry.partyId, endDate: asOfIso },
-        }));
-
-      return {
-        rows,
-        totals: { party: 'Total', ...summary },
-        metadata: { asOfDate: asOfIso, partyCount: rows.length, ...summary },
-        scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
-      };
-    },
-  });
-}
-
-export const arAgingSummaryReport = buildAgingReportDefinition('ar');
-export const apAgingSummaryReport = buildAgingReportDefinition('ap');
-
 registerReport(profitAndLossReport);
 registerReport(balanceSheetReport);
 registerReport(trialBalanceReport);
 registerReport(cashFlowStatementReport);
 registerReport(arAgingSummaryReport);
 registerReport(apAgingSummaryReport);
+registerReport(generalLedgerReport);
+registerReport(salesByCustomerReport);
+registerReport(expensesByVendorReport);
+registerReport(budgetVsActualReport);
+registerReport(taxSummaryReport);
+registerReport(inventoryValuationReport);
+registerReport(paymentLedgerReport);
 
 /**
  * Executes a registered report inside the caller's authorized `ReportReadScope`

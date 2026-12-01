@@ -21,7 +21,7 @@ export type ReportColumnKind =
   | 'integer'
   | 'percent_bps';
 
-export type ReportExportFormat = 'json' | 'csv';
+export type ReportExportFormat = 'json' | 'csv' | 'xlsx';
 
 export interface ReportScope {
   readonly workspaceId: string;

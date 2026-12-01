@@ -30,6 +30,7 @@ import { alertSettingsUpdateCommand } from '../commands/alerts';
 import { importMapSaveCommand } from '../commands/importMaps';
 import { workspaceInviteRevokeCommand, WorkspaceInviteError } from '../commands/workspaceInvites';
 import { workspaceCancelDeletionCommand, WorkspaceLifecycleError } from '../commands/workspaceLifecycle';
+import { paymentLedgerBackfillCommand } from '../commands/paymentLedgerBackfill';
 import {
   workspaceModulesCommand,
   workspaceNextNumberCommand,
@@ -557,6 +558,26 @@ workspaceRouter.post('/:workspaceId/cancel-deletion', requireWorkspaceRole(['own
         return { status: 400, body: { status: 'error', message: 'Invalid workspace restoration request', details: outcome.error.issues } };
       }
       return commandFailureResponse(outcome, 'Failed to restore workspace');
+    },
+  });
+});
+
+/**
+ * EG-2 Step 3: Owner-only idempotent payment-ledger backfill & rows-vs-cache check.
+ */
+workspaceRouter.post('/:workspaceId/payment-ledger/backfill', requireWorkspaceRole(['owner']), async (req, res) => {
+  await executeCommand(req, res, {
+    definition: paymentLedgerBackfillCommand,
+    workspaceId: String(req.params.workspaceId),
+    input: req.body ?? {},
+    formatResponse(outcome) {
+      if (outcome.ok) {
+        return { status: outcome.status, body: { status: 'success', ...(outcome.data as object) } };
+      }
+      if (outcome.error instanceof z.ZodError) {
+        return { status: 400, body: { status: 'error', message: 'Invalid backfill parameters', details: outcome.error.issues } };
+      }
+      return commandFailureResponse(outcome, 'Failed to backfill payment ledger');
     },
   });
 });
