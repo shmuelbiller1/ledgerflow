@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import {
   countRows, insertUser, makeAccount, makeApiKey, makeWorkspace, mintJwt,
-  readDoc, refused, request, restoreEnv, saveEnv, setTestEnv, startServer, withServer,
+  readDoc, refused, request, restoreEnv, saveEnv, setTestEnv, startServer, withBrowserRole, withServer,
   type CreateApp, type Db,
 } from './helpers/secHarness';
 
@@ -275,30 +275,10 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
   });
 
   it('RLS: direct SQL as the browser role sees no B documents and cannot insert into B', async () => {
-    const client = await db.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query('SET LOCAL ROLE authenticated');
-      await client.query(
-        `SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`,
-        [ownerA, JSON.stringify({ sub: ownerA, role: 'authenticated', email: `ownerA_${tag}@sec2a.test` })],
-      );
-      const sel = await client.query('SELECT count(*)::int AS c FROM public.documents WHERE workspace_id = $1', [wsB]);
-      assert.equal(sel.rows[0].c, 0, 'RLS leaked Tenant B documents');
-      const own = await client.query('SELECT count(*)::int AS c FROM public.documents WHERE workspace_id = $1', [wsA]);
-      assert.ok(own.rows[0].c >= 1, 'A should see its own documents');
-      await client.query('SAVEPOINT sec2a_insert');
-      await assert.rejects(
-        client.query(
-          `INSERT INTO public.documents (id, data) VALUES ($1, $2::jsonb)`,
-          [`sec2a_forged_${tag}`, JSON.stringify({ id: `sec2a_forged_${tag}`, workspaceId: wsB, name: 'Intruder' })],
-        ),
-        (err: { code?: string }) => err.code === '42501',
-      );
-      await client.query('ROLLBACK TO SAVEPOINT sec2a_insert');
-      await client.query('ROLLBACK');
-    } finally {
-      try { await client.query('ROLLBACK'); } finally { client.release(); }
-    }
+    await withBrowserRole(db, ownerA, `ownerA_${tag}@sec2a.test`, async probe => {
+      assert.equal(await probe.countIn('documents', wsB), 0, 'RLS leaked Tenant B documents');
+      assert.ok(await probe.countIn('documents', wsA) >= 1, 'A should see its own documents');
+      await probe.expectRlsInsert('documents', `sec2a_forged_${tag}`, { id: `sec2a_forged_${tag}`, workspaceId: wsB, name: 'Intruder' });
+    });
   });
 });

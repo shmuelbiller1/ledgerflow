@@ -232,6 +232,316 @@
       ],
       "assertions": "A owner exporting B memory is refused and B marker absent; A owner exporting own memory succeeds.",
       "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/'#1",
+      "fingerprint": "a485c6ea9a14a29f7fc17f2af3a37bbac78991b1ea68b0ae7a3ecf5b3d37d41f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: A owner paying B via B envelope refused; B invoice allocated inside A envelope refused; viewer 403; B payments/transactions/audit/outbox counts unchanged by independent reads; own invoice payment succeeds through the same legacy route.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
+      "fingerprint": "e04498e9ee76199d5d465b3a29b4fe4e98242c1abcdbe63135e949fef1d850ef",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:paymentId/apply'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "/not a member|Forbidden|Unauthorized/i.test",
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: B payment id applied under A envelope is 404 with B payment row, invoices, audit and outbox unchanged; own unapplied payment applied to own invoice succeeds (paid cents verified by independent read).",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
+      "fingerprint": "8acea7dc9a97ee6a2f5ab9b35f962cf00ff80aa73c3438aa9b00a91417196b78",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:paymentId/void'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "/not a member|Forbidden|Unauthorized/i.test",
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: B payment void under A envelope is 404 with B payment row unchanged; own payment void succeeds and the applied document goes due again (independent read).",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/credits/apply'#1",
+      "fingerprint": "6587f07afccc35b44faf2a7d4348c77bb675e0f3d4764586fccdd9a44e919b8c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/credits/apply'",
+        "middleware": [
+          "ledgerWriters"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: B envelope and B invoice target under A envelope refused; B rows unchanged.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/credits/auto-apply'#1",
+      "fingerprint": "c5c73a9ed96982772de32bb40bbe72cb3ecc33d4073f0b212c858e4737e1ad0a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/credits/auto-apply'",
+        "middleware": [
+          "ledgerWriters"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: B envelope auto-apply refused; B rows unchanged.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/deposits'#1",
+      "fingerprint": "a1393033ecf2b03536f0da6b07793366f1caa00adfdf2c34348b6599dbcc04ca",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/deposits'",
+        "middleware": [
+          "ledgerWriters"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: B envelope deposit refused; B rows unchanged.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
+      "fingerprint": "fba24d40e5d36738f9aaf2238b64e20d817cd05260183c6f67750209712a82a8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [
+          "requirePlanCapacity('transactions')",
+          "requireOpenPeriod('transactions')",
+          "enforceDoubleEntrySafety"
+        ],
+        "guardCallCandidates": [
+          "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
+          "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
+          "deriveScopedOperationKey",
+          "executeCommand",
+          "isWorkspaceMemberData"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "command:src/server/commands/ledger.ts:journal.create#1",
+      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "transaction.date",
+        "capacity": "transactions"
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "command:src/server/commands/payments.ts:payment.receive#1",
+      "fingerprint": "84b49d008139406c0fe04217b6b8f2c0b63e51b7d973355b313daf526f98c0bc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "paymentDate",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: legacy POST /api/v1/payments wraps this command; B envelope, B invoice allocation and viewer refusals verified through that route with B counts unchanged, and own payment succeeds and settles its invoice.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "command:src/server/commands/payments.ts:payment.apply#1",
+      "fingerprint": "84b49d008139406c0fe04217b6b8f2c0b63e51b7d973355b313daf526f98c0bc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: legacy /:paymentId/apply wraps this command; B payment id under A envelope is 404 with zero B change; own apply succeeds with paid cents verified.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "command:src/server/commands/payments.ts:payment.void#1",
+      "fingerprint": "84b49d008139406c0fe04217b6b8f2c0b63e51b7d973355b313daf526f98c0bc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: legacy /:paymentId/void wraps this command; B payment id under A envelope is 404; own void succeeds and the document goes due again.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection/:recordId'#1",
+      "fingerprint": "a450513e63961540a033c281d92ae0cbbf34160f2528f9acafd572fc6ed93c25",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:sandboxId/records/:collection/:recordId'",
+        "middleware": [
+          "guarded(async (req, res) => { const { books, workspaceId } = await readableSandbox(live, req); res.json(await getRecord(books, workspaceId, { collection: param(req, 'collection'), id: param(req, 'recordId') })); })"
+        ],
+        "guardCallCandidates": [
+          "readableSandbox"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: person-router sandbox records route returns 404 for a B invoice id (no B content in the answer), 200 for own invoice; a B workspace path cannot address the sandbox; B rows unchanged.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/tools/:tool'#1",
+      "fingerprint": "b71baeb74563470446518195443cc65f6152e633c1555a5ac26af3611eaefe76",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/tools/:tool'",
+        "middleware": [
+          "guarded(async (req, res) => { const tool = param(req, 'tool'); if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) { throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES }); } const sandbox = await readableSandbox(live, req); const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body as Record<string, unknown> : {}; const { status, body, cached } = await runReadTool(live, req, res, sandbox, tool, input); if (cached) res.setHeader('X-Assistant-Cache', 'hit'); res.status(status).json(body); })"
+        ],
+        "guardCallCandidates": [
+          "readableSandbox"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: assistant-token tools get_record/search_records never surface B rows (404 for B id, zero matches for B secret name) while own ids answer 200; B rows unchanged.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     }
   ]
 }

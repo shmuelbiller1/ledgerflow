@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1847d0f235ba90f886229a6558d43aac156f1084",
+  "sourceRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9499,6 +9499,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -9791,6 +9792,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10083,6 +10085,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10375,6 +10378,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10667,6 +10671,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10959,6 +10964,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11251,6 +11257,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11543,6 +11550,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11835,6 +11843,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -12127,6 +12136,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13127,6 +13137,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13419,6 +13430,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13711,6 +13723,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14003,6 +14016,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14295,6 +14309,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14587,6 +14602,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -19671,6 +19687,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -19737,6 +19754,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -19803,6 +19821,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -19870,6 +19889,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -19936,6 +19956,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -20014,6 +20035,7 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -20082,6 +20104,7 @@
         "src/tests/sale-receipt.test.tsx",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
         "src/tests/w8-gold.test.tsx",
@@ -22349,6 +22372,7 @@
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
         "src/tests/stock-moves.test.tsx",
@@ -22465,6 +22489,7 @@
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
         "src/tests/stock-moves.test.tsx",
@@ -24014,6 +24039,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24057,6 +24083,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24100,6 +24127,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24144,6 +24172,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24188,6 +24217,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24232,6 +24262,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24275,6 +24306,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24319,6 +24351,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24363,6 +24396,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24407,6 +24441,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24451,6 +24486,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24495,6 +24531,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24538,6 +24575,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24582,6 +24620,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24625,6 +24664,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24669,6 +24709,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24713,6 +24754,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24756,6 +24798,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24800,6 +24843,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24844,6 +24888,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24888,6 +24933,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24932,6 +24978,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24976,6 +25023,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25020,6 +25068,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25064,6 +25113,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25108,6 +25158,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25152,6 +25203,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25196,6 +25248,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25237,6 +25290,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25280,6 +25334,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25323,6 +25378,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25367,6 +25423,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25411,6 +25468,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25455,6 +25513,7 @@
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
