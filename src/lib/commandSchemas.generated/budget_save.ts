@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part105,
-    "targetId": COMMAND_SCHEMA_PARTS.part105,
+    "id": COMMAND_SCHEMA_PARTS.part106,
+    "targetId": COMMAND_SCHEMA_PARTS.part106,
     "targetType": {
       "default": "account",
       "type": "string",
@@ -14,7 +14,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "label"
       ]
     },
-    "amountCents": COMMAND_SCHEMA_PARTS.part136,
+    "amountCents": COMMAND_SCHEMA_PARTS.part138,
     "period": {
       "type": "string",
       "enum": [
@@ -23,14 +23,14 @@ export const COMMAND_INPUT_SCHEMA = {
         "yearly"
       ]
     },
-    "startDate": COMMAND_SCHEMA_PARTS.part125,
+    "startDate": COMMAND_SCHEMA_PARTS.part127,
     "label": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
-            "dimensionId": COMMAND_SCHEMA_PARTS.part102,
-            "value": COMMAND_SCHEMA_PARTS.part105
+            "dimensionId": COMMAND_SCHEMA_PARTS.part103,
+            "value": COMMAND_SCHEMA_PARTS.part106
           },
           "required": [
             "dimensionId",

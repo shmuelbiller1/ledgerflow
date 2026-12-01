@@ -78,6 +78,8 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'groups.update',
   'integration.dismissexception',
   'integration.retryexception',
+  'integration.stripeconnectrefresh',
+  'integration.stripeconnectstart',
   'integration.sync',
   'inventory.adjust',
   'inventory.categoryrename',

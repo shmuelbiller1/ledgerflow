@@ -92,7 +92,8 @@ export const PURE_ACCOUNTING_KERNEL_FILES = new Set([
 
 export function isPureAccountingKernelFile(file: string): boolean {
   return (
-    file.startsWith('src/domain/')
+    file.startsWith('src/accounting/')
+    || file.startsWith('src/domain/')
     || file.startsWith('src/lib/tax/')
     || PURE_ACCOUNTING_KERNEL_FILES.has(file)
   );
@@ -253,6 +254,7 @@ export function layersViolations(files: string[]): string[] {
 const optionalFilesIn = (dir: string) => (fs.existsSync(dir) ? filesIn(dir) : []);
 
 const scoped = [
+  ...optionalFilesIn('src/accounting'),
   ...optionalFilesIn('src/domain'),
   ...filesIn('src/lib'),
   ...filesIn('src/hooks'),

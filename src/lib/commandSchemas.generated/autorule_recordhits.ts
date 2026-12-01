@@ -11,8 +11,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part105,
-          "hits": COMMAND_SCHEMA_PARTS.part148
+          "id": COMMAND_SCHEMA_PARTS.part106,
+          "hits": COMMAND_SCHEMA_PARTS.part150
         },
         "required": [
           "id",

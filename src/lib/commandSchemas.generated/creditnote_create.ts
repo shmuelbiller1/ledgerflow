@@ -7,27 +7,27 @@ export const COMMAND_INPUT_SCHEMA = {
     "creditNote": {
       "type": "object",
       "properties": {
-        "id": COMMAND_SCHEMA_PARTS.part105,
-        "uid": COMMAND_SCHEMA_PARTS.part25,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part105,
-        "customerId": COMMAND_SCHEMA_PARTS.part50,
-        "customerName": COMMAND_SCHEMA_PARTS.part25,
-        "number": COMMAND_SCHEMA_PARTS.part25,
-        "invoiceId": COMMAND_SCHEMA_PARTS.part25,
-        "amountCents": COMMAND_SCHEMA_PARTS.part148,
-        "remainingCents": COMMAND_SCHEMA_PARTS.part136,
-        "date": COMMAND_SCHEMA_PARTS.part25,
-        "reason": COMMAND_SCHEMA_PARTS.part70,
-        "status": COMMAND_SCHEMA_PARTS.part181,
-        "currency": COMMAND_SCHEMA_PARTS.part58,
-        "exchangeRate": COMMAND_SCHEMA_PARTS.part78,
-        "tags": COMMAND_SCHEMA_PARTS.part82,
-        "metadata": COMMAND_SCHEMA_PARTS.part160,
-        "taxAmountCents": COMMAND_SCHEMA_PARTS.part136,
-        "taxInclusive": COMMAND_SCHEMA_PARTS.part28,
-        "taxVersion": COMMAND_SCHEMA_PARTS.part45,
-        "taxTreatment": COMMAND_SCHEMA_PARTS.part174,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part277
+        "id": COMMAND_SCHEMA_PARTS.part106,
+        "uid": COMMAND_SCHEMA_PARTS.part26,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part106,
+        "customerId": COMMAND_SCHEMA_PARTS.part51,
+        "customerName": COMMAND_SCHEMA_PARTS.part26,
+        "number": COMMAND_SCHEMA_PARTS.part26,
+        "invoiceId": COMMAND_SCHEMA_PARTS.part26,
+        "amountCents": COMMAND_SCHEMA_PARTS.part150,
+        "remainingCents": COMMAND_SCHEMA_PARTS.part138,
+        "date": COMMAND_SCHEMA_PARTS.part26,
+        "reason": COMMAND_SCHEMA_PARTS.part71,
+        "status": COMMAND_SCHEMA_PARTS.part183,
+        "currency": COMMAND_SCHEMA_PARTS.part59,
+        "exchangeRate": COMMAND_SCHEMA_PARTS.part79,
+        "tags": COMMAND_SCHEMA_PARTS.part83,
+        "metadata": COMMAND_SCHEMA_PARTS.part162,
+        "taxAmountCents": COMMAND_SCHEMA_PARTS.part138,
+        "taxInclusive": COMMAND_SCHEMA_PARTS.part29,
+        "taxVersion": COMMAND_SCHEMA_PARTS.part46,
+        "taxTreatment": COMMAND_SCHEMA_PARTS.part176,
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part279
       },
       "required": [
         "customerId",
@@ -35,7 +35,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "date"
       ]
     },
-    "postingDay": COMMAND_SCHEMA_PARTS.part25
+    "postingDay": COMMAND_SCHEMA_PARTS.part26
   },
   "required": [
     "creditNote"

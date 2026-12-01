@@ -239,3 +239,6 @@ columns={[
     </div>
   );
 }
+
+export { RegisteredReportView } from './RegisteredReportView';
+

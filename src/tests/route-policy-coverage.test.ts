@@ -237,6 +237,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
         parentFile: 'reportRoutes.ts',
         mountCheck: 'reportRouter.use(operationalReportRouter)',
       },
+      'registeredReportRoutes.ts': {
+        parentFile: 'reportRoutes.ts',
+        mountCheck: 'reportRouter.use(registeredReportRouter)',
+      },
       'landedCostRoutes.ts': {
         parentFile: 'inventoryRoutes.ts',
         mountCheck: "router.use('/landed-cost', landedCostRouter)",

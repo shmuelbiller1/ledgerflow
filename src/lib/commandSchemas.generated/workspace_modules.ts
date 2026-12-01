@@ -6,8 +6,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "modules": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part25,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part28
+      "propertyNames": COMMAND_SCHEMA_PARTS.part26,
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part29
     }
   },
   "required": [

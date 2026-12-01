@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part25,
+    "id": COMMAND_SCHEMA_PARTS.part26,
     "name": {
       "type": "string",
       "minLength": 2,
@@ -28,10 +28,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "other_expense"
       ]
     },
-    "category": COMMAND_SCHEMA_PARTS.part59,
-    "subtype": COMMAND_SCHEMA_PARTS.part25,
-    "taxCategory": COMMAND_SCHEMA_PARTS.part25,
-    "currency": COMMAND_SCHEMA_PARTS.part25,
+    "category": COMMAND_SCHEMA_PARTS.part60,
+    "subtype": COMMAND_SCHEMA_PARTS.part26,
+    "taxCategory": COMMAND_SCHEMA_PARTS.part26,
+    "currency": COMMAND_SCHEMA_PARTS.part26,
     "balanceCents": {
       "default": 0,
       "description": "Accepted for legacy callers but does not set the ledger balance",
@@ -39,7 +39,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "description": COMMAND_SCHEMA_PARTS.part65,
+    "description": COMMAND_SCHEMA_PARTS.part66,
     "parentId": {
       "description": "Null or omitted for a top-level account",
       "anyOf": [
@@ -57,8 +57,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "isActive": COMMAND_SCHEMA_PARTS.part28,
-    "tags": COMMAND_SCHEMA_PARTS.part82
+    "isActive": COMMAND_SCHEMA_PARTS.part29,
+    "tags": COMMAND_SCHEMA_PARTS.part83
   },
   "required": [
     "name",

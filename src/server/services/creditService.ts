@@ -461,3 +461,22 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining };
   });
 }
+
+export const applyCreditInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: ApplyCreditInput,
+) => applyCredit(db, input, tx);
+
+export const autoApplyCreditsInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: Parameters<typeof autoApplyCredits>[1],
+) => autoApplyCredits(db, input, tx);
+
+export const refundCreditInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: RefundCreditInput,
+) => refundCredit(db, input, tx);
+

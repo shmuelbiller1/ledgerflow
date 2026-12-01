@@ -9,11 +9,17 @@ export const INTEGRATION_PROVIDERS = [
   'shopify',
   'plaid',
   'gocardless',
+  'csv_import',
   'custom',
 ] as const;
 
 export type IntegrationProvider = typeof INTEGRATION_PROVIDERS[number];
-export type IntegrationConnectionStatus = 'connected' | 'reauth_required' | 'disconnected' | 'error';
+export type IntegrationConnectionStatus =
+  | 'connected'
+  | 'pending_auth'
+  | 'reauth_required'
+  | 'disconnected'
+  | 'error';
 
 export interface IntegrationCredentialMaterial {
   accessToken?: string;
@@ -39,6 +45,7 @@ export interface IntegrationConnectionRecord {
   syncCursor: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
+  metadata?: Record<string, string | number | boolean | null>;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -79,8 +86,10 @@ export async function upsertIntegrationConnection(
     provider: IntegrationProvider;
     displayName: string;
     externalAccountId?: string | null;
+    status?: IntegrationConnectionStatus;
     scopes?: string[];
     credentials: IntegrationCredentialMaterial;
+    metadata?: Record<string, string | number | boolean | null>;
     now?: () => Date;
   },
 ): Promise<PublicIntegrationConnection> {
@@ -122,13 +131,17 @@ export async function upsertIntegrationConnection(
       );
     }
 
+    const mergedMeta =
+      input.metadata !== undefined
+        ? { ...(existing?.metadata ?? {}), ...input.metadata }
+        : existing?.metadata;
     const next: IntegrationConnectionRecord = {
       id,
       workspaceId: input.workspaceId,
       provider: input.provider,
       displayName: input.displayName.trim().slice(0, 120),
       externalAccountId: input.externalAccountId ?? existing?.externalAccountId ?? null,
-      status: 'connected',
+      status: input.status ?? 'connected',
       scopes: [...new Set(input.scopes ?? existing?.scopes ?? [])],
       credentialsEncrypted: encryptedPayload,
       credentialLastFour: lastFour,
@@ -136,6 +149,7 @@ export async function upsertIntegrationConnection(
       syncCursor: existing?.syncCursor ?? null,
       lastSyncedAt: existing?.lastSyncedAt ?? null,
       lastError: null,
+      ...(mergedMeta ? { metadata: mergedMeta } : {}),
       createdBy: existing?.createdBy ?? input.actorUid,
       createdAt: existing?.createdAt ?? nowIso,
       updatedAt: nowIso,

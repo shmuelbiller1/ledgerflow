@@ -214,3 +214,28 @@ export const undoBillSpread = (db: Firestore, input: Omit<DocInput, 'documentId'
 export const spreadInvoiceRevenue = (db: Firestore, input: Omit<DocInput, 'documentId'> & { invoiceId: string; revenueAccountId: string; deferredAccountId?: string; amountCents: number; months: number; startMonth?: string }, outerTx?: Transaction) =>
   spreadDocument(db, 'invoice', { ...input, documentId: input.invoiceId, accountId: input.revenueAccountId, holdAccountId: input.deferredAccountId }, outerTx);
 export const undoInvoiceSpread = (db: Firestore, input: Omit<DocInput, 'documentId'> & { invoiceId: string }, outerTx?: Transaction) => undoSpread(db, 'invoice', { ...input, documentId: input.invoiceId }, outerTx);
+
+export const spreadBillExpenseInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof spreadBillExpense>[1],
+) => spreadBillExpense(db, input, tx);
+
+export const undoBillSpreadInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof undoBillSpread>[1],
+) => undoBillSpread(db, input, tx);
+
+export const spreadInvoiceRevenueInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof spreadInvoiceRevenue>[1],
+) => spreadInvoiceRevenue(db, input, tx);
+
+export const undoInvoiceSpreadInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof undoInvoiceSpread>[1],
+) => undoInvoiceSpread(db, input, tx);
+

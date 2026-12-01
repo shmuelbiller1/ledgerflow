@@ -11,12 +11,12 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part102,
-          "name": COMMAND_SCHEMA_PARTS.part60,
-          "label": COMMAND_SCHEMA_PARTS.part60,
-          "isWorld": COMMAND_SCHEMA_PARTS.part28,
-          "sortOrder": COMMAND_SCHEMA_PARTS.part24,
-          "systemDefault": COMMAND_SCHEMA_PARTS.part28,
+          "id": COMMAND_SCHEMA_PARTS.part103,
+          "name": COMMAND_SCHEMA_PARTS.part61,
+          "label": COMMAND_SCHEMA_PARTS.part61,
+          "isWorld": COMMAND_SCHEMA_PARTS.part29,
+          "sortOrder": COMMAND_SCHEMA_PARTS.part25,
+          "systemDefault": COMMAND_SCHEMA_PARTS.part29,
           "role": {
             "type": "string",
             "enum": [
@@ -31,10 +31,10 @@ export const COMMAND_INPUT_SCHEMA = {
               "accountIds": {
                 "maxItems": 5000,
                 "type": "array",
-                "items": COMMAND_SCHEMA_PARTS.part102
+                "items": COMMAND_SCHEMA_PARTS.part103
               },
-              "since": COMMAND_SCHEMA_PARTS.part54,
-              "refuse": COMMAND_SCHEMA_PARTS.part28
+              "since": COMMAND_SCHEMA_PARTS.part55,
+              "refuse": COMMAND_SCHEMA_PARTS.part29
             },
             "required": [
               "accountIds",

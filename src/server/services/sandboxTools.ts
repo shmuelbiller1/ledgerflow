@@ -135,7 +135,7 @@ export const explainNumberInput = z.object({
 }).strict();
 
 export const runReportInput = z.object({
-  /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `aging`, `trial-balance`) or /api/v1/balances */
+  /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
   report: z.string().trim().min(1).max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
   source: z.enum(['reports', 'balances']).default('reports'),
   /** its query parameters (period, basis, label filters); `workspaceId` is supplied */

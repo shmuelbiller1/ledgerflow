@@ -31,6 +31,8 @@ import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/r
 import { serverProvenance, type ReportProvenance } from '../../lib/reportProvenance';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
+import { createRegisteredReportRouter } from './registeredReportRoutes';
+import type { ReportOutput } from '../reports/registry';
 import { reportReadScope } from '../reports/readScope';
 import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 
@@ -150,6 +152,25 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   });
   const operationalReportRouter = createOperationalReportRouter(scope);
   reportRouter.use(operationalReportRouter);
+  const registeredReportRouter = createRegisteredReportRouter(scope, {
+    async read(req, workspaceId, reportId, params) {
+      if (db.sandboxId) return { key: null };
+      const snapPart =
+        reportId === 'balance-sheet' && params.basis !== 'cash'
+          ? await openingKey(db, workspaceId, typeof params.endDate === 'string' ? params.endDate : undefined)
+          : 'none';
+      const key = getCacheKey(req, `reg:${reportId}:${snapPart}`, { workspaceId, reportId, ...params });
+      const cached = REPORT_CACHE.get(key);
+      if (cached && cached.expiry > Date.now()) {
+        return { key, hit: { data: cached.data as ReportOutput, at: cached.at } };
+      }
+      return { key };
+    },
+    write(key, workspaceId, output) {
+      remember(key, output, workspaceId);
+    },
+  });
+  reportRouter.use(registeredReportRouter);
 
   async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId: string) {
     return scope.authorize(workspaceId, req.user);

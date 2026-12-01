@@ -45,12 +45,20 @@ const keyRef = (db: Firestore, workspaceId: string, requestKey: string) => {
   return db.collection('idempotencyKeys').doc(`${workspaceId}_rma_${requestKey}`);
 };
 
+export const requestReturnAuthorizationInTransaction = (
+  db: Firestore,
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  input: Parameters<typeof requestReturnAuthorization>[1],
+) => requestReturnAuthorization(db, input, tx);
+
 export async function requestReturnAuthorization(db: Firestore, input: {
   workspaceId: string; actor: Actor; customerId: string; invoiceId: string; reason: string;
   lines: Array<{ invoiceLineId: string; quantity: number }>; requestKey: string;
-}): Promise<RmaResult> {
+}, outerTx?: Parameters<Parameters<Firestore['runTransaction']>[0]>[0]): Promise<RmaResult> {
   const idem = keyRef(db, input.workspaceId, input.requestKey);
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0]) => Promise<R>) =>
+    outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const done = await t.get(idem);
     if (done.exists) return { record: done.data()!.record as ReturnAuthorizationRecord, replayed: true };
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -104,12 +112,20 @@ export async function requestReturnAuthorization(db: Firestore, input: {
   });
 }
 
+export const moveReturnAuthorizationInTransaction = (
+  db: Firestore,
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  input: Parameters<typeof moveReturnAuthorization>[1],
+) => moveReturnAuthorization(db, input, tx);
+
 export async function moveReturnAuthorization(db: Firestore, input: {
   workspaceId: string; actor: Actor; customerId: string; rmaId: string; expectedStatus: ReturnAuthorizationStatus;
   action: 'approve' | 'decline' | 'receive' | 'link-credit-note'; note?: string; creditNoteId?: string; requestKey: string;
-}): Promise<RmaResult> {
+}, outerTx?: Parameters<Parameters<Firestore['runTransaction']>[0]>[0]): Promise<RmaResult> {
   const idem = keyRef(db, input.workspaceId, input.requestKey);
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0]) => Promise<R>) =>
+    outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     const done = await t.get(idem);
     if (done.exists) return { record: done.data()!.record as ReturnAuthorizationRecord, replayed: true };
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
