@@ -99,7 +99,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       if (uploadWorkspaceId) await assertWorkspaceAccess(getDb(), uploadWorkspaceId, authReq.user);
 
       // PR-033: the date order for `d/m/yyyy`-style dates. `us` (month-first) is the default for
-      // backward compatibility. `day` forces day-first. `auto` scans the whole file: any first part
+      // backward compatibility. `day` forces day-first. `auto` scans the whole file: a first part
       // above 12 means day-first; a file whose first parts are all ≤ 12 is ambiguous and is refused
       // with 422 rather than guessed.
       const rawDateOrder = typeof req.body?.dateOrder === 'string' ? req.body.dateOrder.toLowerCase() : 'us';
@@ -141,7 +141,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
         if (!ymd && dmyMatch) {
           const [, first, second, yRaw] = dmyMatch;
           const y = yRaw.length === 2 ? (Number.parseInt(yRaw, 10) > 50 ? '19' : '20') + yRaw : yRaw;
-          const [a, b] = resolvedDateOrder === 'day' ? [first, second] : [second, first];
+          const [a, b] = resolvedDateOrder === 'day' ? [second, first] : [first, second];
           ymd = `${y.padStart(4, '0')}-${a.padStart(2, '0')}-${b.padStart(2, '0')}`;
         }
         // a timestamp keeps the day written in it; YYYY/MM/DD is read as written
