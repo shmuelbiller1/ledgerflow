@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   backfillWorkspacePaymentAllocations,
+  backfillWorkspacePaymentAllocationsInTx,
   type BackfillWorkspaceResult,
 } from '../services/allocationBackfillService';
 import type { CommandDefinition } from './types';
@@ -21,8 +22,8 @@ export const paymentLedgerBackfillCommand: CommandDefinition<
   apiKeyScope: 'write:workspaces',
   input: paymentLedgerBackfillInput,
   roles: ['owner'],
-  async handler(ctx, _tx, input) {
-    return backfillWorkspacePaymentAllocations(ctx.db, {
+  async handler(ctx, tx, input) {
+    return backfillWorkspacePaymentAllocationsInTx(ctx.db, tx, {
       workspaceId: ctx.workspaceId,
       actorUid: ctx.user.uid,
       dryRun: input.dryRun,
@@ -42,7 +43,7 @@ export const paymentLedgerBackfillCommand: CommandDefinition<
         `Create ${previewRes.createdCount} missing paymentAllocations rows (${previewRes.skippedExistingCount} already present)`,
         previewRes.allDocumentsReconciled
           ? 'All issued invoices and bills reconcile against paymentAllocations'
-          : `${previewRes.unmatchedResiduals.length} document(s) retain unexplained settlement residuals`,
+          : `${previewRes.unmatchedResiduals.length} document(s) retain unexplained settlement residuals${previewRes.invalidTargets.length > 0 ? ` (${previewRes.invalidTargets.length} invalid target allocation(s) skipped)` : ''}`,
       ],
     };
   },

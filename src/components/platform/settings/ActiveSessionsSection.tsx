@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Laptop, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
@@ -24,9 +24,9 @@ function summarizeUserAgent(ua: string | null): string {
     : /Safari\//i.test(trimmed) && !/Chrome\//i.test(trimmed) ? 'Safari'
     : null;
   const os =
-    /Mac OS X|Macintosh/i.test(trimmed) ? 'macOS'
+    /iPhone|iPad|iPod|iOS/i.test(trimmed) ? 'iOS'
+    : /Mac OS X|Macintosh/i.test(trimmed) ? 'macOS'
     : /Windows NT/i.test(trimmed) ? 'Windows'
-    : /iPhone|iPad|iOS/i.test(trimmed) ? 'iOS'
     : /Android/i.test(trimmed) ? 'Android'
     : /Linux/i.test(trimmed) ? 'Linux'
     : null;
@@ -39,19 +39,32 @@ function summarizeUserAgent(ua: string | null): string {
 /**
  * Settings → Security → Active Sessions (`#945` / `S-28` / `S-47`).
  *
- * Lists every active device session from `GET /api/v1/auth/sessions`, highlights the
- * current browser (`This device`), allows revoking individual devices via
- * `POST /api/v1/auth/revoke-sessions` (`{ sessionId }`), and preserves global session revocation.
+ * Keyed by `[uid, currentWorkspaceId, available]` so switching accounts or signing out
+ * immediately unmounts prior session state and prevents stale responses from leaking across users.
  */
 export default function ActiveSessionsSection() {
-  const titleId = useId();
-  const uid = useAuthStore(s => s.user?.uid);
+  const uid = useAuthStore(s => s.user?.uid ?? null);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId ?? null);
   const available = useAuthStore(s => Boolean(s.user && !s.user.isAnonymous && !s.isGuest));
+  return <ActiveSessionsPanel key={JSON.stringify([uid, workspaceId, available])} uid={uid} available={available} />;
+}
+
+function ActiveSessionsPanel({ uid, available }: { uid: string | null; available: boolean }) {
+  const titleId = useId();
   const [sessions, setSessions] = useState<ActiveAuthSessionItem[] | null>(null);
   const [loading, setLoading] = useState(() => Boolean(uid && available));
   const [error, setError] = useState('');
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revokingAll, setRevokingAll] = useState(false);
+  const generationRef = useRef(0);
+
+  const isCurrentAccount = useCallback(
+    (gen: number) =>
+      generationRef.current === gen &&
+      (useAuthStore.getState().user?.uid ?? null) === uid &&
+      Boolean(useAuthStore.getState().user && !useAuthStore.getState().user?.isAnonymous && !useAuthStore.getState().isGuest) === available,
+    [uid, available],
+  );
 
   const fetchSessionList = useCallback(async (): Promise<ActiveAuthSessionItem[]> => {
     const res = await runCommand<{ sessions?: unknown }>({ path: '/api/v1/auth/sessions' });
@@ -64,43 +77,57 @@ export default function ActiveSessionsSection() {
   }, []);
 
   const loadSessions = useCallback(async () => {
+    const gen = ++generationRef.current;
     if (!uid || !available) {
       setSessions(null);
       setError('');
+      setLoading(false);
       return;
     }
     setLoading(true);
     setError('');
     try {
-      setSessions(await fetchSessionList());
+      const list = await fetchSessionList();
+      if (isCurrentAccount(gen)) {
+        setSessions(list);
+        setError('');
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Active sessions could not be loaded.');
+      if (isCurrentAccount(gen)) {
+        setError(err instanceof Error ? err.message : 'Active sessions could not be loaded.');
+      }
     } finally {
-      setLoading(false);
+      if (isCurrentAccount(gen)) {
+        setLoading(false);
+      }
     }
-  }, [uid, available, fetchSessionList]);
+  }, [uid, available, fetchSessionList, isCurrentAccount]);
 
   useEffect(() => {
-    if (!uid || !available) return;
-    let cancelled = false;
+    const gen = ++generationRef.current;
+    if (!uid || !available) {
+      return () => {
+        generationRef.current = gen + 1;
+      };
+    }
     void fetchSessionList()
       .then(list => {
-        if (!cancelled) {
+        if (isCurrentAccount(gen)) {
           setSessions(list);
           setError('');
           setLoading(false);
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
+        if (isCurrentAccount(gen)) {
           setError(err instanceof Error ? err.message : 'Active sessions could not be loaded.');
           setLoading(false);
         }
       });
     return () => {
-      cancelled = true;
+      generationRef.current = gen + 1;
     };
-  }, [uid, available, fetchSessionList]);
+  }, [uid, available, fetchSessionList, isCurrentAccount]);
 
   const handleRevokeOne = async (session: ActiveAuthSessionItem): Promise<boolean> => {
     if (revokingId || revokingAll) return false;
@@ -112,6 +139,7 @@ export default function ActiveSessionsSection() {
         method: 'POST',
         body: { sessionId: session.id },
       });
+      generationRef.current += 1;
       setSessions(prev => (prev ? prev.filter(item => item.id !== session.id) : prev));
       toast.success(session.current ? 'Signed out this device.' : 'Signed out device session.');
       return true;
@@ -131,6 +159,7 @@ export default function ActiveSessionsSection() {
     setError('');
     try {
       await runCommand({ path: '/api/v1/auth/revoke-sessions', method: 'POST' });
+      generationRef.current += 1;
       setSessions([]);
       toast.success('Sessions revoked. You will be signed out.');
       return true;

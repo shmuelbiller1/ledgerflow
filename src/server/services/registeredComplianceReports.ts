@@ -6,70 +6,61 @@ import { z } from 'zod';
 import { budgetMonthAmount, type SavedBudget } from '../../lib/budgetActual';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
+import { calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
+import { inventoryAsOf } from '../../lib/inventoryAsOf';
 import { splitReportPeriods } from '../../lib/reportColumns';
-import type {
-  Bill,
-  CreditNote,
-  InventoryItem,
-  Invoice,
-  VendorCredit,
-} from '../../types';
+import { itemDetails, type StockMove } from '../../lib/stockMoves';
+import type { Bill, CreditNote, InventoryItem, Invoice, VendorCredit } from '../../types';
 import { computeGeneralLedger } from '../reports/computeReports';
 import { computeInventoryValuation } from '../reports/itemReports';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
 import type { ReportRow } from '../reports/registry';
 import { ALLOCATIONS } from './allocationLedger';
 import {
+  asOfParams,
+  dateRangeParams,
   dayParam,
   defineReport,
+  inOptionalDateRange,
   loadWorkspaceAccountsAndTransactions,
   loadWorkspaceCollection,
+  reportCol,
 } from './registeredReportCore';
 
-const dateRangeParams = z
-  .object({
-    startDate: dayParam.optional(),
-    endDate: dayParam.optional(),
-  })
-  .strict();
-
-const asOfParams = z
-  .object({
-    asOfDate: dayParam.optional(),
-  })
-  .strict();
-
-function inOptionalDateRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
-  if (!date) return !startDate && !endDate;
-  if (startDate && date < startDate) return false;
-  if (endDate && date > endDate) return false;
-  return true;
-}
-
-// ---------------------------------------------------------------------------
-// 10. Budget vs. Actual (`budget-vs-actual`)
-// ---------------------------------------------------------------------------
 const budgetVsActualParams = z
   .object({
     startDate: dayParam.optional(),
     endDate: dayParam.optional(),
     budgetId: z.string().trim().min(1).max(160).optional(),
   })
-  .strict();
+  .strict()
+  .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
+    message: 'startDate must be on or before endDate',
+    path: ['endDate'],
+  });
+
+function isRecognizedBudgetPeriod(p: string): boolean {
+  return p === 'monthly' || p === 'quarterly' || p === 'yearly' || /^\d{4}(-\d{2})?$/.test(p);
+}
+
+function datedQuarterMonthAmount(period: string, amountCents: number, monthYm: string): number | null {
+  const m = /^(\d{4})-Q([1-4])$/i.exec(period);
+  if (!m || !Number.isSafeInteger(amountCents)) return null;
+  const firstMonth = (Number(m[2]) - 1) * 3 + 1;
+  const idx = [0, 1, 2]
+    .map(i => `${m[1]}-${String(firstMonth + i).padStart(2, '0')}`)
+    .indexOf(monthYm);
+  if (idx === -1) return 0;
+  const base = Math.trunc(amountCents / 3);
+  return idx === 2 ? base + (amountCents - base * 3) : base;
+}
 
 function defaultCurrentMonthBounds(timezone: string): { startDate: string; endDate: string } {
   const todayIso = getDateInTimezoneISO(new Date(), timezone);
   const year = Number(todayIso.slice(0, 4));
-  const monthOneBased = Number(todayIso.slice(5, 7));
-  const ym = todayIso.slice(0, 7);
-  const nextMonthFirst =
-    monthOneBased === 12
-      ? `${year + 1}-01-01`
-      : `${year}-${String(monthOneBased + 1).padStart(2, '0')}-01`;
-  return {
-    startDate: `${ym}-01`,
-    endDate: addDaysYMD(nextMonthFirst, -1),
-  };
+  const m = Number(todayIso.slice(5, 7));
+  const nextFirst = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, '0')}-01`;
+  return { startDate: `${todayIso.slice(0, 7)}-01`, endDate: addDaysYMD(nextFirst, -1) };
 }
 
 export const budgetVsActualReport = defineReport({
@@ -80,12 +71,12 @@ export const budgetVsActualReport = defineReport({
   description: 'Account-level budgeted amounts compared against posted ledger actuals, remaining variance, and utilization.',
   paramsSchema: budgetVsActualParams,
   columns: [
-    { id: 'code', header: 'Code', headerHe: 'קוד', kind: 'text', align: 'left' },
-    { id: 'account', header: 'Account', headerHe: 'חשבון', kind: 'text', align: 'left' },
-    { id: 'budgetCents', header: 'Budget', headerHe: 'תקציב', kind: 'money_cents', align: 'right' },
-    { id: 'actualCents', header: 'Actual', headerHe: 'ביצוע', kind: 'money_cents', align: 'right' },
-    { id: 'varianceCents', header: 'Remaining / Variance', headerHe: 'הפרש', kind: 'money_cents', align: 'right' },
-    { id: 'utilizationBps', header: 'Utilization', headerHe: 'ניצול', kind: 'percent_bps', align: 'right' },
+    reportCol('code', 'Code', 'קוד', 'text'),
+    reportCol('account', 'Account', 'חשבון', 'text'),
+    reportCol('budgetCents', 'Budget', 'תקציב', 'money_cents'),
+    reportCol('actualCents', 'Actual', 'ביצוע', 'money_cents'),
+    reportCol('varianceCents', 'Remaining / Variance', 'הפרש', 'money_cents'),
+    reportCol('utilizationBps', 'Utilization', 'ניצול', 'percent_bps'),
   ],
   emptyMessage: 'No account budgets configured for the selected period.',
   async compute(ctx, params) {
@@ -99,68 +90,58 @@ export const budgetVsActualReport = defineReport({
       loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate),
     ]);
 
-    const accountBudgets = allBudgets.filter(b => {
-      if (budgetLabel(b)) return false;
-      if (params.budgetId && b.id !== params.budgetId) return false;
-      return b.targetType === 'account' || Boolean(b.accountId);
-    });
+    const accountBudgets = allBudgets.filter(
+      b => !budgetLabel(b) && (!params.budgetId || b.id === params.budgetId) && (b.targetType === 'account' || Boolean(b.accountId)),
+    );
 
     const monthSlices = splitReportPeriods(startDate, endDate, 'months');
     const rows: ReportRow[] = [];
+    const seenAccounts = new Set<string>();
     let totalBudgetCents = 0;
     let totalActualCents = 0;
 
     for (const b of accountBudgets) {
       const target = String(b.targetId || b.accountId || '').trim();
       if (!target) continue;
-      const targetLower = target.toLowerCase();
+      const lower = target.toLowerCase();
       const matched = accounts.filter(
-        a =>
-          a.id === target ||
-          a.name.toLowerCase() === targetLower ||
-          (a.code ?? '').toLowerCase() === targetLower,
+        a => a.id === target || a.name.toLowerCase() === lower || (a.code ?? '').toLowerCase() === lower,
       );
       const account = matched.find(a => a.id === target) ?? (matched.length === 1 ? matched[0] : undefined);
       if (!account) continue;
 
-      const normalizedBudget: SavedBudget = {
+      const normalized: SavedBudget = {
         ...b,
         targetType: 'account',
         targetId: account.id,
         createdAt: b.createdAt || `${startDate}T00:00:00.000Z`,
       };
-      const periodBudgetCents =
-        monthSlices.length > 0
-          ? monthSlices.reduce((sum, m) => sum + budgetMonthAmount(normalizedBudget, m.startDate.slice(0, 7)), 0)
-          : b.amountCents || 0;
-      const budgetCents = periodBudgetCents > 0 ? periodBudgetCents : b.amountCents || 0;
+      const rawPeriod = typeof b.period === 'string' ? b.period.trim() : '';
+      const rawAmt = Math.round(b.amountCents || 0);
+      let budgetCents = rawAmt;
+      if (monthSlices.length > 0 && isRecognizedBudgetPeriod(rawPeriod)) {
+        budgetCents = monthSlices.reduce((s, m) => s + budgetMonthAmount(normalized, m.startDate.slice(0, 7)), 0);
+      } else if (monthSlices.length > 0 && /^(\d{4})-Q([1-4])$/i.test(rawPeriod)) {
+        budgetCents = monthSlices.reduce(
+          (s, m) => s + (datedQuarterMonthAmount(rawPeriod, rawAmt, m.startDate.slice(0, 7)) ?? 0),
+          0,
+        );
+      }
 
-      const glAccount = computeGeneralLedger(
-        [account],
-        transactions,
-        startDate,
-        endDate,
-        account.id,
-        undefined,
-        baseCurrency,
-      ).accounts[0];
-      const actualCents = glAccount ? glAccount.endingBalanceCents - glAccount.openingBalanceCents : 0;
+      const glAcc = computeGeneralLedger([account], transactions, startDate, endDate, account.id, undefined, baseCurrency).accounts[0];
+      const actualCents = glAcc ? glAcc.endingBalanceCents - glAcc.openingBalanceCents : 0;
       const varianceCents = budgetCents - actualCents;
-      const utilizationBps = budgetCents > 0 ? Math.round((actualCents / budgetCents) * 10000) : 0;
+      const utilizationBps = budgetCents > 0 ? Math.round((actualCents / budgetCents) * 10000) : null;
 
       totalBudgetCents += budgetCents;
-      totalActualCents += actualCents;
+      if (!seenAccounts.has(account.id)) {
+        seenAccounts.add(account.id);
+        totalActualCents += actualCents;
+      }
 
       rows.push({
         id: `budget:${b.id || account.id}`,
-        cells: {
-          code: account.code ?? '',
-          account: account.name,
-          budgetCents,
-          actualCents,
-          varianceCents,
-          utilizationBps,
-        },
+        cells: { code: account.code ?? '', account: account.name, budgetCents, actualCents, varianceCents, utilizationBps },
         drilldown: { kind: 'account', targetId: account.id, startDate, endDate },
       });
     }
@@ -176,43 +157,133 @@ export const budgetVsActualReport = defineReport({
         budgetCents: totalBudgetCents,
         actualCents: totalActualCents,
         varianceCents: totalVarianceCents,
-        utilizationBps: totalBudgetCents > 0 ? Math.round((totalActualCents / totalBudgetCents) * 10000) : 0,
+        utilizationBps: totalBudgetCents > 0 ? Math.round((totalActualCents / totalBudgetCents) * 10000) : null,
       },
-      metadata: {
-        budgetCount: rows.length,
-        totalBudgetCents,
-        totalActualCents,
-        totalVarianceCents,
-      },
-      scope: {
-        period: { startDate, endDate },
-      },
+      metadata: { budgetCount: rows.length, totalBudgetCents, totalActualCents, totalVarianceCents },
+      scope: { period: { startDate, endDate } },
     };
   },
 });
 
-// ---------------------------------------------------------------------------
-// 11. Tax Summary (`tax-summary`)
-// ---------------------------------------------------------------------------
-interface TaxBearingDoc {
+interface TaxLineLike {
+  amountCents?: number;
+  totalCents?: number;
+  unitPriceCents?: number;
+  quantity?: number;
+  taxCents?: number;
+  taxAmountCents?: number;
+  taxRate?: number;
+  taxCode?: string;
+  taxTreatment?: string;
+  taxExempt?: boolean;
+}
+
+interface TaxBearingDoc extends DocumentTaxInput {
   status?: string;
   date?: string;
-  amountCents?: number;
-  taxAmountCents?: number;
-  salesTaxCents?: number;
+  issueDate?: string;
   exchangeRate?: number;
   currency?: string;
   taxRateName?: string;
+  taxCode?: string;
+  taxTreatment?: string;
+  taxExempt?: boolean;
+  taxableAmountCents?: number;
+  exemptAmountCents?: number;
+  items?: TaxLineLike[];
+  splits?: TaxLineLike[];
+  taxBreakdown?: Array<{ code?: string; rate?: number; taxableCents?: number; netCents?: number }>;
 }
 
-function docTaxMinorUnits(doc: TaxBearingDoc): number {
-  if (typeof doc.taxAmountCents === 'number' && Number.isFinite(doc.taxAmountCents)) {
-    return Math.max(0, Math.round(doc.taxAmountCents));
+function docDateIso(doc: { date?: string; issueDate?: string }): string | undefined {
+  const raw = (typeof doc.date === 'string' && doc.date.trim()) || (typeof doc.issueDate === 'string' && doc.issueDate.trim()) || '';
+  return raw ? raw.slice(0, 10) : undefined;
+}
+
+function isExempt(x: { taxExempt?: boolean; taxTreatment?: string; taxCode?: string }): boolean {
+  if (x.taxExempt === true) return true;
+  const tr = (x.taxTreatment ?? '').trim().toLowerCase();
+  const cd = (x.taxCode ?? '').trim().toUpperCase();
+  return (
+    tr === 'exempt' ||
+    tr === 'out_of_scope' ||
+    tr === 'non_taxable' ||
+    cd === 'EXEMPT' ||
+    cd === 'OUT_OF_SCOPE' ||
+    cd === 'NON_TAXABLE'
+  );
+}
+
+function isZeroRated(x: { taxTreatment?: string; taxCode?: string; taxRateName?: string }): boolean {
+  const tr = (x.taxTreatment ?? '').trim().toLowerCase();
+  const cd = (x.taxCode ?? '').trim().toUpperCase();
+  return tr === 'zero_rated' || cd === 'ZERO' || cd === 'ZERO_RATED' || Boolean(x.taxRateName && /\bzero[- ]?rated\b/i.test(x.taxRateName));
+}
+
+function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
+  if (isExempt(doc) && rawTax === 0) return null;
+  const rawNet = Math.max(0, Math.max(0, Math.round(doc.amountCents || 0)) - rawTax);
+
+  if (typeof doc.taxableAmountCents === 'number' && Number.isFinite(doc.taxableAmountCents)) {
+    const v = Math.max(0, Math.round(doc.taxableAmountCents));
+    return v === 0 && rawTax === 0 && !isZeroRated(doc) ? null : v;
   }
-  if (typeof doc.salesTaxCents === 'number' && Number.isFinite(doc.salesTaxCents)) {
-    return Math.max(0, Math.round(doc.salesTaxCents));
+  if (typeof doc.exemptAmountCents === 'number' && Number.isFinite(doc.exemptAmountCents)) {
+    const v = Math.max(0, rawNet - Math.max(0, Math.round(doc.exemptAmountCents)));
+    return v === 0 && rawTax === 0 && !isZeroRated(doc) ? null : v;
   }
-  return 0;
+  if (Array.isArray(doc.taxBreakdown) && doc.taxBreakdown.length > 0) {
+    let taxable = 0;
+    let seen = false;
+    for (const r of doc.taxBreakdown) {
+      const cd = (r.code ?? '').trim().toUpperCase();
+      if (cd === 'EXEMPT' || cd === 'OUT_OF_SCOPE') continue;
+      if ((typeof r.rate === 'number' ? r.rate : 0) > 0 || cd === 'ZERO' || cd === 'ZERO_RATED') {
+        seen = true;
+        taxable += Math.max(0, Math.round(r.taxableCents ?? r.netCents ?? 0));
+      }
+    }
+    return seen || rawTax > 0 ? taxable : null;
+  }
+
+  const lines = (Array.isArray(doc.items) && doc.items.length > 0 ? doc.items : Array.isArray(doc.splits) && doc.splits.length > 0 ? doc.splits : null);
+  if (
+    lines?.some(
+      l =>
+        l.taxExempt !== undefined ||
+        l.taxTreatment !== undefined ||
+        l.taxCode !== undefined ||
+        l.taxRate !== undefined ||
+        l.taxAmountCents !== undefined ||
+        l.taxCents !== undefined,
+    )
+  ) {
+    let sum = 0;
+    let seen = false;
+    for (const l of lines) {
+      if (isExempt(l)) continue;
+      const lTax = Math.max(0, Math.round(l.taxAmountCents ?? l.taxCents ?? 0));
+      const lRate = normalizeTaxRate(l.taxRate !== undefined ? l.taxRate : doc.taxRate);
+      const lAmt =
+        typeof l.amountCents === 'number'
+          ? Math.round(l.amountCents)
+          : typeof l.totalCents === 'number'
+            ? Math.round(l.totalCents)
+            : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
+      if (lTax > 0 || lRate > 0 || isZeroRated(l) || (l.taxRate === undefined && rawTax > 0)) {
+        seen = true;
+        sum += Math.max(0, doc.taxInclusive ? lAmt - lTax : lAmt);
+      }
+    }
+    return !seen && rawTax === 0 ? null : Math.min(rawNet, sum);
+  }
+
+  if (rawTax === 0) return isZeroRated(doc) ? rawNet : null;
+  const effRate = normalizeTaxRate(doc.taxRate);
+  if (effRate > 0 && rawTax < Math.round(rawNet * effRate) - 2) {
+    return Math.min(rawNet, Math.max(0, Math.round(rawTax / effRate)));
+  }
+  return isExempt(doc) ? 0 : rawNet;
 }
 
 export const taxSummaryReport = defineReport({
@@ -223,11 +294,11 @@ export const taxSummaryReport = defineReport({
   description: 'Taxable sales, output tax collected, taxable purchases, input tax recoverable, and net tax liability.',
   paramsSchema: dateRangeParams,
   columns: [
-    { id: 'direction', header: 'Category', headerHe: 'סוג', kind: 'text', align: 'left' },
-    { id: 'taxName', header: 'Tax Jurisdiction / Rate', headerHe: 'שיעור / תחום מס', kind: 'text', align: 'left' },
-    { id: 'documentCount', header: 'Documents', headerHe: 'מסמכים', kind: 'integer', align: 'right' },
-    { id: 'taxableBaseCents', header: 'Taxable Base', headerHe: 'בסיס חייב', kind: 'money_cents', align: 'right' },
-    { id: 'taxCents', header: 'Tax Amount (Signed Liability)', headerHe: 'סכום מס (נטו לתשלום)', kind: 'money_cents', align: 'right' },
+    reportCol('direction', 'Category', 'סוג', 'text'),
+    reportCol('taxName', 'Tax Jurisdiction / Rate', 'שיעור / תחום מס', 'text'),
+    reportCol('documentCount', 'Documents', 'מסמכים', 'integer'),
+    reportCol('taxableBaseCents', 'Taxable Base', 'בסיס חייב', 'money_cents'),
+    reportCol('taxCents', 'Tax Amount (Signed Liability)', 'סכום מס (נטו לתשלום)', 'money_cents'),
   ],
   emptyMessage: 'No taxable sales or purchase documents in the selected period.',
   async compute(ctx, params) {
@@ -240,114 +311,60 @@ export const taxSummaryReport = defineReport({
       loadWorkspaceCollection<VendorCredit & TaxBearingDoc>(ctx.db, 'vendorCredits', workspaceId),
     ]);
 
-    interface TaxBucket {
-      key: string;
-      direction: 'Output Tax (Sales)' | 'Input Tax (Purchases)';
-      taxName: string;
-      documentCount: number;
-      taxableBaseCents: number;
-      signedTaxCents: number;
-    }
-
-    const buckets = new Map<string, TaxBucket>();
-    const accumulate = (
-      direction: TaxBucket['direction'],
-      doc: TaxBearingDoc,
-      sign: 1 | -1,
-      liabilitySign: 1 | -1,
-    ) => {
-      const rawTax = docTaxMinorUnits(doc);
-      const rawGross = Math.max(0, Math.round(doc.amountCents || 0));
-      if (rawTax === 0 && rawGross === 0) return;
-      const rawNet = Math.max(0, rawGross - rawTax);
-      const baseNetCents = toBaseCents(rawNet, doc.exchangeRate, doc.currency, baseCurrency);
-      const baseTaxCents = toBaseCents(rawTax, doc.exchangeRate, doc.currency, baseCurrency);
+    type Direction = 'Output Tax (Sales)' | 'Input Tax (Purchases)';
+    const buckets = new Map<
+      string,
+      { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
+    >();
+    const acc = (direction: Direction, doc: TaxBearingDoc, sign: 1 | -1, liabSign: 1 | -1) => {
+      const rawTax = calculateDocumentTax(doc);
+      const rawNet = docTaxableNet(doc, rawTax);
+      if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
+      const baseNet = toBaseCents(rawNet, doc.exchangeRate, doc.currency, baseCurrency);
+      const baseTax = toBaseCents(rawTax, doc.exchangeRate, doc.currency, baseCurrency);
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;
-      let b = buckets.get(key);
-      if (!b) {
-        b = { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0 };
-        buckets.set(key, b);
-      }
+      const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0 };
       b.documentCount += 1;
-      b.taxableBaseCents += sign * baseNetCents;
-      b.signedTaxCents += sign * liabilitySign * baseTaxCents;
+      b.taxableBaseCents += sign * baseNet;
+      b.signedTaxCents += sign * liabSign * baseTax;
+      buckets.set(key, b);
     };
 
-    for (const inv of invoices) {
-      if (!INVOICE_IS_ISSUED.has(inv.status)) continue;
-      if (!inOptionalDateRange(inv.date, startDate, endDate)) continue;
-      accumulate('Output Tax (Sales)', inv, 1, 1);
-    }
-    for (const cn of creditNotes) {
-      if (cn.status === 'void' || cn.status === 'draft') continue;
-      if (!inOptionalDateRange(cn.date, startDate, endDate)) continue;
-      accumulate('Output Tax (Sales)', cn, -1, 1);
-    }
-    for (const bill of bills) {
-      if (!BILL_IS_ISSUED.has(bill.status)) continue;
-      if (!inOptionalDateRange(bill.date, startDate, endDate)) continue;
-      accumulate('Input Tax (Purchases)', bill, 1, -1);
-    }
-    for (const vc of vendorCredits) {
-      if (vc.status === 'void' || vc.status === 'draft') continue;
-      if (!inOptionalDateRange(vc.date, startDate, endDate)) continue;
-      accumulate('Input Tax (Purchases)', vc, -1, -1);
-    }
+    for (const inv of invoices) if (INVOICE_IS_ISSUED.has(inv.status) && inOptionalDateRange(docDateIso(inv), startDate, endDate)) acc('Output Tax (Sales)', inv, 1, 1);
+    for (const cn of creditNotes) if (cn.status !== 'void' && cn.status !== 'draft' && inOptionalDateRange(docDateIso(cn), startDate, endDate)) acc('Output Tax (Sales)', cn, -1, 1);
+    for (const bill of bills) if (BILL_IS_ISSUED.has(bill.status) && inOptionalDateRange(docDateIso(bill), startDate, endDate)) acc('Input Tax (Purchases)', bill, 1, -1);
+    for (const vc of vendorCredits) if (vc.status !== 'void' && vc.status !== 'draft' && inOptionalDateRange(docDateIso(vc), startDate, endDate)) acc('Input Tax (Purchases)', vc, -1, -1);
 
-    const sorted = [...buckets.values()].sort(
-      (a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName),
-    );
-
+    const sorted = [...buckets.values()].sort((a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName));
     let outputTaxCents = 0;
     let inputTaxCents = 0;
     let totalDocs = 0;
     for (const item of sorted) {
       totalDocs += item.documentCount;
-      if (item.direction === 'Output Tax (Sales)') {
-        outputTaxCents += item.signedTaxCents;
-      } else {
-        inputTaxCents += -item.signedTaxCents;
-      }
+      if (item.direction === 'Output Tax (Sales)') outputTaxCents += item.signedTaxCents;
+      else inputTaxCents += -item.signedTaxCents;
     }
     const netTaxLiabilityCents = outputTaxCents - inputTaxCents;
 
-    const rows: ReportRow[] = sorted.map(item => ({
-      id: `tax:${item.key}`,
-      cells: {
-        direction: item.direction,
-        taxName: item.taxName,
-        documentCount: item.documentCount,
-        taxableBaseCents: item.taxableBaseCents,
-        taxCents: item.signedTaxCents,
-      },
-    }));
-
     return {
-      rows,
-      totals: {
-        direction: 'Net Tax Liability',
-        taxName: '',
-        documentCount: totalDocs,
-        taxableBaseCents: null,
-        taxCents: netTaxLiabilityCents,
-      },
-      metadata: {
-        outputTaxCents,
-        inputTaxCents,
-        netTaxLiabilityCents,
-        documentCount: totalDocs,
-      },
-      scope: {
-        period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
-      },
+      rows: sorted.map(item => ({
+        id: `tax:${item.key}`,
+        cells: {
+          direction: item.direction,
+          taxName: item.taxName,
+          documentCount: item.documentCount,
+          taxableBaseCents: item.taxableBaseCents,
+          taxCents: item.signedTaxCents,
+        },
+      })),
+      totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: netTaxLiabilityCents },
+      metadata: { outputTaxCents, inputTaxCents, netTaxLiabilityCents, documentCount: totalDocs },
+      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
     };
   },
 });
 
-// ---------------------------------------------------------------------------
-// 12. Inventory Valuation (`inventory-valuation`)
-// ---------------------------------------------------------------------------
 export const inventoryValuationReport = defineReport({
   id: 'inventory-valuation',
   title: 'Inventory Valuation Summary',
@@ -356,50 +373,90 @@ export const inventoryValuationReport = defineReport({
   description: 'On-hand inventory quantities, unit costs, extended stock valuation, and reconciliation against Inventory GL accounts.',
   paramsSchema: asOfParams,
   columns: [
-    { id: 'sku', header: 'SKU', headerHe: 'מק״ט', kind: 'text', align: 'left' },
-    { id: 'item', header: 'Item', headerHe: 'פריט', kind: 'text', align: 'left' },
-    { id: 'category', header: 'Category', headerHe: 'קטגוריה', kind: 'text', align: 'left' },
-    { id: 'quantity', header: 'Qty On Hand', headerHe: 'כמות במלאי', kind: 'integer', align: 'right' },
-    { id: 'unitCostCents', header: 'Unit Cost', headerHe: 'עלות יחידה', kind: 'money_cents', align: 'right' },
-    { id: 'valueCents', header: 'Asset Value', headerHe: 'שווי מלאי', kind: 'money_cents', align: 'right' },
-    { id: 'shareBps', header: 'Share', headerHe: 'נתח', kind: 'percent_bps', align: 'right' },
+    reportCol('sku', 'SKU', 'מק״ט', 'text'),
+    reportCol('item', 'Item', 'פריט', 'text'),
+    reportCol('category', 'Category', 'קטגוריה', 'text'),
+    reportCol('quantity', 'Qty On Hand', 'כמות במלאי', 'integer'),
+    reportCol('unitCostCents', 'Unit Cost', 'עלות יחידה', 'money_cents'),
+    reportCol('valueCents', 'Asset Value', 'שווי מלאי', 'money_cents'),
+    reportCol('shareBps', 'Share', 'נתח', 'percent_bps'),
   ],
   emptyMessage: 'No tracked inventory items found in this workspace.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency, timezone } = ctx.scope;
-    const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
+    const todayIso = getDateInTimezoneISO(new Date(), timezone);
+    const asOfIso = params.asOfDate ?? todayIso;
     const [items, { accounts, transactions }] = await Promise.all([
       loadWorkspaceCollection<InventoryItem>(ctx.db, 'inventory', workspaceId),
       loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, asOfIso),
     ]);
 
-    const valuation = computeInventoryValuation(
-      items,
-      accounts,
-      transactions,
-      asOfIso,
-      Boolean(ctx.workspaceData.standardCosting),
-      baseCurrency,
-    );
+    const cur = computeInventoryValuation(items, accounts, transactions, asOfIso, Boolean(ctx.workspaceData.standardCosting), baseCurrency);
+    let rows: ReportRow[];
+    let totalQty: number | null;
+    let totalValueCents: number | null;
+    let knownValueCents: number;
+    let unknownItems: number;
+    let comparable: boolean;
+    let negativeStockItems: number;
 
-    const rows: ReportRow[] = valuation.rows.map(row => ({
-      id: `item:${row.itemId}`,
-      cells: {
-        sku: row.sku,
-        item: row.name,
-        category: row.category,
-        quantity: row.quantity,
-        unitCostCents: row.unitCostCents,
-        valueCents: row.valueCents,
-        shareBps:
-          valuation.totalValueCents > 0 && row.valueCents > 0
-            ? Math.round((row.valueCents / valuation.totalValueCents) * 10000)
-            : 0,
-      },
-    }));
+    if (asOfIso < todayIso) {
+      const moves = await loadWorkspaceCollection<StockMove>(ctx.db, 'stockMoves', workspaceId);
+      const itemMap = new Map(items.map(i => [i.id, i]));
+      const hist = inventoryAsOf({
+        asOf: asOfIso,
+        items: items.map(i => ({
+          id: i.id,
+          name: i.name,
+          quantityAtHand: i.quantityAtHand,
+          itemType: (i as { itemType?: string }).itemType,
+          createdAt: (i as { createdAt?: string }).createdAt,
+        })),
+        toToday: itemDetails(moves, '0000-01-01', '9999-12-31'),
+      });
+      comparable = hist.complete;
+      knownValueCents = hist.knownValueCents;
+      unknownItems = hist.unknownItems;
+      negativeStockItems = hist.negativeStockItems;
+      totalQty = comparable ? hist.rows.reduce((s, r) => s + (r.quantity ?? 0), 0) : null;
+      totalValueCents = comparable ? knownValueCents : null;
+      rows = hist.rows.map(r => {
+        const meta = itemMap.get(r.itemId);
+        return {
+          id: `item:${r.itemId}`,
+          cells: {
+            sku: meta?.sku ?? '',
+            item: r.name,
+            category: meta?.category ?? 'Uncategorized',
+            quantity: r.quantity,
+            unitCostCents: r.unitCostCents,
+            valueCents: r.valueCents,
+            shareBps: comparable && knownValueCents > 0 && r.valueCents !== null && r.valueCents > 0 ? Math.round((r.valueCents / knownValueCents) * 10000) : null,
+          },
+        };
+      });
+    } else {
+      comparable = true;
+      knownValueCents = cur.totalValueCents;
+      unknownItems = 0;
+      negativeStockItems = cur.negativeStockItems;
+      totalQty = cur.rows.reduce((s, r) => s + r.quantity, 0);
+      totalValueCents = cur.totalValueCents;
+      rows = cur.rows.map(r => ({
+        id: `item:${r.itemId}`,
+        cells: {
+          sku: r.sku,
+          item: r.name,
+          category: r.category,
+          quantity: r.quantity,
+          unitCostCents: r.unitCostCents,
+          valueCents: r.valueCents,
+          shareBps: cur.totalValueCents > 0 && r.valueCents > 0 ? Math.round((r.valueCents / cur.totalValueCents) * 10000) : null,
+        },
+      }));
+    }
 
-    const totalQty = valuation.rows.reduce((sum, r) => sum + r.quantity, 0);
-
+    const differenceCents = totalValueCents !== null ? totalValueCents - cur.ledgerValueCents : null;
     return {
       rows,
       totals: {
@@ -408,27 +465,25 @@ export const inventoryValuationReport = defineReport({
         category: '',
         quantity: totalQty,
         unitCostCents: null,
-        valueCents: valuation.totalValueCents,
-        shareBps: rows.length > 0 && valuation.totalValueCents > 0 ? 10000 : 0,
+        valueCents: totalValueCents,
+        shareBps: comparable && rows.length > 0 && knownValueCents > 0 ? 10000 : null,
       },
       metadata: {
         asOfDate: asOfIso,
         itemCount: rows.length,
-        totalValueCents: valuation.totalValueCents,
-        ledgerValueCents: valuation.ledgerValueCents,
-        differenceCents: valuation.differenceCents,
-        negativeStockItems: valuation.negativeStockItems,
+        totalValueCents,
+        knownValueCents,
+        unknownItems,
+        comparable,
+        ledgerValueCents: cur.ledgerValueCents,
+        differenceCents,
+        negativeStockItems,
       },
-      scope: {
-        period: { asOfDate: asOfIso, endDate: asOfIso },
-      },
+      scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
     };
   },
 });
 
-// ---------------------------------------------------------------------------
-// 13. Payment Settlement Ledger (`payment-ledger` — EG-2)
-// ---------------------------------------------------------------------------
 const paymentLedgerParams = z
   .object({
     startDate: dayParam.optional(),
@@ -442,14 +497,11 @@ interface StoredAllocationDoc {
   id: string;
   date?: string;
   kind?: string;
-  side?: string;
   partyId?: string | null;
   documentType?: string;
   documentId?: string;
   sourceType?: string;
   sourceId?: string;
-  currency?: string;
-  amountCents?: number;
   baseClearedCents?: number;
   baseSettledCents?: number;
   realizedFxCents?: number;
@@ -464,14 +516,14 @@ export const paymentLedgerReport = defineReport({
   description: 'Immutable paymentAllocations rows with base cleared amounts, base settled amounts, realized FX, and date provenance.',
   paramsSchema: paymentLedgerParams,
   columns: [
-    { id: 'date', header: 'Settlement Date', headerHe: 'תאריך סילוק', kind: 'date', align: 'left' },
-    { id: 'kind', header: 'Kind', headerHe: 'סוג', kind: 'text', align: 'left' },
-    { id: 'document', header: 'Document', headerHe: 'מסמך', kind: 'text', align: 'left' },
-    { id: 'source', header: 'Source', headerHe: 'מקור', kind: 'text', align: 'left' },
-    { id: 'dateSource', header: 'Date Provenance', headerHe: 'מקור תאריך', kind: 'text', align: 'left' },
-    { id: 'baseClearedCents', header: 'Base Cleared', headerHe: 'נסלק במטבע בסיס', kind: 'money_cents', align: 'right' },
-    { id: 'baseSettledCents', header: 'Base Settled', headerHe: 'שולם במטבע בסיס', kind: 'money_cents', align: 'right' },
-    { id: 'realizedFxCents', header: 'Realized FX', headerHe: 'הפרשי שער ממומשים', kind: 'money_cents', align: 'right' },
+    reportCol('date', 'Settlement Date', 'תאריך סילוק', 'date'),
+    reportCol('kind', 'Kind', 'סוג', 'text'),
+    reportCol('document', 'Document', 'מסמך', 'text'),
+    reportCol('source', 'Source', 'מקור', 'text'),
+    reportCol('dateSource', 'Date Provenance', 'מקור תאריך', 'text'),
+    reportCol('baseClearedCents', 'Base Cleared', 'נסלק במטבע בסיס', 'money_cents'),
+    reportCol('baseSettledCents', 'Base Settled', 'שולם במטבע בסיס', 'money_cents'),
+    reportCol('realizedFxCents', 'Realized FX', 'הפרשי שער ממומשים', 'money_cents'),
   ],
   emptyMessage: 'No payment-ledger allocation rows recorded in the selected scope.',
   async compute(ctx, params) {
@@ -482,10 +534,11 @@ export const paymentLedgerReport = defineReport({
     const filtered = allRows
       .filter(r => {
         const d = String(r.date || '').slice(0, 10);
-        if (!inOptionalDateRange(d || undefined, startDate, endDate)) return false;
-        if (partyId && r.partyId !== partyId) return false;
-        if (documentId && r.documentId !== documentId) return false;
-        return true;
+        return (
+          inOptionalDateRange(d || undefined, startDate, endDate) &&
+          (!partyId || r.partyId === partyId) &&
+          (!documentId || r.documentId === documentId)
+        );
       })
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.id.localeCompare(b.id));
 
@@ -500,7 +553,6 @@ export const paymentLedgerReport = defineReport({
       totalClearedCents += cleared;
       totalSettledCents += settled;
       totalRealizedFxCents += fx;
-
       return {
         id: `alloc:${r.id}`,
         cells: {
@@ -529,15 +581,8 @@ export const paymentLedgerReport = defineReport({
         baseSettledCents: totalSettledCents,
         realizedFxCents: totalRealizedFxCents,
       },
-      metadata: {
-        allocationCount: rows.length,
-        totalClearedCents,
-        totalSettledCents,
-        totalRealizedFxCents,
-      },
-      scope: {
-        period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) },
-      },
+      metadata: { allocationCount: rows.length, totalClearedCents, totalSettledCents, totalRealizedFxCents },
+      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
     };
   },
 });

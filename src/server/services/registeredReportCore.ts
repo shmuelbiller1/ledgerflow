@@ -1,9 +1,5 @@
 /**
  * Core registry primitives & workspace collection loaders for `ReportRegistry` (`#1073 §6 RPT-1`).
- *
- * Extracted from `registeredReportsService.ts` so financial-statement reports and operational
- * reports register into a single map without circular dependencies and while keeping every
- * module well below the 800-line quality ceiling.
  */
 import { z } from 'zod';
 import { addDaysYMD } from '../../lib/calendarDate';
@@ -12,6 +8,7 @@ import type { ChartAccount, Transaction as LedgerTransaction } from '../../types
 import type {
   RegisteredReportMetadata,
   ReportCategory,
+  ReportColumnKind,
   ReportColumnSpec,
   ReportExportFormat,
   ReportRow,
@@ -19,7 +16,47 @@ import type {
 } from '../reports/registry';
 
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-export const dayParam = z.string().regex(DAY_RE, 'Expected YYYY-MM-DD');
+
+export function isValidIsoCalendarDay(value: string): boolean {
+  if (!DAY_RE.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (month < 1 || month > 12 || day < 1) return false;
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const maxDay = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  return day <= maxDay;
+}
+
+export const dayParam = z
+  .string()
+  .regex(DAY_RE, 'Expected YYYY-MM-DD')
+  .refine(isValidIsoCalendarDay, 'Invalid calendar date');
+
+export const dateRangeParams = z
+  .object({ startDate: dayParam.optional(), endDate: dayParam.optional() })
+  .strict()
+  .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
+    message: 'startDate must be on or before endDate',
+    path: ['endDate'],
+  });
+
+export const asOfParams = z.object({ asOfDate: dayParam.optional() }).strict();
+
+export function reportCol(
+  id: string,
+  header: string,
+  headerHe: string,
+  kind: ReportColumnKind,
+  align: 'left' | 'right' = kind === 'text' || kind === 'date' ? 'left' : 'right',
+): ReportColumnSpec {
+  return { id, header, headerHe, kind, align };
+}
+
+export function inOptionalDateRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
+  if (!date) return !startDate && !endDate;
+  return (!startDate || date >= startDate) && (!endDate || date <= endDate);
+}
 
 export class ReportRegistryError extends Error {
   constructor(
@@ -108,12 +145,7 @@ export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {
   }));
 }
 
-export async function loadWorkspaceCollection<T>(
-  db: Firestore,
-  collectionName: string,
-  workspaceId: string,
-): Promise<T[]> {
-  const query = db.collection(collectionName).where('workspaceId', '==', workspaceId);
+async function collectQueryDocs<T>(query: Query): Promise<T[]> {
   const rows: T[] = [];
   const maybeStream = (query as unknown as { stream?: () => AsyncIterable<{ id: string; data: () => DocumentData }> }).stream;
   if (typeof maybeStream === 'function') {
@@ -129,30 +161,27 @@ export async function loadWorkspaceCollection<T>(
   return rows;
 }
 
+export async function loadWorkspaceCollection<T>(
+  db: Firestore,
+  collectionName: string,
+  workspaceId: string,
+): Promise<T[]> {
+  return collectQueryDocs<T>(db.collection(collectionName).where('workspaceId', '==', workspaceId));
+}
+
 export async function loadWorkspaceAccountsAndTransactions(
   db: Firestore,
   workspaceId: string,
   startDate?: string,
   endDate?: string,
 ): Promise<{ accounts: ChartAccount[]; transactions: LedgerTransaction[] }> {
-  const accountsSnap = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
   let txQuery: Query = db.collection('transactions').where('workspaceId', '==', workspaceId);
   if (startDate) txQuery = txQuery.where('date', '>=', startDate);
   if (endDate) txQuery = txQuery.where('date', '<', addDaysYMD(endDate, 1));
-
-  const transactions: LedgerTransaction[] = [];
-  const maybeStream = (txQuery as unknown as { stream?: () => AsyncIterable<{ id: string; data: () => DocumentData }> }).stream;
-  if (typeof maybeStream === 'function') {
-    for await (const chunk of maybeStream.call(txQuery)) {
-      transactions.push({ ...chunk.data(), id: chunk.id } as LedgerTransaction);
-    }
-  } else {
-    const snap = await txQuery.get();
-    for (const doc of snap.docs) {
-      transactions.push({ ...doc.data(), id: doc.id } as LedgerTransaction);
-    }
-  }
-
+  const [accountsSnap, transactions] = await Promise.all([
+    db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
+    collectQueryDocs<LedgerTransaction>(txQuery),
+  ]);
   return {
     accounts: accountsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as ChartAccount),
     transactions,

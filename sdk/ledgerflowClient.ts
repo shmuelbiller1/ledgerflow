@@ -277,15 +277,54 @@ export class LedgerFlowClient {
   }
 
   /** Runs a declarative report by ID (`profit-and-loss`, `balance-sheet`, `trial-balance`, `ar-aging-summary`, etc.). */
+  private buildReportQuery(
+    workspaceId: string,
+    format: 'json' | 'csv' | 'xlsx',
+    params: Record<string, string | number | boolean | undefined>,
+  ): URLSearchParams {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) query.set(key, String(value));
+    }
+    query.set('workspaceId', workspaceId);
+    if (format === 'json') {
+      query.delete('format');
+    } else {
+      query.set('format', format);
+    }
+    return query;
+  }
+
+  private async rawGetWithRetry(path: string): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        res = await this.fetchImpl(`${this.base}${path}`, {
+          method: 'GET',
+          headers: { 'X-API-Key': this.options.apiKey },
+        });
+      } catch (err) {
+        if (attempt < this.maxRetries) {
+          await this.sleep(500 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      }
+      if (res.status === 429 && attempt < this.maxRetries) {
+        const seconds = Number(res.headers.get('retry-after') || res.headers.get('ratelimit-reset') || 1);
+        await this.sleep(Math.max(1, Number.isFinite(seconds) ? seconds : 1) * 1000);
+        continue;
+      }
+      return res;
+    }
+  }
+
   async runReport<TMeta = Record<string, unknown>>(
     workspaceId: string,
     reportId: string,
     params: Record<string, string | number | boolean | undefined> = {},
   ): Promise<RegisteredReportResult<TMeta>> {
-    const query = new URLSearchParams({ workspaceId });
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) query.set(key, String(value));
-    }
+    const query = this.buildReportQuery(workspaceId, 'json', params);
     return this.request<RegisteredReportResult<TMeta>>(
       'GET',
       `/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`,
@@ -298,17 +337,18 @@ export class LedgerFlowClient {
     reportId: string,
     params: Record<string, string | number | boolean | undefined> = {},
   ): Promise<string> {
-    const query = new URLSearchParams({ workspaceId, format: 'csv' });
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) query.set(key, String(value));
-    }
-    const res = await this.fetchImpl(
-      `${this.base}/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`,
-      { method: 'GET', headers: { 'X-API-Key': this.options.apiKey } },
-    );
+    const query = this.buildReportQuery(workspaceId, 'csv', params);
+    const res = await this.rawGetWithRetry(`/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`);
     const text = await res.text();
     if (!res.ok) {
-      throw new LedgerFlowError(res.status, `Report CSV export failed (${res.status})`, text);
+      let msg = `Report CSV export failed (${res.status})`;
+      try {
+        const parsed = JSON.parse(text) as { message?: string; error?: string };
+        msg = String(parsed.message || parsed.error || msg);
+      } catch {
+        // plain-text error body
+      }
+      throw new LedgerFlowError(res.status, msg, text);
     }
     return text;
   }
@@ -319,17 +359,18 @@ export class LedgerFlowClient {
     reportId: string,
     params: Record<string, string | number | boolean | undefined> = {},
   ): Promise<Uint8Array> {
-    const query = new URLSearchParams({ workspaceId, format: 'xlsx' });
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) query.set(key, String(value));
-    }
-    const res = await this.fetchImpl(
-      `${this.base}/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`,
-      { method: 'GET', headers: { 'X-API-Key': this.options.apiKey } },
-    );
+    const query = this.buildReportQuery(workspaceId, 'xlsx', params);
+    const res = await this.rawGetWithRetry(`/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`);
     if (!res.ok) {
       const errText = await res.text();
-      throw new LedgerFlowError(res.status, `Report XLSX export failed (${res.status})`, errText);
+      let msg = `Report XLSX export failed (${res.status})`;
+      try {
+        const parsed = JSON.parse(errText) as { message?: string; error?: string };
+        msg = String(parsed.message || parsed.error || msg);
+      } catch {
+        // plain-text error body
+      }
+      throw new LedgerFlowError(res.status, msg, errText);
     }
     return new Uint8Array(await res.arrayBuffer());
   }

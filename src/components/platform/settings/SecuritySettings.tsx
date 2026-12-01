@@ -209,6 +209,13 @@ export default function SecuritySettings() {
   const lockDate = useLedgerStore(s => s.lockDate);
   const [isResetting, setIsResetting] = useState(false);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const sessionBoundaryKey = useAuthStore(state =>
+    JSON.stringify([
+      state.user?.uid ?? null,
+      state.currentWorkspaceId ?? null,
+      Boolean(state.user && !state.user.isAnonymous && !state.isGuest),
+    ]),
+  );
   const txActions = useTransactionActions();
 
   const handleLockDateChange = async (dateStr: string | null) => {
@@ -311,10 +318,10 @@ export default function SecuritySettings() {
             <PasskeySettings />
 
             <React.Suspense fallback={<div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs text-[var(--muted)]">Loading active sessions…</div>}>
-              <ActiveSessionsSection />
+              <ActiveSessionsSection key={sessionBoundaryKey} />
             </React.Suspense>
 
-            <RecentSignInsSection />
+            <RecentSignInsSection key={sessionBoundaryKey} />
 
             <div className="p-6 bg-[var(--ink)]/50 border border-[var(--line)] rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">

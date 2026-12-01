@@ -1,14 +1,5 @@
 /**
  * Idempotent payment-ledger backfill & rows-vs-cache verification (`EG-2` Step 3).
- *
- * Implements `docs/design/EG-2-payment-ledger.md` ("The backfill" & "Reconciliation"):
- *  - Rebuilds missing `paymentAllocations` rows for pre-ledger `payments.allocations[]`,
- *    write-offs (`writtenOffCents`), document deposits (`depositAppliedCents`), and manual
- *    cash-with-document settlements (`cashPostedWithDocumentCents`) using deterministic IDs.
- *  - Never invents unrecoverable credit targets — unexplained residuals are surfaced in
- *    `unmatchedResiduals`, and voided payments still counted on open documents are surfaced
- *    in `voidStillApplied`.
- *  - Running twice writes zero new rows (`skippedExistingCount`).
  */
 import crypto from 'node:crypto';
 import {
@@ -18,7 +9,7 @@ import {
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import type { Bill, Invoice, Payment } from '../../types';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../reports/partyReports';
 import {
   ALLOCATIONS,
@@ -29,13 +20,21 @@ import {
   type AllocationSide,
   type DateSource,
 } from './allocationLedger';
-import { loadWorkspaceCollection } from './registeredReportCore';
 
 export interface BackfillVoidAnomaly {
   paymentId: string;
   documentId: string;
   documentType: 'invoice' | 'bill';
   allocatedCents: number;
+}
+
+export interface BackfillInvalidTargetAnomaly {
+  paymentId: string;
+  documentId: string;
+  documentType: 'invoice' | 'bill';
+  allocatedCents: number;
+  reason: 'missing_document' | 'non_issued_document';
+  status?: string;
 }
 
 export interface BackfillWorkspaceOptions {
@@ -52,37 +51,9 @@ export interface BackfillWorkspaceResult {
   createdCount: number;
   skippedExistingCount: number;
   voidStillApplied: BackfillVoidAnomaly[];
+  invalidTargets: BackfillInvalidTargetAnomaly[];
   unmatchedResiduals: DocumentAllocationReconciliation[];
   allDocumentsReconciled: boolean;
-}
-
-interface CandidateBackfillRow {
-  id: string;
-  workspaceId: string;
-  side: AllocationSide;
-  partyId: string | null;
-  documentType: 'invoice' | 'bill';
-  documentId: string;
-  kind: AllocationKind;
-  sourceType: 'payment' | 'writeOff' | 'document';
-  sourceId: string;
-  operationId: string;
-  date: string;
-  amountCents: number;
-  currency: string;
-  documentRate: number;
-  settlementRate: number;
-  baseClearedCents: number;
-  baseSettledCents: number;
-  realizedFxCents: number;
-  transactionId: string | null;
-  fxLineIndex: number | null;
-  reversesAllocationId: null;
-  reversedBy: null;
-  dateSource: DateSource;
-  backfillRunId: string;
-  createdBy: string;
-  createdAt: string;
 }
 
 type SettleableDoc = (Invoice | Bill) & {
@@ -93,15 +64,19 @@ type SettleableDoc = (Invoice | Bill) & {
   journalTransactionId?: string;
 };
 
-function isIssuedDocument(docType: 'invoice' | 'bill', status?: string): boolean {
-  if (!status) return false;
-  return docType === 'invoice'
-    ? (INVOICE_IS_ISSUED as ReadonlySet<string>).has(status)
-    : (BILL_IS_ISSUED as ReadonlySet<string>).has(status);
+function isIssued(docType: 'invoice' | 'bill', status?: string): boolean {
+  return Boolean(status && (docType === 'invoice' ? INVOICE_IS_ISSUED : BILL_IS_ISSUED).has(status as never));
 }
 
-export async function backfillWorkspacePaymentAllocations(
+async function loadInTx<T>(db: Firestore, tx: Transaction, coll: string, wsId: string, exists: boolean): Promise<T[]> {
+  if (!exists) return [];
+  const snap = await tx.get(db.collection(coll).where('workspaceId', '==', wsId));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }) as unknown as T);
+}
+
+export async function backfillWorkspacePaymentAllocationsInTx(
   db: Firestore,
+  tx: Transaction,
   options: BackfillWorkspaceOptions,
 ): Promise<BackfillWorkspaceResult> {
   const workspaceId = options.workspaceId.trim();
@@ -109,44 +84,85 @@ export async function backfillWorkspacePaymentAllocations(
   const backfillRunId = options.backfillRunId?.trim() || `bf_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const nowIso = new Date().toISOString();
 
-  const wsSnap = await db.collection('workspaces').doc(workspaceId).get();
-  const rawWsCurrency = wsSnap.data()?.currency;
-  const baseCurrency = typeof rawWsCurrency === 'string' ? rawWsCurrency.trim().toUpperCase() : '';
-  if (!baseCurrency) {
-    throw new Error(`Workspace ${workspaceId} is missing a configured base currency`);
-  }
+  const txTables = (tx as { tablesExist?: (n: string) => Promise<boolean> }).tablesExist;
+  const known = typeof txTables === 'function' ? null : typeof db.tables === 'function' ? await db.tables() : null;
+  const checkTable = async (n: string): Promise<boolean> => {
+    if (typeof txTables === 'function') return txTables.call(tx, n);
+    if (known) return known.size === 0 || known.has(n) || n === 'invoices' || n === 'bills' || n === 'payments';
+    return true;
+  };
+
+  const [hasInv, hasBills, hasPay, hasAlloc] = await Promise.all([
+    checkTable('invoices'),
+    checkTable('bills'),
+    checkTable('payments'),
+    checkTable(ALLOCATIONS),
+  ]);
+
+  const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
+  const rawCcy = wsSnap.data()?.currency;
+  const baseCurrency = typeof rawCcy === 'string' ? rawCcy.trim().toUpperCase() : '';
+  if (!baseCurrency) throw new Error(`Workspace ${workspaceId} is missing a configured base currency`);
 
   const [invoices, bills, payments, existingRows] = await Promise.all([
-    loadWorkspaceCollection<Invoice & SettleableDoc>(db, 'invoices', workspaceId),
-    loadWorkspaceCollection<Bill & SettleableDoc>(db, 'bills', workspaceId),
-    loadWorkspaceCollection<Payment & { paymentExchangeRate?: number; transactionId?: string }>(db, 'payments', workspaceId),
-    loadWorkspaceCollection<Record<string, unknown> & { id: string }>(db, ALLOCATIONS, workspaceId),
+    loadInTx<Invoice & SettleableDoc>(db, tx, 'invoices', workspaceId, hasInv),
+    loadInTx<Bill & SettleableDoc>(db, tx, 'bills', workspaceId, hasBills),
+    loadInTx<Payment & { paymentExchangeRate?: number; transactionId?: string }>(db, tx, 'payments', workspaceId, hasPay),
+    loadInTx<Record<string, unknown> & { id: string }>(db, tx, ALLOCATIONS, workspaceId, hasAlloc),
   ]);
 
   const docMap = new Map<string, { type: 'invoice' | 'bill'; doc: SettleableDoc }>();
   for (const inv of invoices) docMap.set(`invoice:${inv.id}`, { type: 'invoice', doc: inv });
   for (const bill of bills) docMap.set(`bill:${bill.id}`, { type: 'bill', doc: bill });
 
-  const existingById = new Map<string, Record<string, unknown>>();
-  const coveredSourcesByDoc = new Map<string, Set<string>>();
-  for (const row of existingRows) {
-    existingById.set(row.id, row);
-    const dKey = `${String(row.documentType || '')}:${String(row.documentId || '')}`;
-    let set = coveredSourcesByDoc.get(dKey);
-    if (!set) {
-      set = new Set<string>();
-      coveredSourcesByDoc.set(dKey, set);
-    }
-    if (row.kind !== 'reversal' && !row.reversedBy) {
-      set.add(`${String(row.kind || '')}:${String(row.sourceId || '')}`);
+  const existingIds = new Set<string>();
+  const coveredByDoc = new Map<string, Set<string>>();
+  for (const r of existingRows) {
+    existingIds.add(r.id);
+    if (r.kind !== 'reversal' && !r.reversedBy) {
+      const k = `${String(r.documentType || '')}:${String(r.documentId || '')}`;
+      const set = coveredByDoc.get(k) ?? new Set<string>();
+      set.add(`${String(r.kind || '')}:${String(r.sourceId || '')}`);
+      coveredByDoc.set(k, set);
     }
   }
 
-  const candidates: CandidateBackfillRow[] = [];
+  const candidates: Array<Record<string, unknown> & { id: string }> = [];
   const voidStillApplied: BackfillVoidAnomaly[] = [];
+  const invalidTargets: BackfillInvalidTargetAnomaly[] = [];
   let skippedExistingCount = 0;
 
-  // 1. Backfill non-void payments with explicit `allocations[]`
+  const makeRow = (fields: {
+    id: string;
+    side: AllocationSide;
+    partyId: string | null;
+    documentType: 'invoice' | 'bill';
+    documentId: string;
+    kind: AllocationKind;
+    sourceType: 'payment' | 'writeOff' | 'document';
+    sourceId: string;
+    date: string;
+    amountCents: number;
+    currency: string;
+    documentRate: number;
+    settlementRate: number;
+    baseClearedCents: number;
+    baseSettledCents: number;
+    realizedFxCents: number;
+    transactionId: string | null;
+    dateSource: DateSource;
+  }) => ({
+    ...fields,
+    workspaceId,
+    operationId: fields.sourceId,
+    fxLineIndex: null,
+    reversesAllocationId: null,
+    reversedBy: null,
+    backfillRunId,
+    createdBy: options.actorUid,
+    createdAt: nowIso,
+  });
+
   for (const p of payments) {
     const allocs = Array.isArray(p.allocations) ? p.allocations : [];
     if (allocs.length === 0) continue;
@@ -156,209 +172,156 @@ export async function backfillWorkspacePaymentAllocations(
         const amt = Math.round(Number(a.amountCents) || 0);
         if (amt <= 0) continue;
         const docType = a.documentType === 'bill' ? 'bill' : 'invoice';
-        const target = docMap.get(`${docType}:${a.documentId}`)?.doc;
-        if (target && (target.amountPaidCents || 0) > 0) {
-          voidStillApplied.push({
-            paymentId: p.id,
-            documentId: a.documentId,
-            documentType: docType,
-            allocatedCents: amt,
-          });
+        if ((docMap.get(`${docType}:${a.documentId}`)?.doc.amountPaidCents || 0) > 0) {
+          voidStillApplied.push({ paymentId: p.id, documentId: a.documentId, documentType: docType, allocatedCents: amt });
         }
       }
       continue;
     }
 
-    const validAllocs = allocs
-      .map(a => ({
-        documentId: a.documentId,
-        documentType: (a.documentType === 'bill' ? 'bill' : 'invoice') as 'invoice' | 'bill',
-        amountCents: Math.round(Number(a.amountCents) || 0),
-      }))
-      .filter(a => a.documentId && a.amountCents > 0);
+    const validAllocs: Array<{ documentId: string; documentType: 'invoice' | 'bill'; amountCents: number; targetDoc: SettleableDoc }> = [];
+    for (const raw of allocs) {
+      const amountCents = Math.round(Number(raw.amountCents) || 0);
+      if (!raw.documentId || amountCents <= 0) continue;
+      const documentType: 'invoice' | 'bill' = raw.documentType === 'bill' ? 'bill' : 'invoice';
+      const entry = docMap.get(`${documentType}:${raw.documentId}`);
+      if (!entry) {
+        invalidTargets.push({ paymentId: p.id, documentId: raw.documentId, documentType, allocatedCents: amountCents, reason: 'missing_document' });
+      } else if (!isIssued(documentType, entry.doc.status)) {
+        invalidTargets.push({ paymentId: p.id, documentId: raw.documentId, documentType, allocatedCents: amountCents, reason: 'non_issued_document', status: entry.doc.status });
+      } else {
+        validAllocs.push({ documentId: raw.documentId, documentType, amountCents, targetDoc: entry.doc });
+      }
+    }
     if (validAllocs.length === 0) continue;
 
-    const firstDoc = docMap.get(`${validAllocs[0].documentType}:${validAllocs[0].documentId}`)?.doc;
+    const firstDoc = validAllocs[0].targetDoc;
     const side: AllocationSide = validAllocs[0].documentType === 'bill' ? 'payable' : 'receivable';
-    const currency = String(p.currency || firstDoc?.currency || baseCurrency).toUpperCase();
-    const documentRate =
+    const ccy = String(p.currency || firstDoc.currency || baseCurrency).toUpperCase();
+    const fallbackRate =
       typeof p.exchangeRate === 'number' && p.exchangeRate > 0
         ? p.exchangeRate
-        : typeof firstDoc?.exchangeRate === 'number' && firstDoc.exchangeRate > 0
+        : typeof firstDoc.exchangeRate === 'number' && firstDoc.exchangeRate > 0
           ? firstDoc.exchangeRate
           : 1;
-    const settlementRate =
-      typeof p.paymentExchangeRate === 'number' && p.paymentExchangeRate > 0
-        ? p.paymentExchangeRate
-        : documentRate;
-    const totalAppliedDocCents = validAllocs.reduce((sum, a) => sum + a.amountCents, 0);
-    const settledBaseCents = Math.round(
-      totalAppliedDocCents * minorUnitRate(settlementRate, currency, baseCurrency),
-    );
+    const settlementRate = typeof p.paymentExchangeRate === 'number' && p.paymentExchangeRate > 0 ? p.paymentExchangeRate : fallbackRate;
+    const rates = validAllocs.map(a => (typeof a.targetDoc.exchangeRate === 'number' && a.targetDoc.exchangeRate > 0 ? a.targetDoc.exchangeRate : fallbackRate));
+    const ccys = validAllocs.map(a => String(a.targetDoc.currency || ccy).toUpperCase());
+    const clearedBase = validAllocs.map((a, i) => Math.round(a.amountCents * minorUnitRate(rates[i], ccys[i], baseCurrency)));
+    const settledBaseCents = Math.round(validAllocs.reduce((s, a) => s + a.amountCents, 0) * minorUnitRate(settlementRate, ccy, baseCurrency));
     const splits = splitAllocations({
       allocations: validAllocs,
       side,
-      currency,
+      currency: ccy,
       baseCurrency,
-      documentRate,
+      documentRate: fallbackRate,
       settlementRate,
       settledBaseCents,
+      clearedBaseCents: clearedBase,
     });
 
-    for (let idx = 0; idx < validAllocs.length; idx++) {
-      const alloc = validAllocs[idx];
-      const dKey = `${alloc.documentType}:${alloc.documentId}`;
-      const id = allocationId('payment', p.id, p.id, alloc.documentId);
-      if (
-        existingById.has(id) ||
-        coveredSourcesByDoc.get(dKey)?.has(`payment:${p.id}`) ||
-        coveredSourcesByDoc.get(dKey)?.has(`advance_application:${p.id}`)
-      ) {
+    for (let i = 0; i < validAllocs.length; i++) {
+      const a = validAllocs[i];
+      const dKey = `${a.documentType}:${a.documentId}`;
+      const id = allocationId('payment', p.id, p.id, a.documentId);
+      const cov = coveredByDoc.get(dKey);
+      if (existingIds.has(id) || cov?.has(`payment:${p.id}`) || cov?.has(`advance_application:${p.id}`)) {
         skippedExistingCount += 1;
         continue;
       }
-
-      const targetDoc = docMap.get(dKey)?.doc;
-      const partyId =
-        alloc.documentType === 'invoice'
-          ? ((targetDoc as Invoice | undefined)?.customerId ?? p.contactId ?? null)
-          : ((targetDoc as Bill | undefined)?.vendorId ?? p.contactId ?? null);
-
-      candidates.push({
-        id,
-        workspaceId,
-        side,
-        partyId,
-        documentType: alloc.documentType,
-        documentId: alloc.documentId,
-        kind: 'payment',
-        sourceType: 'payment',
-        sourceId: p.id,
-        operationId: p.id,
-        date: String(p.date || targetDoc?.date || nowIso).slice(0, 10),
-        amountCents: alloc.amountCents,
-        currency,
-        documentRate,
-        settlementRate,
-        baseClearedCents: splits[idx].baseClearedCents,
-        baseSettledCents: splits[idx].baseSettledCents,
-        realizedFxCents: splits[idx].realizedFxCents,
-        transactionId: p.transactionId ?? null,
-        fxLineIndex: null,
-        reversesAllocationId: null,
-        reversedBy: null,
-        dateSource: 'payment-date',
-        backfillRunId,
-        createdBy: options.actorUid,
-        createdAt: nowIso,
-      });
+      const td = a.targetDoc;
+      candidates.push(
+        makeRow({
+          id,
+          side,
+          partyId: a.documentType === 'invoice' ? ((td as Invoice).customerId ?? p.contactId ?? null) : ((td as Bill).vendorId ?? p.contactId ?? null),
+          documentType: a.documentType,
+          documentId: a.documentId,
+          kind: 'payment',
+          sourceType: 'payment',
+          sourceId: p.id,
+          date: String(p.date || td.date || nowIso).slice(0, 10),
+          amountCents: a.amountCents,
+          currency: ccys[i],
+          documentRate: rates[i],
+          settlementRate,
+          baseClearedCents: splits[i].baseClearedCents,
+          baseSettledCents: splits[i].baseSettledCents,
+          realizedFxCents: splits[i].realizedFxCents,
+          transactionId: p.transactionId ?? null,
+          dateSource: 'payment-date',
+        }),
+      );
     }
   }
 
-  // 2. Backfill write-offs, document deposits, and manual cash-with-document rows
   for (const [dKey, { type: docType, doc }] of docMap.entries()) {
-    if (!isIssuedDocument(docType, doc.status)) continue;
+    if (!isIssued(docType, doc.status)) continue;
     const side: AllocationSide = docType === 'invoice' ? 'receivable' : 'payable';
-    const partyId =
-      docType === 'invoice' ? ((doc as Invoice).customerId ?? null) : ((doc as Bill).vendorId ?? null);
-    const currency = String(doc.currency || baseCurrency).toUpperCase();
+    const partyId = docType === 'invoice' ? ((doc as Invoice).customerId ?? null) : ((doc as Bill).vendorId ?? null);
+    const ccy = String(doc.currency || baseCurrency).toUpperCase();
     const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
     const docDate = String(doc.date || nowIso).slice(0, 10);
-    const pushDocRow = (
-      kind: AllocationKind,
-      sourceType: 'writeOff' | 'document',
-      amountCents: number,
-      date: string,
-      dateSource: DateSource,
-      transactionId: string | null,
-    ) => {
+    const pushDocRow = (kind: AllocationKind, sourceType: 'writeOff' | 'document', amountCents: number, date: string, dateSource: DateSource, transactionId: string | null) => {
       if (amountCents <= 0) return;
-      const rowId = allocationId(kind, doc.id, doc.id, doc.id);
-      if (existingById.has(rowId) || coveredSourcesByDoc.get(dKey)?.has(`${kind}:${doc.id}`)) {
+      const id = allocationId(kind, doc.id, doc.id, doc.id);
+      if (existingIds.has(id) || coveredByDoc.get(dKey)?.has(`${kind}:${doc.id}`)) {
         skippedExistingCount += 1;
         return;
       }
-      const figs = baseFigures(side, amountCents, currency, baseCurrency, docRate, docRate);
-      candidates.push({
-        id: rowId,
-        workspaceId,
-        side,
-        partyId,
-        documentType: docType,
-        documentId: doc.id,
-        kind,
-        sourceType,
-        sourceId: doc.id,
-        operationId: doc.id,
-        date: String(date || docDate).slice(0, 10),
-        amountCents,
-        currency,
-        documentRate: docRate,
-        settlementRate: docRate,
-        ...figs,
-        transactionId,
-        fxLineIndex: null,
-        reversesAllocationId: null,
-        reversedBy: null,
-        dateSource,
-        backfillRunId,
-        createdBy: options.actorUid,
-        createdAt: nowIso,
-      });
+      candidates.push(
+        makeRow({
+          id,
+          side,
+          partyId,
+          documentType: docType,
+          documentId: doc.id,
+          kind,
+          sourceType,
+          sourceId: doc.id,
+          date: String(date || docDate).slice(0, 10),
+          amountCents,
+          currency: ccy,
+          documentRate: docRate,
+          settlementRate: docRate,
+          ...baseFigures(side, amountCents, ccy, baseCurrency, docRate, docRate),
+          transactionId,
+          dateSource,
+        }),
+      );
     };
 
-    pushDocRow(
-      'write_off',
-      'writeOff',
-      Math.max(0, Math.round(doc.writtenOffCents || 0)),
-      doc.writtenOffAt || docDate,
-      doc.writtenOffAt ? 'write-off-date' : 'inferred',
-      doc.writeOffTransactionId ?? null,
-    );
+    pushDocRow('write_off', 'writeOff', Math.max(0, Math.round(doc.writtenOffCents || 0)), doc.writtenOffAt || docDate, doc.writtenOffAt ? 'write-off-date' : 'inferred', doc.writeOffTransactionId ?? null);
     pushDocRow('deposit', 'document', depositAppliedCents(doc), docDate, 'inferred', doc.journalTransactionId ?? null);
-    pushDocRow(
-      'manual',
-      'document',
-      cashPostedWithDocumentCents(doc),
-      docDate,
-      'inferred',
-      doc.paymentTransactionId ?? doc.journalTransactionId ?? null,
-    );
+    pushDocRow('manual', 'document', cashPostedWithDocumentCents(doc), docDate, 'inferred', doc.paymentTransactionId ?? doc.journalTransactionId ?? null);
   }
 
-  if (!dryRun && candidates.length > 0) {
-    for (const row of candidates) {
-      await db.collection(ALLOCATIONS).doc(row.id).set(row);
-    }
+  if (!dryRun) {
+    for (const row of candidates) tx.set(db.collection(ALLOCATIONS).doc(row.id), row);
   }
 
-  // 3. Verify rows-vs-cache across all issued documents after applying candidate rows
-  const effectiveRows = [
-    ...existingRows,
-    ...candidates.map(c => ({ ...c }) as unknown as Record<string, unknown> & { id: string }),
-  ];
   const rowsByDoc = new Map<string, Array<Record<string, unknown>>>();
-  for (const row of effectiveRows) {
-    const key = `${String(row.documentType || '')}:${String(row.documentId || '')}`;
-    const list = rowsByDoc.get(key) ?? [];
-    list.push(row);
-    rowsByDoc.set(key, list);
+  for (const r of [...existingRows, ...candidates]) {
+    const k = `${String(r.documentType || '')}:${String(r.documentId || '')}`;
+    const list = rowsByDoc.get(k) ?? [];
+    list.push(r);
+    rowsByDoc.set(k, list);
   }
 
   const unmatchedResiduals: DocumentAllocationReconciliation[] = [];
   for (const [dKey, { type: docType, doc }] of docMap.entries()) {
-    if (!isIssuedDocument(docType, doc.status)) continue;
-    const rows = (rowsByDoc.get(dKey) ?? []).map(r => ({
-      kind: String(r.kind || 'payment'),
-      date: String(r.date || ''),
-      amountCents: Number(r.amountCents) || 0,
-      baseClearedCents: typeof r.baseClearedCents === 'number' ? r.baseClearedCents : undefined,
-      reversedBy: typeof r.reversedBy === 'string' ? r.reversedBy : null,
-    }));
-    const rec = reconcileDocumentAllocations(doc, rows);
-    if (!rec.matchesCache) {
-      unmatchedResiduals.push(rec);
-    }
+    if (!isIssued(docType, doc.status)) continue;
+    const rec = reconcileDocumentAllocations(
+      doc,
+      (rowsByDoc.get(dKey) ?? []).map(r => ({
+        kind: String(r.kind || 'payment'),
+        date: String(r.date || ''),
+        amountCents: Number(r.amountCents) || 0,
+        baseClearedCents: typeof r.baseClearedCents === 'number' ? r.baseClearedCents : undefined,
+        reversedBy: typeof r.reversedBy === 'string' ? r.reversedBy : null,
+      })),
+    );
+    if (!rec.matchesCache) unmatchedResiduals.push(rec);
   }
 
   return {
@@ -368,7 +331,15 @@ export async function backfillWorkspacePaymentAllocations(
     createdCount: candidates.length,
     skippedExistingCount,
     voidStillApplied,
+    invalidTargets,
     unmatchedResiduals,
-    allDocumentsReconciled: unmatchedResiduals.length === 0,
+    allDocumentsReconciled: unmatchedResiduals.length === 0 && invalidTargets.length === 0,
   };
+}
+
+export async function backfillWorkspacePaymentAllocations(
+  db: Firestore,
+  options: BackfillWorkspaceOptions,
+): Promise<BackfillWorkspaceResult> {
+  return db.runTransaction(tx => backfillWorkspacePaymentAllocationsInTx(db, tx, options));
 }

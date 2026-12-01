@@ -563,6 +563,7 @@ export const REPORT_STRINGS_6: ScreenStringEntry[] = [
   { key: 'r.remove-report-view-0', en: 'Remove report view {0}', he: 'הסרת תצוגת הדוח {0}' },
   { key: 'r.reports', en: 'Reports', he: 'דוחות' },
   { key: 'r.report-pack', en: 'Report pack', he: 'חבילת דוחות' },
+  { key: 'r.canonical-reports', en: 'Server Excel (.xlsx)', he: 'דוחות שרת (Excel)' },
   { key: 'r.territory', en: 'Territory', he: 'אזור' },
   { key: 'r.stored-label-value', en: 'Stored label value', he: 'ערך תגית שמור' },
   { key: 'r.invoice-lines', en: 'Invoice lines', he: 'שורות חשבונית' },

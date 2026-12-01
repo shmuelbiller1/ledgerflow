@@ -1,158 +1,234 @@
-import { errorMessage, HttpError, requestUser } from "../auth/requestUser";
+import { errorMessage, HttpError, requestUser, type RequestUser } from "../auth/requestUser";
 import { z } from "zod";
 import type { ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
-import { getDb } from "../db/firestore";
+import rateLimit from "express-rate-limit";
+import { getDb, type Firestore } from "../db/firestore";
 import { AccountDeletionBlocked, deleteAccount } from "../services/accountDeletionService";
-import { authAdmin } from "../auth/supabaseAuth";
+import { SUPABASE_PROJECT } from "../../config/supabaseProject";
+import { authAdmin, supabaseUrl } from "../auth/supabaseAuth";
+import { safeFetch } from "../utils/safeFetch";
 import { recordAuthEvent } from "../services/authAuditService";
 import { writeServerAuditLog } from "../services/auditLogService";
 import { authAuditRateLimiter, authRateLimiter } from "../middleware/rateLimiters";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
 import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
-import type { RequestUser } from "../auth/requestUser";
 
-/** S-28: sessions belong to a person; API keys and assistant tokens have none to manage. */
+export interface PasswordSignInProviderResult {
+  ok: boolean;
+  status: number;
+  accessToken?: string;
+  refreshToken?: string;
+  user?: Record<string, unknown>;
+  errorMessage?: string;
+}
+
+export type PasswordSignInProvider = (email: string, password: string) => Promise<PasswordSignInProviderResult>;
+
+async function defaultPasswordProvider(email: string, password: string): Promise<PasswordSignInProviderResult> {
+  const apikey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || SUPABASE_PROJECT.publishableKey;
+  const url = new URL(`${supabaseUrl()}/auth/v1/token?grant_type=password`);
+  const res = await safeFetch(url.toString(), {
+    allowedHostnames: [url.hostname],
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.ok && typeof body.access_token === "string" && typeof body.refresh_token === "string" && body.user && typeof body.user === "object") {
+    return { ok: true, status: res.status, accessToken: body.access_token, refreshToken: body.refresh_token, user: body.user as Record<string, unknown> };
+  }
+  return { ok: false, status: res.status, errorMessage: String(body.msg || body.error_description || body.error || "Invalid login credentials") };
+}
+
+let passwordSignInProvider: PasswordSignInProvider = defaultPasswordProvider;
+
+export function setPasswordSignInProviderForTests(provider: PasswordSignInProvider | null): void {
+  passwordSignInProvider = provider ?? defaultPasswordProvider;
+}
+
+async function resolveAccountByEmail(db: Firestore, email: string): Promise<{ uid: string; email?: string } | null> {
+  const pool = (db as unknown as { pool?: { query?: (sql: string, p?: unknown[]) => Promise<{ rows: Array<{ id: string; email: string | null }> }> } }).pool;
+  if (typeof pool?.query === "function") {
+    try {
+      const r = await pool.query("select id, email from auth.users where lower(email) = $1 and deleted_at is null order by created_at limit 1", [email]);
+      return r.rows[0]?.id ? { uid: r.rows[0].id, email: r.rows[0].email ?? email } : null;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const snap = await db.collection("users").where("email", "==", email).limit(1).get();
+    if (!snap.empty && snap.docs[0]) {
+      const d = snap.docs[0].data() as { uid?: unknown; email?: unknown };
+      return { uid: typeof d?.uid === "string" && d.uid ? d.uid : snap.docs[0].id, email: typeof d?.email === "string" ? d.email : email };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 function isPersonSignIn(user: RequestUser): boolean {
   return !user.usedApiKeyId && !user.developerWorkspaceId && !user.assistantSandboxId;
 }
 
-/** Routes moved out of server.ts (F-01), registered in the same place and order. */
-export function registerAuthRoutes(app: express.Express, _ctx: ServerContext): void {
-  // Session revocation: every device, or (S-28) one device when the body names `sessionId`
-  const RevokeSessionsBody = z.object({ sessionId: z.string().uuid().optional() }).strict();
+export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerContext> & { db?: Firestore }): void {
+  const resolveDb = () => ctx?.db ?? getDb();
+  const PasswordBody = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(1024) }).strict();
+  const signInLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" },
+  });
+
+  app.post("/api/v1/auth/password-sign-in", signInLimiter, async (req, res) => {
+    const parsed = PasswordBody.safeParse(req.body || {});
+    if (!parsed.success) return res.status(400).json({ error: "Valid email and password are required." });
+    const email = parsed.data.email.toLowerCase();
+    let out: PasswordSignInProviderResult;
+    try {
+      out = await passwordSignInProvider(email, parsed.data.password);
+    } catch {
+      return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+    }
+    if (out.ok && out.accessToken && out.refreshToken && out.user) {
+      return res.json({ access_token: out.accessToken, refresh_token: out.refreshToken, user: out.user });
+    }
+    if (out.status === 400 || out.status === 401) {
+      const db = resolveDb();
+      const acct = await resolveAccountByEmail(db, email);
+      if (acct?.uid) {
+        await recordAuthEvent(
+          {
+            uid: acct.uid,
+            email: acct.email || email,
+            event: "failed_login",
+            ip: req.ip || req.socket.remoteAddress || "unknown",
+            userAgent: String(req.headers["user-agent"] || "unknown").slice(0, 300),
+            metadata: { source: "password_sign_in" },
+          },
+          db,
+        );
+      }
+      return res.status(401).json({ error: "Invalid login credentials", code: "invalid-credential" });
+    }
+    if (out.status === 429) {
+      return res.status(429).json({ error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" });
+    }
+    return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+  });
+
+  const RevokeBody = z.object({ sessionId: z.string().uuid().optional() }).strict();
   app.post("/api/v1/auth/revoke-sessions", authRateLimiter, apiAuthenticate, async (req, res) => {
     try {
       const user = requestUser(req);
-      const db = getDb();
-      const parsed = RevokeSessionsBody.safeParse(req.body || {});
-      if (!parsed.success) return res.status(400).json({ error: 'sessionId must be a session id from GET /api/v1/auth/sessions.' });
+      const db = resolveDb();
+      const parsed = RevokeBody.safeParse(req.body || {});
+      if (!parsed.success) return res.status(400).json({ error: "sessionId must be a session id from GET /api/v1/auth/sessions." });
       const { sessionId } = parsed.data;
+      const logOwned = async (action: string, entityId: string, details: { description: string; [key: string]: unknown }) => {
+        const owned = await db.collection("workspaces").where("uid", "==", user.uid).limit(10).get();
+        await Promise.all(
+          owned.docs.map(ws =>
+            writeServerAuditLog({ workspaceId: ws.id, uid: user.uid, email: user.email, action, entityType: "auth", entityId, details }, { db }),
+          ),
+        );
+      };
       if (sessionId) {
-        if (!isPersonSignIn(user)) return res.status(403).json({ error: 'Sessions can only be signed out by the person, not by an API key.' });
-        if (!(await revokeAuthSession(db, user.uid, sessionId))) return res.status(404).json({ error: 'No such session.' });
-        const ownedBooks = await db.collection("workspaces").where("uid", "==", user.uid).limit(10).get();
-        await Promise.all(ownedBooks.docs.map(ws => writeServerAuditLog({
-          workspaceId: ws.id, uid: user.uid, email: user.email, action: "SESSION_REVOKED", entityType: "auth",
-          entityId: sessionId, details: { description: "Signed out one device", sessionId },
-        }, { db })));
-        return res.json({ success: true, sessionId, current: user.session_id === sessionId, message: 'That device is signed out.' });
+        if (!isPersonSignIn(user)) return res.status(403).json({ error: "Sessions can only be signed out by the person, not by an API key." });
+        if (!(await revokeAuthSession(db, user.uid, sessionId))) return res.status(404).json({ error: "No such session." });
+        await logOwned("SESSION_REVOKED", sessionId, { description: "Signed out one device", sessionId });
+        return res.json({ success: true, sessionId, current: user.session_id === sessionId, message: "That device is signed out." });
       }
       await authAdmin.revokeRefreshTokens(user.uid);
-      const owned = await db.collection("workspaces").where("uid", "==", user.uid).limit(10).get();
-      await Promise.all(
-        owned.docs.map((ws) =>
-          writeServerAuditLog(
-            {
-              workspaceId: ws.id,
-              uid: user.uid,
-              email: user.email,
-              action: "SESSIONS_REVOKED",
-              entityType: "auth",
-              entityId: user.uid,
-              details: { description: "Revoked all active sessions and refresh tokens" },
-            },
-            { db }
-          )
-        )
-      );
-      res.json({ success: true, message: 'All active sessions revoked successfully. You will be signed out shortly.' });
+      await logOwned("SESSIONS_REVOKED", user.uid, { description: "Revoked all active sessions and refresh tokens" });
+      res.json({ success: true, message: "All active sessions revoked successfully. You will be signed out shortly." });
     } catch (error) {
-      console.error('Failed to revoke sessions:', error);
-      res.status(500).json({ error: errorMessage(error) || 'Failed to revoke sessions' });
+      console.error("Failed to revoke sessions:", error);
+      res.status(500).json({ error: errorMessage(error) || "Failed to revoke sessions" });
     }
   });
 
-  // S-28: the signed-in person's own sessions (devices), newest activity first; `current` marks this one
   app.get("/api/v1/auth/sessions", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
     try {
       const user = requestUser(req);
-      if (!isPersonSignIn(user)) return res.status(403).json({ error: 'Sessions can only be listed by the person, not by an API key.' });
-      const sessions = await listAuthSessions(getDb(), user.uid, typeof user.session_id === 'string' ? user.session_id : undefined);
-      res.json({ status: 'success', sessions });
+      if (!isPersonSignIn(user)) return res.status(403).json({ error: "Sessions can only be listed by the person, not by an API key." });
+      const sessions = await listAuthSessions(resolveDb(), user.uid, typeof user.session_id === "string" ? user.session_id : undefined);
+      res.json({ status: "success", sessions });
     } catch (error) {
-      console.error('Failed to list sessions:', error);
-      res.status(500).json({ error: 'Failed to list sessions' });
+      console.error("Failed to list sessions:", error);
+      res.status(500).json({ error: "Failed to list sessions" });
     }
   });
 
-  // Delete user account (accountDeletionService.ts: shared books are never left without an owner)
   app.delete("/api/v1/auth/delete-account", authRateLimiter, apiAuthenticate, async (req, res) => {
     try {
       const user = requestUser(req);
       const result = await deleteAccount(getDb(), { uid: user.uid, email: user.email }, uid => authAdmin.deleteUser(uid));
-      res.json({ success: true, message: 'Account deleted.', ...result });
+      res.json({ success: true, message: "Account deleted.", ...result });
     } catch (error) {
-      if (error instanceof AccountDeletionBlocked) {
-        return res.status(409).json({ error: errorMessage(error), workspaces: error.workspaces });
-      }
-      console.error('Failed to delete account:', error);
-      res.status(500).json({ error: errorMessage(error) || 'Failed to delete account' });
+      if (error instanceof AccountDeletionBlocked) return res.status(409).json({ error: errorMessage(error), workspaces: error.workspaces });
+      console.error("Failed to delete account:", error);
+      res.status(500).json({ error: errorMessage(error) || "Failed to delete account" });
     }
   });
 
-  // Auth Audit Event Recording: only for the signed-in person (it used to take any uid from the
-  // body without a sign-in, so anyone could add sign-ins to another person's security log)
-  const AuthAuditBody = z.object({
-    event: z.enum(['login', 'logout', 'token_refresh', 'failed_login']),
-    workspaceId: z.string().min(1).max(128).optional(),
-    metadata: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional()
-      .refine(m => !m || Object.keys(m).length <= 20, 'Too many metadata fields'),
-  }).strict();
-  // #945 (S-22): the sign-in history routes are limited per person (authAuditRateLimiter), after sign-in
+  const AuditBody = z
+    .object({
+      event: z.enum(["login", "logout", "token_refresh", "failed_login"]),
+      workspaceId: z.string().min(1).max(128).optional(),
+      metadata: z
+        .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))
+        .optional()
+        .refine(m => !m || Object.keys(m).length <= 20, "Too many metadata fields"),
+    })
+    .strict();
+
   app.post("/api/v1/auth/audit", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
     try {
       const user = requestUser(req);
-      const parsed = AuthAuditBody.safeParse(req.body || {});
-      if (!parsed.success) {
-        return res.status(400).json({ error: parsed.error.issues.map(i => i.message).join(', ') });
-      }
-      // req.ip honours `trust proxy` (one hop); the first X-Forwarded-For entry is whatever the
-      // caller typed, so it could fake the address in the security log and dodge the new-network alert.
-      const ip = req.ip || req.socket.remoteAddress || 'unknown';
-      const userAgent = String(req.headers['user-agent'] || 'unknown').slice(0, 300);
-      const id = await recordAuthEvent({ uid: user.uid, event: parsed.data.event, workspaceId: parsed.data.workspaceId, ip, userAgent, email: user.email, metadata: parsed.data.metadata });
+      const parsed = AuditBody.safeParse(req.body || {});
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.issues.map(i => i.message).join(", ") });
+      const id = await recordAuthEvent({ uid: user.uid,
+        event: parsed.data.event,
+        workspaceId: parsed.data.workspaceId,
+        ip: req.ip || req.socket.remoteAddress || "unknown",
+        userAgent: String(req.headers["user-agent"] || "unknown").slice(0, 300),
+        email: user.email,
+        metadata: parsed.data.metadata,
+      });
       res.json({ success: true, id });
     } catch (error) {
       res.status(500).json({ error: errorMessage(error) });
     }
   });
 
-  // Self-read endpoint for the signed-in user's own authentication security log (F-09c)
   app.get("/api/v1/auth/login-audits", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
     try {
       const user = requestUser(req);
-      const rawLimit = Number(req.query.limit || 25);
-      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.floor(rawLimit))) : 25;
-      const snap = await getDb()
-        .collection("loginAudits")
-        .where("uid", "==", user.uid)
-        .orderBy("timestamp", "desc")
-        .limit(limit)
-        .get();
-      const loginAudits = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      res.json({ status: "success", loginAudits });
+      const raw = Number(req.query.limit || 25);
+      const limit = Number.isFinite(raw) ? Math.max(1, Math.min(100, Math.floor(raw))) : 25;
+      const snap = await getDb().collection("loginAudits").where("uid", "==", user.uid).orderBy("timestamp", "desc").limit(limit).get();
+      res.json({ status: "success", loginAudits: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
     } catch (error) {
       res.status(500).json({ error: errorMessage(error) });
     }
   });
 
-  // #945 / S-21: authoritative per-member sign-in timestamps and MFA enrollment for workspace owners & accountants
   app.get("/api/v1/auth/workspaces/:workspaceId/member-security", apiAuthenticate, authAuditRateLimiter, async (req, res) => {
     try {
       const user = requestUser(req);
-      if (!isPersonSignIn(user)) {
-        return res.status(403).json({ error: 'Member security status can only be read by a signed-in person.' });
-      }
-      const members = await getWorkspaceMemberSecurity(getDb(), String(req.params.workspaceId || ''), user);
-      res.json({ status: 'success', members });
+      if (!isPersonSignIn(user)) return res.status(403).json({ error: "Member security status can only be read by a signed-in person." });
+      const members = await getWorkspaceMemberSecurity(getDb(), String(req.params.workspaceId || ""), user);
+      res.json({ status: "success", members });
     } catch (error) {
-      if (error instanceof HttpError) {
-        return res.status(error.status).json({ error: error.message });
-      }
-      console.error('Failed to load workspace member security:', error);
-      res.status(500).json({ error: 'Failed to load workspace member security' });
+      if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });
+      console.error("Failed to load workspace member security:", error);
+      res.status(500).json({ error: "Failed to load workspace member security" });
     }
   });
 }

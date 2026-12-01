@@ -4,47 +4,45 @@
  */
 import { z } from 'zod';
 import { allocations } from '../../accounting';
+import { outstandingAsOfCents } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
-import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
-import type {
-  Bill,
-  CreditNote,
-  Customer,
-  Invoice,
-  Vendor,
-  VendorCredit,
-} from '../../types';
+import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
+import { loadAgingSettlements } from '../reports/agingSettlements';
 import { computeGeneralLedger } from '../reports/computeReports';
+import { documentVoidDates } from '../reports/documentVoidDates';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
-import type { ReportColumnKind, ReportColumnSpec, ReportRow } from '../reports/registry';
+import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
 import {
+  asOfParams,
+  dateRangeParams,
   dayParam,
   defineReport,
+  inOptionalDateRange,
   loadWorkspaceAccountsAndTransactions,
   loadWorkspaceCollection,
+  reportCol,
 } from './registeredReportCore';
 
-const { agingBucket, daysOverdue, outstandingBaseCents } = allocations;
+const { agingBucket, daysOverdue } = allocations;
 
-const col = (
-  id: string,
-  header: string,
-  headerHe: string,
-  kind: ReportColumnKind,
-  align: 'left' | 'right' = kind === 'text' || kind === 'date' ? 'left' : 'right',
-): ReportColumnSpec => ({ id, header, headerHe, kind, align });
-
-const agingParams = z.object({ asOfDate: dayParam.optional() }).strict();
-const dateRangeParams = z.object({ startDate: dayParam.optional(), endDate: dayParam.optional() }).strict();
-
-function inRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
-  if (!date) return !startDate && !endDate;
-  return (!startDate || date >= startDate) && (!endDate || date <= endDate);
+function effectiveDocDate(doc: unknown): string | undefined {
+  const rec = (doc ?? {}) as { date?: unknown; issueDate?: unknown };
+  const raw = (typeof rec.date === 'string' && rec.date.trim()) || (typeof rec.issueDate === 'string' && rec.issueDate.trim()) || '';
+  return raw ? raw.slice(0, 10) : undefined;
 }
+
+const BUCKET_COLS = {
+  current: 'currentCents',
+  d1_30: 'd1_30Cents',
+  d31_60: 'd31_60Cents',
+  d61_90: 'd61_90Cents',
+  d90plus: 'd90PlusCents',
+} as const;
 
 function buildAgingReportDefinition(side: 'ar' | 'ap') {
   const isAr = side === 'ar';
+  const docType: 'invoice' | 'bill' = isAr ? 'invoice' : 'bill';
   return defineReport({
     id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
     title: isAr ? 'Accounts Receivable Aging Summary' : 'Accounts Payable Aging Summary',
@@ -53,92 +51,61 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     description: isAr
       ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
       : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.',
-    paramsSchema: agingParams,
+    paramsSchema: asOfParams,
     columns: [
-      col('party', isAr ? 'Customer' : 'Vendor', isAr ? 'לקוח' : 'ספק', 'text'),
-      col('currentCents', 'Current', 'שוטף', 'money_cents'),
-      col('d1_30Cents', '1–30 Days', '1–30 יום', 'money_cents'),
-      col('d31_60Cents', '31–60 Days', '31–60 יום', 'money_cents'),
-      col('d61_90Cents', '61–90 Days', '61–90 יום', 'money_cents'),
-      col('d90PlusCents', '90+ Days', '90+ יום', 'money_cents'),
-      col('totalCents', 'Total', 'סה״כ', 'money_cents'),
+      reportCol('party', isAr ? 'Customer' : 'Vendor', isAr ? 'לקוח' : 'ספק', 'text'),
+      reportCol('currentCents', 'Current', 'שוטף', 'money_cents'),
+      reportCol('d1_30Cents', '1–30 Days', '1–30 יום', 'money_cents'),
+      reportCol('d31_60Cents', '31–60 Days', '31–60 יום', 'money_cents'),
+      reportCol('d61_90Cents', '61–90 Days', '61–90 יום', 'money_cents'),
+      reportCol('d90PlusCents', '90+ Days', '90+ יום', 'money_cents'),
+      reportCol('totalCents', 'Total', 'סה״כ', 'money_cents'),
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
       const { workspaceId, baseCurrency, timezone } = ctx.scope;
       const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const docs = (
-        await loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId)
-      ).filter(item => (isAr ? isOpenInvoice(item as Invoice) : isOpenBill(item as Bill)));
-
-      type Buckets = {
-        partyId: string;
-        partyName: string;
-        currentCents: number;
-        d1_30Cents: number;
-        d31_60Cents: number;
-        d61_90Cents: number;
-        d90PlusCents: number;
-        totalCents: number;
-      };
-      const byParty = new Map<string, Buckets>();
-      const summary = {
-        currentCents: 0,
-        d1_30Cents: 0,
-        d31_60Cents: 0,
-        d61_90Cents: 0,
-        d90PlusCents: 0,
-        totalCents: 0,
-      };
-      const colKeyMap = {
-        current: 'currentCents',
-        d1_30: 'd1_30Cents',
-        d31_60: 'd31_60Cents',
-        d61_90: 'd61_90Cents',
-        d90plus: 'd90PlusCents',
-      } as const;
+      const [docs, parties, settlements, voidDates] = await Promise.all([
+        loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
+        loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
+        loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
+        documentVoidDates(ctx.db, workspaceId, docType),
+      ]);
+      const names = new Map(parties.map(p => [p.id, p.name || p.id]));
+      const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
+      const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
+      const summary = zero();
 
       for (const doc of docs) {
-        const outstanding = outstandingBaseCents(doc, isAr ? 'customer' : 'vendor', baseCurrency);
-        if (outstanding <= 0) continue;
+        const docDate = effectiveDocDate(doc);
+        if (!docDate || docDate > asOfIso) continue;
         const rec = doc as unknown as Record<string, unknown>;
-        const partyId = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
-        const partyName = String(rec[isAr ? 'customerName' : 'vendorName'] || rec.entityName || partyId);
-        let entry = byParty.get(partyId);
+        const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
+        const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
+        const out = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
+        if (out <= 0) continue;
+        let entry = byParty.get(pid);
         if (!entry) {
           entry = {
-            partyId,
-            partyName,
-            currentCents: 0,
-            d1_30Cents: 0,
-            d31_60Cents: 0,
-            d61_90Cents: 0,
-            d90PlusCents: 0,
-            totalCents: 0,
+            partyId: pid,
+            partyName: names.get(pid) || String(rec[isAr ? 'customerName' : 'vendorName'] || rec.entityName || pid),
+            ...zero(),
           };
-          byParty.set(partyId, entry);
+          byParty.set(pid, entry);
         }
-        const k = colKeyMap[agingBucket(daysOverdue(doc, asOfIso))];
-        entry[k] += outstanding;
-        entry.totalCents += outstanding;
-        summary[k] += outstanding;
-        summary.totalCents += outstanding;
+        const k = BUCKET_COLS[agingBucket(daysOverdue(norm, asOfIso))];
+        entry[k] += out;
+        entry.totalCents += out;
+        summary[k] += out;
+        summary.totalCents += out;
       }
 
       const rows: ReportRow[] = [...byParty.values()]
         .sort((a, b) => b.totalCents - a.totalCents || a.partyName.localeCompare(b.partyName))
-        .map(e => ({
-          id: `party:${e.partyId}`,
-          cells: {
-            party: e.partyName,
-            currentCents: e.currentCents,
-            d1_30Cents: e.d1_30Cents,
-            d31_60Cents: e.d31_60Cents,
-            d61_90Cents: e.d61_90Cents,
-            d90PlusCents: e.d90PlusCents,
-            totalCents: e.totalCents,
-          },
-          drilldown: { kind: 'party', targetId: e.partyId, endDate: asOfIso },
+        .map(({ partyId, partyName, ...b }) => ({
+          id: `party:${partyId}`,
+          cells: { party: partyName, ...b },
+          drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso },
         }));
 
       return {
@@ -166,42 +133,36 @@ export const generalLedgerReport = defineReport({
       endDate: dayParam.optional(),
       accountId: z.string().trim().min(1).max(160).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
+      message: 'startDate must be on or before endDate',
+      path: ['endDate'],
+    }),
   columns: [
-    col('date', 'Date', 'תאריך', 'date'),
-    col('account', 'Account', 'חשבון', 'text'),
-    col('description', 'Description', 'תיאור', 'text'),
-    col('reference', 'Reference', 'אסמכתא', 'text'),
-    col('debitCents', 'Debit', 'חובה', 'money_cents'),
-    col('creditCents', 'Credit', 'זכות', 'money_cents'),
-    col('runningBalanceCents', 'Running Balance', 'יתרה מצטברת', 'money_cents'),
+    reportCol('date', 'Date', 'תאריך', 'date'),
+    reportCol('account', 'Account', 'חשבון', 'text'),
+    reportCol('description', 'Description', 'תיאור', 'text'),
+    reportCol('reference', 'Reference', 'אסמכתא', 'text'),
+    reportCol('debitCents', 'Debit', 'חובה', 'money_cents'),
+    reportCol('creditCents', 'Credit', 'זכות', 'money_cents'),
+    reportCol('runningBalanceCents', 'Running Balance', 'יתרה מצטברת', 'money_cents'),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
-  async compute(ctx, params) {
+  async compute(ctx, { startDate, endDate, accountId }) {
     const { workspaceId, baseCurrency } = ctx.scope;
-    const { startDate, endDate, accountId } = params;
-    let gl: ReturnType<typeof computeGeneralLedger>;
+    let gl: ReturnType<typeof computeGeneralLedger> | undefined;
     if (startDate) {
       const period = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate);
       const opening = await openingBefore(ctx.db, workspaceId, period.accounts, startDate);
       if (opening) {
-        gl = computeGeneralLedger(
-          period.accounts,
-          period.transactions,
-          startDate,
-          endDate,
-          accountId,
-          opening.accounts,
-          baseCurrency,
-        );
-      } else {
-        const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
-        gl = computeGeneralLedger(full.accounts, full.transactions, startDate, endDate, accountId, undefined, baseCurrency);
+        gl = computeGeneralLedger(period.accounts, period.transactions, startDate, endDate, accountId, opening.accounts, baseCurrency);
       }
-    } else {
+    }
+    if (!gl) {
       const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
       gl = computeGeneralLedger(full.accounts, full.transactions, startDate, endDate, accountId, undefined, baseCurrency);
     }
+
     const rows: ReportRow[] = [];
     let totalDebitsCents = 0;
     let totalCreditsCents = 0;
@@ -226,22 +187,22 @@ export const generalLedgerReport = defineReport({
         drilldown: { kind: 'account', targetId: acc.accountId, startDate, endDate },
       });
 
-      acc.entries.forEach((entry, idx) => {
-        totalDebitsCents += entry.debitCents;
-        totalCreditsCents += entry.creditCents;
+      acc.entries.forEach((e, idx) => {
+        totalDebitsCents += e.debitCents;
+        totalCreditsCents += e.creditCents;
         rows.push({
-          id: `gl:entry:${acc.accountId}:${entry.transactionId}:${idx}`,
+          id: `gl:entry:${acc.accountId}:${e.transactionId}:${idx}`,
           depth: 1,
           cells: {
-            date: entry.date,
+            date: e.date,
             account: label,
-            description: entry.description,
-            reference: entry.reference,
-            debitCents: entry.debitCents,
-            creditCents: entry.creditCents,
-            runningBalanceCents: entry.runningBalanceCents,
+            description: e.description,
+            reference: e.reference,
+            debitCents: e.debitCents,
+            creditCents: e.creditCents,
+            runningBalanceCents: e.runningBalanceCents,
           },
-          ...(entry.transactionId ? { drilldown: { kind: 'transaction', targetId: entry.transactionId } } : {}),
+          ...(e.transactionId ? { drilldown: { kind: 'transaction', targetId: e.transactionId } } : {}),
         });
       });
     }
@@ -281,56 +242,48 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       : 'Issued vendor bills, vendor credits, net spend in workspace base currency, and spend share by vendor.',
     paramsSchema: dateRangeParams,
     columns: [
-      col(partyCol, isCust ? 'Customer' : 'Vendor', isCust ? 'לקוח' : 'ספק', 'text'),
-      col(countCol, isCust ? 'Invoices' : 'Bills', isCust ? 'חשבוניות' : 'חשבוניות ספק', 'integer'),
-      col(grossCol, isCust ? 'Gross Invoiced' : 'Gross Billed', 'חיובים ברוטו', 'money_cents'),
-      col(creditCol, isCust ? 'Credit Notes' : 'Vendor Credits', isCust ? 'זיכויים' : 'זיכויי ספק', 'money_cents'),
-      col(netCol, isCust ? 'Net Sales' : 'Net Spend', isCust ? 'מכירות נטו' : 'הוצאות נטו', 'money_cents'),
-      col('shareBps', 'Share', 'נתח', 'percent_bps'),
+      reportCol(partyCol, isCust ? 'Customer' : 'Vendor', isCust ? 'לקוח' : 'ספק', 'text'),
+      reportCol(countCol, isCust ? 'Invoices' : 'Bills', isCust ? 'חשבוניות' : 'חשבוניות ספק', 'integer'),
+      reportCol(grossCol, isCust ? 'Gross Invoiced' : 'Gross Billed', 'חיובים ברוטו', 'money_cents'),
+      reportCol(creditCol, isCust ? 'Credit Notes' : 'Vendor Credits', isCust ? 'זיכויים' : 'זיכויי ספק', 'money_cents'),
+      reportCol(netCol, isCust ? 'Net Sales' : 'Net Spend', isCust ? 'מכירות נטו' : 'הוצאות נטו', 'money_cents'),
+      reportCol('shareBps', 'Share', 'נתח', 'percent_bps'),
     ],
     emptyMessage: isCust
       ? 'No issued customer invoices or credit notes in the selected period.'
       : 'No issued vendor bills or vendor credits in the selected period.',
-    async compute(ctx, params) {
+    async compute(ctx, { startDate, endDate }) {
       const { workspaceId, baseCurrency } = ctx.scope;
-      const { startDate, endDate } = params;
       const [parties, docs, credits] = await Promise.all([
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isCust ? 'customers' : 'vendors', workspaceId),
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isCust ? 'invoices' : 'bills', workspaceId),
-        loadWorkspaceCollection<CreditNote | VendorCredit>(
-          ctx.db,
-          isCust ? 'creditNotes' : 'vendorCredits',
-          workspaceId,
-        ),
+        loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isCust ? 'creditNotes' : 'vendorCredits', workspaceId),
       ]);
 
       const names = new Map(parties.map(p => [p.id, p.name || p.id]));
       const byId = new Map<string, { id: string; name: string; count: number; gross: number; creds: number }>();
-      const ensure = (id: string, fallback?: string) => {
+      const ensure = (rec: Record<string, unknown>) => {
+        const id = String(rec[isCust ? 'customerId' : 'vendorId'] || 'unassigned');
         let item = byId.get(id);
         if (!item) {
-          item = { id, name: names.get(id) || fallback || id, count: 0, gross: 0, creds: 0 };
+          item = { id, name: names.get(id) || String(rec[isCust ? 'customerName' : 'vendorName'] || '') || id, count: 0, gross: 0, creds: 0 };
           byId.set(id, item);
         }
         return item;
       };
 
-      const issuedSet: ReadonlySet<string> = isCust ? INVOICE_IS_ISSUED : BILL_IS_ISSUED;
+      const issued: ReadonlySet<string> = isCust ? INVOICE_IS_ISSUED : BILL_IS_ISSUED;
       for (const doc of docs) {
-        if (!issuedSet.has(doc.status) || !inRange(doc.date, startDate, endDate)) continue;
-        const rec = doc as unknown as Record<string, unknown>;
-        const pid = String(rec[isCust ? 'customerId' : 'vendorId'] || 'unassigned');
-        const agg = ensure(pid, String(rec[isCust ? 'customerName' : 'vendorName'] || ''));
-        agg.count += 1;
-        agg.gross += toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
+        if (issued.has(doc.status) && inOptionalDateRange(effectiveDocDate(doc), startDate, endDate)) {
+          const agg = ensure(doc as unknown as Record<string, unknown>);
+          agg.count += 1;
+          agg.gross += toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
+        }
       }
-
       for (const cr of credits) {
-        if (cr.status === 'void' || cr.status === 'draft' || !inRange(cr.date, startDate, endDate)) continue;
-        const rec = cr as unknown as Record<string, unknown>;
-        const pid = String(rec[isCust ? 'customerId' : 'vendorId'] || 'unassigned');
-        const agg = ensure(pid, String(rec[isCust ? 'customerName' : 'vendorName'] || ''));
-        agg.creds += toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency);
+        if (cr.status !== 'void' && cr.status !== 'draft' && inOptionalDateRange(effectiveDocDate(cr), startDate, endDate)) {
+          ensure(cr as unknown as Record<string, unknown>).creds += toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency);
+        }
       }
 
       const list = [...byId.values()]
@@ -344,31 +297,29 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       const totalNetCents = totalGrossCents - totalCreditsCents;
       const denom = list.reduce((s, r) => s + Math.max(0, r.net), 0);
 
-      const rows: ReportRow[] = list.map(r => ({
-        id: `${partyCol}:${r.id}`,
-        cells: {
-          [partyCol]: r.name,
-          [countCol]: r.count,
-          [grossCol]: r.gross,
-          [creditCol]: r.creds,
-          [netCol]: r.net,
-          shareBps: denom > 0 && r.net > 0 ? Math.round((r.net / denom) * 10000) : 0,
-        },
-        drilldown: { kind: 'party', targetId: r.id, startDate, endDate },
-      }));
-
       return {
-        rows,
+        rows: list.map(r => ({
+          id: `${partyCol}:${r.id}`,
+          cells: {
+            [partyCol]: r.name,
+            [countCol]: r.count,
+            [grossCol]: r.gross,
+            [creditCol]: r.creds,
+            [netCol]: r.net,
+            shareBps: denom > 0 ? (r.net > 0 ? Math.round((r.net / denom) * 10000) : 0) : null,
+          },
+          drilldown: { kind: 'party', targetId: r.id, startDate, endDate },
+        })),
         totals: {
           [partyCol]: 'Total',
           [countCol]: totalCount,
           [grossCol]: totalGrossCents,
           [creditCol]: totalCreditsCents,
           [netCol]: totalNetCents,
-          shareBps: rows.length > 0 ? 10000 : 0,
+          shareBps: denom > 0 ? 10000 : null,
         },
         metadata: {
-          [isCust ? 'customerCount' : 'vendorCount']: rows.length,
+          [isCust ? 'customerCount' : 'vendorCount']: list.length,
           [isCust ? 'totalInvoices' : 'totalBills']: totalCount,
           totalGrossCents,
           totalCreditsCents,

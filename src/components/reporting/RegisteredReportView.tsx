@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { RowTable, type RowTableColumns } from '../ui/RowTable';
 import { downloadCsv } from '../../lib/csvExport';
@@ -20,7 +20,7 @@ export interface RegisteredReportViewProps {
   onRefresh?: () => void;
   onDrilldown?: (target: ReportDrilldownTarget) => void;
   onDownloadCsv?: (csv: string, filename: string) => void;
-  onDownloadXlsx?: (output: ReportOutput, filename: string) => void;
+  onDownloadXlsx?: (output: ReportOutput, filename: string) => void | Promise<void>;
 }
 
 /**
@@ -40,6 +40,8 @@ export function RegisteredReportView({
   onDownloadXlsx,
 }: RegisteredReportViewProps): React.ReactElement {
   const isRtl = locale === 'he';
+  const [exportingXlsx, setExportingXlsx] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const displayRows: ReportRow[] = useMemo(() => {
     if (!output) return [];
@@ -150,6 +152,22 @@ export function RegisteredReportView({
     downloadCsv(filename, headers, rows);
   };
 
+  const handleExportXlsx = async () => {
+    if (!onDownloadXlsx || exportingXlsx) return;
+    const filename = `${output.reportId}-${output.generatedAt.slice(0, 10)}.xlsx`;
+    setExportingXlsx(true);
+    setExportError(null);
+    try {
+      await onDownloadXlsx(output, filename);
+      return true;
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Excel export failed.');
+      return false;
+    } finally {
+      setExportingXlsx(false);
+    }
+  };
+
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
@@ -185,8 +203,9 @@ export function RegisteredReportView({
           {onDownloadXlsx ? (
             <button
               type="button"
-              onClick={() => onDownloadXlsx(output, `${output.reportId}-${output.generatedAt.slice(0, 10)}.xlsx`)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+              disabled={exportingXlsx}
+              onClick={() => { void handleExportXlsx(); }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Excel</span>
@@ -194,6 +213,12 @@ export function RegisteredReportView({
           ) : null}
         </div>
       </header>
+
+      {exportError ? (
+        <p role="alert" className="text-xs text-red-700">
+          {exportError}
+        </p>
+      ) : null}
 
       <RowTable
         caption={title}

@@ -212,7 +212,8 @@ export function accessReviewRows(input: AccessReviewInput): AccessReviewRow[] {
     const isOwner = uid === input.ownerUid;
     const change = lastRoleChange(input.auditLogs, uid);
     const serverEntry = input.memberSecurity?.[uid];
-    const signInAt = resolveMemberSignIn(lastSignIn(input.auditLogs, uid), serverEntry?.lastSignInAt);
+    const auditSignIn = lastSignIn(input.auditLogs, uid);
+    const signInAt = resolveMemberSignIn(auditSignIn, serverEntry?.lastSignInAt);
     const changeAt = change ? auditTime(change) : null;
     const serverEmail = typeof serverEntry?.email === 'string' && serverEntry.email.trim() ? serverEntry.email.trim() : '';
     return {
@@ -226,7 +227,7 @@ export function accessReviewRows(input: AccessReviewInput): AccessReviewRow[] {
       roleChangedTo: change ? accessRole(detail(change, 'afterRole')) : null,
       roleChangedBy: change ? (change.userEmail || change.uid || null) : null,
       roleOnly: uid !== input.ownerUid && !input.members.includes(uid),
-      twoStep: twoStepFor(input, uid, signInAt, ruleChangedAt),
+      twoStep: twoStepFor(input, uid, auditSignIn, ruleChangedAt),
     };
   });
 }

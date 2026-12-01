@@ -222,6 +222,33 @@ export function signOut(auth: Auth): Promise<void> {
 }
 
 export async function signInWithEmailAndPassword(_auth: Auth, email: string, password: string): Promise<UserCredential> {
+  try {
+    const res = await fetch('/api/v1/auth/password-sign-in', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (res.ok) {
+      const payload = (await res.json()) as { access_token: string; refresh_token: string; user: Parameters<typeof toUser>[0] };
+      const { data, error } = await getSupabase().auth.setSession({
+        access_token: payload.access_token,
+        refresh_token: payload.refresh_token,
+      });
+      if (error || !(data.user ?? payload.user)) fail(error, 'invalid-credential');
+      return {
+        user: toUser((data.user ?? payload.user)!),
+        secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false,
+      };
+    }
+    if (res.status === 400 || res.status === 401 || res.status === 429) {
+      const errBody = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+      fail({ message: errBody.error || 'Invalid login credentials' }, errBody.code || 'invalid-credential');
+    }
+  } catch (err) {
+    if (err && typeof err === 'object' && 'code' in err && String((err as { code?: unknown }).code).startsWith('auth/')) {
+      throw err;
+    }
+  }
   const { data, error } = await getSupabase().auth.signInWithPassword({ email, password });
   if (error || !data.user) fail(error, 'invalid-credential');
   return { user: toUser(data.user), secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false };

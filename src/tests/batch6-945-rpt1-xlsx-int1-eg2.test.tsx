@@ -89,75 +89,39 @@ describe('#945 Auth & Access-Review Security (S-13, S-21, S-28 / S-47)', () => {
 
     // First login from 198.51.100.10 establishes baseline (not a "new" network)
     await recordAuthEvent(
-      {
-        uid: memberUid,
-        email: 'member@example.test',
-        event: 'login',
-        ip: '198.51.100.10',
-        userAgent: 'Mozilla/5.0 Chrome/130.0',
-      },
+      { uid: memberUid, email: 'member@example.test', event: 'login', ip: '198.51.100.10', userAgent: 'Mozilla/5.0 Chrome/130.0' },
       db as unknown as Firestore,
     );
     assert.equal(db.entries('notifications').length, 0);
 
     // Second login from an unseen network WITHOUT workspaceId resolves member's workspace and notifies user + owner
     await recordAuthEvent(
-      {
-        uid: memberUid,
-        email: 'member@example.test',
-        event: 'login',
-        ip: '203.0.113.77',
-        userAgent: 'Mozilla/5.0 Safari/18.0',
-      },
+      { uid: memberUid, email: 'member@example.test', event: 'login', ip: '203.0.113.77', userAgent: 'Mozilla/5.0 Safari/18.0' },
       db as unknown as Firestore,
     );
-    const newNetNotes = db
-      .entries('notifications')
-      .map(e => e.data)
-      .filter(d => d.kind === 'security.new_sign_in');
+    const newNetNotes = db.entries('notifications').map(e => e.data).filter(d => d.kind === 'security.new_sign_in');
     assert.ok(newNetNotes.length >= 1, 'Expected security.new_sign_in notification even when workspaceId was omitted');
 
     // Record 4 failed_login events -> below threshold (5), no burst alert yet
     const baseMs = Date.parse('2026-11-29T12:02:00.000Z');
     for (let i = 0; i < 4; i++) {
       await recordAuthEvent(
-        {
-          uid: memberUid,
-          email: 'member@example.test',
-          event: 'failed_login',
-          ip: '203.0.113.99',
-          timestamp: new Date(baseMs + i * 10_000).toISOString(),
-        },
+        { uid: memberUid, email: 'member@example.test', event: 'failed_login', ip: '203.0.113.99', timestamp: new Date(baseMs + i * 10_000).toISOString() },
         db as unknown as Firestore,
       );
     }
-    assert.equal(
-      db.entries('notifications').some(e => e.data.kind === 'security.failed_login_burst'),
-      false,
-    );
+    assert.equal(db.entries('notifications').some(e => e.data.kind === 'security.failed_login_burst'), false);
 
     // 5th failed_login within 15m triggers security.failed_login_burst + AUTH_FAILED_LOGIN_BURST audit log
     await recordAuthEvent(
-      {
-        uid: memberUid,
-        email: 'member@example.test',
-        event: 'failed_login',
-        ip: '203.0.113.99',
-        timestamp: new Date(baseMs + 50_000).toISOString(),
-      },
+      { uid: memberUid, email: 'member@example.test', event: 'failed_login', ip: '203.0.113.99', timestamp: new Date(baseMs + 50_000).toISOString() },
       db as unknown as Firestore,
     );
 
-    const burstNotes = db
-      .entries('notifications')
-      .map(e => e.data)
-      .filter(d => d.kind === 'security.failed_login_burst');
+    const burstNotes = db.entries('notifications').map(e => e.data).filter(d => d.kind === 'security.failed_login_burst');
     assert.ok(burstNotes.length >= 1, 'Expected failed_login burst notification on 5th attempt');
 
-    const burstAudits = db
-      .entries('auditLogs')
-      .map(e => e.data)
-      .filter(d => d.action === 'AUTH_FAILED_LOGIN_BURST');
+    const burstAudits = db.entries('auditLogs').map(e => e.data).filter(d => d.action === 'AUTH_FAILED_LOGIN_BURST');
     assert.equal(burstAudits.length, 1);
 
     // 6th failed_login within same 15m window does NOT emit a duplicate burst audit
@@ -442,6 +406,21 @@ describe('#1073 §6 (RPT-1 Phase 2): 13 Canonical Reports + Zero-Dependency OOXM
       quantityAtHand: 10,
       unitCostCents: 5000,
     });
+    await db.collection('stockMoves').doc('sm_item_1').set({
+      workspaceId,
+      itemId: 'item_1',
+      itemName: ' Precision Sensor',
+      date: '2026-11-10',
+      kind: 'purchase',
+      quantity: 10,
+      quantityBefore: 0,
+      quantityAfter: 10,
+      unitCostCents: 5000,
+      valueCents: 50000,
+      seq: '2026-11-10T10:00:00.000Z-0001',
+      uid: owner.uid,
+      createdAt: '2026-11-10T10:00:00.000Z',
+    });
 
     await db.collection('paymentAllocations').doc('payment-p1-p1-inv_eu_1').set({
       workspaceId,
@@ -634,15 +613,21 @@ describe('#1073 §3 (INT-1 Phase 2) & EG-2 Step 3 (Stripe Webhooks & Payment Led
       actorUid: owner.uid,
       provider: 'stripe',
       displayName: 'Stripe US',
+      externalAccountId: 'acct_connect_999',
       credentials: { webhookSecret: whSecret, accessToken: 'acct_connect_999' },
-      metadata: { stripeAccountId: 'acct_connect_999', cashAccountId: 'acc_clearing' },
+      metadata: { stripeAccountId: 'acct_connect_999', cashAccountId: 'acc_clearing', livemode: true },
       now: () => now,
     });
 
     const unreg = registerStripeConnectWebhookProcessor();
     try {
       const dispatch = async (event: Record<string, unknown>) => {
-        const rawBody = Buffer.from(JSON.stringify(event), 'utf8');
+        const enriched = {
+          livemode: true,
+          account: 'acct_connect_999',
+          ...event,
+        };
+        const rawBody = Buffer.from(JSON.stringify(enriched), 'utf8');
         const sig = signInboundWebhookPayload(whSecret, rawBody, nowSec);
         return handleInboundProviderWebhook({
           db: db as unknown as Firestore,

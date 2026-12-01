@@ -1,14 +1,14 @@
 /**
  * Zero-dependency OOXML `.xlsx` workbook writer for `ReportOutput` (`#1073 §6 RPT-1`, `AUD-01`).
- *
- * Kept out of `src/server/reports/registry/index.ts` so browser views never pull `node:zlib`
- * into client bundles, and avoids importing `exceljs` on the server so `build/server.cjs`
- * and `build/api.cjs` stay compact.
  */
 import { crc32, deflateRawSync } from 'node:zlib';
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { describeProvenance } from '../../../lib/reportProvenance';
 import type { ReportColumnSpec, ReportOutput } from './types';
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const NS = 'http://schemas.openxmlformats.org';
+const SSML = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 
 function zipParts(entries: ReadonlyArray<[string, string]>): Buffer {
   const locals: Buffer[] = [];
@@ -64,9 +64,14 @@ function zipParts(entries: ReadonlyArray<[string, string]>): Buffer {
 
 function xmlEsc(raw: string): string {
   let out = '';
-  for (let i = 0; i < raw.length; i++) {
-    const c = raw.charCodeAt(i);
-    if (c === 0x09 || c === 0x0a || c === 0x0d || c >= 0x20) out += raw[i];
+  for (const ch of raw) {
+    const cp = ch.codePointAt(0);
+    if (
+      cp !== undefined &&
+      (cp === 9 || cp === 10 || cp === 13 || (cp >= 0x20 && cp <= 0xd7ff) || (cp >= 0xe000 && cp <= 0xfffd) || cp >= 0x10000)
+    ) {
+      out += ch;
+    }
   }
   return out
     .replace(/&/g, '&amp;')
@@ -88,14 +93,12 @@ function colRef(idx: number): string {
   let n = idx + 1;
   let s = '';
   while (n > 0) {
-    const r = (n - 1) % 26;
-    s = String.fromCharCode(65 + r) + s;
+    s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
     n = Math.floor((n - 1) / 26);
   }
   return s;
 }
 
-// Style indices: 0=text, 1=header, 2=money, 3=int, 4=pct, 5=boldText, 6=boldMoney, 7=boldInt, 8=boldPct
 type CellSpec = [kind: 's' | 'n' | 'e', val: string | number, style: number];
 
 function cellXml(rowNum: number, cIdx: number, [kind, val, style]: CellSpec): string {
@@ -104,9 +107,9 @@ function cellXml(rowNum: number, cIdx: number, [kind, val, style]: CellSpec): st
   if (kind === 'n' && typeof val === 'number' && Number.isFinite(val)) {
     return `<c r="${r}" s="${style}"><v>${val}</v></c>`;
   }
-  const str = String(val);
-  const preserve = /^\s|\s$|\n/.test(str) ? ' xml:space="preserve"' : '';
-  return `<c r="${r}" s="${style}" t="inlineStr"><is><t${preserve}>${xmlEsc(safeText(str))}</t></is></c>`;
+  const safeStr = safeText(String(val));
+  const preserve = /^\s|\s$|\n/.test(safeStr) ? ' xml:space="preserve"' : '';
+  return `<c r="${r}" s="${style}" t="inlineStr"><is><t${preserve}>${xmlEsc(safeStr)}</t></is></c>`;
 }
 
 function sheetXml(rows: readonly (readonly CellSpec[])[], rtl: boolean, cols: number): string {
@@ -117,7 +120,7 @@ function sheetXml(rows: readonly (readonly CellSpec[])[], rtl: boolean, cols: nu
   const body = rows
     .map((cells, rIdx) => `<row r="${rIdx + 1}">${cells.map((c, cIdx) => cellXml(rIdx + 1, cIdx, c)).join('')}</row>`)
     .join('');
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}/></sheetViews>${colsTag}<sheetData>${body}</sheetData></worksheet>`;
+  return `${XML_HEAD}<worksheet xmlns="${NS}/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}/></sheetViews>${colsTag}<sheetData>${body}</sheetData></worksheet>`;
 }
 
 function mapCell(
@@ -146,7 +149,24 @@ function mapCell(
 function stylesXml(ccy: string): string {
   const d = currencyDigits(ccy);
   const fmt = d === 0 ? '#,##0' : `#,##0.${'0'.repeat(d)}`;
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="${fmt}"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"/><bottom style="double"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyNumberFormat="1"/><xf numFmtId="10" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+  const xfs: Array<[number, number, number]> = [
+    [0, 0, 0],
+    [0, 1, 0],
+    [164, 0, 0],
+    [3, 0, 0],
+    [10, 0, 0],
+    [0, 1, 1],
+    [164, 1, 1],
+    [3, 1, 1],
+    [10, 1, 1],
+  ];
+  const cellXfs = xfs
+    .map(
+      ([nf, fn, bd]) =>
+        `<xf numFmtId="${nf}" fontId="${fn}" fillId="0" borderId="${bd}" xfId="0"${fn ? ' applyFont="1"' : ''}${bd ? ' applyBorder="1"' : ''}${nf ? ' applyNumberFormat="1"' : ''}/>`,
+    )
+    .join('');
+  return `${XML_HEAD}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="${fmt}"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"/><bottom style="double"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9">${cellXfs}</cellXfs></styleSheet>`;
 }
 
 export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 'he' = 'en'): Buffer {
@@ -177,9 +197,14 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 
     );
   }
 
-  const period = output.scope.period
-    ? [output.scope.period.startDate, output.scope.period.endDate || output.scope.period.asOfDate].filter(Boolean).join(' → ')
-    : 'All dates';
+  if (rows.length > 1_048_576) {
+    throw new Error('Report exceeds Excel worksheet limit of 1,048,576 rows');
+  }
+
+  const periodParts = output.scope.period
+    ? [output.scope.period.startDate, output.scope.period.endDate || output.scope.period.asOfDate].filter(Boolean)
+    : [];
+  const period = periodParts.length > 0 ? periodParts.join(' → ') : 'All dates';
   const prov = describeProvenance(output.provenance);
   const summary: CellSpec[][] = (
     [
@@ -197,23 +222,24 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 
     ['s', v, 0],
   ]);
 
-  const ns = 'http://schemas.openxmlformats.org';
+  const relNs = `${NS}/officeDocument/2006/relationships`;
+  const pkgRelNs = `${NS}/package/2006/relationships`;
   return zipParts([
     [
       '[Content_Types].xml',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
+      `${XML_HEAD}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${SSML}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${SSML}.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${SSML}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${SSML}.worksheet+xml"/></Types>`,
     ],
     [
       '_rels/.rels',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      `${XML_HEAD}<Relationships xmlns="${pkgRelNs}"><Relationship Id="rId1" Type="${relNs}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     ],
     [
       'xl/workbook.xml',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(rtl ? 'דוח' : 'Report')}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(rtl ? 'תקציר' : 'Summary')}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+      `${XML_HEAD}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${relNs}"><sheets><sheet name="${xmlEsc(rtl ? 'דוח' : 'Report')}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(rtl ? 'תקציר' : 'Summary')}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
     ],
     [
       'xl/_rels/workbook.xml.rels',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${ns}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+      `${XML_HEAD}<Relationships xmlns="${pkgRelNs}"><Relationship Id="rId1" Type="${relNs}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${relNs}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${relNs}/styles" Target="styles.xml"/></Relationships>`,
     ],
     ['xl/styles.xml', stylesXml(ccy)],
     ['xl/worksheets/sheet1.xml', sheetXml(rows, rtl, output.columns.length)],
