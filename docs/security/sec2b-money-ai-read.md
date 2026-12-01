@@ -22,10 +22,10 @@ Combined with SEC-2a + S-8/S-38/S-39 + odoo-gap suites: **27 passed; 0 failed; 0
 |---|---|---|---|
 | 1 | Pay B from A through the legacy route | `POST /api/v1/payments`: B envelope; B invoice allocated inside A envelope; viewer | NOT_REPRODUCED — refused; B rows/audit/outbox unchanged; own invoice payment succeeds and settles it |
 | 2 | Apply/void B's payment from A | `POST /api/v1/payments/:id/apply`, `/:id/void` with B payment id under A envelope | NOT_REPRODUCED — 404 with B payment row deep-equal unchanged; own apply then void succeed (paid cents verified by reads) |
-| 3 | Credits/deposits on B | `credits/apply` (B envelope and B document under A envelope), `credits/auto-apply` (B envelope), `deposits` (B envelope) | NOT_REPRODUCED — refused; B unchanged |
-| 4 | Post a journal through B's accounts | `journal.create` command and legacy `POST /api/v1/transactions`, owner and bookkeeper, balanced lines on B AR/cash | NOT_REPRODUCED — nothing posts in either workspace; **but see the finding below** |
+| 3 | Credits/deposits on B | `credits/apply` (B envelope; A's own usable credit aimed at B invoice → 404 naming the invoice rule), `credits/auto-apply` (B envelope), `deposits` (schema-valid B envelope with B payment ids) | NOT_REPRODUCED — refused; B unchanged; positive controls: own credit applies to own invoice (remaining verified), own undeposited payment deposits (depositTransactionId verified) |
+| 4 | Post a journal through B's accounts | `journal.create` command and legacy `POST /api/v1/transactions`, owner and bookkeeper, balanced lines on B AR/cash | NOT_REPRODUCED — nothing posts; A `transactions`/`auditLogs`/`outboxEvents` and B counts all unchanged; **but see the finding below** |
 | 5 | AI read tools crossing workspaces | Sandbox `get_record`/`search_records` (person router + assistant token), records route with B invoice id, B workspace path addressing A's sandbox | NOT_REPRODUCED — B id 404 with no B content in the answer; B secret name matches nothing; own ids answer 200; no writes |
-| 6 | Browser SQL on the remaining tables | `authenticated` role, A claims: `public.payments`, `public."bankLines"` | NOT_REPRODUCED — 0 B rows visible; forged cross-tenant insert `42501`; A rows visible |
+| 6 | Browser SQL on the remaining tables | `authenticated` role, A claims: `public.payments`, `public."bankLines"` | NOT_REPRODUCED — fixtures verified to exist in B first (independent reads), then 0 B rows visible as the browser role; forged cross-tenant insert `42501`; A rows visible |
 
 ## Finding (owner action, not patched — `src/server` is AI #1's lane)
 

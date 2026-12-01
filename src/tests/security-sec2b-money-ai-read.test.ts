@@ -115,6 +115,28 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       id: `bl_a_${tag}`, workspaceId: wsA, bankAccountId: `${wsA}_cash`,
       date: '2026-06-15', description: 'Alpha bank line', amountCents: 50000, currency: 'USD', status: 'pending', createdAt: now,
     });
+    await db.collection('bankLines').doc(`bl_b_${tag}`).set({
+      id: `bl_b_${tag}`, workspaceId: wsB, bankAccountId: `${wsB}_cash`,
+      date: '2026-06-15', description: 'Bravo secret bank line', amountCents: 425000, currency: 'USD', status: 'pending', createdAt: now,
+    });
+    await makeAccount(db, `${wsA}_undeposited`, wsA, '1200', 'Alpha Undeposited Funds', 'Asset', 'Other Current Asset');
+    await db.collection('payments').doc(`pay_a_undep_${tag}`).set({
+      id: `pay_a_undep_${tag}`, workspaceId: wsA, uid: ownerA, amountCents: 30000,
+      status: 'recorded', paymentDate: '2026-06-18', currency: 'USD', customerId: `${wsA}_cust`,
+      cashAccountId: `${wsA}_undeposited`, createdAt: now,
+    });
+    await db.collection('creditNotes').doc(`credit_a_${tag}`).set({
+      id: `credit_a_${tag}`, workspaceId: wsA, customerId: `${wsA}_cust`, number: 'CN-A-1',
+      amountCents: 50000, remainingCents: 50000, currency: 'USD', status: 'open', date: '2026-06-16', createdAt: now,
+    });
+    // The credit's own issuance entry: postedCreditProblem only counts a usable credit once it is in the books.
+    await db.collection('transactions').doc(`tx_credit_a_${tag}`).set({
+      id: `tx_credit_a_${tag}`, workspaceId: wsA, uid: ownerA, date: '2026-06-16',
+      description: 'Credit note CN-A-1 issuance', totalAmountCents: 50000, currency: 'USD', exchangeRate: 1,
+      status: 'completed', type: 'journal', isCleared: true,
+      lines: [{ accountId: `${wsA}_ar`, amountCents: 50000 }, { accountId: `${wsA}_cash`, amountCents: -50000 }],
+      metadata: { creditNoteId: `credit_a_${tag}`, type: 'credit-note-issuance' }, createdAt: now,
+    });
 
     tokOwnerA = await mintJwt(ownerA, `ownerA_${tag}@sec2b.test`);
     tokBookkeeperA = await mintJwt(bookkeeperA, `bkA_${tag}@sec2b.test`);
@@ -204,18 +226,40 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       const call = (m: string, p: string, a?: string, b?: unknown) => request(fresh, m, p, a, b);
       const before = await bCounts();
 
+      // Schema-valid payloads only: with `credit_a` seeded and payB real, the workspace/ownership
+      // checks are what refuse, not payload validation (CodeRabbit #1102).
       const creditDenials: Array<[string, unknown, string]> = [
-        ['/credits/apply', { workspaceId: wsB, kind: 'customer', creditId: 'credit_x', documentId: invB, amountCents: 5000 }, 'B envelope credit apply'],
-        ['/credits/apply', { workspaceId: wsA, kind: 'customer', creditId: 'credit_a', documentId: invB, amountCents: 5000 }, 'credit applied to B invoice under A envelope'],
+        ['/credits/apply', { workspaceId: wsB, kind: 'customer', creditId: `credit_a_${tag}`, documentId: invB, amountCents: 5000 }, 'B envelope credit apply'],
         ['/credits/auto-apply', { workspaceId: wsB, kind: 'customer' }, 'B envelope auto-apply'],
-        ['/deposits', { workspaceId: wsB, bankAccountId: `${wsB}_cash`, paymentIds: [] }, 'B envelope deposit'],
+        ['/deposits', { workspaceId: wsB, bankAccountId: `${wsB}_cash`, paymentIds: [payB] }, 'B envelope deposit of B payments'],
       ];
       for (const [path, body, label] of creditDenials) {
         const res = await call('POST', `/api/v1/payments${path}`, tokOwnerA, body);
         assert.ok(refused(res.status), `${label} must refuse, got ${res.status} (${res.text.slice(0, 160)})`);
       }
+      // A's own usable credit aimed at Tenant B's invoice: the credit check passes, so the refusal
+      // must be the document-ownership one, by message.
+      const foreignDoc = await call('POST', '/api/v1/payments/credits/apply', tokOwnerA, {
+        workspaceId: wsA, kind: 'customer', creditId: `credit_a_${tag}`, documentId: invB, amountCents: 5000, date: '2026-06-30',
+      });
+      assert.equal(foreignDoc.status, 404, `credit applied to B invoice must be 404, got ${foreignDoc.status} (${foreignDoc.text.slice(0, 160)})`);
+      assert.equal(/invoice was not found/i.test(foreignDoc.text), true, `refusal must name the invoice ownership rule, got: ${foreignDoc.text.slice(0, 160)}`);
 
       assert.deepEqual(await bCounts(), before, 'refusals must leave B rows, audit and outbox unchanged');
+
+      // Positive controls: A's own credit applies to A's own invoice, and A's own undeposited
+      // payment deposits to A's bank, through the same routes.
+      const applied = await call('POST', '/api/v1/payments/credits/apply', tokOwnerA, {
+        workspaceId: wsA, kind: 'customer', creditId: `credit_a_${tag}`, documentId: invA2, amountCents: 20000, date: '2026-06-30',
+      });
+      assert.equal(applied.status, 200, `own credit application should succeed, got ${applied.status} (${applied.text.slice(0, 220)})`);
+      assert.equal((await read()('creditNotes', `credit_a_${tag}`))?.remainingCents, 30000, 'credit remaining must drop by the applied amount');
+      const deposited = await call('POST', '/api/v1/payments/deposits', tokOwnerA, {
+        workspaceId: wsA, bankAccountId: `${wsA}_cash`, paymentIds: [`pay_a_undep_${tag}`], date: '2026-06-30',
+      });
+      assert.equal(deposited.status, 200, `own deposit should succeed, got ${deposited.status} (${deposited.text.slice(0, 220)})`);
+      assert.ok((await read()('payments', `pay_a_undep_${tag}`))?.depositTransactionId, 'deposited payment must carry its deposit transaction');
+      assert.deepEqual(await bCounts(), before, 'own credit/deposit must not touch B');
     });
   });
 
@@ -224,6 +268,8 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
       const call = (m: string, p: string, a?: string, b?: unknown) => request(fresh, m, p, a, b);
       const before = await bCounts();
       const aTxBefore = await rows()('transactions', wsA);
+      const aAuditBefore = await rows()('auditLogs', wsA);
+      const aOutboxBefore = await rows()('outboxEvents', wsA);
       const foreignLines = [
         { accountId: `${wsB}_ar`, amountCents: 50000 },
         { accountId: `${wsB}_cash`, amountCents: -50000 },
@@ -249,6 +295,8 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
         assert.equal(res.status >= 400 && res.status <= 500, true, `legacy refusal must be a 4xx/5xx answer for ${label}, got ${res.status} (${res.text.slice(0, 200)})`);
       }
       assert.equal(await rows()('transactions', wsA), aTxBefore, 'refused journals must not post in A');
+      assert.equal(await rows()('auditLogs', wsA), aAuditBefore, 'refused journals must not append audit rows in A');
+      assert.equal(await rows()('outboxEvents', wsA), aOutboxBefore, 'refused journals must not enqueue outbox events in A');
       assert.deepEqual(await bCounts(), before, 'refused journals must not touch B');
 
       const own = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, {
@@ -299,6 +347,9 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
   });
 
   it('RLS: direct SQL as the browser role sees no B payments or bank lines and cannot insert into B', async () => {
+    // Both B tables must actually hold rows, or the zero-visibility assertion would be vacuous.
+    assert.ok(await read()('payments', payB), 'B payment fixture must exist');
+    assert.ok(await read()('bankLines', `bl_b_${tag}`), 'B bank line fixture must exist');
     const client = await db.pool.connect();
     try {
       await client.query('BEGIN');
