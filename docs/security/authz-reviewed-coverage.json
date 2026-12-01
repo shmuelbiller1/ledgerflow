@@ -1,5 +1,237 @@
 {
   "schemaVersion": 1,
   "note": "Manually reviewed assertion associations only; discovery regeneration must not rewrite this file. Empty means no per-entry assertion review has been recorded, not that no tests exist.",
-  "entries": []
+  "entries": [
+    {
+      "id": "command:src/server/commands/attachments.ts:document.remove#1",
+      "fingerprint": "989c68f8c310c0c8613ba4f6cc38c5a90d4cf14a7c7099d1d5e70ac33efe15fd",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "command:src/server/commands/documentAdjustments.ts:invoice.writeoff#1",
+      "fingerprint": "d44098d5c75c63f7e684d57d99f8606c4baa446b7f5a9c53029533df9131f40a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner writing off B invoice via legacy route and command is refused with zero transaction/audit/outbox change in B; bookkeeper write-off is 403; owner writing off own invoice posts and settles it.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.remove#1",
+      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner listing/deleting B journal template is refused and B template intact; owner deleting own template succeeds.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "command:src/server/commands/floMemory.ts:assistant.setmemory#1",
+      "fingerprint": "f6570e7497f193536e09a194669926f17036fbe38743f894c648983e9f1b1992",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "API key reading A memory is refused 403 (person only); A owner reading own memory succeeds. Memory set/forget commands share the person-only gate; cross-workspace export refused.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "command:src/server/commands/floMemory.ts:assistant.forgetmemory#1",
+      "fingerprint": "f6570e7497f193536e09a194669926f17036fbe38743f894c648983e9f1b1992",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "Cross-workspace memory export from A is refused and B memory marker never appears in the response; API key refused.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "express-route:src/server/routes/badDebtRoutes.ts:badDebtRouter.post '/:invoiceId/write-off'#1",
+      "fingerprint": "4e232e63788b147f9778a8381f1cd1fbebfe3ad98bdf2957273f32890a321e58",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:invoiceId/write-off'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "Legacy write-off route with A workspace path and B invoice id is refused; B invoice, ledger, audit and outbox unchanged.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
+      "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/accept'",
+        "middleware": [
+          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live)); })"
+        ],
+        "guardCallCandidates": [
+          "reviewSandbox",
+          "sandboxScope"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId'#1",
+      "fingerprint": "a4dc583c173271cf148a495a8ee0b6c08e0275d90be52c10cb8a43d31856a6c5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:sandboxId'",
+        "middleware": [
+          "guarded(async (req, res) => res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'review' }, live)))"
+        ],
+        "guardCallCandidates": [
+          "reviewSandbox",
+          "sandboxScope"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner reading B sandbox is refused; assistant token reads its own sandbox (200) and is refused for another sandbox (403 ASSISTANT_SANDBOX_MISMATCH).",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory/export'#1",
+      "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/memory/export'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; res.setHeader('Content-Disposition', 'attachment; filename=\"flo-memory.json\"'); res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid), messages: await exportMessages(live.pool, workspaceId, uid) }); })"
+        ],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assertions": "A owner exporting B memory is refused and B marker absent; A owner exporting own memory succeeds.",
+      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+    }
+  ]
 }
