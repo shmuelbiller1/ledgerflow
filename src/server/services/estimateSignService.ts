@@ -30,7 +30,15 @@ export async function createSignLink(db: Firestore, input: { workspaceId: string
     const state = signState(est, today);
     if (state === 'signed') throw new SignError(409, 'This estimate is already accepted');
     if (state !== 'open') throw new SignError(409, est.status === 'draft' ? 'Send the estimate first (it is a draft)' : 'This estimate can no longer be accepted');
-    if (typeof est.signToken === 'string' && SIGN_TOKEN.test(est.signToken)) return { token: est.signToken };
+    if (typeof est.signToken === 'string' && SIGN_TOKEN.test(est.signToken)) {
+      // PR-020: if the person who originally created this link has since lost the writer role
+      // (demoted, removed, or never a writer), the link is permanently refused by signEstimate.
+      // An authorized replacement writer must get a working link, so rotate the token to them
+      // rather than handing back the same rejected one.
+      const existingCreator = typeof est.signTokenBy === 'string' ? est.signTokenBy : '';
+      const creatorStillWriter = !existingCreator || WRITERS.includes(workspaceRole(ws as never, existingCreator));
+      if (creatorStillWriter) return { token: est.signToken };
+    }
     const token = `es_${crypto.randomBytes(24).toString('hex')}`;
     // PR-020: record who asked the customer to sign, so a link cannot keep working after the person
     // who made it loses the role that lets them make one (a demoted or removed writer's link is refused).

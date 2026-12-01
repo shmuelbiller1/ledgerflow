@@ -153,7 +153,11 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
         }
         if (dayFirst) resolvedOrder = 'day';
         else if (monthFirst) resolvedOrder = 'us';
-        else {
+        else if (firsts.length === 0 && seconds.length === 0) {
+          // No numeric d/m/y dates at all (e.g. all ISO YYYY-MM-DD): normalizeDate reads those as
+          // written, so the order is irrelevant. Default to month-first without refusing the file.
+          resolvedOrder = 'us';
+        } else {
           return res.status(422).json({ status: 'error', message: 'The file has ambiguous dates (every day and month is 12 or below), so the date order cannot be told. Pass a dateOrder (us or day) and upload it again.' });
         }
       } else {

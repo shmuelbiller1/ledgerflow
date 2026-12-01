@@ -95,14 +95,17 @@ NEWFILEUID:NONE
 </STMTTRN>`;
   }).join('');
 
-  // PR-052: BALAMT must be the balance AS OF DTASOF. For a period export that is the sum of the
-  // account's posted lines up to the period end (today's balanceCents would be a later figure).
+  // PR-052: BALAMT must be the balance AS OF DTASOF. The caller (WorkspaceExportDialog) computes the
+  // account's full ending balance through the period end from complete history and passes it as
+  // account.balanceCents — prefer that over a sum of the period-filtered statement lines, which would
+  // drop the opening balance and all earlier activity. Only sum the supplied lines when no balance was
+  // given (e.g. a caller that passes a period but no balanceCents).
   const asOfDate = period ? period.endDate : null;
   const ledgerSumCents = asOfDate
-    ? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
+    ? (account.balanceCents || transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
         const l = tx.lines.find(li => li.accountId === account.id);
         return sum + (l ? lineAmount(l, tx) : 0);
-      }, 0)
+      }, 0))
     : (account.balanceCents || 0);
   const balamt = major(ledgerSumCents);
   const dtAsOf = period ? period.endDate.replace(/-/g, '') + '235959' : timestamp;

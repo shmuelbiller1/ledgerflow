@@ -98,11 +98,16 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
     // PR-015: on a tax-inclusive invoice the line amounts include the tax, but the P&L books revenue
     // as total minus tax (TransactionTemplates.buildInvoiceLines). Net each line's tax out so Sales by
     // Item agrees with the revenue posted; a tax-exclusive invoice's line amounts are already net.
+    // Decide from the line-price inclusion contract (pricesIncludeTax), with the document-level
+    // flags as a legacy fallback: a tax-exclusive invoice saved by InvoiceModal can carry
+    // taxVersion: 2 / taxInclusive: true for the document total while pricesIncludeTax: false
+    // means the item amounts are still net.
     const invItems = inv.items || [];
     const grossSum = invItems.reduce((sum, l) => sum + (l.amountCents || 0), 0);
-    const taxInclusive = inv.taxInclusive === true || inv.taxVersion === 2;
+    const pricesIncludeTax = inv.pricesIncludeTax === true
+      || (inv.pricesIncludeTax === undefined && (inv.taxInclusive === true || inv.taxVersion === 2));
     const taxCents = inv.taxAmountCents || inv.taxCents || inv.salesTaxCents || 0;
-    const netFactor = taxInclusive && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
+    const netFactor = pricesIncludeTax && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
 
     for (const line of invItems) {
       const item = line.itemId ? itemById.get(line.itemId) : undefined;
