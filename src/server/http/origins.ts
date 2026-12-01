@@ -1,54 +1,59 @@
 /**
  * Which browser origins may call the API (CORS and the CSRF check), and the port to listen on
  * (F-01, moved from server.ts). Settings are read when called, so tests can pass their own.
+ *
+ * PR-018: the allowlist previously trusted every subdomain of shared hosting platforms
+ * (*.run.app, *.web.app, *.googleusercontent.com, *.google.com, …) and any private-LAN
+ * origin. Any tenant on those platforms — or any host on the LAN — could set a matching
+ * Origin header and bypass CSRF. Now only explicitly configured origins (ALLOWED_ORIGINS,
+ * APP_URL, this Vercel deployment) and loopback are trusted by default. The AI Studio
+ * preview origin is trusted only when the app is actually running behind that proxy.
+ * Private-LAN origins are allowed only outside production (development and local tests).
  */
 export function createOriginCheck(env: NodeJS.ProcessEnv = process.env): (origin: string) => boolean {
   const allowedOriginsEnv = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : null;
 
-const isAllowedOrigin = (origin: string): boolean => {
-  if (!origin) return true;
-  
-  if (allowedOriginsEnv && allowedOriginsEnv.includes(origin)) {
-    return true;
-  }
-  
-  if (env.APP_URL && (origin === env.APP_URL || origin === env.APP_URL.replace(/\/$/, ''))) {
-    return true;
-  }
+  const isAllowedOrigin = (origin: string): boolean => {
+    if (!origin) return true;
 
-  // This project's own Vercel deployments (production and preview URLs Vercel sets at runtime)
-  const vercelHosts = [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean);
-  if (vercelHosts.some(host => origin === `https://${host}`)) {
-    return true;
-  }
+    if (allowedOriginsEnv && allowedOriginsEnv.includes(origin)) {
+      return true;
+    }
 
-  // Localhost & loopback
-  if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(origin)) {
-    return true;
-  }
+    if (env.APP_URL && (origin === env.APP_URL || origin === env.APP_URL.replace(/\/$/, ''))) {
+      return true;
+    }
 
-  // Cloud Run and Google Cloud subdomains (*.run.app, *.us-east1.run.app, etc.)
-  if (/^https:\/\/([a-z0-9-]+\.)*run\.app(:[0-9]+)?$/.test(origin)) {
-    return true;
-  }
+    // This project's own Vercel deployments (production and preview URLs Vercel sets at runtime)
+    const vercelHosts = [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean);
+    if (vercelHosts.some(host => origin === `https://${host}`)) {
+      return true;
+    }
 
-  // Google AI Studio & Google domains
-  if (/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com|aistudio\.google\.com|ai\.studio)(:[0-9]+)?$/.test(origin)) {
-    return true;
-  }
+    // Localhost & loopback — always allowed for local development
+    if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(origin)) {
+      return true;
+    }
 
-  // Firebase & Dev Workstations
-  if (/^https:\/\/([a-z0-9-]+\.)*(web\.app|firebaseapp\.com|cloudworkstations\.dev)(:[0-9]+)?$/.test(origin)) {
-    return true;
-  }
+    // AI Studio preview: trust the AI Studio origins only when the app is actually running
+    // behind that proxy (APPLET_ID / NGINX_PORT / IS_AI_STUDIO_PREVIEW set). Do not trust
+    // every google.com or googleusercontent.com subdomain — those are shared platforms where
+    // any tenant could craft an Origin header.
+    if (isAiStudioProxy(env)) {
+      if (/^https:\/\/([a-z0-9-]+\.)*(aistudio\.google\.com|ai\.studio)(:[0-9]+)?$/.test(origin)) {
+        return true;
+      }
+    }
 
-  // Local private network development check (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-  if (/^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:[0-9]+)?$/.test(origin)) {
-    return true;
-  }
+    // Private-LAN origins (192.168.x.x, 10.x.x.x, 172.16-31.x.x) for development on a
+    // local network. Refused in production: any host on the LAN could otherwise bypass CSRF.
+    if (env.NODE_ENV !== 'production' &&
+        /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:[0-9]+)?$/.test(origin)) {
+      return true;
+    }
 
-  return false;
-};
+    return false;
+  };
   return isAllowedOrigin;
 }
 
