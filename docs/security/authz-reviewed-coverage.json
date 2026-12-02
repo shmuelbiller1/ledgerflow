@@ -389,34 +389,6 @@
       "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
-      "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": "transaction.date",
-        "capacity": "transactions"
-      },
-      "tests": [
-        "src/tests/security-sec2b-money-ai-read.test.ts"
-      ],
-      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one.",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
-    },
-    {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
       "fingerprint": "84b49d008139406c0fe04217b6b8f2c0b63e51b7d973355b313daf526f98c0bc",
       "policy": "command-workspace",
@@ -1359,6 +1331,91 @@
       ],
       "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
+      "fingerprint": "928949561fc43f6dd00f91db4942494f8dc0ee4bc458fb5c6a91e48ada81df9e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched.",
+      "reviewedAtRevision": "27f0ffc1a75a754c3cd7e18691844f08cc5e0cc6"
+    },
+    {
+      "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
+      "fingerprint": "7415b993af074593764854f7a310f2a3926375327cfdcb1297f2882af91ce899",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-6 (FIN-03): a viewer is 403 at the role gate and a cross-tenant outsider 403 by guessed id, both with the books unchanged; the bookkeeper's reversal creates exactly one balanced `type: 'reversal'` entry, marks the original (reversalEventId), and a second reversal of the same entry is refused 400.",
+      "reviewedAtRevision": "27f0ffc1a75a754c3cd7e18691844f08cc5e0cc6"
+    },
+    {
+      "id": "command:src/server/commands/ledger.ts:journal.create#1",
+      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "transaction.date",
+        "capacity": "transactions"
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused transactionally too — FINDING (extends SEC-2b's masked-500 to its root cause): the single journal door leaks `PostingInputError` as a masked 500 instead of the documented INVALID_INPUT 400; only the bulk door maps it (ledgerBulkCommit.ts:199).",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",

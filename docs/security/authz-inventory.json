@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "fc33552a39bc82944467eb963770b014c90dd2ac",
+  "sourceRevision": "27f0ffc1a75a754c3cd7e18691844f08cc5e0cc6",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9505,6 +9505,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -9803,6 +9804,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10101,6 +10103,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10399,6 +10402,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10697,6 +10701,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10995,6 +11000,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11293,6 +11299,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11591,6 +11598,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11889,6 +11897,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -12187,6 +12196,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13193,6 +13203,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13491,6 +13502,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13789,6 +13801,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14087,6 +14100,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14385,6 +14399,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14683,6 +14698,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -19537,7 +19553,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/journal-intercompany-command.test.ts"
+        "src/tests/journal-intercompany-command.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19569,7 +19586,8 @@
       },
       "relatedTests": [
         "src/tests/journal-reverse-command.test.ts",
-        "src/tests/pay1-payroll-import.test.ts"
+        "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19612,6 +19630,7 @@
         "src/tests/report-date-display-guard.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20504,6 +20523,7 @@
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/year-end-close.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24160,6 +24180,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24209,6 +24230,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24258,6 +24280,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24308,6 +24331,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24358,6 +24382,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24408,6 +24433,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24457,6 +24483,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24507,6 +24534,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24557,6 +24585,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24607,6 +24636,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24657,6 +24687,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24707,6 +24738,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24756,6 +24788,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24806,6 +24839,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24855,6 +24889,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24905,6 +24940,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24955,6 +24991,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25004,6 +25041,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25054,6 +25092,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25104,6 +25143,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25154,6 +25194,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25204,6 +25245,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25254,6 +25296,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25304,6 +25347,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25354,6 +25398,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25404,6 +25449,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25454,6 +25500,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25504,6 +25551,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25551,6 +25599,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25600,6 +25649,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25649,6 +25699,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25699,6 +25750,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25749,6 +25801,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25799,6 +25852,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
