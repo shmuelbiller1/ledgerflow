@@ -19,3 +19,7 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # pdfkit 0.21 needs fontkit 3, an ES module the production server (CommonJS bundle on Node 24) cannot
+      # require: every API request crashed from 30 Nov to 2 Dec. Stay on 0.20.x until the server loads it with import().
+      - dependency-name: "pdfkit"
+        versions: [">=0.21.0"]
