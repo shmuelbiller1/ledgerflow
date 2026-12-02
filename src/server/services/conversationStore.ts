@@ -46,7 +46,10 @@ export async function appendMessages(db: Runner, workspaceId: string, userId: st
         [workspaceId, userId, rows.map(r => r.role), rows.map(r => r.content), guard?.turnStartedAt ?? null]);
       return;
     } catch (err) {
-      if ((err as { code?: string }).code !== '23505' || attempt >= 4) throw err;
+      // two saves for the same person read the same last seq; the loser tries again after a short random pause so
+      // the racers spread out (with no pause, six turns at once could use up every retry: CI on #1125)
+      if ((err as { code?: string }).code !== '23505' || attempt >= 9) throw err;
+      await new Promise(resolve => setTimeout(resolve, 5 + Math.floor(Math.random() * 20) * (attempt + 1)));
     }
   }
 }

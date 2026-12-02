@@ -46,7 +46,7 @@ test('a coded refusal is explained by its code; the server words are kept where 
   assert.match(en.remedy, /^The date 2026-01-31 .* Use a date after the lock date/);
   const he = describeError(locked, undefined, 'he');
   assert.equal(he.title, 'התאריך בתקופה סגורה');
-  assert.ok(he.remedy.includes('⁨The date 2026-01-31'), 'the server words keep their reading order inside Hebrew');
+  assert.ok(he.remedy.includes('\u2068The date 2026-01-31'), 'the server words keep their reading order inside Hebrew');
   const quota = new ServerCommandError(429, 'quota', { code: 'QUOTA_EXCEEDED' });
   assert.equal(commandErrorMessage(quota), 'This plan’s limit is reached. Wait for the limit to reset, or an owner can choose a larger plan in Settings → Billing.');
   assert.equal(describeRefusalCode('NOT_A_REAL_CODE', 'x'), null, 'an unknown code falls back to the older wording rules');

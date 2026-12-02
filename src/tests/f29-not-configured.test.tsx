@@ -61,3 +61,27 @@ test('the page names each missing setting and says nothing was saved', () => {
   assert.match(screen.getByRole('alert').textContent ?? '', /not fully set up.*nothing was saved.*SYSTEM_SALT.*DATABASE_URL/is);
   cleanup();
 });
+
+test('on Vercel, settings the env schema refuses are recorded by name instead of ending the process (Codex on #1125)', async () => {
+  const { loadServerEnv } = await import('../server/config/env');
+  const { getStartupProblems } = await import('../server/config/assertStartupConfig');
+  const saved = { ...process.env };
+  const realExit = process.exit;
+  let exited = false;
+  process.exit = ((() => { exited = true; }) as unknown) as typeof process.exit;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL = '1';
+    delete process.env.SESSION_SECRET;
+    delete process.env.SYSTEM_SALT;
+    loadServerEnv();
+    assert.equal(exited, false, 'the function keeps serving');
+    const missing = getStartupProblems();
+    assert.ok(missing.includes('SESSION_SECRET') && missing.includes('SYSTEM_SALT'), JSON.stringify(missing));
+  } finally {
+    process.exit = realExit;
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+    setStartupProblems([]);
+  }
+});

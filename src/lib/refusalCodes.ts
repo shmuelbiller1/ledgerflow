@@ -30,7 +30,7 @@ export function refusalCodeOf(error: unknown): string | null {
 }
 
 /** U+2068 … U+2069: the server's own words keep their reading order inside a Hebrew sentence. */
-const isolate = (value: string) => `⁨${value}⁩`;
+const isolate = (value: string) => `\u2068${value}\u2069`;
 
 /**
  * The plain words for a coded refusal, or null when the code is not in the table. For a kind where the server's
