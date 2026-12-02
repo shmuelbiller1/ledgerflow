@@ -94,7 +94,9 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
     const { getDb } = await import('../server/db/firestore');
     const appModule = await import('../../server');
     db = getDb();
-    await db.pool.query(`delete from public."rateLimitEntries"`);
+    // No rate-limit cleanup: every identifier this suite uses (fresh uids and lf_ key ids per run)
+    // is random, so no stale counter can collide with a rerun, and an unscoped delete here would
+    // wipe other suites' counters on a shared database.
     await insertUser(db, ownerA, ownerEmail);
     await makeWorkspace(db, wsA, 'Alpha SEC5', ownerA, { [ownerA]: 'owner' });
     writeKey = await makeApiKey(db, `lf_id_${wsA}_${crypto.randomBytes(8).toString('hex')}`, wsA, ownerA, ['read:transactions', 'write:transactions', 'write:workspaces', 'read:workspaces']);
@@ -125,7 +127,6 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (mock) await new Promise<void>(resolve => mock!.close(() => resolve()));
     if (db) {
-      await db.pool.query(`delete from public."rateLimitEntries"`);
       await db.pool.query(`delete from public."apiKeys" where workspace_id = $1`, [wsA]);
       await db.pool.query(`delete from public."webhookSubscriptions" where workspace_id = $1`, [wsA]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = $1`, [wsA]);
