@@ -97,7 +97,7 @@ function expandIPv6(address: string): number[] | null {
   if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
   const groups = [...head, ...Array<string>(fill).fill('0'), ...tail];
   if (groups.length !== 8 || groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return null;
-  return groups.map(g => parseInt(g, 16));
+  return groups.map(g => Number.parseInt(g, 16));
 }
 
 export function isPrivateOrReservedIPv6(ip: string): boolean {
@@ -132,6 +132,26 @@ export function isPrivateOrReservedIPv6(ip: string): boolean {
   if (zeros(0, 6)) return isPrivateOrReservedIPv4(v4At(6));
   if (hextets[0] === 0x64 && hextets[1] === 0xff9b && zeros(2, 6)) return isPrivateOrReservedIPv4(v4At(6));
   if (hextets[0] === 0x2002) return isPrivateOrReservedIPv4(v4At(1));
+
+  // PR-016: the URL parser serializes the IPv4-compatible, NAT64 and 6to4 forms of an internal IPv4
+  // into IPv6 text that the mapped check above does not see. Extract the embedded IPv4 and test it.
+  // IPv4-compatible: ::a.b.c.d
+  const v4CompatMatch = normalized.match(/^::(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4CompatMatch) {
+    return isPrivateOrReservedIPv4(v4CompatMatch[1]);
+  }
+  // NAT64 well-known prefix: 64:ff9b::a.b.c.d
+  const nat64Match = normalized.match(/^64:ff9b::(\d+\.\d+\.\d+\.\d+)$/);
+  if (nat64Match) {
+    return isPrivateOrReservedIPv4(nat64Match[1]);
+  }
+  // 6to4: 2002:<hextet>:<hextet>::  — the IPv4 is the two hextets after the prefix, big-endian.
+  const v6to4Match = normalized.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4})/);
+  if (v6to4Match) {
+    const hex = (v6to4Match[1] + '0'.repeat(4)).slice(0, 4) + (v6to4Match[2] + '0'.repeat(4)).slice(0, 4);
+    const v4 = `${Number.parseInt(hex.slice(0, 2), 16)}.${Number.parseInt(hex.slice(2, 4), 16)}.${Number.parseInt(hex.slice(4, 6), 16)}.${Number.parseInt(hex.slice(6, 8), 16)}`;
+    return isPrivateOrReservedIPv4(v4);
+  }
 
   return false;
 }
