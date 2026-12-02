@@ -540,10 +540,11 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                       </select>
                     </label>
                   )}
-                  {plan && (!plan.cashAccountId || chosenMoneyAccountId) && plan.amountCents > 0 && plan.moneyAccounts.length > 0 && (
+                  {/* shown whenever there is more than one place the money could be, set to the one chosen for it, so any pick can be changed */}
+                  {plan && plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
                       {plan.isExpense ? 'Paid from' : 'Paid into'}
-                      <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
+                      <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
                         className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
                         <option value="">Choose…</option>
                         {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}

@@ -136,6 +136,8 @@ const distinctiveWords = (name: string) =>
   name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !GENERIC_ACCOUNT_WORDS.has(w) && !/^\d+$/.test(w));
 
 type MoneyHint = 'cash' | 'card' | 'bank';
+/** What kind of money account this is, in the words the text uses: a card, a cash box, or a bank. */
+const kindOf = (a: ChartAccount): MoneyHint => (isCardAccount(a) ? 'card' : /\bcash\b/i.test(a.name) ? 'cash' : 'bank');
 /** The kind of account the text names, if it names one ("paid 40 gas card" → card). */
 function moneyHint(text: string): MoneyHint | undefined {
   const t = text.toLowerCase();
@@ -160,16 +162,22 @@ function chooseMoneyAccount(input: {
   const chosen = candidates.find(a => a.id === chosenMoneyAccountId);
   if (chosen) return { account: chosen, because: 'chosen by you', question: '', candidates };
 
-  // an account named in the text by a word only it has ("chase" → Chase Checking)
+  // an account named in the text by a word only it has ("chase" → Chase Checking). A word of the payee
+  // (@Amazon) is the merchant, not the account, so it never names one (Codex on #1122).
+  const payeeWords = new Set(distinctiveWords(payee || ''));
   const lower = ` ${text.toLowerCase()} `;
-  const named = candidates.filter(a => distinctiveWords(a.name).some(w => lower.includes(` ${w} `) || lower.includes(` ${w},`)));
-  if (named.length === 1) return { account: named[0], because: 'named in the text', question: '', candidates };
-
+  const named = candidates.filter(a => distinctiveWords(a.name).some(w => !payeeWords.has(w) && (lower.includes(` ${w} `) || lower.includes(` ${w},`))));
   const hint = moneyHint(text);
+  if (named.length === 1) {
+    // the name and the kind the text says disagree ("paid Amazon 40 cash" with an Amazon card): ask, never pick one
+    if (hint && kindOf(named[0]) !== hint) {
+      return ask(`The text names ${named[0].name} but says ${hint}: which account did the money ${from}?`);
+    }
+    return { account: named[0], because: 'named in the text', question: '', candidates };
+  }
+
   if (hint) {
-    const ofKind = candidates.filter(a => (hint === 'card' ? isCardAccount(a)
-      : hint === 'cash' ? resolveAccountRole(a) === 'cash' && /\bcash\b/i.test(a.name)
-        : resolveAccountRole(a) === 'cash' && !/\bcash\b/i.test(a.name)));
+    const ofKind = candidates.filter(a => kindOf(a) === hint);
     if (ofKind.length === 1) return { account: ofKind[0], because: `the ${hint} account`, question: '', candidates };
     const kind = hint === 'card' ? 'card' : hint === 'cash' ? 'cash' : 'bank';
     return ask(ofKind.length

@@ -66,7 +66,7 @@ test('EU-B6: a choice belongs to its draft — new text or closing the palette c
   await type('paid 40 gas');
   await act(async () => { fireEvent.change(screen.getByLabelText('Bank, cash or card account for the typed entry'), { target: { value: 'bank' } }); });
   await type('paid 40 gas chase');
-  assert.equal(screen.queryByLabelText('Bank, cash or card account for the typed entry'), null, 'the text names the account; the old pick is gone');
+  assert.equal((screen.getByLabelText('Bank, cash or card account for the typed entry') as HTMLSelectElement).value, 'chase', 'the text names the account; the old pick is gone, and the chooser shows the named one');
   await act(async () => { fireEvent.change(screen.getByLabelText('Account for the typed entry'), { target: { value: 'fuel' } }); });
   assert.match(screen.getByTestId('typed-entry-preview').textContent || '', /^Fuel · .+ from Chase Checking$/);
   // cancel and reopen: nothing chosen carries over

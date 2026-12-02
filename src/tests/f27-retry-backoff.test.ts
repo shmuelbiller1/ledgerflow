@@ -90,6 +90,36 @@ describe('F-27: exchange rates', () => {
   });
 });
 
+describe('F-27: a provider with a fallback behind it is asked once (Codex on #1122)', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/externalDataRoutes.ts'), 'utf8');
+  test('Frankfurter and both daily-file mirrors are single tries; only a lone provider (apilayer) retries', () => {
+    assert.match(src, /export const RETRY_IN_CHAIN = \{ attempts: 1 \} as const;/);
+    assert.match(src, /`frankfurter_\$\{urlKey\(url\)\}`, ttlMs, FREE_FX_HOSTS, RETRY_IN_CHAIN\)/);
+    assert.match(src, /`freefx_\$\{urlKey\(url\)\}`, ttlMs, FREE_FX_HOSTS, RETRY_IN_CHAIN\)/);
+    assert.match(src, /`currency_\$\{urlKey\(url\)\}`, ttlMs\)\);/, 'the keyed currency API has nothing behind it: default retries');
+  });
+
+  test('by hand: the free chain (3 Frankfurter + 2 mirrors) stalls at most 5 x 10 s = 50 s, inside the 60 s limit; one try each', async () => {
+    let calls = 0;
+    const timeouts: number[] = [];
+    let clock = 0;
+    for (let provider = 0; provider < 5; provider++) {
+      await assert.rejects(retryWithBackoff(async () => { calls++; clock += 10_000; throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); },
+        { attempts: 1, sleep: async () => { throw new Error('no wait in a chain'); } }));
+      timeouts.push(clock);
+    }
+    assert.equal(calls, 5);
+    assert.equal(timeouts.at(-1), 50_000);
+    // the lone provider: a 10 s stall, one retry, and no third try past its 20 s budget
+    let lone = 0;
+    let now = 0;
+    await assert.rejects(retryWithBackoff(async () => { lone++; now += 10_000; throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); },
+      { attempts: 3, baseDelayMs: 250, maxDelayMs: 2_000, budgetMs: 20_000, now: () => now, random: () => 1, sleep: async (ms: number) => { now += ms; } }));
+    assert.equal(lone, 2);
+    assert.ok(now <= 21_000, `lone provider gave up at ${now} ms`);
+  });
+});
+
 describe('F-27: AI model calls', () => {
   test('a 429 is retried and every attempt is traced; the failed one costs nothing', async () => {
     let calls = 0;

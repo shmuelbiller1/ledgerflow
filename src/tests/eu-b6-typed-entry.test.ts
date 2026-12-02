@@ -109,3 +109,22 @@ test('EU-B6 money side: income goes into a bank or cash box, never a card', () =
   assert.deepEqual(plan.moneyAccounts.map(a => a.id), ['bank', 'chase', 'petty']);
   assert.match(plan.question, /Which account did the money go into\?/);
 });
+
+// Codex on #1122: a merchant that shares a word with a money account never overrides the kind the text says.
+test('EU-B6 money side: an account name and a different kind in the text — it asks; a payee word never names an account', () => {
+  const books = [
+    ...expenseAccounts('office', 'fuel'),
+    makeChartAccount({ id: 'amazoncard', code: '2110', name: 'Amazon Credit Card', type: 'liability', category: 'Credit Card' }),
+    makeChartAccount({ id: 'petty', code: '1020', name: 'Petty Cash', type: 'asset', category: 'Cash' }),
+  ];
+  const plan = (text: string, extra: Record<string, unknown> = {}) => planTypedEntry({ ...base, accounts: books, rules: [gasRule], text, description: 'gas', ...extra });
+  const conflict = plan('paid Amazon 40 gas cash');
+  assert.equal(conflict.cashAccountId, undefined, 'never the Amazon card when the text says cash');
+  assert.match(conflict.question, /The text names Amazon Credit Card but says cash: which account did the money come from\?/);
+  // "@Amazon" is the merchant: with "cash" the cash box is used, and without a kind it asks (bank, card, cash)
+  assert.equal(plan('paid 40 gas cash @Amazon').cashAccountId, 'petty');
+  const merchant = plan('paid 40 gas @Amazon');
+  assert.deepEqual([merchant.payee, merchant.cashAccountId], ['Amazon', undefined]);
+  // agreeing name and kind still picks it
+  assert.equal(plan('paid 40 gas amazon card').cashAccountId, 'amazoncard');
+});
