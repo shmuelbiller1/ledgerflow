@@ -718,6 +718,156 @@
       ],
       "assertions": "SEC-2c: non-member owner-A listing B's integrations via ?workspaceId= is refused with no B data in the answer; B owner lists own 200; A owner lists own 200; member viewer is 403.",
       "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/documentRoutes.ts:documentRouter.get '/:type/:id/pdf'#1",
+      "fingerprint": "144e85df1b9811a221698a786d4cfa340736b185eb342a643999c9d5ceb5907b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:type/:id/pdf'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: member PDF download answers 200 with a cache-control that never says public/immutable; FINDING pinned: no Cache-Control at all on authenticated PDF bytes (companion rule wants private,no-store - AI #1); bogus ?token=/access_token=/download=1 params do not change the posture; anonymous fetch is 401/403 without PDF bytes.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
+      "fingerprint": "fc9bd00564f4324205eb0c5a7f59ae964244ff8f83e70fea93ca1b40dbe9c3ae",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:token'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "db.collection('invoices').where('paymentToken', '==', token).limit",
+          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
+          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
+          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
+          "publicInvoiceTokenParamsSchema.safeParse"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: the valid payment-token share link answers 200 with its own invoice and a cache-control that never says public/immutable; a malformed token is 400 and a well-formed unknown token 404, neither surfacing invoice data.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "command:src/server/commands/periods.ts:period.close#1",
+      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers while owners AND accountants are separately controlled to post inside it; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "command:src/server/commands/periods.ts:period.unlock#1",
+      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: owner partial unlock writes the workspace lockException window with byUid; postings inside the window succeed, before/after it stay 400 PERIOD_LOCKED; A unlocking B is 403/404 with no B exception written; accountant unlocking hard-closed dates is 403.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "command:src/server/commands/periods.ts:period.relock#1",
+      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: owner re-lock clears the lockException with hard and soft lock dates compared equal across the re-lock, and the in-window date is PERIOD_LOCKED again.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "command:src/server/commands/periods.ts:period.reopen#1",
+      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assertions": "SEC-2d: accountant reopening a hard-closed month is 403 (owner-only) with lock date unchanged; the owner's reopen succeeds, the lock falls back to the prior month-end and the period doc reads open.",
+      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
     }
   ]
 }
