@@ -1,24 +1,28 @@
 import { getInviteSecret } from '../../lib/inviteManager';
 
-export function assertStartupConfig(): void {
-  // 1. Assert INVITE_SECRET / JWT_SECRET is present and valid at startup
-  getInviteSecret();
-
-  // 2. Assert other required variables at boot in production
-  if (process.env.NODE_ENV === 'production') {
+/**
+ * F-29: the settings the server cannot run without, by name (never their values). In production a missing one
+ * used to stop the process, which on Vercel shows a person only a crashed function; now the server starts, answers
+ * every API call with SERVER_NOT_CONFIGURED naming what is missing, and the app shows that on a clear page.
+ */
+export function missingStartupSettings(env: NodeJS.ProcessEnv = process.env): string[] {
+  const missing: string[] = [];
+  try { getInviteSecret(); } catch { missing.push('INVITE_SECRET (or JWT_SECRET)'); }
+  if (env.NODE_ENV === 'production') {
     // Stripe and the currency/tax APIs are optional: those features report "not set up" until added.
-    const required = [
-      'SESSION_SECRET',
-      'SYSTEM_SALT'
-    ];
-
-    const missing = required.filter(key => !process.env[key]);
+    for (const key of ['SESSION_SECRET', 'SYSTEM_SALT']) if (!env[key]) missing.push(key);
     // The Supabase Postgres connection string (the Vercel integration sets POSTGRES_URL).
-    if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL) {
-      missing.push('DATABASE_URL (or POSTGRES_URL)');
-    }
-    if (missing.length > 0) {
-      throw new Error(`[Startup Validator] Missing required environment variables at boot: ${missing.join(', ')}`);
-    }
+    if (!env.DATABASE_URL && !env.POSTGRES_URL && !env.SUPABASE_DB_URL) missing.push('DATABASE_URL (or POSTGRES_URL)');
   }
+  return missing;
 }
+
+export function assertStartupConfig(): void {
+  const missing = missingStartupSettings();
+  if (missing.length > 0) throw new Error(`[Startup Validator] Missing required environment variables at boot: ${missing.join(', ')}`);
+}
+
+/** What the running server is missing (set once at boot by loadServerEnv); empty when it is fully set up. */
+let startupProblems: readonly string[] = [];
+export function setStartupProblems(missing: readonly string[]): void { startupProblems = [...missing]; }
+export function getStartupProblems(): readonly string[] { return startupProblems; }

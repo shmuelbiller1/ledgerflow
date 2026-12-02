@@ -7,6 +7,7 @@
  * The API key is not handled here: the session's network proxy adds `Authorization: Bearer` for the
  * configured host, so `apiKey` is only a placeholder the endpoint never sees from this code.
  */
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import type { Content, FunctionDeclaration } from '@google/genai';
 import type { ModelClient } from './assistantTurn';
 
@@ -86,7 +87,7 @@ export function closedSchema(schema: unknown): unknown {
   return out;
 }
 
-export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch }): ModelClient {
+export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
   const doFetch = options.fetchImpl ?? fetch;
   return { models: { async generateContent(req) {
     const config = (req.config ?? {}) as { systemInstruction?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; toolConfig?: { functionCallingConfig?: { mode?: string } } };
@@ -106,6 +107,8 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options.apiKey ?? 'injected-by-proxy'}` },
       body: JSON.stringify(body),
+      // F-26: a model that never answers ends the call instead of holding the request open
+      signal: AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
     });
     if (!res.ok) throw new Error(`Model endpoint answered ${res.status}`);
     const reply = await res.json() as ChatReply;

@@ -2,6 +2,7 @@ import { Configuration, PlaidApi, PlaidEnvironments } from "plaid";
 import { SecurityService } from '../../services/securityService';
 import type { Firestore } from '../db/firestore';
 import { guardEffect } from './sandboxEffects';
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 
 /** Shared provider connection. Tests replace this client without loading any provider credentials. */
 export type PlaidClientLike = Pick<PlaidApi, 'linkTokenCreate' | 'itemPublicTokenExchange' | 'transactionsGet'> & Partial<Pick<PlaidApi, 'itemRemove' | 'transactionsSync' | 'webhookVerificationKeyGet' | 'itemWebhookUpdate'>>;
@@ -9,6 +10,8 @@ export type PlaidClientLike = Pick<PlaidApi, 'linkTokenCreate' | 'itemPublicToke
 let plaidClient: PlaidClientLike = new PlaidApi(new Configuration({
   basePath: PlaidEnvironments[process.env.PLAID_ENV || "sandbox"],
   baseOptions: {
+    // F-26: never wait forever for Plaid
+    timeout: EXTERNAL_TIMEOUT_MS.plaid,
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
       "PLAID-SECRET": process.env.PLAID_SECRET,

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { REFUSAL_CODES, describeRefusalCode, refusalCodeOf } from '../lib/refusalCodes';
+import { describeRefusalCode, loadRefusalWords, refusalCodeOf } from '../lib/refusalCodes';
+import { REFUSAL_CODES } from '../lib/refusalCodeWords';
 import { describeError } from '../lib/errorRemedies';
 import { ServerCommandError, commandErrorMessage } from '../lib/runCommand';
 
@@ -36,7 +37,8 @@ test('the 30 most-used server refusal codes all have plain words in English and 
   }
 });
 
-test('a coded refusal is explained by its code; the server words are kept where they are the fact', () => {
+test('a coded refusal is explained by its code; the server words are kept where they are the fact', async () => {
+  await loadRefusalWords();
   const locked = new ServerCommandError(409, 'The date 2026-01-31 is on or before the lock date 2026-03-31', { code: 'PERIOD_LOCKED', message: 'x' });
   assert.equal(refusalCodeOf(locked), 'PERIOD_LOCKED');
   const en = describeError(locked);

@@ -1,0 +1,63 @@
+/**
+ * F-29: a server missing a required setting says which one, by name, on every API call and on /api/health, instead
+ * of crashing; the app shows that on one clear page.
+ */
+import './helpers/dom';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import express from 'express';
+import React from 'react';
+import { render, screen, cleanup } from '@testing-library/react';
+import { missingStartupSettings, setStartupProblems } from '../server/config/assertStartupConfig';
+import { notConfiguredGuard } from '../server/http/securityMiddleware';
+import { statusRouter } from '../server/routes/statusRoutes';
+import NotConfiguredPage from '../components/system/NotConfiguredPage';
+
+test('the missing settings are listed by name in production', () => {
+  const env = { NODE_ENV: 'production', INVITE_SECRET: 'x'.repeat(40), SESSION_SECRET: 's' } as NodeJS.ProcessEnv;
+  const missing = missingStartupSettings(env);
+  assert.ok(missing.includes('SYSTEM_SALT'));
+  assert.ok(missing.includes('DATABASE_URL (or POSTGRES_URL)'));
+  assert.ok(!missing.includes('SESSION_SECRET'));
+});
+
+async function call(app: express.Express, path: string) {
+  const server = app.listen(0);
+  try {
+    const { port } = server.address() as { port: number };
+    const res = await fetch(`http://127.0.0.1:${port}${path}`);
+    return { status: res.status, body: await res.json() as Record<string, unknown> };
+  } finally { server.close(); }
+}
+
+test('every API call answers SERVER_NOT_CONFIGURED naming the settings; health says not-configured', async () => {
+  setStartupProblems(['SYSTEM_SALT']);
+  try {
+    const app = express();
+    app.use(notConfiguredGuard());
+    app.use('/api', statusRouter);
+    app.get('/api/v1/anything', (_req, res) => { res.json({ reached: true }); });
+    const refused = await call(app, '/api/v1/anything');
+    assert.equal(refused.status, 503);
+    assert.equal(refused.body.code, 'SERVER_NOT_CONFIGURED');
+    assert.deepEqual(refused.body.missing, ['SYSTEM_SALT']);
+    assert.match(String(refused.body.message), /SYSTEM_SALT.*Environment Variables/);
+    const health = await call(app, '/api/health');
+    assert.equal(health.status, 503);
+    assert.equal(health.body.status, 'not-configured');
+    assert.deepEqual(health.body.missing, ['SYSTEM_SALT']);
+  } finally { setStartupProblems([]); }
+});
+
+test('a fully set-up server is not affected', async () => {
+  const app = express();
+  app.use(notConfiguredGuard(() => []));
+  app.get('/api/v1/anything', (_req, res) => { res.json({ reached: true }); });
+  assert.deepEqual((await call(app, '/api/v1/anything')).body, { reached: true });
+});
+
+test('the page names each missing setting and says nothing was saved', () => {
+  render(<NotConfiguredPage missing={['SYSTEM_SALT', 'DATABASE_URL (or POSTGRES_URL)']} />);
+  assert.match(screen.getByRole('alert').textContent ?? '', /not fully set up.*nothing was saved.*SYSTEM_SALT.*DATABASE_URL/is);
+  cleanup();
+});

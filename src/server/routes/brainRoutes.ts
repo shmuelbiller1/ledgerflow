@@ -1,4 +1,5 @@
 import { trainClassifierWithWorkspaceData } from '../services/classifierTraining';
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { brainRateLimiter } from "../middleware/rateLimiters";
 import type { Transaction as LedgerTransaction } from "../../types";
 import { errorMessage, requestUser } from "../auth/requestUser";
@@ -124,7 +125,7 @@ You MUST output a valid JSON object matching this schema exactly:
 
       // through the AI gateway, which measures the call and prices it from the dated table
       const traces: AiCallTrace[] = [];
-      const genAI = tracedClient(new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } }), traces)!;
+      const genAI = tracedClient(new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai, headers: { "User-Agent": "aistudio-build" } } }), traces)!;
       const result = await genAI.models.generateContent({
         model: "gemini-2.5-flash",
         contents,

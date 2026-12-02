@@ -130,6 +130,7 @@ const PublicInvoicePage = lazy(() => import('./components/sales/PublicInvoicePag
 const PublicEstimatePage = lazy(() => import('./components/sales/PublicEstimatePage'));
 const CustomerPortalPage = lazy(() => import('./components/sales/CustomerPortalPage'));
 const StatusPage = lazy(() => import('./components/system/StatusPage'));
+const NotConfiguredPage = lazy(() => import('./components/system/NotConfiguredPage'));
 const FreeInvoiceMaker = lazy(() => import('./components/public/FreeInvoiceMaker'));
 const TwoStepSetupScreen = lazy(() => import('./core/auth/TwoStepSetupScreen'));
 const NewPasswordScreen = lazy(() => import('./core/auth/NewPasswordScreen'));
@@ -145,6 +146,15 @@ export default function App() {
   usePerformanceTrace("App");
 
   const [isInitializing, setIsInitializing] = useState(true);
+  // F-29: a server started without a required setting says so once, here, instead of every screen failing
+  const [missingSettings, setMissingSettings] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/health').then(r => (r.status === 503 ? r.json() : null)).then((body: { missing?: unknown } | null) => {
+      if (!cancelled && Array.isArray(body?.missing)) setMissingSettings(body.missing.filter((m): m is string => typeof m === 'string'));
+    }).catch(() => { /* best-effort: an unreachable server is shown by the connection banner */ });
+    return () => { cancelled = true; };
+  }, []);
   const [pendingSecondFactor, setPendingSecondFactor] = useState<string | null>(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('privacy');
@@ -483,6 +493,10 @@ const shortcutMap = useMemo(() => {
 
 
   
+  if (missingSettings.length) {
+    return <Suspense fallback={null}><NotConfiguredPage missing={missingSettings} /></Suspense>;
+  }
+
   // the public status page (L-17): no sign-in
   if (window.location.pathname === '/status') {
     return (
