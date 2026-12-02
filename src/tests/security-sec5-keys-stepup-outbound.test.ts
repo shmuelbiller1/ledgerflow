@@ -47,6 +47,8 @@ const CLIENT_PATTERNS: RegExp[] = [
   /globalThis\.fetch/,
   /\bgot\s*\(/,
   /from\s+['"]node:(http|https|net|dns|tls)['"]/,
+  // the global fetch aliased or defaulted: `= fetch` / `?? fetch` (a fetchImpl seam's fallback)
+  /(?:=|\?\?)\s*fetch\b/,
 ];
 const SAFEFETCH_IMPORT = /from\s+['"].*utils\/safeFetch['"]/;
 const BOUNDARY_FILE = 'src/server/utils/safeFetch.ts';

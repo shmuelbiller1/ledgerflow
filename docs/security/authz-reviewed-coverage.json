@@ -1259,7 +1259,7 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (AUTH-07): a stale two-hour aal1 session provisioning on the COMMAND route is 403 RECENT_SIGN_IN_REQUIRED with no audit row; a fresh aal1 session may provision by the recency policy and the minted credential is scope-locked (an owner-only command is refused at the scope gate); peopleOnly keeps API keys from minting.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
@@ -1285,7 +1285,7 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (AUTH-06): a read-only key is 403 scope-refused; even a write:workspaces key is 403 TWO_STEP_REQUIRED 'API keys cannot confirm this step' (the risk-high person gate) with no audit row; SEC-2a pins the cross-workspace refusals on this route.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
@@ -1311,7 +1311,7 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
@@ -1337,7 +1337,7 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (AUTH-11): the test ping is delivered exactly once through the documented deliveryDeps.fetchImpl seam and its x-ledgerflow-signature verifies against the one-time signing secret (HMAC t,v1).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
@@ -1355,7 +1355,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
