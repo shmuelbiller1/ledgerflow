@@ -73,8 +73,6 @@ export async function auditComparison(page: Page, name: string) {
 }
 
 export async function inspectComparison(page: Page, name: string) {
+  // audit only (owner, 2 Dec): screenshots are kept for the key screens in visual-regression.spec.ts
   await auditComparison(page, name);
-  await expect(page.locator('#root')).toHaveScreenshot(`${name}.png`, {
-    animations: 'disabled', caret: 'hide', scale: 'css', threshold: 0.1, maxDiffPixels: 100,
-  });
 }

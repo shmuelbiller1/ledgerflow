@@ -2,9 +2,9 @@ name: GitHub Actions security (zizmor)
 
 # Owner, 2 Dec: audit our own workflows for injection through PR text, over-broad token permissions,
 # credentials left on disk after checkout and third-party actions that are not pinned to a commit.
-# Report-only for now: results go to Security → Code scanning. The first scan (zizmor 1.33.1, offline)
-# found 52 high / 40 medium, almost all unpinned actions and checkout credential persistence; they are
-# being fixed in a separate PR, after which this job will fail on new high findings.
+# All findings go to Security → Code scanning. After #1113/#1115 fixed the first scan's 92 findings, a
+# second step fails the job on any high finding, so a new one cannot be merged. A finding reviewed as
+# safe is suppressed in place with `# zizmor: ignore[<audit>]` and the reason beside it.
 # Both the action and zizmor itself are pinned (action v0.8.1 and zizmor 1.32.0, both 2 Nov 2026).
 on:
   pull_request:
@@ -45,3 +45,9 @@ jobs:
         with:
           version: 1.32.0
           advanced-security: true
+      - name: Fail on any high finding
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: 1.32.0
+          advanced-security: false
+          min-severity: high

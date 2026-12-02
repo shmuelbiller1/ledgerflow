@@ -115,13 +115,8 @@ export async function checkOperationsScreen(page: Page, id: OperationsScreen, wi
   const audit = await new AxeBuilder({ page }).include(scope).analyze();
   expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await expect(page).toHaveScreenshot(`operations-${id}-${width}-${theme}.png`, {
-    animations: 'disabled',
-    caret: 'hide',
-    scale: 'css',
-    threshold: 0.1,
-    maxDiffPixels: 100,
-  });
+  // no screenshot here (owner, 2 Dec): the key screens are covered by visual-regression.spec.ts
+  void theme;
   const region = row.locator('xpath=ancestor::*[@role="region" and @tabindex="0"][1]');
   await tabTo(page, region);
   if (await region.locator('[data-grid-row]').count()) {
