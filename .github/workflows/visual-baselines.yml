@@ -26,8 +26,11 @@ jobs:
     # first parallel pass over the whole suite can transiently fail module fetches on the runner.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # npm ci and the browser tests run third-party code: no token on disk. Only the push gets it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -72,7 +75,7 @@ jobs:
           node_modules/.bin/playwright test $SPEC --grep "$SCREENS" --retries=1 --workers=2 --reporter=list,html,json || status=$?
           node scripts/playwright-failures.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --summary "$GITHUB_STEP_SUMMARY"
           exit "$status"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: candidate-visual-baselines
@@ -86,6 +89,7 @@ jobs:
         if: success()
         env:
           PUBLISH_HERE: ${{ inputs.publish_to_source_branch }}
+          GH_TOKEN: ${{ github.token }}
           # passed through the environment, never pasted into the script: it is typed by whoever runs the workflow
           SCREENS: ${{ inputs.screens }}
         run: |
@@ -103,5 +107,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "test: candidate visual baselines (${SCREENS}) for review"
           # Not a force push: if another commit landed on the source branch, keep it intact.
-          git push origin "HEAD:$target"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$target"
           echo "Review candidates on ${target#refs/heads/}" >> "$GITHUB_STEP_SUMMARY"
