@@ -44284,6 +44284,81 @@
       },
       "relatedTests": [],
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_extract_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql",
+      "line": 162,
+      "operation": "public.lf_extract_transaction_lines",
+      "fingerprint": "28b88f17405b92f8070c0ebb0e81a97148fafe373ef7621edaee0711bd7f19ab",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_extract_transaction_lines_in#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql",
+      "line": 15,
+      "operation": "public.lf_extract_transaction_lines_in",
+      "fingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_rebuild_workspace_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql",
+      "line": 249,
+      "operation": "public.lf_rebuild_workspace_transaction_lines",
+      "fingerprint": "0a5b983ee672597300dbac86808c0e0f68626db8ad94d4be6d635fbac08dcd52",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_sync_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql",
+      "line": 186,
+      "operation": "public.lf_sync_transaction_lines",
+      "fingerprint": "db7ae372681157e857d046a9b39eb2d39155ce1244a5c36b19b96a5a04fd197e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_workspace_books_currency#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql",
+      "line": 147,
+      "operation": "public.lf_workspace_books_currency",
+      "fingerprint": "f1662d4df2ca2897c14b78ff3e821baa09508aac3b2413fac2a501bb20482d30",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
     }
   ],
   "runtimeRoutes": [
