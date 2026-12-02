@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
+import { retryWithBackoff, type RetryOptions } from '../utils/retryWithBackoff';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { addressQuery } from '../services/openTaxRate';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
@@ -19,17 +20,29 @@ function sendError(res: express.Response, message: string, status: number, detai
   res.status(status).json({ status: 'error', message, ...(details ? { details } : {}) });
 }
 
+/**
+ * F-27 (Codex on #1122): a provider with a fallback after it is asked once — the next provider is its retry, and
+ * retrying each one in a chain (Frankfurter's three, then the two daily-file mirrors) would spend the 60-second
+ * function limit before the fallback that works is reached. Only a provider with nothing behind it retries.
+ */
+export const RETRY_ALONE = { attempts: 3, baseDelayMs: 250, maxDelayMs: 2_000, budgetMs: 20_000 } as const;
+export const RETRY_IN_CHAIN = { attempts: 1 } as const;
+
 /** GET through the cache: a stored answer younger than ttlMs, otherwise the API (errors aren't cached). */
 async function fetchWithCache(url: string, headers: Record<string, string>, cacheKey: string, ttlMs: number,
-  allowedHostnames: string[] = ['api.apilayer.com']): Promise<unknown> {
+  allowedHostnames: string[] = ['api.apilayer.com'], retry: RetryOptions = RETRY_ALONE): Promise<unknown> {
   const cacheRef = getDb().collection('external_api_cache').doc(cacheKey);
   const snap = await cacheRef.get();
   const cached = snap.exists ? snap.data() : undefined;
   if (cached && Date.now() - (cached.timestamp || 0) < ttlMs) return cached.payload;
 
-  const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames });
-  if (!response.ok) throw new Error(`API responded with ${response.status}: ${await response.text()}`);
-  const payload = await response.json() as { success?: boolean };
+  // F-27: a GET of rates or tax tables is safe to repeat; a dropped connection, timeout, 429 or 5xx is asked again
+  // with backoff (two retries, within 20 s) unless a fallback follows; a refusal (4xx) or blocked address is final
+  const payload = await retryWithBackoff(async () => {
+    const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames });
+    if (!response.ok) throw Object.assign(new Error(`API responded with ${response.status}: ${await response.text()}`), { status: response.status });
+    return await response.json() as { success?: boolean };
+  }, retry);
   if (payload.success === false) return payload; // an application-level error: don't cache
   try {
     await cacheRef.set({ timestamp: Date.now(), payload });
@@ -73,7 +86,7 @@ async function frankfurterGet(path: string): Promise<unknown> {
   const fresh = !/[?&](date|to)=/.test(path) || (path.match(/\d{4}-\d{2}-\d{2}/g) ?? []).some(day => day >= recent);
   const ttlMs = fresh ? 1000 * 60 * 60 * 6 : 1000 * 60 * 60 * 24 * 365;
   try {
-    return await fetchWithCache(url, {}, `frankfurter_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS);
+    return await fetchWithCache(url, {}, `frankfurter_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS, RETRY_IN_CHAIN);
   } catch (err) {
     console.warn('[Currency] Frankfurter failed, using the daily files:', errorMessage(err));
     return undefined;
@@ -85,7 +98,7 @@ async function freeDayRates(date: string, base: string): Promise<Record<string, 
   const ttlMs = date === 'latest' ? 1000 * 60 * 60 * 6 : 1000 * 60 * 60 * 24 * 365;
   for (const url of freeFxUrls(date, base)) {
     try {
-      const rates = ratesFromFile(await fetchWithCache(url, {}, `freefx_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS), base);
+      const rates = ratesFromFile(await fetchWithCache(url, {}, `freefx_${urlKey(url)}`, ttlMs, FREE_FX_HOSTS, RETRY_IN_CHAIN), base);
       if (rates) return rates;
     } catch (err) {
       console.warn('[Currency] free rates mirror failed:', errorMessage(err));

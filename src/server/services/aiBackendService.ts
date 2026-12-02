@@ -1,9 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { SecurityService } from "../../services/securityService";
 import { AutoRuleSchema } from "../../schemas";
-import { tracedClient, type AiCallTrace } from "./aiGateway";
+import { tracedClient, withModelRetry, type AiCallTrace } from "./aiGateway";
 import { legacyCents, readDocumentDraft } from "./receiptOcr";
 import { routedModelClient } from "./assistantModels";
+import { EXTERNAL_TIMEOUT_MS } from "../utils/externalTimeouts";
 import type { ModelClient } from "./assistantTurn";
 
 export class AIBackendService {
@@ -13,6 +14,7 @@ export class AIBackendService {
     return new GoogleGenAI({
       apiKey,
       httpOptions: {
+        timeout: EXTERNAL_TIMEOUT_MS.ai,
         headers: {
           'User-Agent': 'aistudio-build'
         }
@@ -22,7 +24,8 @@ export class AIBackendService {
 
   /** `traces` collects each model call (src/server/services/aiGateway.ts); the route stores them. */
   static async processTask(task: string, payload: Record<string, unknown>, traces: AiCallTrace[] = []): Promise<unknown> {
-    const ai = tracedClient(this.getAiClient(), traces);
+    // F-27: each call is traced, and a passing provider failure is asked again with backoff
+    const ai = withModelRetry(tracedClient(this.getAiClient(), traces));
 
     switch (task) {
       case 'strategic-analysis': {
