@@ -42682,7 +42682,7 @@
       "id": "outbound-call-candidate:src/server/utils/safeFetch.ts:transport.request#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/utils/safeFetch.ts",
-      "line": 287,
+      "line": 295,
       "operation": "transport.request",
       "fingerprint": "08d2f6e4c27161cb493ec0d8565e43895b499c9554744143564615ed8606de9a",
       "policy": "outbound-unreviewed",
@@ -44091,6 +44091,21 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:public.lf_inventory_cost_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql",
+      "line": 20,
+      "operation": "public.lf_inventory_cost_guard",
+      "fingerprint": "1011fcdd51d1b2d7147a2bb9e19f2c76f1b4f073d12ab2bb2640bd4e5a554645",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],
