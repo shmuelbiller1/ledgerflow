@@ -272,7 +272,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                 
                 <div className="space-y-3">
                   <div>
-                    <Labelled labelClassName="block text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="View Name *">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="View Name *">
                       <input
                         type="text"
                         value={formData.name}
@@ -284,7 +284,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   </div>
 
                   <div>
-                    <Labelled labelClassName="block text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="Description">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="Description">
                       <input
                         type="text"
                         value={formData.description}
@@ -296,7 +296,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   </div>
 
                   <div>
-                    <div id={`${formId}-icon-color`} className="block text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider mb-1">
+                    <div id={`${formId}-icon-color`} className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1">
                       Icon & Badge Color
                     </div>
                     <div role="group" aria-label="View icon" className="flex flex-wrap gap-2 mb-2">
@@ -374,7 +374,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   </h4>
 
                   <div>
-                    <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label="Search Keywords / Term">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Search Keywords / Term">
                       <input
                         type="text"
                         value={formData.filter.searchTerm || ''}
@@ -390,7 +390,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label={`Min Amount (${bookCurrency})`}>
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={`Min Amount (${bookCurrency})`}>
                         <input
                           type="number"
                           value={formData.filter.minAmountCents !== undefined ? minorToMajor(formData.filter.minAmountCents, bookCurrency) : ''}
@@ -408,7 +408,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     </div>
 
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label={`Max Amount (${bookCurrency})`}>
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={`Max Amount (${bookCurrency})`}>
                         <input
                           type="number"
                           value={formData.filter.maxAmountCents !== undefined ? minorToMajor(formData.filter.maxAmountCents, bookCurrency) : ''}
@@ -428,7 +428,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label="Transaction Type">
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Transaction Type">
                         <select
                           value={formData.filter.type || 'all'}
                           onChange={(e) => setFormData(prev => ({
@@ -445,7 +445,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     </div>
 
                     <div>
-                      <Labelled labelClassName="block text-[10px] font-semibold text-[var(--muted)] uppercase mb-1" label="Status">
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Status">
                         <select
                           value={formData.filter.status || 'all'}
                           onChange={(e) => setFormData(prev => ({
@@ -541,13 +541,13 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             <span className="font-bold text-sm text-[var(--text)] truncate">{view.name}</span>
 
                             {view.isDefault && (
-                              <span className="text-[9px] px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
+                              <span className="text-xs px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
                                 Default View
                               </span>
                             )}
 
                             {view.isPinned && (
-                              <span className="text-[9px] px-1.5 py-0.5 bg-amber-400/20 text-amber-400 rounded font-semibold uppercase tracking-wider flex items-center gap-0.5">
+                              <span className="text-xs px-1.5 py-0.5 bg-amber-400/20 text-amber-400 rounded font-semibold uppercase tracking-wider flex items-center gap-0.5">
                                 <Star aria-hidden="true" size={9} className="fill-amber-400" />
                                 Pinned
                               </span>
@@ -558,7 +558,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             {view.description || 'Custom ledger view'}
                           </p>
 
-                          <div className="flex items-center gap-3 mt-2 text-[10px] text-[var(--muted)] font-mono">
+                          <div className="flex items-center gap-3 mt-2 text-xs text-[var(--muted)] font-mono">
                             {view.filter.searchTerm && (
                               <span>Query: <strong className="text-[var(--text)]">"{view.filter.searchTerm}"</strong></span>
                             )}
@@ -577,7 +577,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           <div className="text-base font-bold text-[var(--text)] tracking-tight tabular-nums">
                             {formatCurrency(metrics.totalMoneyCents)}
                           </div>
-                          <div className="text-[10px] text-[var(--muted)] flex items-center justify-end gap-2 mt-0.5">
+                          <div className="text-xs text-[var(--muted)] flex items-center justify-end gap-2 mt-0.5">
                             <span>{metrics.matchingCount} entries</span>
                             <span>•</span>
                             <span className="text-emerald-500 font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents)}</span>

@@ -51,7 +51,7 @@ export function PaymentTermsSettings() {
   return (
     <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
       <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">Payment terms</h3>
-      <p className="text-[10px] text-[var(--muted)]">
+      <p className="text-xs text-[var(--muted)]">
         Invoices always offer Due on Receipt, Net 15, Net 30 and Net 60. Add your own (for example Net 7 or Net 90); the due date is the invoice date plus that many days. Removing one does not change invoices that already use it.
       </p>
       <ul className="flex flex-wrap gap-2" aria-label="Your payment terms">
@@ -98,12 +98,12 @@ export function PaymentTermsSettings() {
           >
             Add term
           </button>
-          <p id={`${id}-hint`} className="w-full text-[10px] text-[var(--muted)]" role={draft && (!draftValid || draftKnown) ? 'status' : undefined}>
+          <p id={`${id}-hint`} className="w-full text-xs text-[var(--muted)]" role={draft && (!draftValid || draftKnown) ? 'status' : undefined}>
             {draft && !draftValid ? `Enter a whole number of days from 1 to ${MAX_TERM_DAYS}.` : draftKnown ? `Net ${draftDays} is already offered.` : 'A whole number of days from 1 to 365.'}
           </p>
         </form>
       ) : (
-        <p className="text-[10px] text-[var(--muted)]">Owners and accountants can change these.</p>
+        <p className="text-xs text-[var(--muted)]">Owners and accountants can change these.</p>
       )}
     </div>
   );

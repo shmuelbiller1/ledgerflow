@@ -228,7 +228,7 @@ export default function NotificationDrawer() {
                   </li>
                 ) : groupedView ? groups.map(group => (
                   <li key={group.key} className="space-y-2">
-                    <div className="flex items-center justify-between px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    <div className="flex items-center justify-between px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
                       <span>{group.label}</span>
                       <span className="tabular-nums">{group.items.length}</span>
                     </div>
@@ -262,7 +262,7 @@ export default function NotificationDrawer() {
                             {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label="unread" />}
                           </span>
                           <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
-                          <span className="mt-2 flex items-center justify-between text-[11px] text-[var(--muted)]">
+                          <span className="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
                             <span>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
                             {n.linkTab && <span className="font-bold flex items-center gap-0.5">View <ArrowRight size={10} aria-hidden="true" /></span>}
                           </span>

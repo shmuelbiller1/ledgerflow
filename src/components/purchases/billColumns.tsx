@@ -119,7 +119,7 @@ export function buildBillColumns({
         const isOverdue = !isClosed && !isDraft && !isSettled && remaining > 0 && b.dueDate && daysOverdue(b, getLocalDateISO()) > 0;
         return (
           <div>
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
               b.status === 'paid'
                 ? 'bg-emerald-100 text-emerald-800'
                 : isOverdue
@@ -129,10 +129,10 @@ export function buildBillColumns({
               {b.status === 'paid' ? <CheckCircle size={10} aria-hidden="true" /> : <AlertCircle size={10} aria-hidden="true" />}
               {b.status || purchasesText('status.unpaid', 'Unpaid')}
             </span>
-            {b.prepaidSchedule && <div className="mt-1 text-[10px] text-[var(--muted)]">{spreadProgress(b.prepaidSchedule, getLocalDateISO())}</div>}
+            {b.prepaidSchedule && <div className="mt-1 text-xs text-[var(--muted)]">{spreadProgress(b.prepaidSchedule, getLocalDateISO())}</div>}
             <StageChip kind="bill" id={b.id} label={`bill ${b.number || ''}`.trim()} />
             {claimOf(b) && (
-              <div className="mt-1 text-[10px] text-[var(--muted)]">
+              <div className="mt-1 text-xs text-[var(--muted)]">
                 {purchasesText('label.expenseClaim', 'Expense claim')}{claimOf(b)?.state === 'rejected' ? ` · ${purchasesText('label.rejected', 'rejected')}${claimOf(b)?.reason ? `: ${claimOf(b)?.reason}` : ''}` : ''}
               </div>
             )}

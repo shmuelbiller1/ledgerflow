@@ -286,7 +286,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               Connected Integration Accounts
             </h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
-              Inbound webhooks verify raw-body HMAC signatures at <code className="font-mono text-[11px]">/api/webhooks/:provider</code> and route all mutations through registered commands.
+              Inbound webhooks verify raw-body HMAC signatures at <code className="font-mono text-xs">/api/webhooks/:provider</code> and route all mutations through registered commands.
             </p>
           </div>
           <button
@@ -313,12 +313,12 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-[var(--text)]">{conn.displayName}</span>
-                      <span className="uppercase text-[10px] font-black tracking-wider px-2 py-0.5 rounded bg-[var(--ink)] border border-[var(--line)] text-[var(--muted)]">
+                      <span className="uppercase text-xs font-black tracking-wider px-2 py-0.5 rounded bg-[var(--ink)] border border-[var(--line)] text-[var(--muted)]">
                         {conn.provider}
                       </span>
                       <span
                         className={cn(
-                          'text-[10px] font-bold px-2 py-0.5 rounded border',
+                          'text-xs font-bold px-2 py-0.5 rounded border',
                           conn.status === 'connected'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : conn.status === 'reauth_required'
@@ -329,15 +329,15 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                         {conn.status}
                       </span>
                       {conn.credentialLastFour && (
-                        <span className="font-mono text-[11px] text-[var(--muted)]">••••{conn.credentialLastFour}</span>
+                        <span className="font-mono text-xs text-[var(--muted)]">••••{conn.credentialLastFour}</span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[var(--muted)] flex flex-wrap gap-x-4 gap-y-1">
+                    <div className="text-xs text-[var(--muted)] flex flex-wrap gap-x-4 gap-y-1">
                       <span>Cursor: <code className="font-mono">{conn.syncCursor ?? 'initial'}</code></span>
                       {conn.lastSyncedAt && <span>Last synced: {conn.lastSyncedAt.slice(0, 19).replace('T', ' ')} UTC</span>}
                     </div>
                     {conn.lastError && (
-                      <p className="text-[11px] text-rose-600 font-medium">{conn.lastError}</p>
+                      <p className="text-xs text-rose-600 font-medium">{conn.lastError}</p>
                     )}
                   </div>
                   {canManage && conn.status !== 'disconnected' && (
@@ -345,7 +345,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       type="button"
                       disabled={syncing}
                       onClick={() => { void handleSyncConnection(conn.id); }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
                     >
                       <RefreshCw size={12} className={cn(syncing && 'animate-spin')} aria-hidden="true" />
                       {syncing ? 'Syncing…' : 'Sync Now'}
@@ -390,13 +390,13 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={cn('px-2 py-0.5 rounded border text-[10px] font-black tracking-wide', badgeTone)}>
+                        <span className={cn('px-2 py-0.5 rounded border text-xs font-black tracking-wide', badgeTone)}>
                           {exc.reasonCode}
                         </span>
                         <span className="font-bold text-[var(--text)]">
                           {exc.provider} · {exc.entityType} <code className="font-mono">{exc.externalId}</code>
                         </span>
-                        <span className="text-[11px] text-[var(--muted)]">
+                        <span className="text-xs text-[var(--muted)]">
                           ({exc.occurrences} {exc.occurrences === 1 ? 'attempt' : 'attempts'})
                         </span>
                       </div>
@@ -405,7 +405,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                   </div>
 
                   {Object.keys(exc.sanitizedPayload || {}).length > 0 && (
-                    <pre className="rounded bg-[var(--ink)] border border-[var(--line)] p-2.5 text-[11px] font-mono text-[var(--muted)] overflow-x-auto">
+                    <pre className="rounded bg-[var(--ink)] border border-[var(--line)] p-2.5 text-xs font-mono text-[var(--muted)] overflow-x-auto">
                       {JSON.stringify(exc.sanitizedPayload)}
                     </pre>
                   )}
@@ -425,7 +425,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                           type="button"
                           disabled={rowBusy}
                           onClick={() => { void handleResolveQuarantine(exc.id, 'retry'); }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-emerald-700 text-white text-[11px] font-bold hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
                         >
                           <RotateCcw size={12} aria-hidden="true" />
                           {retrying ? 'Retrying…' : 'Retry & Resolve'}
@@ -434,7 +434,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                           type="button"
                           disabled={rowBusy}
                           onClick={() => { void handleResolveQuarantine(exc.id, 'dismiss'); }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-[11px] font-semibold hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-xs font-semibold hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
                         >
                           <XCircle size={12} aria-hidden="true" />
                           {dismissing ? 'Dismissing…' : 'Dismiss'}
@@ -461,9 +461,9 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               <div key={run.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--text)]">{run.provider}</span>
-                  <span className="font-mono text-[11px] text-[var(--muted)]">{run.status}</span>
+                  <span className="font-mono text-xs text-[var(--muted)]">{run.status}</span>
                 </div>
-                <div className="text-[11px] text-[var(--muted)]">
+                <div className="text-xs text-[var(--muted)]">
                   +{run.importedCount} new · {run.updatedCount} updated · {run.skippedCount} unchanged · {run.quarantinedCount} quarantined
                 </div>
               </div>

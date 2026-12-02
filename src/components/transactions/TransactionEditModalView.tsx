@@ -77,7 +77,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                 <h2 id={titleId} className="text-lg font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
                   {isReverseMode ? 'Reverse & Correct Entry' : 'Edit Ledger Entry details'}
                 </h2>
-                <p className="text-[10px] text-zinc-400 font-mono uppercase tracking-widest mt-0.5">
+                <p className="text-xs text-zinc-400 font-mono uppercase tracking-widest mt-0.5">
                   ID: {transaction.id.slice(0, 12)}... • {isReverseMode ? 'Atomic Reversal & Correction' : 'SHA-255 Audit Sealed'}
                 </p>
               </div>
@@ -146,7 +146,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
             {isReverseMode && (
               <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50 rounded-2xl border border-[var(--line)] grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor={`${formId}-tx-reversal-date`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                  <label htmlFor={`${formId}-tx-reversal-date`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                     <Calendar aria-hidden="true" size={12} /> Reversal Date (Open Period)
                   </label>
                   <input
@@ -158,7 +158,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                   />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-tx-correction-reason`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                  <label htmlFor={`${formId}-tx-correction-reason`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                     <FileText aria-hidden="true" size={12} /> Reason for Correction / Audit Note
                   </label>
                   <input
@@ -177,7 +177,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               
               <div className="space-y-1.5Col">
-                <label htmlFor={`${formId}-tx-date`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-date`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                   <Calendar aria-hidden="true" size={11} /> Transaction Date
                 </label>
                 <input
@@ -191,7 +191,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label htmlFor={`${formId}-tx-description`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-description`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                   <FileText aria-hidden="true" size={11} /> Description
                 </label>
                 <input
@@ -211,7 +211,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-payee`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-payee`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                   <Building2 aria-hidden="true" size={11} /> Payee / counterparty
                 </label>
                 <input
@@ -226,7 +226,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-project`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-project`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
                   Custom Project Code
                 </label>
                 <input
@@ -241,7 +241,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-type`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-type`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
                   Vector Type
                 </label>
                 <select
@@ -259,7 +259,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-status`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-status`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
                   Process Status
                 </label>
                 <select
@@ -279,7 +279,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-original-currency`} className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-original-currency`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
                   Currency Context
                 </label>
                 <select
@@ -302,7 +302,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               {(originalCurrency !== baseCurrency) && (
                 <div className="space-y-1.5 md:col-span-3">
                   <div className="flex items-center justify-between">
-                    <label htmlFor={`${formId}-exchange-rate`} className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
+                    <label htmlFor={`${formId}-exchange-rate`} className="text-xs font-bold text-emerald-600 uppercase tracking-widest">
                       Historical Exchange Rate Offset (1 {originalCurrency} = {baseCurrency})
                     </label>
                     <button
@@ -334,7 +334,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                           setIsFetchingRate(false);
                         }
                       }}
-                      className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 disabled:opacity-50 flex items-center gap-1"
+                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 disabled:opacity-50 flex items-center gap-1"
                     >
                       <RefreshCcw aria-hidden="true" size={12} className={isFetchingRate ? 'animate-spin' : ''} />
                       Sync from Market
@@ -364,7 +364,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
                     <Hash aria-hidden="true" size={13} className="text-zinc-500" /> Ledger Line Distribution Coordinates
                   </h3>
-                  <p className="text-[10px] text-zinc-400">Specify precise split mappings to enforce trial balance zero-sum equivalence</p>
+                  <p className="text-xs text-zinc-400">Specify precise split mappings to enforce trial balance zero-sum equivalence</p>
                 </div>
 
                 {!isLocked && (
@@ -384,14 +384,14 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                            }
                         }
                       }}
-                      className="flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[10px] uppercase tracking-widest font-black rounded-lg transition-all"
+                      className="flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
                     >
                       Convert to Transfer
                     </button>
                     <button
                       type="button"
                       onClick={handleAddLine}
-                      className="flex items-center gap-1 px-3 py-1 bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-bold rounded-lg transition-all"
+                      className="flex items-center gap-1 px-3 py-1 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-lg transition-all"
                      aria-label="Add Split Vector">
                       <Plus aria-hidden="true" size={12} />
                       <span>Add Split Vector</span>
@@ -409,7 +409,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                     {/* Top Row: Account & Amount & Delete */}
                     <div className="md:col-span-6 space-y-1">
                       <div className="flex items-center justify-between">
-                        <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">Chart of Account</div>
+                        <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Chart of Account</div>
                         <CategoryWhyPopover 
                           description={description} 
                           accountName={line.accountName} 
@@ -438,9 +438,9 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                     </div>
 
                     <div className="md:col-span-5 space-y-1">
-                      <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider text-right">Amount</div>
+                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Amount</div>
                       <div className="relative">
-                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400 font-mono">$</span>
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">$</span>
                         <input
                           aria-label={`Amount for line ${idx + 1}`}
                           type="number"
@@ -488,7 +488,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                       ]));
                       return (
                         <div key={dim.id} className="md:col-span-2 space-y-1">
-                          <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">{dim.name}</div>
+                          <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">{dim.name}</div>
                           <div className="relative">
                             <input
                               aria-label={`${dim.name} for line ${idx + 1}`}
@@ -556,7 +556,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                     })}
 
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">Tags</div>
+                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Tags</div>
                       <TagInput
                         aria-label={`Tags for line ${idx + 1}`}
                         tags={line.tags || []}
@@ -567,7 +567,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                     </div>
 
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">Line Notes</div>
+                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Line Notes</div>
                       <input
                         aria-label={`Line Notes for line ${idx + 1}`}
                         type="text"
@@ -586,7 +586,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
             {/* Reconciliation and Balance audit strip */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[var(--ink)] p-4 rounded-[32px] border border-zinc-150">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Reconciliation Checklist</span>
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Reconciliation Checklist</span>
                 <div className="flex gap-4 items-center">
                   <label htmlFor={`${formId}-cleared`} className="flex items-center gap-1.5 cursor-pointer select-none">
                     <input 
@@ -615,12 +615,12 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               </div>
 
               <div className="text-right flex flex-col justify-center space-y-0.5">
-                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Total Transaction Sum</span>
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Total Transaction Sum</span>
                 <div className="text-sm font-mono font-black text-[var(--text)]">
                   {formatCurrency(totalAmountCents, displayCurrency)}
                 </div>
                 {sumLines !== 0 && (
-                  <p className="text-[10px] text-amber-600 font-medium tabular-nums">
+                  <p className="text-xs text-amber-600 font-medium tabular-nums">
                     Trial balance variance offset: {formatCurrency(sumLines, displayCurrency)}
                   </p>
                 )}
@@ -634,9 +634,9 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
                     <FileText aria-hidden="true" size={13} className="text-zinc-500" /> Source Documents & Receipts
                   </h3>
-                  <p className="text-[10px] text-zinc-400">Attach underlying evidence for this specific vector node.</p>
+                  <p className="text-xs text-zinc-400">Attach underlying evidence for this specific vector node.</p>
                 </div>
-                <label htmlFor={`${formId}-documents`} className="flex items-center gap-1 px-3 py-1 bg-[var(--surface)] hover:bg-zinc-100 text-[var(--text)] border border-[var(--line)] text-[11px] font-bold rounded-lg transition-all cursor-pointer">
+                <label htmlFor={`${formId}-documents`} className="flex items-center gap-1 px-3 py-1 bg-[var(--surface)] hover:bg-zinc-100 text-[var(--text)] border border-[var(--line)] text-xs font-bold rounded-lg transition-all cursor-pointer">
                   <Plus aria-hidden="true" size={12} />
                   <span>Attach Document</span>
                   <input
@@ -674,7 +674,7 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                       ) : (
                         <div className="flex flex-col items-center gap-1 text-zinc-400">
                           <FileText aria-hidden="true" size={24} />
-                          <span className="text-[9px] uppercase font-bold tracking-widest">Document</span>
+                          <span className="text-xs uppercase font-bold tracking-widest">Document</span>
                         </div>
                       )}
                       
@@ -765,7 +765,7 @@ function RatesUsed({ metadata }: { metadata?: Record<string, unknown> | null }) 
     .filter(r => r && typeof r.rate === 'number' && typeof r.currency === 'string');
   if (rates.length === 0) return null;
   return <section aria-label="Exchange rates used" className="text-xs text-[var(--text)] space-y-1">
-    <h3 className="font-bold uppercase tracking-wider text-[10px] text-zinc-500">Exchange rates used</h3>
+    <h3 className="font-bold uppercase tracking-wider text-xs text-zinc-500">Exchange rates used</h3>
     <ul className="list-disc ps-5">{rates.map(r => <li key={rateUsedId(r)}>{rateUsedText(r)}</li>)}</ul>
   </section>;
 }

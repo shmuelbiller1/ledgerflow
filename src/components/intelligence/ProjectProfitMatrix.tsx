@@ -56,7 +56,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                                </div>
                                <div>
                                   <p className="text-xs font-bold text-slate-850">{p.name}</p>
-                                  <p className="text-[9.5px] text-[var(--muted)] mt-0.5 leading-none">
+                                  <p className="text-xs text-[var(--muted)] mt-0.5 leading-none">
                                      Operating profit bounds: <span className="font-semibold text-slate-700 whitespace-nowrap">${p.profit.toLocaleString()}</span>
                                   </p>
                                </div>
@@ -65,11 +65,11 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                             {/* Project profitability indicators */}
                             <div className="flex items-center gap-4">
                                <div className="flex flex-col items-end text-right">
-                                  <span className="text-[10px] font-extrabold text-[var(--text)]">{p.margin.toFixed(1)}% Margin</span>
-                                  <span className="text-[8px] text-[var(--muted)] uppercase tracking-wider">Ratio yield</span>
+                                  <span className="text-xs font-extrabold text-[var(--text)]">{p.margin.toFixed(1)}% Margin</span>
+                                  <span className="text-xs text-[var(--muted)] uppercase tracking-wider">Ratio yield</span>
                                </div>
                                <span className={cn(
-                                 "text-[8px] font-black tracking-wider uppercase px-2 py-0.5 rounded border shadow-3xs",
+                                 "text-xs font-black tracking-wider uppercase px-2 py-0.5 rounded border shadow-3xs",
                                  p.margin > 30 ? "bg-emerald-50 text-emerald-700 border-emerald-150" : "bg-indigo-50 text-indigo-700 border-indigo-150"
                                )}>
                                  {p.margin > 30 ? 'EFFICIENT' : 'STABLE'}
@@ -78,7 +78,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                          </div>
                       ))}
                       {projectStats.length === 0 && (
-                        <p className="text-center text-[11px] text-[var(--muted)] font-mono py-6">No enterprise segments categorized inside active ledger bounds.</p>
+                        <p className="text-center text-xs text-[var(--muted)] font-mono py-6">No enterprise segments categorized inside active ledger bounds.</p>
                       )}
                    </div>
                 </div>

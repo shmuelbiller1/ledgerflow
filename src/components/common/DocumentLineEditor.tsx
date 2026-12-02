@@ -176,7 +176,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
                 onChange={e => onShowDimensionsChange?.(e.target.checked)}
                 className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-[var(--brass)]"
               />
-              <span className="text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">Show labels</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Show labels</span>
             </label>
             <InlineAddDimensionAxis onAdded={() => onShowDimensionsChange?.(true)} />
             <button
@@ -205,13 +205,13 @@ rowKey={({ line }) => line.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"group hover:bg-[var(--ink)]/50 transition-colors"}
 footer={<><tr className="bg-[var(--ink)]/50 font-bold">
-                <td className="p-4 text-right uppercase tracking-widest text-[10px] text-[var(--muted)]" colSpan={dimensionsShown ? 1 + activeDimensions.length : 1}>Totals</td>
+                <td className="p-4 text-right uppercase tracking-widest text-xs text-[var(--muted)]" colSpan={dimensionsShown ? 1 + activeDimensions.length : 1}>Totals</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalDebit)}</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalCredit)}</td>
                 <td></td>
               </tr></>}
 columns={[
-{ header: "Account", headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-[10px]", className: "p-2.5", cell: ({ line, idx, matchedAcc }) => (<div className="relative">
+{ header: "Account", headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs", className: "p-2.5", cell: ({ line, idx, matchedAcc }) => (<div className="relative">
                         <input
                           required
                           id={`je-line-acc-${idx}`}
@@ -235,7 +235,7 @@ columns={[
                           ))}
                         </datalist>
                       </div>) },
-...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-[10px]', dim.isWorld && 'text-[var(--brass)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
+...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
                       const dimValue = line.dimensions && dimKey in line.dimensions
                         ? line.dimensions[dimKey]
                         : ((line as unknown as Record<string, string>)[dimKey] || '');
@@ -292,7 +292,7 @@ return (<div className="relative">
                               onRenamed={node => { if (dimValue) setJournalDim(node.id, true); }}
                             />
                           </div>); } })) : []),
-...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? 'Debit' : 'Credit', headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-[10px] text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
+...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? 'Debit' : 'Credit', headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
                       const sideValue = isDebit ? line.debit : line.credit;
                       const labelPrefix = isDebit ? 'Debit' : 'Credit';
 return (<input
@@ -344,7 +344,7 @@ return (<input
           type="button"
           aria-label={invoice ? undefined : 'Add Split Expense'}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-[10px] font-medium uppercase tracking-wider transition-all ${invoice ? 'hover:bg-zinc-200' : 'hover:bg-[var(--elevated)]'}`}
+          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all ${invoice ? 'hover:bg-zinc-200' : 'hover:bg-[var(--elevated)]'}`}
         >
           <Plus size={14} />
           {invoice ? 'Add Item' : 'Add Split'}
@@ -360,7 +360,7 @@ return (<input
               : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-[32px] border border-[var(--line)]'}
           >
             <div className={`${invoice ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
-              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-[10px] font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
+              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
                 {invoice ? 'Item / Description' : 'Description'}
               </label>
               {invoice ? (
@@ -438,14 +438,14 @@ return (<input
               )}
               {!invoice && <EditorFieldError id={`bill-split-desc-${idx}`} errors={fieldErrors} />}
               {invoice && idx === 0 && inventoryItems.length === 0 && (
-                <p className="text-[10px] text-[var(--muted)]">No items yet — add products in Inventory to pick them here.</p>
+                <p className="text-xs text-[var(--muted)]">No items yet — add products in Inventory to pick them here.</p>
               )}
             </div>
 
             {invoice && isInvoiceLine(line) && (
               <>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-qty-${idx}`} className="text-[10px] font-bold text-zinc-400 uppercase">Qty</label>
+                  <label htmlFor={`inv-item-qty-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Qty</label>
                   <input
                     id={`inv-item-qty-${idx}`}
                     aria-invalid={Boolean(fieldErrors[`inv-item-qty-${idx}`])}
@@ -463,7 +463,7 @@ return (<input
                   <EditorFieldError id={`inv-item-qty-${idx}`} errors={fieldErrors} />
                 </div>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-rate-${idx}`} className="text-[10px] font-bold text-zinc-400 uppercase">Rate ({currency})</label>
+                  <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Rate ({currency})</label>
                   <input
                     id={`inv-item-rate-${idx}`}
                     aria-invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
@@ -484,7 +484,7 @@ return (<input
             )}
 
             <div className={`${invoice ? 'col-span-12 md:col-span-2' : 'col-span-12 md:col-span-3'} min-w-0 space-y-1`}>
-              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-acc-${idx}`} className={`text-[10px] font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
+              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-acc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
                 {invoice ? 'Income Account' : 'Expense Account'}
               </label>
               {invoice ? (
@@ -541,7 +541,7 @@ return (<input
               </div>
             ) : !invoice ? (
               <div className="col-span-8 md:col-span-3 min-w-0 space-y-1">
-                <label htmlFor={`bill-split-amount-${idx}`} className="text-[10px] font-bold text-[var(--muted)] uppercase">Amount ({currency})</label>
+                <label htmlFor={`bill-split-amount-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">Amount ({currency})</label>
                 <input
                   id={`bill-split-amount-${idx}`}
                   type="number"

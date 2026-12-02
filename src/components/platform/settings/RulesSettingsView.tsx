@@ -96,11 +96,11 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-neutral-300 bg-neutral-900/60 p-3 rounded-md">
               <div>
-                <strong className="text-neutral-400 block text-[10px] uppercase">Rule Name</strong>
+                <strong className="text-neutral-400 block text-xs uppercase">Rule Name</strong>
                 <span className="text-white font-medium">{aiPreview.rule.name}</span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-[10px] uppercase">Condition</strong>
+                <strong className="text-neutral-400 block text-xs uppercase">Condition</strong>
                 <span>
                   {aiPreview.rule.condition.vendor && `Vendor: ${aiPreview.rule.condition.vendor} `}
                   {aiPreview.rule.condition.descriptionContains && `Contains: "${aiPreview.rule.condition.descriptionContains}" `}
@@ -108,11 +108,11 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 </span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-[10px] uppercase">Action Target Category</strong>
+                <strong className="text-neutral-400 block text-xs uppercase">Action Target Category</strong>
                 <span className="text-emerald-400">{aiPreview.rule.action.targetCategory || 'None'}</span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-[10px] uppercase">Action Tags</strong>
+                <strong className="text-neutral-400 block text-xs uppercase">Action Tags</strong>
                 <span className="text-amber-300">{aiPreview.rule.action.addTags?.join(', ') || 'None'}</span>
               </div>
             </div>
@@ -250,7 +250,7 @@ columns={[
                         className="rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-500 h-4 w-4 cursor-pointer"
                       />) },
 { id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-neutral-900">{rule.name || rule.id}</div>
-                      <div className="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-neutral-500 flex items-center gap-2 mt-0.5">
                         <span className="bg-neutral-100 px-1.5 py-0.5 rounded-sm border border-neutral-200">
                           {rule.groupName || 'General'}
                         </span>
@@ -306,7 +306,7 @@ columns={[
                       {rule.action.flagForReview && (
                         <div className="text-amber-700 font-medium">Flag for review</div>
                       )}</>) },
-{ id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-[11px] font-semibold bg-neutral-100 text-neutral-700 rounded-full">
+{ id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-neutral-100 text-neutral-700 rounded-full">
                         {rule.hitCount || 0}
                       </span>) },
 { id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<div className="text-end tabular-nums">{<><button
@@ -375,18 +375,18 @@ columns={[
                         <div className="font-semibold text-neutral-900">
                           {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(match.txOriginal.totalAmountCents)})
                         </div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
+                        <div className="text-xs text-neutral-500 mt-0.5">
                           Matched rule: <span className="font-medium text-neutral-800">"{match.matchedRule.name || match.matchedRule.id}"</span>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {withOccurrenceKeys(match.changes, change => change).map(({ item: c, key }) => (
-                            <span key={key} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-sm text-[10px] font-medium">
+                            <span key={key} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-sm text-xs font-medium">
                               {c}
                             </span>
                           ))}
                         </div>
                       </div>
-                      <div className="text-right text-[11px] text-neutral-400">
+                      <div className="text-right text-xs text-neutral-400">
                         TX ID: {match.transactionId.slice(0, 8)}...
                       </div>
                     </div>
@@ -648,12 +648,12 @@ columns={[
                         </p>
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-white p-2 rounded-sm border border-neutral-200">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
-                            <div key={tx.id} className="text-[11px] text-neutral-600 truncate">
+                            <div key={tx.id} className="text-xs text-neutral-600 truncate">
                               {tx.date} — {tx.description} ({formatCurrency(tx.totalAmountCents)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (
-                            <div className="text-[10px] text-neutral-400">...and {singleRuleTestResult.length - 5} more</div>
+                            <div className="text-xs text-neutral-400">...and {singleRuleTestResult.length - 5} more</div>
                           )}
                         </div>
                       </div>

@@ -184,8 +184,8 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
           {/* Left Column: Input Stream Feed */}
           <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col shadow-sm">
              <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
-                <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Bank statement lines</span>
-                <span className="text-[10px] font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredBankFeed.length} to review</span>
+                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Bank statement lines</span>
+                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredBankFeed.length} to review</span>
              </div>
              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">
@@ -223,12 +223,12 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       )}
 
                       <button type="button" aria-pressed={isSelected} className="text-start flex flex-col gap-1 overflow-hidden ps-1">
-                        <span className={cn("text-[10px] font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
+                        <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
                         </span>
                         <BankLineName text={btx.description} className="text-sm font-bold tracking-tight max-w-[220px] md:max-w-xs" />
                         {matchedLedgerId && !isSelected && (
-                          <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold uppercase tracking-wider text-[var(--pos)] bg-[var(--pos)]/10 px-2 py-1 rounded border border-[var(--pos)]/20 w-fit">
+                          <div className="flex items-center gap-1.5 mt-2 text-xs font-bold uppercase tracking-wider text-[var(--pos)] bg-[var(--pos)]/10 px-2 py-1 rounded border border-[var(--pos)]/20 w-fit">
                             <Zap aria-hidden="true" size={9} fill="currentColor" />
                             Match found
                           </div>
@@ -239,15 +239,15 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(btx.amountCents, btx.currency)}</bdi>
                         </span>
                         <div className="flex gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="p-1 px-2 text-[9px] font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title={btx.amountCents > 0 ? 'This deposit pays invoices' : 'This payment pays bills'}>
+                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title={btx.amountCents > 0 ? 'This deposit pays invoices' : 'This payment pays bills'}>
                              {btx.amountCents > 0 ? 'Invoices' : 'Bills'}
                            </button>
-                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'split', line: btx }); }} className="p-1 px-2 text-[9px] font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title="Split over several accounts">
+                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'split', line: btx }); }} className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title="Split over several accounts">
                              Split
                            </button>
                            <button
                              onClick={(e) => { e.stopPropagation(); onIgnore(btx.id); }}
-                             className="p-1 px-2 text-[9px] font-bold text-[var(--muted)] hover:text-rose-500 bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider"
+                             className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-rose-500 bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider"
                              title="Ignore statement item"
                            >
                              Omit
@@ -281,8 +281,8 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
           {/* Right Column: Internal Registry Validation */}
           <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col shadow-sm">
              <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
-                <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Ledger entries</span>
-                <span className="text-[10px] font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredLedgerEntries.length} uncleared items</span>
+                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Ledger entries</span>
+                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredLedgerEntries.length} uncleared items</span>
              </div>
              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
                 {visibleLedgerEntries.map(ltx => {
@@ -309,7 +309,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                       <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                         <div className="flex items-center gap-2">
-                          <span className={cn("text-[10px] font-semibold uppercase tracking-wider font-mono", isSelected ? "text-emerald-200" : "text-[var(--muted)]")}>
+                          <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-emerald-200" : "text-[var(--muted)]")}>
                             {civilMonthDay(ltx.date)} • {resolveAccountName(accounts, ltx.lines?.[0]?.accountId, ltx.lines?.[0]?.accountName)}
                           </span>
                           {isPossibleMatch && !isSelected && <Zap aria-hidden="true" size={10} className="text-emerald-500 animate-pulse" />}
@@ -385,18 +385,18 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              {/* Statement Info */}
                              <button type="button" aria-expanded={isSelected} className="w-full text-start flex-1 min-w-0">
                                <div className="flex items-center gap-2 flex-wrap mb-1">
-                                 <span className="text-[10px] font-black uppercase text-[var(--muted)] font-mono tracking-wider">{line.date}</span>
-                                 <span className="px-2 py-0.2 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded text-[10px] font-black uppercase tracking-wider">Cleared</span>
+                                 <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{line.date}</span>
+                                 <span className="px-2 py-0.2 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded text-xs font-black uppercase tracking-wider">Cleared</span>
                                  {line.bankChange && (
-                                   <span role="status" className="px-2 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded text-[10px] font-black uppercase tracking-wider">
+                                   <span role="status" className="px-2 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded text-xs font-black uppercase tracking-wider">
                                      {line.bankChange === 'removed' ? 'Bank withdrew this line: review' : 'Bank changed this line: review'}
                                    </span>
                                  )}
                                </div>
                                <h4 className="font-extrabold text-sm text-[var(--text)] min-w-0"><BankLineName text={line.description} /></h4>
-                               <p className="text-[10px] text-[var(--muted)] font-mono mt-0.5 tabular-nums">Statement amount: {formatCurrency(line.amountCents, line.currency)}</p>
+                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 tabular-nums">Statement amount: {formatCurrency(line.amountCents, line.currency)}</p>
                                {line.bankChange === 'modified' && line.bankCorrection && (
-                                 <p className="text-[10px] text-amber-800 font-mono mt-0.5 tabular-nums">Bank now says: {line.bankCorrection.date} · {line.bankCorrection.description} · {formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency)}</p>
+                                 <p className="text-xs text-amber-800 font-mono mt-0.5 tabular-nums">Bank now says: {line.bankCorrection.date} · {line.bankCorrection.description} · {formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency)}</p>
                                )}
                              </button>
 
@@ -408,9 +408,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                              {/* Internal Ledger Match Info */}
                              <div className="flex-1 min-w-0">
-                               <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 font-mono tracking-wider">Matched ledger entry</span>
+                               <span className="text-xs font-black uppercase text-indigo-700 dark:text-indigo-300 font-mono tracking-wider">Matched ledger entry</span>
                                <h4 className="font-bold text-sm text-[var(--text)] break-words">{linkedTx?.description || 'Linked entry no longer found'}</h4>
-                               <p className="text-[10px] text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? formatCurrency(linkedCashCents ?? linkedTx.totalAmountCents) : 'N/A'}</p>
+                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? formatCurrency(linkedCashCents ?? linkedTx.totalAmountCents) : 'N/A'}</p>
                              </div>
 
                              {/* Revert controls directly */}
@@ -421,7 +421,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                    return handleUndoAlignment(line.id, line.matchedTransactionId);
                                  }}
                                  loadingText="Undoing..."
-                                 className="px-4 py-2 bg-rose-50 dark:bg-rose-950 border border-rose-100 dark:border-rose-900 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900 hover:text-rose-800 text-[9px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center gap-1 leading-none shadow-xs"
+                                 className="px-4 py-2 bg-rose-50 dark:bg-rose-950 border border-rose-100 dark:border-rose-900 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900 hover:text-rose-800 text-xs font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center gap-1 leading-none shadow-xs"
                                >
                                  <X aria-hidden="true" size={10} strokeWidth={2.5} /> Undo match
                                </AsyncButton>
@@ -455,17 +455,17 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 {/* Node A */}
                 <div className="md:col-span-2 flex flex-col bg-[var(--ink)]/50 p-4 rounded-xl border border-[var(--line)] relative overflow-hidden group">
                   <div className="absolute top-0 right-0 p-2 opacity-10"><Layers aria-hidden="true" size={36} /></div>
-                  <span className="text-[10px] font-bold text-[var(--pos)] uppercase tracking-wider font-mono">Bank statement</span>
+                  <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-wider font-mono">Bank statement</span>
                   <BankLineName text={selectedBankLine.description} className="text-md font-bold mt-1 tracking-tight" />
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-[10px] font-mono text-[var(--muted)]">{selectedBankLine.date}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{selectedBankLine.date}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">{formatCurrency(selectedBankLine.amountCents, selectedBankLine.currency)}</span>
                   </div>
                 </div>
 
                 {/* Heuristic Probability Weight Indicator */}
                 <div className="text-center flex flex-col items-center justify-center p-2">
-                  <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Match confidence</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Match confidence</span>
                   {viewMode === 'pending' ? (
                      <>
                        <div className="text-2xl md:text-3xl font-mono font-bold tracking-tight text-[var(--pos)] animate-pulse mt-1">
@@ -473,7 +473,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                        </div>
 
                        {/* Likeness descriptor */}
-                       <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mt-2">
+                       <div className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mt-2">
                          {checkSimilarity.overall >= 90 ? 'Strong match' : checkSimilarity.overall >= 75 ? 'Good match' : 'Check manually'}
                        </div>
 
@@ -487,7 +487,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         <div className="w-10 h-10 bg-[var(--pos)]/10 border border-[var(--pos)]/20 rounded-full flex items-center justify-center text-[var(--pos)] mt-2">
                           <Lock aria-hidden="true" size={16} />
                         </div>
-                        <span className="text-[10px] text-[var(--pos)] font-bold uppercase mt-2">Cleared</span>
+                        <span className="text-xs text-[var(--pos)] font-bold uppercase mt-2">Cleared</span>
                      </>
                   )}
                 </div>
@@ -495,10 +495,10 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 {/* Node B */}
                 <div className="md:col-span-2 flex flex-col bg-[var(--ink)]/50 p-4 rounded-xl border border-[var(--line)] relative overflow-hidden group">
                   <div className="absolute top-0 right-0 p-2 opacity-10"><Maximize2 aria-hidden="true" size={36} /></div>
-                  <span className="text-[10px] font-bold text-[var(--brass)] uppercase tracking-wider font-mono">Ledger entry</span>
+                  <span className="text-xs font-bold text-[var(--brass)] uppercase tracking-wider font-mono">Ledger entry</span>
                   <span className="text-md font-bold break-words mt-1 tracking-tight">{selectedLedgerTx?.description || 'No ledger entry selected'}</span>
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-[10px] font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">
                       {selectedLedgerTx
                         ? formatCurrency(checkSimilarity.ledgerCashCents !== null ? checkSimilarity.ledgerCashCents : selectedLedgerTx.totalAmountCents)
@@ -518,7 +518,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       {/* Date Offset Indicators */}
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                        <span className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-tight">
+                        <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-tight">
                           Date difference: <strong className={cn(checkSimilarity.dateDiff > 3 ? "text-amber-300" : "text-emerald-400")}>{checkSimilarity.dateDiff} days</strong>
                         </span>
                       </div>
@@ -526,7 +526,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       {/* Text likeness */}
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                        <span className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-tight">
+                        <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-tight">
                           Description similarity: <strong className="text-indigo-300">{checkSimilarity.textScore}%</strong>
                         </span>
                       </div>
@@ -534,7 +534,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       {/* Financial deviation delta */}
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                        <span className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-tight">
+                        <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-tight">
                           Amount difference: <strong className={cn((!checkSimilarity.hasMatchingCashLeg || checkSimilarity.amountDiff !== 0) ? "text-amber-400" : "text-emerald-400", "tabular-nums")}>
                             {!checkSimilarity.hasMatchingCashLeg
                               ? "No matching cash leg"
@@ -548,7 +548,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                    {/* Alerts / Warnings inside discrepancy state */}
                    {(!checkSimilarity.hasMatchingCashLeg || checkSimilarity.amountDiff !== 0) && (
-                     <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20 leading-none">
+                     <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20 leading-none">
                        <AlertCircle aria-hidden="true" size={10} />
                        <span>
                          {!checkSimilarity.hasMatchingCashLeg
@@ -564,7 +564,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
               <div className="flex flex-col sm:flex-row items-center justify-between border-t border-white/10 pt-4 gap-4">
                 <button
                   onClick={() => { setSelectedBankId(null); setSelectedLedgerId(null); }}
-                  className="px-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/30 hover:text-white transition-colors cursor-pointer w-full sm:w-auto"
+                  className="px-6 py-3 text-xs font-black uppercase tracking-[0.2em] text-white/30 hover:text-white transition-colors cursor-pointer w-full sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -577,7 +577,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         setSelectedBankId(null);
                         setSelectedLedgerId(null);
                       }}
-                      className="px-8 h-12 bg-emerald-600 text-white rounded-xl font-black text-[11px] uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-emerald-500 transition-all cursor-pointer shadow-lg shadow-emerald-900/30 w-full sm:w-auto"
+                      className="px-8 h-12 bg-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-emerald-500 transition-all cursor-pointer shadow-lg shadow-emerald-900/30 w-full sm:w-auto"
                     >
                       <ShieldCheck aria-hidden="true" size={18} />
                       Confirm match
@@ -586,7 +586,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     <AsyncButton
                       onClick={() => handleUndoAlignment(selectedBankLine!.id, selectedBankLine!.matchedTransactionId)}
                       loadingText="Undoing..."
-                      className="px-8 h-12 bg-rose-600 text-white rounded-xl font-black text-[11px] uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-rose-500 transition-all cursor-pointer shadow-lg shadow-rose-900/30 w-full sm:w-auto"
+                      className="px-8 h-12 bg-rose-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-rose-500 transition-all cursor-pointer shadow-lg shadow-rose-900/30 w-full sm:w-auto"
                     >
                       <X aria-hidden="true" size={18} />
                       Undo match
@@ -646,7 +646,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                          <h2 id={batchDialog.titleId} className="text-xl font-black uppercase tracking-tight text-[var(--text)]">
                             Review suggested matches
                          </h2>
-                         <p className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-widest mt-0.5">Choose the matches to apply. Tick individual rows, or apply them all at once.</p>
+                         <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest mt-0.5">Choose the matches to apply. Tick individual rows, or apply them all at once.</p>
                        </div>
                     </div>
                     {/* Header check/uncheck shortcuts */}
@@ -657,13 +657,13 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           unmatchedBankLines.forEach(b => { if (optimizedMatches.get(b.id)) state[b.id] = true; });
                           setSelectedBatchIds(state);
                         }}
-                        className="text-[9px] font-black px-2.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 uppercase tracking-widest rounded-lg transition-all cursor-pointer"
+                        className="text-xs font-black px-2.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 uppercase tracking-widest rounded-lg transition-all cursor-pointer"
                       >
                         Select All
                       </button>
                       <button
                         onClick={() => setSelectedBatchIds({})}
-                        className="text-[9px] font-black px-2.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 uppercase tracking-widest rounded-lg transition-all cursor-pointer"
+                        className="text-xs font-black px-2.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 uppercase tracking-widest rounded-lg transition-all cursor-pointer"
                       >
                         Deselect All
                       </button>
@@ -701,9 +701,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                               <div className="flex-1 grid grid-cols-1 md:grid-cols-11 gap-4 items-center overflow-hidden">
                                 {/* Bank Item info */}
                                 <div className="md:col-span-5 overflow-hidden">
-                                   <span className="text-[10px] uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Bank statement line</span>
+                                   <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Bank statement line</span>
                                    <div className="font-bold text-[var(--text)] text-sm"><BankLineName text={btx.description} /></div>
-                                   <p className="text-[10px] font-semibold text-[var(--muted)] font-mono mt-0.5">{btx.date} • {formatCurrency(btx.amountCents, btx.currency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{btx.date} • {formatCurrency(btx.amountCents, btx.currency)}</p>
                                 </div>
 
                                 {/* Flow indicator status line */}
@@ -713,11 +713,11 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                                 {/* Mapped registry internal record item info */}
                                 <div className="md:col-span-5 overflow-hidden text-right">
-                                   <span className="text-[10px] uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Ledger entry</span>
+                                   <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Ledger entry</span>
                                    <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-[10px] font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(matchedLtx.totalAmountCents)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(matchedLtx.totalAmountCents)}</p>
                                    {Math.abs(btx.amountCents) !== Math.abs(matchedLtx.totalAmountCents) && (
-                                     <span className="text-[9px] text-amber-600 font-bold uppercase tracking-wider block mt-1 bg-amber-50/50 inline-block px-1.5 py-0.5 rounded border border-amber-200 tabular-nums">
+                                     <span className="text-xs text-amber-600 font-bold uppercase tracking-wider block mt-1 bg-amber-50/50 inline-block px-1.5 py-0.5 rounded border border-amber-200 tabular-nums">
                                        Diff: {formatCurrency(Math.abs(Math.abs(btx.amountCents) - Math.abs(matchedLtx.totalAmountCents)))}
                                      </span>
                                    )}

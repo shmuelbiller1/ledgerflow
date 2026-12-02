@@ -39,7 +39,7 @@ export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId
   const money = (cents: number) => formatCurrency(cents, currency);
   const over = left.leftCents < 0;
   return (
-    <p role="status" className={`text-[11px] ${left.wouldExceed || over ? 'text-amber-700 font-semibold' : 'text-[var(--muted)]'}`}>
+    <p role="status" className={`text-xs ${left.wouldExceed || over ? 'text-amber-700 font-semibold' : 'text-[var(--muted)]'}`}>
       {left.name}, {left.period}: {over ? `${money(-left.leftCents)} over` : `${money(left.leftCents)} left`} of {money(left.budgetCents)}
       {left.wouldExceed && !over ? `; this goes ${money(addingCents - left.leftCents)} over` : ''}
     </p>

@@ -36,7 +36,7 @@ export function InvoiceApprovalFlag({ invoice, settings, currency, canDecide, on
   const mayApproveIt = mayApprove(twoPerson, uid, invoice.approval?.requestedBy || invoice.uid);
   const detail = approvalDetail(state, settings, invoice.approval, currency);
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] font-bold text-[var(--neg)]">
+    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--neg)]">
       <span title={detail}>{approvalChip(state)}</span>
       {(canDecide || inPlace) && (
         <span className="flex gap-2">

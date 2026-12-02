@@ -15,14 +15,14 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <Wrench aria-hidden="true" className="text-pink-400 animate-spin-slow" size={18} />
                 <h2 className="text-sm font-black uppercase tracking-wider text-pink-400">Stress Test Injector</h2>
               </div>
-              <p className="text-[10px] text-white/50 uppercase font-black mb-4 leading-relaxed">
+              <p className="text-xs text-white/50 uppercase font-black mb-4 leading-relaxed">
                 Manually dispatch synthetic test requests to visualize real-time error piping, quota exception handling, and diagnostic reporting on the dashboard.
               </p>
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('normal_gemini')}
-                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-[9px] font-black uppercase text-white hover:text-indigo-300 transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-xs font-black uppercase text-white hover:text-indigo-300 transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>1. POST /gemini/summarize (200 OK)</span>
                   <Play aria-hidden="true" size={10} className="text-indigo-400" />
@@ -30,7 +30,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('quota_low')}
-                  className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl text-[9px] font-black uppercase text-amber-300 border border-amber-500/20 transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl text-xs font-black uppercase text-amber-300 border border-amber-500/20 transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>2. GET /transactions/ledger_audit (429 Rate Exceeded)</span>
                   <Play aria-hidden="true" size={10} className="text-amber-400 animate-pulse" />
@@ -38,7 +38,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('db_timeout')}
-                  className="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 rounded-xl text-[9px] font-black uppercase text-rose-300 border border-rose-500/20 transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 rounded-xl text-xs font-black uppercase text-rose-300 border border-rose-500/20 transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>3. GET /admin/telemetry (503 Service Unavailable)</span>
                   <Play aria-hidden="true" size={10} className="text-rose-400 animate-pulse" />
@@ -63,7 +63,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
               <div className="flex gap-1 mb-4 bg-slate-100 p-1 rounded-xl">
                 <span role="status"
 
-                  className="flex-1 py-1 text-[8px] font-black uppercase tracking-wider rounded-lg bg-[var(--surface)] text-[var(--text)] shadow-3xs"
+                  className="flex-1 py-1 text-xs font-black uppercase tracking-wider rounded-lg bg-[var(--surface)] text-[var(--text)] shadow-3xs"
                  aria-label={`Latest events (${liveErrors.length})`}>
                   Latest Events ({liveErrors.length})
                 </span>
@@ -71,19 +71,19 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                   <button
                     type="button"
                     onClick={() => setSimulatedLogs([])}
-                    className="px-2 py-1 text-[8px] font-black uppercase tracking-wider rounded-lg text-rose-600 hover:bg-rose-50 transition"
+                    className="px-2 py-1 text-xs font-black uppercase tracking-wider rounded-lg text-rose-600 hover:bg-rose-50 transition"
                   >
                     Clear Sim
                   </button>
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-3 font-mono text-[10px]">
+              <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-3 font-mono text-xs">
                 {liveErrors.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-[var(--muted)] opacity-50 gap-2 text-center p-4">
                     <ShieldCheck aria-hidden="true" size={36} className="text-emerald-500" />
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-700">Audit pipeline is empty</p>
-                    <p className="text-[9px] lowercase max-w-[170px]">Invoke client endpoints to stream event triggers.</p>
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-700">Audit pipeline is empty</p>
+                    <p className="text-xs lowercase max-w-[170px]">Invoke client endpoints to stream event triggers.</p>
                   </div>
                 ) : (
                   withOccurrenceKeys(liveErrors, log => log.id || JSON.stringify([log.timestamp, log.method, log.path, log.statusCode, log.ip, log.apiKeyUsed])).map(({ item: log, key }) => {
@@ -101,14 +101,14 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                       >
                         <div className="flex justify-between items-center mb-2">
                           <span className={cn(
-                            "text-[8px] font-bold px-1.5 py-0.5 rounded-md border",
+                            "text-xs font-bold px-1.5 py-0.5 rounded-md border",
                             isError ? "bg-rose-50 text-rose-700 border-rose-200" :
                             isWarning ? "bg-amber-50 text-amber-700 border-amber-200" :
                             "bg-indigo-50 text-indigo-700 border-indigo-200"
                           )}>
                             HTTP_{log.statusCode} {log.simulated && '[SIMULATED]'}
                           </span>
-                          <span className="text-[var(--muted)] text-[8px] uppercase font-bold">
+                          <span className="text-[var(--muted)] text-xs uppercase font-bold">
                             {new Date(log.timestamp).toLocaleTimeString()}
                           </span>
                         </div>
@@ -118,7 +118,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                             isError ? "text-rose-600" : isWarning ? "text-amber-600" : "text-indigo-600"
                           )}>{log.method}</span> {log.path}
                         </div>
-                        <div className="space-y-0.5 text-[8px] text-[var(--muted)] font-semibold uppercase tracking-wider pt-1.5 border-t border-[var(--line)]">
+                        <div className="space-y-0.5 text-xs text-[var(--muted)] font-semibold uppercase tracking-wider pt-1.5 border-t border-[var(--line)]">
                           <div>Source Node: {log.ip}</div>
                           <div className="truncate">Client Ref: {log.apiKeyUsed}</div>
                         </div>
@@ -134,7 +134,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
               <div className="absolute technical-grid inset-0 opacity-[0.05]" />
               <Cpu aria-hidden="true" size={32} className="text-emerald-400 mb-4" />
               <h3 className="text-lg font-black tracking-tight italic uppercase mb-1">Decentralized Trust Hook</h3>
-              <p className="text-[10px] font-medium text-white/40 leading-relaxed uppercase tracking-widest leading-loose">
+              <p className="text-xs font-medium text-white/40 leading-relaxed uppercase tracking-widest leading-loose">
                 Real-time cryptographic pipeline audits. Mutex locks prevent race overrides, securing multi-tenant ledger synchronization bounds on memory channels.
               </p>
             </div>

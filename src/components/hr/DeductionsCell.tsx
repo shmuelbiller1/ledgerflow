@@ -88,8 +88,8 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
 
   return (
     <>
-      {total > 0 && <div className="text-[10px] text-[var(--muted)]">after {formatCurrency(total)} deducted</div>}
-      <button type="button" onClick={start} className="mt-1 text-[11px] font-semibold text-[var(--text)] hover:underline">
+      {total > 0 && <div className="text-xs text-[var(--muted)]">after {formatCurrency(total)} deducted</div>}
+      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         Deductions<span className="sr-only"> of {employee.name}</span>
       </button>
       {open && (

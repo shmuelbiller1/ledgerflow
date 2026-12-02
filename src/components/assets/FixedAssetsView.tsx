@@ -237,7 +237,7 @@ export const FixedAssetsView: React.FC = () => {
           <div key={card.label} className="p-4 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
             <div className="text-xs font-semibold text-[var(--muted)] uppercase">{card.label}</div>
             <div className="text-xl font-mono font-bold text-[var(--text)] mt-1.5">{formatCurrency(card.value)}</div>
-            <div className="text-[11px] text-[var(--muted)] mt-1">{card.note}</div>
+            <div className="text-xs text-[var(--muted)] mt-1">{card.note}</div>
           </div>
         ))}
       </div>
@@ -280,18 +280,18 @@ hidePaginationOnSinglePage
 renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || 'USD'} />))}
 columns={[
 { id: 'asset', header: "Asset", accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
-                    <div className="text-[11px] text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>
-                    {asset.placedInService && <div className="text-[11px] text-[var(--muted)] font-normal">In service since {formatDate(asset.placedInService.date)} (building started {formatDate(asset.placedInService.startedOn)})</div>}
+                    <div className="text-xs text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>
+                    {asset.placedInService && <div className="text-xs text-[var(--muted)] font-normal">In service since {formatDate(asset.placedInService.date)} (building started {formatDate(asset.placedInService.startedOn)})</div>}
                     {(asset.transfers || []).slice(-1).map(m => (
-                      <div key={`${m.date}-${m.description}`} className="text-[11px] text-[var(--muted)] font-normal">{m.description} on {formatDate(m.date)}</div>
+                      <div key={`${m.date}-${m.description}`} className="text-xs text-[var(--muted)] font-normal">{m.description} on {formatDate(m.date)}</div>
                     ))}
                     {(asset.partialDisposals || []).map(p => (
-                      <div key={p.transactionId} className="text-[11px] text-[var(--muted)] font-normal">
+                      <div key={p.transactionId} className="text-xs text-[var(--muted)] font-normal">
                         {p.percent}% {p.proceedsCents > 0 ? 'sold' : 'scrapped'} {formatDate(p.date)}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
-                      className="mt-1 text-[11px] font-semibold text-[var(--brass)] hover:underline">
+                      className="mt-1 text-xs font-semibold text-[var(--brass)] hover:underline">
                       {scheduleOf === asset.id ? 'Hide schedule' : 'Schedule'}<span className="sr-only"> of {asset.name}</span>
                     </button></>) },
 { id: 'bought', header: "Bought", accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
@@ -404,7 +404,7 @@ columns={[
                   </select>
                 </div>
               ))}
-              <p className="text-[11px] text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
+              <p className="text-xs text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">Cancel</button>
                 <button type="button" onClick={saveAsset} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] inline-flex items-center gap-1.5">

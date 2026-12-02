@@ -20,7 +20,7 @@ const AMOUNT: BankCsvMapping = { date: 0, description: 1, amount: 2, debit: -1, 
 const bankCsv = (name: string, mapping = AMOUNT) => {
   const text = file(name);
   assertReadableText(text, name);
-  return mapBankCsvRows(parseCsvChecked(text), mapping).map(({ date, description, amountCents }) => ({ date, description, amountCents }));
+  return mapBankCsvRows(parseCsvChecked(text), mapping, 'USD').map(({ date, description, amountCents }) => ({ date, description, amountCents }));
 };
 const records = (kind: ImportKind, name: string, quickBooks: boolean) => {
   const cells = parseCsvChecked(file(name));
@@ -66,7 +66,7 @@ test('PREV-6 corpus: odd bank CSV files are refused whole with a message naming 
     ['empty.csv', /no transaction rows/],
     ['bank-header-only.csv', /no transaction rows/],
     ['bank-mismatched-columns.csv', /nothing was imported: row 3 has 4 cells but the header has 3/],
-    ['bank-huge-amount.csv', /row 2: the amount is empty or not a number/],
+    ['bank-huge-amount.csv', /row 2: the amount is empty, not a number/],
     ['bank-non-numeric-amount.csv', /2 row\(s\) cannot be read.*row 2: the amount.*row 3: the amount/],
     ['bank-invalid-date.csv', /row 2: the date "2026-02-30" is not a real date; row 3: the date "13\/45\/2026"/],
     ['bank-truncated-quote.csv', /quoted cell is never closed.*Nothing was imported/],
@@ -99,7 +99,7 @@ test('PREV-6: the bank CSV date reader accepts only real calendar dates', () => 
 
 test('PREV-6: a debit column means money out whether the bank writes 25.00 or -25.00', () => {
   const rows = [['Date', 'Description', 'Debit', 'Credit'], ['2026-10-06', 'Fee', '-25.00', ''], ['2026-10-06', 'Fee', '25.00', '']];
-  assert.deepEqual(mapBankCsvRows(rows, { ...AMOUNT, amount: -1, debit: 2, credit: 3 }).map(r => r.amountCents), [-2500, -2500]);
+  assert.deepEqual(mapBankCsvRows(rows, { ...AMOUNT, amount: -1, debit: 2, credit: 3 }, 'USD').map(r => r.amountCents), [-2500, -2500]);
 });
 
 test('PREV-6: parseCsv keeps its lenient behaviour; parseCsvChecked refuses an unclosed quote', () => {

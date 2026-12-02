@@ -48,7 +48,7 @@ columns={[
                     // a picked item (a service fills the price without linking) shows its price
                     return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency) } : next;
                   })} />
-                {line.itemId && <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Stock item: invoiced by quantity</span>}</>) },
+                {line.itemId && <span className="text-xs text-emerald-700 dark:text-emerald-400">Stock item: invoiced by quantity</span>}</>) },
 { header: "Quantity", headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={`Quantity, line ${i + 1}`} inputMode="decimal" value={line.quantityText} className={`${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     const quantity = Number(e.target.value);

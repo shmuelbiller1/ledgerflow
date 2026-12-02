@@ -287,7 +287,7 @@ const Ledger = React.memo(() => {
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-[10px] font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
               <Layers aria-hidden="true" size={12} />
               <LexiconText cardKey="ledger.unifiedFinancialLedger" defaultVal="Unified Financial Ledger" />
             </div>
@@ -321,34 +321,34 @@ const Ledger = React.memo(() => {
       {/* Deterministic Ledger Pulse */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
           </div>
           <div className="flex items-center gap-3 mt-1">
             <div className={cn("w-2.5 h-2.5 rounded-full shrink-0", totalProfitCents !== undefined ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-rose-500")} />
             <LexiconText cardKey="ledger.verifiedStatus" defaultVal="Verified" as="p" className="text-xl font-bold text-[var(--text)] tracking-tight" />
           </div>
-          <div className="mt-3 text-[10px] font-mono text-[var(--muted)]">
+          <div className="mt-3 text-xs font-mono text-[var(--muted)]">
             <LexiconText cardKey="ledger.equilibriumSyncActive" defaultVal="Equilibrium Sync Active" />
           </div>
         </div>
 
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.netInternalFlux" defaultVal="Net Internal Flux" /></span>
             <Activity aria-hidden="true" size={14} className="text-[var(--brass)]" />
           </div>
           <p className={cn("text-2xl font-mono font-bold tracking-tight mt-1 truncate", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
             {formatCurrency(totalProfitCents)}
           </p>
-          <div className="mt-3 flex items-center gap-1.5 text-[10px] font-mono text-[var(--muted)]">
+          <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[var(--muted)]">
              <Activity aria-hidden="true" size={12} className="text-[var(--brass)] shrink-0" />
              <LexiconText cardKey="ledger.liveThrottling" defaultVal="Live Throttling" />
           </div>
         </div>
 
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.forensicIntegrity" defaultVal="Forensic Integrity" /></span>
             <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass)]" />
           </div>
@@ -356,14 +356,14 @@ const Ledger = React.memo(() => {
              <ShieldCheck aria-hidden="true" size={18} className="text-[var(--pos)] shrink-0" />
              <LexiconText cardKey="ledger.absoluteStatus" defaultVal="Absolute" as="p" className="text-xl font-bold text-[var(--text)] tracking-tight" />
           </div>
-          <div className="mt-3 flex items-center gap-1 text-[10px] font-mono text-[var(--pos)]">
+          <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--pos)]">
              <Zap aria-hidden="true" size={12} className="shrink-0" />
              <LexiconText cardKey="ledger.immutableStatus" defaultVal="100% Immutable" />
           </div>
         </div>
 
         <div className="p-5 bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm relative overflow-hidden group bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)]">
-          <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--brass)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.coreBackboneProtocol" defaultVal="Core Backbone Protocol" /></span>
             <Cpu aria-hidden="true" size={14} className="text-[var(--brass)]" />
           </div>
@@ -373,7 +373,7 @@ const Ledger = React.memo(() => {
             </div>
             <p className="text-xs font-mono font-bold text-[var(--brass)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
           </div>
-          <div className="mt-3 flex items-center gap-1 text-[10px] font-mono text-[var(--muted)]">
+          <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--muted)]">
              <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass)]" />
              <LexiconText cardKey="ledger.nexusSecurityActive" defaultVal="Nexus Security Active" />
           </div>
@@ -433,12 +433,12 @@ const Ledger = React.memo(() => {
                 />
               ))}
             </div>
-            <p className="text-[10px] font-black uppercase text-[var(--muted)] tracking-[0.2em]">Synchronizing real-time ledger layers...</p>
+            <p className="text-xs font-black uppercase text-[var(--muted)] tracking-[0.2em]">Synchronizing real-time ledger layers...</p>
           </div>
         }>
           
           {(activeSubTab === 'coa' || activeSubTab === 'trial') && (transactions || []).length > 0 && (
-            <p className="text-[11px] text-[var(--muted)] mb-2" data-testid="balances-source">{balancesNote}</p>
+            <p className="text-xs text-[var(--muted)] mb-2" data-testid="balances-source">{balancesNote}</p>
           )}
           {activeSubTab === 'coa' && (
             <ChartOfAccountsView
@@ -497,7 +497,7 @@ const Ledger = React.memo(() => {
               <form onSubmit={handleAddAccount} className="space-y-6">
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Code">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Code">
                       <input 
                         type="text" 
                         required
@@ -509,7 +509,7 @@ const Ledger = React.memo(() => {
                     </Labelled>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Type">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Type">
                       <select 
                         value={newAccount.type}
                         onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
@@ -526,7 +526,7 @@ const Ledger = React.memo(() => {
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Name">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Name">
                     <input 
                       type="text" 
                       required
@@ -539,7 +539,7 @@ const Ledger = React.memo(() => {
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Category (Optional)">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Category (Optional)">
                     <input 
                       type="text" 
                       value={newAccount.category}
@@ -551,7 +551,7 @@ const Ledger = React.memo(() => {
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Description">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Description">
                     <textarea 
                       value={newAccount.description}
                       onChange={(e) => setNewAccount({ ...newAccount, description: e.target.value })}
@@ -564,7 +564,7 @@ const Ledger = React.memo(() => {
 
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-parent-account`} className="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50">Parent Account</label>
+                    <label htmlFor={`${formId}-parent-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50">Parent Account</label>
                     <div className="relative">
                       <input 
                         id={`${formId}-parent-account`}
@@ -586,7 +586,7 @@ const Ledger = React.memo(() => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={`Opening Balance (${bookCurrency})`}>
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={`Opening Balance (${bookCurrency})`}>
                       <input 
                         type="number" 
                         step={amountStep(bookCurrency)}
@@ -599,12 +599,12 @@ const Ledger = React.memo(() => {
                       />
                     </Labelled>
                     {/* N-13: the rule every report uses (src/lib/accountUtils.ts openingDebitCents) */}
-                    <p className="text-[10px] text-[var(--muted)] px-2">As the account shows it: what a loan owes, what a bank holds (negative if overdrawn).</p>
+                    <p className="text-xs text-[var(--muted)] px-2">As the account shows it: what a loan owes, what a bank holds (negative if overdrawn).</p>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="As of Date">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="As of Date">
                     <input 
                       type="date" 
                       value={newAccount.asOfDate}
@@ -618,14 +618,14 @@ const Ledger = React.memo(() => {
                   <button 
                     type="button"
                     onClick={() => setActiveModal(null)}
-                    className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-[10px]"
+                    className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
                   >
                     Cancel
                   </button>
                   <AsyncButton 
                     type="submit"
                     loadingText="Establishing..."
-                    className="flex-1 py-4 btn-tonal rounded-[32px] font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-[10px]"
+                    className="flex-1 py-4 btn-tonal rounded-[32px] font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-xs"
                   >
                     Establish Node
                   </AsyncButton>

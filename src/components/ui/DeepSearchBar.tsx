@@ -77,10 +77,10 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
 
         {value.trim() && metrics && (
           <div className="flex items-center gap-2 pl-2 border-l border-[var(--line)] shrink-0">
-            <span className="text-[11px] font-bold text-[var(--brass)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-xs font-bold text-[var(--brass)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
               {formatCurrency(metrics.totalExposure)}
             </span>
-            <span className="text-[10px] text-[var(--muted)] font-mono">
+            <span className="text-xs text-[var(--muted)] font-mono">
               ({metrics.count} found)
             </span>
           </div>
@@ -116,7 +116,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
             </button>
           </div>
 
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-xs text-[var(--muted)]">
             Click any operator chip below to append it to your query string:
           </p>
 
@@ -134,7 +134,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
                   </div>
                   <div>
                     <div className="text-xs font-mono font-bold text-[var(--text)]">{op.prefix}</div>
-                    <div className="text-[10px] text-[var(--muted)] truncate max-w-[160px]">{op.description}</div>
+                    <div className="text-xs text-[var(--muted)] truncate max-w-[160px]">{op.description}</div>
                   </div>
                 </button>
               );
@@ -142,25 +142,25 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           </div>
 
           <div className="pt-2 border-t border-[var(--line)] flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Presets:</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Presets:</span>
             
             <button
               onClick={() => onChange('> 5000 this month')}
-              className="text-[10px] px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer"
+              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer"
             >
               &gt; 5000 this month
             </button>
 
             <button
               onClick={() => onChange('top 10%')}
-              className="text-[10px] px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer"
+              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer"
             >
               top 10%
             </button>
 
             <button
               onClick={() => onChange('error')}
-              className="text-[10px] px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-rose-500 hover:text-rose-400"
+              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-rose-500 hover:text-rose-400"
             >
               error
             </button>

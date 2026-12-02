@@ -48,11 +48,11 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
           >
           <div className="h-full flex flex-col" style={{ minWidth: gridMinWidth(gridCols) }}>
             <TransactionColumnGrid naturalOrder={naturalColumnOrder} order={columnOrder} data-testid="tx-header" className="grid sticky top-0 bg-slate-900 text-white/75 z-20" style={{ gridTemplateColumns: gridCols }}>
-              <div className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center justify-center">
+              <div className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-center">
                 <input type="checkbox" aria-label="Select all transactions" checked={selectedIds.size === transactionsWithBalance.length && transactionsWithBalance.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? new Set(transactionsWithBalance.map(t => t.id)) : new Set())} className="w-4 h-4 rounded border-white/20 bg-transparent accent-emerald-500" />
               </div>
               <div
-                className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
               >
                 <button type="button" onClick={() => handleSort('date')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                   Date {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -66,7 +66,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 </button>
                 {activeFilterColumn === 'date' && (
                   <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Date Selection</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Date Selection</p>
                     <div className="space-y-4">
                        <button
                          onClick={() => { setSearchTerm('today'); setActiveFilterColumn(null); }}
@@ -87,7 +87,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                          This Year
                        </button>
                        <div className="pt-2 border-t border-[var(--line)]">
-                         <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest mb-2">Custom Range</p>
+                         <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-2">Custom Range</p>
                          <div className="grid grid-cols-2 gap-2">
                            <input
                              aria-label="Filter start date"
@@ -108,7 +108,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 )}
               </div>
               <div
-                className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <button type="button" onClick={() => handleSort('description')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                   Description {sortConfig?.key === 'description' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -122,7 +122,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 </button>
                 {activeFilterColumn === 'description' && (
                   <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Text Filters</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Text Filters</p>
                     <div className="space-y-1">
                        <button onClick={() => { setSearchTerm('starts with '); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm">Starts with...</button>
                        <button onClick={() => { setSearchTerm('ends with '); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm">Ends with...</button>
@@ -133,7 +133,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               </div>
               {!isMobileGrid && show('category') && (
                 <div
-                  className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                  className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <button type="button" onClick={() => handleSort('category')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     Category {sortConfig?.key === 'category' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -147,7 +147,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   </button>
                   {activeFilterColumn === 'category' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Category</p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Category</p>
                       <div className="mb-3 relative group/lsearch">
                         <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-indigo-600 transition-colors" size={12} />
                         <input
@@ -179,13 +179,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                       <div className="mt-4 pt-3 border-t border-[var(--line)] flex justify-between">
                          <button
                            onClick={() => onFilterApplied({ ...filterCriteria, selectedCategories: [] })}
-                           className="text-[10px] font-bold text-[var(--muted)] hover:text-[var(--text)] uppercase tracking-wider"
+                           className="text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] uppercase tracking-wider"
                          >
                            Reset
                          </button>
                          <button
                            onClick={() => setActiveFilterColumn(null)}
-                           className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider"
+                           className="text-xs font-bold text-indigo-600 uppercase tracking-wider"
                          >
                            Apply
                          </button>
@@ -196,7 +196,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('project') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <button type="button" onClick={() => handleSort('project')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     Project {sortConfig?.key === 'project' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -210,7 +210,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   </button>
                   {activeFilterColumn === 'project' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Projects</p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Projects</p>
                       <div className="mb-3 relative group/psearch">
                         <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-indigo-600 transition-colors" size={12} />
                         <input
@@ -245,7 +245,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('class') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('class')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     <div className="flex items-center gap-2">Class {sortConfig?.key === 'class' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}</div>
@@ -259,7 +259,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   </button>
                   {activeFilterColumn === 'class' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter by Class</p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter by Class</p>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {useLedgerStore.getState().classes?.map(val => (
                           <label htmlFor={`${formId}-class-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
@@ -281,7 +281,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('location') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('location')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     <div className="flex items-center gap-2">Location {sortConfig?.key === 'location' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}</div>
@@ -295,7 +295,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   </button>
                   {activeFilterColumn === 'location' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter by Location</p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter by Location</p>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {useLedgerStore.getState().locations?.map(val => (
                           <label htmlFor={`${formId}-location-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
@@ -317,7 +317,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {/* one Amount column in every mode: the rows have one amount cell */}{(
               <div
-                className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <button type="button" onClick={() => handleSort('amount')} className="flex justify-end flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                   Amount {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -331,13 +331,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 </button>
                 {activeFilterColumn === 'amount' && (
                   <div role="presentation" className="absolute top-full right-0 z-[100] mt-1 w-72 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-5 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-4">Amount Range Logic</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-4">Amount Range Logic</p>
                     <div className="space-y-5">
                        <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
-                             <label htmlFor={`${formId}-min-amount`} className="text-[9px] font-black uppercase text-[var(--muted)] tracking-wider">Min Value</label>
+                             <label htmlFor={`${formId}-min-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Min Value</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-[10px] italic">$</span>
+                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">$</span>
                                <input
                                   id={`${formId}-min-amount`}
                                   type="number"
@@ -349,9 +349,9 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                              </div>
                           </div>
                           <div className="space-y-2">
-                             <label htmlFor={`${formId}-max-amount`} className="text-[9px] font-black uppercase text-[var(--muted)] tracking-wider">Max Value</label>
+                             <label htmlFor={`${formId}-max-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Max Value</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-[10px] italic">$</span>
+                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">$</span>
                                <input
                                   id={`${formId}-max-amount`}
                                   type="number"
@@ -365,7 +365,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        </div>
 
                        <div className="pt-4 border-t border-[var(--line)] space-y-2">
-                          <p className="text-[9px] font-black text-[var(--muted)] uppercase tracking-widest mb-2">Statistical Segments</p>
+                          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">Statistical Segments</p>
                           <div className="grid grid-cols-1 gap-1">
                              <button onClick={() => { setSearchTerm('above average'); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
                                 Above Average
@@ -385,13 +385,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        <div className="flex gap-2 pt-2">
                           <button
                             onClick={() => { onFilterApplied({ ...filterCriteria, minAmount: undefined, maxAmount: undefined }); setActiveFilterColumn(null); }}
-                            className="flex-1 py-2.5 bg-[var(--ink)] text-[9px] font-medium uppercase tracking-wider rounded-lg hover:bg-rose-50 hover:text-rose-600 transition-all"
+                            className="flex-1 py-2.5 bg-[var(--ink)] text-xs font-medium uppercase tracking-wider rounded-lg hover:bg-rose-50 hover:text-rose-600 transition-all"
                           >
                             Reset
                           </button>
                           <button
                             onClick={() => setActiveFilterColumn(null)}
-                            className="flex-1 py-2.5 bg-slate-900 text-white text-[9px] font-medium uppercase tracking-wider rounded-lg hover:bg-black transition-all"
+                            className="flex-1 py-2.5 bg-slate-900 text-white text-xs font-medium uppercase tracking-wider rounded-lg hover:bg-black transition-all"
                           >
                             Apply
                           </button>
@@ -402,11 +402,11 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 </div>
               )}
               {!isMobileGrid && !isTabletGrid && show('balance') && (
-                <div className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate text-right">Balance</div>
+                <div className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right">Balance</div>
               )}
               {!isMobileGrid && show('status') && (
                 <div
-                  className="p-4 border-r border-white/10 font-black text-[9px] uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('status')} className="flex justify-center flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     Status {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-indigo-600" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-indigo-600" />)}
@@ -420,7 +420,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   </button>
                   {activeFilterColumn === 'status' && (
                     <div className="absolute top-full right-0 z-[100] mt-1 w-48 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium">
-                      <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Type</p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Type</p>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {['Active', 'Pending', 'Void', 'Reconciled'].map(val => (
                           <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
@@ -451,12 +451,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               <div className="absolute inset-0 technical-grid opacity-[0.03] pointer-events-none" />
               <div className="flex flex-wrap items-center gap-4 lg:gap-6 relative z-10 w-full overflow-x-auto no-scrollbar ">
                  <div className="flex items-baseline gap-2 whitespace-nowrap">
-                   <p className="text-[9px] font-medium uppercase tracking-wider truncate text-white/70">Entries</p>
+                   <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Entries</p>
                    <p className="text-sm font-bold text-white/80">{transactionsWithBalance.length}</p>
                  </div>
                  <div className="hidden sm:block w-px h-4 bg-[var(--surface)]/10" />
                  <div className="flex items-baseline gap-2 whitespace-nowrap">
-                   <p className="text-[9px] font-medium uppercase tracking-wider truncate text-white/70">Out of balance</p>
+                   <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Out of balance</p>
                    <p className={cn(
                      "text-sm font-bold font-mono tracking-tighter",
                      totalBalancedSum === 0
@@ -471,13 +471,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                      <div className="hidden sm:block w-px h-4 bg-[var(--surface)]/10" />
                      <div className="flex items-center gap-4 lg:gap-6">
                         <div className="flex items-baseline gap-2 text-emerald-400 whitespace-nowrap">
-                          <p className="text-[9px] font-medium uppercase tracking-wider truncate text-white/70">Sum ({selectedIds.size})</p>
+                          <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Sum ({selectedIds.size})</p>
                           <p className="text-sm font-bold font-mono tracking-tighter tabular-nums">
                             {formatCurrency(selectedMetricsResult.sum)}
                           </p>
                         </div>
                         <div className="flex items-baseline gap-2 text-white/60 whitespace-nowrap">
-                          <p className="text-[9px] font-medium uppercase tracking-wider truncate text-white/70">Average</p>
+                          <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Average</p>
                           <p className="text-sm font-bold font-mono tracking-tighter uppercase tabular-nums">
                             {formatCurrency(selectedMetricsResult.mean)}
                           </p>
@@ -496,7 +496,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        className="flex items-center gap-3 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl"
                      >
                         <Sparkles aria-hidden="true" size={14} className="text-emerald-400" />
-                        <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Duplicate Probability: 94%</span>
+                        <span className="text-xs font-black text-emerald-400 uppercase tracking-widest">Duplicate Probability: 94%</span>
                      </motion.div>
                    )}
                  </AnimatePresence>
@@ -508,7 +508,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                         ? "bg-emerald-500 shadow-[0_0_10px_#10b981]"
                         : "bg-rose-500 animate-pulse shadow-[0_0_10px_#f43f5e]"
                     )} />
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/80">
+                    <span className="text-xs font-black uppercase tracking-[0.3em] text-white/80">
                       {totalBalancedSum === 0
                         ? "Balanced"
                         : "Not balanced"}

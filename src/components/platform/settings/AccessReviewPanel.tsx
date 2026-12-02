@@ -76,9 +76,9 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       return (
         <div className="min-w-40">
           <div className="font-bold break-all">{row.email || row.uid}</div>
-          {row.email && <div className="text-[10px] text-[var(--muted)] break-all">{row.uid}</div>}
-          {row.isSelf && <span className="text-[10px] font-bold text-[var(--brass)]">You</span>}
-          {row.roleOnly && <div className="text-[10px] text-amber-400">Role on record; not in the workspace member list — this person still has access, review it</div>}
+          {row.email && <div className="text-xs text-[var(--muted)] break-all">{row.uid}</div>}
+          {row.isSelf && <span className="text-xs font-bold text-[var(--brass)]">You</span>}
+          {row.roleOnly && <div className="text-xs text-amber-400">Role on record; not in the workspace member list — this person still has access, review it</div>}
         </div>
       );
     } },
@@ -97,7 +97,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
         <>
           <time dateTime={row.roleChangedAt.toISOString()}>{row.roleChangedAt.toLocaleString()}</time>
           {row.roleChangedFrom && row.roleChangedTo && (
-            <div className="text-[10px] text-[var(--muted)]">{ACCESS_ROLE_LABELS[row.roleChangedFrom]} → {ACCESS_ROLE_LABELS[row.roleChangedTo]}{row.roleChangedBy ? ` by ${row.roleChangedBy}` : ''}</div>
+            <div className="text-xs text-[var(--muted)]">{ACCESS_ROLE_LABELS[row.roleChangedFrom]} → {ACCESS_ROLE_LABELS[row.roleChangedTo]}{row.roleChangedBy ? ` by ${row.roleChangedBy}` : ''}</div>
           )}
         </>
       );
@@ -196,7 +196,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
         </div>
       )}
 
-      <div className="space-y-2 text-[11px] text-[var(--muted)]">
+      <div className="space-y-2 text-xs text-[var(--muted)]">
         <p>
           A sign-in is recorded when someone enters this workspace in a browser session, and role changes are recorded by the
           server; both are read from the workspace audit trail, which loads the newest 500 entries

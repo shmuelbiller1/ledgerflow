@@ -259,14 +259,14 @@ export default function SecuritySettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">Fiscal Period Locking</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">Immutable Ledger Storage Compliance</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Immutable Ledger Storage Compliance</p>
           </div>
         </div>
 
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-6 p-6 bg-[var(--ink)]/50 rounded-xl border border-[var(--line)]">
           <div className="flex-1 space-y-1">
             <p className="text-sm font-bold text-[var(--text)] uppercase tracking-tight">Closed Period Lock Date</p>
-            <p className="text-[10px] text-[var(--muted)] leading-relaxed font-bold uppercase tracking-widest">
+            <p className="text-xs text-[var(--muted)] leading-relaxed font-bold uppercase tracking-widest">
               Transactions on or before this date cannot be modified without administrative override.
             </p>
           </div>
@@ -286,7 +286,7 @@ export default function SecuritySettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">High-Integrity Firewall</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">Zero-Trust Modal Configuration</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Zero-Trust Modal Configuration</p>
           </div>
         </div>
 
@@ -300,9 +300,9 @@ export default function SecuritySettings() {
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-[10px] font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
+                  <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
                   <span className={cn(
-                    "px-2.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border",
+                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
                   )}>
                     {item.status}
@@ -347,7 +347,7 @@ export default function SecuritySettings() {
                       toast.error(described.title, { description: described.remedy });
                     }
                   }}
-                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0"
+                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0"
                 >
                   Download my data
                 </button>
@@ -383,7 +383,7 @@ export default function SecuritySettings() {
                       }
                     }
                   }}
-                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                   DELETE ACCOUNT
@@ -402,7 +402,7 @@ export default function SecuritySettings() {
                   <button 
                     onClick={handleSystemPurge}
                     disabled={isResetting}
-                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
+                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     {isResetting ? <RefreshCw aria-hidden="true" size={14} className="animate-spin" /> : <AlertCircle aria-hidden="true" size={14} />}
                     {isResetting ? 'Deleting…' : 'Delete workspace'}

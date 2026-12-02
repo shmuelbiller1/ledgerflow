@@ -12,7 +12,7 @@ import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from 
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 
-const field = 'min-h-11 max-w-full px-2 py-1 text-[11px] border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
+const field = 'min-h-11 max-w-full px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const emptyDraft = () => ({ date: getLocalDateISO(), description: '', cost: '', by: '', nextDue: '' });
 
 /** Costs are notes only. Saves use the existing asset update; refused drafts stay for retry. */
@@ -79,7 +79,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
   };
 
   return (
-    <details onToggle={event => setOpen(event.currentTarget.open)} className="text-[11px] font-normal text-[var(--muted)] [overflow-wrap:anywhere]">
+    <details onToggle={event => setOpen(event.currentTarget.open)} className="text-xs font-normal text-[var(--muted)] [overflow-wrap:anywhere]">
       <summary className="min-h-11 flex items-center cursor-pointer">Maintenance log ({log.length}){log.length ? `, ${formatCurrency(maintenanceCost(log), currency)} in all` : ''}<span className="sr-only"> of {asset.name}</span></summary>
       <ol className="mt-1 space-y-1">
         {log.map(entry => (

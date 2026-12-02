@@ -109,7 +109,7 @@ export function PartyReportLayout<T>({
 
         <div className="flex flex-wrap items-center gap-4">
           <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
               {totalLabel}
             </div>
             <div className="text-base font-mono font-bold text-neutral-900 dark:text-white">
@@ -119,7 +119,7 @@ export function PartyReportLayout<T>({
 
           {secondaryTotalLabel && secondaryTotalCents !== undefined && (
             <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-              <div className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+              <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
                 {secondaryTotalLabel}
               </div>
               <div className="text-base font-mono font-bold text-emerald-700 dark:text-emerald-400">
@@ -153,7 +153,7 @@ export function PartyReportLayout<T>({
 
         {onAsOfDateChange && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
+            <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
             <input aria-label={reportText('r.as-of-date-3', 'As of Date')}
               type="date"
               value={asOfDate || ''}
@@ -166,7 +166,7 @@ export function PartyReportLayout<T>({
         {onStartDateChange && onEndDateChange && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
+              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
               <input aria-label={reportText('r.from-date', 'From date')}
                 type="date"
                 value={startDate || ''}
@@ -175,7 +175,7 @@ export function PartyReportLayout<T>({
               />
             </label>
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
+              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
               <input aria-label={reportText('r.to-date', 'To date')}
                 type="date"
                 value={endDate || ''}
@@ -199,7 +199,7 @@ export function PartyReportLayout<T>({
 caption={title}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
-headRowClassName={"sticky top-0 z-10 bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-[10px]"}
+headRowClassName={"sticky top-0 z-10 bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-xs"}
 bodyClassName={"divide-y divide-neutral-100 dark:divide-neutral-800"}
 rows={paged.visible.map((item, index) => { const rowKey = getRowId(item, index);
 return { item, index, rowKey }; })}
