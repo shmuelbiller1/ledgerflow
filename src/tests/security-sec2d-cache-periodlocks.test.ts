@@ -214,9 +214,11 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
       assert.equal(/only owners and accountants/i.test(softLocked.text), true, 'the soft-lock refusal must name the role split');
       const ownerPosts = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-09-06', 'SEC-2D soft-open owner posting'));
       assert.equal(ownerPosts.status, 200, `an owner posting inside a soft-closed month should succeed, got ${ownerPosts.status}`);
+      const accountantPosts = await call('POST', '/api/v1/commands/journal.create', tokAccountantA, journal('2026-09-07', 'SEC-2D soft-open accountant posting'));
+      assert.equal(accountantPosts.status, 200, `an accountant posting inside a soft-closed month should succeed, got ${accountantPosts.status} (${accountantPosts.text.slice(0, 160)})`);
       const nextMonth = await call('POST', '/api/v1/commands/journal.create', tokBookkeeperA, journal('2026-10-01', 'SEC-2D bookkeeper after soft month'));
       assert.equal(nextMonth.status, 200, `the soft lock must not reach the next month, got ${nextMonth.status}`);
-      assert.equal(await rows()('transactions', wsA), txBefore + 3);
+      assert.equal(await rows()('transactions', wsA), txBefore + 4);
     });
   });
 
@@ -226,21 +228,25 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
       const txBefore = await rows()('transactions', wsA);
       const bBefore = await rows()('transactions', wsB);
 
-      // The owner opens a three-day window inside the hard-closed July (from case 2).
-      const unlock = await command(fresh, 'period.unlock', tokOwnerA, wsA, { fromDate: '2026-07-10', toDate: '2026-07-12', reason: 'SEC-2D audit window probe' });
+      // Self-sufficient lock state: hard-close August 2026 in this case (case 2 closes July).
+      const augClose = await command(fresh, 'period.close', tokOwnerA, wsA, { month: '2026-08', mode: 'hard' });
+      assert.equal(augClose.status, 200, `owner hard-closing August should succeed, got ${augClose.status} (${augClose.text.slice(0, 200)})`);
+
+      // The owner opens a three-day window inside the hard-closed August.
+      const unlock = await command(fresh, 'period.unlock', tokOwnerA, wsA, { fromDate: '2026-08-10', toDate: '2026-08-12', reason: 'SEC-2D audit window probe' });
       assert.equal(unlock.status, 200, `owner partial unlock should succeed, got ${unlock.status} (${unlock.text.slice(0, 200)})`);
       const a = await wsDoc(wsA);
-      assert.equal(a?.lockException?.fromDate, '2026-07-10');
-      assert.equal(a?.lockException?.toDate, '2026-07-12');
+      assert.equal(a?.lockException?.fromDate, '2026-08-10');
+      assert.equal(a?.lockException?.toDate, '2026-08-12');
       assert.equal(a?.lockException?.byUid, ownerA);
 
       // Postings inside the window succeed; outside it stay refused: the window is not a month reopen.
-      const inWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-07-11', 'SEC-2D in-window posting'));
+      const inWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-08-11', 'SEC-2D in-window posting'));
       assert.equal(inWindow.status, 200, `a posting inside the unlock window should succeed, got ${inWindow.status} (${inWindow.text.slice(0, 200)})`);
-      const afterWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-07-15', 'SEC-2D outside-window posting'));
+      const afterWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-08-25', 'SEC-2D outside-window posting'));
       assert.equal(afterWindow.status, 400, `a posting in the closed month outside the window must stay 400, got ${afterWindow.status}`);
       assert.equal(/Period Locked/i.test(afterWindow.text), true);
-      const beforeWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-07-01', 'SEC-2D before-window posting'));
+      const beforeWindow = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-08-05', 'SEC-2D before-window posting'));
       assert.equal(beforeWindow.status, 400, `a posting before the window must stay 400, got ${beforeWindow.status}`);
       assert.equal(await rows()('transactions', wsA), txBefore + 1);
 
@@ -260,11 +266,16 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
       assert.equal((await periodDoc(wsB, '2026-07'))?.status, 'closed');
       assert.equal(await rows()('transactions', wsB), bBefore, 'closing a period must not post anything');
 
-      // Re-lock closes the window again: the in-window date is locked once more.
+      // Re-lock closes the window again: lock dates byte-identical, exception gone, in-window locked.
+      const lockBeforeRelock = (await wsDoc(wsA))?.lockDate ?? null;
+      const softBeforeRelock = (await wsDoc(wsA))?.softLockDate ?? null;
       const relock = await command(fresh, 'period.relock', tokOwnerA, wsA, {});
       assert.equal(relock.status, 200, `re-locking the window should succeed, got ${relock.status} (${relock.text.slice(0, 200)})`);
-      assert.equal((await wsDoc(wsA))?.lockException ?? null, null, 're-lock must clear the exception');
-      const relocked = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-07-11', 'SEC-2D after-relock posting'));
+      const afterRelock = await wsDoc(wsA);
+      assert.equal(afterRelock?.lockException ?? null, null, 're-lock must clear the exception');
+      assert.equal(afterRelock?.lockDate ?? null, lockBeforeRelock, 're-lock must not move the hard lock date');
+      assert.equal(afterRelock?.softLockDate ?? null, softBeforeRelock, 're-lock must not move the soft lock date');
+      const relocked = await call('POST', '/api/v1/commands/journal.create', tokOwnerA, journal('2026-08-11', 'SEC-2D after-relock posting'));
       assert.equal(relocked.status, 400, `the in-window date must be locked again after re-lock, got ${relocked.status}`);
       assert.equal(await rows()('transactions', wsA), txBefore + 1);
     });
@@ -272,13 +283,20 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
 
   it('LF-01: period commands are owner/accountant-only, hard-closed dates are owner-only, and Tenant B is untouchable', async () => {
     await withServer(createApp!, async fresh => {
+      // Self-sufficient lock state: July 2026 must be hard-closed here (409 means an earlier case did it).
+      const ensure = await command(fresh, 'period.close', tokOwnerA, wsA, { month: '2026-07', mode: 'hard' });
+      assert.ok(ensure.status === 200 || (ensure.status === 409 && /already/i.test(ensure.text)),
+        `July must end up hard-closed (fresh run or earlier case), got ${ensure.status} (${ensure.text.slice(0, 160)})`);
       const lockBefore = (await wsDoc(wsA))?.lockDate;
 
       // Bookkeeper and viewer cannot close a period at all.
+      const beforeRole = await snap();
       const bkClose = await command(fresh, 'period.close', tokBookkeeperA, wsA, { month: '2026-10', mode: 'hard' });
       assert.equal(bkClose.status, 403, `a bookkeeper closing a period must be 403, got ${bkClose.status} (${bkClose.text.slice(0, 160)})`);
+      assert.deepEqual(await snap(), beforeRole, 'the bookkeeper refusal leaves no financial, audit or outbox row');
       const viewerClose = await command(fresh, 'period.close', tokViewerA, wsA, { month: '2026-10', mode: 'hard' });
       assert.equal(viewerClose.status, 403, `a viewer closing a period must be 403, got ${viewerClose.status} (${viewerClose.text.slice(0, 160)})`);
+      assert.deepEqual(await snap(), beforeRole, 'the viewer refusal leaves no financial, audit or outbox row');
       assert.equal((await wsDoc(wsA))?.lockDate, lockBefore, 'refused closes must not move the lock date');
       assert.equal(await periodDoc(wsA, '2026-10'), undefined, 'refused closes must not write a period document');
 
@@ -287,13 +305,17 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
       assert.equal(acctReopen.status, 403, `an accountant reopening a hard-closed month must be 403, got ${acctReopen.status} (${acctReopen.text.slice(0, 200)})`);
       const acctUnlock = await command(fresh, 'period.unlock', tokAccountantA, wsA, { fromDate: '2026-07-10', toDate: '2026-07-12', reason: 'SEC-2D accountant unlock probe' });
       assert.equal(acctUnlock.status, 403, `an accountant unlocking hard-closed dates must be 403, got ${acctUnlock.status} (${acctUnlock.text.slice(0, 200)})`);
+      assert.deepEqual(await snap(), beforeRole, 'the accountant reopen/unlock refusals leave no financial, audit or outbox row');
       assert.equal((await wsDoc(wsA))?.lockDate, lockBefore, 'refused reopen/unlock must not move the lock date');
       assert.equal((await wsDoc(wsA))?.lockException ?? null, null, 'refused unlock must not write an exception window');
 
       // A cannot close B's books even with a perfectly formed command.
+      const bLockBefore = (await wsDoc(wsB))?.lockDate ?? null;
+      const beforeCross = await snap();
       const crossClose = await command(fresh, 'period.close', tokOwnerA, wsB, { month: '2026-10', mode: 'hard' });
       assert.ok([403, 404].includes(crossClose.status), `A closing B's period must be 403/404, got ${crossClose.status} (${crossClose.text.slice(0, 160)})`);
-      assert.equal((await wsDoc(wsB))?.lockDate, '2026-07-31', `B's lock date must be untouched, got ${String((await wsDoc(wsB))?.lockDate)}`);
+      assert.deepEqual(await snap(), beforeCross, 'the cross-tenant close refusal leaves no financial, audit or outbox row');
+      assert.equal((await wsDoc(wsB))?.lockDate ?? null, bLockBefore, `B's lock date must be untouched, got ${String((await wsDoc(wsB))?.lockDate)}`);
       assert.equal(await periodDoc(wsB, '2026-10'), undefined, 'the cross-tenant close must not write a B period document');
 
       // Positive control: the owner reopens A's hard-closed July (the service allows exactly this).

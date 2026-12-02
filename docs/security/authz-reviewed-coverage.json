@@ -785,7 +785,7 @@
       "tests": [
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
-      "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers but not owners/accountants; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books.",
+      "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers while owners AND accountants are separately controlled to post inside it; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books.",
       "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
     },
     {
@@ -839,7 +839,7 @@
       "tests": [
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
-      "assertions": "SEC-2d: owner re-lock clears the lockException and the in-window date is PERIOD_LOCKED again; nothing else in the lock state moves.",
+      "assertions": "SEC-2d: owner re-lock clears the lockException with hard and soft lock dates compared equal across the re-lock, and the in-window date is PERIOD_LOCKED again.",
       "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
     },
     {
