@@ -312,14 +312,14 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
         endDate: input.endDate,
       });
       const boxes = usSalesTaxReturnBoxes(usSales);
-      const incomplete = Boolean(input.provisional) || unconvertedCount > 0;
+      const hasUnplaced = usSales.unplaced.documentCount > 0;
+      const incomplete = Boolean(input.provisional) || unconvertedCount > 0 || hasUnplaced;
       const changesSinceFiling = incomplete
         ? null
         : filedRegistrationChanges(filedList, input.startDate, input.endDate, key, boxes);
-      const hasUnplaced = usSales.unplaced.documentCount > 0;
       const status: RegistrationReturnStatus = filedCopy
         ? 'filed'
-        : incomplete || hasUnplaced
+        : incomplete
           ? 'open'
           : 'ready';
       return {

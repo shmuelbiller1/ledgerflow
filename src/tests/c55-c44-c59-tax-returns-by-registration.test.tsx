@@ -651,4 +651,53 @@ test('C-44 & C-59: preserves parent invoice line-level seller labels on converte
   assert.equal(ilVatRow.changesSinceFiling, null);
 });
 
+test('C-44 & C-59: disables return-box and summary CSV exports when a US sale has no destination state recorded', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: true,
+    workspaces: [{
+      ...ws,
+      currency: 'USD',
+      taxProfiles: {
+        books: {
+          name: 'US Seller',
+          place: { country: 'US', state: 'TX' },
+          registrations: [{ kind: 'sales_tax', number: 'TX-555', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
+        },
+      },
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: [{
+      id: 'inv-us-unplaced',
+      workspaceId: ws.id,
+      invoiceNumber: 'US-UNPLACED-1',
+      customerId: 'c1',
+      customerName: 'Mystery US Buyer',
+      status: 'sent',
+      date: '2026-02-10',
+      dueDate: '2026-03-10',
+      currency: 'USD',
+      taxVersion: 2,
+      taxAmountCents: 800,
+      amountCents: 10_800,
+      metadata: { taxPlace: { country: 'US' } },
+      items: [],
+    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [],
+    creditNotes: [],
+    vendorCredits: [],
+    customers: [],
+    accounts: [],
+  });
+
+  render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'US Seller · TX-555' })));
+  assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+  assert.equal((screen.getByRole('button', { name: 'Export return boxes CSV' }) as HTMLButtonElement).disabled, true);
+});
+
+
 

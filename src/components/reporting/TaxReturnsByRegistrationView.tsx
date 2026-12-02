@@ -262,8 +262,11 @@ export default function TaxReturnsByRegistrationView({
     );
   };
 
+  const isRowExportComplete = (row: RegistrationReturnRow) =>
+    row.unconvertedCount === 0 && (row.usSales?.unplaced.documentCount ?? 0) === 0;
+
   const exportSelectedBoxesCsv = () => {
-    if (!selectedRow || selectedRow.boxes.length === 0) return;
+    if (!selectedRow || selectedRow.boxes.length === 0 || !isRowExportComplete(selectedRow)) return;
     const fmt = csvMoneyIn(selectedRow.outputCurrency);
     const capability = taxCapabilityCsvValue('tax-returns-by-registration');
     downloadCsv(
@@ -330,7 +333,7 @@ export default function TaxReturnsByRegistrationView({
       onStartDateChange={setStartDate}
       onEndDateChange={setEndDate}
       validDates={validDates}
-      canExportCsv={rows.length > 0 && complete && rows.every(r => r.unconvertedCount === 0)}
+      canExportCsv={rows.length > 0 && complete && rows.every(isRowExportComplete)}
       canPrint={rows.length > 0}
       onExportCsv={exportCsv}
       alerts={filedAlert}
@@ -431,7 +434,7 @@ export default function TaxReturnsByRegistrationView({
                     type="button"
                     data-print-hide
                     onClick={exportSelectedBoxesCsv}
-                    disabled={!complete || selectedRow.unconvertedCount > 0}
+                    disabled={!complete || !isRowExportComplete(selectedRow)}
                     className="min-h-11 rounded-xl border border-[var(--line)] px-3 text-xs font-bold flex items-center gap-2 disabled:opacity-50"
                   >
                     <Download aria-hidden="true" size={14} />
