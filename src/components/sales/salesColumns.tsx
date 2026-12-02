@@ -161,7 +161,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               )}
               {(inv.writtenOffCents || 0) > 0 && (
                 <span className="text-[10px] text-amber-700 dark:text-amber-300 font-bold" title={inv.writeOffReason || undefined}>
-                  {salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0)}
+                  {salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)}
                 </span>
               )}
             </div>
