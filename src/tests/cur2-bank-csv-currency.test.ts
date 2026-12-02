@@ -58,3 +58,13 @@ test('the mapped file uses the books currency, and refuses a file when no curren
   const kwd = [['Date', 'Description', 'Amount'], ['2026-11-02', 'Rent', '12.3456']];
   assert.throws(() => mapBankCsvRows(kwd, mapping, 'KWD'), /at most 3 decimals/);
 });
+
+test('four-decimal currencies resolve 1.234 / 1,234 the same way; long whole parts show the file style (Codex on #1124)', () => {
+  assert.equal(bankCsvAmountMinor('1,234', 4), null, 'CLF: refused without a style');
+  assert.equal(bankCsvAmountMinor('1,234', 4, 'comma'), 12340, 'a comma-decimal CLF file: 1.234');
+  assert.equal(bankCsvAmountMinor('1,234', 4, 'dot'), 12340000, 'a dot-decimal CLF file: 1234');
+  assert.equal(bankCsvDecimalStyle(['1234.567', '12.345']), 'dot');
+  assert.equal(bankCsvDecimalStyle(['1234,567', '12,345']), 'comma');
+  const rows = [['Date', 'Description', 'Amount'], ['2026-11-02', 'Rent', '1234.567'], ['2026-11-03', 'Fee', '12.345']];
+  assert.deepEqual(mapBankCsvRows(rows, { date: 0, description: 1, amount: 2, debit: -1, credit: -1 }, 'KWD').map(r => r.amountCents), [1234567, 12345]);
+});

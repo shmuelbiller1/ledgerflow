@@ -4,6 +4,7 @@ import { AutoRuleSchema } from "../../schemas";
 import { tracedClient, withModelRetry, type AiCallTrace } from "./aiGateway";
 import { legacyCents, readDocumentDraft } from "./receiptOcr";
 import { routedModelClient } from "./assistantModels";
+import { EXTERNAL_TIMEOUT_MS } from "../utils/externalTimeouts";
 import type { ModelClient } from "./assistantTurn";
 
 export class AIBackendService {
@@ -13,6 +14,7 @@ export class AIBackendService {
     return new GoogleGenAI({
       apiKey,
       httpOptions: {
+        timeout: EXTERNAL_TIMEOUT_MS.ai,
         headers: {
           'User-Agent': 'aistudio-build'
         }

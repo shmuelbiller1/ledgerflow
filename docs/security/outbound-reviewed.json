@@ -7,8 +7,9 @@
   "entries": [
     {
       "id": "src/server/services/openAiCompatibleClient.ts",
-      "fingerprint": "58f00634294199c095f78d4462446e752874612dfe2e71cbc2f6431dc810ce3f",
-      "reviewedAtRevision": "4cd1d94895a73e5c921bda9d8a169d1053181cf7"
+      "fingerprint": "f23422a851ff9ddef7224f908476541edd61be912ff08072a0e6d3c43d83384a",
+      "reviewedAtRevision": "55ef958fd28752bc1fdd82355cbbd1ec5ac5021e",
+      "note": "F-26 (AI #1, 2 Dec 2026): re-reviewed after adding AbortSignal.timeout to the one fetch; same configured endpoint, same request, no new destination."
     }
   ],
   "scannedFiles": 426,

@@ -52,9 +52,45 @@ export function previewExchangeDifference(
   };
 }
 
-export function includeExchangeDifference(preview: ExchangeDifferenceDraft, account: ChartAccount): TransactionLine[] {
+/** The label fields an exchange-difference line can carry (CUR-3). */
+export type ExchangeDifferenceLabels = Pick<TransactionLine, 'project' | 'department' | 'location' | 'class' | 'dimensions'>;
+
+/**
+ * CUR-3: the labels every source line agrees on. A label that differs between lines, or is missing on one, is left
+ * off; the person sets it in the review panel. A required-label rule on the gain/loss account then sees a labelled
+ * line instead of refusing the whole entry.
+ */
+export function sharedExchangeLabels(lines: readonly TransactionLine[]): ExchangeDifferenceLabels {
+  const labels: ExchangeDifferenceLabels = {};
+  if (!lines.length) return labels;
+  for (const field of ['project', 'department', 'location', 'class'] as const) {
+    const first = lines[0][field];
+    if (first && lines.every(line => line[field] === first)) labels[field] = first;
+  }
+  const keys = Object.keys(lines[0].dimensions ?? {});
+  const dimensions: Record<string, string> = {};
+  for (const key of keys) {
+    const value = lines[0].dimensions?.[key];
+    if (value && lines.every(line => line.dimensions?.[key] === value)) dimensions[key] = value;
+  }
+  if (Object.keys(dimensions).length) labels.dimensions = dimensions;
+  return labels;
+}
+
+/** Only label values: anything else in `labels` (an amount, an account) is never copied onto the generated line. */
+function labelFields(labels: ExchangeDifferenceLabels): ExchangeDifferenceLabels {
+  const out: ExchangeDifferenceLabels = {};
+  for (const field of ['project', 'department', 'location', 'class'] as const) if (labels[field]) out[field] = labels[field];
+  const dimensions = Object.fromEntries(Object.entries(labels.dimensions ?? {}).filter(([, value]) => typeof value === 'string' && value !== ''));
+  if (Object.keys(dimensions).length) out.dimensions = dimensions;
+  return out;
+}
+
+export function includeExchangeDifference(
+  preview: ExchangeDifferenceDraft, account: ChartAccount, labels: ExchangeDifferenceLabels = sharedExchangeLabels(preview.lines),
+): TransactionLine[] {
   if (!exchangeDifferenceAccount(account) || (account.currency && account.currency !== preview.homeCurrency)) throw new Error('Choose an active income or expense account for the exchange difference.');
-  return [...preview.lines, { accountId: account.id, accountName: account.name,
+  return [...preview.lines, { ...labelFields(labels), accountId: account.id, accountName: account.name,
     amountCents: preview.differenceCents, baseAmountCents: preview.differenceCents,
     description: 'Exchange difference at the recorded line rates' }];
 }

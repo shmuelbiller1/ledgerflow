@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { supabaseUrl } from "../auth/supabaseAuth";
 import { isAiStudioProxy } from "./origins";
 import { requestContext } from "./requestContext";
+import { getStartupProblems } from "../config/assertStartupConfig";
 
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), usb=(), payment=(self)';
 import {
@@ -74,6 +75,22 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
   });
   // D-21: request id + one JSON access line per /api request (replaces the morgan text line).
   app.use(requestContext());
+  // F-29: a server missing a required setting answers every API call with one clear refusal naming the settings,
+  // instead of crashing or failing in a different way on each screen. The health check still answers.
+  app.use(notConfiguredGuard());
+}
+
+/** F-29: 503 SERVER_NOT_CONFIGURED for every /api call while startup found required settings missing. */
+export function notConfiguredGuard(problems: () => readonly string[] = getStartupProblems): express.RequestHandler {
+  return (req, res, next) => {
+    const missing = problems();
+    if (!missing.length || !req.path.startsWith('/api') || req.path === '/api/health') return next();
+    res.status(503).json({
+      code: 'SERVER_NOT_CONFIGURED',
+      message: `The server is missing required settings: ${missing.join(', ')}. The site owner must add them in the hosting settings (Vercel → Settings → Environment Variables) and redeploy.`,
+      missing,
+    });
+  };
 }
 
 /** Explicit bulk import and backup-restore routes allowed up to 50 MB JSON; file-ingestion AI routes cap at 15 MB; all other routes cap at 1 MB (M-8). */
