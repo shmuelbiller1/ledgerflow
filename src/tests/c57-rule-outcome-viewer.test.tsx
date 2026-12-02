@@ -464,3 +464,44 @@ test('C-57: multi-line invoices and bills compose profile facts per line dimensi
   assert.ok(underCap.items.some(i => i.bucket === 'displaced' && i.rule.id.startsWith('us-sales-tx')));
 });
 
+test('C-57: excludes domestic US sales-tax rules when a US seller ships to a foreign destination', () => {
+  const entries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-08-01',
+    endDate: '2026-08-31',
+    bookCurrency: 'USD',
+    profiles: {
+      books: { name: 'Austin Exporter', place: { country: 'US', state: 'TX' } },
+    },
+    customers: [{ id: 'c-paris', country: 'FR' }],
+    invoices: [
+      {
+        id: 'inv-tx-export-ship',
+        number: 'TX-EXP-FR',
+        status: 'sent',
+        date: '2026-08-15',
+        currency: 'USD',
+        shippingAddress: { country: 'FR' },
+        metadata: { channel: 'marketplace' },
+        items: [{ description: 'Exported hardware', rateCents: 10_000, quantity: 1, amountCents: 10_000 }],
+      },
+      {
+        id: 'inv-tx-export-cust',
+        number: 'TX-EXP-CUST',
+        status: 'sent',
+        date: '2026-08-16',
+        currency: 'USD',
+        customerId: 'c-paris',
+        items: [],
+      },
+    ],
+  });
+
+  const exportShip = entries.find(e => e.id === 'invoice:inv-tx-export-ship')!;
+  assert.equal(exportShip.items.some(i => i.rule.id.startsWith('us-sales-tx')), false);
+  assert.equal(exportShip.items.some(i => i.rule.id.startsWith('us-marketplace-tx')), false);
+
+  const exportCust = entries.find(e => e.id === 'invoice:inv-tx-export-cust')!;
+  assert.equal(exportCust.items.some(i => i.rule.id.startsWith('us-sales-tx')), false);
+});
+
+

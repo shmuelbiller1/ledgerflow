@@ -28,113 +28,54 @@ export type OutcomeEntryKind = 'entity' | 'invoice' | 'bill';
 export type DecisionBucket = 'applied' | 'displaced' | 'blocked' | 'undecided';
 
 export interface OutcomeRuleItem {
-  key: string;
-  bucket: DecisionBucket;
-  rule: Rule<TaxEffect>;
-  reason: string;
-  effectSummary: string;
+  key: string; bucket: DecisionBucket; rule: Rule<TaxEffect>; reason: string; effectSummary: string;
 }
 
 export interface OutcomeViewerEntry {
-  id: string;
-  kind: OutcomeEntryKind;
-  recordId?: string;
-  label: string;
-  date: string;
-  composed: ComposedFacts;
-  appliedCount: number;
-  displacedCount: number;
-  blockedCount: number;
-  undecidedCount: number;
+  id: string; kind: OutcomeEntryKind; recordId?: string; label: string; date: string;
+  composed: ComposedFacts; appliedCount: number; displacedCount: number; blockedCount: number; undecidedCount: number;
   items: OutcomeRuleItem[];
 }
 
 export interface OutcomeInvoiceLineInput {
-  itemId?: string;
-  description?: string;
-  productTaxCategory?: string;
-  taxCategory?: string;
-  supplyKind?: string;
-  holidayBandId?: string;
-  rateCents?: number;
-  unitPriceCents?: number;
-  priceCents?: number;
-  amountCents?: number;
-  quantity?: number;
-  dimensions?: Record<string, string>;
+  itemId?: string; description?: string; productTaxCategory?: string; taxCategory?: string;
+  supplyKind?: string; holidayBandId?: string; rateCents?: number; unitPriceCents?: number;
+  priceCents?: number; amountCents?: number; quantity?: number; dimensions?: Record<string, string>;
 }
 
+export type PartialTaxPlace = {
+  country?: string; state?: string; region?: string; county?: string; city?: string; district?: string;
+};
+
 export interface OutcomeInvoiceInput {
-  id: string;
-  number?: string;
-  invoiceNumber?: string;
-  customerName?: string;
-  customerId?: string;
-  status?: string;
-  date?: string;
-  issueDate?: string;
-  currency?: string;
-  exchangeRate?: number;
-  dimensions?: Record<string, string>;
-  items?: OutcomeInvoiceLineInput[];
-  shippingAddress?: {
-    country?: string;
-    state?: string;
-    region?: string;
-    county?: string;
-    city?: string;
-    district?: string;
-  } | null;
+  id: string; number?: string; invoiceNumber?: string; customerName?: string; customerId?: string;
+  status?: string; date?: string; issueDate?: string; currency?: string; exchangeRate?: number;
+  dimensions?: Record<string, string>; items?: OutcomeInvoiceLineInput[];
+  shippingAddress?: PartialTaxPlace | null;
   metadata?: { taxPlace?: TaxPlace | null; channel?: string; supplyKind?: string } & Record<string, unknown>;
 }
 
 export interface OutcomeBillLineInput {
-  itemId?: string;
-  description?: string;
-  productTaxCategory?: string;
-  taxCategory?: string;
-  supplyKind?: string;
-  paymentType?: string;
-  dimensions?: Record<string, string>;
+  itemId?: string; description?: string; productTaxCategory?: string; taxCategory?: string;
+  supplyKind?: string; paymentType?: string; dimensions?: Record<string, string>;
 }
 
 export interface OutcomeBillInput extends DocumentTaxInput {
-  id: string;
-  number?: string;
-  billNumber?: string;
-  vendorName?: string;
-  vendorId?: string;
-  status?: string;
-  date?: string;
-  issueDate?: string;
-  dimensions?: Record<string, string>;
-  splits?: OutcomeBillLineInput[];
-  items?: OutcomeBillLineInput[];
-  selfAssessedTaxCents?: number;
+  id: string; number?: string; billNumber?: string; vendorName?: string; vendorId?: string;
+  status?: string; date?: string; issueDate?: string; dimensions?: Record<string, string>;
+  splits?: OutcomeBillLineInput[]; items?: OutcomeBillLineInput[]; selfAssessedTaxCents?: number;
   metadata?: {
-    paymentType?: string;
-    payeeResidence?: string;
-    supplyKind?: string;
-    taxCollectedBySeller?: string;
+    paymentType?: string; payeeResidence?: string; supplyKind?: string; taxCollectedBySeller?: string;
   } & Record<string, unknown>;
 }
 
 export interface OutcomePartyInput {
-  id: string;
-  taxId?: string;
-  vatNumber?: string;
-  country?: string;
-  metadata?: Record<string, unknown>;
+  id: string; taxId?: string; vatNumber?: string; country?: string; metadata?: Record<string, unknown>;
 }
 
 export interface OutcomeItemInput {
-  id: string;
-  name?: string;
-  sku?: string;
-  itemType?: string;
-  type?: string;
-  productTaxCategory?: string;
-  taxCategory?: string;
+  id: string; name?: string; sku?: string; itemType?: string; type?: string;
+  productTaxCategory?: string; taxCategory?: string;
 }
 
 function formatRatePercent(rate: number): string {
@@ -314,6 +255,47 @@ function resolveLineUnitPriceUsdCents(
   return null;
 }
 
+function isDomesticUsRule(rule: Rule<TaxEffect>): boolean {
+  return rule.when.some(
+    cond => cond.attribute === 'country' && cond.op === 'in' && cond.values?.length === 1 && cond.values[0] === 'US',
+  );
+}
+
+function hasRecordedPlaceFields(p: PartialTaxPlace | null | undefined): p is PartialTaxPlace {
+  if (!p) return false;
+  return Boolean(
+    String(p.country || '').trim()
+    || placeState(p)
+    || String(p.county || '').trim()
+    || String(p.city || '').trim()
+    || String(p.district || '').trim(),
+  );
+}
+
+function resolveInvoiceDestination(
+  inv: OutcomeInvoiceInput,
+  customer: OutcomePartyInput | undefined,
+): { place: PartialTaxPlace | undefined; buyerCountry: string; effectiveDestCountry: string } {
+  const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
+  const place = [inv.metadata?.taxPlace, inv.shippingAddress, custPlace].find(hasRecordedPlaceFields);
+  const explicitDestCountry = String(place?.country || '').trim().toUpperCase();
+  const hasSubnationalPlace = Boolean(
+    place && (placeState(place) || String(place.county || '').trim() || String(place.city || '').trim() || String(place.district || '').trim()),
+  );
+  const fallbackPartyCountry = String(custPlace?.country || customer?.country || '').trim().toUpperCase();
+  const effectiveDestCountry = explicitDestCountry || (hasSubnationalPlace ? '' : fallbackPartyCountry);
+  const buyerCountry = explicitDestCountry || fallbackPartyCountry;
+  return { place, buyerCountry, effectiveDestCountry };
+}
+
+function isUsForeignExport(snapshot: ComposedFacts, effectiveDestCountry: string): boolean {
+  return (
+    String(snapshot.facts.country?.values[0] || '').trim().toUpperCase() === 'US'
+    && Boolean(effectiveDestCountry)
+    && effectiveDestCountry !== 'US'
+  );
+}
+
 function selectInvoiceLineRules(
   allRules: Array<Rule<TaxEffect>>,
   composed: ComposedFacts,
@@ -321,6 +303,7 @@ function selectInvoiceLineRules(
   category: string | undefined,
   holidayBandId: string | undefined,
   unitPriceUsdCents: number | null,
+  excludeDomesticUs: boolean,
 ): { activeRules: Array<Rule<TaxEffect>>; conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> } {
   const country = composed.facts.country?.values[0];
   const state = composed.facts.state?.values[0];
@@ -328,6 +311,9 @@ function selectInvoiceLineRules(
   const conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> = [];
 
   for (const rule of allRules) {
+    if (excludeDomesticUs && isDomesticUsRule(rule)) {
+      continue;
+    }
     if (rule.effect.kind !== 'sales-tax-holiday') {
       activeRules.push(rule);
       continue;
@@ -504,6 +490,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
 }): OutcomeViewerEntry[] {
   const rules = input.rules ?? allTaxRules();
   const nonHolidayRules = rules.filter(r => r.effect.kind !== 'sales-tax-holiday');
+  const nonHolidayNonUsRules = nonHolidayRules.filter(r => !isDomesticUsRule(r));
   const bookCur = String(input.bookCurrency || '').trim().toUpperCase();
   const sources = factSources(input.profiles, input.extraFacts);
   const labelDims = Object.keys(sources.labels || {}).map(k => k.split(':')[0]).filter(Boolean);
@@ -565,11 +552,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const date = String(inv.date || inv.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
-    const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
-    const place = inv.metadata?.taxPlace || inv.shippingAddress || custPlace;
-    const buyerCountry = String(
-      (inv.metadata?.taxPlace?.country || inv.shippingAddress?.country || custPlace?.country || customer?.country || ''),
-    ).trim().toUpperCase();
+    const { place, buyerCountry, effectiveDestCountry } = resolveInvoiceDestination(inv, customer);
     const buyerVat = readBuyerVatNumber(customer);
     const vatVerified = customer?.metadata as { vatVerifiedBy?: string; vatVerifiedAt?: string } | undefined;
 
@@ -655,6 +638,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         const lineComposed = mergeDocumentFacts(docForLine, lineExtra);
         lineSnapshots.push(lineComposed);
         const unitPriceUsdCents = resolveLineUnitPriceUsdCents(line, inv, bookCur);
+        const excludeDomesticUs = isUsForeignExport(lineComposed, effectiveDestCountry);
         const { activeRules, conditionalBlocked } = selectInvoiceLineRules(
           rules,
           lineComposed,
@@ -662,6 +646,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
           cat,
           line.holidayBandId,
           unitPriceUsdCents,
+          excludeDomesticUs,
         );
         const evaluated = evaluateRules(activeRules, lineComposed, { date, scope: 'line' });
         outcomes.push({
@@ -672,11 +657,13 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         });
       }
       for (const docSnapshot of docCache.values()) {
-        outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docSnapshot, { date, scope: 'document' }) });
+        const docRules = isUsForeignExport(docSnapshot, effectiveDestCountry) ? nonHolidayNonUsRules : nonHolidayRules;
+        outcomes.push({ scope: 'document', outcome: evaluateRules(docRules, docSnapshot, { date, scope: 'document' }) });
       }
     } else {
       const docComposed = composeInvoiceForDims(documentEntityLabels(inv));
       lineSnapshots.push(docComposed);
+      const excludeDomesticUs = isUsForeignExport(docComposed, effectiveDestCountry);
       const { activeRules, conditionalBlocked } = selectInvoiceLineRules(
         rules,
         docComposed,
@@ -684,6 +671,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         undefined,
         undefined,
         null,
+        excludeDomesticUs,
       );
       const evaluated = evaluateRules(activeRules, docComposed, { date, scope: 'line' });
       outcomes.push({
@@ -692,7 +680,8 @@ export function evaluateWorkspaceRuleOutcomes(input: {
           ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
           : evaluated,
       });
-      outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docComposed, { date, scope: 'document' }) });
+      const docRules = excludeDomesticUs ? nonHolidayNonUsRules : nonHolidayRules;
+      outcomes.push({ scope: 'document', outcome: evaluateRules(docRules, docComposed, { date, scope: 'document' }) });
     }
 
     const displayComposed = mergeComposedSnapshots(lineSnapshots);
