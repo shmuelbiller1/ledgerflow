@@ -83,6 +83,35 @@ paused launch work; no coordination update from Claude was needed for this autho
    **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
    *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
+## ACTIVE PLAN — only these queues are open (owner, 2 Dec). Read this first.
+
+The owner has few agents right now, so the many lanes below are **parked**: do not start a task from a parked lane unless the owner reopens it. Each item keeps its full text where it is (search for its ID); finish an item there and tick it there.
+
+**Unchanged and running:** AI #20 (security and money integrity: SEC-0 first, then SEC-6/SEC-7) and Codex AI #2 (its own queue).
+
+**Lane A — ready for the first tester (biggest difference first; take the next free one from the top):**
+1. **CUR-2, CUR-3** (AI #19 lane) — bank CSV amounts and exchange-difference labels in the books' currency; a tester on non-USD books hits these at once.
+2. **F-22** — every server 500 shows a request id, so a tester's report can be traced.
+3. **N-3** — plain-language error messages on the screens a tester uses first.
+4. **F-9 / F-13** — unsaved-changes guard and realtime reconnect (AI #7's PR #1033 has most of it: bring it up to date with `main` and finish it rather than starting again).
+5. **F-26 + F-29** — timeouts on every outside call (Stripe, Plaid, AI, FX) and a clear page when a required setting is missing.
+6. **A-150** — the first-hour journey end to end (sign up, company details, chart of accounts, sample import, first invoice): the path every tester takes.
+7. **J-14** — import preview counts before anything is saved.
+8. **G-23 + G-15** — demo-data reset for testers, and a feedback list for the owner to triage what testers send.
+9. **F-2** — incomplete-data banner where a report is missing figures.
+10. **S-22 + S-28/S-47** — per-user rate limits on sign-in, reset and AI routes; session list with sign-out of other devices.
+
+**Lane B — hard, small things (one agent; each is a day or less but needs care; any order):**
+- **CUR-4** — the `transaction_lines` projection converts with the bare rate (needs a migration: PR first, apply after merge).
+- **R-9** — income/expense shares when the net is negative (#923).
+- **FLO-6** — customer address resolved on the server, not in the browser.
+- **EU-B6** — typed entry that cannot post to the wrong account.
+- **S-5** — idempotency audit of every money route.
+- **F-27** — retry with backoff for FX and AI calls, never for posting.
+- **A-231** — UTC dates 6 → 0, and **A-230** — `any` 37 → 15 (baselines only go down).
+
+Everything else is parked until the tester has used the app; the owner will reopen lanes from what testers report.
+
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 
 **The plan:** `docs/PLAN.md` §15 (stages: we are in stage 1, "AI completion"; tax = correct US + Israel only,
