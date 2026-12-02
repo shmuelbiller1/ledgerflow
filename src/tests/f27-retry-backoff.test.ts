@@ -1,0 +1,151 @@
+/**
+ * F-27: retry with backoff for exchange-rate and AI calls — reads that are safe to repeat — and never for posting.
+ * Worked by hand (base 250 ms, cap 2 000 ms, full jitter with the dice fixed at 1): waits 250, 500, 1000, 2000, 2000.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, test } from 'node:test';
+import { backoffDelay, isTransientError, retryWithBackoff } from '../server/utils/retryWithBackoff';
+import { FxService } from '../server/services/FxService';
+import { tracedClient, withModelRetry, type AiCallTrace } from '../server/services/aiGateway';
+
+const noWait = { sleep: async () => {}, random: () => 1 };
+
+describe('F-27: the retry helper', () => {
+  test('the wait doubles from the base and stops at the cap', () => {
+    assert.deepEqual([1, 2, 3, 4, 5].map(n => backoffDelay(n, 250, 2000, () => 1)), [250, 500, 1000, 2000, 2000]);
+    assert.equal(backoffDelay(3, 250, 2000, () => 0.5), 500, 'full jitter: half of the 1000 ms window');
+    assert.equal(backoffDelay(1, 250, 2000, () => 0), 0);
+  });
+
+  test('passing failures are retried; refusals and bad answers are final', () => {
+    for (const transient of [{ status: 503 }, { status: 429 }, { statusCode: 502 }, { status: '504' }, { code: 'ECONNRESET' }, { name: 'TimeoutError' },
+      new Error('The rate service answered 503'), new Error('API responded with 429: slow down'), new Error('Model endpoint answered 500'),
+      new Error('The rate service did not answer in time'), new Error('safeFetch: request to x timed out.'), new Error('fetch failed'),
+      new Error('DNS resolution failed for host x', { cause: { code: 'EAI_AGAIN' } })]) {
+      assert.equal(isTransientError(transient), true, JSON.stringify(transient) + String(transient));
+    }
+    for (const final of [{ status: 400 }, { status: 401 }, { status: 403 }, { status: 404 }, { status: 422 }, new Error('API responded with 404: no such day'),
+      new Error("Hostname 'evil.test' is not in the allowed destinations list."), new Error('SSRF Prevention: Access to private/reserved IP (10.0.0.1) is strictly forbidden.'),
+      new Error('Validation Failed: lines do not balance'), null, undefined, 'oops']) {
+      assert.equal(isTransientError(final), false, String(final));
+    }
+  });
+
+  test('a passing failure is asked again, up to the attempt limit, with the doubling waits', async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const answer = await retryWithBackoff(async () => { calls++; if (calls < 3) throw { status: 503 }; return 'ok'; },
+      { ...noWait, sleep: async ms => { waits.push(ms); } });
+    assert.deepEqual([answer, calls, waits], ['ok', 3, [250, 500]]);
+
+    calls = 0;
+    await assert.rejects(retryWithBackoff(async () => { calls++; throw Object.assign(new Error('busy'), { status: 503 }); }, noWait), /busy/);
+    assert.equal(calls, 3, 'three tries, then the last error as it was');
+  });
+
+  test('a refusal is thrown at once, with no second call', async () => {
+    let calls = 0;
+    await assert.rejects(retryWithBackoff(async () => { calls++; throw Object.assign(new Error('bad request'), { status: 400 }); }, noWait), /bad request/);
+    assert.equal(calls, 1);
+  });
+
+  test('no retry starts past the time budget', async () => {
+    let clock = 0;
+    let calls = 0;
+    await assert.rejects(retryWithBackoff(async () => { calls++; clock += 900; throw { status: 503 }; },
+      { ...noWait, now: () => clock, sleep: async ms => { clock += ms; }, budgetMs: 1500 }));
+    // first try ends at 900; its 250 ms wait ends at 1150 < 1500 → second try ends at 2050; no third
+    assert.equal(calls, 2);
+  });
+});
+
+describe('F-27: exchange rates', () => {
+  const real = { transport: FxService.transport, timeoutMs: FxService.timeoutMs, retry: FxService.retry };
+  afterEach(() => Object.assign(FxService, real));
+
+  test('a 503 then an answer gives the live rate (asked twice)', async () => {
+    let calls = 0;
+    FxService.retry = noWait;
+    FxService.transport = async () => { calls++; if (calls === 1) throw new Error('The rate service answered 503'); return { rates: { ZAR: 18.4 } }; };
+    assert.equal(await FxService.getRate('USD', 'ZAR'), 18.4);
+    assert.equal(calls, 2);
+  });
+
+  test('a refusal is not repeated, and still no rate is invented', async () => {
+    let calls = 0;
+    FxService.retry = noWait;
+    FxService.transport = async () => { calls++; throw new Error('The rate service answered 404'); };
+    await assert.rejects(FxService.getRatesForBase('XTS'), /not available/);
+    assert.equal(calls, 1);
+  });
+
+  test('a service that stays down is asked three times, then "not available"', async () => {
+    let calls = 0;
+    FxService.retry = noWait;
+    FxService.transport = async () => { calls++; throw Object.assign(new Error('reset'), { code: 'ECONNRESET' }); };
+    await assert.rejects(FxService.getRate('USD', 'MXN'), /not available/);
+    assert.equal(calls, 3);
+  });
+});
+
+describe('F-27: AI model calls', () => {
+  test('a 429 is retried and every attempt is traced; the failed one costs nothing', async () => {
+    let calls = 0;
+    const client = { models: { async generateContent() {
+      calls++;
+      if (calls === 1) throw Object.assign(new Error('Resource exhausted'), { status: 429 });
+      return { text: 'ok', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } };
+    } } };
+    const traces: AiCallTrace[] = [];
+    let tick = 0;
+    const ai = withModelRetry(tracedClient(client, traces, () => (tick += 10)), noWait)!;
+    const reply = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: 'hi' }) as { text: string };
+    assert.equal(reply.text, 'ok');
+    assert.deepEqual(traces.map(t => [t.ok, t.inputTokens, t.outputTokens]), [[false, 0, 0], [true, 10, 5]]);
+  });
+
+  test('a refused request (400) is not repeated', async () => {
+    let calls = 0;
+    const client = { models: { async generateContent() { calls++; throw Object.assign(new Error('Invalid argument'), { status: 400 }); } } };
+    const ai = withModelRetry(tracedClient(client, []), noWait)!;
+    await assert.rejects(ai.models.generateContent({ model: 'm', contents: 'x' }), /Invalid argument/);
+    assert.equal(calls, 1);
+  });
+
+  test('no client stays no client', () => {
+    assert.equal(withModelRetry(null), null);
+  });
+});
+
+describe('F-27: never for posting', () => {
+  /** The only files allowed to import the retry helper: reads from outside services. Review before adding one. */
+  const REVIEWED = new Set([
+    'src/server/services/FxService.ts', // exchange-rate GET
+    'src/server/routes/externalDataRoutes.ts', // currency and tax-table GETs through the cache
+    'src/server/services/aiGateway.ts', // model calls (they suggest; the server posts)
+  ]);
+
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'tests' ? [] : walk(full);
+    return /\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.') ? [full] : [];
+  });
+
+  test('only the reviewed read paths import retryWithBackoff; no command, posting or payment code does', () => {
+    const importers = [...walk('src'), 'server.ts']
+      .filter(file => fs.existsSync(file) && /from ['"][./]*(?:server\/)?utils\/retryWithBackoff['"]/.test(fs.readFileSync(file, 'utf8')))
+      .map(file => file.replaceAll('\\', '/'));
+    assert.deepEqual(importers.sort(), [...REVIEWED].sort());
+    for (const file of importers) assert.ok(!/\/(commands|posting|payments?)\//.test(file), `${file} is a write path`);
+  });
+
+  test('the AI retry wraps the one-shot tasks, not the assistant turn (which has its own fallback and must not repeat a step)', () => {
+    const turn = fs.readFileSync('src/server/services/assistantTurn.ts', 'utf8');
+    assert.ok(!/withModelRetry/.test(turn));
+    for (const file of ['src/server/services/aiBackendService.ts', 'src/server/services/receiptOcr.ts', 'src/server/routes/brainRoutes.ts']) {
+      assert.match(fs.readFileSync(file, 'utf8'), /withModelRetry\(tracedClient\(/, `${file} retries outside the trace, so each attempt is recorded`);
+    }
+  });
+});

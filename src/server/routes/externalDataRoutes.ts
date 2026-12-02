@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
+import { retryWithBackoff } from '../utils/retryWithBackoff';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { addressQuery } from '../services/openTaxRate';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
@@ -27,9 +28,13 @@ async function fetchWithCache(url: string, headers: Record<string, string>, cach
   const cached = snap.exists ? snap.data() : undefined;
   if (cached && Date.now() - (cached.timestamp || 0) < ttlMs) return cached.payload;
 
-  const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames });
-  if (!response.ok) throw new Error(`API responded with ${response.status}: ${await response.text()}`);
-  const payload = await response.json() as { success?: boolean };
+  // F-27: a GET of rates or tax tables is safe to repeat; a dropped connection, timeout, 429 or 5xx is asked again
+  // with backoff (two retries, within 20 s), a refusal (4xx) or blocked address is final
+  const payload = await retryWithBackoff(async () => {
+    const response = await safeFetch(url, { method: 'GET', headers, allowedHostnames });
+    if (!response.ok) throw Object.assign(new Error(`API responded with ${response.status}: ${await response.text()}`), { status: response.status });
+    return await response.json() as { success?: boolean };
+  }, { attempts: 3, baseDelayMs: 250, maxDelayMs: 2_000, budgetMs: 20_000 });
   if (payload.success === false) return payload; // an application-level error: don't cache
   try {
     await cacheRef.set({ timestamp: Date.now(), payload });

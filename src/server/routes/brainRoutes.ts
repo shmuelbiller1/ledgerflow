@@ -12,7 +12,7 @@ import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { BayesianClassifier } from "../../lib/algorithms";
 import { callCostCents } from "../../lib/ai/modelPricing";
-import { tracedClient, type AiCallTrace } from "../services/aiGateway";
+import { tracedClient, withModelRetry, type AiCallTrace } from "../services/aiGateway";
 import { getDb } from "../db/firestore";
 
 import { BRAND_NAME } from '../../config/brand';
@@ -124,7 +124,7 @@ You MUST output a valid JSON object matching this schema exactly:
 
       // through the AI gateway, which measures the call and prices it from the dated table
       const traces: AiCallTrace[] = [];
-      const genAI = tracedClient(new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } }), traces)!;
+      const genAI = withModelRetry(tracedClient(new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } }), traces))!;
       const result = await genAI.models.generateContent({
         model: "gemini-2.5-flash",
         contents,
