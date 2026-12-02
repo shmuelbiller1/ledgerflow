@@ -342,3 +342,124 @@ test('C-44 & C-59: failed filed-history disables CSV, offers retry, and succeeds
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, false));
 });
+
+test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->JPY rate) and multi-registration summary CSV gates on all rows', async () => {
+  // 1. USD invoice with USD->JPY rate 150 stays 800 USD cents; EUR->JPY rate 162 on JPY books is treated as unconverted
+  const rows = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'Tokyo Group',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '519000222', place: { country: 'IL' }, filing: 'monthly' }],
+      },
+      labels: {
+        'world:us': {
+          name: 'US Branch',
+          place: { country: 'US', state: 'TX' },
+          registrations: [{ kind: 'sales_tax', number: 'TX-999', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
+        },
+      },
+    },
+    order: ['world'],
+    startDate: '2026-02-01',
+    endDate: '2026-02-28',
+    baseCurrency: 'JPY',
+    invoices: [],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [
+      {
+        id: 'inv-usd-on-jpy',
+        status: 'sent',
+        date: '2026-02-10',
+        currency: 'USD',
+        exchangeRate: 150,
+        dimensions: { world: 'us' },
+        taxVersion: 2,
+        taxAmountCents: 800,
+        amountCents: 10_800,
+        metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      },
+      {
+        id: 'inv-eur-on-jpy',
+        status: 'sent',
+        date: '2026-02-12',
+        currency: 'EUR',
+        exchangeRate: 162,
+        dimensions: { world: 'us' },
+        taxVersion: 2,
+        taxAmountCents: 500,
+        amountCents: 5_500,
+        metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      },
+    ],
+    usCreditNotes: [],
+    customers: [],
+  });
+
+  const usRow = rows.find(r => r.engine === 'us_sales_tax')!;
+  assert.equal(usRow.outputCurrency, 'USD');
+  assert.equal(usRow.netPayableCents, 800);
+  assert.equal(usRow.unconvertedCount, 1);
+  assert.equal(usRow.status, 'open');
+
+  // 2. Selecting the complete IL registration still keeps the summary Export CSV disabled when the US registration has unconverted docs
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: true,
+    workspaces: [{
+      ...ws,
+      currency: 'JPY',
+      dimensions: [{ id: 'world', name: 'World' }] as unknown as NonNullable<typeof ws.dimensions>,
+      taxProfiles: {
+        books: {
+          name: 'Tokyo Group',
+          place: { country: 'IL' },
+          registrations: [{ kind: 'vat', number: '519000222', place: { country: 'IL' }, filing: 'monthly' }],
+        },
+        labels: {
+          'world:us': {
+            name: 'US Branch',
+            place: { country: 'US', state: 'TX' },
+            registrations: [{ kind: 'sales_tax', number: 'TX-999', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
+          },
+        },
+      },
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: [{
+      id: 'inv-eur-on-jpy',
+      invoiceNumber: 'US-EUR-1',
+      customerId: 'c1',
+      customerName: 'Austin Buyer',
+      status: 'sent',
+      date: '2026-02-12',
+      dueDate: '2026-03-12',
+      currency: 'EUR',
+      exchangeRate: 162,
+      dimensions: { world: 'us' },
+      taxVersion: 2,
+      taxAmountCents: 500,
+      amountCents: 5_500,
+      metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      items: [],
+    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [],
+    creditNotes: [],
+    vendorCredits: [],
+    customers: [],
+    accounts: [],
+  });
+
+  render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Tokyo Group · 519000222' })));
+  // First row (Tokyo Group IL VAT) is selected and complete, so its individual boxes CSV is enabled,
+  // while the multi-registration summary Export CSV remains disabled due to US Branch's excluded EUR doc.
+  assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+  assert.equal((screen.getByRole('button', { name: 'Export return boxes CSV' }) as HTMLButtonElement).disabled, false);
+});
+

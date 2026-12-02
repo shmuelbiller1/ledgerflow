@@ -66,7 +66,7 @@ test('C-53: auditor CSV adds two-person rule, active delegations, and expired or
   assert.match(viewRow[12], /from owner@acme\.test \(u-owner\) until 2026-12-20 \(delegate not an eligible writer\)/);
 });
 
-test('C-53: bookkeeper without an active incoming delegation shows On — cannot approve', () => {
+test('C-53: bookkeeper without an active incoming delegation shows On — cannot approve, and sole approver discloses bill selfApproved exception', () => {
   const rows = accessReviewRows({
     ownerUid: 'u-owner',
     members: ['u-book'],
@@ -74,11 +74,19 @@ test('C-53: bookkeeper without an active incoming delegation shows On — cannot
     requireTwoStep: false,
     auditLogs: [],
   });
-  const csv = auditorAccessReviewCsvRows(rows, {
+  const options = {
     twoPersonRule: true,
     asOfDate: '2026-12-02',
     approvalDelegates: [{ from: 'u-owner', to: 'u-book', until: '2026-11-01' }],
-  });
+  };
+  const summary = auditorApprovalSummary(rows, options);
+  assert.match(summary.summary, /sole-approver exception.*selfApproved/);
+
+  const csv = auditorAccessReviewCsvRows(rows, options);
+  assert.equal(
+    csv[0][9],
+    'On — sole approver: may approve others; never own invoices, may self-approve own over-limit bills (selfApproved)',
+  );
   assert.equal(csv[1][9], 'On — cannot approve');
 });
 

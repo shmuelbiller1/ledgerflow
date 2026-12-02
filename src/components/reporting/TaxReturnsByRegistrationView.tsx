@@ -330,7 +330,7 @@ export default function TaxReturnsByRegistrationView({
       onStartDateChange={setStartDate}
       onEndDateChange={setEndDate}
       validDates={validDates}
-      canExportCsv={rows.length > 0 && complete && (selectedRow ? selectedRow.unconvertedCount === 0 : true)}
+      canExportCsv={rows.length > 0 && complete && rows.every(r => r.unconvertedCount === 0)}
       canPrint={rows.length > 0}
       onExportCsv={exportCsv}
       alerts={filedAlert}
@@ -382,6 +382,11 @@ export default function TaxReturnsByRegistrationView({
                 cell: r => (
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <span>{statusLabel(r.status)}</span>
+                    {r.unconvertedCount > 0 && (
+                      <span className="text-xs text-amber-500">
+                        ({fill(reportText('r.trr.excluded-count', '{count} excluded'), { count: r.unconvertedCount })})
+                      </span>
+                    )}
                     {r.changesSinceFiling && r.changesSinceFiling.length > 0 && (
                       <span className="text-xs text-amber-500">
                         ({fill(reportText('r.trr.changed-count', '{count} changed'), { count: r.changesSinceFiling.length })})

@@ -274,3 +274,62 @@ test('C-57: cross-border EU reverse charge, Eilat special area, metadata.vatNumb
   assert.ok(mixedInv.items.some(i => i.bucket === 'displaced' && i.rule.id === 'us-ny-standard'));
   assert.ok(mixedInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'us-ny-standard'));
 });
+
+test('C-57: destination replacement clears inherited Eilat special area, and untaxed US bills emit taxCollectedBySeller=no', () => {
+  // 1. Seller in Eilat billing Tel Aviv clears inherited district: 'eilat' so standard IL VAT applies
+  const ilEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles: {
+      books: { name: 'Eilat Dealer', place: { country: 'IL', city: 'Eilat', district: 'eilat' } },
+    },
+    invoices: [{
+      id: 'inv-tlv-from-eilat',
+      number: 'IL-TLV-1',
+      status: 'sent',
+      date: '2026-05-14',
+      metadata: { taxPlace: { country: 'IL', city: 'Tel Aviv' } },
+      items: [],
+    }],
+  });
+  const tlvInv = ilEntries.find(e => e.id === 'invoice:inv-tlv-from-eilat')!;
+  assert.equal(tlvInv.composed.facts.district, undefined);
+  assert.deepEqual(tlvInv.composed.facts.city?.values, ['Tel Aviv']);
+  assert.equal(tlvInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'il-vat-area-eilat'), false);
+  assert.ok(tlvInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'il-vat-2025-01-01'));
+
+  // 2. US Texas bill with explicit taxAmountCents: 0 emits taxCollectedBySeller='no' and applies TX use tax,
+  // while a stub bill with no tax fields recorded leaves taxCollectedBySeller absent.
+  const txEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles: {
+      books: { name: 'Austin Studio', place: { country: 'US', state: 'TX' } },
+    },
+    bills: [
+      {
+        id: 'bill-tx-zero',
+        number: 'B-TX-0',
+        status: 'approved',
+        date: '2026-05-15',
+        amountCents: 50_000,
+        taxAmountCents: 0,
+      },
+      {
+        id: 'bill-tx-unknown',
+        number: 'B-TX-UNK',
+        status: 'approved',
+        date: '2026-05-16',
+        amountCents: 50_000,
+      },
+    ],
+  });
+  const zeroBill = txEntries.find(e => e.id === 'bill:bill-tx-zero')!;
+  assert.deepEqual(zeroBill.composed.facts.taxCollectedBySeller?.values, ['no']);
+  assert.ok(zeroBill.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')));
+
+  const unknownBill = txEntries.find(e => e.id === 'bill:bill-tx-unknown')!;
+  assert.equal(unknownBill.composed.facts.taxCollectedBySeller, undefined);
+  assert.equal(unknownBill.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')), false);
+});
+

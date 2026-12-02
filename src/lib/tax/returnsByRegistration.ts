@@ -108,9 +108,25 @@ export function listActiveRegistrations(
   return out;
 }
 
+function normalizeUsSalesDoc(doc: UsSalesDocument, bookCurrency: string): UsSalesDocument | null {
+  const docCurrency = String(doc.currency || bookCurrency).trim().toUpperCase();
+  if (docCurrency === 'USD') {
+    // Document figures are already in USD cents; strip any USD -> bookCurrency exchangeRate so
+    // usSalesTaxReturn never re-applies a non-USD book rate (e.g. USD -> JPY 150) as if converting to USD.
+    return { ...doc, currency: 'USD', exchangeRate: undefined };
+  }
+  if (bookCurrency === 'USD' && typeof doc.exchangeRate === 'number' && Number.isFinite(doc.exchangeRate) && doc.exchangeRate > 0) {
+    // On USD books, doc.exchangeRate converts docCurrency -> USD directly.
+    return { ...doc, currency: docCurrency, exchangeRate: doc.exchangeRate };
+  }
+  // On non-USD books, doc.exchangeRate targets bookCurrency rather than USD, so USD conversion is unavailable.
+  return null;
+}
+
 function countUnconvertedUsDocs(
   registration: string,
   input: BuildRegistrationReturnsInput,
+  bookCurrency: string,
 ): number {
   const invoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
   let count = 0;
@@ -125,8 +141,7 @@ function countUnconvertedUsDocs(
         input.order,
       );
       if (!registrationsOn(seller, 'sales_tax', date).some(r => registrationKey(r) === registration)) continue;
-      const docCurrency = String(doc.currency || input.baseCurrency).trim().toUpperCase();
-      if (docCurrency !== 'USD' && !(doc.exchangeRate && doc.exchangeRate > 0)) {
+      if (normalizeUsSalesDoc(doc, bookCurrency) === null) {
         count++;
       }
     }
@@ -186,18 +201,36 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
     }
 
     if (registration.kind === 'sales_tax' && country === 'US' && Boolean(state)) {
-      const unconvertedCount = countUnconvertedUsDocs(key, input);
-      // Exclude non-USD documents lacking a USD exchange rate so their minor units are never read as USD cents.
-      const isUsdReady = (doc: UsSalesDocument) => {
-        const docCurrency = String(doc.currency || bookCurrency).trim().toUpperCase();
-        return docCurrency === 'USD' || Boolean(doc.exchangeRate && doc.exchangeRate > 0);
-      };
+      const unconvertedCount = countUnconvertedUsDocs(key, input, bookCurrency);
+      const rawInvoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
+      const usdInvoices = input.usInvoices
+        .map(doc => normalizeUsSalesDoc(doc, bookCurrency))
+        .filter((doc): doc is UsSalesDocument => doc !== null);
+      const usdInvoiceIds = new Set(usdInvoices.map(i => i.id));
+      const usdCreditNotes = input.usCreditNotes
+        .map(doc => {
+          const normalized = normalizeUsSalesDoc(doc, bookCurrency);
+          if (!normalized) return null;
+          if (!normalized.invoiceId || usdInvoiceIds.has(normalized.invoiceId)) return normalized;
+          const parent = rawInvoicesById.get(normalized.invoiceId);
+          if (!parent) return normalized;
+          return {
+            ...normalized,
+            customerId: normalized.customerId ?? parent.customerId,
+            dimensions: normalized.dimensions ?? parent.dimensions,
+            shippingAddress: normalized.shippingAddress ?? parent.shippingAddress,
+            metadata: normalized.metadata?.taxPlace || !parent.metadata?.taxPlace
+              ? normalized.metadata
+              : { ...(normalized.metadata || {}), taxPlace: parent.metadata.taxPlace },
+          };
+        })
+        .filter((doc): doc is UsSalesDocument => doc !== null);
       const usSales = usSalesTaxReturn({
         registration: key,
         profiles: input.profiles,
         order: input.order,
-        invoices: input.usInvoices.filter(isUsdReady),
-        creditNotes: input.usCreditNotes.filter(isUsdReady),
+        invoices: usdInvoices,
+        creditNotes: usdCreditNotes,
         customers: input.customers,
         startDate: input.startDate,
         endDate: input.endDate,

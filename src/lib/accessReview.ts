@@ -288,6 +288,28 @@ function delegationInactiveReason(
   return null;
 }
 
+function countEffectiveApprovers(
+  rows: readonly AccessReviewRow[],
+  delegates: readonly ApprovalDelegate[],
+  byUid: ReadonlyMap<string, AccessReviewRow>,
+  asOfDate: string,
+): number {
+  const activeIncomingUids = new Set<string>();
+  for (const d of delegates) {
+    if (delegationInactiveReason(d, byUid, asOfDate) === null) {
+      activeIncomingUids.add(d.to);
+    }
+  }
+  let count = 0;
+  for (const row of rows) {
+    if (row.roleOnly) continue;
+    const isNative = row.role === 'owner' || row.role === 'accountant';
+    const isDelegated = !isNative && row.role !== 'viewer' && activeIncomingUids.has(row.uid);
+    if (isNative || isDelegated) count++;
+  }
+  return count;
+}
+
 export function auditorApprovalSummary(
   rows: readonly AccessReviewRow[],
   options: AuditorAccessReviewOptions,
@@ -300,9 +322,13 @@ export function auditorApprovalSummary(
     if (delegationInactiveReason(d, byUid, options.asOfDate) === null) activeCount++;
     else inactiveCount++;
   }
-  const ruleLabel = options.twoPersonRule
-    ? 'Two-person rule: On (preparers cannot approve their own over-limit invoices or pay runs)'
-    : 'Two-person rule: Off';
+  const soleApprover = countEffectiveApprovers(rows, delegates, byUid, options.asOfDate) <= 1;
+  let ruleLabel = 'Two-person rule: Off';
+  if (options.twoPersonRule) {
+    ruleLabel = soleApprover
+      ? 'Two-person rule: On (preparers cannot approve their own over-limit invoices or pay runs; sole-approver exception permits self-approving over-limit bills, recorded as selfApproved)'
+      : 'Two-person rule: On (preparers cannot approve their own over-limit invoices, bills, or pay runs)';
+  }
   const delLabel = activeCount > 0
     ? `${activeCount} active approval delegation${activeCount === 1 ? '' : 's'} as of ${options.asOfDate}`
     : `No active approval delegations as of ${options.asOfDate}`;
@@ -328,6 +354,7 @@ export function auditorAccessReviewCsvRows(
   };
   const delegates = options.approvalDelegates ?? [];
   const twoPersonOn = options.twoPersonRule === true;
+  const soleApprover = countEffectiveApprovers(rows, delegates, byUid, options.asOfDate) <= 1;
 
   return rows.map((row, idx) => {
     const outgoingActive: string[] = [];
@@ -351,9 +378,13 @@ export function auditorAccessReviewCsvRows(
     let twoPersonCell = 'Off';
     if (twoPersonOn) {
       if (nativeApprover) {
-        twoPersonCell = 'On — may approve others, never own';
+        twoPersonCell = soleApprover
+          ? 'On — sole approver: may approve others; never own invoices, may self-approve own over-limit bills (selfApproved)'
+          : 'On — may approve others, never own';
       } else if (delegatedApprover) {
-        twoPersonCell = 'On — delegated approver for others (invoices & bills), never own';
+        twoPersonCell = soleApprover
+          ? 'On — sole delegated approver: may approve others; never own invoices, may self-approve own over-limit bills (selfApproved)'
+          : 'On — delegated approver for others (invoices & bills), never own';
       } else {
         twoPersonCell = 'On — cannot approve';
       }

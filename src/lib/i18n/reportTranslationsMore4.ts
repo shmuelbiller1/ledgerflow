@@ -617,6 +617,7 @@ export const FIFTH_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.ila.reason.needed', en: 'Above threshold before VAT for a business buyer — enter the 9-digit ITA number in Sales.', he: 'מעל הסף לפני מע״מ ללקוח עסקי — הזינו את מספר ההקצאה בן 9 הספרות במכירות.' },
   { key: 'r.trr.loading', en: 'tax registrations and return history', he: 'רישומי מס והיסטוריית דיווחים' },
   { key: 'r.trr.retry-filed', en: 'Try again', he: 'ניסיון חוזר' },
+  { key: 'r.trr.excluded-count', en: '{count} excluded', he: '{count} הוחרגו' },
   { key: 'r.trr.unconverted-us', en: '{count} non-USD sale document(s) under this US permit lack a USD exchange rate and are excluded until a rate is recorded.', he: '{count} מסמכי מכירה שאינם בדולר תחת רישיון מס אמריקאי זה חסרים שער חליפין לדולר ואינם נכללים עד לרישום שער.' },
   { key: 'r.trr.mixed-equipment', en: '{count} purchase bill(s) mix fixed-asset and ordinary lines and remain in Other input VAT until split.', he: '{count} חשבוניות רכש משלבות שורות ציוד ושורות רגילות ונשארות בתשומות אחרות עד לפיצול.' },
   { key: 'r.trr.box.sales-tax-collected', en: 'Sales tax collected', he: 'מס מכירה שנגבה' },

@@ -4,6 +4,7 @@
  * item metadata, then runs `evaluateRules(allTaxRules(), ...)` so every entry exposes its
  * applied, displaced, blocked, and undecided rules alongside official authority sources.
  */
+import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
 import { ilVatAreaFacts } from '../tax/ilVat';
 import { documentEntityLabels } from '../tax/ilVatReturn';
 import { placeState, type TaxPlace, type TaxProfiles } from '../tax/profile';
@@ -87,7 +88,7 @@ export interface OutcomeBillLineInput {
   dimensions?: Record<string, string>;
 }
 
-export interface OutcomeBillInput {
+export interface OutcomeBillInput extends DocumentTaxInput {
   id: string;
   number?: string;
   billNumber?: string;
@@ -100,8 +101,6 @@ export interface OutcomeBillInput {
   splits?: OutcomeBillLineInput[];
   items?: OutcomeBillLineInput[];
   selfAssessedTaxCents?: number;
-  taxCents?: number;
-  taxAmountCents?: number;
   metadata?: {
     paymentType?: string;
     payeeResidence?: string;
@@ -155,6 +154,35 @@ export function summarizeTaxEffect(effect: TaxEffect): string {
     case 'sales-tax-holiday':
       return `Sales tax holiday (${effect.holiday})`;
   }
+}
+
+const PLACE_SUB_ATTRIBUTES: ReadonlySet<FactAttribute> = new Set(['state', 'county', 'city', 'district']);
+
+function clearInheritedPlaceFacts(base: ComposedFacts): ComposedFacts {
+  const facts: ComposedFacts['facts'] = { ...base.facts };
+  for (const attr of PLACE_SUB_ATTRIBUTES) {
+    delete facts[attr];
+  }
+  const conflicts = base.conflicts.filter(c => !PLACE_SUB_ATTRIBUTES.has(c.attribute));
+  return { facts, conflicts };
+}
+
+function isFiniteRecordedNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function resolveBillTaxCollectedBySeller(bill: OutcomeBillInput): string | undefined {
+  if (bill.metadata?.taxCollectedBySeller) {
+    return String(bill.metadata.taxCollectedBySeller);
+  }
+  const computedTax = calculateDocumentTax(bill);
+  if (computedTax > 0) return 'yes';
+  const hasExplicitTaxData =
+    isFiniteRecordedNumber(bill.taxAmountCents)
+    || isFiniteRecordedNumber(bill.taxCents)
+    || isFiniteRecordedNumber(bill.salesTaxCents)
+    || isFiniteRecordedNumber(bill.taxRate);
+  return hasExplicitTaxData ? 'no' : undefined;
 }
 
 function mergeDocumentFacts(base: ComposedFacts, extra: Array<Fact & { fromLabel: string }>): ComposedFacts {
@@ -357,23 +385,31 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
     const place = inv.metadata?.taxPlace || inv.shippingAddress || custPlace;
     const docExtra: Array<Fact & { fromLabel: string }> = [];
+    let effectiveBase = base;
 
     if (place) {
       const destCountry = String(place.country || '').trim().toUpperCase();
+      const st = placeState(place);
+      const destCounty = String(place.county || '').trim();
+      const destCity = String(place.city || '').trim();
+      const destDistrict = String((place as { district?: string }).district || '').trim();
+      const hasExplicitPlace = Boolean(destCountry || st || destCounty || destCity || destDistrict);
       const sameCountryOrUnset = !sellerCountry || !destCountry || destCountry === sellerCountry;
-      if (sameCountryOrUnset) {
+      if (hasExplicitPlace && sameCountryOrUnset) {
+        // Replace the destination's sub-national geographical facts as a unit so inherited seller
+        // special areas (e.g. district: 'eilat') do not leak onto ordinary destinations.
+        effectiveBase = clearInheritedPlaceFacts(base);
         const effectiveCountry = destCountry || sellerCountry;
-        const st = placeState(place);
         if (destCountry) docExtra.push({ attribute: 'country', value: destCountry, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
         if (st) docExtra.push({ attribute: 'state', value: st, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (place.county) docExtra.push({ attribute: 'county', value: String(place.county).trim(), fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (place.city) docExtra.push({ attribute: 'city', value: String(place.city).trim(), fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+        if (destCounty) docExtra.push({ attribute: 'county', value: destCounty, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+        if (destCity) docExtra.push({ attribute: 'city', value: destCity, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
         if (effectiveCountry === 'IL') {
           for (const areaFact of ilVatAreaFacts({ ...place, country: 'IL' })) {
             docExtra.push({ ...areaFact, fromLabel: 'invoice.place' });
           }
-        } else if ((place as { district?: string }).district) {
-          docExtra.push({ attribute: 'district', value: String((place as { district?: string }).district).trim(), fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+        } else if (destDistrict) {
+          docExtra.push({ attribute: 'district', value: destDistrict, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
         }
       }
     }
@@ -404,7 +440,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
       docExtra.push({ attribute: 'supplyKind', value: String(inv.metadata.supplyKind), fromLabel: 'invoice', evidence: { kind: 'declared' } });
     }
 
-    const docComposed = mergeDocumentFacts(base, docExtra);
+    const docComposed = mergeDocumentFacts(effectiveBase, docExtra);
     const lines = inv.items && inv.items.length > 0 ? inv.items : null;
     const outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }> = [];
     const displayLineFacts: Array<Fact & { fromLabel: string }> = [];
@@ -451,10 +487,9 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     if (bill.metadata?.supplyKind) {
       docExtra.push({ attribute: 'supplyKind', value: String(bill.metadata.supplyKind), fromLabel: 'bill', evidence: { kind: 'declared' } });
     }
-    const collected = bill.metadata?.taxCollectedBySeller
-      || ((bill.taxAmountCents || bill.taxCents || 0) > 0 ? 'yes' : undefined);
+    const collected = resolveBillTaxCollectedBySeller(bill);
     if (collected) {
-      docExtra.push({ attribute: 'taxCollectedBySeller', value: String(collected), fromLabel: 'bill', evidence: { kind: 'declared' } });
+      docExtra.push({ attribute: 'taxCollectedBySeller', value: collected, fromLabel: 'bill', evidence: { kind: 'declared' } });
     }
 
     const docComposed = mergeDocumentFacts(base, docExtra);
