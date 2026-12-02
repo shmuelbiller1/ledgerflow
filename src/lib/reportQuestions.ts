@@ -16,6 +16,7 @@ export const REPORT_QUESTIONS: Readonly<Record<string, { en: string; he: string 
   'gross-profit-by-customer': { en: 'Which customers earn me the most?', he: 'אילו לקוחות מרוויחים לי הכי הרבה?' },
   compare: { en: 'How does one thing compare with another?', he: 'איך דבר אחד משתווה לאחר?' },
   'tax-returns-by-registration': { en: 'What is open, ready, or filed for each tax registration?', he: 'מה פתוח, מוכן או הוגש לכל רישום מס?' },
+  'sales-tax-by-place': { en: 'How much taxable, exempt, and tax did I bill in each state and city?', he: 'כמה מכירות חייבות, פטורות ומס חויבו בכל מדינה ועיר?' },
 };
 
 /** The question in this language, or "" for a report without one. */

@@ -43,6 +43,7 @@ const REPORT_GROUP: Record<string, GroupId> = {
   'shipping-methods': 'Sales',
   'sales-tax-holidays': 'Tax',
   'tax-returns-by-registration': 'Tax',
+  'sales-tax-by-place': 'Tax',
   'purchase-trends': 'Purchases',
   'purchase-price-variance': 'Purchases',
   'vendor-quotes-compare': 'Purchases',

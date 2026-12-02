@@ -368,6 +368,8 @@ export const SCREEN_HELP: Record<string, Record<string, string>> = {
       "One triage queue for what needs an accountant's review: open entry questions, held invoices, purchase orders and expense claims awaiting approval, unposted manual journal adjustments, and open period-lock exceptions. Filter by category and jump straight to the screen and record where each item is answered, approved, posted or closed. The queue reads current workspace state and posts nothing on its own.",
     "tax-returns-by-registration":
       "Review one tax return row per registration in force for the period across your books and entity labels, with open, ready, or filed status. Select an Israeli VAT dealer number or US state sales-tax permit to inspect its computed return boxes, post-filing differences, and CSV export. Calculation status only: check figures with an accountant before filing with any tax authority.",
+    "sales-tax-by-place":
+      "Inspect taxable sales, exempt sales, and tax collected grouped by destination country, state, county, and city for the chosen period, with credit notes netted in-period. Unplaced sales and unconverted foreign-currency documents are reported separately rather than guessed or mixed into book currency. Click a row's document count to inspect the invoice in Sales, or export the schedule to CSV.",
   },
   settings: {
     "branding-profiles": "Give a label (one property, shop or company) its own logo, colour, address and footer. PDFs for documents on that label use it; anything it leaves blank comes from its parent label, then from the books' branding in Branding & PDFs.",
