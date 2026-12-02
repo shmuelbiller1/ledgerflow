@@ -232,15 +232,21 @@ describe('SEC-6: money integrity through the ledger doors (FIN-01/02/03)', { ski
     assert.equal(await txCount(wsA), beforeA, 'the outsider refusal posted nothing');
 
     // The bookkeeper CAN reverse: a mirrored reversal entry is created and the original is marked.
-    const reversed = await cmd('journal.reverse', tokAccountantA, { id: postedId, reason: `SEC6 correction ${tag}` });
-    assert.equal(reversed.status, 200, `the accountant should reverse, got ${reversed.status} (${reversed.text.slice(0, 200)})`);
-    const revData = reversed.json as { data?: { reversal?: { id?: string; type?: string; lines?: Array<{ amountCents: number }>; totalAmountCents?: number } } };
+    const reversed = await cmd('journal.reverse', tokBookkeeperA, { id: postedId, reason: `SEC6 correction ${tag}` });
+    assert.equal(reversed.status, 200, `the bookkeeper should reverse, got ${reversed.status} (${reversed.text.slice(0, 200)})`);
+    const revData = reversed.json as { data?: { reversal?: { id?: string; type?: string; lines?: Array<{ accountId: string; amountCents: number }>; totalAmountCents?: number } } };
     assert.equal(revData.data?.reversal?.type, 'reversal', 'the created entry is a reversal');
-    assert.equal((revData.data?.reversal?.lines ?? []).reduce((sum, l) => sum + l.amountCents, 0), 0, 'the reversal entry is itself balanced');
+    // The reversal MIRRORS the original (flipped signs, not a copy): expense -8000 and cash +8000
+    // persisted exactly, so the pair nets the books back to zero instead of doubling the effect.
+    const reversalLines = revData.data?.reversal?.lines ?? [];
+    assert.deepEqual(reversalLines.filter(l => l.accountId === expenseA).map(l => l.amountCents), [-8000], 'the expense side is mirrored exactly');
+    assert.deepEqual(reversalLines.filter(l => l.accountId === cashA).map(l => l.amountCents), [8000], 'the cash side is mirrored exactly');
+    assert.equal(reversalLines.reduce((sum, l) => sum + l.amountCents, 0), 0, 'the reversal entry is itself balanced');
     assert.equal(await txCount(wsA), beforeA + 1, 'exactly one reversal entry was created');
     const origAfter = (await db.collection('transactions').doc(postedId).get()).data() as { reversalEventId?: string };
     assert.ok(origAfter.reversalEventId, 'the original carries the reversal event id');
-    const again = await cmd('journal.reverse', tokAccountantA, { id: postedId, reason: 'twice' });
+    assert.equal(origAfter.reversalEventId, revData.data?.reversal?.id, 'the marker names the reversal entry itself');
+    const again = await cmd('journal.reverse', tokBookkeeperA, { id: postedId, reason: 'twice' });
     assert.equal(again.status, 400, `reversing twice must be refused, got ${again.status} (${again.text.slice(0, 160)})`);
     assert.equal(await txCount(wsA), beforeA + 1, 'the double-reverse refusal posted nothing');
 
