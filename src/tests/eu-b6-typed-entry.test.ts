@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planTypedEntry, splitTyped } from '../lib/typedEntryPlan';
-import { makeTransaction } from './fixtures';
+import { makeChartAccount, makeTransaction } from './fixtures';
 import { expenseAccounts } from './helpers/expenseAccounts';
 import { formatCurrency } from '../lib/utils';
 import type { AutoRule } from '../types';
@@ -46,4 +46,66 @@ test('EU-B6: #label and @vendor', () => {
   const plan = planTypedEntry({ ...base, text: 'paid $40 gas #maui #nowhere @Shell', description: 'gas #maui #nowhere @Shell', rules: [gasRule] });
   assert.deepEqual([plan.labels, plan.unknownLabels, plan.payee, plan.description], [{ property: 'maui' }, ['nowhere'], 'Shell', 'gas']);
   assert.equal(plan.preview, `Fuel · Property: Maui house · ${ils(4000)} from Bank`);
+});
+
+// The money side (lane B review of EU-B6): never "the first bank account" when there are several. By hand, with a
+// Bank, a Chase Checking, a Petty Cash box and an Amex card in a yen workspace:
+// - "paid ¥4000 gas" → asks which account the money came from (four candidates, no history);
+// - "paid 4000 gas chase" → Chase Checking (its own word in the text); "… amex" → the card; "… cash" → Petty Cash;
+// - "… card" with no card account → asks, never the bank; choosing the bank then posts from it;
+// - "Acme Hosting" paid twice from Chase → Chase (same account as the last 2 times);
+// - income ("received 4000 consulting") is never paid into a card.
+const many = [
+  ...expenseAccounts('office', 'fuel', 'hosting'),
+  makeChartAccount({ id: 'chase', code: '1010', name: 'Chase Checking', type: 'asset', category: 'Cash' }),
+  makeChartAccount({ id: 'petty', code: '1020', name: 'Petty Cash', type: 'asset', category: 'Cash' }),
+  makeChartAccount({ id: 'amex', code: '2100', name: 'Amex Business Card', type: 'liability', category: 'Credit Card' }),
+  makeChartAccount({ id: 'sales', code: '4000', name: 'Consulting', type: 'income', category: 'Revenue' }),
+];
+const jpy = (c: number) => formatCurrency(c, 'JPY');
+const yenBase = { ...base, amountCents: 4000, accounts: many, format: jpy, rules: [gasRule] };
+
+test('EU-B6 money side: several bank/cash/card accounts and nothing said — it asks', () => {
+  const plan = planTypedEntry({ ...yenBase, text: 'paid 4000 gas', description: 'gas' });
+  assert.equal(plan.accountId, 'fuel');
+  assert.equal(plan.cashAccountId, undefined, 'never the first bank account');
+  assert.match(plan.question, /Which account did the money come from\?/);
+  assert.deepEqual(plan.moneyAccounts.map(a => a.id), ['bank', 'chase', 'petty', 'amex']);
+  assert.equal(plan.preview, `Fuel · ${jpy(4000)} from (choose the account)`);
+  const chosen = planTypedEntry({ ...yenBase, text: 'paid 4000 gas', description: 'gas', chosenMoneyAccountId: 'petty' });
+  assert.deepEqual([chosen.question, chosen.cashAccountId, chosen.cashBecause], ['', 'petty', 'chosen by you']);
+  assert.equal(chosen.preview, `Fuel · ${jpy(4000)} from Petty Cash`);
+});
+
+test('EU-B6 money side: the text names the account or its kind', () => {
+  const pick = (text: string) => planTypedEntry({ ...yenBase, text, description: 'gas' });
+  assert.deepEqual([pick('paid 4000 gas chase').cashAccountId, pick('paid 4000 gas chase').cashBecause], ['chase', 'named in the text']);
+  assert.equal(pick('paid 4000 gas amex').cashAccountId, 'amex');
+  assert.deepEqual([pick('paid 4000 gas card').cashAccountId, pick('paid 4000 gas card').cashBecause], ['amex', 'the card account']);
+  assert.equal(pick('paid 4000 gas cash').cashAccountId, 'petty');
+  // "check" names a bank but two are not cash boxes (Bank, Chase Checking): ask which bank
+  assert.match(pick('paid 4000 gas by check').question, /Which bank account did the money come from\?/);
+});
+
+test('EU-B6 money side: a kind of account the books do not have is asked about, not swapped for the bank', () => {
+  const plan = planTypedEntry({ ...base, text: 'paid $40 gas card', description: 'gas', rules: [gasRule] });
+  assert.equal(plan.cashAccountId, undefined);
+  assert.match(plan.question, /The text says card, but there is no card account/);
+  const chosen = planTypedEntry({ ...base, text: 'paid $40 gas card', description: 'gas', rules: [gasRule], chosenMoneyAccountId: 'bank' });
+  assert.deepEqual([chosen.question, chosen.cashAccountId], ['', 'bank']);
+});
+
+test('EU-B6 money side: one bank account is used and says why; history picks among several', () => {
+  const single = planTypedEntry({ ...base, text: 'paid $40 gas', description: 'gas', rules: [gasRule] });
+  assert.deepEqual([single.cashAccountId, single.cashBecause], ['bank', 'the only bank or cash account']);
+  const fromChase = (n: number) => makeTransaction({ id: `c${n}`, description: 'Acme Hosting', payee: 'Acme Hosting', status: 'completed', totalAmountCents: 4000,
+    lines: [{ accountId: 'hosting', amountCents: 4000 }, { accountId: 'chase', amountCents: -4000 }] });
+  const plan = planTypedEntry({ ...yenBase, rules: [], text: 'paid 4000 Acme Hosting', description: 'Acme Hosting', history: [fromChase(1), fromChase(2)] });
+  assert.deepEqual([plan.accountId, plan.cashAccountId, plan.cashBecause], ['hosting', 'chase', 'same account as the last 2 times']);
+});
+
+test('EU-B6 money side: income goes into a bank or cash box, never a card', () => {
+  const plan = planTypedEntry({ ...yenBase, rules: [], isExpense: false, text: 'received 4000 consulting', description: 'consulting', chosenAccountId: 'sales' });
+  assert.deepEqual(plan.moneyAccounts.map(a => a.id), ['bank', 'chase', 'petty']);
+  assert.match(plan.question, /Which account did the money go into\?/);
 });

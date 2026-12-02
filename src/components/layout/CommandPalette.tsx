@@ -65,12 +65,17 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   // EU-B6: the account comes from the bank rules or the payee's history, never "the first expense account"; the
   // preview is in the workspace currency and is confirmed before anything posts
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  // the books' currency: the workspace's own, else the open books' (the store already resolved an old workspace's)
+  const openBooksCurrency = useLedgerStore(s => s.baseCurrency);
+  const booksCurrency = workspace?.currency || openBooksCurrency;
   // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in
   const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return parseNaturalLanguageEntry(query, workspace?.currency || 'USD');
-  }, [query, workspace?.currency]);
+    return parseNaturalLanguageEntry(query, booksCurrency);
+  }, [query, booksCurrency]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
+  // EU-B6: the bank, cash or card account, when the plan has to ask which one
+  const [chosenMoneyAccountId, setChosenMoneyAccountId] = useState('');
   const [confirming, setConfirming] = useState(false);
   // MU-01 (review on #1070): a preview confirmed in one currency is never posted after the books switch currency
   const [confirmCurrency, setConfirmCurrency] = useState(workspace?.currency);
@@ -86,9 +91,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       text: query, amountCents: parsedIntent.amountCents || 0, isExpense: parsedIntent.action === 'expense',
       description: parsedIntent.description || '', parsedPayee: parsedIntent.payee, accounts: ledger.accounts, rules,
       history: ledger.transactions, nodes: dimensionNodes || [], labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
-      format: cents => formatCurrency(cents, workspace?.currency || 'USD'), chosenAccountId,
+      format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
     });
-  }, [parsedIntent, query, ledger.accounts, ledger.transactions, rules, dimensionNodes, workspace, chosenAccountId]);
+  }, [parsedIntent, query, ledger.accounts, ledger.transactions, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
   const typedAccounts = ledger.accounts.filter(a => !a.isArchived && (plan?.isExpense ? ['expense', 'cost_of_goods'] : ['income']).includes(a.type));
 
   const handleExecuteIntent = async () => {
@@ -120,7 +125,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           }
         ]
       });
-      setQuery(''); setConfirming(false); setChosenAccountId('');
+      setQuery(''); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId('');
       onClose();
     } else if (parsedIntent.type === 'project' && parsedIntent.projectName) {
       await addEntity('projects', {
@@ -236,7 +241,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
               label: `${line.description || t.description} (in ${accName})`,
-              category: `Transaction Line • ${formatCurrency(Math.abs(amount), t.currency || 'USD')} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+              category: `Transaction Line • ${formatCurrency(Math.abs(amount), t.currency || booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -373,7 +378,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory]);
+  }, [query, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -511,7 +516,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                         <p className="text-sm font-bold tracking-wide uppercase text-indigo-200">Instant Command Execution (Press Enter)</p>
                         <p className="text-base font-semibold" data-testid="typed-entry-preview">{plan ? plan.preview : parsedIntent.displaySummary}</p>
                         {plan && (plan.because || plan.question || plan.unknownLabels.length > 0) && (
-                          <p className="text-xs text-indigo-100">{plan.question || `${plan.because}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
+                          <p className="text-xs text-indigo-100">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
                         )}
                       </div>
                     </div>
@@ -527,6 +532,16 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                         className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
                         <option value="">Choose…</option>
                         {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {plan && !plan.cashAccountId && plan.amountCents > 0 && plan.moneyAccounts.length > 0 && (
+                    <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
+                      {plan.isExpense ? 'Paid from' : 'Paid into'}
+                      <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
+                        className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
+                        <option value="">Choose…</option>
+                        {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
                     </label>
                   )}

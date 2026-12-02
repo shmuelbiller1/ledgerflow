@@ -3,6 +3,11 @@
  * workspace's bank rules (the same `suggestFromRules` the bank feed runs), else from the payee's history (every earlier
  * entry to one account); when neither says, the plan asks instead of guessing. `#label` picks a label value by its
  * code or description, `@vendor` names the payee. The preview is in the workspace's currency and must be confirmed.
+ *
+ * The money side gets the same care (review of EU-B6, lane B): it is never simply "the first bank account". With
+ * one bank/cash account that is the one; with more, the account the person chose, an account the text names
+ * ("chase", "card", "cash"), or the account the payee's earlier entries all used; otherwise the plan asks. A
+ * word that names a kind of account the books do not have ("card" with no card account) asks too.
  */
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
 import { suggestFromRules } from './bankRules';
@@ -19,6 +24,10 @@ export interface TypedEntryPlan {
   because?: string;
   cashAccountId?: string;
   cashAccountName?: string;
+  /** where the money account came from, in words ("the only bank account", "named in the text", …) */
+  cashBecause?: string;
+  /** the accounts money can come from or go into, for the chooser when the plan asks */
+  moneyAccounts: Array<{ id: string; name: string; code?: string }>;
   labels: Record<string, string>;
   /** `#words` that matched no label value (said, never dropped silently) */
   unknownLabels: string[];
@@ -52,8 +61,10 @@ export function planTypedEntry(input: {
   format: (cents: number) => string;
   /** the account the person chose when asked */
   chosenAccountId?: string;
+  /** the bank, cash or card account the person chose when asked */
+  chosenMoneyAccountId?: string;
 }): TypedEntryPlan {
-  const { text, amountCents, isExpense, accounts, rules, history, nodes, labelNames, format, chosenAccountId } = input;
+  const { text, amountCents, isExpense, accounts, rules, history, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
@@ -92,17 +103,100 @@ export function planTypedEntry(input: {
       because = `same as the last ${cal.sampleSize} times`;
     }
   }
-  const cash = accounts.find(a => live(a) && resolveAccountRole(a) === 'cash');
+  const money = chooseMoneyAccount({ text, isExpense, accounts, history, payee, description, chosenMoneyAccountId, live });
+  const cash = money.account;
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
   const question = !amountCents ? 'How much? Type an amount, e.g. $40.'
-    : !cash ? 'Add a bank or cash account first: the money has to come from somewhere.'
+    : !money.candidates.length ? 'Add a bank or cash account first: the money has to come from somewhere.'
       : !account ? `Which account is "${description}"? No rule or history says yet.`
-        : '';
+        : !cash ? money.question
+          : '';
   const preview = account
-    ? [account.name, ...labelText, `${format(amountCents)} ${isExpense ? 'from' : 'into'} ${cash?.name || 'the bank'}`].join(' · ')
+    ? [account.name, ...labelText, `${format(amountCents)} ${isExpense ? 'from' : 'into'} ${cash?.name || '(choose the account)'}`].join(' · ')
     : `${format(amountCents)} — choose the account`;
   return {
     question, accountId: account?.id, accountName: account?.name, because, cashAccountId: cash?.id, cashAccountName: cash?.name,
+    ...(money.because ? { cashBecause: money.because } : {}),
+    moneyAccounts: money.candidates.map(a => ({ id: a.id, name: a.name, ...(a.code ? { code: a.code } : {}) })),
     labels, unknownLabels, payee, description, amountCents, isExpense, preview,
   };
+}
+
+/** A credit card account: a liability the business pays with (it is where card spending is owed). */
+function isCardAccount(a: ChartAccount): boolean {
+  if (String(a.type).toLowerCase() !== 'liability') return false;
+  const words = `${a.name} ${a.category ?? ''} ${a.subtype ?? ''}`.toLowerCase();
+  return /credit[\s_-]*card|\bcard\b|\bvisa\b|\bamex\b|american express|mastercard/.test(words);
+}
+
+/** Words in an account's name that tell it apart from others ("Chase" in "Chase Checking"); generic words are left out. */
+const GENERIC_ACCOUNT_WORDS = new Set(['bank', 'account', 'accounts', 'checking', 'cheque', 'chequing', 'savings', 'saving', 'business',
+  'operating', 'main', 'card', 'credit', 'cash', 'petty', 'current', 'the', 'and', 'for', 'with', 'from']);
+const distinctiveWords = (name: string) =>
+  name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !GENERIC_ACCOUNT_WORDS.has(w) && !/^\d+$/.test(w));
+
+type MoneyHint = 'cash' | 'card' | 'bank';
+/** The kind of account the text names, if it names one ("paid 40 gas card" → card). */
+function moneyHint(text: string): MoneyHint | undefined {
+  const t = text.toLowerCase();
+  if (/\b(credit card|card|visa|amex|mastercard)\b/.test(t)) return 'card';
+  if (/\b(cash|petty cash)\b/.test(t)) return 'cash';
+  if (/\b(check|cheque|checking|wire|transfer|bank transfer)\b/.test(t)) return 'bank';
+  return undefined;
+}
+
+function chooseMoneyAccount(input: {
+  text: string; isExpense: boolean; accounts: readonly ChartAccount[]; history: readonly Transaction[];
+  payee?: string; description: string; chosenMoneyAccountId?: string; live: (a?: ChartAccount) => ChartAccount | undefined;
+}): { account?: ChartAccount; because?: string; question: string; candidates: ChartAccount[] } {
+  const { text, isExpense, accounts, history, payee, description, chosenMoneyAccountId, live } = input;
+  const cashAccounts = accounts.filter(a => live(a) && resolveAccountRole(a) === 'cash');
+  // money is paid out of a bank, cash box or card; it comes in to a bank or cash box (a card refund is a rare case: ask)
+  const candidates = [...cashAccounts, ...(isExpense ? accounts.filter(a => live(a) && isCardAccount(a)) : [])];
+  const from = isExpense ? 'come from' : 'go into';
+  const ask = (question: string) => ({ question, candidates });
+  if (!candidates.length) return ask('');
+
+  const chosen = candidates.find(a => a.id === chosenMoneyAccountId);
+  if (chosen) return { account: chosen, because: 'chosen by you', question: '', candidates };
+
+  // an account named in the text by a word only it has ("chase" → Chase Checking)
+  const lower = ` ${text.toLowerCase()} `;
+  const named = candidates.filter(a => distinctiveWords(a.name).some(w => lower.includes(` ${w} `) || lower.includes(` ${w},`)));
+  if (named.length === 1) return { account: named[0], because: 'named in the text', question: '', candidates };
+
+  const hint = moneyHint(text);
+  if (hint) {
+    const ofKind = candidates.filter(a => (hint === 'card' ? isCardAccount(a)
+      : hint === 'cash' ? resolveAccountRole(a) === 'cash' && /\bcash\b/i.test(a.name)
+        : resolveAccountRole(a) === 'cash' && !/\bcash\b/i.test(a.name)));
+    if (ofKind.length === 1) return { account: ofKind[0], because: `the ${hint} account`, question: '', candidates };
+    const kind = hint === 'card' ? 'card' : hint === 'cash' ? 'cash' : 'bank';
+    return ask(ofKind.length
+      ? `Which ${kind} account did the money ${from}?`
+      : `The text says ${kind}, but there is no ${kind} account: which account did the money ${from}?`);
+  }
+
+  if (candidates.length === 1) {
+    return { account: candidates[0], because: `the only ${isCardAccount(candidates[0]) ? 'card' : 'bank or cash'} account`, question: '', candidates };
+  }
+
+  // the payee's earlier entries, when every one of them used the same money account
+  const key = (payee || description).trim().toLowerCase();
+  if (key) {
+    const ids = new Set(candidates.map(a => a.id));
+    const used: string[] = [];
+    for (const t of history) {
+      if (!isPostable(t)) continue;
+      const who = String(t.payee || t.description || '').trim().toLowerCase();
+      if (who !== key) continue;
+      const side = (t.lines || []).filter(l => ids.has(l.accountId));
+      if (side.length === 1) used.push(side[0].accountId);
+    }
+    if (used.length >= 2 && used.every(id => id === used[0])) {
+      const account = candidates.find(a => a.id === used[0])!;
+      return { account, because: `same account as the last ${used.length} times`, question: '', candidates };
+    }
+  }
+  return ask(`Which account did the money ${from}? There is more than one bank, cash or card account.`);
 }
