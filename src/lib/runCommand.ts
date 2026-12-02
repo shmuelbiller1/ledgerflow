@@ -14,6 +14,8 @@
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
+import { describeRefusalCode, refusalCodeOf, refusalEntry } from './refusalCodes';
+
 export class ServerCommandError extends Error {
   /**
    * True when the server accepted the request (a 2xx) and the failure was reading the answer.
@@ -271,10 +273,17 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
     if (error.status === 403) {
+      // an API key's refusals are not about the person's role: say what the key needs instead
+      const keyCode = refusalCodeOf(error);
+      const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
+      if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
       const known = AUTH_REFUSALS.get(error.message);
       if (known) return known[language];
       return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;
     }
+    // N-3: a coded refusal says what happened and what to do
+    const coded = describeRefusalCode(refusalCodeOf(error), error.message, language);
+    if (coded) return refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`;
     return error.message || words.didNotWork;
   }
   if (error instanceof Error) return error.message || words.didNotWork;

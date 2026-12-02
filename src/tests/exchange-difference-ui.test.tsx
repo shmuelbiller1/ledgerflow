@@ -131,3 +131,40 @@ test('a pending reviewed save cannot be duplicated with Ctrl+Enter; a network re
   assert.equal((screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement).checked, true);
   assert.equal((screen.getByLabelText('Amount for line 1') as HTMLInputElement).value, '100.00');
 });
+
+test('CUR-3: the exchange-difference line takes the labels the source lines share; a change needs approval again and is saved', async () => {
+  const { accounts, transaction } = setup('USD', {
+    lines: [{ accountId: 'bank', amountCents: 10000, exchangeRate: 1.08, class: 'Ops' }, { accountId: 'ar', amountCents: -10000, exchangeRate: 1.1, class: 'Ops' }],
+  });
+  const updates: Partial<Transaction>[] = [];
+  render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}}
+    onUpdate={async (_id, update) => { updates.push(update); return true; }} />);
+  const classField = screen.getByLabelText('Class for the exchange-difference line') as HTMLInputElement;
+  assert.equal(classField.value, 'Ops', 'prefilled with what both source lines agree on');
+  fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
+  fireEvent.change(classField, { target: { value: 'Admin' } });
+  const approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
+  assert.equal(approve.checked, false, 'a label change needs the line approved again');
+  fireEvent.click(approve);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await waitFor(() => assert.equal(updates.length, 1));
+  const fxLine = updates[0].lines?.[2];
+  assert.equal(fxLine?.accountId, 'fx');
+  assert.equal(fxLine?.class, 'Admin');
+});
+
+test('a header project typed after approval asks for the difference to be approved again, and the saved line carries it', async () => {
+  const { accounts, transaction } = setup(); const saved: Partial<Transaction>[] = [];
+  render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}}
+    onUpdate={async (_id, update) => { saved.push(update); return true; }} />);
+  fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
+  fireEvent.change(screen.getByLabelText('Custom Project Code'), { target: { value: 'P1' } });
+  const approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
+  assert.equal(approve.checked, false, 'the project the review did not show must be approved');
+  fireEvent.click(approve);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await waitFor(() => assert.equal(saved.length, 1));
+  assert.deepEqual(saved[0].lines?.map(line => line.project), ['P1', 'P1', 'P1'], 'source lines and the difference line share the project');
+});
