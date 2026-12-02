@@ -24,6 +24,7 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/help-pages-coverage.test.ts',
     'src/tests/release-gate-table.test.ts',
     'src/tests/rule-pack-diff.test.ts',
+    'src/tests/security-sec5-keys-stepup-outbound.test.ts',
     'src/tests/stage6-footprint-optimization.test.ts',
     'src/tests/vercel-ignore-boundary.test.ts',
   ]);
