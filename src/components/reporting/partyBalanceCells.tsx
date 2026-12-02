@@ -18,7 +18,7 @@ export function partyNameCell(item: PartyBalanceContact) {
   return (
     <div>
       <div className="font-semibold text-neutral-900 dark:text-white">{item.name}</div>
-      <div className="flex items-center gap-3 text-[10px] text-neutral-400 mt-0.5">
+      <div className="flex items-center gap-3 text-xs text-neutral-400 mt-0.5">
         {item.email && <span className="flex items-center gap-1"><Mail className="w-2.5 h-2.5" />{item.email}</span>}
         {item.phone && <span className="flex items-center gap-1"><Phone className="w-2.5 h-2.5" />{item.phone}</span>}
       </div>
@@ -29,7 +29,7 @@ export function partyNameCell(item: PartyBalanceContact) {
 /** How many documents are still open, marked when there are any. */
 export function partyOpenCountCell(count: number) {
   return (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
       count > 0
         ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
         : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'

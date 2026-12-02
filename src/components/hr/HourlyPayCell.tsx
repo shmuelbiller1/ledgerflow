@@ -48,7 +48,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
 
   return (
     <>
-      <button type="button" disabled={!canWrite} onClick={() => setOpen(true)} className="text-[10px] font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+      <button type="button" disabled={!canWrite} onClick={() => setOpen(true)} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
         {isHourly(employee) ? `Hourly, ${formatCurrency(employee.hourlyRateCents || 0)} an hour` : 'Salary'}<span className="sr-only">: how {employee.name} is paid</span>
       </button>
       {open && (

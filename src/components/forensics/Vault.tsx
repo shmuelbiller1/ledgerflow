@@ -353,7 +353,7 @@ export default function Vault() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
         <div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter mb-2">Documents</h1>
-          <p className="text-[var(--muted)] font-black text-[10px] uppercase tracking-widest truncate opacity-80">Enterprise Secure Storage • Encryption Active</p>
+          <p className="text-[var(--muted)] font-black text-xs uppercase tracking-widest truncate opacity-80">Enterprise Secure Storage • Encryption Active</p>
         </div>
         <div className="flex items-center gap-4">
           <label htmlFor={uploadId} className="h-12 px-6 bg-[var(--brass)] text-[var(--ink)] rounded-xl cursor-pointer flex items-center gap-3 font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all shadow-md group">
@@ -384,7 +384,7 @@ export default function Vault() {
               key={tag}
               onClick={() => setFilterTag(tag === 'all' ? null : tag)}
               className={cn(
-                "shrink-0 px-6 h-11 rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] transition-all border",
+                "shrink-0 px-6 h-11 rounded-[32px] text-xs font-black uppercase tracking-[0.2em] transition-all border",
                 (filterTag === tag || (tag === 'all' && !filterTag))
                   ? "bg-slate-900 text-white border-slate-800 shadow-lg" 
                   : "bg-[var(--ink)]/50 text-[var(--muted)] border-[var(--line)] hover:bg-[var(--ink)]"
@@ -399,7 +399,7 @@ export default function Vault() {
       {/* J-7: filter by file type, by the record the file belongs to, and by month. */}
       <div className="flex flex-wrap items-end gap-3 bg-[var(--surface)] p-3 rounded-2xl border border-[var(--line)]">
         <div className="space-y-1">
-          <label htmlFor="doc-type" className="block text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Type</label>
+          <label htmlFor="doc-type" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Type</label>
           <select id="doc-type" value={fileType} onChange={e => setFileType(e.target.value as DocumentFileType | 'all')}
             className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">All files ({counts.all ?? 0})</option>
@@ -409,7 +409,7 @@ export default function Vault() {
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="doc-linked" className="block text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Belongs to</label>
+          <label htmlFor="doc-linked" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Belongs to</label>
           <select id="doc-linked" value={linkedTo} onChange={e => setLinkedTo(e.target.value as DocumentLinkKind | 'unlinked' | 'all')}
             className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">Anything</option>
@@ -420,7 +420,7 @@ export default function Vault() {
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="doc-month" className="block text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Month</label>
+          <label htmlFor="doc-month" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Month</label>
           <select id="doc-month" value={month} onChange={e => setMonth(e.target.value)}
             className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">Every month</option>
@@ -467,21 +467,21 @@ export default function Vault() {
 
               <div className="space-y-2">
                 <h3 className="text-base font-black text-[var(--text)] line-clamp-1 leading-none tracking-tight">{docItem.name}</h3>
-                <div className="flex items-center gap-3 text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
+                <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
                   <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', 'No date')}</span>
                   <span className="w-1 h-1 bg-slate-100 rounded-full" />
                   <span>{((docItem.sizeBytes || 0) / 1024).toFixed(1)} KB</span>
                   <span className="w-1 h-1 bg-slate-100 rounded-full" />
                   <span>{documentFileType(docItem.mimeType)}</span>
                 </div>
-                <p className="text-[11px] text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || 'Not attached to a record yet'}>
+                <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || 'Not attached to a record yet'}>
                   {documentOwnerLabel(docItem) ? `Belongs to ${documentOwnerLabel(docItem)}` : 'Not attached to a record yet'}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2 mt-auto">
                 {docItem.tags?.map(tag => (
-                  <span key={tag} className="px-3 h-6 bg-[var(--ink)] text-[9px] font-black text-[var(--muted)] rounded-full uppercase tracking-[0.1em] border border-[var(--line)]">
+                  <span key={tag} className="px-3 h-6 bg-[var(--ink)] text-xs font-black text-[var(--muted)] rounded-full uppercase tracking-[0.1em] border border-[var(--line)]">
                     {tag}
                   </span>
                 ))}
@@ -564,7 +564,7 @@ export default function Vault() {
                   </div>
                   <div>
                     <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight line-clamp-1 leading-none mb-2">{selectedDoc.name}</h2>
-                    <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 font-mono">
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 font-mono">
                       Timestamp: {formatDocDate(selectedDoc.createdAt, 'yyyy-MM-dd HH:mm:ss', 'No date')}
                     </p>
                   </div>
@@ -633,7 +633,7 @@ export default function Vault() {
               <div className="p-4 md:p-10 bg-[var(--surface)] border-t border-[var(--line)] space-y-8">
                  <div className="grid grid-cols-2 gap-6">
                     <div className="p-6 bg-[var(--ink)]/30 rounded-[32px] border border-[var(--line)]">
-                       <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Protocol Status</p>
+                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Protocol Status</p>
                        <div className="flex items-center gap-3 font-black text-xs tracking-widest">
                           {selectedOwner ? (
                             <>
@@ -642,7 +642,7 @@ export default function Vault() {
                               </div>
                               <div className="min-w-0">
                                 <span className="text-emerald-600 block">CERTIFIED LINK</span>
-                                <span className="text-[11px] font-semibold tracking-normal text-[var(--muted)] block truncate">Belongs to {selectedOwner}</span>
+                                <span className="text-xs font-semibold tracking-normal text-[var(--muted)] block truncate">Belongs to {selectedOwner}</span>
                               </div>
                             </>
                           ) : (
@@ -656,21 +656,21 @@ export default function Vault() {
                        </div>
                     </div>
                     <div className="p-6 bg-[var(--ink)]/30 rounded-[32px] border border-[var(--line)] font-mono">
-                       <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Data Magnitude</p>
+                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Data Magnitude</p>
                        <p className="font-black text-sm text-[var(--text)] tracking-tight">{((selectedDoc.sizeBytes || 0) / 1024).toFixed(1)} KB</p>
                     </div>
                  </div>
 
                  {selectedDoc.linkedTransactionId && (
                    <div className="space-y-3">
-                     <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 px-1">Linked Transaction Association</p>
+                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 px-1">Linked Transaction Association</p>
                      <div className="p-6 bg-slate-900 text-white rounded-[32px] flex items-center justify-between border border-white/5 shadow-xl group cursor-pointer overflow-hidden relative">
                         <div className="absolute inset-0 bg-[var(--surface)]/5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
                         <div className="relative z-10">
                           <p className="text-sm font-bold tracking-tight">
                             {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.description || 'Unknown Transaction'}
                           </p>
-                          <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] mt-2 font-mono">
+                          <p className="text-xs font-black text-white/30 uppercase tracking-[0.3em] mt-2 font-mono">
                              ID: {selectedDoc.linkedTransactionId.substring(0, 8)} • {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.date || ''}
                           </p>
                         </div>
@@ -681,23 +681,23 @@ export default function Vault() {
 
                  {extractedData && !selectedDoc.linkedTransactionId && (
                    <div className="space-y-3 pt-2">
-                     <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest truncate px-1">AI Extracted Geometry</p>
+                     <p className="text-xs font-black text-emerald-600 uppercase tracking-widest truncate px-1">AI Extracted Geometry</p>
                      <div className="p-6 bg-emerald-50 rounded-[32px] border border-emerald-200">
                         <div className="grid grid-cols-2 gap-4">
                            <div>
-                              <p className="text-[9px] font-black text-emerald-800/50 uppercase tracking-widest mb-1">Detected Merchant</p>
+                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Detected Merchant</p>
                               <p className="text-sm font-bold text-emerald-900">{extractedData.vendorName || extractedData.merchant || 'Unknown'}</p>
                            </div>
                            <div>
-                              <p className="text-[9px] font-black text-emerald-800/50 uppercase tracking-widest mb-1">Parsed Date</p>
+                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Parsed Date</p>
                               <p className="text-sm font-bold text-emerald-900">{extractedData.date}</p>
                            </div>
                            <div>
-                              <p className="text-[9px] font-black text-emerald-800/50 uppercase tracking-widest mb-1">Total Amount</p>
+                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Total Amount</p>
                               <p className="text-sm font-bold font-mono text-emerald-900 tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents)}</p>
                            </div>
                            <div>
-                              <p className="text-[9px] font-black text-emerald-800/50 uppercase tracking-widest mb-1">Confidence</p>
+                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Confidence</p>
                               <p className="text-sm font-bold text-emerald-900">{Math.round(extractedData.confidence)}%</p>
                            </div>
                         </div>
@@ -706,7 +706,7 @@ export default function Vault() {
                         )}
                         <button 
                           onClick={handleInjectTransaction}
-                          className="w-full mt-6 h-12 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
+                          className="w-full mt-6 h-12 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
                          aria-label="Inject & Sync Ledger">
                           <CheckCircle2 aria-hidden="true" size={16} />
                           Inject & Sync Ledger
@@ -719,7 +719,7 @@ export default function Vault() {
                     <button 
                       onClick={handleScanReceipt}
                       disabled={isScanning || !!selectedDoc.linkedTransactionId || !!extractedData}
-                      className="h-14 px-8 bg-slate-900 text-white rounded-[32px] flex-1 font-black text-[10px] uppercase tracking-[0.2em] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                      className="h-14 px-8 bg-slate-900 text-white rounded-[32px] flex-1 font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                       {isScanning ? (
                         <>
                           <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-emerald-400" />
@@ -737,7 +737,7 @@ export default function Vault() {
                         href={downloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] flex-[0.7] font-black text-[10px] uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
+                        className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] flex-[0.7] font-black text-xs uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
                       >
                         <ExternalLink aria-hidden="true" size={18} />
                         Raw

@@ -143,7 +143,7 @@ export default function FiscalPeriodManager() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-tight">Active Lock Date:</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">Active Lock Date:</span>
             <span className="text-xs font-mono font-bold text-slate-900">{lockDate || 'NONE'}</span>
           </div>
           {lockDate && (
@@ -187,7 +187,7 @@ export default function FiscalPeriodManager() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-900">{p.label}</p>
-                      <p className="text-[10px] text-[var(--muted)] font-medium uppercase tracking-wider">
+                      <p className="text-xs text-[var(--muted)] font-medium uppercase tracking-wider">
                         {p.startDate} — {p.endDate}
                       </p>
                     </div>
@@ -201,14 +201,14 @@ export default function FiscalPeriodManager() {
 
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                   <span className={cn(
-                    "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
+                    "text-xs font-bold px-2 py-0.5 rounded-full uppercase",
                     p.isLocked ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-700"
                   )}>
                     {p.isLocked ? 'Closed' : 'Open Cycle'}
                   </span>
                   
                   {!p.isLocked && (
-                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-[10px] font-bold text-indigo-600 flex items-center gap-1">
+                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-indigo-600 flex items-center gap-1">
                       Review period <ArrowRight className="w-3 h-3" />
                     </button>
                   )}
@@ -250,12 +250,12 @@ export default function FiscalPeriodManager() {
                       {runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).isBalanced ? (
                         <div className="flex items-center gap-1 text-emerald-600">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="text-[10px] font-bold uppercase">Balanced</span>
+                          <span className="text-xs font-bold uppercase">Balanced</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 text-rose-600">
                           <AlertTriangle className="w-3.5 h-3.5" />
-                          <span className="text-[10px] font-bold uppercase">Unbalanced</span>
+                          <span className="text-xs font-bold uppercase">Unbalanced</span>
                         </div>
                       )}
                     </div>
@@ -271,7 +271,7 @@ export default function FiscalPeriodManager() {
                     <Lock className="w-3.5 h-3.5" />
                     Hard Close Period
                   </button>
-                  <p className="text-[10px] text-center text-[var(--muted)] italic px-2">
+                  <p className="text-xs text-center text-[var(--muted)] italic px-2">
                     Closing a period prevents any future modifications or deletions of transactions within this cycle.
                   </p>
                 </div>
@@ -292,7 +292,7 @@ export default function FiscalPeriodManager() {
             <p className="text-xs text-indigo-100 mb-4 relative z-10 leading-relaxed">
               Review closing checks in the closing workspace. This button does not close a year or post an entry.
             </p>
-            <button type="button" onClick={() => setActiveTab('month-end-close')} className="w-full min-h-11 py-2 bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold rounded-lg border border-white/20 transition-all cursor-pointer relative z-10">
+            <button type="button" onClick={() => setActiveTab('month-end-close')} className="w-full min-h-11 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg border border-white/20 transition-all cursor-pointer relative z-10">
               Open closing workspace
             </button>
           </div>

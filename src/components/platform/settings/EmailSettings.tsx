@@ -200,7 +200,7 @@ export default function EmailSettings() {
                 value={rawDraftValue?.body ?? langDefault.body}
                 onChange={e => editTemplate('body', e.target.value)} className={`${inputClass} font-mono text-xs`} />
             </div>
-            <p className="text-[11px] text-[var(--muted)]">You can use: {PLACEHOLDERS.map(p => `{{${p}}}`).join(' ')}</p>
+            <p className="text-xs text-[var(--muted)]">You can use: {PLACEHOLDERS.map(p => `{{${p}}}`).join(' ')}</p>
             {unknown.length > 0 && <p className="text-xs text-[var(--neg)]" role="alert">Unknown: {unknown.map(p => `{{${p}}}`).join(', ')} (it will be sent as written)</p>}
             {canEdit && (
               <div className="flex gap-2">

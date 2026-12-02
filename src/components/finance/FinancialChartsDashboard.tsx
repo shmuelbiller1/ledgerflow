@@ -91,7 +91,7 @@ function ScopedChartsDashboard() {
             <span className="text-3xl font-extrabold text-slate-900">{data.runwayMonths ?? '—'}</span>
             <span className="text-xs font-semibold text-[var(--muted)]">months remaining</span>
           </div>
-          <p className="text-[11px] text-[var(--muted)] mt-2">{data.runwayMonths === null ? 'Needs a cash balance and some spending in the period' : `Based on a cash balance of ${formatCurrency(data.totalCashCents)}`}</p>
+          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? 'Needs a cash balance and some spending in the period' : `Based on a cash balance of ${formatCurrency(data.totalCashCents)}`}</p>
         </div>
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-xs">
@@ -103,7 +103,7 @@ function ScopedChartsDashboard() {
             <span className="text-3xl font-extrabold text-slate-900">{formatCurrency(data.avgBurnCents)}</span>
             <span className="text-xs font-semibold text-[var(--muted)]">/ mo</span>
           </div>
-          <p className="text-[11px] text-[var(--muted)] mt-2">Average operating expenses over selected period</p>
+          <p className="text-xs text-[var(--muted)] mt-2">Average operating expenses over selected period</p>
         </div>
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-xs">
@@ -117,7 +117,7 @@ function ScopedChartsDashboard() {
             </span>
             <span className="text-xs font-semibold text-emerald-600">net total</span>
           </div>
-          <p className="text-[11px] text-[var(--muted)] mt-2">Cumulative net margin for period</p>
+          <p className="text-xs text-[var(--muted)] mt-2">Cumulative net margin for period</p>
         </div>
       </div>
 

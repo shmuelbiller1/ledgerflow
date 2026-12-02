@@ -161,7 +161,7 @@ export function InvoiceMoreOptionsSection({
             onChange={(e) => setInvoice({ ...invoice, depositCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
             className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
           />{fieldError('inv-deposit')}
-          <p id="inv-deposit-help" className="text-[11px] text-[var(--muted)]">Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.</p>
+          <p id="inv-deposit-help" className="text-xs text-[var(--muted)]">Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.</p>
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-retainage" className="micro-label">Retainage ({currency})</label>
@@ -199,7 +199,7 @@ export function InvoiceMoreOptionsSection({
             onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setInvoice({ ...invoice, exchangeRate: rate, metadata: { ...invoice.metadata, rateUsed: { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } } }); }}
             className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
           />{fieldError('inv-exchange-rate')}
-          {rateNote && <p role="status" className="text-[11px] text-[var(--muted)] px-2">{rateNote}</p>}
+          {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
         </div>
       </div>
 
@@ -256,7 +256,7 @@ export function InvoiceMoreOptionsSection({
                   ))}
                 </ul>
               )}
-              {attachments.length > 0 && <p className="text-[10px] text-[var(--muted)]">Kept with the invoice when you save it.</p>}
+              {attachments.length > 0 && <p className="text-xs text-[var(--muted)]">Kept with the invoice when you save it.</p>}
             </div>
           )}
         </div>
@@ -323,7 +323,7 @@ export function InvoiceModalFooter({
           {taxCode && taxCode.treatment !== 'standard' && <><dt>Tax</dt><dd className="text-right">{TAX_TREATMENTS[taxCode.treatment]}</dd></>}
           {depositCents > 0 && <><dt>Total</dt><dd className="text-right font-mono">{money(totals.amountCents)}</dd><dt>Deposit received</dt><dd className="text-right font-mono">−{money(depositCents)}</dd></>}
         </dl>
-        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
+        <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
         <span className="text-2xl font-bold tabular-nums text-[var(--text)] font-mono">
           {money(totals.amountCents - depositCents)}
         </span>
@@ -359,7 +359,7 @@ export function InvoiceModalFooter({
         </button>
         {receipt ? (
           <>
-            <label className="flex flex-col items-start gap-2 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+            <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
               Paid into
               <select id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label="Paid into" value={paidIntoId} onChange={e => setReceiptAccountId(e.target.value)}
                 className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
@@ -368,7 +368,7 @@ export function InvoiceModalFooter({
               </select>
             </label>
             {fieldError('inv-paid-into')}
-            <label className="flex flex-col items-start gap-2 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+            <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
               Method
               <select aria-label="Payment method" value={receiptMethod} onChange={e => setReceiptMethod(e.target.value)}
                 className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">

@@ -394,11 +394,11 @@ columns={[
 { id: 'estimate', header: "Estimate #", accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={`Reference of estimate ${est.number}`} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={`Notes of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add notes" /></div></>) },
 { id: 'customer', header: "Customer", accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
 { id: 'date', header: "Date", accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={`Date of estimate ${est.number}`} canEdit={est.status === 'draft'} /><div>Expires: <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={`Expiry of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add expiry" /></div></>) },
-{ id: 'status', header: "Status", accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${STAGE_STYLE[stage]}`}>
+{ id: 'status', header: "Status", accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
                       {stage}
                     </span>
                     {isOrder(est) && (
-                      <div className="mt-1 text-[10px] text-[var(--muted)]">
+                      <div className="mt-1 text-xs text-[var(--muted)]">
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
                         {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map(inv => inv.number || inv.id).join(', ')})</div>}
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents)} left to invoice</div>}
@@ -408,7 +408,7 @@ columns={[
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
-                        <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                           Deposit received {formatCurrency(deposit.receivedCents)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
                         </div>
                       ) : null;

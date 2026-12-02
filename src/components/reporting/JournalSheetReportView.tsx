@@ -92,7 +92,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
                   <span className="font-mono text-xs font-bold text-[var(--muted)]">{entry.date}</span>
                   <span className="font-bold text-sm">{entry.description}</span>
                   {entry.type && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{entry.type}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{entry.type}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs font-mono">
@@ -114,7 +114,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
                   rows={entry.lines}
                   rowKey={line => line.key}
                   tableClassName="w-full text-left text-xs"
-                  headRowClassName="text-[var(--muted)] font-bold uppercase text-[10px]"
+                  headRowClassName="text-[var(--muted)] font-bold uppercase text-xs"
                   columns={[
                     { header: reportText('r.account', 'Account'), className: "py-2 font-medium", headClassName: "pb-2", cell: (line) => line.accountName },
                     { header: reportText('r.memo', 'Memo'), className: "py-2 text-[var(--muted)]", headClassName: "pb-2", cell: (line) => line.description || '—' },

@@ -327,7 +327,7 @@ export default function HelpGuideView() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-[var(--faint)]">{section.category}</span>
+                    <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--faint)]">{section.category}</span>
                     <ChevronRight aria-hidden="true" size={14} className={isSelected ? "text-[var(--brass)]" : "text-transparent"} />
                   </div>
                   <h2 className="text-sm font-bold truncate mt-0.5">{section.title}</h2>
@@ -351,7 +351,7 @@ export default function HelpGuideView() {
                 <selectedSection.icon size={24} />
               </div>
               <div>
-                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--brass)]">{selectedSection.category}</span>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass)]">{selectedSection.category}</span>
                 <h2 className="text-2xl font-black tracking-tight">{selectedSection.title}</h2>
               </div>
             </div>

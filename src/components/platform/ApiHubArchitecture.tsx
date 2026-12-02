@@ -44,7 +44,7 @@ export function ApiHubArchitecture(_props: { model: ReturnType<typeof useApiHubM
              <p className="text-xs text-[var(--muted)] mb-4">
                The API exposes a direct line to the {BRAND_NAME} AI (`/brain/analyze`), allowing your external services to query the intelligent agent based on live ledger data.
              </p>
-             <div className="p-3 bg-slate-900 text-white rounded-lg font-mono text-[10px] break-all">
+             <div className="p-3 bg-slate-900 text-white rounded-lg font-mono text-xs break-all">
                 POST /api/v1/brain/analyze<br/>
                 &#123;<br/>
                 &nbsp;&nbsp;"prompt": "Analyze our runway based on recent MRR..."<br/>

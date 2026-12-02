@@ -63,7 +63,7 @@ export default function QuickCreateMenu({
           }
         >
           <Plus aria-hidden="true" size={phone ? 22 : 16} />
-          <span className={phone ? "text-[11px]" : "hidden lg:inline"}>
+          <span className={phone ? "text-xs" : "hidden lg:inline"}>
             New
           </span>
         </span>

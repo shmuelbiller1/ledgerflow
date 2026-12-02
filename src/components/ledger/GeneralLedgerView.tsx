@@ -90,7 +90,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             caption={reportText('r.general-ledger', 'General Ledger')}
             captionClassName="sr-only"
             tableClassName="w-full text-left text-xs"
-            headRowClassName="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-[var(--muted)] font-semibold uppercase text-[10px]"
+            headRowClassName="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-[var(--muted)] font-semibold uppercase text-xs"
             bodyClassName="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono"
             rowClassName="hover:bg-slate-50 dark:hover:bg-slate-800/30"
             rows={paged.visible}
@@ -215,7 +215,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.from', 'From')}>
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.from', 'From')}>
               <input
                 type="date"
                 value={startDate}
@@ -225,7 +225,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.to', 'To')}>
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.to', 'To')}>
               <input
                 type="date"
                 value={endDate}
@@ -235,7 +235,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.account', 'Account')}>
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.account', 'Account')}>
               <select
                 value={selectedAccountId}
                 onChange={e => setSelectedAccountId(e.target.value)}

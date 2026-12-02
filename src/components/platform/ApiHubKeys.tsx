@@ -65,7 +65,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                 <div className="mt-5 bg-[var(--surface)]/40 p-4 rounded-xl border border-emerald-500/10 text-xs">
                   <div className="font-bold text-emerald-800 mb-2">Configure Client Integrations:</div>
                   <p className="text-slate-600 mb-2">Provide this credential in the HTTP <code className="bg-[var(--surface)] px-1 py-0.5 rounded font-mono font-bold text-[var(--text)] border">Authorization</code> header as a Bearer credentials token:</p>
-                  <pre className="bg-[var(--surface)]/80 p-3 rounded-lg border border-[var(--line)] font-mono text-[11px] text-[var(--text)] overflow-x-auto">
+                  <pre className="bg-[var(--surface)]/80 p-3 rounded-lg border border-[var(--line)] font-mono text-xs text-[var(--text)] overflow-x-auto">
                     {`curl -H "Authorization: Bearer ${apiKey}" \\\n  "https://${window.location.host}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}"`}
                   </pre>
                 </div>
@@ -95,17 +95,17 @@ hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--ink)]/40 transition-colors" })}
 columns={[
 { id: 'details', header: "Details", accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-slate-950 text-xs">{k.name}</div>
-                                     <div className="font-mono text-[10px] text-[var(--muted)] mt-0.5">{k.id}</div>
-                                     <div className="text-[10px] text-slate-400/90 mt-1">Created: {k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—'}</div></>) },
+                                     <div className="font-mono text-xs text-[var(--muted)] mt-0.5">{k.id}</div>
+                                     <div className="text-xs text-slate-400/90 mt-1">Created: {k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—'}</div></>) },
 { id: 'granted-scopes', header: "Granted Scopes", enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="flex flex-wrap gap-1">
                                         {k.scopes.length === 0 ? (
-                                           <span className="text-[9px] bg-[var(--ink)] text-[var(--muted)] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--line)]">No Scopes</span>
+                                           <span className="text-xs bg-[var(--ink)] text-[var(--muted)] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--line)]">No Scopes</span>
                                         ) : (
                                            k.scopes.map((scope: string) => (
                                               <span
                                                 key={scope}
                                                 className={cn(
-                                                  "text-[9px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded border",
+                                                  "text-xs font-medium uppercase tracking-wider px-1.5 py-0.5 rounded border",
                                                   scope.startsWith('write:') ? "bg-amber-500/5 text-amber-700 border-amber-500/10" :
                                                   scope.startsWith('brain:') ? "bg-purple-500/5 text-purple-700 border-purple-500/10" :
                                                   "bg-slate-100 text-slate-650 border-[var(--line)]"
@@ -117,22 +117,22 @@ columns={[
                                         )}
                                      </div>) },
 { id: 'usage-telemetry', header: "Usage Telemetry", accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{k.totalRequests} API calls</div>
-                                     <div className="text-[10px] text-[var(--muted)] mt-1 flex items-center gap-1">
+                                     <div className="text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
                                         <Clock aria-hidden="true" size={10} />
                                         Last Used: {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}
                                      </div></>) },
 { id: 'expiration', header: "Expiration", accessorFn: ({ k }) => k.expiresAt, cell: ({ row: { original: { k, isExpired } } }) => (isExpired ? (
-                                        <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase bg-red-500/10 border border-red-500/20 text-red-650 px-2.5 py-1 rounded-full">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase bg-red-500/10 border border-red-500/20 text-red-650 px-2.5 py-1 rounded-full">
                                           <Shield aria-hidden="true" size={10} className="stroke-[3]" /> Expired
                                         </span>
                                      ) : k.expiresAt === 'never' ? (
-                                        <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase bg-slate-100 text-[var(--muted)] px-2.5 py-1 rounded-full border border-[var(--line)]">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase bg-slate-100 text-[var(--muted)] px-2.5 py-1 rounded-full border border-[var(--line)]">
                                           <Lock aria-hidden="true" size={10} /> Indefinite
                                         </span>
                                      ) : (
                                         <div className="text-xs">
                                           <div className="font-bold text-[var(--text)]">{new Date(k.expiresAt).toLocaleDateString()}</div>
-                                          <div className="text-[10px] text-[var(--muted)] mt-0.5">{new Date(k.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                          <div className="text-xs text-[var(--muted)] mt-0.5">{new Date(k.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                                         </div>
                                      )) },
 { id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="text-end tabular-nums">{<button
@@ -228,14 +228,14 @@ columns={[
                       <div className="flex gap-2">
                         <button
                           onClick={() => setSelectedScopes(AVAILABLE_SCOPES.map(s => s.id))}
-                          className="text-[10px] font-black text-[var(--muted)] hover:text-slate-950 uppercase"
+                          className="text-xs font-black text-[var(--muted)] hover:text-slate-950 uppercase"
                         >
                           Select All
                         </button>
-                        <span className="text-[10px] text-slate-200 font-bold">|</span>
+                        <span className="text-xs text-slate-200 font-bold">|</span>
                         <button
                           onClick={() => setSelectedScopes([])}
-                          className="text-[10px] font-black text-[var(--muted)] hover:text-slate-950 uppercase"
+                          className="text-xs font-black text-[var(--muted)] hover:text-slate-950 uppercase"
                         >
                           Clear
                         </button>
@@ -271,9 +271,9 @@ columns={[
                             <div>
                               <div className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
                                 {scope.label}
-                                <span className="font-mono text-[9px] bg-slate-100 text-slate-450 border border-[var(--line)] px-1 rounded uppercase tracking-wider">{scope.id}</span>
+                                <span className="font-mono text-xs bg-slate-100 text-slate-450 border border-[var(--line)] px-1 rounded uppercase tracking-wider">{scope.id}</span>
                               </div>
-                              <div className="text-[10px] text-[var(--muted)] mt-0.5">{scope.desc}</div>
+                              <div className="text-xs text-[var(--muted)] mt-0.5">{scope.desc}</div>
                             </div>
                           </label>
                         );
@@ -282,7 +282,7 @@ columns={[
                   </div>
 
                   {/* Private hashing notice */}
-                  <div className="p-4 rounded-[32px] bg-[var(--ink)] border border-slate-150 text-[11px] text-[var(--muted)] leading-relaxed font-medium">
+                  <div className="p-4 rounded-[32px] bg-[var(--ink)] border border-slate-150 text-xs text-[var(--muted)] leading-relaxed font-medium">
                      🔓 <strong>Hashed Storage Guarantee:</strong> {BRAND_NAME} stores credentials using a one-way salt-hashed SHA-256 match protocol. Nobody can ever decrypt or view the original secret sequence. Copy the key safely when displayed.
                   </div>
                 </div>

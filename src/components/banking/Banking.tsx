@@ -145,7 +145,7 @@ export default function Banking() {
               <ArrowRightLeft className="w-4 h-4 text-indigo-600" />
               <span>{bankText('action.transfer', 'Transfer Funds')}</span>
             </button>
-            <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-[10px] uppercase tracking-widest rounded-xl shadow-sm">
+            <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm">
               {bankText('action.deposit', 'Make deposit')}
             </button>
             {/* the same control is the empty state's one action when there are no accounts yet */}
@@ -205,7 +205,7 @@ export default function Banking() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
+                  <div className="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3 h-3" /> {bankText('status.ready', 'Ready')}
                   </div>
                 </div>

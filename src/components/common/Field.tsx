@@ -62,7 +62,7 @@ export const Field: React.FC<FieldProps> = ({
       {renderChildren()}
 
       {hint && !error && (
-        <span id={hintId} className="text-[11px] text-[var(--text-muted,#737373)]">
+        <span id={hintId} className="text-xs text-[var(--text-muted,#737373)]">
           {hint}
         </span>
       )}
@@ -71,7 +71,7 @@ export const Field: React.FC<FieldProps> = ({
         <span
           id={errorId}
           role="alert"
-          className="text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1"
+          className="text-xs font-medium text-red-600 dark:text-red-400 flex items-center gap-1"
         >
           {error}
         </span>

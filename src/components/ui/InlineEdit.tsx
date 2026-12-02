@@ -120,7 +120,7 @@ export default function InlineEdit({
             onChange={e => { setDraft(e.target.value); setError(''); }} />
         )}
         {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
-        {error && <span role="alert" className="text-[11px] text-[var(--neg)]">{error}</span>}
+        {error && <span role="alert" className="text-xs text-[var(--neg)]">{error}</span>}
       </span>
     );
   }

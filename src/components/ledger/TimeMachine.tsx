@@ -130,10 +130,10 @@ export default function TimeMachine() {
                 isMain ? "bg-[var(--ink)]/50" : ""
               )}>
                 {isActive && (
-                  <div className="absolute top-0 right-0 bg-[#0047AB] text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Checked Out</div>
+                  <div className="absolute top-0 right-0 bg-[#0047AB] text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Checked Out</div>
                 )}
                 {isMain && !isActive && (
-                  <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Main Reality</div>
+                  <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Main Reality</div>
                 )}
                 
                 <h2 className="font-black text-[var(--text)] text-lg flex items-center gap-2 mb-2">

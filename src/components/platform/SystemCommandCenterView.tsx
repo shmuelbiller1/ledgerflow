@@ -23,7 +23,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
       {/* Header section matching upgraded architecture */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[var(--line)]">
         <div>
-          <div className="flex items-center gap-1.5 text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest truncate mb-1">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest truncate mb-1">
             <Server aria-hidden="true" size={12} />
             Institutional Telemetry & Control Tower
           </div>
@@ -35,7 +35,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] flex items-center gap-3 shadow-3xs">
             <div className={cn("w-3 h-3 rounded-full", telemetry ? "bg-emerald-500" : "bg-amber-500")} />
             <div>
-              <p className="text-[8px] font-bold text-[var(--muted)] uppercase tracking-widest leading-none">Admin telemetry</p>
+              <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none">Admin telemetry</p>
               <p className="text-xs font-bold text-[var(--muted)] uppercase mt-0.5 tracking-wider">{telemetry ? 'Telemetry loaded' : 'Telemetry unavailable'}</p>
             </div>
           </div>
@@ -47,7 +47,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             <button
               onClick={() => setActiveMainTab('workspaces')}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer",
+                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
                 activeMainTab === 'workspaces' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
               )}
             >
@@ -57,7 +57,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             <button
               onClick={() => setActiveMainTab('users')}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer",
+                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
                 activeMainTab === 'users' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
               )}
             >
@@ -67,7 +67,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             <button
               onClick={() => setActiveMainTab('lexicon')}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer",
+                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
                 activeMainTab === 'lexicon' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
               )}
             >
@@ -77,7 +77,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             <button
               onClick={() => setActiveMainTab('audit')}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer",
+                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
                 activeMainTab === 'audit' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
               )}
             >
@@ -94,7 +94,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
                 <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
                   <div className="flex items-center gap-3">
                     <BookA aria-hidden="true" size={16} className="text-[#0047AB]" />
-                    <h2 className="text-[12px] font-black uppercase tracking-widest text-[var(--text)]">Global Lexicon Override</h2>
+                    <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global Lexicon Override</h2>
                   </div>
                 </div>
                 <div className="p-6 md:p-8 space-y-6">
@@ -131,7 +131,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           ) : loading && !telemetry ? (
         <div className="h-96 flex items-center justify-center flex-col gap-3">
           <Loader2 aria-hidden="true" className="animate-spin text-[var(--text)] opacity-40" size={32} />
-          <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">Hooking operational datastream...</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">Hooking operational datastream...</span>
         </div>
           ) : !telemetry || !telemetry.tenants ? (
         <div className="h-96 flex flex-col items-center justify-center gap-4 border border-dashed border-[var(--line)] rounded-[32px]">
@@ -175,7 +175,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
               <button
                 type="button"
                 onClick={() => setShowBulkSuccess(false)}
-                className="w-full mt-6 h-11 bg-slate-900 hover:bg-[#0047AB] text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all shadow-md cursor-pointer"
+                className="w-full mt-6 h-11 bg-slate-900 hover:bg-[#0047AB] text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md cursor-pointer"
               >
                 Acknowledge alignment
               </button>

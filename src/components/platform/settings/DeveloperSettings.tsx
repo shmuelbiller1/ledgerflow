@@ -71,7 +71,7 @@ export default function DeveloperSettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">Enterprise API & Webhooks</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">Autonomous Event Propagation</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Autonomous Event Propagation</p>
           </div>
         </div>
 
@@ -82,11 +82,11 @@ export default function DeveloperSettings() {
               <Webhook size={40} className="text-[var(--muted)]" />
               <div className="space-y-1">
                 <p className="text-sm font-bold text-[var(--text)]">No External Nodes Connected</p>
-                <p className="text-[11px] text-[var(--muted)] max-w-xs mx-auto leading-relaxed">
+                <p className="text-xs text-[var(--muted)] max-w-xs mx-auto leading-relaxed">
                   Register endpoints to receive real-time rule updates and fiscal anomaly detected events.
                 </p>
               </div>
-              <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 mt-4 px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer" type="button" disabled aria-describedby="endpoint-help" title="Endpoint provisioning is not available. No external endpoint will be registered." aria-label="Provision New Endpoint">
+              <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 mt-4 px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer" type="button" disabled aria-describedby="endpoint-help" title="Endpoint provisioning is not available. No external endpoint will be registered." aria-label="Provision New Endpoint">
                 Provision New Endpoint
               </button>
             <p id="endpoint-help" className="text-xs text-[var(--muted)] max-w-sm">Endpoint provisioning is not available. No external endpoint will be registered.</p></div>
@@ -102,7 +102,7 @@ export default function DeveloperSettings() {
                     <FileJson size={16} className="text-[var(--brass)]" />
                     Interactive Translation Overwrites
                   </p>
-                  <p className="text-[11px] text-[var(--muted)] leading-relaxed max-w-lg">
+                  <p className="text-xs text-[var(--muted)] leading-relaxed max-w-lg">
                     In Dev Mode (click the Zap icon in top header), you can hover and in-line edit any text card or sentence on any page. Edits are tracked here live in state.
                   </p>
                 </div>
@@ -110,7 +110,7 @@ export default function DeveloperSettings() {
                 {hasOverrides && (
                   <button 
                     onClick={resetLexiconOverrides}
-                    className="px-4 py-2 border border-rose-200 hover:bg-rose-50 rounded-xl text-[10px] font-black uppercase text-rose-600 tracking-wider flex items-center gap-2 transition-colors self-start md:self-auto"
+                    className="px-4 py-2 border border-rose-200 hover:bg-rose-50 rounded-xl text-xs font-black uppercase text-rose-600 tracking-wider flex items-center gap-2 transition-colors self-start md:self-auto"
                    aria-label="Purge Edits">
                     <Trash2 size={12} /> Purge Edits
                   </button>
@@ -129,9 +129,9 @@ export default function DeveloperSettings() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest">Get Permanent Copy Code:</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Get Permanent Copy Code:</p>
                     <div className="relative">
-                      <pre className="text-[10px] font-mono bg-slate-900 text-slate-300 p-4 rounded-xl overflow-x-auto leading-relaxed max-h-32">
+                      <pre className="text-xs font-mono bg-slate-900 text-slate-300 p-4 rounded-xl overflow-x-auto leading-relaxed max-h-32">
 {`// Add this directly inside SYSTEM_GLOSSARY in /src/config/registry.tsx:
 ${JSON.stringify(lexiconOverrides, null, 2)}`}
                       </pre>
@@ -146,7 +146,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                   </div>
                 </div>
               ) : (
-                <div className="p-4 border border-dashed border-gray-200 rounded-xl text-center text-[11px] font-medium text-[var(--muted)] py-8">
+                <div className="p-4 border border-dashed border-gray-200 rounded-xl text-center text-xs font-medium text-[var(--muted)] py-8">
                   No copy overrides active. Enable Dev Mode (Zap Icon) in top header, click or hover over any text element on the Dashboard to edit it inline instantly!
                 </div>
               )}
@@ -166,7 +166,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Full Archive (JSON)</p>
-                    <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest">Machine Readable</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Machine Readable</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
@@ -182,7 +182,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Standard Ledger (CSV)</p>
-                    <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest">Excel / Audit Ready</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Excel / Audit Ready</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
@@ -198,7 +198,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Bank Interchange (OFX)</p>
-                    <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest">Intuit / Quicken Compatible</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Intuit / Quicken Compatible</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />

@@ -130,12 +130,12 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
               <div className="text-center">
                 <>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-full text-[10px] font-semibold ${run.status === 'processed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : run.status === 'awaiting_approval' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-[var(--panel)] text-[var(--text)] border-[var(--line)]'}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-full text-xs font-semibold ${run.status === 'processed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : run.status === 'awaiting_approval' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-[var(--panel)] text-[var(--text)] border-[var(--line)]'}`}
                   >
                     {run.status === 'processed' && <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" />}
                     {RUN_STATUS[run.status] || run.status}
                   </span>
-                  {run.status === 'rejected' && run.rejectionNote && <p className="mt-1 text-[10px] text-[var(--muted)]">{run.rejectionNote}</p>}
+                  {run.status === 'rejected' && run.rejectionNote && <p className="mt-1 text-xs text-[var(--muted)]">{run.rejectionNote}</p>}
                 </>
               </div>
             ),

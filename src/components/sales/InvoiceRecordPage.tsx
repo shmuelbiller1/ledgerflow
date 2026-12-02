@@ -246,7 +246,7 @@ export default function InvoiceRecordPage({
         </span>
       }
       badge={
-        <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+        <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
           {invoice.status}
         </span>
       }

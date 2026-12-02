@@ -102,6 +102,6 @@ export function ShowArchivedToggle({ count, on, onChange, noun }: { count: numbe
 /** The small "Archived" mark next to an archived contact's name. */
 export function ArchivedBadge({ party }: { party: { status?: string } }) {
   return isArchivedParty(party)
-    ? <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">Archived</span>
+    ? <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">Archived</span>
     : null;
 }

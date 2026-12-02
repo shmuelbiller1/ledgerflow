@@ -78,15 +78,15 @@ function AuditLogViewerForUser() {
     const allKeys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
     const changedKeys = allKeys.filter(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
 
-    if (changedKeys.length === 0) return <p className="text-[10px] text-[var(--muted)] italic">No field-level changes detected.</p>;
+    if (changedKeys.length === 0) return <p className="text-xs text-[var(--muted)] italic">No field-level changes detected.</p>;
 
     return (
       <div className="space-y-2 mt-4">
-        <h3 className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)] mb-2">Field Diffs</h3>
+        <h3 className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mb-2">Field Diffs</h3>
         <div className="grid grid-cols-1 gap-2">
           {changedKeys.map(key => (
             <div key={key} className="flex flex-col p-2 bg-slate-50 rounded-lg border border-slate-100">
-              <span className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-tight">{key}</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">{key}</span>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-xs font-mono line-through text-rose-500 bg-rose-50 px-1 rounded truncate max-w-[200px]">
                   {JSON.stringify(before[key])}
@@ -109,12 +109,12 @@ function AuditLogViewerForUser() {
       <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] p-6 shadow-3xs">
         <div className="flex items-center gap-3 mb-6">
           <Filter aria-hidden="true" size={18} className="text-[var(--muted)]" />
-          <h2 className="text-[12px] font-black uppercase tracking-widest text-[var(--text)]">Audit checks filter</h2>
+          <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Audit checks filter</h2>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <div className="space-y-1">
-            <label htmlFor={`${filterId}-actor`} className="text-[9px] font-black uppercase tracking-widest text-[var(--muted)] ml-1">Actor UID</label>
+            <label htmlFor={`${filterId}-actor`} className="text-xs font-black uppercase tracking-widest text-[var(--muted)] ml-1">Actor UID</label>
             <div className="relative">
               <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={14} />
               <input 
@@ -128,7 +128,7 @@ function AuditLogViewerForUser() {
             </div>
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${filterId}-workspace`} className="text-[9px] font-black uppercase tracking-widest text-[var(--muted)] ml-1">Workspace ID</label>
+            <label htmlFor={`${filterId}-workspace`} className="text-xs font-black uppercase tracking-widest text-[var(--muted)] ml-1">Workspace ID</label>
             <div className="relative">
               <Building aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={14} />
               <input 
@@ -142,7 +142,7 @@ function AuditLogViewerForUser() {
             </div>
           </div>
           <div className="space-y-1">
-            <Labelled labelClassName="text-[9px] font-black uppercase tracking-widest text-[var(--muted)] ml-1" label="Action Type">
+            <Labelled labelClassName="text-xs font-black uppercase tracking-widest text-[var(--muted)] ml-1" label="Action Type">
               <select 
                 name="action"
                 value={filters.action}
@@ -157,7 +157,7 @@ function AuditLogViewerForUser() {
             </Labelled>
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${filterId}-start-date`} className="text-[9px] font-black uppercase tracking-widest text-[var(--muted)] ml-1">Start Date</label>
+            <label htmlFor={`${filterId}-start-date`} className="text-xs font-black uppercase tracking-widest text-[var(--muted)] ml-1">Start Date</label>
             <div className="relative">
               <Calendar aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={14} />
               <input 
@@ -173,7 +173,7 @@ function AuditLogViewerForUser() {
           <div className="flex items-end">
             <button 
               onClick={handleApplyFilter}
-              className="w-full bg-slate-900 text-white rounded-xl py-2 text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2"
+              className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-black uppercase tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2"
             >
               <Search aria-hidden="true" size={14} />
               Apply Filter
@@ -187,16 +187,16 @@ function AuditLogViewerForUser() {
         <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
           <div className="flex items-center gap-3">
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
-            <h2 className="text-[12px] font-black uppercase tracking-widest text-[var(--text)]">Institutional Audit Trail</h2>
+            <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Institutional Audit Trail</h2>
           </div>
-          {!loading && !error && <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest">Showing {logs.length} returned operations (limited list)</span>}
+          {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Showing {logs.length} returned operations (limited list)</span>}
         </div>
 
         <div className="divide-y divide-[var(--line)]">
           {loading ? (
             <div className="p-20 flex flex-col items-center justify-center gap-3">
               <div className="w-8 h-8 border-2 border-slate-200 border-t-slate-900 rounded-full animate-spin" />
-              <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest">Retrieving logs...</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Retrieving logs...</span>
             </div>
           ) : error ? (
             <div role="alert" className="p-6 text-rose-700">Could not load audit records: {error}. Apply the filter to retry.</div>
@@ -223,19 +223,19 @@ function AuditLogViewerForUser() {
                   
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">{log.action}</span>
-                      <span className="text-[9px] font-bold text-[var(--muted)]">•</span>
-                      <span className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString() || ''}</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-slate-900">{log.action}</span>
+                      <span className="text-xs font-bold text-[var(--muted)]">•</span>
+                      <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString() || ''}</span>
                     </div>
                     <p className="text-sm font-medium text-slate-600 truncate">{auditDescription(log)}</p>
                     <div className="flex items-center gap-3 mt-1.5">
                       <div className="flex items-center gap-1">
                         <User aria-hidden="true" size={10} className="text-[var(--muted)]" />
-                        <span className="text-[9px] font-bold text-[var(--muted)]">{log.userEmail}</span>
+                        <span className="text-xs font-bold text-[var(--muted)]">{log.userEmail}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Building aria-hidden="true" size={10} className="text-[var(--muted)]" />
-                        <span className="text-[9px] font-bold text-[var(--muted)]">{log.workspaceId}</span>
+                        <span className="text-xs font-bold text-[var(--muted)]">{log.workspaceId}</span>
                       </div>
                     </div>
                   </div>
@@ -261,15 +261,15 @@ function AuditLogViewerForUser() {
                       <div className="px-6 pb-6 pt-2 border-t border-slate-100">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-4">
-                            <h3 className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Operation Metadata</h3>
+                            <h3 className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Operation Metadata</h3>
                             <div className="space-y-2">
                               <div className="flex justify-between py-1.5 border-b border-dashed border-slate-100">
-                                <span className="text-[9px] font-bold text-[var(--muted)] uppercase">Audit ID</span>
-                                <span className="text-[9px] font-mono text-slate-600">{log.id}</span>
+                                <span className="text-xs font-bold text-[var(--muted)] uppercase">Audit ID</span>
+                                <span className="text-xs font-mono text-slate-600">{log.id}</span>
                               </div>
                               <div className="flex justify-between py-1.5 border-b border-dashed border-slate-100">
-                                <span className="text-[9px] font-bold text-[var(--muted)] uppercase">Actor UID</span>
-                                <span className="text-[9px] font-mono text-slate-600">{log.userId}</span>
+                                <span className="text-xs font-bold text-[var(--muted)] uppercase">Actor UID</span>
+                                <span className="text-xs font-mono text-slate-600">{log.userId}</span>
                               </div>
                             </div>
                           </div>

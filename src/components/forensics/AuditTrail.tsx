@@ -45,7 +45,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
             <div className="overflow-hidden">
               <div className="flex items-center gap-3 mb-1">
                 <span className={cn(
-                  "px-2 py-0.5 rounded text-[8px] font-medium uppercase tracking-wider",
+                  "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider",
                   log.action?.toLowerCase() === 'create' ? "bg-emerald-500/20 text-emerald-500" :
                   log.action?.toLowerCase() === 'update' ? "bg-indigo-600/20 text-indigo-600" :
                   log.action?.includes('DRIFT') ? "bg-rose-500/20 text-rose-500" :
@@ -57,7 +57,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                   {log.entityType} <span className="opacity-20 mx-1">/</span> {auditDescription(log) || log.entityId || 'SYSTEM'}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-[9px] font-black text-[var(--muted)] uppercase tracking-widest italic opacity-60">
+              <div className="flex items-center gap-4 text-xs font-black text-[var(--muted)] uppercase tracking-widest italic opacity-60">
                 <span className="flex items-center gap-1.5"><History aria-hidden="true" size={10} />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
                 <span className="flex items-center gap-1.5"><User aria-hidden="true" size={10} />{log.userEmail || log.email || log.uid?.substring(0, 8) || 'SYSTEM'}</span>
               </div>
@@ -66,7 +66,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="flex items-center gap-4">
             <div className="hidden md:flex flex-col items-end gap-1">
               <div className="px-2 py-0.5 bg-[var(--bg)] rounded border border-[var(--line)]">
-                <p className="text-[9px] font-mono font-bold text-indigo-600">
+                <p className="text-xs font-mono font-bold text-indigo-600">
                   0x{(log.id || 'xxxxxx').substring(0, 8).toUpperCase()}
                 </p>
               </div>
@@ -79,23 +79,23 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="mt-4 pt-4 border-t border-[var(--line)] animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Payload Context</p>
+                <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Payload Context</p>
                 <div className="bg-[var(--bg)] rounded-2xl p-4 border border-[var(--line)] overflow-auto max-h-64">
-                  <pre className="text-[11px] font-mono text-indigo-400 whitespace-pre-wrap">
+                  <pre className="text-xs font-mono text-indigo-400 whitespace-pre-wrap">
                     {JSON.stringify(log.details || {}, null, 2)}
                   </pre>
                 </div>
               </div>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Session Fingerprint</p>
+                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Session Fingerprint</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-[9px] text-zinc-500 uppercase mb-1">Entity ID</p>
+                      <p className="text-xs text-zinc-500 uppercase mb-1">Entity ID</p>
                       <p className="text-xs font-mono truncate">{log.entityId || 'SYSTEM'}</p>
                     </div>
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-[9px] text-zinc-500 uppercase mb-1">Target ID</p>
+                      <p className="text-xs text-zinc-500 uppercase mb-1">Target ID</p>
                       <p className="text-xs font-mono truncate">{log.targetId || 'N/A'}</p>
                     </div>
                   </div>
@@ -167,7 +167,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
       {/* A-276: the header stacks on a phone, so the search and Export stay on screen */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
             Verified Audit Stream
           </div>
@@ -187,7 +187,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
           </div>
           <button 
             onClick={downloadAuditLog}
-            className="h-14 px-8 bg-zinc-900 text-white hover:bg-zinc-800 rounded-[32px] flex items-center justify-center gap-3 text-[10px] font-medium uppercase tracking-wider transition-all shadow-xl w-full sm:w-auto"
+            className="h-14 px-8 bg-zinc-900 text-white hover:bg-zinc-800 rounded-[32px] flex items-center justify-center gap-3 text-xs font-medium uppercase tracking-wider transition-all shadow-xl w-full sm:w-auto"
            aria-label="Export Core">
             <Download aria-hidden="true" size={18} />
             Export

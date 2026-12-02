@@ -41,7 +41,7 @@ function JobRow({ job }: { job: ScheduledJobView }) {
       <div className="min-w-0">
         <p className="text-sm font-bold text-[var(--text)]">
           {job.name}
-          <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">{OUTCOME_WORD[job.outcome]}</span>
+          <span className="ml-2 text-xs font-black uppercase tracking-widest text-[var(--muted)]">{OUTCOME_WORD[job.outcome]}</span>
         </p>
         <p className="text-xs text-[var(--muted)]">{job.what}</p>
         {job.detail && <p className={`text-xs ${job.outcome === 'failed' ? 'text-rose-700' : 'text-[var(--muted)]'}`}>{job.detail}</p>}
@@ -102,7 +102,7 @@ export default function ScheduleSettings() {
           <div className={`rounded-lg border p-3 ${stateClass}`} role="status">
             <p className="text-sm font-bold">{schedule.headline}</p>
             <p className="mt-0.5 text-xs">{schedule.detail}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px]">
+            <p className="mt-1 flex items-center gap-1.5 text-xs">
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
               Next run due {schedule.nextRunAt.slice(0, 10)} at {schedule.nextRunAt.slice(11, 16)} UTC
             </p>
@@ -111,7 +111,7 @@ export default function ScheduleSettings() {
             {schedule.jobs.map(job => <JobRow key={job.id} job={job} />)}
           </ul>
           {schedule.state === 'not_configured' && (
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-xs text-[var(--muted)]">
               Whoever runs this installation sets the cron secret; the time of day it runs at is in
               <code className="mx-1 rounded bg-[var(--ink)] px-1 py-0.5 font-mono">vercel.json</code>
               and is the same for every workspace on it.

@@ -101,7 +101,7 @@ export default function IntercompanyManager() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-black text-[#0047AB] uppercase tracking-widest mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[#0047AB] uppercase tracking-widest mb-4">
             <Building2 aria-hidden="true" size={14} />
             Consolidated Financial Group
           </div>
@@ -121,7 +121,7 @@ export default function IntercompanyManager() {
       {/* Stats / Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-8 bg-white rounded-[32px] border-2 border-[var(--line)] shadow-sm">
-           <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1">Total Cross-Entity Volume</p>
+           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">Total Cross-Entity Volume</p>
            <h2 className="text-3xl font-black text-[var(--text)]">
              {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + (t.totalAmountCents || 0), 0), sourceCurrency)}
            </h2>
@@ -132,13 +132,13 @@ export default function IntercompanyManager() {
         </div>
 
         <div className="p-8 bg-[#0047AB] rounded-[32px] text-white shadow-xl">
-           <p className="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-1">Active Entities</p>
+           <p className="text-xs font-bold text-blue-200 uppercase tracking-widest mb-1">Active Entities</p>
            <h2 className="text-3xl font-black">{workspaces.length}</h2>
            <p className="text-xs text-blue-200 mt-2 font-medium">Monitoring reciprocal balances across group.</p>
         </div>
 
         <div className="p-8 bg-[var(--brass)] rounded-[32px] text-black shadow-lg">
-           <p className="text-[10px] font-bold text-black/40 uppercase tracking-widest mb-1">Pending Eliminations</p>
+           <p className="text-xs font-bold text-black/40 uppercase tracking-widest mb-1">Pending Eliminations</p>
            <h2 className="text-3xl font-black">0</h2>
            <div className="flex items-center gap-1.5 mt-3 text-xs font-bold opacity-60">
              <Clock aria-hidden="true" size={14} />
@@ -170,7 +170,7 @@ export default function IntercompanyManager() {
             rows={intercompanyTransactions}
             rowKey={t => t.id}
             tableClassName="w-full"
-            headRowClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest border-b border-[var(--line)]"
+            headRowClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest border-b border-[var(--line)]"
             emptyRow={<tr>
                   <td colSpan={7} className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center gap-4 opacity-40">
@@ -193,7 +193,7 @@ export default function IntercompanyManager() {
               { header: "Description", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <p className="text-sm font-medium text-slate-600 truncate max-w-xs">{t.description}</p> },
               { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCents || 0, t.currency || sourceCurrency)}</span> },
               { header: "Status", className: "px-6 py-4", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="flex justify-center">
-                         <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100">
+                         <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-100">
                            Synchronized
                          </span>
                        </div> },
@@ -226,7 +226,7 @@ export default function IntercompanyManager() {
               <div className="p-10 overflow-y-auto space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-3">
-                    <span className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest">Source Entity</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Source Entity</span>
                     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3">
                        <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shadow-sm text-[#0047AB]">
                          <Building2 aria-hidden="true" size={16} />
@@ -236,7 +236,7 @@ export default function IntercompanyManager() {
                   </div>
 
                   <div className="space-y-3">
-                    <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label="Target Entity">
+                    <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest" label="Target Entity">
                       <select 
                         value={formData.targetWorkspaceId}
                         onChange={e => setFormData({...formData, targetWorkspaceId: e.target.value})}
@@ -252,7 +252,7 @@ export default function IntercompanyManager() {
                 </div>
 
                 <div className="space-y-3">
-                  <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label="Description">
+                  <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest" label="Description">
                     <input 
                       type="text" 
                       placeholder="e.g. Monthly management fee recharge..."
@@ -265,7 +265,7 @@ export default function IntercompanyManager() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-3">
-                    <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label={`Transfer Amount (${sourceCurrency})`}>
+                    <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest" label={`Transfer Amount (${sourceCurrency})`}>
                       <input 
                         type="number" 
                         step={amountStep(sourceCurrency)}
@@ -276,7 +276,7 @@ export default function IntercompanyManager() {
                       />
                     </Labelled>
                     {crossCurrency && (
-                      <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label={`Arrives as (${targetCurrency})`}>
+                      <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest" label={`Arrives as (${targetCurrency})`}>
                         <input
                           type="number"
                           step={amountStep(targetCurrency)}
@@ -290,7 +290,7 @@ export default function IntercompanyManager() {
                   </div>
 
                   <div className="space-y-3">
-                    <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest" label="Effective Date">
+                    <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest" label="Effective Date">
                       <input 
                         type="date" 
                         value={formData.date}
@@ -306,7 +306,7 @@ export default function IntercompanyManager() {
                     <AlertCircle aria-hidden="true" className="text-[#0047AB] shrink-0 mt-0.5" size={16} />
                     <div>
                       <p className="text-xs font-bold text-blue-900">Ledger Mapping Notice</p>
-                      <p className="text-[10px] text-blue-700/70 mt-0.5 leading-relaxed">
+                      <p className="text-xs text-blue-700/70 mt-0.5 leading-relaxed">
                         This operation will automatically generate balancing entries in both entities using the reciprocal "Due To/From" clearing accounts.
                       </p>
                     </div>

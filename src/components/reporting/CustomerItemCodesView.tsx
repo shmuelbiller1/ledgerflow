@@ -187,7 +187,7 @@ export default function CustomerItemCodesView() {
               { header: reportText('r.customer', 'Customer'), className: 'font-medium text-slate-900 dark:text-white', cell: r => r.customerName },
               { header: reportText('r.buyer-part-code', 'Buyer part code'), rowHeader: true, className: 'font-mono font-semibold text-indigo-700 dark:text-indigo-300', cell: r => <>{r.customerCode}
                     {r.duplicateForCustomer && (
-                      <span className="ms-2 inline-block px-2 py-0.5 text-[11px] font-sans font-bold rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                      <span className="ms-2 inline-block px-2 py-0.5 text-xs font-sans font-bold rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                         {reportText('r.duplicate-for-buyer', 'Duplicate for buyer')}
                       </span>
                     )}</> },
