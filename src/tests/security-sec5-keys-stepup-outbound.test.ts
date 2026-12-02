@@ -49,6 +49,8 @@ const CLIENT_PATTERNS: RegExp[] = [
   /from\s+['"]node:(http|https|net|dns|tls)['"]/,
   // the global fetch aliased or defaulted: `= fetch` / `?? fetch` (a fetchImpl seam's fallback)
   /(?:=|\?\?)\s*fetch\b/,
+  // direct global access: `globalThis.fetch` or `globalThis['fetch']`
+  /globalThis\s*(?:\.\s*fetch|\[\s*['"]fetch['"]\s*\])/,
 ];
 const SAFEFETCH_IMPORT = /from\s+['"].*utils\/safeFetch['"]/;
 const BOUNDARY_FILE = 'src/server/utils/safeFetch.ts';
@@ -153,6 +155,13 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
 
     // Restore action with a write:workspaces key: the risk-high person gate — keys cannot confirm.
     // Identical answer on the command route and the legacy route (AUTH-06 wants BOTH refused).
+    // The bracket is a canary ROW, not just audit counts: the command route drops command-level
+    // audit summaries (the pinned auditWriter gap), so a canary the restore would have replaced
+    // proves "no state change" independently of the audit trail.
+    const canary = await cmd('/api/v1/commands/customer.create', tokOwnerA, { customer: { name: `SEC5 Canary ${tag}` } });
+    assert.equal(canary.status, 200, `the aal2 owner seeds the canary row, got ${canary.status} (${canary.text.slice(0, 160)})`);
+    const customers = () => rows()('customers', wsA);
+    assert.equal(await customers(), 1, 'exactly the canary row exists');
     const auditsBeforeRestore = await auditCount();
     const restoreCmd = await cmd('/api/v1/commands/workspace.restorebackup', writeKey, { backup: { schemaVersion: 1 } });
     assert.equal(restoreCmd.status, 403, `the restore command must refuse an API key, got ${restoreCmd.status} (${restoreCmd.text.slice(0, 200)})`);
@@ -161,7 +170,8 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
     const restoreLegacy = await request(base(), 'POST', `/api/v1/workspaces/${wsA}/restore`, writeKey, { invalid: true });
     assert.equal(restoreLegacy.status, 403, `the legacy restore route must refuse an API key, got ${restoreLegacy.status}`);
     assert.equal(codeOf(restoreLegacy), 'TWO_STEP_REQUIRED');
-    assert.equal(await auditCount(), auditsBeforeRestore, 'neither restore refusal wrote an audit row');
+    assert.equal(await customers(), 1, 'neither restore refusal touched the canary row (no partial live write)');
+    assert.equal(await auditCount(), auditsBeforeRestore, 'neither restore refusal wrote an audit row (weak check: the pinned auditWriter gap)');
 
     // Positive control: the same write:workspaces key runs an owner-only workspace command — the
     // gate is the declared apiKeyScope (the owner provisioned this power), not the role check.

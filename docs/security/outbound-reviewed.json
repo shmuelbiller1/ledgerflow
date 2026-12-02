@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "4cd1d94895a73e5c921bda9d8a169d1053181cf7",
+  "sourceRevision": "709d8c3ad81293f703eac35d4d74d874474b6260",
   "evidence": "SOURCE_PATTERN",
   "note": "Every src/server file that touches a network client must import src/server/utils/safeFetch or be reviewed here with a fingerprint stamp. The SEC-5 suite fails this record on drift.",
   "boundaryFile": "src/server/utils/safeFetch.ts",
