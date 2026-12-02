@@ -11,6 +11,7 @@ import { answerCents, calculate, explainNumberInput, getRecord, listRecords, rea
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
+import { lookupUsSalesTaxForTool } from '../services/customerTaxAddress';
 import { planMyDay } from '../services/floDayPlan';
 import { formatTzDate } from '../utils/formatTzDate';
 import { memoryCostRange } from '../services/conversationMemory';
@@ -231,8 +232,8 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       }
       case 'lookup_us_sales_tax': {
         // not cached by the books cache: the tax service keeps its own shared cache
-        const q = parse(lookupUsSalesTaxInput, input);
-        return ok(await lookupUsSalesTaxFor({ ...q, state: q.state.toUpperCase(), address: q.address.replace(/\s+/g, ' ') }, user.uid));
+        // FLO-6: by customer, the address is read here in these books, never typed by the model
+        return ok(await lookupUsSalesTaxForTool(books, workspaceId, parse(lookupUsSalesTaxInput, input), q => lookupUsSalesTaxFor(q, user.uid)));
       }
       case 'plan_my_day': {
         parse(planMyDayInput, input);

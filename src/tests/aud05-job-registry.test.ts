@@ -158,6 +158,7 @@ describe('no job is started from anywhere else', () => {
       'src/server/services/FxService.ts', // #629: one-shot deadline for stalled rate service, not a recurring job
       'src/server/services/conversationStore.ts', // retry back-off when several Flo turns save at once (#1126)
       'src/server/services/deepAuditWorker.ts', // one simulated wait per request after commit, not a scheduled job
+      'src/server/utils/retryWithBackoff.ts', // F-27: one wait between tries of a single FX/AI read, not a scheduled job
       'src/server/utils/safeFetch.ts', // request time-out
     ]);
   });

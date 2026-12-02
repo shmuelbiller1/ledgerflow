@@ -3,7 +3,7 @@ import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
-import { formatTzDate } from '../../lib/calendarDate';
+import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
 import { periodClosingsReady, readClosings, writeClosing } from '../services/periodClosingService';
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
@@ -49,8 +49,9 @@ const fiscalYearCloseDate = z.string().regex(ISO_DATE).refine((date) => {
 export function fiscalYearStart(closingDate: string): string {
   const y = Number(closingDate.slice(0, 4));
   const m = Number(closingDate.slice(5, 7));
-  const prevYearEnd = new Date(Date.UTC(y - 1, m, 0)).toISOString().slice(0, 10);
-  return new Date(Date.parse(`${prevYearEnd}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  // A-231: plain calendar maths, no time zone involved (the last day of the same month a year earlier, plus one day)
+  const prevYearEnd = `${y - 1}-${String(m).padStart(2, '0')}-${String(daysInMonth(y - 1, m)).padStart(2, '0')}`;
+  return addDaysYMD(prevYearEnd, 1);
 }
 
 function assertYearCloseable(closingDate: string, workspace: Record<string, unknown>): void {
