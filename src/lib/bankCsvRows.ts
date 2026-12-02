@@ -57,7 +57,25 @@ export function assertReadableText(content: string, what = 'The file'): void {
  * separators could mean either thousands or decimals in this currency (in a 3-decimal currency "1,234" is 1234 or
  * 1.234) is refused rather than guessed; a grouped number with a different decimal separator ("1,234.500") is fine.
  */
-export function bankCsvAmountMinor(raw: string | undefined, digits: number): number | null {
+/** Which character a file uses for decimals, read from its unambiguous amounts; null when the file does not say. */
+export type DecimalStyle = 'dot' | 'comma' | null;
+
+/**
+ * A file's decimal style from the amounts that show it: "1,234.500" or "12.5" are dot-decimal, "1.234,500" or
+ * "12,5" are comma-decimal. A file that shows both, or neither, decides nothing (its ambiguous amounts are refused).
+ */
+export function bankCsvDecimalStyle(cells: readonly (string | undefined)[]): DecimalStyle {
+  let dot = false;
+  let comma = false;
+  for (const cell of cells) {
+    const s = (cell ?? '').replace(/[\s\u00a0\u202f'\u2019()+\-$€£₪¥]/g, '');
+    if (/\d,\d{3}\.\d/.test(s) || /\.\d{1,2}$/.test(s) || /\.\d{4,}$/.test(s) || /\d,\d{3},\d{3}/.test(s)) dot = true;
+    if (/\d\.\d{3},\d/.test(s) || /,\d{1,2}$/.test(s) || /,\d{4,}$/.test(s) || /\d\.\d{3}\.\d{3}/.test(s)) comma = true;
+  }
+  return dot === comma ? null : dot ? 'dot' : 'comma';
+}
+
+export function bankCsvAmountMinor(raw: string | undefined, digits: number, style: DecimalStyle = null): number | null {
   if (raw === undefined) return null;
   if (!Number.isInteger(digits) || digits < 0 || digits > 4) return null;
   let s = raw.trim().replace(/[\s\u00a0\u202f'\u2019]/g, '');
@@ -74,10 +92,15 @@ export function bankCsvAmountMinor(raw: string | undefined, digits: number): num
   let whole: string;
   let fraction: string;
   let m: RegExpMatchArray | null;
-  if ((m = s.match(new RegExp(`^(\\d+)(?:\\.(${dec}))?$`)))) [, whole, fraction = ''] = m;
+  // "1.234" / "1,234" in a three-decimal currency: 1234 or 1.234? Only the file's own style can say (Codex on #1124:
+  // a European-style file's "1.234" must never import 1,000 times too small); with no style it is refused.
+  if (digits === 3 && (m = s.match(/^(\d{1,3})([.,])(\d{3})$/))) {
+    if (!style) return null;
+    const isDecimal = (m[2] === '.') === (style === 'dot');
+    [whole, fraction] = isDecimal ? [m[1], m[3]] : [m[1] + m[3], ''];
+  }
+  else if ((m = s.match(new RegExp(`^(\\d+)(?:\\.(${dec}))?$`)))) [, whole, fraction = ''] = m;
   else if ((m = s.match(new RegExp(`^(\\d{1,3}(?:,\\d{3})+)(?:\\.(${dec}))?$`)))) {
-    // "1,234" in a 3-decimal currency could be 1.234 written with a comma decimal: refuse, do not guess
-    if (m[2] === undefined && digits === 3 && /^\d{1,3},\d{3}$/.test(s)) return null;
     whole = m[1].replace(/,/g, ''); fraction = m[2] || '';
   }
   else if ((m = s.match(new RegExp(`^(\\d+),(${dec})$`)))) [, whole, fraction] = m;
@@ -118,7 +141,9 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
   // CUR-2: amounts are read in the statement's currency (its decimals), never as fixed cents
   if (!currency || !/^[A-Za-z]{3}$/.test(currency.trim())) throw new Error('The books have no currency set, so the amounts cannot be read. Set the currency in Settings, then import again. Nothing was imported.');
   const digits = currencyDigits(currency);
-  const amount = (text: string | undefined) => bankCsvAmountMinor(text, digits);
+  const amountColumns = mapping.amount >= 0 ? [mapping.amount] : [mapping.debit, mapping.credit];
+  const style = bankCsvDecimalStyle(rows.slice(Math.max(0, Math.trunc(mapping.skipRows ?? 1))).flatMap(row => amountColumns.map(c => row[c])));
+  const amount = (text: string | undefined) => bankCsvAmountMinor(text, digits, style);
   const skip = Math.max(0, Math.trunc(mapping.skipRows ?? 1));
   const hasAmount = mapping.amount >= 0;
   const hasDebitCredit = mapping.debit >= 0 && mapping.credit >= 0;
