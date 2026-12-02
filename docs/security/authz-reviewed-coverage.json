@@ -182,9 +182,10 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
-      "assertions": "A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds.",
+      "assertions": "SEC-2a: A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds. SEC-4 (DEF-136/AUTH-09): a stale revision accepts NOTHING (review-changed, drafts pending, live rows unchanged); the current revision applies exactly the selected proposal (live row matches); the assistant router has no accept route and the person route rejects the assistant token (401/403); a replayed accept on the closed binding is 404 and writes nothing; high-risk steps need their own confirmed selection (see the undo pin's suite for the flow).",
       "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
     },
     {
@@ -1121,6 +1122,121 @@
       ],
       "assertions": "SEC-3 (LF-02): role dashboards are owner-only (an accountant is 403 despite KEEPERS); the owner saves their own role dashboard.",
       "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
+      "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [
+          "guarded(async (req, res) => { const workspaceId = param(req, 'workspaceId'); const sandbox = await openSandbox(req, workspaceId, live); const assistant = await tokenFor(live, req, workspaceId, sandbox.id); res.status(201).json({ sandbox, assistant }); })"
+        ],
+        "guardCallCandidates": [
+          "openSandbox",
+          "tokenFor"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-135): person opens sandboxes (positive), a guessed id is 404 and a malformed one 400, B's sandbox is invisible under A's path and A's own sandbox does not open B's books (403 ROLE_REQUIRED); assistant tokens cannot open sandboxes; refusal leaves no financial/audit/outbox row.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
+      "fingerprint": "3f0876ce91c3a0a77dead294f509babca738c2852f37136cbee6c49574acd152",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/steps'",
+        "middleware": [
+          "guarded(async (req, res) => { const { command, input } = parse(addBody, req.body); res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input }, live)); })"
+        ],
+        "guardCallCandidates": [
+          "reviewSandbox",
+          "sandboxScope"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors — on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
+      "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/reject'",
+        "middleware": [
+          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live)); })"
+        ],
+        "guardCallCandidates": [
+          "reviewSandbox",
+          "sandboxScope"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-136): the person's reject-all closes the binding after acceptance; the closed sandbox refuses further accepts.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
+      "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/steps/:stepId/undo'",
+        "middleware": [
+          "guarded(async (req, res) => { const { step, outcome } = await undoSandboxStep(req, sandboxScope(req), param(req, 'stepId'), live); res.status(outcome.ok ? 200 : outcome.status).json(outcome.ok ? { status: 'success', step, data: outcome.data } : { status: 'error', step, message: outcome.message, ...(outcome.code ? { code: outcome.code } : {}) }); })"
+        ],
+        "guardCallCandidates": [
+          "sandboxScope",
+          "undoSandboxStep"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-136): undoing an accepted step with a recorded inverse (tasks.status) reverts the live row through the inverse; a step without an inverse is honestly refused 409 SANDBOX_NO_INVERSE with the live row intact; assistant tokens are refused on the undo route.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/token'#1",
+      "fingerprint": "4b4848863c69be85277f00f934569bbdc4f45f77b80ffe3fe766c2a05adb4869",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/token'",
+        "middleware": [
+          "guarded(async (req, res) => { const { workspaceId, sandboxId } = await readableSandbox(live, req); res.json({ assistant: await tokenFor(live, req, workspaceId, sandboxId) }); })"
+        ],
+        "guardCallCandidates": [
+          "readableSandbox",
+          "tokenFor"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-135): the owner mints a fresh assistant token for an existing sandbox through this route (readableSandbox gate) and the minted lfa_ token drafts 201 in its own sandbox but 403 ASSISTANT_SANDBOX_MISMATCH in any other; the token's captured role gates which commands it may draft.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     }
   ]
 }
