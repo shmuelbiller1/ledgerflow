@@ -1414,7 +1414,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
-      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused transactionally too — FINDING (extends SEC-2b's masked-500 to its root cause): the single journal door leaks `PostingInputError` as a masked 500 instead of the documented INVALID_INPUT 400; only the bulk door maps it (ledgerBulkCommit.ts:199).",
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping).",
       "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
