@@ -6,12 +6,12 @@ export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHub
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Financial Health (KPIs & Ratios)
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Dynamic API for bulk calculating advanced enterprise ratios (ROI, NPV, Break-Even, Liquidity).</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/kpi" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
@@ -50,12 +50,12 @@ export function ApiHubDocMathTemporal({ model }: { model: ReturnType<typeof useA
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Temporal Validity Engine
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Resolves time-bound financial configurations (Tax changes, Currency fluctuations) efficiently.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed tabular-nums">
+<pre className="font-mono text-[0.8125rem] leading-relaxed tabular-nums">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/temporal" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
@@ -98,7 +98,7 @@ export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useAp
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Create Business Project
-                       <span className="text-[10px] bg-green-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">
                        Registers a new corporate project resource inside your workspace ledger to enable targeted activity tracking.
@@ -107,7 +107,7 @@ export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useAp
                  </div>
 
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/projects" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\

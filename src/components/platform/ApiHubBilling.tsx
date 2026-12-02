@@ -11,49 +11,49 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="ledger-card p-6 space-y-3 shadow-3xs hover:border-slate-300 transition-all border border-slate-150">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-[var(--muted)] tracking-wider">Workspace Plan Tier</span>
-                <span className="px-2 py-0.5 bg-purple-100 text-[#8A2BE2] text-[9px] font-black rounded-full uppercase tracking-wider">Enterprise API</span>
+                <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Workspace Plan Tier</span>
+                <span className="px-2 py-0.5 bg-purple-100 text-[#8A2BE2] text-xs font-black rounded-full uppercase tracking-wider">Enterprise API</span>
               </div>
               <div className="flex items-baseline gap-1 pt-1.5">
                 <span className="text-2xl font-black text-[var(--text)] font-display">SaaS Growth</span>
               </div>
-              <p className="text-[10px] text-[var(--muted)] font-medium">Billed dynamically based on computational complexity parameters processed.</p>
+              <p className="text-xs text-[var(--muted)] font-medium">Billed dynamically based on computational complexity parameters processed.</p>
             </div>
 
             <div className="ledger-card p-6 space-y-3 shadow-3xs hover:border-slate-300 transition-all border border-slate-150">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-[var(--muted)] tracking-wider">Remaining Compute Balance</span>
+                <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Remaining Compute Balance</span>
                 <Zap aria-hidden="true" size={14} className="text-[#FFD700] fill-[#FFD700]" />
               </div>
               <div className="flex items-baseline gap-1 pt-1.5">
                 <span className="text-2xl font-black text-[var(--text)] font-mono">100,000 / 100,000</span>
-                <span className="text-[10px] text-[var(--muted)] font-black">UNITS</span>
+                <span className="text-xs text-[var(--muted)] font-black">UNITS</span>
               </div>
-              <p className="text-[10px] text-[var(--muted)] font-medium">Quota allocated monthly. Resets in 23 days.</p>
+              <p className="text-xs text-[var(--muted)] font-medium">Quota allocated monthly. Resets in 23 days.</p>
             </div>
 
             <div className="ledger-card p-6 space-y-3 shadow-3xs hover:border-slate-300 transition-all border border-slate-150">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-[var(--muted)] tracking-wider">Total Operations Calculated</span>
+                <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Total Operations Calculated</span>
                 <TrendingUp aria-hidden="true" size={14} className="text-emerald-500" />
               </div>
               <div className="flex items-baseline gap-1 pt-1.5">
                 <span className="text-2xl font-black text-[var(--text)] font-mono">{apiLogs.length}</span>
-                <span className="text-[11px] text-[var(--muted)] font-bold uppercase tracking-widest font-mono">Operations</span>
+                <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest font-mono">Operations</span>
               </div>
-              <p className="text-[10px] text-[var(--muted)] font-medium">Audit logs track execution and delta mappings securely.</p>
+              <p className="text-xs text-[var(--muted)] font-medium">Audit logs track execution and delta mappings securely.</p>
             </div>
 
             <div className="ledger-card p-6 space-y-3 shadow-3xs hover:border-slate-300 transition-all border border-slate-150">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-[var(--muted)] tracking-wider">Seat Booking Capacity</span>
+                <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Seat Booking Capacity</span>
                 <Users aria-hidden="true" size={14} className="text-[var(--muted)]" />
               </div>
               <div className="flex items-baseline gap-1 pt-1.5">
                 <span className="text-2xl font-black text-[var(--text)] font-mono">1 / 50</span>
-                <span className="text-[10px] text-[var(--muted)] font-bold">SEATS</span>
+                <span className="text-xs text-[var(--muted)] font-bold">SEATS</span>
               </div>
-              <p className="text-[10px] text-[var(--muted)] font-medium">Seats can be scaled with slider simulation below.</p>
+              <p className="text-xs text-[var(--muted)] font-medium">Seats can be scaled with slider simulation below.</p>
             </div>
           </div>
 
@@ -66,7 +66,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                 </div>
                 <div>
                   <h4 className="font-header font-bold text-[var(--text)] text-sm">Strategic Corporate Capacity Modeler</h4>
-                  <p className="text-[9px] text-[var(--muted)] uppercase tracking-widest font-black">Capacity Allocation & Cost Estimations</p>
+                  <p className="text-xs text-[var(--muted)] uppercase tracking-widest font-black">Capacity Allocation & Cost Estimations</p>
                 </div>
               </div>
 
@@ -85,7 +85,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                     onChange={(e) => setSimSeatsCount(Number.parseInt(e.target.value, 10))}
                     className="w-full accent-indigo-600 cursor-pointer h-1.5 bg-slate-100 rounded-lg appearance-none"
                   />
-                  <div className="flex justify-between text-[9px] text-[var(--muted)]">
+                  <div className="flex justify-between text-xs text-[var(--muted)]">
                     <span>1 Seat (Sole Agent)</span>
                     <span>50 Seats (Enterprise Suite)</span>
                   </div>
@@ -104,12 +104,12 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
 
                 <button
                   onClick={() => handleCheckout("pro")}
-                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-wider text-[10px] rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-wider text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <TrendingUp aria-hidden="true" size={12} />
                   Upgrade to Pro ($5/mo)
                 </button>
-                <p className="text-[10px] text-center text-[var(--muted)] font-medium">Over limit requests will be billed based on API compute utilization securely via Stripe.</p>
+                <p className="text-xs text-center text-[var(--muted)] font-medium">Over limit requests will be billed based on API compute utilization securely via Stripe.</p>
               </div>
             </div>
 
@@ -121,7 +121,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                 </div>
                 <div>
                   <h4 className="font-header font-bold text-[var(--text)] text-sm">TruthEngine Stress-Testing Console</h4>
-                  <p className="text-[9px] text-[var(--muted)] uppercase tracking-widest font-black">Dispatch synthetic load test</p>
+                  <p className="text-xs text-[var(--muted)] uppercase tracking-widest font-black">Dispatch synthetic load test</p>
                 </div>
               </div>
 
@@ -141,7 +141,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                     onChange={(e) => setSimRequestsCount(Number.parseInt(e.target.value, 10))}
                     className="w-full accent-purple-600 cursor-pointer h-1.5 bg-slate-100 rounded-lg appearance-none"
                   />
-                  <div className="flex justify-between text-[9px] text-[var(--muted)]">
+                  <div className="flex justify-between text-xs text-[var(--muted)]">
                     <span>10 hits (Light check)</span>
                     <span>100 hits (Intense Stress)</span>
                   </div>
@@ -165,7 +165,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                     );
                   }}
                   disabled={isSimulatingBurst}
-                  className="w-full py-3 bg-[#8A2BE2] disabled:bg-slate-350 text-white font-black uppercase tracking-wider text-[10px] rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs hover:scale-[1.01]"
+                  className="w-full py-3 bg-[#8A2BE2] disabled:bg-slate-350 text-white font-black uppercase tracking-wider text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs hover:scale-[1.01]"
                 >
                   <Coins aria-hidden="true" size={12} />
                   TRIGGER programatic stress test
@@ -181,7 +181,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
               <h4 className="font-header font-bold text-[#8A2BE2] text-sm uppercase tracking-wide">Ledger computational processing trace</h4>
             </div>
 
-            <div className="bg-[#FAFBFB] p-4 rounded-xl border border-slate-150 space-y-2 text-[11px] font-mono leading-relaxed text-slate-550">
+            <div className="bg-[#FAFBFB] p-4 rounded-xl border border-slate-150 space-y-2 text-xs font-mono leading-relaxed text-slate-550">
               <p className="font-bold text-[var(--text)]">Double-Entry ledger integrity is managed with complexity weight algorithms:</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 pt-1">
                 <div className="flex justify-between border-b border-dashed border-[var(--line)] py-0.5">

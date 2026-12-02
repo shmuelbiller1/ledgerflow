@@ -69,7 +69,7 @@ export function BalanceSheetAccountRows({
               className="w-full text-start flex justify-between items-center hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 p-2 rounded-lg transition-all border border-transparent hover:border-indigo-300 dark:hover:border-indigo-800 min-w-0 cursor-pointer group/row"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 bg-[var(--ink)] text-[var(--muted)] rounded-md flex items-center justify-center text-[9px] font-bold font-mono border border-[var(--line)] shrink-0">
+                <div className="w-8 h-8 bg-[var(--ink)] text-[var(--muted)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">
                   {acc.code}
                 </div>
                 <div className="min-w-0">
@@ -77,16 +77,16 @@ export function BalanceSheetAccountRows({
                     <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate" title={acc.name}>{acc.name}</span>
                     <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-indigo-500 transition-opacity" />
                   </p>
-                  <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{acc.category || fallbackCategory}</p>
+                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{acc.category || fallbackCategory}</p>
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 ms-2">
                 <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal)}</bdi></span>
                 {isComparative && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="font-mono text-[8px] text-[var(--muted)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal)}</bdi></span>
+                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal)}</bdi></span>
                     {pct !== null && prVal !== 0 && (
-                      <span className={cn('text-[8px] font-bold', green ? 'text-emerald-500' : 'text-rose-500')}>
+                      <span className={cn('text-xs font-bold', green ? 'text-emerald-500' : 'text-rose-500')}>
                         {pct >= 0 ? '+' : ''}{pct.toFixed(1)}%
                       </span>
                     )}

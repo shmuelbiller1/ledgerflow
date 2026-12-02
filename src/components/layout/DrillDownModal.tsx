@@ -66,7 +66,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
                     <span className="sr-only"> (open the {l.document.type === 'transaction' ? 'entry' : l.document.type})</span>
                   </button>
                 ) : <span><bdi>{l.description}</bdi></span>}
-                <span className="block text-[10px] text-[var(--muted)]"><bdi>{l.accountName}</bdi>{l.attachments > 0 ? ` · ${l.attachments} file${l.attachments === 1 ? '' : 's'}` : ''}</span></>) },
+                <span className="block text-xs text-[var(--muted)]"><bdi>{l.accountName}</bdi>{l.attachments > 0 ? ` · ${l.attachments} file${l.attachments === 1 ? '' : 's'}` : ''}</span></>) },
           { header: "Bank", className: "py-1 text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.bankMatched ? 'Matched' : '' },
           { header: "Amount", align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => formatCurrency(sign * l.amountCents) },
         ]}
@@ -176,7 +176,7 @@ columns={[
 { header: "Date", headClassName: "pb-4 pl-4 font-black", className: "py-4 pl-4 text-xs font-black text-[var(--muted)] font-mono rounded-l-2xl border-y border-l border-[var(--line)] group-hover:border-slate-300", cell: ({ tx }) => (tx.date ? formatDate(tx.date) : 'N/A') },
 { header: "Description", rowHeader: true, headClassName: "pb-4 font-black", className: "py-4 text-sm font-bold text-[var(--text)] border-y border-[var(--line)] group-hover:border-slate-300", cell: ({ tx }) => (<div className="flex flex-col">
                              <span>{tx.description}</span>
-                             {tx.payee && <span className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider">{tx.payee}</span>}
+                             {tx.payee && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{tx.payee}</span>}
                            </div>) },
 { header: "Impact", headClassName: "pb-4 text-right pr-4 font-black", cellProps: ({ amount }) => ({ "className": cn(
                           "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-slate-300 rounded-r-2xl tabular-nums",
@@ -198,7 +198,7 @@ columns={[
 
             <div className="p-4 md:p-8 border-t border-[var(--line)] bg-[var(--surface)]/30">
                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em]">End of Drill-Down View</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">End of Drill-Down View</p>
                   <button onClick={onClose} className="btn-secondary" aria-label="Close Report">Close Report</button>
                </div>
             </div>

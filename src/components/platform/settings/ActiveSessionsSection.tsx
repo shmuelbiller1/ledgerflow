@@ -190,7 +190,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
               type="button"
               disabled={loading || revokingAll}
               onClick={() => void loadSessions()}
-              className="min-h-11 px-4 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 disabled:opacity-50"
+              className="min-h-11 px-4 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 disabled:opacity-50"
             >
               <RefreshCw aria-hidden="true" size={14} className={loading ? 'animate-spin' : ''} />
               Refresh devices
@@ -200,7 +200,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             type="button"
             disabled={!available || revokingAll || Boolean(revokingId)}
             onClick={() => void handleRevokeAll()}
-            className="min-h-11 px-5 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="min-h-11 px-5 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <AlertCircle aria-hidden="true" size={14} />
             REVOKE ALL SESSIONS
@@ -231,12 +231,12 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-[var(--text)] break-words">{label}</span>
                       {session.current && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
                           This device
                         </span>
                       )}
                       {session.aal === 'aal2' && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]">
                           2FA verified
                         </span>
                       )}
@@ -252,7 +252,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                   disabled={isBusy || revokingAll}
                   aria-label={`Sign out ${label}${session.current ? ' (this device)' : ''}`}
                   onClick={() => void handleRevokeOne(session)}
-                  className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:border-rose-500/40 hover:text-rose-500 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:border-rose-500/40 hover:text-rose-500 transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <LogOut aria-hidden="true" size={13} />
                   {isBusy ? 'Signing out…' : 'Sign out'}

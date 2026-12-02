@@ -252,7 +252,7 @@ describe('J-1 every list with Export CSV exports columns accepted by its matchin
       memo: header.findIndex(h => h.includes('note')),
       skipRows: 1,
     };
-    const mapped = mapBankCsvRows(parsed, mapping);
+    const mapped = mapBankCsvRows(parsed, mapping, 'USD');
     assert.deepEqual(mapped.map(r => [r.date, r.description, r.amountCents]), [
       ['2026-10-05', 'Client retainer', 250_000],
       ['2026-10-08', 'Cloud hosting - Monthly', -12_550],

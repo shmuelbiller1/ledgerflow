@@ -157,10 +157,10 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                   <span className="flex-1 min-w-0 truncate text-[var(--text)]">
                     {e.description || 'Journal entry'}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
-                    {e.adjusting && <span className="ml-2 text-[10px] font-semibold text-indigo-700 dark:text-indigo-400">adjusting</span>}
-                    {e.isReversal && <span className="ml-2 text-[10px] font-semibold text-amber-700 dark:text-amber-400">a reversal</span>}
-                    {e.reversedBy && <span className="ml-2 text-[10px] font-semibold text-[var(--muted)]">reversed</span>}
-                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-[10px] font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
+                    {e.adjusting && <span className="ml-2 text-xs font-semibold text-indigo-700 dark:text-indigo-400">adjusting</span>}
+                    {e.isReversal && <span className="ml-2 text-xs font-semibold text-amber-700 dark:text-amber-400">a reversal</span>}
+                    {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reversed</span>}
+                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e))}</span>
                   {canEdit && e.kind === 'journal' && onDuplicate && (

@@ -55,7 +55,7 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                <div className="flex items-start gap-4 relative z-10">
                   <Terminal size={18} className="text-emerald-500 mt-1" />
                   <div>
-                     <h3 className="text-zinc-100 text-[10px] font-medium uppercase tracking-wider mb-2">Analytical Summary</h3>
+                     <h3 className="text-zinc-100 text-xs font-medium uppercase tracking-wider mb-2">Analytical Summary</h3>
                      <p className="text-xs leading-relaxed text-zinc-300">
                         The {BRAND_NAME} data pipeline implements a <span className="text-white font-bold italic">Deterministic Intelligence</span> protocol. 
                         Every transaction passes through O(1) Bloom filters, MinHash Entity Resolution, and Trend Analysis 
@@ -71,7 +71,7 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                         </div>
                      ))}
                   </div>
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">All Nodes Certified & Signed</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">All Nodes Certified & Signed</span>
                </div>
             </div>
           </motion.div>

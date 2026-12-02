@@ -128,7 +128,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
       {more && form.notes.length > 0 && (
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]"><Info aria-hidden="true" size={13} /> Not on this form</p>
-          <ul className="mt-1 list-disc pl-4 text-[11px] text-[var(--muted)]">
+          <ul className="mt-1 list-disc pl-4 text-xs text-[var(--muted)]">
             {form.notes.map(note => <li key={note}>{note}</li>)}
           </ul>
         </div>

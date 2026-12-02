@@ -62,15 +62,15 @@ export const SalesByItemReportView: React.FC<Props> = ({ selectedYear, startDate
         </div>
         <div className="flex flex-wrap items-center gap-4 bg-[var(--panel)] p-3 rounded-xl border border-[var(--line)]">
           <div>
-            <div className="text-[10px] text-[var(--muted)] uppercase font-bold">{reportText('r.sales', 'Sales')}</div>
+            <div className="text-xs text-[var(--muted)] uppercase font-bold">{reportText('r.sales', 'Sales')}</div>
             <div className="text-sm font-mono font-bold text-[var(--pos)]">{money(totals.salesCents)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-[var(--muted)] uppercase font-bold">{reportText('r.gross-profit', 'Gross profit')}</div>
+            <div className="text-xs text-[var(--muted)] uppercase font-bold">{reportText('r.gross-profit', 'Gross profit')}</div>
             <div className="text-sm font-mono font-bold">{money(totals.marginCents)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-[var(--muted)] uppercase font-bold">{reportText('r.margin-2', 'Margin')}</div>
+            <div className="text-xs text-[var(--muted)] uppercase font-bold">{reportText('r.margin-2', 'Margin')}</div>
             <div className="text-sm font-mono font-bold">{pct(totals.marginPct)}</div>
           </div>
         </div>
@@ -103,7 +103,7 @@ export const SalesByItemReportView: React.FC<Props> = ({ selectedYear, startDate
           </tr>} />
       )}
       {totals.costIsEstimate && (
-        <p className="text-[11px] text-[var(--muted)]">
+        <p className="text-xs text-[var(--muted)]">
           {reportText('r.est-no-cost-of-goods-sold-posted-yet-for-some-of', '(est.) = no cost of goods sold posted yet for some of these sales, so cost is quantity × the item\'s unit cost.')}
         </p>
       )}

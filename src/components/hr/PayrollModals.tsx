@@ -334,19 +334,19 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         {/* Calculation Summary KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--panel)] p-3 rounded-lg border border-[var(--line)]">
           <div>
-            <div className="text-[11px] text-[var(--muted)]">Gross Wages</div>
+            <div className="text-xs text-[var(--muted)]">Gross Wages</div>
             <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--muted)]">Employee Withholdings</div>
+            <div className="text-xs text-[var(--muted)]">Employee Withholdings</div>
             <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--muted)]">Employer Taxes</div>
+            <div className="text-xs text-[var(--muted)]">Employer Taxes</div>
             <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--muted)]">Net Distribution</div>
+            <div className="text-xs text-[var(--muted)]">Net Distribution</div>
             <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents)}</div>
           </div>
         </div>
@@ -359,7 +359,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             caption={(<>Pay run by employee</>)}
             rows={calculatedPayRun.items}
             rowKey={item => item.employee.id}
-            tableClassName="w-full text-left text-[11px]"
+            tableClassName="w-full text-left text-xs"
             headRowClassName="bg-[var(--panel)] border-b border-[var(--line)] text-[var(--muted)] font-semibold"
             bodyClassName="divide-y divide-neutral-100"
             columns={[

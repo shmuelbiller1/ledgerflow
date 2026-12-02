@@ -96,7 +96,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
               <option value="invoice">The invoice</option>
               <option value="reminder">Payment reminder</option>
             </select>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">The text comes from Settings → Emails & Reminders. The PDF is attached.</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">The text comes from Settings → Emails & Reminders. The PDF is attached.</p>
           </div>
           {paperCopy && (
             <p className="text-xs text-[var(--neg)]">

@@ -97,7 +97,7 @@ export default function InlineEntryRow() {
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">
         <CornerDownLeft aria-hidden="true" className="w-3.5 h-3.5" /> Add
       </button>
-      {error && <span role="alert" className="w-full text-[11px] text-[var(--neg)]">{error}</span>}
+      {error && <span role="alert" className="w-full text-xs text-[var(--neg)]">{error}</span>}
     </div>
   );
 }

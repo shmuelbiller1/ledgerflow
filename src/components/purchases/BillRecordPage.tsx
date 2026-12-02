@@ -160,7 +160,7 @@ export default function BillRecordPage({
       dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
       title={label}
       subtitle={<>{bill.vendorName || vendor?.name || 'Vendor'}{bill.date && <> · Entered {formatDate(bill.date)}</>}</>}
-      badge={<span className="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{bill.status.replace(/_/g, ' ')}</span>}
+      badge={<span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{bill.status.replace(/_/g, ' ')}</span>}
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
       banner={<>{dataNotice}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">

@@ -47,7 +47,7 @@ function ConnectButton({ label, onClick, busy = false }: { label: string; onClic
       onClick={onClick}
       disabled={busy}
       aria-busy={busy || undefined}
-      className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-[10px] uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
+      className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
     >
       <Link2 size={14} aria-hidden="true" />
       <span>{label}</span>

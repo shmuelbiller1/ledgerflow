@@ -229,7 +229,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                       <Sparkles size={40} />
                     </div>
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 mb-4 block">Strategy 0{i+1}</span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4 block">Strategy 0{i+1}</span>
                     <p className="text-sm font-medium leading-relaxed">{advice}</p>
                   </div>
                 ))}
@@ -245,11 +245,11 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                       )).map(({ item: acc, key }) => (
                         <div key={key} className="p-4 flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <span className="mono-value !text-[10px] bg-[var(--surface)] px-2 py-1 rounded border border-[var(--line)]">{acc.code}</span>
+                            <span className="mono-value !text-xs bg-[var(--surface)] px-2 py-1 rounded border border-[var(--line)]">{acc.code}</span>
                             <span className="text-sm font-bold text-[var(--text)]">{acc.name}</span>
                           </div>
                           <span className={cn(
-                            "text-[10px] font-medium uppercase tracking-wider px-2 py-1 rounded-md",
+                            "text-xs font-medium uppercase tracking-wider px-2 py-1 rounded-md",
                             acc.type === 'income' ? 'bg-emerald-100 text-emerald-700' :
                             acc.type === 'expense' ? 'bg-rose-100 text-rose-700' :
                             'bg-blue-100 text-blue-700'

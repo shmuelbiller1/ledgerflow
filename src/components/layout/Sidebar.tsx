@@ -170,7 +170,7 @@ const Sidebar = React.memo(({
              return <button type="button" key={tab.id} aria-label={label} title={label} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined}
                {...dailyReorder.itemProps(tab.id)}
                onClick={() => setActiveTab(tab.id)}
-               className={cn("w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium border", isActive ? CURRENT_PAGE : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
+               className={cn("w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? CURRENT_PAGE : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
                <Icon aria-hidden="true" size={16} className="shrink-0" />
                {uiStore.isSidebarOpen && <span>{label}</span>}
              </button>;
@@ -196,21 +196,21 @@ const Sidebar = React.memo(({
          {/* D-92: projects or account-type balances, named and explained (the old "Worlds" box) */}
          {uiStore.isSidebarOpen && (
            <div className="pt-2 border-t border-[var(--line)]" data-testid="sidebar-balances">
-              <h2 className="font-mono text-[10px] uppercase tracking-widest text-[var(--faint)] px-2 mb-0.5 font-semibold" title={summary.hint}>
+              <h2 className="font-mono text-xs uppercase tracking-widest text-[var(--faint)] px-2 mb-0.5 font-semibold" title={summary.hint}>
                 {summary.title}
               </h2>
-              <p className="px-2 mb-2 text-[10.5px] leading-snug text-[var(--faint)]">{summary.hint}</p>
+              <p className="px-2 mb-2 text-xs leading-snug text-[var(--faint)]">{summary.hint}</p>
               <ul className="space-y-1">
                  {summary.items.map(item => (
                    <li
                      key={item.id || item.name}
-                     className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-[12.5px]"
+                     className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-xs"
                    >
                      <span className="flex min-w-0 items-center gap-2.5">
                         <span className="w-2 h-2 rounded-full shrink-0" aria-hidden="true" style={{ backgroundColor: item.color }} />
                         <span className="truncate text-[var(--text)]" title={item.name}>{item.name}</span>
                      </span>
-                     <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums shrink-0">{item.amount}</span>
+                     <span className="font-mono text-xs text-[var(--muted)] tabular-nums shrink-0">{item.amount}</span>
                    </li>
                  ))}
               </ul>
@@ -224,7 +224,7 @@ const Sidebar = React.memo(({
                     setActiveTab('reports' as unknown as string);
                   }
                 }}
-                className="mt-1.5 w-full min-h-11 flex items-center justify-between gap-2 px-3 rounded-md text-[12px] font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-colors"
+                className="mt-1.5 w-full min-h-11 flex items-center justify-between gap-2 px-3 rounded-md text-xs font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-colors"
               >
                 <span>{summary.kind === 'projects' ? 'Open projects' : 'Open balance sheet'}</span>
                 <ArrowUpRight size={13} aria-hidden="true" className="shrink-0 text-[var(--faint)]" />
@@ -238,7 +238,7 @@ const Sidebar = React.memo(({
          <button
             onClick={() => onAction('open-command-palette')}
            className={cn(
-             "w-full min-h-11 min-w-11 flex items-center px-3 py-2 rounded-lg text-[12.5px] font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-all group",
+             "w-full min-h-11 min-w-11 flex items-center px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-all group",
              uiStore.isSidebarOpen ? "justify-between" : "justify-center"
            )}
            title="Search pages (Ctrl/⌘+K)"
@@ -249,14 +249,14 @@ const Sidebar = React.memo(({
              <Command aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--text)] transition-colors" />
              {uiStore.isSidebarOpen && <span>Search pages</span>}
            </span>
-           {uiStore.isSidebarOpen && <kbd aria-hidden="true" className="text-[10px] font-mono text-[var(--faint)] border border-[var(--line)] rounded px-1">⌘K</kbd>}
+           {uiStore.isSidebarOpen && <kbd aria-hidden="true" className="text-xs font-mono text-[var(--faint)] border border-[var(--line)] rounded px-1">⌘K</kbd>}
          </button>
          
          {isAdmin && uiStore.developerMode && (
            <button
              onClick={() => setActiveTab('system-command-center' as unknown as string)}
              className={cn(
-               "flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-semibold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-all w-full group mb-1 shadow-sm cursor-pointer",
+               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-all w-full group mb-1 shadow-sm cursor-pointer",
                uiStore.isSidebarOpen ? "justify-between" : "justify-center",
                activeTab === 'system-command-center' && "bg-amber-500/25 border-amber-400 text-amber-200"
              )}
@@ -267,7 +267,7 @@ const Sidebar = React.memo(({
                {uiStore.isSidebarOpen && <span>Admin Panel</span>}
              </div>
              {uiStore.isSidebarOpen && (
-               <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase tracking-wider">
+               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase tracking-wider">
                  Admin
                </span>
              )}
@@ -278,7 +278,7 @@ const Sidebar = React.memo(({
            <button
              onClick={promptInstall}
              className={cn(
-               "flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg transition-all w-full group mb-1 shadow-sm",
+               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg transition-all w-full group mb-1 shadow-sm",
                uiStore.isSidebarOpen ? "justify-between" : "justify-center"
              )}
              title={uiStore.isSidebarOpen ? undefined : "Install App"}
@@ -288,7 +288,7 @@ const Sidebar = React.memo(({
                {uiStore.isSidebarOpen && <span>Install App</span>}
              </div>
              {uiStore.isSidebarOpen && (
-               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">
+               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">
                  App
                </span>
              )}
@@ -297,7 +297,7 @@ const Sidebar = React.memo(({
          <button
            onClick={user ? onLogout : (onLoginPrompt || onLogout)}
            className={cn(
-             "flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-medium text-[var(--muted)] hover:text-red-400 rounded-lg hover:bg-rose-500/10 transition-all w-full group",
+             "flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--muted)] hover:text-red-400 rounded-lg hover:bg-rose-500/10 transition-all w-full group",
              !uiStore.isSidebarOpen && "justify-center"
            )}
            title={uiStore.isSidebarOpen ? undefined : (user ? "Log Out" : "Exit Guest / Sign In")}

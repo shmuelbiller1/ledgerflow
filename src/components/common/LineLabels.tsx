@@ -63,7 +63,7 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
   };
 
   return (
-    <div className="space-y-1 text-[11px]">
+    <div className="space-y-1 text-xs">
       <button type="button" aria-expanded={shown} aria-controls={`${id}-labels`} onClick={() => setOpen(!open)}
         className="font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline">
         Labels<span className="sr-only"> for line {lineNumber}</span>

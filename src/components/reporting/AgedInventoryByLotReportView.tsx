@@ -71,7 +71,7 @@ export default function AgedInventoryByLotReportView({
     { id: 'value', accessorFn: row => row.receivedValueCents, header: reportText('r.receipt-value', 'Receipt value'), cell: info => <span className="tabular-nums font-semibold">{formatCurrency(Number(info.getValue()), (info.row.original as AgedLotRow).currency)}</span> },
     { id: 'expiry', accessorFn: row => row.expiryDate || '', header: reportText('r.expiry', 'Expiry'), cell: info => {
       const row = info.row.original as AgedLotRow;
-      return <span className="tabular-nums">{row.expiryDate || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-[11px] font-bold rounded bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">{reportText('r.expired', 'Expired')}</span>}</span>;
+      return <span className="tabular-nums">{row.expiryDate || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-xs font-bold rounded bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">{reportText('r.expired', 'Expired')}</span>}</span>;
     } },
     { id: 'sold', accessorFn: row => row.recordedSoldQty, header: reportText('r.sold-refs', 'Sold refs'), cell: info => <span className="tabular-nums text-[var(--muted)]">{Number(info.getValue()) > 0 ? String(info.getValue()) : '—'}</span> },
   ];

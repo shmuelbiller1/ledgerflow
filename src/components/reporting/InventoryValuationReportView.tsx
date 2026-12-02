@@ -149,8 +149,8 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
       render: (r) => (
         <div>
           <div className="font-semibold text-[var(--text)]">{r.name}</div>
-          <div className="text-[10px] text-[var(--muted)]">{[r.sku, r.category].filter(Boolean).join(' · ')}</div>
-          {r.unknownReason && <div className="text-[10px] text-[var(--muted)]">{reportText('r.not-known-on', 'Not known on')} {asOfDate}: {r.unknownReason}</div>}
+          <div className="text-xs text-[var(--muted)]">{[r.sku, r.category].filter(Boolean).join(' · ')}</div>
+          {r.unknownReason && <div className="text-xs text-[var(--muted)]">{reportText('r.not-known-on', 'Not known on')} {asOfDate}: {r.unknownReason}</div>}
         </div>
       ),
     },

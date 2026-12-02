@@ -56,7 +56,7 @@ export default function PinnedPagesBar() {
             active ? 'border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]')}>
             <button type="button" onClick={() => goToPage(page)} aria-current={active ? 'page' : undefined}
               title={`${label} (${shortcutLabel(`alt+${i + 1}`, mac)})`} className="px-2 py-1 flex items-center gap-1.5">
-              <kbd className="font-mono text-[10px] text-[var(--faint)]">{i + 1}</kbd>
+              <kbd className="font-mono text-xs text-[var(--faint)]">{i + 1}</kbd>
               <span className="whitespace-nowrap">{label}</span>
             </button>
             <button type="button" onClick={() => toggle(page)} aria-label={`Unpin ${label}`} className="pe-1.5 ps-0.5 py-1 opacity-60 hover:opacity-100">

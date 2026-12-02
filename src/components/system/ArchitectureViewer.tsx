@@ -152,8 +152,8 @@ export default function ArchitectureViewer() {
                     </div>
                   </div>
                   <div className="mt-4 pt-4 border-t border-[var(--line)] flex justify-between items-center">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--muted)]">{tab.groupId}</span>
-                    <span className="text-[10px] bg-slate-100 text-[var(--muted)] px-2 py-1 rounded font-mono">
+                    <span className="text-xs uppercase font-bold tracking-wider text-[var(--muted)]">{tab.groupId}</span>
+                    <span className="text-xs bg-slate-100 text-[var(--muted)] px-2 py-1 rounded font-mono">
                       src/components/...
                     </span>
                   </div>
@@ -208,14 +208,14 @@ export default function ArchitectureViewer() {
                           <div className="flex-grow">
                             <div className="flex items-center justify-between mb-2">
                               <h3 className="font-bold text-[var(--text)] text-sm group-hover:text-emerald-700 transition-colors">{algo.name}</h3>
-                              <span className="text-[10px] font-mono bg-slate-100 text-[var(--muted)] px-1.5 py-0.5 rounded">ID: {algo.id}</span>
+                              <span className="text-xs font-mono bg-slate-100 text-[var(--muted)] px-1.5 py-0.5 rounded">ID: {algo.id}</span>
                             </div>
                             <p className="text-xs text-[var(--muted)] mb-4">{algo.description}</p>
                             
                             {algo.tags && algo.tags.length > 0 && (
                               <div className="flex flex-wrap gap-1 mb-4">
                                 {algo.tags.map((tag: string) => (
-                                  <span key={tag} className="px-1.5 py-0.5 bg-slate-100 text-[var(--muted)] text-[9px] rounded uppercase font-bold tracking-wider">{tag}</span>
+                                  <span key={tag} className="px-1.5 py-0.5 bg-slate-100 text-[var(--muted)] text-xs rounded uppercase font-bold tracking-wider">{tag}</span>
                                 ))}
                               </div>
                             )}
@@ -223,10 +223,10 @@ export default function ArchitectureViewer() {
                           
                           {algo.inputs && algo.inputs.length > 0 && (
                             <div className="mt-auto pt-3 border-t border-[var(--line)]">
-                              <div className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider mb-2">Required Inputs</div>
+                              <div className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">Required Inputs</div>
                               <div className="flex flex-wrap gap-1.5">
                                 {algo.inputs.map((input) => (
-                                  <span key={input.key} className="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[10px] font-medium border border-emerald-100">
+                                  <span key={input.key} className="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium border border-emerald-100">
                                     {input.label}
                                   </span>
                                 ))}

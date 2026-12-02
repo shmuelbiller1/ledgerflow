@@ -170,7 +170,7 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-wider bg-[var(--brass)] text-[var(--ink)] px-2 py-0.5 rounded-md font-bold">
+                <span className="font-mono text-xs uppercase tracking-wider bg-[var(--brass)] text-[var(--ink)] px-2 py-0.5 rounded-md font-bold">
                   Setup {setupStepCount} of 3
                 </span>
                 <h2 className="text-sm font-semibold text-[var(--text)]">Finish setting up your books</h2>
@@ -208,7 +208,7 @@ export default function Dashboard() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--text)] truncate">1. Chart of accounts</p>
-                <p className="text-[10px] text-[var(--muted)] truncate">
+                <p className="text-xs text-[var(--muted)] truncate">
                   {hasAccounts ? `${accounts.length} accounts set up` : 'Choose a starting list'}
                 </p>
               </div>
@@ -232,7 +232,7 @@ export default function Dashboard() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--text)] truncate">2. Import your history</p>
-                <p className="text-[10px] text-[var(--muted)] truncate">
+                <p className="text-xs text-[var(--muted)] truncate">
                   {hasTransactions ? `${rawTransactions.length} entries recorded` : 'Connect a bank or import a CSV'}
                 </p>
               </div>
@@ -256,7 +256,7 @@ export default function Dashboard() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--text)] truncate">3. Check the balances</p>
-                <p className="text-[10px] text-[var(--muted)] truncate">
+                <p className="text-xs text-[var(--muted)] truncate">
                   {hasTransactions ? 'Reconcile and review the rules' : 'Record your first entry'}
                 </p>
               </div>

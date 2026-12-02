@@ -172,14 +172,14 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
       {/* Visual Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider block">{reportText('r.total-outstanding', 'Total Outstanding')}</span>
+          <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider block">{reportText('r.total-outstanding', 'Total Outstanding')}</span>
           <span className="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight block mt-1">
             <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(grandTotal, currency)}</bdi>
           </span>
         </div>
         {AGING_BUCKETS.map((b, i) => (
           <div key={b.key} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider block">{b.key === 'current' ? reportText('r.not-yet-due', 'Not yet due') : fill(reportText('r.bucket-overdue', '{bucket} overdue'), { bucket: bucketName(b.key, b.label) })}</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider block">{b.key === 'current' ? reportText('r.not-yet-due', 'Not yet due') : fill(reportText('r.bucket-overdue', '{bucket} overdue'), { bucket: bucketName(b.key, b.label) })}</span>
             <span className={`text-xl font-mono font-black tracking-tight block mt-1 ${['text-emerald-600 dark:text-emerald-400', 'text-amber-600', 'text-amber-600', 'text-orange-600', 'text-rose-600 dark:text-rose-400'][i]}`}>
               <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(bucketTotals[b.key], currency)}</bdi>
             </span>
@@ -210,7 +210,7 @@ caption={isCustomer ? reportText('r.receivables-aging-by-customer', 'Receivables
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse"}
 headRowClassName={''}
-headerRowClassName={"bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider"}
+headerRowClassName={"bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-[var(--muted)] uppercase tracking-wider"}
 bodyClassName={"divide-y divide-slate-100 dark:divide-slate-800 text-sm"}
 rows={sortedAndFilteredRows}
 rowKey={row => row.partyId}
@@ -301,7 +301,7 @@ columns={[
                         <span className="font-bold text-slate-900 dark:text-white">
                           #{doc.number || doc.id.slice(0, 8).toUpperCase()}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 uppercase tracking-wider">
                           {overdue > 0 ? fill(reportText('r.n-days-overdue', '{n} days overdue'), { n: overdue }) : reportText('r.not-yet-due', 'Not yet due')}
                         </span>
                       </div>

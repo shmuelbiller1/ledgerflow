@@ -314,9 +314,9 @@ export default function GroupSummaryReportView() {
                     ...summary.accountLines!.filter(l => l.section === sec).map(l => ({ key: l.key, className: "border-b border-[var(--line)]/50", cells: [
                       { scope: 'row', className: "text-left font-normal py-1", content: (<>
                           {l.code ? <span className="font-mono text-xs text-[var(--muted)]">{l.code} </span> : null}<bdi>{l.name}</bdi>
-                          {l.alsoNamed && <span className="block text-[10px] text-[var(--muted)]">{reportText('r.also-called', 'also called')} {l.alsoNamed.join(', ')}</span>}
+                          {l.alsoNamed && <span className="block text-xs text-[var(--muted)]">{reportText('r.also-called', 'also called')} {l.alsoNamed.join(', ')}</span>}
                           {summary.lineMerges?.canCombine && (
-                            <span className="flex flex-wrap gap-2 text-[10px]">
+                            <span className="flex flex-wrap gap-2 text-xs">
                               <select aria-label={fillText(reportText('r.combine-0-with', 'Combine {0} with'), { 0: l.name })} value="" className="max-w-[12rem] border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]"
                                 onChange={e => { if (e.target.value) void combine({ ...summary.lineMerges!.merges, [l.key]: e.target.value }); }}>
                                 <option value="">{reportText('r.combine-with', 'Combine with…')}</option>

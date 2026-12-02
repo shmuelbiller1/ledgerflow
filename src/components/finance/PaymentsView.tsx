@@ -115,14 +115,14 @@ columns={[
 { id: 'date', header: "Date", accessorFn: payment => payment.date, cell: ({ row: { original: payment } }) => (formatDate(payment.date)) },
 { id: 'entity', header: "Entity", accessorFn: payment => payment.contactName, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
                       <span className="font-black text-[var(--text)] text-base tracking-tight">{payment.contactName || payment.contactId}</span>
-                      <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mt-1">
+                      <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">
                         {payment.direction === 'received' ? 'Customer' : payment.direction === 'made' ? 'Vendor' : 'Entity'}
                       </span>
                     </div>) },
 { id: 'method-ref', header: "Method & Ref", accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
                       <span className="font-bold text-[var(--text)] capitalize">{payment.method}</span>
                       {payment.reference && (
-                        <span className="text-[10px] font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
+                        <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}
                     </div>) },
 { id: 'amount', header: "Amount", accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
@@ -132,7 +132,7 @@ columns={[
                     </span>}</div>) },
 { id: 'allocations', header: "Allocations", enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="flex flex-col gap-1">
                       {payment.allocations && withOccurrenceKeys(payment.allocations, alloc => JSON.stringify([alloc.documentType, alloc.documentId, alloc.amountCents])).map(({ item: alloc, key }) => (
-                        <span key={key} className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest bg-[var(--surface)] px-2 py-1 rounded-md border border-[var(--line)]">
+                        <span key={key} className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest bg-[var(--surface)] px-2 py-1 rounded-md border border-[var(--line)]">
                           {alloc.documentType}: {documentLabel(alloc)} ({formatCurrency(alloc.amountCents, payment.currency)})
                         </span>
                       ))}

@@ -366,7 +366,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 id: 'status', header: listText('Status'), accessorFn: (po) => po.status,
                 cell: ({ row: { original: po } }) => (
                   <div className="text-center">
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
                   </div>
                 ),
               },
@@ -502,8 +502,8 @@ export const PurchaseOrdersView: React.FC = () => {
                 { header: "Ordered", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.poAmountCents) },
                 { header: "Received", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.receiptAmountCents) },
                 { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents) : '—' },
-                { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
-                { header: "Notes", className: "py-3 px-4 text-[11px]", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
+                { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
+                { header: "Notes", className: "py-3 px-4 text-xs", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
                         ? <ul className="space-y-0.5 text-[var(--neg)]">{res.discrepancies.map(d => <li key={d}>• {d}</li>)}</ul>
                         : <span className="text-[var(--pos)] inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Order, receipt and bill agree</span> },
               ]}
