@@ -736,7 +736,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "fingerprint": "017e7cb23fab3b034089966b1c3c63471b5eb264ad2ff32403e36c5249fdf5ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -759,11 +759,11 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers while owners AND accountants are separately controlled to post inside it; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books.",
-      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+      "reviewedAtRevision": "3490392fe5ae87ba41f8825ea17dea70b79fc217"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "fingerprint": "017e7cb23fab3b034089966b1c3c63471b5eb264ad2ff32403e36c5249fdf5ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -786,11 +786,11 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner partial unlock writes the workspace lockException window with byUid; postings inside the window succeed, before/after it stay 400 PERIOD_LOCKED; A unlocking B is 403/404 with no B exception written; accountant unlocking hard-closed dates is 403.",
-      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+      "reviewedAtRevision": "3490392fe5ae87ba41f8825ea17dea70b79fc217"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "fingerprint": "017e7cb23fab3b034089966b1c3c63471b5eb264ad2ff32403e36c5249fdf5ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -813,11 +813,11 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner re-lock clears the lockException with hard and soft lock dates compared equal across the re-lock, and the in-window date is PERIOD_LOCKED again.",
-      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+      "reviewedAtRevision": "3490392fe5ae87ba41f8825ea17dea70b79fc217"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "2b947f2874c4105657f7873a9def541d38213950504068992c8078cda8313dfb",
+      "fingerprint": "017e7cb23fab3b034089966b1c3c63471b5eb264ad2ff32403e36c5249fdf5ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -840,7 +840,7 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: accountant reopening a hard-closed month is 403 (owner-only) with lock date unchanged; the owner's reopen succeeds, the lock falls back to the prior month-end and the period doc reads open.",
-      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+      "reviewedAtRevision": "3490392fe5ae87ba41f8825ea17dea70b79fc217"
     },
     {
       "id": "command:src/server/commands/customers.ts:customer.update#1",
