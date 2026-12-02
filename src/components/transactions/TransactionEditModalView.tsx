@@ -12,7 +12,7 @@ import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActio
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import TagInput from './TagInput';
 import AsyncButton from '../ui/AsyncButton';
-import { RowTable } from '../ui/RowTable';
+import ExchangeDifferenceReview from './ExchangeDifferenceReview';
 import EntryLinks from './EntryLinks';
 import EntryQuestions from './EntryQuestions';
 import type { TransactionEditModalModel } from './TransactionEditModal';
@@ -34,17 +34,6 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
     ? transaction.currency
     : (originalCurrency || transaction.currency || baseCurrency);
   const currencyOptions = Array.from(new Set([baseCurrency, originalCurrency, 'USD', 'EUR', 'GBP', 'ILS', 'JPY', 'CAD', 'KWD'].filter(Boolean)));
-  const fxReviewRows = fxPreview ? [
-    ...fxPreview.lines.map((line, position) => ({
-      key: `source:${lineKeys[position]}`,
-      account: accounts.find(account => account.id === line.accountId)?.name || line.accountName,
-      sourceAmount: formatCurrency(fxPreview.sourceLines[position].amountCents, fxPreview.sourceLines[position].currency),
-      rate: String(fxPreview.sourceLines[position].exchangeRate),
-      homeAmount: formatCurrency(line.amountCents, baseCurrency),
-    })),
-    { key: 'exchange-difference', account: fxAccounts.find(account => account.id === fxAccountId)?.name || 'Exchange gain/loss (choose account)',
-      sourceAmount: '—', rate: '—', homeAmount: formatCurrency(fxPreview.differenceCents, baseCurrency) },
-  ] : [];
   return (
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
@@ -694,66 +683,8 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
             </div>
 
           {fxPreview && !isLocked && !isReverseMode && !isDocBacked && (
-            <section aria-label="Review exchange difference" className="px-6 py-4 border-t border-[var(--line)] space-y-3">
-              <h3 className="font-semibold">These line rates leave an exchange difference</h3>
-              <p className="text-sm">Record the entry in {baseCurrency}, keeping each source amount and rate, and add
-                {' '}{formatCurrency(fxPreview.differenceCents, baseCurrency)} to the account you choose. Nothing is posted until you record the changes.</p>
-              <label className="block text-sm">Exchange gain/loss account
-                <select aria-label="Exchange gain/loss account" value={fxAccountId}
-                  onChange={event => { setFxAccountId(event.target.value); setFxApprovedKey(''); }}
-                  className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]">
-                  <option value="">Choose an account</option>
-                  {fxAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
-                </select>
-              </label>
-              {fxAccounts.length === 0 && <p role="status">Add an active income or expense account for exchange gains/losses in the chart of accounts first.</p>}
-              {/* CUR-3: labels on the exchange-difference line, so a required-label rule on the gain/loss account is met.
-                  Prefilled with what every source line agrees on; a change needs the line approved again. */}
-              {activeDimensions.filter(d => d.id !== 'category').length > 0 && (
-                <fieldset className="grid gap-3 sm:grid-cols-2">
-                  <legend className="text-sm font-semibold">Labels on the exchange-difference line</legend>
-                  {activeDimensions.filter(d => d.id !== 'category').map(dim => {
-                    const labelLine = { accountId: fxAccountId, amountCents: 0, ...fxLabels };
-                    const value = getLineDimension(labelLine, transaction, dim.id, dimensionNodes);
-                    const shown = value === 'Unassigned' ? '' : dim.id === 'project' ? workspaceProjects.find(p => p.id === value)?.name || value : value;
-                    const options = Array.from(new Set([
-                      ...(dimensionNodes || []).filter(n => n.dimensionId === dim.id && n.status !== 'archived').map(n => n.description),
-                      ...(dim.id === 'project' ? workspaceProjects.map(p => p.name) : []),
-                      ...extractUniqueDimensionPaths(transactions, dim.id),
-                    ]));
-                    return (
-                      <label key={dim.id} className="block text-sm">{dim.name}
-                        <input aria-label={`${dim.name} for the exchange-difference line`} list={`${formId}-fx-dim-${dim.id}`} value={shown}
-                          onChange={event => {
-                            const patch = buildTransactionLineDimensionPatch(labelLine, dim.id, event.target.value, dimensionNodes, workspaceProjects);
-                            const next = { ...labelLine, ...patch };
-                            setFxLabelsChosen({ project: next.project, department: next.department, location: next.location, class: next.class, dimensions: next.dimensions });
-                            setFxApprovedKey('');
-                          }}
-                          placeholder={`Type or select ${dim.name.toLowerCase()}`}
-                          className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]" />
-                        <datalist id={`${formId}-fx-dim-${dim.id}`}>{options.map(o => <option key={o} value={o}>{o}</option>)}</datalist>
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              )}
-              <label className="flex items-center gap-2 min-h-11 text-sm">
-                <input type="checkbox" checked={fxApproved} disabled={!fxAccountId}
-                  onChange={event => setFxApprovedKey(event.target.checked ? fxPreviewKey : '')} />
-                Include the reviewed exchange-difference line
-              </label>
-              <div role="region" aria-label="Proposed exchange-difference lines" tabIndex={0} className="overflow-x-auto">
-                <RowTable caption={<>Proposed entry in {baseCurrency}</>} captionClassName="text-center"
-                  tableClassName="w-full text-sm" rows={fxReviewRows} rowKey={row => row.key}
-                  columns={[
-                    { header: 'Account', cell: row => row.account },
-                    { header: 'Source amount', align: 'right', cell: row => row.sourceAmount },
-                    { header: `Rate to ${baseCurrency}`, align: 'right', cell: row => row.rate },
-                    { header: 'Home amount', align: 'right', cell: row => row.homeAmount },
-                  ]} />
-              </div>
-            </section>
+            <ExchangeDifferenceReview {...{ fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved,
+              setFxApprovedKey, fxPreviewKey, accounts, baseCurrency, lineKeys, activeDimensions, dimensionNodes, transaction, transactions, formId }} />
           )}
 
             {!isReverseMode && transaction.id && <EntryQuestions transactionId={transaction.id} />}
