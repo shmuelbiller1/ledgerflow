@@ -5,7 +5,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import type { AddressInfo } from 'node:net';
+import { startRouteServer } from './helpers/testRouteServer';
 import type { Server } from 'node:http';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -35,13 +35,7 @@ describe('notification.read through the command route', { skip: !url && 'LF_TEST
     for (const [id, uid] of [[ids[0], ME], [ids[1], ME], [ids[2], OTHER]] as const) {
       await db.collection('notifications').doc(id).set({ workspaceId: ws, uid, kind: 'payment_received', title: 't', message: 'm', read: false, createdAt, eventKey: id });
     }
-    const express = (await import('express')).default;
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
-    app.use('/api/v1/commands', (await import('../server/routes/commandRoutes')).commandRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    ({ server, base } = await startRouteServer('/api/v1/commands', (await import('../server/routes/commandRoutes')).commandRouter));
   });
 
   after(async () => {
