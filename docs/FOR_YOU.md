@@ -953,3 +953,5 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 ## Smallest text size on the site (2 Dec 2026), PR #1118
 - **Default used:** nothing smaller than 12px (`text-xs`) at the 100% Text size setting, and no size written in pixels, so every word and number now grows and shrinks with Settings → Appearance → Text size. Before, 1,546 labels, badges and figures were fixed at 7–11px and ignored that setting.
 - **Your call:** if some screens now feel too large or crowded, tell me which ones; I'll tighten those layouts rather than shrink the text again.
+
+- **2 Dec 2026, Claude (AI #1): `DATABASE_CA_CERT` set (owner asked).** The server now verifies the database's certificate instead of only encrypting (warning "DATABASE_CA_CERT is not set" in the logs). Value: Supabase Root 2021 CA from Supabase's own download (`prod-ca-2021.crt`, valid to 26 Apr 2031). Set on Preview first and checked that the server still reaches the database, then on Production. To undo: delete the variable in Vercel → Settings → Environment Variables and redeploy.
