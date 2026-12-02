@@ -171,20 +171,26 @@ describe('SEC-6: money integrity through the ledger doors (FIN-01/02/03)', { ski
   it('FIN-01: unbalanced lines, a foreign account and a closed period are refused transactionally — both books stay untouched', async () => {
     const beforeA = await txCount(wsA);
     const beforeB = await txCount(wsB);
+    const auditBefore = await countRows(db)('auditLogs', wsA);
+    const outboxBefore = await countRows(db)('outboxEvents', wsA);
 
-    // FINDING for AI #1 (pinned, never patched tests-only; extends the SEC-2b masked-500 finding to
-    // its root cause): the single journal door leaks `PostingInputError` as a masked 500 instead of
-    // the documented INVALID_INPUT 400 — only the bulk door (ledgerBulkCommit.ts:199) maps it. The
-    // refusal IS enforced transactionally (nothing is written either way), so the suite asserts the
-    // secure outcome and tolerates the fix flipping these to 400.
-    const unbalanced = await cmd('journal.create', tokOwnerA, { transaction: { workspaceId: wsA, date: '2026-06-30', description: `SEC6 unbalanced ${tag}`, lines: [{ accountId: expenseA, amountCents: 10000 }, { accountId: cashA, amountCents: -7000 }] } });
-    assert.ok([400, 422, 500].includes(unbalanced.status), `an unbalanced entry must be refused, got ${unbalanced.status} (${unbalanced.text.slice(0, 160)})`);
-    assert.equal(await txCount(wsA), beforeA, 'the unbalanced refusal wrote nothing');
-
-    // Foreign account: wsB's cash used inside a wsA entry is refused (the SEC-2b-pinned masked 500).
-    const foreign = await cmd('journal.create', tokOwnerA, { transaction: { workspaceId: wsA, date: '2026-06-30', description: `SEC6 foreign ${tag}`, lines: [{ accountId: expenseA, amountCents: 1000 }, { accountId: cashB, amountCents: -1000 }] } });
-    assert.ok([400, 403, 404, 500].includes(foreign.status), `a foreign account must be refused, got ${foreign.status} (${foreign.text.slice(0, 160)})`);
-    assert.equal(await txCount(wsA), beforeA, 'the foreign-account refusal wrote nothing');
+    // FIXED (SEC-0c): the masked-500 finding below was closed at its root — PostingInputError now
+    // carries status/code, so the door answers the documented contract exactly (400 INVALID_INPUT
+    // with a human message that never leaks internal details).
+    const refusals = await Promise.all([
+      cmd('journal.create', tokOwnerA, { transaction: { workspaceId: wsA, date: '2026-06-30', description: `SEC6 unbalanced ${tag}`, lines: [{ accountId: expenseA, amountCents: 10000 }, { accountId: cashA, amountCents: -7000 }] } }),
+      cmd('journal.create', tokOwnerA, { transaction: { workspaceId: wsA, date: '2026-06-30', description: `SEC6 foreign ${tag}`, lines: [{ accountId: expenseA, amountCents: 1000 }, { accountId: cashB, amountCents: -1000 }] } }),
+    ]);
+    for (const res of refusals) {
+      assert.equal(res.status, 400, `an invalid entry must answer the documented 400, got ${res.status} (${res.text.slice(0, 160)})`);
+      assert.equal((res.json as { code?: string })?.code, 'INVALID_INPUT', 'the refusal carries the documented code');
+      assert.equal(/SQLSTATE|at\s+\w+\s*\(|stack/i.test(res.text), false, 'the refusal leaks no internals');
+    }
+    assert.equal(await txCount(wsA), beforeA, 'the refusals wrote no transactions');
+    const afterA = await countRows(db)('auditLogs', wsA);
+    const afterOutbox = await countRows(db)('outboxEvents', wsA);
+    assert.equal(afterA, auditBefore, 'the refusals appended no audit rows');
+    assert.equal(afterOutbox, outboxBefore, 'the refusals enqueued no outbox events');
 
     // A closed SOURCE period stops the intercompany transfer on both books: the handler re-checks
     // the posting lock for each entry inside the commit. The current month is closed, so today's
@@ -192,7 +198,8 @@ describe('SEC-6: money integrity through the ledger doors (FIN-01/02/03)', { ski
     const closeA = await cmd('period.close', tokOwnerA, { month: '2026-06', mode: 'hard' });
     assert.equal(closeA.status, 200, `closing the source period should succeed, got ${closeA.status} (${closeA.text.slice(0, 160)})`);
     const closedSource = await transfer(tokOwnerA, 8000, '2026-06-15');
-    assert.ok([400, 409].includes(closedSource.status), `a transfer out of a closed source period must be refused, got ${closedSource.status} (${closedSource.text.slice(0, 160)})`);
+    assert.equal(closedSource.status, 409, `a transfer out of a closed source period must be 409 PERIOD_LOCKED, got ${closedSource.status} (${closedSource.text.slice(0, 160)})`);
+    assert.equal((closedSource.json as { code?: string })?.code, 'PERIOD_LOCKED', 'the closed-period refusal carries the documented code');
     assert.match(closedSource.text, /closed|lock/i);
     assert.equal(await txCount(wsA), beforeA, 'the closed-source refusal posted nothing on the source book');
     assert.equal(await txCount(wsB), beforeB, 'and nothing on the target book either');
@@ -202,7 +209,8 @@ describe('SEC-6: money integrity through the ledger doors (FIN-01/02/03)', { ski
     const closeB = await cmd('period.close', tokOwnerB, { month: '2026-06', mode: 'hard' }, wsB);
     assert.equal(closeB.status, 200, `closing the target period should succeed, got ${closeB.status}`);
     const closedTarget = await transfer(tokOwnerA, 8000, '2026-06-15');
-    assert.ok([400, 409].includes(closedTarget.status), `a transfer into a closed target period must be refused, got ${closedTarget.status} (${closedTarget.text.slice(0, 160)})`);
+    assert.equal(closedTarget.status, 409, `a transfer into a closed target period must be 409 PERIOD_LOCKED, got ${closedTarget.status} (${closedTarget.text.slice(0, 160)})`);
+    assert.equal((closedTarget.json as { code?: string })?.code, 'PERIOD_LOCKED', 'the closed-target refusal carries the documented code');
     assert.match(closedTarget.text, /closed|lock/i);
     assert.equal(await txCount(wsA), beforeA, 'no partial posting on the source book');
     assert.equal(await txCount(wsB), beforeB, 'no partial posting on the target book');

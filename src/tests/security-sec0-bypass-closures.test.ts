@@ -32,6 +32,7 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
   const bookkeeper = crypto.randomUUID();
   const removedUid = crypto.randomUUID();
   let tokBookkeeper = '';
+  let tokOwner = '';
   let txKey = '';
   let removedKey = '';
   let server: Server | undefined;
@@ -73,6 +74,7 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
     await doc('chartAccounts', `${wsA}_exp`).set({ id: `${wsA}_exp`, workspaceId: wsA, code: '6000', name: 'Office Expense', type: 'expense', category: 'Operating Expenses', currency: 'USD', status: 'active', isActive: true, balanceCents: 0, createdAt: new Date().toISOString() });
 
     tokBookkeeper = await mintJwt(bookkeeper, `bkk_${tag}@sec0.test`);
+    tokOwner = await mintJwt(owner, `owner_${tag}@sec0.test`);
     createApp = appModule.createApp;
     ({ server } = await startServer(createApp));
   });
@@ -93,7 +95,9 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
 
   it('#821 A6S-01: a single-workspace write:transactions key cannot touch the account, 2FA, security alerts or cross-workspace groups', async () => {
     // Impact 1: no recovery-code minting, no 2FA destruction through the account door.
-    const auditsBefore = await rows()('auditLogs', wsA);
+    // (The key-refusal audit baseline is captured later, right before Impact 3's key probes, so
+    // the owner's own positive-control writes never count against the refusal audit check.)
+
     const mfa = await cmdKey('account.makerecoverycodes', {});
     assert.equal(mfa.status, 403, `an API key must not mint recovery codes, got ${mfa.status} (${mfa.text.slice(0, 160)})`);
     assert.match(mfa.text, /account and sign-in actions need the person signed in/);
@@ -105,11 +109,24 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
     assert.equal(notify.status, 403, `an API key must not change notification settings, got ${notify.status}`);
 
     // Impact 3: no cross-workspace group binding or external sharing with a transactions key.
+    // The key lacks the write:workspaces scope both commands declare, so the wall is a scope
+    // refusal, not a missing-record answer. A REAL group is seeded and shared by its owner first,
+    // so the key's refusal on the SAME group proves authorization (a 404 for a made-up id would
+    // prove nothing).
     const groups = await cmdKey('groups.create', { name: `grp_${tag}`, workspaceIds: [wsA, wsB] });
-    assert.ok([403, 401].includes(groups.status), `a write:transactions key must not create cross-workspace groups, got ${groups.status} (${groups.text.slice(0, 160)})`);
-    const share = await cmdKey('groups.share', { groupId: 'whatever', emails: ['x@example.test'] });
-    assert.ok([403, 401, 400, 404].includes(share.status), `a write:transactions key must not share groups, got ${share.status}`);
-    assert.equal(await rows()('auditLogs', wsA), auditsBefore, 'none of the refusals wrote an audit row');
+    assert.equal(groups.status, 403, `a write:transactions key must not create groups (needs write:workspaces), got ${groups.status} (${groups.text.slice(0, 160)})`);
+    const created = await cmdJwt('groups.create', { name: `grp_${tag}`, workspaceIds: [wsA, wsB] }, tokOwner);
+    assert.equal(created.status, 200, `the owner's group-create control should succeed, got ${created.status} (${created.text.slice(0, 200)})`);
+    const groupId = ((created.json as { data?: { group?: { id?: string } } })?.data?.group?.id) || '';
+    assert.ok(groupId, 'the create returns the group id');
+    const shareEmail = `bkk_${tag}@sec0.test`;
+    const owned = await cmdJwt('groups.share', { groupId, email: shareEmail }, tokOwner);
+    assert.equal(owned.status, 200, `the owner shares the real group (positive control), got ${owned.status} (${owned.text.slice(0, 200)})`);
+    const auditsBefore = await rows()('auditLogs', wsA);
+    const share = await cmdKey('groups.share', { groupId, email: shareEmail });
+    assert.ok([403, 401].includes(share.status), `the SAME share must be refused for the key by authorization, got ${share.status}`);
+    await db.collection('workspaceGroups').doc(groupId).delete().catch(() => undefined);
+    assert.equal(await rows()('auditLogs', wsA), auditsBefore, 'none of the key refusals wrote an audit row');
 
     // Impact 4: the removed member's key never reaches any door — apiAuthenticate verifies the
     // maker's workspace membership and answers 401 (the recommended #821 fix, in place).

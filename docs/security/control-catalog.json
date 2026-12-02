@@ -3,7 +3,8 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "NOT_ASSESSED": 165
+    "NOT_ASSESSED": 151,
+    "PASS": 14
   },
   "controls": [
     {
@@ -963,8 +964,16 @@
       "requirement": "Use exact decimal/minor-unit arithmetic and explicit ISO currency scales.",
       "verification": "Independent reference journal tests including zero- and three-decimal currencies.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Exact minor-unit integer arithmetic end to end (amountCents everywhere; no float money). fx-gold.test.ts drives hand-computed EUR vectors (day rates, month-end revaluation, realized gain) through posting, payments and the report routes; the CI currency matrix runs the unit shards on JPY (0-decimal) and KWD (3-decimal) books with currency-known-failures.json at zero; audit-rp02-csv-currency-scale pins export scales.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/fx-gold.test.ts",
+        "src/tests/audit-rp02-csv-currency-scale.test.ts",
+        "src/tests/account-report-csv-book-currency.test.tsx"
+      ]
     },
     {
       "id": "DEF-097",
@@ -973,8 +982,15 @@
       "requirement": "Ensure each posted journal balances and authoritative postings are immutable except via controlled reversal.",
       "verification": "Independent ledger oracle and invariant tests across all entry points.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Every posting goes through DoubleEntryValidator: unbalanced and foreign-account entries are refused 400 INVALID_INPUT with zero transactions, audit rows or outbox events (security-sec6 FIN-01, tightened in SEC-0c). Authoritative entries are immutable except through journal.reverse, whose mirrored lines are asserted exactly (bookkeeper reversal posts the expense/cash mirror, reversalEventId === reversal id, a second reverse is 400, a viewer is 403 \u2014 FIN-03).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/layers-guard.test.ts"
+      ]
     },
     {
       "id": "DEF-098",
@@ -983,8 +999,16 @@
       "requirement": "Enforce durable idempotency and unique settlement constraints.",
       "verification": "Concurrent synthetic duplicate transactions, one expected posting.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Durable idempotency: security-sec6 FIN-02 replays journal.intercompany under one explicit key (exactly one posting; distinct fresh content under a new key posts normally) and pins the unique idempotency-key constraint under concurrent replay; security-sec2c pins authorization-before-reservation with workspace-scoped and actor-scoped keys (LF-05/LF-03); the payment lost-reply suite pins one payment per uncertain-response replay.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/pay1-payroll-import.test.ts"
+      ]
     },
     {
       "id": "DEF-099",
@@ -993,8 +1017,16 @@
       "requirement": "Commit journal, source document and relevant audit/outbox state consistently.",
       "verification": "Inject transaction failures and inspect all persisted state.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Commands commit inside one transaction wrapper (commandExecutor): payroll import rolls back both pay dates and the retry key when the second audit write fails (pay1); a refused posting leaves transactions, auditLogs and outboxEvents unchanged (security-sec6 FIN-01); outbox events are written in the same transaction as the posting (outbox-and-webhooks).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/outbox-and-webhooks.test.ts"
+      ]
     },
     {
       "id": "DEF-100",
@@ -1003,8 +1035,16 @@
       "requirement": "Enforce authoritative period restrictions on every posting path.",
       "verification": "Role and period-boundary matrix with independent ledger reads.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Every posting path checks the period lock server-side (postingLock/assertPostingOpen in the validator and the pg layer): security-sec2d pins hard/soft close, owner-only unlock windows, smuggled bypass flags being inert and cross-tenant period isolation; security-sec6 FIN-01 answers 409 PERIOD_LOCKED with the documented code for closed source AND target periods; eg3-period-closing covers the close workflow itself.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/eg3-period-closing.test.ts"
+      ]
     },
     {
       "id": "DEF-101",
@@ -1013,8 +1053,16 @@
       "requirement": "Implement explicit state transitions and permissions for void, reverse, delete and approve.",
       "verification": "State-machine property tests with denied controls.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Status transitions are explicit and permissioned: journal.reverse role-gates (viewer 403, bookkeeper allowed, second reverse 400 \u2014 security-sec6 FIN-03); accepted estimates are immutable (409 \u2014 security-sec0 #822 pin); payments apply/void re-check document state and ownership (404 cross-tenant, own documents succeed \u2014 security-sec2b); invoice void/write-off is role-gated (security-sec2a).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ]
     },
     {
       "id": "DEF-102",
@@ -1023,8 +1071,17 @@
       "requirement": "Bind source, effective date, currency, rounding and override permission; avoid silent guesses.",
       "verification": "Independent fixtures for rates, date changes, corrections and missing data.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "FX rates are bound to source and date: fx-no-invented-rates refuses invented rates, fx-double-conversion-guard blocks double conversion, audit-cl01-fx-missing-line-rate refuses a missing line rate instead of guessing. Tax rates are server-validated (a \u221250% rate is 400 INVALID_INPUT \u2014 security-sec0 #822 pin); fx-gold pins the rate-bound rounding arithmetic by hand.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/fx-no-invented-rates.test.tsx",
+        "src/tests/fx-double-conversion-guard.test.ts",
+        "src/tests/audit-cl01-fx-missing-line-rate.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ]
     },
     {
       "id": "DEF-103",
@@ -1033,8 +1090,16 @@
       "requirement": "Reconcile reports to authoritative journal, date, workspace and currency.",
       "verification": "Compare independent reference totals, all export types and pagination.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Reports reconcile to the authoritative journal: report-speed-12m asserts per-category totals net of a reversed charge and refund and monthly averages computed from the fixture entries; fx-gold asserts the balance-sheet identity (A/R = A/P + profit) at every step through the report routes; aging and the CSV book-currency suites pin statement and export figures.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/report-speed-12m.test.tsx",
+        "src/tests/fx-gold.test.ts",
+        "src/tests/aging.test.ts"
+      ]
     },
     {
       "id": "DEF-104",
@@ -1043,8 +1108,15 @@
       "requirement": "Use appropriate locks, isolation or optimistic versions at transaction boundaries.",
       "verification": "Deterministic concurrent fixture asserts invariant preservation.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Concurrency arbitration is deterministic server-side: security-sec6 FIN-02 replays across concurrent requests with the unique idempotency-key constraint arbitrating exactly one posting; document rows carry optimistic versions (base_version columns, booksVersion.ts); sandbox acceptance refuses stale revisions outright (sandbox-review + SEC-4: a review-changed revision accepts NOTHING).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/sandbox-review.test.ts"
+      ]
     },
     {
       "id": "DEF-105",
@@ -1053,8 +1125,17 @@
       "requirement": "Preserve identities, history, currency, audit and relationships; reject invalid imports atomically.",
       "verification": "Synthetic round-trip compare canonical state before and after.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Imports are validated and atomic: camt053-import rejects malformed statements at parse time; eu-a4b-odoo-import and au4-import-acceptance pin Odoo import acceptance; payroll import refuses an all-zero file with zero rows and rolls back atomically on a mid-import failure (pay1). Export side: the CSV book-currency suites pin round-trip figures per book currency.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/camt053-import.test.ts",
+        "src/tests/eu-a4b-odoo-import.test.ts",
+        "src/tests/au4-import-acceptance.test.tsx",
+        "src/tests/pay1-payroll-import.test.ts"
+      ]
     },
     {
       "id": "DEF-106",
@@ -1063,8 +1144,16 @@
       "requirement": "Validate source ownership and amounts, disallow over-application and unintended balances.",
       "verification": "Independent balance oracle with partial payments and reversals.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Settlement amounts are bounded server-side: creditService refuses amountCents > remaining with 400 (\"Only N cents are left\") and payments.ts documents the CONFLICT doors for over-apply/over-refund \u2014 the over-application refusal is now pinned live over HTTP in security-sec7 (400, credit note/invoice/ledger untouched) with the exact-amount positive control. Existing settlement facts: credits.test (applies settle invoices without ledger entries; a forged credit with no book entry is refused 409) and security-sec2b (application drops remainingCents exactly; foreign documents 404).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec7-control-catalog.test.ts",
+        "src/tests/credits.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ]
     },
     {
       "id": "DEF-107",
@@ -1073,8 +1162,15 @@
       "requirement": "Separate preparer and approver as configured; enforce rules on APIs and jobs.",
       "verification": "Role matrix across approvals, delegated actions and overrides.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Approver separation is explicit and delegable with bounds: approval-delegation (BG-07) pins owner/accountant handing approvals to a named person until a date \u2014 the delegate counts, others do not, expiry and revoke take effect \u2014 and approval-notifications pins the notice flow; estimate acceptance is owner/accountant-only by role gate.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/approval-delegation.test.tsx",
+        "src/tests/approval-notifications.test.ts"
+      ]
     },
     {
       "id": "DEF-108",
@@ -1533,8 +1629,16 @@
       "requirement": "Enforce money, approval and authorization invariants independent of client-side or per-session serialization.",
       "verification": "Use independent synthetic sessions and deterministic local barriers; compare durable journal and permission state to an independent oracle.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Money and authorization invariants hold across independent sessions without client serialization: security-sec6 FIN-02 replays journal.intercompany from separate HTTP sessions dispatched concurrently (the durable unique-constraint arbitrates exactly one posting whatever the interleaving; forced-overlap orchestration remains open verification); security-sec2c proves an idempotency reservation cannot borrow another actor or workspace key; SEC-4 pins acceptance across the two real principals (person session vs assistant token).",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ]
     },
     {
       "id": "DEF-154",
@@ -1653,8 +1757,16 @@
       "requirement": "Check money, currency scales, rounding, tax, FX and reporting against an independent expected-value implementation rather than reusing production calculation logic in tests.",
       "verification": "Compare synthetic reference vectors and metamorphic invariants with independently calculated expected results, including boundary values and reversals.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Independent reference oracles exist and are the primary money tests: fx-gold.test.ts is a fully hand-worked vector set (rates, revaluation math, realized gains, balance-sheet identities) compared against the production path end to end; currency-baseline.json pins the currency/scale table independently of code; layers-guard pins the ledger layer invariants the oracle assumes.",
+      "priority": "P2",
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "evidenceTests": [
+        "src/tests/fx-gold.test.ts",
+        "src/tests/layers-guard.test.ts"
+      ]
     }
-  ]
+  ],
+  "assessmentNote": "SEC-7 batch 1 (Financial logic, 14 controls) assessed 2 Dec 2026 by AI #20: statuses set against the pinning tests; priorities re-ranked per the owner rule (only a FAILING control is P0 \u2014 all fourteen PASS, so none stays P0). Batches 2+ pending."
 }

@@ -285,6 +285,10 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
         assert.equal(res.status, 400, `journal through B accounts must be a 400 refusal for ${label}, got ${res.status} (${res.text.slice(0, 200)})`);
         assert.equal((res.json as { code?: string })?.code, 'INVALID_INPUT', `the refusal carries the documented code for ${label}`);
         assert.match(res.text, /does not exist or does not belong/i, 'the refusal states the ownership rule without confirming B');
+        // Non-disclosure, tuned to the fixed contract: the answer may echo the account ID the
+        // CALLER supplied (that string contains the B id by construction), but no server-side B
+        // data — not B's workspace name, not B's account names, no B-only metadata.
+        assert.equal(/Bravo|Confidential/i.test(res.text), false, 'the refusal must not surface Tenant B names');
         res = await call('POST', '/api/v1/transactions', actor, {
           workspaceId: wsA, date: '2026-06-30', description: 'Foreign account legacy probe', lines: foreignLines,
         });

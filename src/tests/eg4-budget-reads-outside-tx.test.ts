@@ -13,7 +13,7 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { AddressInfo } from 'node:net';
+import { startRouteServer } from './helpers/testRouteServer';
 import type { Server } from 'node:http';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -53,13 +53,7 @@ describe('EG-4: the budget figures are read outside the save\'s transaction', { 
     (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = ((fn: never) => insideTx.run(true, () => realRun(fn))) as never;
     const realCollection = db.collection.bind(db);
     (db as unknown as { collection: typeof db.collection }).collection = ((name: string) => { if (name === 'budgets' || name === 'periodBalances') reads.push({ name, open: insideTx.getStore() === true }); return realCollection(name); }) as never;
-    const express = (await import('express')).default;
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
-    app.use('/api/v1/transactions', (await import('../server/routes/transactionRoutes')).transactionRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    ({ server, base } = await startRouteServer('/api/v1/transactions', (await import('../server/routes/transactionRoutes')).transactionRouter));
   });
 
   after(async () => {

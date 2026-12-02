@@ -36,8 +36,10 @@ export interface ReencryptReport {
   stale: number;
   reencrypted: number;
   skippedCurrent: number;
+  /** Blobs rotated concurrently mid-run (left untouched; the next idempotent run skips them). */
+  concurrent: number;
   failed: Array<{ collection: string; documentId: string; error: string }>;
-  perTarget: Array<{ collection: string; field: string; purpose: string; encryptedFields: number; stale: number; reencrypted: number; skippedCurrent: number; failed: number }>;
+  perTarget: Array<{ collection: string; field: string; purpose: string; encryptedFields: number; stale: number; reencrypted: number; skippedCurrent: number; concurrent: number; failed: number }>;
 }
 
 export interface ReencryptOptions {
@@ -61,13 +63,14 @@ export async function reencryptEncryptedFields(db: Firestore, options: Reencrypt
     stale: 0,
     reencrypted: 0,
     skippedCurrent: 0,
+    concurrent: 0,
     failed: [],
     perTarget: [],
   };
   let observedOldVersion: number | null = null;
 
   for (const target of targets) {
-    const perTarget = { collection: target.collection, field: target.field, purpose: target.purpose, encryptedFields: 0, stale: 0, reencrypted: 0, skippedCurrent: 0, failed: 0 };
+    const perTarget = { collection: target.collection, field: target.field, purpose: target.purpose, encryptedFields: 0, stale: 0, reencrypted: 0, skippedCurrent: 0, concurrent: 0, failed: 0 };
     const snapshot = await db.collection(target.collection).get();
     for (const doc of snapshot.docs) {
       report.scannedDocs++;
@@ -89,7 +92,34 @@ export async function reencryptEncryptedFields(db: Firestore, options: Reencrypt
         const plain = SecurityService.decryptSensitiveField(value);
         const reencrypted = SecurityService.encryptSensitiveField(plain);
         if (isBlobCurrent(reencrypted)) {
-          if (!dryRun) await doc.ref.update({ [target.field]: reencrypted });
+          if (!dryRun) {
+            // Serializable read-then-write: the fresh read and the update commit atomically, so a
+            // rotation that commits anywhere inside the window makes this transaction fail (the
+            // runner retries it, the retry sees the rotation's own already-current blob and skips)
+            // instead of the write overwriting the rotation with a re-encryption of the old value.
+            const MISMATCH = 'FIELD_CHANGED_DURING_MIGRATION';
+            try {
+              await db.runTransaction(async tx => {
+                const fresh = await tx.get(doc.ref);
+                const currentValue = ((fresh.data() || {}) as Record<string, unknown>)[target.field];
+                if (currentValue !== value) throw new Error(MISMATCH);
+                tx.update(doc.ref, { [target.field]: reencrypted });
+              });
+              perTarget.reencrypted++; report.reencrypted++;
+              continue;
+            } catch (err) {
+              const message = (err as Error)?.message || '';
+              if (!message.includes(MISMATCH)) {
+                perTarget.failed++;
+                report.failed.push({ collection: target.collection, documentId: doc.id, error: `commit failed: ${message.slice(0, 200)}` });
+              }
+              // A mismatch is not a failure of this run: the rotation wrote an already-current
+              // blob, which the next (idempotent) run simply skips — but it is counted so the
+              // operator sees that this document changed hands mid-run.
+              perTarget.concurrent++; report.concurrent++;
+              continue;
+            }
+          }
           perTarget.reencrypted++; report.reencrypted++;
         } else {
           perTarget.failed++; report.failed.push({ collection: target.collection, documentId: doc.id, error: 're-encryption did not land on the current version; left untouched' });
