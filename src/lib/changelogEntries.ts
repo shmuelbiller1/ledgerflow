@@ -20,6 +20,31 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: readonly ChangelogRelease[] = [
   {
+    id: '2026-12-02-readable-text-safer-forms-currencies',
+    weekLabel: 'Late November – December 2, 2026',
+    date: '2026-12-02',
+    displayDate: 'December 2, 2026',
+    title: 'Easier-to-read text, safer forms, and bank files in any currency',
+    items: [
+      {
+        tag: 'Accessibility',
+        text: 'All text now follows the Text size setting, and nothing is smaller than 12 pixels.',
+      },
+      {
+        tag: 'Controls',
+        text: 'Invoices, bills and journal entries warn you before you leave with unsaved changes.',
+      },
+      {
+        tag: 'Controls',
+        text: 'Lists refresh by themselves after a lost connection comes back, and an error from the server shows a reference you can quote to support.',
+      },
+      {
+        tag: 'Banking',
+        text: 'Bank statement CSV files are read in your books’ currency, so yen (no decimals) and dinars (three decimals) import exactly; an amount that could be read two ways is refused instead of guessed.',
+      },
+    ],
+  },
+  {
     id: '2026-10-20-this-week-workflows-imports-reports',
     weekLabel: 'This week (Oct 14 – Oct 20, 2026)',
     date: '2026-10-20',
