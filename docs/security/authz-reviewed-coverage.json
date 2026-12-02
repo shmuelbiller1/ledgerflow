@@ -389,34 +389,6 @@
       "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
-      "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": "transaction.date",
-        "capacity": "transactions"
-      },
-      "tests": [
-        "src/tests/security-sec2b-money-ai-read.test.ts"
-      ],
-      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one.",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
-    },
-    {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
       "fingerprint": "84b49d008139406c0fe04217b6b8f2c0b63e51b7d973355b313daf526f98c0bc",
       "policy": "command-workspace",
@@ -1311,9 +1283,10 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
-      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control).",
+      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control). SEC-0d (keyring): the stored signing secret is field-encrypted through the versioned AES keyring (enc:v<N>); legacy enc:iv:tag blobs stay decryptable across adoption and scripts/reencrypt-fields.ts migrates them dry-run-first; forensic hashes are independent of the field key.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -1359,6 +1332,169 @@
       ],
       "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
+      "fingerprint": "928949561fc43f6dd00f91db4942494f8dc0ee4bc458fb5c6a91e48ada81df9e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched.",
+      "reviewedAtRevision": "27f0ffc1a75a754c3cd7e18691844f08cc5e0cc6"
+    },
+    {
+      "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
+      "fingerprint": "7415b993af074593764854f7a310f2a3926375327cfdcb1297f2882af91ce899",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-6 (FIN-03): a viewer is 403 at the role gate and a cross-tenant outsider 403 by guessed id, both with the books unchanged; the bookkeeper's reversal creates exactly one balanced `type: 'reversal'` entry, marks the original (reversalEventId), and a second reversal of the same entry is refused 400.",
+      "reviewedAtRevision": "27f0ffc1a75a754c3cd7e18691844f08cc5e0cc6"
+    },
+    {
+      "id": "command:src/server/commands/ledger.ts:journal.create#1",
+      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "transaction.date",
+        "capacity": "transactions"
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping).",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+    },
+    {
+      "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
+      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts"
+      ],
+      "assertions": "SEC-0d (keyring): personal Gemini keys are field-encrypted under the versioned keyring; legacy blobs keep decrypting after a new version is adopted; unknown versions fail closed naming only the version; short FIELD_ENCRYPTION_KEY values are refused at encrypt time. Suite: security-sec0-keyring-rotation.",
+      "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
+    },
+    {
+      "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/exchange_public_token\"#1",
+      "fingerprint": "9a51ce6b398cfd25bd2ace83ce6f6b89b5bd5d012b70127be683fa8b12f9a3b0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/exchange_public_token\"",
+        "middleware": [
+          "ledgerWriters"
+        ],
+        "guardCallCandidates": [
+          "getPlaidClient().itemPublicTokenExchange"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts"
+      ],
+      "assertions": "SEC-0d (keyring): banks.access_token is field-encrypted under the versioned AES keyring — the re-encryption job migrates a stored legacy token blob to enc:v<N> byte-safe (dry-run writes nothing, apply is idempotent, plaintext and key material never appear in the report). Suite: security-sec0-keyring-rotation.",
+      "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
+      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts"
+      ],
+      "assertions": "SEC-0d (keyring): integrationConnections.credentialsEncrypted vault payloads are field-encrypted under the versioned AES keyring; a job run skips blobs already at the current version and reports undecryptable blobs by collection+document id without touching them. Suite: security-sec0-keyring-rotation.",
+      "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",

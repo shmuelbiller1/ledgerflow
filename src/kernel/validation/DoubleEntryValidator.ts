@@ -4,8 +4,17 @@ import { validateSplitAllocations } from '../../lib/dimensionUtils';
 
 /** A validation refusal, distinct from a database or configuration failure during preflight. */
 export class PostingInputError extends Error {
+  /** SEC-0c (#827, #821 follow-up): a refused posting is a 4xx the caller can act on — the command
+   * runner reads these fields for its answer, so no door leaks a PostingInputError as a masked 500
+   * any more (the bulk door mapped it by hand; every other door inherits this). The status follows
+   * the reason: a closed period is the AUP-25 409, bad input is a 400. */
+  readonly status: number;
+  readonly code: 'INVALID_INPUT' | 'PERIOD_LOCKED';
   constructor(message: string, readonly reason: 'INVALID_INPUT' | 'PERIOD_LOCKED' = 'INVALID_INPUT') {
     super(message);
+    this.name = 'PostingInputError';
+    this.code = reason;
+    this.status = reason === 'PERIOD_LOCKED' ? 409 : 400;
   }
 }
 
