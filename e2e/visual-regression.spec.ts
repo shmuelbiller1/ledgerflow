@@ -40,8 +40,13 @@ const screens = [
   ['reports-picker', '/?report=pnl&start=2026-09-01&end=2026-09-30&cmp=none#reports', 'Reports'],
 ] as const;
 
+// Owner, 2 Dec: screenshots only for the screens a tester sees first, light at both widths, plus dark on
+// three desktop screens. Behaviour, accessibility and phone-overflow checks elsewhere run on every screen.
+const keyScreens = new Set(['dashboard', 'sales', 'purchases', 'reconcile', 'pnl', 'balance-sheet', 'settings']);
+const darkScreens = new Set(['dashboard', 'pnl', 'balance-sheet']);
 for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const) {
   for (const [screen, url, heading] of screens) {
+    if (!keyScreens.has(screen) || (theme === 'dark' && (width !== 1280 || !darkScreens.has(screen)))) continue;
     test(`visual ${screen} ${width === 390 ? 'phone' : 'desktop'} ${theme}`, async ({ page }) => {
       test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 850 });
@@ -133,8 +138,8 @@ for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const)
   }
 }
 
-// Include the open chooser, translated table headings and a non-first row header in baseline review.
-for (const width of [390, 1280]) for (const theme of ['light', 'dark'] as const) {
+// Behaviour, accessibility and overflow checks for these screens; no screenshots (owner, 2 Dec).
+for (const width of [390, 1280]) for (const theme of ['light'] as const) {
   for (const id of Object.keys(operationsScreens) as OperationsScreen[]) test(`visual operations ${id} ${width} ${theme}`, async ({ page }) => {
     await checkOperationsScreen(page, id, width, theme);
   });
@@ -183,7 +188,8 @@ const hebrewScreens = [
 
 test.describe('H-1 Hebrew screen baselines', () => {
   test.use({ locale: 'he-IL' });
-  for (const width of [390, 1280]) for (const screen of hebrewScreens) {
+  const hebrewKey = new Set(['overview', 'invoices', 'pnl', 'balance-sheet', 'vat-report']);
+  for (const width of [1280]) for (const screen of hebrewScreens.filter(s => hebrewKey.has(s.id))) {
     test(`visual h1-hebrew ${screen.id} ${width}`, async ({ page }) => {
       test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 850 });
