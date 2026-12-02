@@ -97,7 +97,7 @@ function expandIPv6(address: string): number[] | null {
   if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
   const groups = [...head, ...Array<string>(fill).fill('0'), ...tail];
   if (groups.length !== 8 || groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return null;
-  return groups.map(g => parseInt(g, 16));
+  return groups.map(g => Number.parseInt(g, 16));
 }
 
 export function isPrivateOrReservedIPv6(ip: string): boolean {
@@ -149,7 +149,7 @@ export function isPrivateOrReservedIPv6(ip: string): boolean {
   const v6to4Match = normalized.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4})/);
   if (v6to4Match) {
     const hex = (v6to4Match[1] + '0'.repeat(4)).slice(0, 4) + (v6to4Match[2] + '0'.repeat(4)).slice(0, 4);
-    const v4 = `${parseInt(hex.slice(0, 2), 16)}.${parseInt(hex.slice(2, 4), 16)}.${parseInt(hex.slice(4, 6), 16)}.${parseInt(hex.slice(6, 8), 16)}`;
+    const v4 = `${Number.parseInt(hex.slice(0, 2), 16)}.${Number.parseInt(hex.slice(2, 4), 16)}.${Number.parseInt(hex.slice(4, 6), 16)}.${Number.parseInt(hex.slice(6, 8), 16)}`;
     return isPrivateOrReservedIPv4(v4);
   }
 
