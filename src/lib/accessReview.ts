@@ -15,6 +15,7 @@
  */
 import { auditTime } from './auditFormat';
 import { BRAND } from '../config/brand';
+import type { ApprovalDelegate } from './approvalDelegation';
 
 export type AccessRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 
@@ -240,6 +241,21 @@ export function localDay(date: Date): string {
 
 export const ACCESS_REVIEW_HEADERS = ['Person', 'Email', 'Role', 'Last sign-in', 'Two-step login', 'Role last changed', 'Role change', 'Changed by', 'Note'] as const;
 
+export const AUDITOR_ACCESS_REVIEW_HEADERS = [
+  ...ACCESS_REVIEW_HEADERS,
+  'Two-person rule',
+  'Delegates to',
+  'Approves in place of',
+  'Expired or inactive delegations',
+] as const;
+
+export interface AuditorAccessReviewOptions {
+  twoPersonRule?: boolean;
+  approvalDelegates?: readonly ApprovalDelegate[] | null;
+  /** Civil day YYYY-MM-DD used to classify active vs expired delegations. */
+  asOfDate: string;
+}
+
 /** CSV rows in the same order, and from the same rows, as the screen shows. Times are ISO for an auditor. */
 export function accessReviewCsvRows(rows: readonly AccessReviewRow[]): string[][] {
   return rows.map(row => [
@@ -253,6 +269,96 @@ export function accessReviewCsvRows(rows: readonly AccessReviewRow[]): string[][
     row.roleChangedBy || '',
     row.roleOnly ? 'Role on record; not in the workspace member list' : '',
   ]);
+}
+
+function delegationInactiveReason(
+  delegate: ApprovalDelegate,
+  byUid: ReadonlyMap<string, AccessReviewRow>,
+  asOfDate: string,
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(delegate.until) || delegate.until < asOfDate) return 'expired';
+  const fromRow = byUid.get(delegate.from);
+  if (!fromRow || fromRow.roleOnly || (fromRow.role !== 'owner' && fromRow.role !== 'accountant')) {
+    return 'delegator not an active owner or accountant';
+  }
+  const toRow = byUid.get(delegate.to);
+  if (!toRow || toRow.roleOnly || toRow.role === 'viewer') {
+    return 'delegate not an eligible writer';
+  }
+  return null;
+}
+
+export function auditorApprovalSummary(
+  rows: readonly AccessReviewRow[],
+  options: AuditorAccessReviewOptions,
+): { activeCount: number; inactiveCount: number; summary: string } {
+  const byUid = new Map(rows.map(row => [row.uid, row]));
+  const delegates = options.approvalDelegates ?? [];
+  let activeCount = 0;
+  let inactiveCount = 0;
+  for (const d of delegates) {
+    if (delegationInactiveReason(d, byUid, options.asOfDate) === null) activeCount++;
+    else inactiveCount++;
+  }
+  const ruleLabel = options.twoPersonRule
+    ? 'Two-person rule: On (preparers cannot approve their own over-limit invoices or pay runs)'
+    : 'Two-person rule: Off';
+  const delLabel = activeCount > 0
+    ? `${activeCount} active approval delegation${activeCount === 1 ? '' : 's'} as of ${options.asOfDate}`
+    : `No active approval delegations as of ${options.asOfDate}`;
+  const staleLabel = inactiveCount > 0
+    ? ` (${inactiveCount} expired or inactive on record)`
+    : '';
+  return { activeCount, inactiveCount, summary: `${ruleLabel} · ${delLabel}${staleLabel}.` };
+}
+
+/**
+ * C-53: One auditor CSV combining C-35's member access review with the workspace two-person rule
+ * and approval delegations (active outgoing, active incoming, and any expired or inactive records).
+ */
+export function auditorAccessReviewCsvRows(
+  rows: readonly AccessReviewRow[],
+  options: AuditorAccessReviewOptions,
+): string[][] {
+  const baseRows = accessReviewCsvRows(rows);
+  const byUid = new Map(rows.map(row => [row.uid, row]));
+  const labelFor = (uid: string) => {
+    const found = byUid.get(uid);
+    return found?.email ? `${found.email} (${uid})` : uid;
+  };
+  const delegates = options.approvalDelegates ?? [];
+  const twoPersonOn = options.twoPersonRule === true;
+
+  return rows.map((row, idx) => {
+    const canApprove = row.role === 'owner' || row.role === 'accountant';
+    const twoPersonCell = twoPersonOn
+      ? (canApprove ? 'On — may approve others, never own' : 'On — cannot approve')
+      : 'Off';
+
+    const outgoingActive: string[] = [];
+    const incomingActive: string[] = [];
+    const inactive: string[] = [];
+
+    for (const d of delegates) {
+      const reason = delegationInactiveReason(d, byUid, options.asOfDate);
+      if (d.from === row.uid) {
+        if (reason === null) outgoingActive.push(`${labelFor(d.to)} until ${d.until}`);
+        else inactive.push(`to ${labelFor(d.to)} until ${d.until} (${reason})`);
+      }
+      if (d.to === row.uid) {
+        if (reason === null) incomingActive.push(`${labelFor(d.from)} until ${d.until}`);
+        else if (d.from !== row.uid) inactive.push(`from ${labelFor(d.from)} until ${d.until} (${reason})`);
+      }
+    }
+
+    return [
+      ...baseRows[idx],
+      twoPersonCell,
+      outgoingActive.join('; '),
+      incomingActive.join('; '),
+      inactive.join('; '),
+    ];
+  });
 }
 
 /**
