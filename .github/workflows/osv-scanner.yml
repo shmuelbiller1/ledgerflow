@@ -1,0 +1,29 @@
+name: OSV dependency scan (weekly)
+
+# Owner, 2 Dec: a second opinion on known vulnerabilities in our packages, from Google's OSV database
+# (more sources than npm's advisory list). Report-only: findings go to Security → Code scanning;
+# CI's `npm audit` gates (production: high, all: critical) remain the merge blockers.
+# The action is pinned to a full commit SHA (v2.7.1, 11 Nov 2026), like every other third-party action here.
+on:
+  schedule:
+    - cron: '23 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: osv-scanner
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: |-
+        --lockfile=package-lock.json
+      fail-on-vuln: false
+      upload-sarif: true
+      runs-on: ubuntu-24.04
