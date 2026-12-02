@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { Bill, ChartAccount, Customer, InventoryItem, Invoice, Transaction, Vendor } from '../../src/types';
-export type StockTables = { chartAccounts: ChartAccount; inventory: InventoryItem; vendors: Vendor; customers: Customer; transactions: Transaction; bills: Bill; invoices: Invoice };
+export type StockTables = { bankLines: { id: string; workspaceId: string; date: string; description: string; amountCents: number; status: string }; chartAccounts: ChartAccount; inventory: InventoryItem; vendors: Vendor; customers: Customer; transactions: Transaction; bills: Bill; invoices: Invoice };
 
 export interface CapturedMail { to: string; subject: string; pdfNames: string[] }
 
@@ -21,6 +21,8 @@ async function start() {
     // payment has to go through the router that records payments
     import('../../src/server/routes/paymentRoutes'),
   ]);
+  // A-150: the bank-statement import saves its lines through /api/v1/transactions/bulk
+  const { transactionRouter } = await import('../../src/server/routes/transactionRoutes');
   // The email route, its PDF and its send log are real. Only the external provider is a test
   // mailbox; never send an email from a browser test, even if a developer has provider keys set.
   const mail: CapturedMail[] = [];
@@ -43,6 +45,7 @@ async function start() {
   app.use('/api/v1/reports', reportRouter);
   app.use('/api/v1/inventory', inventoryRouter);
   app.use('/api/v1/payments', paymentRouter);
+  app.use('/api/v1/transactions', transactionRouter);
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -71,7 +74,8 @@ async function start() {
   for (const [id, name] of [['oak', 'Oak Supply'], ['elm', 'Elm Supply']]) await db.collection('vendors').doc(`${workspaceId}-${id}`).set({ workspaceId, uid: JOURNEY_USER.uid, name, status: 'active' });
   await db.collection('customers').doc(`${workspaceId}-acme`).set({ workspaceId, uid: JOURNEY_USER.uid, name: 'Acme', status: 'active' });
   const ledger = async () => ({ accounts: await all('chartAccounts'), inventory: await all('inventory'), vendors: await all('vendors'), customers: await all('customers'), transactions: await all('transactions'), bills: await all('bills'), invoices: await all('invoices') });
-  return { base, itemId, all, ledger, mail, close };
+  const workspace = async () => ({ ...(await db.collection('workspaces').doc(workspaceId).get()).data() }) as Record<string, unknown>;
+  return { base, itemId, all, ledger, mail, workspace, close };
   } catch (error) { await close(); throw error; }
 
 }
@@ -82,13 +86,14 @@ try {
   const host = await start();
   process.send?.({ ready: host.base, itemId: host.itemId });
   let closing = false;
-  process.on('message', async (message: { id: number; command: 'all' | 'ledger' | 'mail' | 'close'; table?: keyof StockTables }) => {
+  process.on('message', async (message: { id: number; command: 'all' | 'ledger' | 'mail' | 'workspace' | 'close'; table?: keyof StockTables }) => {
     try {
       let value: unknown;
       switch (message.command) {
         case 'mail': value = host.mail; break;
         case 'all': value = await host.all(message.table!); break;
         case 'ledger': value = await host.ledger(); break;
+        case 'workspace': value = await host.workspace(); break;
         case 'close': await host.close(); break;
       }
       if (message.command === 'close') { closing = true; process.send?.({ id: message.id, value }, () => process.exit(0)); }
