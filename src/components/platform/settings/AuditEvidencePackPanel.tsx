@@ -275,7 +275,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
 
       {!busy && !blocked && files.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-[10px] font-black uppercase tracking-wider text-[var(--muted)]">What the pack will contain</h3>
+          <h3 className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">What the pack will contain</h3>
           <ul className="space-y-1 text-xs">
             {files.map(file => (
               <li key={file.name} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-1">
@@ -294,7 +294,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
               README; nothing here pretends to be the complete history.
             </p>
           )}
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-xs text-[var(--muted)]">
             The access review file holds the same rows as the access review above it, and the audit file the entries dated
             inside the period. Times are ISO dates; each amount is the document's own figure in the currency named on that
             row — nothing is converted.

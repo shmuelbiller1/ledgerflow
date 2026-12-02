@@ -215,14 +215,14 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             <div className="bg-slate-800 px-5 py-3.5 flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-3">
                 <Terminal aria-hidden="true" size={16} className="text-indigo-400" />
-                <span className="text-[11px] font-medium text-slate-100 uppercase tracking-wider">System Terminal :: {BRAND_NAME}</span>
+                <span className="text-xs font-medium text-slate-100 uppercase tracking-wider">System Terminal :: {BRAND_NAME}</span>
               </div>
               <button aria-label="Close" onClick={onClose} className="text-slate-400 hover:text-white transition-colors"><X aria-hidden="true" size={18} /></button>
             </div>
 
             <div 
               ref={scrollRef}
-              className="min-h-[250px] max-h-[55vh] p-6 overflow-y-auto custom-scrollbar text-[12px] leading-relaxed text-slate-100"
+              className="min-h-[250px] max-h-[55vh] p-6 overflow-y-auto custom-scrollbar text-xs leading-relaxed text-slate-100"
             >
               {withHistoryKeys(history).map(({ line, key }) => (
                 <div key={key} className={cn(
@@ -248,26 +248,26 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Type a command..."
-                className="flex-1 bg-transparent border-none outline-none text-slate-100 text-[13px] placeholder:text-slate-500"
+                className="flex-1 bg-transparent border-none outline-none text-slate-100 text-[0.8125rem] placeholder:text-slate-500"
               />
               <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-800 rounded-md border border-slate-800">
                 <Command aria-hidden="true" size={10} className="text-[var(--muted)]" />
-                <span className="text-[10px] font-medium text-[var(--muted)]">ENTER</span>
+                <span className="text-xs font-medium text-[var(--muted)]">ENTER</span>
               </div>
             </form>
 
             <div className="bg-slate-950 px-6 py-2.5 flex items-center gap-8 border-t border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(52,168,83,0.4)]" />
-                <span className="text-[10px] text-[var(--muted)] uppercase font-medium tracking-wider">Connected</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">Connected</span>
               </div>
               <div className="flex items-center gap-2">
                 <Globe aria-hidden="true" size={11} className="text-[var(--muted)]" />
-                <span className="text-[10px] text-[var(--muted)] uppercase font-medium tracking-wider">TLS 1.3 Encryption</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">TLS 1.3 Encryption</span>
               </div>
               <div className="ml-auto flex items-center gap-2">
                 <Sparkles aria-hidden="true" size={11} className="text-indigo-400" />
-                <span className="text-[10px] text-[var(--muted)] uppercase font-medium tracking-wider">AI Guard Active</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">AI Guard Active</span>
               </div>
             </div>
           </motion.div>

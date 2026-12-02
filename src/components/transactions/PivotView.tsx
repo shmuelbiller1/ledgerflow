@@ -20,7 +20,7 @@ export default function PivotView({ pivotData }: PivotViewProps) {
               </div>
               <h2 className="font-bold text-[var(--text)]">{item.name}</h2>
             </div>
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{item.count} txns</span>
+            <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{item.count} txns</span>
           </div>
           
           <div className="space-y-4">

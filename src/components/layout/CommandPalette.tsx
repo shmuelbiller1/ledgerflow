@@ -496,7 +496,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 }}
                 disabled={isExecuting}
               />
-              <div className="px-2 py-1 bg-gray-100 text-gray-500 rounded text-[10px] font-mono uppercase tracking-widest hidden sm:block">
+              <div className="px-2 py-1 bg-gray-100 text-gray-500 rounded text-xs font-mono uppercase tracking-widest hidden sm:block">
                 ESC to close
               </div>
             </div>

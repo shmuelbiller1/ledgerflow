@@ -32,6 +32,7 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
 import { attachmentProblem } from '../../lib/attachments';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
 export type BillDraft = Partial<Bill> & { recurringInterval?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; attachmentFiles?: File[] };
@@ -297,6 +298,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         ...(attachments.length > 0 && !bill.id ? { attachmentFiles: attachments } : {}),
       });
       draft.clear();
+      markSaved(); // the bill is saved: nothing unsaved to protect, and no leave-site prompt after
       return true;
     } catch (err) {
       // PREV-5: the save already said why it failed (its own message); the dialog stays open with
@@ -320,6 +322,14 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
   // I-07: closing with unsaved edits asks first
   const [dirty, setDirty] = useState(false);
+  // F-9/P2-63: refresh, back and closing the tab cannot be intercepted by the dialog, so they ask here
+  // Gitar #1033: BillModal stays mounted in PurchaseOrdersView while closed (`isOpen={!!billingPO}`),
+  // and nothing cleared `dirty` after a save/discard, so the leave-site prompt fired on a page with
+  // no unsaved work. Arm it only for an open, edited form.
+  useUnsavedChangesGuard(dirty, 'You have unsaved changes to this bill. Leave anyway?', isOpen);
+  // the flag lives for the form itself: a save or a discard marks it clean, and reopening an edited
+  // bill sets it again, so nothing has to reset it here (and a setState-in-effect would be a warning)
+  const markSaved = () => setDirty(false);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
   const draftValue = { bill, splits, memo, repeat };
   const restoreDraft = (kept: typeof draftValue) => {
@@ -331,7 +341,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { bill?: unknown }).bill === 'object' && (v as { bill?: unknown }).bill !== null && Array.isArray((v as { splits?: unknown }).splits),
   });
   const requestClose = () => {
-    if (!dirty || safeConfirm('Discard your changes to this bill?')) { draft.clear(); onClose(); }
+    if (!dirty || safeConfirm('Discard your changes to this bill?')) { draft.clear(); markSaved(); onClose(); }
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
@@ -462,7 +472,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               fieldErrors={fieldErrors}
               repeatAction={lastForVendor && splitsEmpty ? (
                 <button type="button" onClick={repeatLast}
-                  className="ms-auto me-2 px-3 py-2 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
+                  className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
                   Same as last bill ({lastForVendor.splits?.length} line{lastForVendor.splits?.length === 1 ? '' : 's'})
                 </button>
               ) : undefined}
@@ -477,7 +487,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 <option value="">No tax</option>
                 {purchaseCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
               </select>
-              {purchaseCodes.length === 0 && <p className="text-[11px] text-[var(--muted)]">Add tax codes in Taxes.</p>}
+              {purchaseCodes.length === 0 && <p className="text-xs text-[var(--muted)]">Add tax codes in Taxes.</p>}
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="bill-prices-include-tax" className="flex items-center gap-2 cursor-pointer">
@@ -553,7 +563,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   <input id="bill-exchange-rate" type="number" step="any" min="0.0000000001" value={bill.exchangeRate || 1}
                     onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setBill({ ...bill, exchangeRate: rate, metadata: { ...bill.metadata, rateUsed: { rate, date: bill.date || getLocalDateISO(), source: 'typed' } } }); }}
                     className="w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] outline-none font-bold" />
-                  {rateNote && <p role="status" className="text-[11px] text-[var(--muted)] px-2">{rateNote}</p>}
+                  {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
                 </div>
               )}
             </div>
@@ -591,7 +601,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                         ))}
                       </ul>
                     )}
-                    {attachments.length > 0 && <p className="text-[10px] text-[var(--muted)]">Kept with the bill when you save it.</p>}
+                    {attachments.length > 0 && <p className="text-xs text-[var(--muted)]">Kept with the bill when you save it.</p>}
                   </div>
                 )}
               </div>
@@ -606,7 +616,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               <dt>Lines</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
               {totals.components.map(c => <React.Fragment key={c.name}><dt>{c.name} {c.rate}%{totals.selfAssessedCents ? ' (reverse charge: you account for it)' : pricesIncludeTax ? ' (included)' : ''}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
             </dl>
-            <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest">Total Bill Amount</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Total Bill Amount</span>
             <span className="text-2xl sm:text-3xl font-black text-[var(--text)] font-mono tabular-nums">
               {money(totals.amountCents)}
             </span>
@@ -615,7 +625,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             <button
               type="button"
               onClick={requestClose}
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-[10px] hover:bg-[var(--ink)] transition-all"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
              aria-label="Cancel">
               Cancel
             </button>
@@ -624,7 +634,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'draft')}
               loadingText="Saving..."
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-[10px] hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
             >
               Save Draft
             </AsyncButton>
@@ -633,7 +643,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'pending')}
               loadingText="Saving..."
-              className="min-h-11 px-4 sm:px-6 py-3 bg-zinc-900 text-white rounded-[32px] font-medium uppercase tracking-wider text-[10px] hover:bg-zinc-800 transition-all shadow-lg flex items-center justify-center gap-2"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-zinc-900 text-white rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-zinc-800 transition-all shadow-lg flex items-center justify-center gap-2"
             >
               <Save size={16} />
               Save & Close
@@ -644,12 +654,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 disabled={isSubmitting}
                 onClick={(e) => handleAction(e, 'approved')}
                 loadingText="Approving..."
-                className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-[32px] font-medium uppercase tracking-wider text-[10px] hover:bg-emerald-600/10 transition-all flex items-center justify-center gap-2"
+                className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-emerald-600/10 transition-all flex items-center justify-center gap-2"
               >
                 Approve Bill
               </AsyncButton>
             ) : (
-              <p className="self-center text-[10px] font-medium text-[var(--muted)]">An owner or accountant approves a bill</p>
+              <p className="self-center text-xs font-medium text-[var(--muted)]">An owner or accountant approves a bill</p>
             )}
           </div>
         </div>

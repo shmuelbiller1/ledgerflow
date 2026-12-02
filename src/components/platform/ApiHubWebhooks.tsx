@@ -441,14 +441,14 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
               <Webhook size={16} />
               Register Outbound Webhook
             </h2>
-            <span className="text-[10px] font-black uppercase tracking-wider text-[var(--muted)]">
+            <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">
               HTTPS + SSRF-guarded
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="webhook-target-url" className="block text-[11px] font-bold text-[var(--muted)] mb-1">
+              <label htmlFor="webhook-target-url" className="block text-xs font-bold text-[var(--muted)] mb-1">
                 Destination URL (HTTPS)
               </label>
               <input
@@ -471,7 +471,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
               )}
             </div>
             <div>
-              <label htmlFor="webhook-description" className="block text-[11px] font-bold text-[var(--muted)] mb-1">
+              <label htmlFor="webhook-description" className="block text-xs font-bold text-[var(--muted)] mb-1">
                 Description
               </label>
               <input
@@ -496,7 +496,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
           </div>
 
           <div>
-            <span className="block text-[11px] font-bold text-[var(--muted)] mb-2">Subscribed Domain Events</span>
+            <span className="block text-xs font-bold text-[var(--muted)] mb-2">Subscribed Domain Events</span>
             <div className="flex flex-wrap gap-1.5">
               {COMMON_WEBHOOK_EVENTS.map(ev => {
                 const active = selectedEvents.includes(ev.id);
@@ -506,7 +506,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     type="button"
                     onClick={() => toggleEvent(ev.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-md text-[11px] font-mono border transition-all cursor-pointer',
+                      'px-2.5 py-1 rounded-md text-xs font-mono border transition-all cursor-pointer',
                       active
                         ? 'bg-[var(--surface)] border-[var(--text)] text-[var(--text)] font-bold'
                         : 'bg-[var(--ink)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]',
@@ -551,15 +551,15 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
             <div className="grid grid-cols-3 gap-2 pt-1">
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-[var(--text)]">{outboxCounts.pending}</div>
-                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Pending</div>
+                <div className="text-xs uppercase font-bold text-[var(--muted)]">Pending</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-amber-600">{outboxCounts.retry}</div>
-                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Retrying</div>
+                <div className="text-xs uppercase font-bold text-[var(--muted)]">Retrying</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-rose-600">{outboxCounts.deadLetter}</div>
-                <div className="text-[10px] uppercase font-bold text-[var(--muted)]">Dead-Letter</div>
+                <div className="text-xs uppercase font-bold text-[var(--muted)]">Dead-Letter</div>
               </div>
             </div>
           </div>
@@ -592,7 +592,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={cn(
-                          'px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider',
+                          'px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider',
                           sub.enabled ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-500/15 text-[var(--muted)]',
                         )}
                       >
@@ -617,7 +617,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                         display={<code className="text-xs font-mono font-bold text-[var(--text)] break-all">{sub.url}</code>}
                         inputClassName="font-mono text-xs"
                       />
-                      <span className="text-[11px] font-mono text-[var(--muted)]">
+                      <span className="text-xs font-mono text-[var(--muted)]">
                         secret ••••{sub.secretLastFour}
                       </span>
                     </div>
@@ -636,12 +636,12 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     )}
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {sub.events.map(ev => (
-                        <span key={ev} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--ink)] border border-[var(--line)] text-[var(--muted)]">
+                        <span key={ev} className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--ink)] border border-[var(--line)] text-[var(--muted)]">
                           {ev}
                         </span>
                       ))}
                       {sub.consecutiveFailures > 0 && (
-                        <span className="text-[10px] font-bold text-rose-600 ml-1">
+                        <span className="text-xs font-bold text-rose-600 ml-1">
                           {sub.consecutiveFailures} consecutive failure{sub.consecutiveFailures === 1 ? '' : 's'}
                         </span>
                       )}
@@ -653,7 +653,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleTestPing(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <Send size={12} />
                       Test Ping
@@ -662,7 +662,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleToggleEnabled(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       {sub.enabled ? <Pause size={12} /> : <Play size={12} />}
                       {sub.enabled ? 'Pause' : 'Resume'}
@@ -671,7 +671,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleRotateSecret(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1"
+                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <KeyRound size={12} />
                       Rotate Secret
@@ -681,7 +681,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleDelete(sub)}
                       aria-label={`Delete webhook ${sub.url}`}
-                      className="btn-secondary px-2.5 py-1.5 text-[11px] font-bold text-rose-600 flex items-center gap-1"
+                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold text-rose-600 flex items-center gap-1"
                     >
                       <Trash2 size={12} />
                       Delete
@@ -707,7 +707,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 <div className="flex items-center gap-2.5 flex-wrap min-w-0">
                   <span
                     className={cn(
-                      'px-2 py-0.5 rounded text-[10px] font-black uppercase',
+                      'px-2 py-0.5 rounded text-xs font-black uppercase',
                       d.status === 'succeeded'
                         ? 'bg-emerald-500/15 text-emerald-700'
                         : d.status === 'failed'
@@ -730,7 +730,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={isActionPending(`event:${d.eventId}`) || !canEditWebhook}
                       onClick={() => void handleReplay(d.eventId)}
-                      className="btn-secondary px-2 py-1 text-[10px] font-bold inline-flex items-center gap-1"
+                      className="btn-secondary px-2 py-1 text-xs font-bold inline-flex items-center gap-1"
                     >
                       <RotateCcw size={11} />
                       Replay

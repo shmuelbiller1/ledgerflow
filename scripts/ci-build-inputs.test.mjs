@@ -121,3 +121,11 @@ test('the classifier builds for exactly the tests that assert on the built artif
     assert.equal(classifyChangedPaths([{ status: 'M', path: file }]).build_mode, 'full', file);
   }
 });
+
+test('the production install runs no package lifecycle scripts (SEC-0b, #821 follow-up)', () => {
+  const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.match(String(vercel.installCommand), /^npm ci --ignore-scripts$/,
+    'vercel.json installCommand must skip package install scripts; if a dependency truly needs one, run that one script explicitly after the install');
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  assert.ok(workflow.includes('--ignore-scripts'), 'CI installs with --ignore-scripts too (the two installs stay in sync)');
+});

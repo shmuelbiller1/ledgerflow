@@ -175,7 +175,7 @@ function ScopedTeamSettings() {
         {/* Seat Limit Badge */}
         <div className="p-4 bg-[var(--ink)]/50 border border-[var(--line)] rounded-2xl shrink-0 space-y-2 min-w-[200px]">
           <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-[var(--muted)] uppercase tracking-wider text-[10px]">Seat Capacity</span>
+            <span className="text-[var(--muted)] uppercase tracking-wider text-xs">Seat Capacity</span>
             <span className={isSeatLimitReached ? "text-amber-800 dark:text-amber-300 font-mono" : "text-emerald-800 dark:text-emerald-300 font-mono"}>
               {activeSeatCount} / {unlimitedSeats ? 'Unlimited' : maxSeats} Used
             </span>
@@ -186,7 +186,7 @@ function ScopedTeamSettings() {
               style={percentWidthStyle(unlimitedSeats ? 100 : maxSeats > 0 ? (activeSeatCount / maxSeats) * 100 : 0)}
             />
           </div>
-          <div className="text-[10px] text-[var(--muted)] font-medium text-right">
+          <div className="text-xs text-[var(--muted)] font-medium text-right">
             {unlimitedSeats ? "Unlimited seats" : isSeatLimitReached ? "Limit reached · Upgrade required" : `${seatsRemaining} available seats`}
           </div>
         </div>
@@ -244,7 +244,7 @@ function ScopedTeamSettings() {
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {ROLE_DESCRIPTIONS[selectedRole].permissions.map((perm) => (
-                <span key={perm} className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-800 dark:text-indigo-300 text-[10px] font-semibold rounded-md flex items-center gap-1">
+                <span key={perm} className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-800 dark:text-indigo-300 text-xs font-semibold rounded-md flex items-center gap-1">
                   <Check aria-hidden="true" size={10} className="text-indigo-800 dark:text-indigo-300" /> {perm}
                 </span>
               ))}
@@ -266,11 +266,11 @@ function ScopedTeamSettings() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold font-mono text-[var(--text)]">{inv.email}</span>
-                    <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                    <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20">
                       {inv.role}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[var(--muted)] flex items-center gap-2">
+                  <div className="text-xs text-[var(--muted)] flex items-center gap-2">
                     <span>Expires: {new Date(inv.expiresAt).toLocaleDateString()}</span>
                   </div>
                 </div>
@@ -291,7 +291,7 @@ function ScopedTeamSettings() {
                       title="Revoke invitation"
                     >
                       <Trash2 aria-hidden="true" size={14} />
-                      <span className="text-[10px] uppercase">Revoke</span>
+                      <span className="text-xs uppercase">Revoke</span>
                     </button>
                   </RequireRole>
                 </div>
@@ -310,7 +310,7 @@ function ScopedTeamSettings() {
           </div>
           <button
             onClick={fetchTeamData}
-            className="text-[10px] font-bold text-[var(--muted)] hover:text-slate-200 flex items-center gap-1"
+            className="text-xs font-bold text-[var(--muted)] hover:text-slate-200 flex items-center gap-1"
           >
             <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -329,11 +329,11 @@ function ScopedTeamSettings() {
                 <div>
                   <div className="text-xs font-bold text-[var(--text)] font-mono flex items-center gap-2">
                     {ownerUid || currentWorkspace?.uid || 'Primary Owner'}
-                    <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
+                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
                       Primary
                     </span>
                   </div>
-                  <div className="text-[10px] text-[var(--muted)] flex items-center gap-1">
+                  <div className="text-xs text-[var(--muted)] flex items-center gap-1">
                     <ShieldCheck aria-hidden="true" size={10} className="text-indigo-500" /> Workspace Creator & Owner
                   </div>
                 </div>
@@ -342,11 +342,11 @@ function ScopedTeamSettings() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleOpenMemberActivity(ownerUid || currentWorkspace?.uid || '')}
-                  className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
+                  className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                 >
                   <Activity aria-hidden="true" size={12} /> Activity Log
                 </button>
-                <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
+                <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
                   Owner
                 </span>
               </div>
@@ -365,7 +365,7 @@ function ScopedTeamSettings() {
                     </div>
                     <div>
                       <div className="text-xs font-bold text-[var(--text)] font-mono">{mUid}</div>
-                      <div className="text-[10px] text-[var(--muted)] flex items-center gap-1">
+                      <div className="text-xs text-[var(--muted)] flex items-center gap-1">
                         <Check aria-hidden="true" size={10} className="text-emerald-500" /> Active Member
                       </div>
                     </div>
@@ -374,7 +374,7 @@ function ScopedTeamSettings() {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handleOpenMemberActivity(mUid)}
-                      className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
+                      className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                     >
                       <Activity aria-hidden="true" size={12} /> Activity
                     </button>
@@ -393,7 +393,7 @@ function ScopedTeamSettings() {
                           title="Revoke workspace access"
                         >
                           <Trash2 aria-hidden="true" size={14} />
-                          <span className="text-[10px] uppercase">Revoke</span>
+                          <span className="text-xs uppercase">Revoke</span>
                         </button>
                       </RequireRole>
                     )}
@@ -443,16 +443,16 @@ function ScopedTeamSettings() {
                   <div key={log.id} className="p-3 bg-[var(--ink)]/30 border border-[var(--line)] rounded-xl flex items-center justify-between text-xs">
                     <div>
                       <div className="font-bold text-[var(--text)] uppercase tracking-tight flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[8px] bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 font-black">
+                        <span className="px-2 py-0.5 rounded text-xs bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 font-black">
                           {log.action}
                         </span>
                         <span>{log.entityType}</span>
                       </div>
-                      <p className="text-[var(--muted)] text-[11px] mt-1 font-mono">
+                      <p className="text-[var(--muted)] text-xs mt-1 font-mono">
                         {log.details?.description || log.entityId}
                       </p>
                     </div>
-                    <div className="text-[10px] text-[var(--muted)] font-mono">
+                    <div className="text-xs text-[var(--muted)] font-mono">
                       {new Date(log.timestamp).toLocaleString()}
                     </div>
                   </div>

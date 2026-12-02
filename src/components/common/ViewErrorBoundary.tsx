@@ -92,14 +92,14 @@ export class ViewErrorBoundary extends Component<Props, State> {
               An unexpected exception occurred while rendering this module. Your ledger data remains safe and intact.
             </p>
             {this.state.errorRef && (
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-xs text-[var(--muted)]">
                 Error reference: <code className="font-mono text-[var(--text)]">{this.state.errorRef}</code>
               </p>
             )}
           </div>
 
           {this.state.error && (
-            <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl text-left overflow-x-auto text-[11px] font-mono text-rose-400 max-h-36">
+            <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl text-left overflow-x-auto text-xs font-mono text-rose-400 max-h-36">
               {this.state.error.message || 'Unknown render error'}
             </div>
           )}

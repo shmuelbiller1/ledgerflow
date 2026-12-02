@@ -152,7 +152,7 @@ export default function AnalyticalCenter() {
                 </div>
                 <div>
                   <h2 className="text-xs font-bold text-[var(--text)] leading-snug">Advanced Overview</h2>
-                  <p className="text-[9px] font-mono font-medium text-[var(--muted)]">Financial Metrics</p>
+                  <p className="text-xs font-mono font-medium text-[var(--muted)]">Financial Metrics</p>
                 </div>
               </div>
               
@@ -162,7 +162,7 @@ export default function AnalyticalCenter() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                 </span>
-                <span className="text-[8px] font-mono font-bold tracking-wide text-emerald-600 uppercase">Live</span>
+                <span className="text-xs font-mono font-bold tracking-wide text-emerald-600 uppercase">Live</span>
               </div>
             </div>
 
@@ -177,7 +177,7 @@ export default function AnalyticalCenter() {
               />
               <Search aria-hidden="true" size={12} className="absolute left-2.5 top-2.5 text-[var(--muted)]" />
               {searchTerm && (
-                <button type="button" aria-label="Clear search" onClick={() => setSearchTerm('')} className="absolute right-2 top-1.5 text-[var(--muted)] hover:text-[var(--text)] font-mono text-[11px] px-1">
+                <button type="button" aria-label="Clear search" onClick={() => setSearchTerm('')} className="absolute right-2 top-1.5 text-[var(--muted)] hover:text-[var(--text)] font-mono text-xs px-1">
                   ×
                 </button>
               )}
@@ -192,12 +192,12 @@ export default function AnalyticalCenter() {
             ))}
             
             {filteredChannels.length === 0 && (
-              <p className="text-center text-[10px] text-[var(--muted)] font-mono py-6">No specific intelligence lenses matched.</p>
+              <p className="text-center text-xs text-[var(--muted)] font-mono py-6">No specific intelligence lenses matched.</p>
             )}
           </div>
           
           {/* Sidebar Footer with Workspace Stats summary info */}
-          <div className="p-3 border-t border-[var(--line)] bg-[var(--panel)] shrink-0 text-[10px] space-y-1 font-mono text-[var(--muted)]">
+          <div className="p-3 border-t border-[var(--line)] bg-[var(--panel)] shrink-0 text-xs space-y-1 font-mono text-[var(--muted)]">
              <div className="flex items-center justify-between">
                <span>Total Transactions</span>
                <span className="font-bold text-[var(--text)] tabular-nums">{transactions.length} items</span>
@@ -230,9 +230,9 @@ export default function AnalyticalCenter() {
             {/* Display active state details */}
             <div className="space-y-0.5">
               <div className="flex items-center gap-1">
-                <span className="text-[9px] font-bold text-indigo-650 uppercase tracking-widest">{(activeChannelDef).badge || "PRO"}</span>
+                <span className="text-xs font-bold text-indigo-650 uppercase tracking-widest">{(activeChannelDef).badge || "PRO"}</span>
                 <ChevronRight aria-hidden="true" size={10} className="text-slate-350" />
-                <span className="text-[9px] font-semibold text-slate-450 uppercase tracking-wider">{activeChannelDef.id} lens</span>
+                <span className="text-xs font-semibold text-slate-450 uppercase tracking-wider">{activeChannelDef.id} lens</span>
               </div>
               <h1 className="text-sm font-bold tracking-tight text-[var(--text)] flex items-center gap-1.5 leading-none">
                 <activeChannelDef.icon size={14} className="text-indigo-600 shrink-0" />
@@ -249,7 +249,7 @@ export default function AnalyticalCenter() {
                   key={days}
                   onClick={() => setTimeRange(days)}
                   className={cn(
-                    "px-2.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap",
+                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap",
                     timeRange === days ? "bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-3xs" : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
@@ -270,7 +270,7 @@ export default function AnalyticalCenter() {
             {/* Export data trigger */}
             <button 
               onClick={() => onAction?.('export', { transactions })} 
-              className="px-2.5 py-1.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all shadow-3xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-all shadow-3xs flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Download aria-hidden="true" size={10} />
               <span>Export</span>
@@ -284,7 +284,7 @@ export default function AnalyticalCenter() {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 custom-scrollbar bg-[var(--ink)]/30 lens-canvas-wrapper">
           
           {isFocusMode && (
-            <div className="mb-4 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between gap-3 text-[10.5px] animate-in slide-in-from-top-1 shadow-3xs">
+            <div className="mb-4 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-top-1 shadow-3xs">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
@@ -294,7 +294,7 @@ export default function AnalyticalCenter() {
               </div>
               <button 
                 onClick={() => onAction?.('toggle-focus-mode')}
-                className="text-[9px] font-extrabold uppercase text-indigo-700 hover:text-indigo-950 underline leading-none cursor-pointer"
+                className="text-xs font-extrabold uppercase text-indigo-700 hover:text-indigo-950 underline leading-none cursor-pointer"
               >
                 Restore Sidebar
               </button>
@@ -318,14 +318,14 @@ export default function AnalyticalCenter() {
                   {/* Card 1: Integrity */}
                   <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-slate-350 transition-colors">
                     <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-[8.5px] font-bold uppercase tracking-wider text-[var(--muted)]">Data Integrity</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Data Integrity</span>
                       <ShieldCheck aria-hidden="true" size={14} className="text-emerald-500" />
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-lg font-black text-[var(--text)] leading-none">
                         {integrityStatus.isConsistent ? 'VERIFIED' : 'VARIANCE'}
                       </p>
-                      <p className="text-[9px] text-[var(--muted)] font-mono tracking-tight leading-normal">
+                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal">
                         {transactions.length} secure trace logs
                       </p>
                     </div>
@@ -334,7 +334,7 @@ export default function AnalyticalCenter() {
                   {/* Card 2: Enterprise Viability Score */}
                   <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-slate-350 transition-colors">
                     <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-[8.5px] font-bold uppercase tracking-wider">Health Score</span>
+                      <span className="text-xs font-bold uppercase tracking-wider">Health Score</span>
                       <Sparkles aria-hidden="true" size={14} className="text-indigo-500" />
                     </div>
                     <div className="space-y-1.5">
@@ -354,14 +354,14 @@ export default function AnalyticalCenter() {
                   {/* Card 3: Cash Solvent Runway */}
                   <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-slate-350 transition-colors">
                     <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-[8.5px] font-bold uppercase tracking-wider">Estimated Runway</span>
+                      <span className="text-xs font-bold uppercase tracking-wider">Estimated Runway</span>
                       <Calendar aria-hidden="true" size={14} className="text-amber-500" />
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-lg font-black text-[var(--text)] leading-none whitespace-nowrap">
                         {metrics.kpis.runwayMonths.toFixed(1)} Months
                       </p>
-                      <p className="text-[9px] text-[var(--muted)] font-mono tracking-tight leading-normal whitespace-nowrap truncate">
+                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal whitespace-nowrap truncate">
                         At {formatCurrency(Math.round(metrics.kpis.burnRate * 30))}/Mo burn
                       </p>
                     </div>
@@ -370,14 +370,14 @@ export default function AnalyticalCenter() {
                   {/* Card 4: Index Volatility */}
                   <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-slate-350 transition-colors">
                     <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-[8.5px] font-bold uppercase tracking-wider">Trend Volatility</span>
+                      <span className="text-xs font-bold uppercase tracking-wider">Trend Volatility</span>
                       <Flame aria-hidden="true" size={14} className="text-rose-500" />
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-lg font-black text-[var(--text)] leading-none">
                         {metrics.kpis.volatility.toFixed(1)}%
                       </p>
-                      <p className="text-[9px] text-[var(--muted)] font-mono tracking-tight leading-normal">
+                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal">
                         Cashflow trend deviation
                       </p>
                     </div>
@@ -393,7 +393,7 @@ export default function AnalyticalCenter() {
                      <div className="pb-3 border-b border-[var(--line)] flex items-center justify-between">
                         <div>
                            <h2 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">Metric Distribution Web</h2>
-                           <p className="text-[9px] text-[var(--muted)]">Comparative metrics across baseline dimensions</p>
+                           <p className="text-xs text-[var(--muted)]">Comparative metrics across baseline dimensions</p>
                         </div>
                      </div>
                      
@@ -418,15 +418,15 @@ export default function AnalyticalCenter() {
 
                      <div className="pt-3 border-t border-[var(--line)] grid grid-cols-3 gap-2 text-center bg-[var(--ink)]/50 -mx-5 -mb-5 rounded-b-2xl p-3">
                         <div>
-                           <p className="text-[8.5px] font-bold text-[var(--muted)] uppercase tracking-wider">Quick Liquidity</p>
+                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Quick Liquidity</p>
                            <p className="text-xs font-bold text-indigo-600 mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
                         </div>
                         <div>
-                           <p className="text-[8.5px] font-bold text-[var(--muted)] uppercase tracking-wider">Compliance</p>
+                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Compliance</p>
                            <p className="text-xs font-bold text-emerald-600 mt-0.5">{metrics?.kpis?.complianceScore || 0}%</p>
                         </div>
                         <div>
-                           <p className="text-[8.5px] font-bold text-[var(--muted)] uppercase tracking-wider">Yield Factor</p>
+                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Yield Factor</p>
                            <p className="text-xs font-bold text-[var(--text)] mt-0.5">{metrics?.kpis?.yieldEfficiency || 0}%</p>
                         </div>
                      </div>
@@ -465,12 +465,12 @@ export default function AnalyticalCenter() {
                            ].map((item) => (
                              <div key={item.title} className={cn("p-2.5 border-l-2 bg-[var(--ink)]/50 rounded-r-lg space-y-1.5 transition-all hover:bg-[var(--ink)]", item.color)}>
                                <div className="flex items-center justify-between">
-                                 <span className="text-[10px] font-bold text-slate-850">{item.title}</span>
-                                 <span className="text-[8px] font-mono font-black tracking-wider uppercase bg-[var(--surface)] border px-1.5 py-0.5 rounded-sm text-[var(--muted)]">
+                                 <span className="text-xs font-bold text-slate-850">{item.title}</span>
+                                 <span className="text-xs font-mono font-black tracking-wider uppercase bg-[var(--surface)] border px-1.5 py-0.5 rounded-sm text-[var(--muted)]">
                                    {item.status}
                                  </span>
                                </div>
-                               <p className="text-[10.5px] font-medium leading-relaxed text-slate-600">
+                               <p className="text-xs font-medium leading-relaxed text-slate-600">
                                  {item.text}
                                </p>
                              </div>
@@ -480,7 +480,7 @@ export default function AnalyticalCenter() {
 
                      <div className="p-3 bg-indigo-50/45 border border-indigo-100/65 rounded-xl flex items-start gap-2.5">
                         <Info aria-hidden="true" size={13} className="text-indigo-600 shrink-0 mt-0.5" />
-                        <p className="text-[9.5px] text-indigo-950 font-medium leading-relaxed">
+                        <p className="text-xs text-indigo-950 font-medium leading-relaxed">
                           Analysis is computed locally based on the transactions and accounts present in the workspace database.
                         </p>
                      </div>
@@ -600,7 +600,7 @@ export default function AnalyticalCenter() {
                         <React.Suspense fallback={
                           <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] min-h-[380px] text-center">
                             <Loader2 aria-hidden="true" className="w-7 h-7 text-indigo-650 animate-spin shrink-0" />
-                            <p className="text-[10px] uppercase font-mono font-bold tracking-widest text-[var(--muted)]">Restructuring Lens Component...</p>
+                            <p className="text-xs uppercase font-mono font-bold tracking-widest text-[var(--muted)]">Restructuring Lens Component...</p>
                           </div>
                         }>
                           <Component 

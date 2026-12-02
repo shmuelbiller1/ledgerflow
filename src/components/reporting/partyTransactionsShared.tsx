@@ -198,7 +198,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       header: reportText('r.type', 'Type'),
       render: (item) => (
         <span
-          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+          className={`px-2 py-0.5 rounded text-xs font-semibold ${
             typeColors[item.type] ??
             'bg-neutral-100 text-neutral-800 dark:bg-neutral-900/30 dark:text-neutral-300'
           }`}
@@ -216,7 +216,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       key: 'status',
       header: reportText('r.status', 'Status'),
       render: (item) => (
-        <span className="capitalize text-[11px] text-neutral-500 dark:text-neutral-400">
+        <span className="capitalize text-xs text-neutral-500 dark:text-neutral-400">
           {item.status}
         </span>
       ),

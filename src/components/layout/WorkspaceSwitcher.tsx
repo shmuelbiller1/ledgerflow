@@ -50,10 +50,10 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
         </span>
         <span className="flex-1 overflow-hidden">
           <span className="flex items-center justify-between">
-            <span className="text-[14px] font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+            <span className="text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
             <ChevronDown aria-hidden="true" size={14} className="text-[var(--faint)]" />
           </span>
-          <span className="block text-[10px] font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">Workspace<span className="sr-only">: switch</span></span>
+          <span className="block text-xs font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">Workspace<span className="sr-only">: switch</span></span>
         </span>
       </button>
       {open && (
@@ -66,16 +66,16 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
-                className={cn('flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[13px] cursor-pointer', i === active && 'bg-[var(--elevated)]', w.current ? 'text-[var(--brass)] font-semibold' : 'text-[var(--text)]')}>
+                className={cn('flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[0.8125rem] cursor-pointer', i === active && 'bg-[var(--elevated)]', w.current ? 'text-[var(--brass)] font-semibold' : 'text-[var(--text)]')}>
                 <bdi className="truncate">{w.name}</bdi>
-                <span className="shrink-0 text-[10px] text-[var(--muted)]">{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
             ))}
             {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">No workspace has that name.</li>}
           </ul>
           {onNewWorkspace && (
             <button type="button" onClick={() => { setOpen(false); onNewWorkspace(); }}
-              className="w-full flex items-center gap-2 px-2 py-1.5 text-[13px] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded">
+              className="w-full flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded">
               <Plus aria-hidden="true" size={14} /> New Workspace
             </button>
           )}

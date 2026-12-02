@@ -58,7 +58,7 @@ export function AccountGroupSubtotal({ label, depth, amount, formatMoney, classN
   className?: string;
 }) {
   return (
-    <div className={cn('flex justify-between items-center gap-2 px-2 py-1 mt-1 border-t border-[var(--line)] text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]', className)}
+    <div className={cn('flex justify-between items-center gap-2 px-2 py-1 mt-1 border-t border-[var(--line)] text-xs font-bold uppercase tracking-wider text-[var(--muted)]', className)}
       style={{ marginInlineStart: `${depth * ACCOUNT_GROUP_INDENT_PX}px` }}>
       <span className="truncate">{label}</span>
       <span className="font-mono tabular-nums shrink-0"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatMoney(amount)}</bdi></span>

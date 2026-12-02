@@ -230,7 +230,7 @@ export const AccountRegisterView: React.FC = () => {
       </div>
 
       {/* L-123: the balances are totals of every entry, the rows are the loaded entries */}
-      <p className="px-4 pt-3 text-[11px] text-[var(--text-muted)]" data-testid="register-balances-source">
+      <p className="px-4 pt-3 text-xs text-[var(--text-muted)]" data-testid="register-balances-source">
         {serverOpening
           ? `Balances include every entry through ${serverOpening.asOf} (summed by the server); the rows below are the loaded entries.`
           : 'Balances and rows: the loaded entries.'}
@@ -285,7 +285,7 @@ export const AccountRegisterView: React.FC = () => {
 caption={"Account Register"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse text-xs sm:text-sm"}
-headRowClassName={"sticky top-0 bg-[var(--surface-sunken)] border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider font-semibold text-[11px] z-10"}
+headRowClassName={"sticky top-0 bg-[var(--surface-sunken)] border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider font-semibold text-xs z-10"}
 bodyClassName={"divide-y divide-[var(--border)]"}
 rows={paged.visible}
 rowKey={entry => entry.id}
@@ -322,7 +322,7 @@ columns={[
                       )}
                     </button>) },
 { header: "Date", headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
-                    {entry.isCleared && entry.clearanceDate && <div className="text-[10px] text-emerald-600">cleared {entry.clearanceDate}</div>}</>) },
+                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-emerald-600">cleared {entry.clearanceDate}</div>}</>) },
 { header: "Ref / Chk", headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
 { header: "Payee", headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
 { header: "Description / Memo", rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },

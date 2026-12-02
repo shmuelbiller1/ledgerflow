@@ -112,7 +112,7 @@ export default function BlueprintSettings() {
       <>
         <option value="">-- Choose Account --</option>
         {Object.keys(groups).map(type => (
-          <optgroup key={type} label={type.substring(0, 1).toUpperCase() + type.substring(1) + 's'} className="font-bold text-[10px]">
+          <optgroup key={type} label={type.substring(0, 1).toUpperCase() + type.substring(1) + 's'} className="font-bold text-xs">
             {groups[type].map(acc => (
               <option key={acc.id} value={acc.id}>
                 {acc.code ? `${acc.code} — ` : ''}{acc.name}
@@ -192,7 +192,7 @@ export default function BlueprintSettings() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase tracking-widest">Base Ledger Variables</h2>
-            <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Core Accounting Configurations</p>
+            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Core Accounting Configurations</p>
           </div>
         </div>
 
@@ -203,7 +203,7 @@ export default function BlueprintSettings() {
               <Globe aria-hidden="true" size={13} className="text-zinc-500" />
               Institutional Base Currency
             </span>
-            <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+            <p className="text-xs text-[var(--muted)] leading-relaxed">
               Standardize ledger currency codes across operational, forensic, and projection matrix layers.
             </p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 bg-[var(--surface)] p-1.5 rounded-[32px] border border-[var(--line)]">
@@ -231,7 +231,7 @@ export default function BlueprintSettings() {
               <FolderLock aria-hidden="true" size={13} className="text-zinc-500" />
               Accounting closing date
             </label>
-            <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+            <p className="text-xs text-[var(--muted)] leading-relaxed">
               Restrict mutations to pre-dating items. Submitting transactions prior to this date triggers an immediate hard reject.
             </p>
             <div className="flex gap-3">
@@ -268,7 +268,7 @@ export default function BlueprintSettings() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase tracking-widest font-display">Rule Ingestion Architecture</h2>
-              <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Automated Accounts & Fallback Mappings</p>
+              <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Automated Accounts & Fallback Mappings</p>
             </div>
           </div>
           
@@ -289,7 +289,7 @@ export default function BlueprintSettings() {
             <AlertTriangle aria-hidden="true" className="text-amber-600 shrink-0 mt-0.5" size={16} />
             <div className="space-y-1">
               <h3 className="text-xs font-bold text-amber-900 uppercase tracking-wider">Unmapped Fallback Warnings</h3>
-              <p className="text-[11px] text-amber-700 leading-relaxed font-semibold uppercase tracking-wide">
+              <p className="text-xs text-amber-700 leading-relaxed font-semibold uppercase tracking-wide">
                 Transactions uploaded via API or scanned via OCR cannot be saved without default fallbacks. Configure Debit Fallback (expense) and Credit Fallback (asset) immediately.
               </p>
             </div>
@@ -304,7 +304,7 @@ export default function BlueprintSettings() {
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
               Debit Fallback Account (expense)
             </label>
-            <p className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-wide">
+            <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wide">
               The default ledger subaccount selected for transaction debits when the category is unclassified.
             </p>
             <select
@@ -323,7 +323,7 @@ export default function BlueprintSettings() {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               Credit Fallback Account (asset)
             </label>
-            <p className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-wide">
+            <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wide">
               The default ledger asset/cash subaccount selected for credit double-entry offsets in ingestion pipelines.
             </p>
             <select
@@ -341,7 +341,7 @@ export default function BlueprintSettings() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
             <h3 className="text-xs font-black text-[var(--text)] uppercase tracking-widest">Category-Specific Routing Exclusions</h3>
-            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[var(--muted)]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--muted)]">
               {Object.keys(mappings).filter(k => k !== 'expense' && k !== 'asset').length} rules registered
             </span>
           </div>
@@ -355,7 +355,7 @@ export default function BlueprintSettings() {
                 return (
                   <div key={categoryKey} className="flex items-center justify-between gap-4 p-4 hover:bg-[var(--ink)] border border-[var(--line)] rounded-[32px] transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="px-3 py-1.5 bg-zinc-100 text-[var(--text)] rounded-xl text-[10px] font-bold uppercase tracking-wider font-mono">
+                      <div className="px-3 py-1.5 bg-zinc-100 text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider font-mono">
                         {categoryKey}
                       </div>
                       <div className="flex items-center gap-2 text-xs font-bold text-[var(--muted)]">
@@ -389,7 +389,7 @@ export default function BlueprintSettings() {
           {/* Add Option Form */}
           <div className="pt-4 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div className="space-y-2">
-              <Labelled labelClassName="text-[9px] font-black text-[var(--muted)] uppercase tracking-wider" label="Category Name (Lower-Case Match)">
+              <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-wider" label="Category Name (Lower-Case Match)">
                 <input
                   type="text"
                   value={newCatName}
@@ -400,7 +400,7 @@ export default function BlueprintSettings() {
               </Labelled>
             </div>
             <div className="space-y-2">
-              <Labelled labelClassName="text-[9px] font-black text-[var(--muted)] uppercase tracking-wider" label="Debit Override Account">
+              <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-wider" label="Debit Override Account">
                 <select
                   value={newCatAccountId}
                   onChange={(e) => setNewCatAccountId(e.target.value)}
@@ -430,7 +430,7 @@ export default function BlueprintSettings() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase tracking-widest font-display">Workflow Tab Architect</h2>
-            <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Workspace Navigation Elasticity</p>
+            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5">Workspace Navigation Elasticity</p>
           </div>
         </div>
 
@@ -464,7 +464,7 @@ export default function BlueprintSettings() {
                     <p className={`text-xs font-black uppercase tracking-wider ${isHidden ? 'line-through text-gray-400' : 'text-[var(--text)]'}`}>
                       {((tab as typeof tab & { name?: string }).label?.[language] || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id}
                     </p>
-                    <p className="text-[9px] text-gray-400 font-mono tracking-tight capitalize mt-0.5">{tab.groupId} module</p>
+                    <p className="text-xs text-gray-400 font-mono tracking-tight capitalize mt-0.5">{tab.groupId} module</p>
                   </div>
                 </div>
 
@@ -494,7 +494,7 @@ export default function BlueprintSettings() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase tracking-widest">Aesthetic Nomenclature Registry</h2>
-              <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5 font-display">System-Wide Glossary Patch Engine</p>
+              <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-[0.2em] mt-0.5 font-display">System-Wide Glossary Patch Engine</p>
             </div>
           </div>
 
@@ -527,7 +527,7 @@ export default function BlueprintSettings() {
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs font-bold text-indigo-600 tracking-tight">{key}</span>
                     {hasOverride && (
-                      <span className="text-[8px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
+                      <span className="text-xs bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
                     )}
                   </div>
                   {!isEditing && (
@@ -563,13 +563,13 @@ export default function BlueprintSettings() {
                       )}
                       <button
                         onClick={() => saveGlossaryOverride(key)}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
                       >
                         Save
                       </button>
                       <button
                         onClick={() => setEditingKey(null)}
-                        className="px-3 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-600 text-[10px] font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="px-3 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-600 text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
                       >
                         Cancel
                       </button>
@@ -577,7 +577,7 @@ export default function BlueprintSettings() {
                   ) : (
                     <button
                       onClick={() => startEditingGlossary(key)}
-                      className="px-4 py-2 border border-[var(--line)] hover:border-zinc-400 bg-[var(--surface)] rounded-xl text-[10px] font-medium uppercase tracking-wider text-[#3d3d3d] transition-all"
+                      className="px-4 py-2 border border-[var(--line)] hover:border-zinc-400 bg-[var(--surface)] rounded-xl text-xs font-medium uppercase tracking-wider text-[#3d3d3d] transition-all"
                     >
                       Customize Override
                     </button>

@@ -298,7 +298,7 @@ export default function Inventory() {
               <h1 className="text-3xl md:text-5xl font-display font-black text-[var(--text)] tracking-tight">
                 Inventory
               </h1>
-              <p className="text-[12px] font-black text-[var(--muted)] uppercase tracking-[0.35em] font-mono">
+              <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.35em] font-mono">
                 Real-time stock management.
               </p>
             </div>
@@ -357,7 +357,7 @@ export default function Inventory() {
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-white/40 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
             <p className="text-sm text-white/60 leading-relaxed font-medium">
@@ -371,7 +371,7 @@ export default function Inventory() {
                 <span className="text-6xl font-black tracking-tighter text-white">{avgIntegrity}</span>
                 <div className="flex flex-col">
                   <span className="text-xs font-black text-indigo-400 uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-[8px] font-bold text-white/40 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-bold text-white/40 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
@@ -400,10 +400,10 @@ export default function Inventory() {
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
             <div className="flex items-center gap-2">
               <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500')} />
-              <span className="text-[10px] font-black text-[var(--text)] uppercase">
+              <span className="text-xs font-black text-[var(--text)] uppercase">
                 {economicItems.some(i => i.anomaly) ? 'Anomalous Price Drift' : 'Optimal Sourcing'}
               </span>
             </div>
@@ -515,9 +515,9 @@ export default function Inventory() {
                       onSave={v => saveItemField(item, 'name', v)}
                       className="text-sm font-black text-[var(--text)] block"
                     />
-                    <span className="text-[11px] text-[var(--muted)]">{item.sku || item.category || 'General'}</span>
+                    <span className="text-xs text-[var(--muted)]">{item.sku || item.category || 'General'}</span>
                     {isBundle(item) && (
-                      <p className="text-[10px] text-[var(--muted)] font-semibold">
+                      <p className="text-xs text-[var(--muted)] font-semibold">
                         Bundle · {bundleSummary(item, items)}{item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : ''}
                       </p>
                     )}

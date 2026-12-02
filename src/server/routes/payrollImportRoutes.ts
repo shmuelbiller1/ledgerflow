@@ -1,6 +1,7 @@
 import express from 'express';
 import { payrollImportCommand } from '../commands/payroll';
 import { type PayrollImportResult, PayrollImportError } from '../services/payrollImportService';
+import { PostingInputError } from '../../kernel/validation/DoubleEntryValidator';
 import { CommandRefusal, executeCommand } from '../utils/commandExecutor';
 import { commandFailureResponse } from '../utils/commandResponses';
 
@@ -19,6 +20,12 @@ payrollImportRouter.post('/', async (req, res) => {
       if (outcome.ok) {
         const { entries } = outcome.data as PayrollImportResult;
         return { status: 200, body: { status: 'success', entries } };
+      }
+      // The ledger validator's own refusal (bad amount, empty payable file, closed period) keeps
+      // its specific message and its honest status — SEC-0(c) gave PostingInputError its
+      // status/code, so it must not collapse into the generic envelope-input answer below.
+      if (outcome.error instanceof PostingInputError) {
+        return { status: outcome.status, body: { status: 'error', message: outcome.message, problems: [] } };
       }
       if (outcome.code === 'INVALID_INPUT') {
         return { status: 400, body: { status: 'error', message: 'Choose the provider, the file and the accounts', problems: [] } };

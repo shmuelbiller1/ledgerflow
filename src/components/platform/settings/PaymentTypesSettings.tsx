@@ -89,7 +89,7 @@ export function PaymentTypesSettings() {
   return (
     <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
       <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">Payment types</h3>
-      <p className="text-[10px] text-[var(--muted)]">
+      <p className="text-xs text-[var(--muted)]">
         Name the ways you are paid or pay (for example PayPal, Bit or a payment app). Each belongs to a payment method, which decides the default account and how reports group it. Removing one does not change payments already recorded with it.
       </p>
       <ul className="flex flex-wrap gap-2" aria-label="Your payment types">
@@ -145,10 +145,10 @@ export function PaymentTypesSettings() {
           >
             Add type
           </button>
-          <p id={`${id}-hint`} className="w-full text-[10px] text-[var(--muted)]" role={hint ? 'status' : undefined}>{hint}</p>
+          <p id={`${id}-hint`} className="w-full text-xs text-[var(--muted)]" role={hint ? 'status' : undefined}>{hint}</p>
         </form>
       ) : (
-        <p className="text-[10px] text-[var(--muted)]">Owners and accountants can change these.</p>
+        <p className="text-xs text-[var(--muted)]">Owners and accountants can change these.</p>
       )}
     </div>
   );

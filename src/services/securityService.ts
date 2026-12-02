@@ -2,6 +2,12 @@ import crypto from "crypto";
 import { passesCardLuhn } from '../lib/cardNumberMask';
 import { byCodeUnit } from '../lib/codeUnitOrder';
 import { maskEmails } from '../lib/textShape';
+import {
+  currentEncryptKey,
+  keyForVersion,
+  legacyDecryptCandidates,
+  parseBlobVersion,
+} from './encryptionKeyring';
 
 export class SecurityService {
   private static deterministicStringify(obj: unknown): string {
@@ -78,47 +84,52 @@ export class SecurityService {
       .replace(/\b(?:acct|account|acc)[\s#:]*(\d{6,17})\b/gi, "[ACCOUNT_REDACTED]");
   }
 
-  private static getEncryptionKey(): Buffer {
-    const secret = process.env.SYSTEM_SALT || process.env.ENCRYPTION_SECRET;
-    if (!secret) {
-      if (process.env.NODE_ENV === 'test') {
-        return crypto.createHash('sha256').update("test-ledgerflow-secure-key-32b").digest();
-      }
-      throw new Error("SYSTEM_SALT or ENCRYPTION_SECRET environment variable is not set. Refusing to encrypt/decrypt without a secure secret.");
-    }
-    return crypto.createHash('sha256').update(secret).digest();
-  }
-
   /**
-   * Encrypts sensitive fields (such as banking access tokens) using AES-256-GCM
+   * Encrypts sensitive fields (such as banking access tokens) using AES-256-GCM under the
+   * keyring's current key (SEC-0d). Blobs produced without any versioned key keep the exact
+   * legacy `enc:<iv>:<tag>:<payload>` shape; once FIELD_ENCRYPTION_KEY(_VN) is configured the
+   * version is stamped into the blob (`enc:vN:...`) so rotation and re-encryption are explicit.
    */
   static encryptSensitiveField(plainText: string): string {
     if (!plainText) return plainText;
     if (plainText.startsWith('enc:')) return plainText; // Prevent double encryption
+    const { version, key } = currentEncryptKey();
     const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', this.getEncryptionKey(), iv);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     let encrypted = cipher.update(plainText, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const authTag = cipher.getAuthTag().toString('hex');
-    return `enc:${iv.toString('hex')}:${authTag}:${encrypted}`;
+    const versionPrefix = version >= 2 ? `v${version}:` : '';
+    return `enc:${versionPrefix}${iv.toString('hex')}:${authTag}:${encrypted}`;
   }
 
   /**
-   * Decrypts AES-256-GCM encrypted fields
+   * Decrypts AES-256-GCM encrypted fields. Versioned blobs (`enc:vN:...`) decrypt under the
+   * keyring key for that exact version — an unconfigured version fails closed with a message
+   * that names only the version. Legacy blobs (`enc:iv:tag:payload`) try the historical key
+   * candidates in order; the GCM auth tag proves the right one.
    */
   static decryptSensitiveField(cipherText: string): string {
     if (!cipherText || !cipherText.startsWith('enc:')) return cipherText;
+    const version = parseBlobVersion(cipherText);
+    if (version === null) return cipherText; // not a blob shape we produce — hand it back untouched, as before
     const parts = cipherText.split(':');
-    if (parts.length !== 4) return cipherText;
+    const [ivHex, tagHex, encrypted] = version === 1 ? [parts[1], parts[2], parts[3]] : [parts[2], parts[3], parts[4]];
     try {
-      const iv = Buffer.from(parts[1], 'hex');
-      const authTag = Buffer.from(parts[2], 'hex');
-      const encrypted = parts[3];
-      const decipher = crypto.createDecipheriv('aes-256-gcm', this.getEncryptionKey(), iv);
-      decipher.setAuthTag(authTag);
-      let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-      decrypted += decipher.final('utf8');
-      return decrypted;
+      const keys = version === 1 ? legacyDecryptCandidates() : [keyForVersion(version)];
+      let lastErr: unknown;
+      for (const key of keys) {
+        try {
+          const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
+          decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+          let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+          decrypted += decipher.final('utf8');
+          return decrypted;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr instanceof Error ? lastErr : new Error('no candidate key decrypted this field');
     } catch (err) {
       console.error("[SecurityService] Decryption failed:", err);
       throw new Error(`Decryption failed: tampered ciphertext or invalid key. ${(err as Error)?.message || ''}`, { cause: err });

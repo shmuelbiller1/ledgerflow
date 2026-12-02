@@ -102,8 +102,8 @@ export const GridEditor = ({
                }}
                className="w-full text-left px-4 py-2 hover:bg-[var(--surface)]/5 flex items-center justify-between group/s"
              >
-                <span className="text-[10px] font-black text-white/60 uppercase tracking-widest group-hover/s:text-emerald-400">{s.name}</span>
-                <span className="text-[8px] font-bold text-white/20 uppercase">TAB</span>
+                <span className="text-xs font-black text-white/60 uppercase tracking-widest group-hover/s:text-emerald-400">{s.name}</span>
+                <span className="text-xs font-bold text-white/20 uppercase">TAB</span>
              </button>
            ))}
         </div>

@@ -136,7 +136,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument }: PartyD
                       <span className="font-semibold text-slate-900 dark:text-white text-sm">
                         #{document.number || document.id.slice(0, 8).toUpperCase()}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                         document.status === 'paid'
                           ? 'bg-emerald-100 text-emerald-800'
                           : isOverdue

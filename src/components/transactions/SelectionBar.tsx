@@ -68,11 +68,11 @@ export default function SelectionBar({
     >
       <div className="flex items-center gap-6 border-r border-zinc-800 pr-8">
         <div className="flex flex-col">
-          <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Selection Vector</span>
+          <span className="text-xs font-black text-zinc-500 uppercase tracking-widest">Selection Vector</span>
           <span className="text-sm font-black">{selectedCount} Transactions</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Net Value</span>
+          <span className="text-xs font-black text-zinc-500 uppercase tracking-widest">Net Value</span>
           <span className="text-sm font-black font-mono tabular-nums">
             {formatCurrency(totalAmount)}
           </span>
@@ -87,7 +87,7 @@ export default function SelectionBar({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
-            className="w-48 bg-zinc-800 text-[10px] font-medium uppercase tracking-wider px-4 py-2.5 rounded-xl border-none outline-none text-zinc-400 hover:text-white transition-all focus:ring-1 focus:ring-indigo-500 placeholder:text-zinc-600"
+            className="w-48 bg-zinc-800 text-xs font-medium uppercase tracking-wider px-4 py-2.5 rounded-xl border-none outline-none text-zinc-400 hover:text-white transition-all focus:ring-1 focus:ring-indigo-500 placeholder:text-zinc-600"
           />
           <datalist id="selection-bulk-account">
             {choices.map(c => (
@@ -103,13 +103,13 @@ export default function SelectionBar({
         {chosenLabel && (
           <div className="flex items-center gap-2 border-l border-zinc-800 pl-3">
             <select aria-label="Label to set" value={chosenLabel.id} onChange={e => setLabelId(e.target.value)}
-              className="bg-zinc-800 text-[10px] font-medium px-2 py-2.5 rounded-xl text-zinc-300">
+              className="bg-zinc-800 text-xs font-medium px-2 py-2.5 rounded-xl text-zinc-300">
               {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
             </select>
             <input aria-label="Set label" list="selection-label-values" placeholder="Set label…" value={valueText}
               onChange={e => setValueText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyLabel(); } }}
-              className="w-36 bg-zinc-800 text-[10px] font-medium px-3 py-2.5 rounded-xl outline-none text-zinc-300 focus:ring-1 focus:ring-indigo-500 placeholder:text-zinc-600" />
+              className="w-36 bg-zinc-800 text-xs font-medium px-3 py-2.5 rounded-xl outline-none text-zinc-300 focus:ring-1 focus:ring-indigo-500 placeholder:text-zinc-600" />
             <datalist id="selection-label-values">
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>

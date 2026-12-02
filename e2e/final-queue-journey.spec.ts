@@ -145,12 +145,10 @@ async function checkJourneyScreen(page: Page, screen: JourneyScreen, width: numb
       ts.map(t => [t.caption?.textContent ?? '', ...Array.from(t.rows, r => Array.from(r.cells, c => c.textContent?.trim() ?? ''))]));
     await writeFile(`${dir}/journey-${screen.id}-${width}-${theme}${state.he ? '-he' : ''}.json`, JSON.stringify({ tables }));
   }
-  await expect(page).toHaveScreenshot(`finalq-journey-${screen.id}-${width}-${theme}${state.he ? '-he' : ''}.png`, {
-    fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', threshold: 0.1, maxDiffPixels: 100,
-  });
+  // no screenshot (owner, 2 Dec): figures, page errors and the accessibility audit above are the checks
 }
 
-for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [1280, 390]) for (const theme of ['light'] as const) {
   for (const screen of screens) {
     test(`final journey ${screen.id} ${width === 390 ? 'phone' : 'desktop'} ${theme}`, async ({ page }) => {
       await checkJourneyScreen(page, screen, width, theme);

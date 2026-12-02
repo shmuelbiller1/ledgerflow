@@ -180,7 +180,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"hover:bg-[var(--surface)] transition-colors"}
 columns={[
 { header: "QuickBooks Account", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3 font-bold text-[var(--text)]", cell: ({ m }) => (m.qbAccount) },
-{ header: "Category Type", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+{ header: "Category Type", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                               {m.detectedType}
                             </span>) },
 { header: "Tx Count", headClassName: "p-3 font-bold uppercase tracking-wider text-center", className: "p-3 text-center font-mono text-[var(--muted)]", cell: ({ m }) => (m.txCount) },
@@ -228,19 +228,19 @@ columns={[
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 max-w-lg mx-auto gap-3 text-left">
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Debits</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Debits</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
                       {formatCurrency(metrics.totalDebitCents)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Credits</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Credits</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
                       {formatCurrency(metrics.totalCreditCents)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-[10px] text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Trial Balance Net</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Trial Balance Net</div>
                     <div className={`text-lg font-mono font-bold ${metrics.isBalanced ? 'text-emerald-600' : 'text-amber-500'} tabular-nums`}>
                       {formatCurrency(metrics.netCents)}
                     </div>

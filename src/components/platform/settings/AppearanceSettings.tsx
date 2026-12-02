@@ -179,7 +179,7 @@ export default function AppearanceSettings() {
                 )}
               >
                 <span className="font-bold text-xs uppercase tracking-wider">{preset.label}</span>
-                <span className="font-mono text-[10px]">{preset.scale}%</span>
+                <span className="font-mono text-xs">{preset.scale}%</span>
               </button>
             ))}
           </div>
@@ -204,7 +204,7 @@ export default function AppearanceSettings() {
             onChange={(e) => setFontSizeScale(Number(e.target.value))}
             className="w-full accent-[var(--brass)] cursor-pointer h-2 bg-[var(--surface)] rounded-lg"
           />
-          <div className="flex justify-between text-[10px] font-mono text-[var(--faint)]">
+          <div className="flex justify-between text-xs font-mono text-[var(--faint)]">
             <span>80% (Compact)</span>
             <span>100% (Standard)</span>
             <span>120% (Large)</span>
@@ -214,7 +214,7 @@ export default function AppearanceSettings() {
 
         {/* Live Typography Preview */}
         <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-3">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--brass)]">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass)]">
             Live Typography Preview
           </span>
           <div className="space-y-1">
@@ -260,7 +260,7 @@ export default function AppearanceSettings() {
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
                 Sample $1,250.00
               </p>
-              <span className="text-[10px] text-[var(--muted)]">{font.desc}</span>
+              <span className="text-xs text-[var(--muted)]">{font.desc}</span>
             </button>
           ))}
         </div>
@@ -320,7 +320,7 @@ export default function AppearanceSettings() {
                 )}
               >
                 <div className={cn("w-6 h-6 rounded-full shadow-inner border border-white/20", palette.class)} />
-                <span className="text-[10px] font-bold text-[var(--text)] truncate">{palette.name}</span>
+                <span className="text-xs font-bold text-[var(--text)] truncate">{palette.name}</span>
               </button>
             ))}
           </div>
@@ -381,7 +381,7 @@ export default function AppearanceSettings() {
                   aria-pressed={dateFormatPref === fmt}
                   onClick={() => setDateFormatPref(fmt)}
                   className={cn(
-                    "flex-1 py-2 text-[11px] font-mono font-bold rounded-lg border transition-all cursor-pointer",
+                    "flex-1 py-2 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer",
                     dateFormatPref === fmt
                       ? "bg-[var(--brass-soft)] border-[var(--brass)] text-[var(--text)]"
                       : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -423,7 +423,7 @@ export default function AppearanceSettings() {
                 <span>Active: <strong>{currentTimezone}</strong></span>
               </div>
             </div>
-            <p className="text-[10px] text-[var(--muted)]">Lock the general ledger transaction entry timestamps, lock periods, and reports specifically to your entity's operational timezone.</p>
+            <p className="text-xs text-[var(--muted)]">Lock the general ledger transaction entry timestamps, lock periods, and reports specifically to your entity's operational timezone.</p>
           </div>
 
           {/* Fiscal year start */}
@@ -442,7 +442,7 @@ export default function AppearanceSettings() {
                 <option key={m} value={i + 1}>{m}</option>
               ))}
             </select>
-            <p className="text-[10px] text-[var(--muted)]">Reports use it for the year and quarter pickers (a fiscal year is named after the calendar year it ends in).</p>
+            <p className="text-xs text-[var(--muted)]">Reports use it for the year and quarter pickers (a fiscal year is named after the calendar year it ends in).</p>
           </div>
 
           {/* Tax rounding (Y-35) */}
@@ -462,7 +462,7 @@ export default function AppearanceSettings() {
                 <option key={mode} value={mode}>{TAX_ROUNDING[mode]}</option>
               ))}
             </select>
-            <p className="text-[10px] text-[var(--muted)]">How the tax on an invoice or bill is rounded to the cent when it is created or edited. Documents already saved keep their tax.</p>
+            <p className="text-xs text-[var(--muted)]">How the tax on an invoice or bill is rounded to the cent when it is created or edited. Documents already saved keep their tax.</p>
           </div>
 
           {/* Payment terms (CC-08) */}
@@ -478,7 +478,7 @@ export default function AppearanceSettings() {
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">High Contrast Mode</h3>
-              <p className="text-[10px] text-[var(--muted)] mt-0.5">Increases text contrast and border legibility.</p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">Increases text contrast and border legibility.</p>
             </div>
             <button
               type="button"
@@ -502,7 +502,7 @@ export default function AppearanceSettings() {
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">Reduced Motion</h3>
-              <p className="text-[10px] text-[var(--muted)] mt-0.5">Minimizes page transitions and animations.</p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">Minimizes page transitions and animations.</p>
             </div>
             <button
               type="button"

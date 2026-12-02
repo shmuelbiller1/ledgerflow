@@ -10,7 +10,7 @@ export default function BankLineName({ text, className }: { text: string; classN
   return (
     <span className={`flex flex-col min-w-0 ${className || ''}`} title={text}>
       <span className="truncate">{name}</span>
-      {name !== text && <span className="truncate text-[10px] font-normal font-mono text-[var(--muted)]">{text}</span>}
+      {name !== text && <span className="truncate text-xs font-normal font-mono text-[var(--muted)]">{text}</span>}
     </span>
   );
 }

@@ -261,7 +261,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                <Calendar aria-hidden="true" size={13} />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.period', 'Period')}</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.period', 'Period')}</span>
               <div className="flex flex-wrap items-center gap-2">
                 <input 
                   aria-label={reportText('r.reporting-period-start-date', 'Reporting period start date')}
@@ -300,16 +300,16 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               )} />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider group-hover/toggle:text-[var(--text)] transition-colors flex items-center gap-1">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider group-hover/toggle:text-[var(--text)] transition-colors flex items-center gap-1">
                 {reportText('r.comparative-mode', 'Comparative Mode ')}<SplitSquareHorizontal aria-hidden="true" size={10} className={cn(isComparative ? "text-indigo-500" : "text-[var(--muted)]")} />
               </span>
-              <span className="text-[8px] font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.compare-to-prior-prev', 'Compare to Prior Prev')}</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.compare-to-prior-prev', 'Compare to Prior Prev')}</span>
             </div>
           </label>
         </div>
         <button 
           onClick={exportCashFlow}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold uppercase text-[10px] tracking-wider hover:bg-slate-800 transition-all shadow-sm active:scale-95 group/btn w-full lg:w-auto cursor-pointer"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold uppercase text-xs tracking-wider hover:bg-slate-800 transition-all shadow-sm active:scale-95 group/btn w-full lg:w-auto cursor-pointer"
         >
           <FileSpreadsheet aria-hidden="true" size={13} className="text-emerald-400 group-hover/btn:text-emerald-300 transition-colors shrink-0" />
           <span>{reportText('r.export-to-excel', 'Export to Excel')}</span>
@@ -325,7 +325,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
            <div className="border-b border-slate-900 pb-4 flex items-end justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase italic">{labels.title}</h2>
-                <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{dateRange.end}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{dateRange.end}</p>
               </div>
               <Waves aria-hidden="true" size={24} className="text-slate-200" />
            </div>
@@ -338,8 +338,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               ].map(section => (
                   <div key={section.id} className="space-y-4">
                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
-                        <h3 className="text-[11px] font-bold bg-slate-900 text-white px-3 py-1 rounded inline-flex uppercase tracking-wider">{section.label}</h3>
-                        <span className="text-[9px] font-semibold text-slate-450 uppercase tracking-wider text-[var(--muted)]">{section.desc}</span>
+                        <h3 className="text-xs font-bold bg-slate-900 text-white px-3 py-1 rounded inline-flex uppercase tracking-wider">{section.label}</h3>
+                        <span className="text-xs font-semibold text-slate-450 uppercase tracking-wider text-[var(--muted)]">{section.desc}</span>
                      </div>
                      
                      <div className="pl-4 space-y-3">
@@ -355,7 +355,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
                            <div className="flex items-center gap-4">
                              {isComparative && section.prev.total !== 0 && (
-                                <span className={cn("text-[10px] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity", section.data.total >= section.prev.total ? "text-emerald-500" : "text-rose-500")}>
+                                <span className={cn("text-xs opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity", section.data.total >= section.prev.total ? "text-emerald-500" : "text-rose-500")}>
                                    {(((section.data.total - section.prev.total) / Math.abs(section.prev.total)) * 100).toFixed(1)}{reportText('r.vs-prior', '% vs Prior')}
                                 </span>
                              )}
@@ -369,13 +369,13 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
 
            <div className="mt-12 p-6 bg-slate-900 text-white rounded-xl border border-slate-950 flex justify-between items-center shadow-lg">
                <div>
-                 <span className="text-[12px] font-bold text-white/40 uppercase tracking-widest block mb-1">{labels.netChange}</span>
-                 <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest block">{labels.netChangeSub}</span>
+                 <span className="text-xs font-bold text-white/40 uppercase tracking-widest block mb-1">{labels.netChange}</span>
+                 <span className="text-xs text-emerald-400 font-bold uppercase tracking-widest block">{labels.netChangeSub}</span>
                </div>
                <div className="flex items-center gap-6 tabular-nums">
                  {isComparative && prevData.netChange !== 0 && (
                     <div className="text-right">
-                       <span className="block text-[8px] font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.prior-delta', 'Prior Delta')}</span>
+                       <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.prior-delta', 'Prior Delta')}</span>
                        <span className="font-mono text-sm text-[var(--muted)]">{formatCurrency(prevData.netChange)}</span>
                     </div>
                  )}

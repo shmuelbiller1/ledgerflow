@@ -66,7 +66,6 @@
  "fixed-hundred|src/lib/algorithms/vendor-concentration.ts|compute": 4,
  "fixed-hundred|src/lib/assetDisposal.ts|retainedCostAdditions": 1,
  "fixed-hundred|src/lib/assetFromBill.ts|assetCandidates": 1,
- "fixed-hundred|src/lib/bankCsvRows.ts|bankCsvAmountCents": 1,
  "fixed-hundred|src/lib/budgetActual.ts|computeBudgetActual": 1,
  "fixed-hundred|src/lib/customerCreditLimits.ts|money": 1,
  "fixed-hundred|src/lib/dataChecks.ts|run": 1,

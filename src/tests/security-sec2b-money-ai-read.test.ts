@@ -273,19 +273,18 @@ describe('SEC-2b: money routes, journal accounts, AI read tools and RLS beyond d
         { accountId: `${wsB}_cash`, amountCents: -50000 },
       ];
 
-      // FINDING (reported to AI #1, not patched here — src/server is AI #1's lane): a journal whose
-      // lines name Tenant B's accounts is refused with zero writes, but answered as 500 "An internal
-      // server error occurred." because PostingInputError('INVALID_INPUT') carries no status. An
-      // actionable answer would be a 4xx. The assertions below pin the security property (nothing
-      // posts, nothing leaks); the status expectation changes only if AI #1 remaps the error.
+      // FIXED (SEC-0c, the AI #20 PR this suite runs in): the masked-500 finding below is closed at
+      // its root — PostingInputError carries status/code, so the doors answer 400 INVALID_INPUT with
+      // a human message. The message names only the account id the CALLER supplied and says it does
+      // not exist or does not belong to the workspace: no confirmation of B's data, nothing posts.
       for (const [actor, label] of [[tokOwnerA, 'owner'], [tokBookkeeperA, 'bookkeeper']] as const) {
         let res = await call('POST', '/api/v1/commands/journal.create', actor, {
           workspaceId: wsA,
           input: { transaction: { workspaceId: wsA, date: '2026-06-30', description: 'Foreign account probe', lines: foreignLines } },
         });
-        assert.notEqual(res.status, 200, `journal through B accounts must not post for ${label}, got ${res.status}`);
-        assert.equal(res.status >= 400 && res.status <= 500, true, `refusal must be a 4xx/5xx answer for ${label}, got ${res.status} (${res.text.slice(0, 200)})`);
-        assert.equal(res.text.includes(`${wsB}_ar`) || res.text.includes(`${wsB}_cash`) || res.text.includes('Bravo'), false, 'refusal must not name Tenant B accounts');
+        assert.equal(res.status, 400, `journal through B accounts must be a 400 refusal for ${label}, got ${res.status} (${res.text.slice(0, 200)})`);
+        assert.equal((res.json as { code?: string })?.code, 'INVALID_INPUT', `the refusal carries the documented code for ${label}`);
+        assert.match(res.text, /does not exist or does not belong/i, 'the refusal states the ownership rule without confirming B');
         res = await call('POST', '/api/v1/transactions', actor, {
           workspaceId: wsA, date: '2026-06-30', description: 'Foreign account legacy probe', lines: foreignLines,
         });

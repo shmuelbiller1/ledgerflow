@@ -202,7 +202,7 @@ const TARGETS: Target[] = [
     name: `bank CSV column mapping (${file})`, seeds: [corpus(file)],
     run: text => {
       assertReadableText(text);
-      return mapBankCsvRows(parseCsvChecked(text), mapping);
+      return mapBankCsvRows(parseCsvChecked(text), mapping, 'USD');
     },
     check: statement(text => parseCsvChecked(text).length - 1),
   })),

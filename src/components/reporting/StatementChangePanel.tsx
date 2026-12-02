@@ -91,7 +91,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                 cell: (row: StatementChangeRow) => (
                   <span className="flex flex-col">
                     <span className="font-semibold text-[var(--text)]"><bdi>{row.name}</bdi></span>
-                    <span className="text-[10px] text-[var(--muted)]">
+                    <span className="text-xs text-[var(--muted)]">
                       <bdi>{sectionLabel(row.section, reportText)}</bdi>
                       {row.code ? ` · ${row.code}` : ''}
                     </span>
@@ -109,7 +109,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                   return (
                     <span className="flex flex-col items-end">
                       <span>{formatCurrency(row.changeCents)}</span>
-                      {percent === null ? null : <span className="text-[10px] text-[var(--muted)]">{percent.toFixed(1)}%</span>}
+                      {percent === null ? null : <span className="text-xs text-[var(--muted)]">{percent.toFixed(1)}%</span>}
                     </span>
                   );
                 },
@@ -130,7 +130,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                       type="button"
                       onClick={() => setOpenAccountId(open ? null : row.accountId)}
                       aria-expanded={open}
-                      className="min-h-11 inline-flex items-center gap-1 rounded-lg border border-[var(--line)] px-2 text-[11px] font-semibold text-[var(--text)]"
+                      className="min-h-11 inline-flex items-center gap-1 rounded-lg border border-[var(--line)] px-2 text-xs font-semibold text-[var(--text)]"
                     >
                       {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                       {open ? reportText('r.hide', 'Hide') : reportText('r.show', 'Show')}
@@ -144,7 +144,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
             ]}
           />
           {change.unchangedCount > 0 ? (
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-xs text-[var(--muted)]">
               {reportText('r.accounts-that-did-not-move-are-not-listed', 'Accounts that did not move are not listed.')}
             </p>
           ) : null}
@@ -214,7 +214,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
               rowKey={line => line.key}
               rowClassName="border-b border-[var(--line)]/40"
               tableClassName="mt-1 w-full text-xs"
-              headRowClassName="text-[10px] uppercase tracking-wide text-[var(--muted)]"
+              headRowClassName="text-xs uppercase tracking-wide text-[var(--muted)]"
               footer={(
                 <tr className="font-semibold">
                   <th scope="row" colSpan={2} className="py-1 text-left">{reportText('r.total', 'Total')}</th>
@@ -241,7 +241,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                           <bdi>{line.description || line.payee || reportText('r.entry-lower', 'entry')}</bdi>
                         </button>
                       ) : <span><bdi>{line.description}</bdi></span>}
-                      <span className="block text-[10px] text-[var(--muted)]"><bdi>{line.accountName}</bdi></span>
+                      <span className="block text-xs text-[var(--muted)]"><bdi>{line.accountName}</bdi></span>
                     </>
                   ),
                 },
@@ -253,7 +253,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                 },
               ]}
             />
-            <p className="mt-1 text-[10px] text-[var(--muted)]">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               {reportText('r.posted-entries-only-from-the-full-history', 'Posted entries only, from the full history.')}
             </p>
           </>

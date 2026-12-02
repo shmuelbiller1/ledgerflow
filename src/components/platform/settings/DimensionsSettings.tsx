@@ -441,7 +441,7 @@ function DimensionsSettingsContent() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
-            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-[9px]">
+            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
               <Lock aria-hidden="true" size={12} className="text-indigo-500" /> Stable label ID
             </div>
             <p className="text-slate-600 font-medium leading-relaxed">
@@ -450,7 +450,7 @@ function DimensionsSettingsContent() {
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
-            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-[9px]">
+            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
               <ShieldCheck aria-hidden="true" size={12} className="text-emerald-500" /> Stable value Identity
             </div>
             <p className="text-slate-600 font-medium leading-relaxed">
@@ -459,7 +459,7 @@ function DimensionsSettingsContent() {
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
-            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-[9px]">
+            <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
               <Archive aria-hidden="true" size={12} className="text-amber-500" /> Append-Only Archiving
             </div>
             <p className="text-slate-600 font-medium leading-relaxed">
@@ -473,7 +473,7 @@ function DimensionsSettingsContent() {
       {canWrite && (
       <div className="p-6 bg-gradient-to-r from-indigo-950/20 via-purple-950/10 to-transparent border border-indigo-500/20 rounded-[28px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-1 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest">
             <Database aria-hidden="true" size={12} /> Auto-Migration Engine
           </div>
           <h3 className="text-base font-bold text-[var(--text)]">Migrate Free-Text Labels to Values</h3>
@@ -526,7 +526,7 @@ function DimensionsSettingsContent() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">Add label</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Labelled labelClassName="text-[10px] font-bold text-[var(--muted)] uppercase" label="Label key / ID (Optional — auto-generated if blank)">
+                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label="Label key / ID (Optional — auto-generated if blank)">
                   <input
                     type="text"
                     disabled={isAddingAxis}
@@ -538,7 +538,7 @@ function DimensionsSettingsContent() {
                 </Labelled>
               </div>
               <div className="space-y-1">
-                <Labelled labelClassName="text-[10px] font-bold text-[var(--muted)] uppercase" label="Display Name">
+                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label="Display Name">
                   <input
                     type="text"
                     disabled={isAddingAxis}
@@ -590,21 +590,21 @@ function DimensionsSettingsContent() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <WorkspaceDimensionName axis={dim} onSaved={value => handleUpdateAxisName(dim.id, value)} />
-                    <span className="px-2 py-0.5 bg-slate-800 text-indigo-300 font-mono text-[10px] rounded-lg font-bold">
+                    <span className="px-2 py-0.5 bg-slate-800 text-indigo-300 font-mono text-xs rounded-lg font-bold">
                       {dim.id}
                     </span>
                     {dim.systemDefault && (
-                      <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold uppercase rounded-full">
+                      <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase rounded-full">
                         System Default
                       </span>
                     )}
                     {dim.isWorld && (
-                      <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 text-[9px] font-bold uppercase rounded-full">
+                      <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 text-xs font-bold uppercase rounded-full">
                         Company
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--muted)]">
+                  <p className="text-xs text-[var(--muted)]">
                     Label key ID: <span className="font-mono text-[var(--muted)]">{dim.id}</span> (Immutable) — {axisNodes.length} registered value{axisNodes.length === 1 ? '' : 's'}
                   </p>
                 </div>
@@ -619,7 +619,7 @@ caption={"Labels"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
-headerRowClassName={"border-b border-[var(--line)] text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider"}
+headerRowClassName={"border-b border-[var(--line)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider"}
 bodyClassName={"divide-y divide-[var(--line)]"}
 rows={axisTree}
 rowKey={({ node }) => node.id}
@@ -633,11 +633,11 @@ columns={[
 { header: "Parent", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelParentSelect dimensionId={dim.id} node={node} nodes={dimensionNodes} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
 { header: "Aliases (CSV)", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (canWrite ? <EditableNodeAliases initialValue={(node.aliases || []).join(', ')} onCommit={newVal => { void handleUpdateNodeAliases(node.id, dim.id, newVal); }} /> : <span>{(node.aliases || []).join(', ')}</span>) },
 { header: "Status", headClassName: "py-2 px-3 w-28", className: "py-2.5 px-3", cell: ({ node }) => (node.status === 'archived' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 text-[10px] font-bold rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 text-xs font-bold rounded-full">
                                 <Archive aria-hidden="true" size={10} /> Archived
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-xs font-bold rounded-full">
                                 <Check aria-hidden="true" size={10} /> Active
                               </span>
                             )) },
@@ -645,7 +645,7 @@ columns={[
                               <button
                                 type="button"
                                 onClick={() => { void handleToggleArchiveNode(node.id, dim.id); }}
-                                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+                                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                                   node.status === 'archived'
                                     ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
                                     : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
@@ -669,7 +669,7 @@ columns={[
               {/* Add New Node Row */}
               {canWrite && (
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center justify-between">
+                <div className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center justify-between">
                   <span>Add a value</span>
                   <span className="font-mono text-[var(--muted)]">Next ID: <strong className="text-indigo-400">{nextSuggestedId}</strong></span>
                 </div>

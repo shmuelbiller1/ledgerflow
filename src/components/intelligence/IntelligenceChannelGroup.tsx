@@ -42,7 +42,7 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
   if (variant === 'drawer') {
     return (
       <div className="space-y-1">
-        <span className="text-[8.5px] font-bold text-[var(--muted)] uppercase tracking-widest px-2 block">
+        <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest px-2 block">
           {heading}
         </span>
         <div className="space-y-0.5">
@@ -56,7 +56,7 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => onSelect(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left border cursor-pointer text-[11.5px]",
+                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left border cursor-pointer text-xs",
                   isActive
                     ? "bg-[var(--brass)]/15 border-[var(--brass-line)] text-[var(--text)] font-bold"
                     : "bg-transparent border-transparent text-[var(--muted)] hover:bg-[var(--ink)]"
@@ -76,10 +76,10 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
   return (
     <div className="space-y-1">
       <div className="px-2 pb-1 flex items-center justify-between">
-        <span className="text-[8.5px] font-mono font-bold uppercase tracking-widest text-[var(--muted)] block">
+        <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--muted)] block">
           {heading}
         </span>
-        <span className="text-[8px] font-mono text-[var(--faint)] font-semibold">{shown.length} LENSES</span>
+        <span className="text-xs font-mono text-[var(--faint)] font-semibold">{shown.length} LENSES</span>
       </div>
 
       <div className="space-y-0.5">
@@ -106,10 +106,10 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
                 <IconComponent size={12} className="stroke-[2.2px]" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className={cn("text-[11.5px] leading-none tracking-tight transition-colors", isActive ? "font-bold text-[var(--text)]" : "font-medium text-[var(--text)]")}>
+                <p className={cn("text-xs leading-none tracking-tight transition-colors", isActive ? "font-bold text-[var(--text)]" : "font-medium text-[var(--text)]")}>
                   {nameOf(item, language)}
                 </p>
-                <p className="text-[9px] text-[var(--muted)] mt-1 leading-normal font-medium truncate group-hover:text-[var(--text)] transition-colors">
+                <p className="text-xs text-[var(--muted)] mt-1 leading-normal font-medium truncate group-hover:text-[var(--text)] transition-colors">
                   {item.desc?.[language] || item.desc?.en || item.description || ''}
                 </p>
               </div>

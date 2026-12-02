@@ -77,7 +77,7 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
       render: (r) => (
         <div>
           <div className="font-semibold text-[var(--text)]">{r.name}</div>
-          <div className="text-[10px] text-[var(--muted)]">{role(r)}{r.email ? ` · ${r.email}` : ''}</div>
+          <div className="text-xs text-[var(--muted)]">{role(r)}{r.email ? ` · ${r.email}` : ''}</div>
         </div>
       ),
     },
