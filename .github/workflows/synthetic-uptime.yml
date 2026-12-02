@@ -5,6 +5,10 @@ on:
     - cron: '*/30 * * * *'
   workflow_dispatch:
 
+# Read-only token: no job here writes to the repository or calls the GitHub API (zizmor excessive-permissions).
+permissions:
+  contents: read
+
 jobs:
   uptime:
     runs-on: ubuntu-latest
