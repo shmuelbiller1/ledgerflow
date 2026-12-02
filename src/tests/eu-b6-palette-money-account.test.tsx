@@ -40,5 +40,41 @@ test('EU-B6: two banks — the palette asks which one and previews the chosen ba
   await act(async () => { fireEvent.change(screen.getByLabelText('Bank, cash or card account for the typed entry'), { target: { value: 'chase' } }); });
   const preview = screen.getByTestId('typed-entry-preview').textContent || '';
   assert.match(preview, /^Fuel · .+ from Chase Checking$/);
-  assert.equal(screen.queryByLabelText('Bank, cash or card account for the typed entry'), null, 'the chooser goes once the bank is known');
+  // Codex on #1122: the chooser stays, so a wrong pick can be corrected before posting
+  const stays = screen.getByLabelText('Bank, cash or card account for the typed entry') as HTMLSelectElement;
+  assert.equal(stays.value, 'chase');
+  await act(async () => { fireEvent.change(stays, { target: { value: 'bank' } }); });
+  assert.match(screen.getByTestId('typed-entry-preview').textContent || '', /^Fuel · .+ from Main Bank$/);
+});
+
+test('EU-B6: a choice belongs to its draft — new text or closing the palette clears it, so a named account wins', async () => {
+  const workspace = setComponentWorkspace('owner');
+  useLedgerStore.setState({
+    baseCurrency: workspace.currency,
+    transactions: [],
+    accounts: [
+      makeChartAccount({ id: 'bank', code: '1000', name: 'Main Bank', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'chase', code: '1010', name: 'Chase Checking', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'fuel', code: '6100', name: 'Fuel', type: 'expense', category: 'Expenses' }),
+    ],
+  });
+  markComponentCollectionsLoaded('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
+  const type = async (text: string) => act(async () => {
+    fireEvent.change(screen.getByLabelText('Search commands or enter a transaction'), { target: { value: text } });
+  });
+  const view = render(<CommandPalette isOpen onClose={() => {}} />);
+  await type('paid 40 gas');
+  await act(async () => { fireEvent.change(screen.getByLabelText('Bank, cash or card account for the typed entry'), { target: { value: 'bank' } }); });
+  await type('paid 40 gas chase');
+  assert.equal(screen.queryByLabelText('Bank, cash or card account for the typed entry'), null, 'the text names the account; the old pick is gone');
+  await act(async () => { fireEvent.change(screen.getByLabelText('Account for the typed entry'), { target: { value: 'fuel' } }); });
+  assert.match(screen.getByTestId('typed-entry-preview').textContent || '', /^Fuel · .+ from Chase Checking$/);
+  // cancel and reopen: nothing chosen carries over
+  await type('paid 40 gas');
+  await act(async () => { fireEvent.change(screen.getByLabelText('Bank, cash or card account for the typed entry'), { target: { value: 'bank' } }); });
+  view.rerender(<CommandPalette isOpen={false} onClose={() => {}} />);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+  view.rerender(<CommandPalette isOpen onClose={() => {}} />);
+  await type('paid 40 gas');
+  assert.equal((screen.getByLabelText('Bank, cash or card account for the typed entry') as HTMLSelectElement).value, '');
 });

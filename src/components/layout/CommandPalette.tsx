@@ -401,7 +401,11 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   useEffect(() => {
     if (!isOpen) {
       setSafeTimeout(() => {
+        // EU-B6 (Codex on #1122): a closed draft's account choices never carry over to the next entry
         setQuery('');
+        setChosenAccountId('');
+        setChosenMoneyAccountId('');
+        setConfirming(false);
         setIsExecuting(false);
       }, 0);
     }
@@ -487,7 +491,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 className="flex-1 bg-transparent border-none outline-none text-gray-900 placeholder-gray-400 text-xl font-medium"
                 placeholder='Type $40 gas cash, paid Maria 150, new project: Aspen, or search...'
                 value={query}
-                onChange={(e) => { setQuery(e.target.value); setConfirming(false); }}
+                onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && parsedIntent.type !== 'unknown') {
                     e.preventDefault();
@@ -525,17 +529,18 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                       <ArrowRight aria-hidden="true" size={14} />
                     </div>
                   </button>
-                  {plan && !plan.accountId && plan.amountCents > 0 && (
+                  {/* a chooser stays while its choice is in use, so a wrong pick can be changed before posting */}
+                  {plan && (!plan.accountId || chosenAccountId) && plan.amountCents > 0 && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
                       Account
-                      <select aria-label="Account for the typed entry" value={chosenAccountId} onChange={e => setChosenAccountId(e.target.value)}
+                      <select aria-label="Account for the typed entry" value={chosenAccountId} onChange={e => { setChosenAccountId(e.target.value); setConfirming(false); }}
                         className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
                         <option value="">Choose…</option>
                         {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
                     </label>
                   )}
-                  {plan && !plan.cashAccountId && plan.amountCents > 0 && plan.moneyAccounts.length > 0 && (
+                  {plan && (!plan.cashAccountId || chosenMoneyAccountId) && plan.amountCents > 0 && plan.moneyAccounts.length > 0 && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
                       {plan.isExpense ? 'Paid from' : 'Paid into'}
                       <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
