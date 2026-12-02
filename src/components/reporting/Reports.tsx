@@ -383,13 +383,13 @@ const Reports = React.memo(() => {
               value={selectedYear}
               onChange={(e) => { setCustomPeriod(undefined); setSelectedYear(Number(e.target.value)); }}
               aria-label={reportText('r.select-year', 'Select Year')}
-              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[10px] font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
             >
               {availableYears.map(year => (
                 <option key={year} value={year}>{year}</option>
               ))}
             </select>
-            {serverYearsFailed && <span role="status" data-testid="report-years-incomplete" className="text-[10px] text-[var(--muted)]">{reportText('r.older-years-may-be-missing-the-server-could-not', 'Older years may be missing: the server could not be asked.')}</span>}
+            {serverYearsFailed && <span role="status" data-testid="report-years-incomplete" className="text-xs text-[var(--muted)]">{reportText('r.older-years-may-be-missing-the-server-could-not', 'Older years may be missing: the server could not be asked.')}</span>}
 
             {/* Dynamic Month/Quarter Selector */}
             {timeframe === 'month' && (
@@ -397,7 +397,7 @@ const Reports = React.memo(() => {
                 value={selectedMonth}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedMonth(Number(e.target.value)); }}
                 aria-label={reportText('r.select-month', 'Select Month')}
-                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[10px] font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -410,7 +410,7 @@ const Reports = React.memo(() => {
                 value={selectedQuarter}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedQuarter(Number(e.target.value)); }}
                 aria-label={reportText('r.select-quarter', 'Select Quarter')}
-                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[10px] font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
               >
                 {quarterNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -422,7 +422,7 @@ const Reports = React.memo(() => {
               value={compareMode}
               onChange={(e) => setCompareMode(e.target.value as CompareMode)}
               aria-label={reportText('r.compare-to', 'Compare to')}
-              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[10px] font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
             >
               <option value="none">{reportText('r.no-comparison', 'No comparison')}</option>
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>

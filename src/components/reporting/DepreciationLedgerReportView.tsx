@@ -67,7 +67,7 @@ export default function DepreciationLedgerReportView() {
             columns={[
               { header: reportText('r.asset', 'Asset'), className: "text-left font-normal py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => (<><bdi>{r.name}</bdi>
                     {(r.disposedOn || r.partlyDisposed || r.months.length > 0) && (
-                      <span className="block text-[10px] text-[var(--muted)]">
+                      <span className="block text-xs text-[var(--muted)]">
                         {[r.months.length ? `${r.months.length} month${r.months.length === 1 ? '' : 's'} run` : '', r.disposedOn ? `disposed ${r.disposedOn}` : '', r.partlyDisposed ? 'partly sold: the cost is what is left' : ''].filter(Boolean).join(' · ')}
                       </span>
                     )}</>) },

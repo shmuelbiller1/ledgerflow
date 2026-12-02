@@ -71,11 +71,11 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
           <Menu aria-hidden="true" size={20} />
         </button>
         
-        <div className="hidden lg:flex items-center gap-2 font-mono text-[12px] text-[var(--muted)]">
+        <div className="hidden lg:flex items-center gap-2 font-mono text-xs text-[var(--muted)]">
           <Compass aria-hidden="true" size={15} className="text-[var(--brass)]" />
           <span className="text-[var(--text)] font-semibold">{currentWorkspace?.name || 'Main Ledger'}</span>
           <span className="text-[var(--faint)]">·</span>
-          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+          <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider ${
             currentRole === 'owner' ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20' :
             currentRole === 'accountant' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' :
             currentRole === 'bookkeeper' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' :
@@ -90,7 +90,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
                 {collaborators.slice(0, 3).map((c, idx) => (
                   <div 
                     key={c.id} 
-                    className={`w-5 h-5 rounded-full text-[9px] font-bold flex items-center justify-center text-white ring-1 ring-white ${idx > 0 ? '-ms-1.5' : ''}`}
+                    className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center text-white ring-1 ring-white ${idx > 0 ? '-ms-1.5' : ''}`}
                     style={{ backgroundColor: c.color }}
                     title={`${c.name} (${c.email})`}
                   >
@@ -98,7 +98,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
                   </div>
                 ))}
               </div>
-              <span className="text-[11px] font-mono text-[var(--muted)]">{collaborators.length} active</span>
+              <span className="text-xs font-mono text-[var(--muted)]">{collaborators.length} active</span>
             </div>
           )}
         </div>
@@ -108,14 +108,14 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
       <div className="flex items-center gap-4 flex-1 justify-center max-w-xl w-full hidden md:flex">
         <button 
           onClick={() => setCommandPaletteOpen(true)}
-          className="w-full flex items-center gap-2.5 bg-[var(--panel)] hover:bg-[var(--elevated)] text-[var(--muted)] px-3.5 py-2 rounded-lg text-[13px] border border-[var(--line)] shadow-sm transition-all group"
+          className="w-full flex items-center gap-2.5 bg-[var(--panel)] hover:bg-[var(--elevated)] text-[var(--muted)] px-3.5 py-2 rounded-lg text-[0.8125rem] border border-[var(--line)] shadow-sm transition-all group"
         >
           <Search aria-hidden="true" size={15} className="text-[var(--faint)] group-hover:text-[var(--brass)] transition-colors" />
-          <span className="font-mono text-[12px] text-[var(--faint)] truncate">
+          <span className="font-mono text-xs text-[var(--faint)] truncate">
             Search, or type what you want to do
           </span>
           <div className="ms-auto flex items-center gap-1 shrink-0">
-            <kbd dir="ltr" className="px-1.5 py-0.5 text-[10px] bg-[var(--surface)] border border-[var(--line)] rounded font-mono text-[var(--faint)]">⌘K</kbd>
+            <kbd dir="ltr" className="px-1.5 py-0.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded font-mono text-[var(--faint)]">⌘K</kbd>
           </div>
         </button>
       </div>
@@ -154,7 +154,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         >
           <Bell aria-hidden="true" size={17} />
           {unread > 0 && (
-            <span className="absolute top-1 end-1 px-1.5 py-0.5 text-[10px] font-bold bg-indigo-600 text-white rounded-full leading-none" aria-hidden="true">
+            <span className="absolute top-1 end-1 px-1.5 py-0.5 text-xs font-bold bg-indigo-600 text-white rounded-full leading-none" aria-hidden="true">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -179,7 +179,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               <button
                 onClick={() => setActiveTab('system-command-center' as unknown as string)}
                 title="Open Admin Control Panel"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-mono font-bold text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-black border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-black border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
               >
                 <ShieldCheck aria-hidden="true" size={12} />
                 <span>ADMIN PANEL</span>
@@ -190,7 +190,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               onClick={onLogout}
               aria-label={`Logged in as ${user.email || 'user'}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
               title={`Logged in as ${user.email}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
-              className="h-8 w-8 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] text-[11px] font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-black transition-colors"
+              className="h-8 w-8 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-black transition-colors"
             >
               <span aria-hidden="true">{user.email?.[0]?.toUpperCase() || 'S'}</span>
             </button>
@@ -198,10 +198,10 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         ) : (
           <button
             onClick={onLoginPrompt || onLogout}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-medium text-amber-800 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md hover:bg-amber-500/20 transition-all"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium text-amber-800 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md hover:bg-amber-500/20 transition-all"
             title="Currently in Guest Mode. Click to sign in.">
             <span>Guest</span>{' '}
-            <span className="text-[10px] text-amber-900 dark:text-amber-300 underline font-semibold">Sign In</span>
+            <span className="text-xs text-amber-900 dark:text-amber-300 underline font-semibold">Sign In</span>
           </button>
         )}
       </div>

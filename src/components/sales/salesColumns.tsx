@@ -125,7 +125,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               className={cn('font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-rose-600')}
             />
             {inv.status === 'pending' && (
-              <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
                 {differenceInDays(parseLocalDate(inv.dueDate), new Date())} {salesText('status.daysLeft', 'T-Days Left')}
               </span>
             )}
@@ -151,26 +151,26 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
         return (
           <div className="flex flex-col items-center gap-1">
             <div className="flex flex-wrap items-center justify-center gap-1">
-              <span className={cn('px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border shadow-2xs', getStatusColor(inv.status))}>
+              <span className={cn('px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border shadow-2xs', getStatusColor(inv.status))}>
                 {statusLabel}
               </span>
               {Boolean(inv.metadata?.saleReceipt) && (
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-[var(--line)] text-[var(--muted)]">
+                <span className="px-2 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] text-[var(--muted)]">
                   {salesText('status.receipt', 'Receipt')}
                 </span>
               )}
               {(inv.writtenOffCents || 0) > 0 && (
-                <span className="text-[10px] text-amber-700 dark:text-amber-300 font-bold" title={inv.writeOffReason || undefined}>
+                <span className="text-xs text-amber-700 dark:text-amber-300 font-bold" title={inv.writeOffReason || undefined}>
                   {salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0)}
                 </span>
               )}
             </div>
             {inv.viewedAt && inv.status !== 'paid' && (
-              <div className="text-center text-[10px] text-[var(--muted)]" title={inv.lastViewedAt ? `Last opened ${formatDate(inv.lastViewedAt.slice(0, 10))}${(inv.viewCount || 0) > 1 ? `, ${inv.viewCount} times` : ''}` : undefined}>
+              <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? `Last opened ${formatDate(inv.lastViewedAt.slice(0, 10))}${(inv.viewCount || 0) > 1 ? `, ${inv.viewCount} times` : ''}` : undefined}>
                 {salesText('status.openedByCustomer', 'Opened by the customer')} {formatDate(inv.viewedAt.slice(0, 10))}
               </div>
             )}
-            {inv.revenueSchedule && <div className="text-center text-[10px] text-[var(--muted)]">{spreadProgress(inv.revenueSchedule, getLocalDateISO())}</div>}
+            {inv.revenueSchedule && <div className="text-center text-xs text-[var(--muted)]">{spreadProgress(inv.revenueSchedule, getLocalDateISO())}</div>}
             <StageChip kind="invoice" id={inv.id} label={`invoice ${inv.number || ''}`.trim()} />
             <InvoiceApprovalFlag
               invoice={inv}
@@ -180,7 +180,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               onDecide={d => onDecideApproval(inv, d)}
             />
             {inv.metadata?.cogsPending && (
-              <div className="flex items-center justify-center gap-2 text-[10px] text-[var(--neg)]">
+              <div className="flex items-center justify-center gap-2 text-xs text-[var(--neg)]">
                 <span title={salesText('help.costNotRecorded', 'The cost of the items sold was not recorded: add an Inventory and a Cost of Goods Sold account, then retry.')}>
                   {salesText('status.costNotRecorded', 'Cost not recorded')}
                 </span>
@@ -394,7 +394,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                   e.stopPropagation();
                   inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? `Automatic reminders on for ${cust.name}` : `No automatic reminders for ${cust.name}`));
                 }}
-                className={`flex items-center gap-1.5 min-h-11 text-[10px] font-bold uppercase tracking-widest ${cust.noReminders ? 'text-[var(--muted)]' : 'text-emerald-700 dark:text-emerald-300'}`}
+                className={`flex items-center gap-1.5 min-h-11 text-xs font-bold uppercase tracking-widest ${cust.noReminders ? 'text-[var(--muted)]' : 'text-emerald-700 dark:text-emerald-300'}`}
                 aria-pressed={!cust.noReminders}
                 title="Automatic payment reminders (Settings → Emails & Reminders)"
               >

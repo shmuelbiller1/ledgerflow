@@ -88,12 +88,12 @@ export default function Consolidation() {
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
             <div className="p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-slate-700 uppercase tracking-wider flex flex-wrap justify-between items-center gap-2">
               <span>Company sub-ledgers</span>
-              <span className="text-rose-600 font-mono text-[11px] tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents)}</span>
+              <span className="text-rose-600 font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents)}</span>
             </div>
             
             <div className="overflow-x-auto">
             <div className="divide-y divide-slate-200 min-w-[700px]">
-              <div className="grid grid-cols-12 p-4 bg-slate-100/80 text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">
+              <div className="grid grid-cols-12 p-4 bg-slate-100/80 text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
                 <div className="col-span-4">Company / Sub-ledger</div>
                 <div className="col-span-2 text-right">Transactions</div>
                 <div className="col-span-2 text-right">Total Revenue</div>

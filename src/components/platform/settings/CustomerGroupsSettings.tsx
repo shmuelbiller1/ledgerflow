@@ -88,7 +88,7 @@ export function CustomerGroupsSettings() {
   return (
     <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
       <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">Customer groups</h3>
-      <p className="text-[10px] text-[var(--muted)]">
+      <p className="text-xs text-[var(--muted)]">
         Group customers (for example Wholesale and Retail) and give each group default payment terms. A customer in a group starts new invoices with the group&apos;s terms unless it has its own. Put a customer in a group on its page.
       </p>
       <ul className="space-y-2" aria-label="Your customer groups">
@@ -148,10 +148,10 @@ export function CustomerGroupsSettings() {
             className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-medium text-[var(--text)] disabled:opacity-50">
             Add group
           </button>
-          <p id={`${id}-hint`} className="w-full text-[10px] text-[var(--muted)]" role={hint ? 'status' : undefined}>{hint}</p>
+          <p id={`${id}-hint`} className="w-full text-xs text-[var(--muted)]" role={hint ? 'status' : undefined}>{hint}</p>
         </form>
       ) : (
-        <p className="text-[10px] text-[var(--muted)]">Owners and accountants can change these.</p>
+        <p className="text-xs text-[var(--muted)]">Owners and accountants can change these.</p>
       )}
     </div>
   );

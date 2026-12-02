@@ -402,7 +402,7 @@ const PayrollViewContent: React.FC = () => {
                   cell: ({ row: { original: { emp } } }) => (
                     <>
                       <span className="sr-only">Role is editable beside the employee name</span>
-                      <div className="text-[11px] text-[var(--muted)]">
+                      <div className="text-xs text-[var(--muted)]">
                         {emp.workerType === 'contractor' ? (
                           'Contractor · nothing withheld'
                         ) : (
@@ -451,7 +451,7 @@ const PayrollViewContent: React.FC = () => {
                       {ytd.get(emp.id) ? (
                         <>
                           <div>{formatCurrency(ytd.get(emp.id)!.grossCents)} gross</div>
-                          <div className="text-[10px] text-[var(--muted)]">
+                          <div className="text-xs text-[var(--muted)]">
                             {formatCurrency(ytd.get(emp.id)!.withheldCents)} withheld · {formatCurrency(ytd.get(emp.id)!.netCents)} net · {ytd.get(emp.id)!.runs} run
                             {ytd.get(emp.id)!.runs === 1 ? '' : 's'}
                           </div>
@@ -475,7 +475,7 @@ const PayrollViewContent: React.FC = () => {
                   id: 'status', header: listText('Status'), accessorFn: ({ emp }) => emp.status,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
-                      <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-semibold">
+                      <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold">
                         {emp.status}
                       </span>
                     </div>

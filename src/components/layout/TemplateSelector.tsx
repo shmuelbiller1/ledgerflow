@@ -142,10 +142,10 @@ export default function TemplateSelector({
         <div className="flex items-center justify-between px-10 pt-10 pb-6 shrink-0 border-b border-[var(--line)] relative z-10">
           <div>
             <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 bg-slate-900 text-emerald-400 font-mono text-[9px] font-medium uppercase tracking-wider rounded-lg">
+              <span className="px-2.5 py-1 bg-slate-900 text-emerald-400 font-mono text-xs font-medium uppercase tracking-wider rounded-lg">
                 Chart of accounts
               </span>
-              <span className="text-[10px] text-[var(--muted)] font-black uppercase tracking-[0.2em]">
+              <span className="text-xs text-[var(--muted)] font-black uppercase tracking-[0.2em]">
                 Ready-to-use templates
               </span>
             </div>
@@ -171,7 +171,7 @@ export default function TemplateSelector({
             
             {/* AI Custom Builder Card */}
             <div className="space-y-6">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
                 Custom build
                 <div className="h-px bg-slate-200 flex-grow" />
               </h3>
@@ -205,7 +205,7 @@ export default function TemplateSelector({
 
             {/* Standard Protocols List */}
             <div className="space-y-6">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
                 Ready-made templates
                 <div className="h-px bg-slate-200 flex-grow" />
               </h3>
@@ -232,7 +232,7 @@ export default function TemplateSelector({
                       )}
                     >
                       {isActive && (
-                        <div className="absolute top-5 right-5 px-2.5 py-1 bg-emerald-500 text-white rounded-lg text-[8px] font-medium uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                        <div className="absolute top-5 right-5 px-2.5 py-1 bg-emerald-500 text-white rounded-lg text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                           <Check size={10} /> Active
                         </div>
                       )}
@@ -253,7 +253,7 @@ export default function TemplateSelector({
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between text-[9px] font-medium uppercase tracking-wider mt-auto border-t border-[var(--line)]/50 pt-4">
+                      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider mt-auto border-t border-[var(--line)]/50 pt-4">
                         <span className={cn(
                           isActive ? "text-emerald-600" : isInspected ? "text-[var(--text)]" : "text-[var(--muted)]"
                         )}>
@@ -265,7 +265,7 @@ export default function TemplateSelector({
                               e.stopPropagation();
                               onSelect(template.id);
                             }}
-                            className="px-3.5 py-1.5 bg-slate-900 text-white hover:bg-emerald-500 transition-all text-[8px] font-medium uppercase tracking-wider rounded-lg flex items-center gap-1.5"
+                            className="px-3.5 py-1.5 bg-slate-900 text-white hover:bg-emerald-500 transition-all text-xs font-medium uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                           >
                             Use template
                           </button>
@@ -280,7 +280,7 @@ export default function TemplateSelector({
             {/* Custom Blueprints */}
             {(customTemplates.length > 0 || onSaveCurrent) && (
               <div className="space-y-6">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+                <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
                   Saved templates
                   <div className="h-px bg-slate-200 flex-grow" />
                 </h3>
@@ -295,7 +295,7 @@ export default function TemplateSelector({
                         <Plus size={18} />
                       </div>
                       <h3 className="text-sm font-black text-[var(--text)] group-hover:text-white mb-1 uppercase tracking-wider">Save current chart</h3>
-                      <p className="text-[9px] font-bold text-slate-500 group-hover:text-white/60 uppercase tracking-widest">Save as a template</p>
+                      <p className="text-xs font-bold text-slate-500 group-hover:text-white/60 uppercase tracking-widest">Save as a template</p>
                     </motion.div>
                   )}
 
@@ -313,7 +313,7 @@ export default function TemplateSelector({
                         <h3 className="text-lg font-black text-[var(--text)] mb-2 uppercase tracking-tight italic">{template.name}</h3>
                         <p className="text-xs text-[var(--muted)] leading-relaxed font-semibold opacity-70 mb-6">-</p>
                       </div>
-                      <div className="flex items-center justify-between text-[9px] font-medium uppercase tracking-wider text-[var(--muted)] mt-auto pt-4 border-t border-[var(--line)]/50">
+                      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-auto pt-4 border-t border-[var(--line)]/50">
                         Use template
                         <ArrowRight size={12} />
                       </div>
@@ -336,7 +336,7 @@ export default function TemplateSelector({
                     {React.createElement(icons[activeInspected.id] || Briefcase, { size: 20 })}
                   </div>
                   <div>
-                    <span className="text-[8px] font-black tracking-widest text-emerald-600 bg-emerald-500/5 border border-emerald-500/10 px-2 py-0.5 rounded uppercase">
+                    <span className="text-xs font-black tracking-widest text-emerald-600 bg-emerald-500/5 border border-emerald-500/10 px-2 py-0.5 rounded uppercase">
                       GAAP-based
                     </span>
                     <h3 className="text-xl font-black text-[var(--text)] uppercase tracking-tight italic mt-1 leading-none">
@@ -351,22 +351,22 @@ export default function TemplateSelector({
 
               {/* SECTION 1: THE MATHEMATICAL INVARIANT INTEGRITY EQUATION */}
               <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-sm space-y-3">
-                <span className="text-[8px] font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
                   <Cpu size={12} className="text-indigo-500" /> Key equation
                 </span>
                 
-                <div className="p-3 bg-slate-900 text-slate-100 rounded-xl font-mono text-[10px] leading-relaxed break-words border border-slate-800">
+                <div className="p-3 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs leading-relaxed break-words border border-slate-800">
                   {TEMPLATE_FORMULAS[activeInspected.id] || "Ledger Balance EQ : Assets (Σ Debit) = Liabilities (Σ Credit) + Owner's Equity"}
                 </div>
                 
-                <p className="text-[9px] text-[var(--muted)] font-medium leading-normal">
+                <p className="text-xs text-[var(--muted)] font-medium leading-normal">
                   Every entry stays in balance: debits equal credits. An entry that would unbalance the books is refused.
                 </p>
               </div>
 
               {/* SECTION 2: CHARTS OF ACCOUNTS TARGET LIST */}
               <div className="space-y-4">
-                <span className="text-[8px] font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
                   <Layers size={12} className="text-emerald-500" /> Accounts in this template
                 </span>
 
@@ -377,14 +377,14 @@ export default function TemplateSelector({
                       className="px-3.5 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-slate-800/20 rounded-xl flex items-center justify-between transition-all"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[10px] font-black text-[var(--text)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]/50">
+                        <span className="font-mono text-xs font-black text-[var(--text)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]/50">
                           {acc.code}
                         </span>
                         <span className="text-xs font-bold text-[var(--text)]">
                           {acc.name}
                         </span>
                       </div>
-                      <span className="text-[8.5px] font-black uppercase text-[var(--muted)] tracking-wide">
+                      <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wide">
                         {acc.category || acc.type}
                       </span>
                     </div>
@@ -394,7 +394,7 @@ export default function TemplateSelector({
 
               {/* SECTION 3: CORE WORKSPACE FLOW GRAPH SCHEMATIC */}
               <div className="space-y-4">
-                <span className="text-[8px] font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
                   <Network size={12} className="text-amber-500" /> How the accounts connect
                 </span>
 
@@ -403,7 +403,7 @@ export default function TemplateSelector({
                     {activeInspected.topology.nodes.map((node, index) => (
                       <div key={node.id} className="flex items-center gap-2">
                         <div 
-                          className="px-2.5 py-1 text-[9px] font-mono font-black border uppercase rounded-lg shadow-sm"
+                          className="px-2.5 py-1 text-xs font-mono font-black border uppercase rounded-lg shadow-sm"
                           style={{ borderColor: `${node.config?.color}30`, backgroundColor: `${node.config?.color}08`, color: node.config?.color }}
                         >
                           {node.label}
@@ -415,7 +415,7 @@ export default function TemplateSelector({
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 bg-[var(--surface)]/50 border border-[var(--line)] border-dashed rounded-[32px] text-[10px] text-[var(--muted)] text-center italic">
+                  <div className="p-4 bg-[var(--surface)]/50 border border-[var(--line)] border-dashed rounded-[32px] text-xs text-[var(--muted)] text-center italic">
                     No connection map for this template
                   </div>
                 )}
@@ -428,16 +428,16 @@ export default function TemplateSelector({
               <div className="p-4 bg-emerald-500/5 text-emerald-800 border border-emerald-500/10 rounded-[32px] space-y-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={14} className="text-emerald-500 inline shrink-0" />
-                  <span className="text-[9px] font-black uppercase tracking-wider leading-none">Balanced books, enforced</span>
+                  <span className="text-xs font-black uppercase tracking-wider leading-none">Balanced books, enforced</span>
                 </div>
-                <p className="text-[9.5px] font-medium leading-relaxed text-emerald-700">
+                <p className="text-xs font-medium leading-relaxed text-emerald-700">
                   Unlike spreadsheets, {BRAND_NAME} only posts balanced double entries, so the books cannot drift out of balance.
                 </p>
               </div>
 
               <button
                 onClick={() => onSelect(activeInspected.id)}
-                className="w-full h-12 bg-slate-900 hover:bg-emerald-500 text-white rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg hover:-translate-y-0.5"
+                className="w-full h-12 bg-slate-900 hover:bg-emerald-500 text-white rounded-[32px] text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg hover:-translate-y-0.5"
               >
                 Use this template <ArrowRight size={14} />
               </button>

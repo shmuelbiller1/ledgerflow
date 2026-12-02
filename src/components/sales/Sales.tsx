@@ -528,7 +528,7 @@ export default function Sales() {
           animate={{ opacity: 1, y: 0 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-[10px] font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.overdue > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.overdue > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-[var(--muted)]')}>
             {salesText('summary.overdue', 'Overdue')}
           </p>
           <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.overdue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--muted)]')}>
@@ -546,7 +546,7 @@ export default function Sales() {
           transition={{ delay: 0.1 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-[10px] font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]')}>
             {salesText('summary.dueSoon', 'Due in the next 30 days')}
           </p>
           <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]')}>
@@ -564,7 +564,7 @@ export default function Sales() {
           transition={{ delay: 0.2 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--muted)] font-semibold mb-3">
+          <p className="text-xs font-mono uppercase tracking-widest text-[var(--muted)] font-semibold mb-3">
             {salesText('summary.totalOwed', 'Total owed to you')}
           </p>
           <p className="text-2xl sm:text-3xl font-mono font-bold text-[var(--text)] tracking-tight tabular-nums">

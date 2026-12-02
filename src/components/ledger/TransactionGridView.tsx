@@ -96,8 +96,8 @@ export function TransactionGridView(model: TransactionGridModel) {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest leading-none mb-1">AI Processor</p>
-                  <p className="text-[11px] font-medium text-white truncate">{item.name}</p>
+                  <p className="text-xs font-bold text-white/50 uppercase tracking-widest leading-none mb-1">AI Processor</p>
+                  <p className="text-xs font-medium text-white truncate">{item.name}</p>
                 </div>
                 {item.status === 'error' && (
                   <button

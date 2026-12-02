@@ -279,7 +279,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 </Labelled>
               </div>
 
-              <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-[11px] text-neutral-600 flex items-start gap-2">
+              <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-xs text-neutral-600 flex items-start gap-2">
                 <HelpCircle aria-hidden="true" className="w-4 h-4 text-neutral-400 shrink-0 mt-0.5" />
                 <span>
                   {bankText('transfer.explain', 'Inter-account transfers are recorded as balanced double-entry journals without affecting your Profit & Loss income or operational expenses.')}
@@ -325,7 +325,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           <span aria-hidden="true" className="text-neutral-400">→</span>
                           <span>{cand.toAccount.name}</span>
                         </div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
+                        <div className="text-xs text-neutral-500 mt-0.5">
                           {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {cand.outflowTx.date}
                           {cand.dateDiffDays > 0 ? ` (+${cand.dateDiffDays} ${bankText('transfer.days', 'days')})` : ''}
                         </div>

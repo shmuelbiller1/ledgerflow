@@ -422,7 +422,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               onTaxCodeFill={taxCodeId => { if (defaults.taxAvailable()) setInvoice(prev => prev.taxCodeId || prev.taxRate ? prev : { ...prev, taxCodeId, taxRate: 0 }); }}
               repeatAction={lastForCustomer && linesEmpty ? (
                 <button type="button" onClick={repeatLast}
-                  className="ms-auto me-2 px-3 py-2 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
+                  className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
                   Same as last time ({lastForCustomer.number || 'last invoice'}, {lastForCustomer.items?.length} line{lastForCustomer.items?.length === 1 ? '' : 's'})
                 </button>
               ) : undefined}
@@ -441,7 +441,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   {salesCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
                   <option value="custom">Other rate…</option>
                 </select>{fieldError("inv-tax-code")}
-                {salesCodes.length === 0 && <p className="text-[11px] text-[var(--muted)]">No sales tax rates are set up yet. Add them in Settings → Tax, or choose “Other rate…” and type the rate.</p>}
+                {salesCodes.length === 0 && <p className="text-xs text-[var(--muted)]">No sales tax rates are set up yet. Add them in Settings → Tax, or choose “Other rate…” and type the rate.</p>}
                 {taxChoice === 'custom' && (
                   <input id="inv-custom-tax-rate" aria-invalid={Boolean(fieldErrors['inv-custom-tax-rate'])} aria-describedby={fieldErrors['inv-custom-tax-rate'] ? 'inv-custom-tax-rate-error' : undefined}
                     aria-label="Tax rate (%)"

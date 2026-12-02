@@ -277,7 +277,7 @@ export default function ShippingMethodsView() {
                       <>
                         {formatCurrency(quote.chargeCents, r.currency)}
                         {quote.freeApplied && (
-                          <span className="ml-1.5 inline-block px-1.5 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                          <span className="ml-1.5 inline-block px-1.5 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                             {reportText('r.free-threshold-met', 'Free threshold met')}
                           </span>
                         )}

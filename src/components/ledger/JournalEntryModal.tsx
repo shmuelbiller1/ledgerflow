@@ -459,7 +459,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-xs uppercase tracking-wider">Accounting Period Sealed</p>
-                    <p className="text-[11px] opacity-90 leading-relaxed mt-0.5">
+                    <p className="text-xs opacity-90 leading-relaxed mt-0.5">
                       This date ({date}) falls within a closed and sealed ledger accounting period (Lock ended: {lockDate}). 
                       Recording manual journal entries under sealed periods is strictly prohibited by GAAP/IFRS controls.
                     </p>
@@ -470,7 +470,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               {/* Meta Info */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                 <div className="space-y-2">
-                  <label htmlFor="je-date" className="block text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">Date</label>
+                  <label htmlFor="je-date" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Date</label>
                   <input 
                     id="je-date"
                     type="date" 
@@ -481,7 +481,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   />
                 </div>
                 <div className="md:col-span-2 space-y-2 relative">
-                  <label htmlFor="je-desc" className="block text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">Description</label>
+                  <label htmlFor="je-desc" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Description</label>
                   <input 
                     id="je-desc"
                     type="text" 
@@ -505,7 +505,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                            setDescription(words.join(' ') + ' ');
                            setSuggestion(null);
                         }}
-                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-lg text-[9px] font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
+                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
                       >
                         <TypeIcon size={10} />
                         Did you mean "{suggestion}"?
@@ -514,7 +514,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   </AnimatePresence>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="je-ref" className="block text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">Reference (Optional)</label>
+                  <label htmlFor="je-ref" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Reference (Optional)</label>
                   <input 
                     id="je-ref"
                     type="text" 
@@ -526,7 +526,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 </div>
                 
                 <div className="space-y-2">
-                   <label htmlFor="je-currency" className="block text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">Currency</label>
+                   <label htmlFor="je-currency" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Currency</label>
                    <select 
                      id="je-currency"
                      value={transactionCurrency}
@@ -541,7 +541,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 
                 {transactionCurrency !== baseCurrency && (
                    <div className="space-y-2">
-                     <label htmlFor="je-fx-rate" className="block text-[11px] font-bold text-[var(--muted)] uppercase tracking-widest">
+                     <label htmlFor="je-fx-rate" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">
                        {baseCurrency} for 1 {transactionCurrency}
                      </label>
                      <input 
@@ -555,7 +555,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                        required
                        className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
                      />
-                     {rateNote && <p className="text-[11px] text-[var(--muted)]">{rateNote}</p>}
+                     {rateNote && <p className="text-xs text-[var(--muted)]">{rateNote}</p>}
                    </div>
                 )}
               </div>
@@ -604,7 +604,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                       <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim()}
                         className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">Save template</button>
                       <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">Cancel</button>
-                      <span className="text-[11px] text-[var(--muted)]">Keeps the accounts and any amounts typed; leave amounts empty to type them each time.</span>
+                      <span className="text-xs text-[var(--muted)]">Keeps the accounts and any amounts typed; leave amounts empty to type them each time.</span>
                     </span>
                   ))}
                 </div>
@@ -644,7 +644,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   </div>
                 </div>
                 <div className="text-left sm:text-right shrink-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-60">Delta</p>
+                  <p className="text-xs font-bold uppercase tracking-widest opacity-60">Delta</p>
                   <p className="text-lg font-bold font-mono tracking-tight tabular-nums">{formatCurrency(Math.abs(totals.debit - totals.credit), activeCurrency)}</p>
                 </div>
               </div>

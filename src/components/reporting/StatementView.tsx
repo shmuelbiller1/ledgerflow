@@ -211,7 +211,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         </div>
 
         <div>
-          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
+          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
             <select
               value={selectedContact?.id || ''}
               onChange={e => setContactId(e.target.value)}
@@ -229,7 +229,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         {entityChoices.length > 0 && (
           <div>
             {/* A-72: one entity label of this contact's documents, or the whole account */}
-            <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.entity-label', 'Entity label')}>
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.entity-label', 'Entity label')}>
               <select
                 value={activeEntity}
                 onChange={e => setEntity(e.target.value)}
@@ -247,7 +247,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         )}
 
         <div>
-          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.from', 'From')}>
+          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.from', 'From')}>
             <input
               type="date"
               value={startDate}
@@ -258,7 +258,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         </div>
 
         <div>
-          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.to', 'To')}>
+          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.to', 'To')}>
             <input
               type="date"
               value={endDate}
@@ -352,7 +352,7 @@ caption={reportText('r.account-statement-2', 'Account statement')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
-headerRowClassName={"bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase text-[10px] font-bold"}
+headerRowClassName={"bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase text-xs font-bold"}
 bodyClassName={"divide-y divide-slate-200 dark:divide-slate-800 font-mono"}
 rows={statementData.entries}
 rowKey={entry => JSON.stringify([entry.type, entry.id])}

@@ -22,13 +22,13 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
       return (
         <span className="flex flex-col">
           <span className="text-xs font-bold break-all">{row.email || 'Unknown Email'}</span>
-          <span className="text-[10px] font-mono text-[var(--muted)] break-all">{row.uid}</span>
+          <span className="text-xs font-mono text-[var(--muted)] break-all">{row.uid}</span>
         </span>
       );
     } },
     { id: 'role', accessorFn: row => row.role || 'client', header: 'Role', cell: info => (
       <span className={cn(
-        'text-[9px] font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
+        'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
         info.getValue() === 'admin' ? 'bg-[#0047AB]/10 text-[#0047AB] border-[#0047AB]/20' : 'bg-slate-100 text-slate-600 border-[var(--line)]',
       )}>{String(info.getValue())}</span>
     ) },
@@ -44,7 +44,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
       <button
         type="button"
         onClick={() => startEditingUser(info.row.original as (typeof usersList)[number])}
-        className="px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
+        className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
       >
         Modify
       </button>
@@ -56,7 +56,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                   <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
                     <div className="flex items-center gap-3">
                       <Users aria-hidden="true" size={16} className="text-[var(--muted)]" />
-                      <h2 className="text-[12px] font-black uppercase tracking-widest text-[var(--text)]">Platform User Ledger</h2>
+                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Platform User Ledger</h2>
                     </div>
                   </div>
                   <p className="px-4 pt-4 text-sm text-[var(--muted)]">Showing at most 100 users; this is not a complete directory.</p>
@@ -89,11 +89,11 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <Wrench aria-hidden="true" size={14} className="text-[#0047AB]" />
                     </div>
                     <div>
-                      <h2 className="text-[12px] font-black uppercase tracking-widest text-[var(--text)]">Deep Profile Tuning</h2>
+                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Deep Profile Tuning</h2>
                       {editingUser && (
                         <div className="flex flex-col mt-1">
-                          <span className="text-[11px] font-bold text-slate-700">{editingUser.email || 'Unknown Email'}</span>
-                          <span className="text-[9px] font-mono text-[var(--muted)]">{editingUser.uid}</span>
+                          <span className="text-xs font-bold text-slate-700">{editingUser.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-mono text-[var(--muted)]">{editingUser.uid}</span>
                         </div>
                       )}
                     </div>
@@ -103,7 +103,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     <form onSubmit={handleSaveUser} className="space-y-6">
                       <div className="space-y-4">
                         <div>
-                          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Authority Role">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Authority Role">
                             <select
                               value={userFormState.role}
                               onChange={e => setUserFormState(prev => ({ ...prev, role: e.target.value }))}
@@ -115,7 +115,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           </Labelled>
                         </div>
                         <div>
-                          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Custom Monetary Limit (Cents)">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Custom Monetary Limit (Cents)">
                             <input
                               type="number"
                               value={userFormState.customLimit}
@@ -126,7 +126,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           </Labelled>
                         </div>
                         <div>
-                          <Labelled labelClassName="block text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Compute Credit Ceiling">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Compute Credit Ceiling">
                             <input
                               type="number"
                               value={userFormState.computeCreditLimit}
@@ -137,21 +137,21 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           </Labelled>
                         </div>
                         <div role="group" aria-labelledby={`${formId}-quick-actions`}>
-                          <div id={`${formId}-quick-actions`} className="block text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5">
+                          <div id={`${formId}-quick-actions`} className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5">
                             Quick Actions
                           </div>
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => setUserFormState(prev => ({ ...prev, customLimit: 1000000000, computeCreditLimit: 1000000000 }))}
-                              className="flex-1 py-2 bg-green-50 text-green-700 border border-green-200 rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-green-100 transition-all"
+                              className="flex-1 py-2 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-green-100 transition-all"
                             >
                               Unlimit (God Mode)
                             </button>
                             <button
                               type="button"
                               onClick={() => setUserFormState(prev => ({ ...prev, customLimit: 1, computeCreditLimit: 1 }))}
-                              className="flex-1 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-red-100 transition-all"
+                              className="flex-1 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-red-100 transition-all"
                             >
                               Restrict
                             </button>
@@ -163,14 +163,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         <button
                           type="button"
                           onClick={() => setEditingUser(null)}
-                          className="flex-1 px-4 py-3 border border-[var(--line)] rounded-xl text-[10px] font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
+                          className="flex-1 px-4 py-3 border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={savingUser}
-                          className="flex-[2] px-4 py-3 bg-[#0047AB] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#003380] transition-all disabled:opacity-50"
+                          className="flex-[2] px-4 py-3 bg-[#0047AB] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#003380] transition-all disabled:opacity-50"
                          aria-label={savingUser ? 'Syncing user directives' : 'Deploy Directives'}>
                           {savingUser ? 'Syncing...' : 'Deploy Directives'}
                         </button>
@@ -178,7 +178,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     </form>
                   ) : (
                     <div className="text-center py-8">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">Select a user profile to override limits & roles</p>
+                      <p className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">Select a user profile to override limits & roles</p>
                     </div>
                   )}
                 </div>

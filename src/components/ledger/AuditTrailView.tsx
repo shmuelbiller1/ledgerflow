@@ -28,7 +28,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="overflow-hidden">
             <div className="flex items-center gap-2 mb-1">
               <span className={cn(
-                "px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider",
+                "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider",
                 log.action?.toLowerCase().includes('create') ? "bg-[var(--pos)]/10 text-[var(--pos)]" :
                 log.action?.toLowerCase().includes('update') || log.action?.includes('ROLE') ? "bg-amber-500/10 text-amber-500" :
                 log.action?.includes('INVITE') ? "bg-indigo-500/10 text-indigo-400" :
@@ -40,7 +40,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 {log.entityType} <span className="text-[var(--muted)] opacity-40 mx-1.5">{'//'}</span> {auditDescription(log) || log.entityId}
               </p>
             </div>
-            <div className="flex items-center gap-4 text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider italic">
+            <div className="flex items-center gap-4 text-xs font-bold text-[var(--muted)] uppercase tracking-wider italic">
               <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass)]" />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
               <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || 'System'}</span>
             </div>
@@ -48,11 +48,11 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
         </div>
         <div className="text-right hidden md:block shrink-0">
           <div className="px-2.5 py-1 bg-[var(--surface)] rounded border border-[var(--line)] mb-0.5">
-            <p className="text-[9px] font-mono font-bold text-[var(--brass)]">
+            <p className="text-xs font-mono font-bold text-[var(--brass)]">
               0x{(log.id || 'xxxxxxxxx').substring(0, 10).toUpperCase()}
             </p>
           </div>
-          <p className="text-[7px] text-[var(--muted)] uppercase tracking-[0.2em] font-bold">Integrity Hash</p>
+          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">Integrity Hash</p>
         </div>
       </div>
     </div>
@@ -116,9 +116,9 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--ink)]/30 shrink-0">
         <div>
           <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">Audit Trail Matrix</h2>
-          <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Immutable cryptographic record of system directives</p>
+          <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Immutable cryptographic record of system directives</p>
           {auditTruncated && (
-            <p role="status" className="text-[11px] font-semibold text-amber-400 mt-1">
+            <p role="status" className="text-xs font-semibold text-amber-400 mt-1">
               Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.
             </p>
           )}
@@ -132,7 +132,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           </button>
           <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass)] rounded-xl border border-[var(--brass-line)] shadow-sm">
             <ShieldCheck aria-hidden="true" size={16} />
-            <span className="text-[10px] font-bold uppercase tracking-wider">Authenticity Verified</span>
+            <span className="text-xs font-bold uppercase tracking-wider">Authenticity Verified</span>
           </div>
         </div>
       </div>
@@ -199,7 +199,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             <div className="w-16 h-16 bg-[var(--ink)] rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[var(--line)]">
               <ShieldCheck aria-hidden="true" size={32} className="text-[var(--muted)]" />
             </div>
-            <p className="font-bold uppercase tracking-wider text-[10px] text-[var(--muted)]">No matching audit directives found</p>
+            <p className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">No matching audit directives found</p>
           </div>
         )}
       </div>

@@ -77,7 +77,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
         <div className="flex items-center gap-1.5 py-0.5 min-w-0 flex-1 flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible">
           <div className="flex items-center gap-1 pr-2 border-r border-[var(--line)] shrink-0">
             <Filter aria-hidden="true" size={14} className="text-[var(--muted)]" />
-            <span className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider">Views</span>
+            <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">Views</span>
           </div>
 
           {displayViews.map((view) => {
@@ -112,15 +112,15 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     <div className="flex items-center gap-1.5 leading-none">
                       <span className="whitespace-nowrap" title={view.name}>{view.name}</span>
                       {view.isDefault && !compact && (
-                        <span className="text-[9px] px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
+                        <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
                           Default
                         </span>
                       )}
                     </div>
 
-                    {!compact && <span className="text-[10px] font-bold mt-0.5 text-[var(--text-secondary)] tabular-nums">
+                    {!compact && <span className="text-xs font-bold mt-0.5 text-[var(--text-secondary)] tabular-nums">
                       {formatCurrency(metrics.totalMoneyCents)}
-                      <span className="text-[9px] font-normal text-[var(--muted)] ml-1">
+                      <span className="text-xs font-normal text-[var(--muted)] ml-1">
                         ({metrics.matchingCount})
                       </span>
                     </span>}

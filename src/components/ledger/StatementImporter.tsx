@@ -465,7 +465,7 @@ export default function StatementImporter({
                       />
                       <label 
                         htmlFor={`${formId}-csv-upload`}
-                        className="flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-600 rounded-xl text-[10px] font-medium uppercase tracking-wider hover:bg-zinc-200 transition-all cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-600 rounded-xl text-xs font-medium uppercase tracking-wider hover:bg-zinc-200 transition-all cursor-pointer"
                       >
                         <Upload aria-hidden="true" size={14} />
                         Upload CSV / QIF / BAI2 / OFX / QFX / CAMT.053
@@ -532,7 +532,7 @@ export default function StatementImporter({
 
                 <div className="border border-[var(--line)] rounded-2xl overflow-hidden">
                   <div className="p-4 bg-[var(--surface)] border-b border-[var(--line)]">
-                    <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest">Data Preview (First 20 Rows)</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Data Preview (First 20 Rows)</p>
                   </div>
                   <div className="overflow-x-auto" role="region" aria-label="Statement preview table" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                     <RowTable
@@ -572,7 +572,7 @@ export default function StatementImporter({
                       {parsedTxs.filter(t => t.selected).length} Selected
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] font-black text-rose-500 uppercase tracking-widest">
+                  <div className="flex items-center gap-2 text-xs font-black text-rose-500 uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
                     {parsedTxs.filter(t => t.isDuplicate).length} Potential Duplicates
                   </div>
@@ -605,10 +605,10 @@ export default function StatementImporter({
                           </button>
                           <div>
                             <div className="flex items-center gap-2 mb-0.5">
-                              <p className="text-[10px] font-mono text-[var(--muted)]">{formatDate(tx.date)}</p>
+                              <p className="text-xs font-mono text-[var(--muted)]">{formatDate(tx.date)}</p>
                               {tx.hasResolvedEntity && (
                                 <span className={cn(
-                                  "flex items-center gap-1 text-[8px] font-black px-1.5 py-0.5 rounded border uppercase tracking-tighter",
+                                  "flex items-center gap-1 text-xs font-black px-1.5 py-0.5 rounded border uppercase tracking-tighter",
                                   tx.isLearned ? "text-[var(--brass)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
                                 )}>
                                   {tx.isLearned ? <Zap aria-hidden="true" size={8} /> : <Activity aria-hidden="true" size={8} />}
@@ -633,7 +633,7 @@ export default function StatementImporter({
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents)}
                           </p>
                           {tx.isDuplicate && (
-                            <span className="text-[9px] font-black text-rose-500 uppercase tracking-tighter">Duplicate Detected</span>
+                            <span className="text-xs font-black text-rose-500 uppercase tracking-tighter">Duplicate Detected</span>
                           )}
                         </div>
                       </div>
@@ -644,19 +644,19 @@ export default function StatementImporter({
                           {withOccurrenceKeys(tx.lines, item => JSON.stringify([item.description, item.amountCents, item.quantity, item.unitPriceCents, item.category])).map(({ item, key }) => (
                             <div key={key} className="flex items-center justify-between group/item">
                               <div className="flex flex-col">
-                                <p className="text-[11px] font-medium text-[var(--muted)] group-hover/item:text-[var(--text)] transition-colors">
+                                <p className="text-xs font-medium text-[var(--muted)] group-hover/item:text-[var(--text)] transition-colors">
                                   {item.description}
                                   {item.quantity && item.quantity > 1 && (
-                                    <span className="ml-2 text-[9px] text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
+                                    <span className="ml-2 text-xs text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
                                       {item.quantity} units @ {formatCurrency((item.unitPriceCents || 0))}
                                     </span>
                                   )}
                                 </p>
                                 {item.category && item.category !== tx.suggestedAccount && (
-                                  <span className="text-[8px] text-[var(--brass)] font-medium uppercase tracking-wider">{item.category}</span>
+                                  <span className="text-xs text-[var(--brass)] font-medium uppercase tracking-wider">{item.category}</span>
                                 )}
                               </div>
-                              <p className="text-[10px] font-mono font-bold text-[var(--muted)] tabular-nums">
+                              <p className="text-xs font-mono font-bold text-[var(--muted)] tabular-nums">
                                 {formatCurrency((item.amountCents || 0))}
                               </p>
                             </div>
