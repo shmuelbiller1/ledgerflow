@@ -250,8 +250,7 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
   it('dry-run writes nothing; apply migrates to the current version, is idempotent, keeps a concurrently rotated value, and reports failures without plaintext', async () => {
     const keyEnv = saveKeyEnv();
     const encryptOriginal = SecurityService.encryptSensitiveField.bind(SecurityService);
-    const docProto = Object.getPrototypeOf(db.collection('webhookSubscriptions').doc('s0d_probe')) as { get: unknown };
-    const getOriginal = docProto.get as (this: { id: string }) => Promise<{ data: () => Record<string, unknown> | undefined }>;
+    let restoreTxGet: () => void = () => {};
     try {
       process.env.FIELD_ENCRYPTION_KEY = LONG_SECRET;
       process.env.FIELD_ENCRYPTION_KEY_V3 = LONG_SECRET_V3;
@@ -268,27 +267,31 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       assert.equal(((await doc()('banks', bankId))?.access_token as string).startsWith('enc:v'), false, 'dry-run must not write');
       assert.equal(await doc()('webhookSubscriptions', hookId).then(d => (d?.signingSecretEncrypted as string).startsWith('enc:v2:')), true, 'dry-run must not write');
 
-      // Simulate webhook.rotatesecret committing between the job's collection snapshot and its
-      // compare-and-swap re-read: the first awaited .get() on the rotated document performs the
-      // rotation write first, so the job reads back a different blob than it snapshotted.
+      // Simulate webhook.rotatesecret committing inside the job's serializable read-then-write
+      // window: the transaction's first .get() on the rotated document performs the rotation write
+      // (awaited, on a separate pool client) before reading, so the transaction reads back a
+      // different blob than the collection snapshot held.
+      const { Transaction } = await import('../server/db/pgFirestore');
+      const txProto = Transaction.prototype as unknown as { get: unknown };
+      const txGetOriginal = txProto.get as (this: { ops: unknown[] }, target: { id: string }) => Promise<{ data: () => Record<string, unknown> | undefined }>;
       let raced = false;
-      docProto.get = async function (this: { id: string }) {
-        if (this.id === rotatedId && !raced) {
+      txProto.get = async function (this: { ops: unknown[] }, target: { id: string }) {
+        if (target && target.id === rotatedId && !raced) {
           raced = true;
           await db.collection('webhookSubscriptions').doc(rotatedId).set({
             id: rotatedId, workspaceId: ws, url: 'https://example.test/hook3',
             signingSecretEncrypted: encryptOriginal(tokenRotated), enabled: true,
           });
         }
-        return getOriginal.call(this);
-      } as typeof getOriginal;
+        return txGetOriginal.call(this, target);
+      } as typeof txGetOriginal;
+      restoreTxGet = () => { txProto.get = txGetOriginal; };
 
       const applied = await reencryptEncryptedFields(db, { dryRun: false, targets });
       assert.equal(applied.reencrypted, 2, 'only the bank token and the untouched hook secret migrate');
-      assert.equal(applied.failed.length, 2);
+      assert.equal(applied.concurrent, 1, 'the concurrently rotated field is counted as a mid-run change, not a failure');
+      assert.equal(applied.failed.length, 1);
       assert.ok(applied.failed.some(f => f.documentId === tamperedId));
-      assert.ok(applied.failed.some(f => f.documentId === rotatedId && /changed during migration/.test(f.error)),
-        'the concurrently rotated field is reported, not overwritten');
       assert.match(applied.failed.find(f => f.documentId === tamperedId)!.error, /tampered|decryp/);
 
       const bankBlob = (await doc()('banks', bankId))?.access_token as string;
@@ -315,7 +318,7 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       assert.equal(again.skippedCurrent, 4, 'the migrated fields and the rotated one are all current now');
       assert.equal(again.failed.length, 1);
     } finally {
-      docProto.get = getOriginal;
+      restoreTxGet();
       restoreKeyEnv(keyEnv);
     }
   });

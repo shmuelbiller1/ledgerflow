@@ -95,7 +95,9 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
 
   it('#821 A6S-01: a single-workspace write:transactions key cannot touch the account, 2FA, security alerts or cross-workspace groups', async () => {
     // Impact 1: no recovery-code minting, no 2FA destruction through the account door.
-    const auditsBefore = await rows()('auditLogs', wsA);
+    // (The key-refusal audit baseline is captured later, right before Impact 3's key probes, so
+    // the owner's own positive-control writes never count against the refusal audit check.)
+
     const mfa = await cmdKey('account.makerecoverycodes', {});
     assert.equal(mfa.status, 403, `an API key must not mint recovery codes, got ${mfa.status} (${mfa.text.slice(0, 160)})`);
     assert.match(mfa.text, /account and sign-in actions need the person signed in/);
@@ -120,6 +122,7 @@ describe('SEC-0(a): the two authorization bypasses stay closed (#821 A6S-01, #82
     const shareEmail = `bkk_${tag}@sec0.test`;
     const owned = await cmdJwt('groups.share', { groupId, email: shareEmail }, tokOwner);
     assert.equal(owned.status, 200, `the owner shares the real group (positive control), got ${owned.status} (${owned.text.slice(0, 200)})`);
+    const auditsBefore = await rows()('auditLogs', wsA);
     const share = await cmdKey('groups.share', { groupId, email: shareEmail });
     assert.ok([403, 401].includes(share.status), `the SAME share must be refused for the key by authorization, got ${share.status}`);
     await db.collection('workspaceGroups').doc(groupId).delete().catch(() => undefined);
