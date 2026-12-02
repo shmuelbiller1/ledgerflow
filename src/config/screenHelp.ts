@@ -373,7 +373,7 @@ export const SCREEN_HELP: Record<string, Record<string, string>> = {
     "rule-outcomes":
       "Inspect which tax rules applied, were displaced by an override or exclusion, were blocked awaiting verified facts, or stayed undecided on each entity profile, invoice, and bill in the period. Select any entry to see its composed facts, any label conflicts, and the official authority link for every matched rule. Calculation status only: rules explain tax logic without posting entries or filing returns.",
     "il-allocation-numbers":
-      "List counted Israeli tax invoices above the dated Israel Tax Authority threshold before VAT that require a 9-digit allocation number (מספר הקצאה), plus invoices missing buyer VAT numbers or foreign-currency exchange rates. Click any invoice number to open it in Sales and record the 9-digit confirmation number manually; LedgerFlow does not connect to the live Tax Authority API. Calculation status only.",
+      "List counted Israeli tax invoices above the dated Israel Tax Authority threshold before VAT that require a 9-digit allocation number (מספר הקצאה), plus invoices missing buyer VAT numbers or foreign-currency exchange rates. Click any invoice number to open it in Sales and record the 9-digit confirmation number manually; this app does not connect to the live Tax Authority API. Calculation status only.",
   },
   settings: {
     "branding-profiles": "Give a label (one property, shop or company) its own logo, colour, address and footer. PDFs for documents on that label use it; anything it leaves blank comes from its parent label, then from the books' branding in Branding & PDFs.",

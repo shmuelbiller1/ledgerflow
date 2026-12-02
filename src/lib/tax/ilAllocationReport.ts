@@ -1,8 +1,9 @@
 /**
  * C-62: Pure working-paper builder for Israeli allocation numbers ("חשבוניות ישראל" / מספר הקצאה).
- * Lists counted sales invoices in `[startDate, endDate]` whose `assessAllocationNumber` status is
- * `required`, `unknown`, or `review` (or that carry a malformed recorded number), with their
- * 9-digit validation state, ILS threshold on the invoice date, and masked buyer VAT identifier.
+ * Lists counted sales invoices in `[startDate, endDate]` issued by an Israeli seller whose
+ * `assessAllocationNumber` status is `required`, `unknown`, or `review` (or that carry a malformed
+ * recorded number), with their 9-digit validation state, ILS threshold on the invoice date, and
+ * masked buyer VAT identifier.
  * Read-only; manual entry happens on the invoice itself in Sales (no live ITA API).
  */
 import { calculateDocumentNet, calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
@@ -14,6 +15,8 @@ import {
   type AllocationAssessment,
   type AllocationStatus,
 } from './ilAllocation';
+import { documentEntityLabels } from './ilVatReturn';
+import { registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
 
 export interface IlAllocationInvoiceDoc extends DocumentTaxInput {
   id: string;
@@ -26,6 +29,7 @@ export interface IlAllocationInvoiceDoc extends DocumentTaxInput {
   issueDate?: string;
   currency?: string;
   exchangeRate?: number;
+  dimensions?: Record<string, string>;
   allocationNumber?: string;
   metadata?: {
     ilAllocationNumber?: string;
@@ -89,15 +93,48 @@ function readRecordedAllocation(doc: IlAllocationInvoiceDoc): string {
   return String(raw).trim();
 }
 
+function hasAnyTaxProfiles(profiles: TaxProfiles | null | undefined): boolean {
+  if (!profiles) return false;
+  if (profiles.books && (profiles.books.place?.country || (profiles.books.registrations || []).length > 0)) {
+    return true;
+  }
+  return Object.keys(profiles.labels || {}).length > 0;
+}
+
+function isIsraeliSellerInvoice(
+  inv: IlAllocationInvoiceDoc,
+  date: string,
+  profiles: TaxProfiles | null | undefined,
+  order: string[],
+  bookCurrency: string,
+  recordedNumber: string,
+): boolean {
+  if (hasAnyTaxProfiles(profiles)) {
+    const seller = resolveSellerProfile(profiles, documentEntityLabels(inv), order);
+    const sellerCountry = String(seller.place?.country || '').trim().toUpperCase();
+    if (sellerCountry === 'IL') return true;
+    const hasIlVat = registrationsOn(seller, 'vat', date).some(
+      r => String(r.place?.country || '').trim().toUpperCase() === 'IL',
+    );
+    return hasIlVat;
+  }
+  const bookCur = String(bookCurrency || '').trim().toUpperCase();
+  const invCur = String(inv.currency || '').trim().toUpperCase();
+  return bookCur === 'ILS' || invCur === 'ILS' || Boolean(recordedNumber);
+}
+
 export function buildIlAllocationReport(input: {
   invoices: IlAllocationInvoiceDoc[];
   customers?: IlAllocationCustomerDoc[];
+  profiles?: TaxProfiles | null;
+  dimensionOrder?: string[];
   startDate: string;
   endDate: string;
   bookCurrency: string;
   includeComplete?: boolean;
 }): IlAllocationReportResult {
   const customerMap = new Map((input.customers || []).map(c => [c.id, c]));
+  const order = input.dimensionOrder && input.dimensionOrder.length > 0 ? input.dimensionOrder : ['world'];
   const rows: IlAllocationReportRow[] = [];
   let missingOrInvalid = 0;
   let unknownOrReview = 0;
@@ -107,12 +144,16 @@ export function buildIlAllocationReport(input: {
     const date = String(inv.date || inv.issueDate || '').slice(0, 10);
     if (!COUNTED_SALES.has(String(inv.status)) || !date || date < input.startDate || date > input.endDate) continue;
 
+    const recordedNumber = readRecordedAllocation(inv);
+    if (!isIsraeliSellerInvoice(inv, date, input.profiles, order, input.bookCurrency, recordedNumber)) {
+      continue;
+    }
+
     const currency = String(inv.currency || input.bookCurrency).trim().toUpperCase();
     const netCents = calculateDocumentNet(inv);
     const taxCents = calculateDocumentTax(inv);
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
     const buyerVatNumber = readBuyerVat(customer);
-    const recordedNumber = readRecordedAllocation(inv);
     const assessment = assessAllocationNumber({
       date,
       netCents,
@@ -149,7 +190,7 @@ export function buildIlAllocationReport(input: {
 
     rows.push({
       invoiceId: inv.id,
-      invoiceNumber: inv.invoiceNumber || inv.number || inv.id,
+      invoiceNumber: inv.number || inv.invoiceNumber || inv.id,
       customerName: inv.customerName || customer?.name || '—',
       maskedBuyerVat: maskVat(buyerVatNumber),
       date,

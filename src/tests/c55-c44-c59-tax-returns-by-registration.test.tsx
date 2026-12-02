@@ -206,3 +206,139 @@ for (const { currency, subtotal, tax, expectedCsvNet } of [
     assert.match(blobs[0], /"Calculation only"/);
   });
 }
+
+test('C-44 & C-59: US sales-tax permit on JPY books formats USD output as USD and flags unconverted JPY docs', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: true,
+    workspaces: [{
+      ...ws,
+      currency: 'JPY',
+      taxProfiles: {
+        books: {
+          name: 'Tokyo US Seller',
+          place: { country: 'US', state: 'TX' },
+          registrations: [{ kind: 'sales_tax', number: 'TX-888', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
+        },
+      },
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: [{
+      id: 'inv-usd-on-jpy',
+      number: 'INV-US-1',
+      customerId: 'c1',
+      customerName: 'Dallas Buyer',
+      status: 'sent',
+      date: '2026-02-10',
+      dueDate: '2026-03-10',
+      currency: 'USD',
+      taxVersion: 2,
+      taxAmountCents: 4_125,
+      amountCents: 54_125,
+      taxTreatment: 'standard',
+      metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      items: [],
+    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [],
+    creditNotes: [],
+    vendorCredits: [],
+    customers: [],
+    accounts: [],
+  });
+
+  const blobs: string[] = [];
+  mock.method(URL, 'createObjectURL', (blob: Blob) => {
+    void blob.text().then(t => blobs.push(t));
+    return 'blob:trr-usd';
+  });
+  mock.method(URL, 'revokeObjectURL', () => {});
+  mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+
+  render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
+  await waitFor(() => assert.ok(screen.getAllByText('$41.25').length >= 1));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await waitFor(() => assert.equal(blobs.length, 1));
+  assert.match(blobs[0], /"USD","41\.25"/);
+
+  // Unconverted JPY invoice without exchangeRate marks unconvertedCount > 0 and keeps status open
+  const unconverted = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'Tokyo US Seller',
+        place: { country: 'US', state: 'TX' },
+        registrations: [{ kind: 'sales_tax', number: 'TX-888', place: { country: 'US', state: 'TX' } }],
+      },
+    },
+    order: ['world'],
+    startDate: '2026-02-01',
+    endDate: '2026-02-28',
+    baseCurrency: 'JPY',
+    invoices: [],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [{
+      id: 'inv-jpy-no-fx',
+      status: 'sent',
+      date: '2026-02-10',
+      currency: 'JPY',
+      taxVersion: 2,
+      taxAmountCents: 1_000,
+      amountCents: 11_000,
+      metadata: { taxPlace: { country: 'US', state: 'TX' } },
+    }],
+    usCreditNotes: [],
+    customers: [],
+  });
+  assert.equal(unconverted[0].unconvertedCount, 1);
+  assert.equal(unconverted[0].status, 'open');
+  assert.equal(unconverted[0].netPayableCents, 0);
+});
+
+test('C-44 & C-59: failed filed-history disables CSV, offers retry, and succeeds on retry', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: false,
+    workspaces: [{
+      ...ws,
+      currency: 'ILS',
+      taxProfiles: {
+        books: {
+          name: 'Tel Aviv Co',
+          place: { country: 'IL' },
+          registrations: [{ kind: 'vat', number: '516000111', place: { country: 'IL' }, filing: 'monthly' }],
+        },
+      },
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: [],
+    bills: [],
+    creditNotes: [],
+    vendorCredits: [],
+    customers: [],
+    accounts: [],
+  });
+
+  let attempts = 0;
+  mock.method(globalThis, 'fetch', async () => {
+    attempts++;
+    if (attempts === 1) {
+      return new Response(JSON.stringify({ error: 'Offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ returns: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+
+  render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Try again' })));
+  assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, false));
+});

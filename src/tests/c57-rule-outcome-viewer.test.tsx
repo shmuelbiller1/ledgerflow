@@ -192,3 +192,85 @@ test('C-57: RuleOutcomeViewerReportView renders real rule pack outcomes, drills 
   assert.match(blobs[0], /"https:\/\//);
   assert.match(blobs[0], /"Calculation only"/);
 });
+
+test('C-57: cross-border EU reverse charge, Eilat special area, metadata.vatNumber, persisted doc.number, and per-line evaluation', () => {
+  // 1. Cross-border DE supplier -> FR buyer with metadata.vatNumber (verified)
+  const euEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles: {
+      books: { name: 'Berlin GmbH', place: { country: 'DE' } },
+    },
+    customers: [{
+      id: 'c-fr',
+      country: 'FR',
+      metadata: {
+        vatNumber: 'FR987654321',
+        vatVerifiedBy: 'VIES',
+        vatVerifiedAt: '2026-05-01',
+      },
+    }],
+    invoices: [{
+      id: 'inv-eu-1',
+      number: 'DE-2026-01',
+      customerName: 'Paris SAS',
+      customerId: 'c-fr',
+      status: 'sent',
+      date: '2026-05-12',
+      metadata: { taxPlace: { country: 'FR' }, supplyKind: 'services' },
+      items: [],
+    }],
+  });
+  const euInv = euEntries.find(e => e.id === 'invoice:inv-eu-1')!;
+  assert.equal(euInv.label, 'DE-2026-01 · Paris SAS');
+  assert.deepEqual(euInv.composed.facts.country?.values, ['DE']);
+  assert.deepEqual(euInv.composed.facts.buyerCountry?.values, ['FR']);
+  assert.ok(euInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'eu-rc-services-de'));
+
+  // 2. Israeli Eilat sale emits district: 'eilat' and applies Eilat 0% rule
+  const eilatEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles: {
+      books: { name: 'Eilat Shop', place: { country: 'IL' } },
+    },
+    invoices: [{
+      id: 'inv-eilat',
+      number: 'IL-EILAT-1',
+      status: 'sent',
+      date: '2026-05-12',
+      metadata: { taxPlace: { country: 'IL', city: 'Eilat' } },
+      items: [],
+    }],
+  });
+  const eilatInv = eilatEntries.find(e => e.id === 'invoice:inv-eilat')!;
+  assert.deepEqual(eilatInv.composed.facts.district?.values, ['eilat']);
+  assert.ok(eilatInv.items.some(i => i.bucket === 'applied' && i.rule.id.includes('eilat')));
+
+  // 3. Mixed-line NY invoice evaluates line rules per line using persisted productTaxCategory
+  const mixedEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles: {
+      books: { name: 'NYC Store', place: { country: 'US', state: 'NY' } },
+    },
+    items: [
+      { id: 'it-shirt', name: 'Shirt', productTaxCategory: 'clothing' },
+      { id: 'it-laptop', name: 'Laptop', productTaxCategory: 'general' },
+    ],
+    invoices: [{
+      id: 'inv-mixed',
+      number: 'NY-MIX-1',
+      status: 'sent',
+      date: '2026-05-12',
+      metadata: { taxPlace: { country: 'US', state: 'NY' } },
+      items: [{ itemId: 'it-shirt' }, { itemId: 'it-laptop' }],
+    }],
+    rules: TEST_RULES,
+  });
+  const mixedInv = mixedEntries.find(e => e.id === 'invoice:inv-mixed')!;
+  // Line 1 applies clothing exempt & displaces standard; Line 2 applies standard!
+  assert.ok(mixedInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'us-ny-clothing-exempt'));
+  assert.ok(mixedInv.items.some(i => i.bucket === 'displaced' && i.rule.id === 'us-ny-standard'));
+  assert.ok(mixedInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'us-ny-standard'));
+});

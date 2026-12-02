@@ -192,12 +192,17 @@ export function computeSalesTaxByPlace(input: {
       const city = cleanText(place.city);
       const key = `${country}|${state}|${county.toLowerCase()}|${city.toLowerCase()}`;
 
-      const certified = exemptionOn(customer, date)?.state === 'exempt';
-      const isExempt =
-        certified ||
-        doc.taxTreatment === 'exempt' ||
-        doc.taxTreatment === 'zero_rated' ||
-        (figures.taxCents === 0 && doc.taxTreatment !== 'standard');
+      const hasTax = figures.taxCents !== 0;
+      const savedTreatment = cleanText(doc.taxTreatment);
+      let isExempt: boolean;
+      if (hasTax) {
+        isExempt = false;
+      } else if (savedTreatment) {
+        isExempt = savedTreatment !== 'standard' && savedTreatment !== 'reduced';
+      } else {
+        const certified = exemptionOn(customer, date)?.state === 'exempt';
+        isExempt = certified || figures.taxCents === 0;
+      }
 
       const existing = buckets.get(key) ?? {
         key,
@@ -249,7 +254,7 @@ export function computeSalesTaxByPlace(input: {
     unplaced,
     unconvertedForeign: {
       documentCount: unconvertedCount,
-      currencies: [...unconvertedCurrencies].sort(),
+      currencies: [...unconvertedCurrencies].sort((a, b) => a.localeCompare(b)),
     },
   };
 }

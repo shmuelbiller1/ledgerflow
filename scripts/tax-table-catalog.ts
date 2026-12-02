@@ -368,6 +368,7 @@ export const TAX_TABLES: readonly TableSpec[] = [
 ];
 /** Non-table modules are classified so a newly added module cannot silently escape review. */
 export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
+  "capability.ts": "C-55 / C-60: UI capability-status vocabulary and declared-vs-verified profile fact counter; no embedded dated source table.",
   "gsaPerDiemImport.ts": "A-107: parses the GSA fiscal-year per diem file the person imports and converts it to dated PerDiemRows at runtime (every produced row carries the GSA source and the import day); no embedded dated source table.",
   "certificateReminder.ts": "C-83: drafts the reminder letter for a customer\u2019s saved tax certificate from the record itself; no embedded dated source table.",
   "entityFilings.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
@@ -378,6 +379,7 @@ export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
   "uniformStructureWriter.ts": "E-33: writes INI.TXT and BKMVDATA.TXT from a typed fixture — fixed-width formatters and record builders; its constants are the published layout widths, not a dated rate or source table.",
   "uniformBooksInput.ts": "E-33: assembles the writer's input from the recorded books (journal, chart, documents, payments); calculation helper, no embedded dated source table.",
   "form856ReviewExport.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
+  "ilAllocationReport.ts": "C-62: builds the Israeli allocation-number working paper by calling ilAllocation.ts (which owns IL_ALLOCATION_THRESHOLD); no embedded dated source table.",
   "ilImportServices.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "ilVatReturn.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "ilVatEquipment.ts": "Classifies saved purchases as equipment for the VAT report from their accounts; no embedded dated source table.",
@@ -386,8 +388,10 @@ export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
   "israeliIdentifiers.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "pcn874Draft.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "profile.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
+  "returnsByRegistration.ts": "C-44 / C-59: read-only per-registration return status and box builder calling ilVatReturn and usSalesTaxReturn; no embedded dated source table.",
   "resolveLineTax.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "ruleRateTable.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
+  "salesTaxByPlace.ts": "C-45: groups posted invoice and credit-note tax breakdowns by country/state/county/city; no embedded dated source table.",
   "stateLocalRateImporters.ts": "Import-time validation of supplied local-rate publications; no embedded legal rows.",
   "taxCategories.ts": "Application vocabulary, not a dated legal schedule.",
   "taxSuggestions.ts": "Calculation, review, profile or document helper; no embedded dated source table.",

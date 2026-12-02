@@ -100,11 +100,13 @@ test('a failed load says so, offers a retry, and succeeds on the retry', async (
 test('C-53: AccessReviewPanel renders approval summary and downloads the Auditor CSV', async () => {
   await ready();
   const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  const futureYear = Number(new Date().toISOString().slice(0, 4)) + 1;
+  const futureUntil = `${futureYear}-01-15`;
   useAuthStore.setState({
     workspaces: [{
       ...ws,
       twoPersonRule: true,
-      approvalDelegates: [{ from: 'test-user', to: 'member-1', until: '2027-01-15' }],
+      approvalDelegates: [{ from: 'test-user', to: 'member-1', until: futureUntil }],
     }],
   });
   stubTeam();
@@ -126,6 +128,6 @@ test('C-53: AccessReviewPanel renders approval summary and downloads the Auditor
   await waitFor(() => assert.equal(blobs.length, 1));
   assert.match(downloads[0], /^auditor-access-review-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.match(blobs[0], /"Two-person rule","Delegates to","Approves in place of","Expired or inactive delegations"/);
-  assert.match(blobs[0], /"On — may approve others, never own","member@example\.test \(member-1\) until 2027-01-15"/);
+  assert.match(blobs[0], new RegExp(`"On — may approve others, never own","member@example\\.test \\(member-1\\) until ${futureUntil}"`));
 });
 

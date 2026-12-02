@@ -176,3 +176,56 @@ for (const { currency, netMinor, taxMinor, fxToIls, expectedCsvNet } of [
     assert.match(blobs[0], /"Calculation only"/);
   });
 }
+
+test('C-62: skips non-Israeli USD invoices on US books and multi-entity non-IL sellers', () => {
+  const usOnly = buildIlAllocationReport({
+    startDate: '2026-07-01',
+    endDate: '2026-07-31',
+    bookCurrency: 'USD',
+    profiles: {
+      books: {
+        name: 'Austin LLC',
+        place: { country: 'US', state: 'TX' },
+        registrations: [{ kind: 'sales_tax', number: 'TX-1', place: { country: 'US', state: 'TX' } }],
+      },
+      labels: {
+        'world:il': {
+          name: 'Tel Aviv Branch',
+          place: { country: 'IL' },
+          registrations: [{ kind: 'vat', number: '514000222', place: { country: 'IL' } }],
+        },
+      },
+    },
+    dimensionOrder: ['world'],
+    customers: [{ id: 'c1', name: 'Buyer', metadata: { vatNumber: '515000111' } }],
+    invoices: [
+      {
+        id: 'inv-us-100',
+        number: 'US-100',
+        customerId: 'c1',
+        status: 'sent',
+        date: '2026-07-10',
+        currency: 'USD',
+        taxVersion: 2,
+        taxAmountCents: 825,
+        amountCents: 10_825,
+      },
+      {
+        id: 'inv-il-usd-no-fx',
+        number: 'IL-USD-1',
+        customerId: 'c1',
+        status: 'sent',
+        date: '2026-07-11',
+        currency: 'USD',
+        dimensions: { world: 'il' },
+        taxVersion: 2,
+        taxAmountCents: 36_000,
+        amountCents: 236_000,
+      },
+    ],
+  });
+
+  assert.equal(usOnly.rows.length, 1);
+  assert.equal(usOnly.rows[0].invoiceNumber, 'IL-USD-1');
+  assert.equal(usOnly.rows[0].rowState, 'unknown');
+});

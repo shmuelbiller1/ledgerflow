@@ -172,3 +172,76 @@ for (const { currency, subtotal, tax, expectedCsvTaxable, expectedCsvTax } of [
     assert.match(blobs[0], /"Travis","Austin"/);
   });
 }
+
+test('C-45: standard taxed invoice stays taxable even if customer later receives an exemption certificate, and country filter resets across periods', async () => {
+  const res = computeSalesTaxByPlace({
+    startDate: '2026-06-01',
+    endDate: '2026-06-30',
+    baseCurrency: 'USD',
+    customers: [{
+      id: 'c-later-cert',
+      metadata: {
+        exemptionCertificate: { number: 'CERT-9', issuedDate: '2026-01-01', expiresDate: '2027-01-01' },
+      },
+    }],
+    invoices: [{
+      id: 'inv-std-taxed',
+      customerId: 'c-later-cert',
+      status: 'sent',
+      date: '2026-06-10',
+      currency: 'USD',
+      taxVersion: 2,
+      taxAmountCents: 825,
+      amountCents: 10_825,
+      taxTreatment: 'standard',
+      metadata: { taxPlace: { country: 'US', state: 'TX', city: 'Dallas' } },
+    }],
+  });
+  assert.equal(res.rows[0].taxableSalesCents, 10_000);
+  assert.equal(res.rows[0].exemptSalesCents, 0);
+
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'creditNotes', 'customers');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ isGuest: true, workspaces: [{ ...ws, currency: 'USD' }] });
+  useLedgerStore.setState({
+    invoices: [
+      {
+        id: 'inv-us-q1',
+        status: 'sent',
+        date: '2026-01-15',
+        currency: 'USD',
+        taxVersion: 2,
+        taxAmountCents: 500,
+        amountCents: 5_500,
+        taxTreatment: 'standard',
+        metadata: { taxPlace: { country: 'US', state: 'TX', city: 'Austin' } },
+      },
+      {
+        id: 'inv-il-q2',
+        status: 'sent',
+        date: '2026-05-15',
+        currency: 'USD',
+        taxVersion: 2,
+        taxAmountCents: 900,
+        amountCents: 5_900,
+        taxTreatment: 'standard',
+        metadata: { taxPlace: { country: 'IL', city: 'Tel Aviv' } },
+      },
+    ] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    creditNotes: [],
+    customers: [],
+  });
+
+  render(<SalesTaxByPlaceReportView startDate="2026-01-01" endDate="2026-01-31" />);
+  await waitFor(() => assert.ok(screen.getByText('Austin')));
+  const countrySelect = screen.getByLabelText('Country') as HTMLSelectElement;
+  fireEvent.change(countrySelect, { target: { value: 'US' } });
+  assert.equal(countrySelect.value, 'US');
+
+  // Switch period to May 2026 where only IL exists -> filter falls back to ALL and shows Tel Aviv
+  fireEvent.change(screen.getByLabelText('Reporting period start date'), { target: { value: '2026-05-01' } });
+  fireEvent.change(screen.getByLabelText('Reporting period end date'), { target: { value: '2026-05-31' } });
+  await waitFor(() => assert.ok(screen.getByText('Tel Aviv')));
+  assert.equal((screen.getByLabelText('Country') as HTMLSelectElement).value, 'ALL');
+});

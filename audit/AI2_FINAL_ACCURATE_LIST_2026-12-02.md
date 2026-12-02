@@ -8,7 +8,7 @@ tax screen remains honestly labeled **Calculation only** (`status: 'calculation'
 
 | Field | Value |
 |---|---|
-| **Code pin (`main`)** | `606483d536200fb536f01c0571ec3aa84d5a77e5` (merged with `845f3505a0077c00bf3f1618350e6e685fdff22c`) |
+| **Code pin (`main`)** | `35484ccd16d5e15c89ecfaf5cdca8e591468f925` (branched from `606483d536200fb536f01c0571ec3aa84d5a77e5`, merged `845f3505a0077c00bf3f1618350e6e685fdff22c` and `35484ccd16d5e15c89ecfaf5cdca8e591468f925`) |
 | **This session's branch** | `arena/915772d3-ledgerflow` (**PR #1121**) |
 | **Author / lane** | AI #2 (Codex): screens, reports, settings lists, bilingual help, CSV exports, and audit verification. Zero money-posting, server, schema, or migration changes. |
 | **Prior baseline** | `audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md` |
@@ -64,7 +64,8 @@ Direct source inspection on `main` `606483d` (post-`#1094` and `#1107`) plus thi
 - **All 65 items (`PR-001`..`PR-065`) in `FINDINGS.md` are remediated in code**, including the High items (`PR-034` payout booking-before-transfer order, `PR-035` viewer export redaction, `PR-057` `csvMoneyForCurrency` in `src/lib/paymentRun.ts:74`), the tax/validation items (`PR-001` SST GA/UT members, `PR-002`/`PR-003` nexus history, `PR-007`/`PR-008` VAT format, `PR-009` IL withholding pre-2026, `PR-012` cross-year holidays, `PR-013` QST `$1.5M`/3-month due date, `PR-014` cross-state seller profile merge, `PR-016` IPv6 SSRF guard re-applied in `#1107`), and the 14 currency-minor-unit items (`PR-046` `TruthEngine`, `PR-050`/`PR-063` `TaxReserveWidget`, `PR-051` `corporateCardImport`, `PR-052` `ofx-exporter`, `PR-053` `csv-book-currency-guard`, `PR-056` `lenderReadyPackage`, `PR-057` `paymentRun`, `PR-060` `xeroDocumentsImport`, `PR-061` `MagicEntry`, `PR-062` `salesColumns`/`billColumns` including today's `writtenOffCents` tail in `34d6745`, `PR-064` planning/report inputs, `PR-065` register min/max filters).
 - **Cross-lane notes reported to AI #1 in `docs/COORDINATION.md` Messages (not patched here — server/money lane):**
   1. `C-56` verified-fact persistence needs `facts` / `factSources` added via a new migration + `SAVED_LIST_COMMANDS` handler on `workspaces`.
-  2. `src/lib/tax/usSalesTaxReturn.ts:51` converts foreign-currency sales with `exchangeRate > 0` to hardcoded `'USD'` (`convertMinorUnits(cents, rate, from, 'USD')`) rather than the workspace book currency.
+  2. `src/lib/tax/usSalesTaxReturn.ts:51` converts foreign-currency sales with `exchangeRate > 0` to hardcoded `'USD'` (`convertMinorUnits(cents, rate, from, 'USD')`) rather than the workspace book currency (`returnsByRegistration.ts` preserves `outputCurrency: 'USD'` and flags unconverted non-USD documents).
+  3. `src/server/services/invoiceApprovalGuard.ts:25` and `src/server/services/documentEmailService.ts:169` pass UTC `now.slice(0, 10)` to `approvesInPlace`, whereas `billApprovalGuard` and `AccessReviewPanel.tsx` evaluate delegation expiry on the workspace local day.
 
 ---
 

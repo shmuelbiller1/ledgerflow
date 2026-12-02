@@ -4,12 +4,14 @@
  * `usSalesTaxReturnBoxes` for US state sales-tax permits, and compares against any filed copy via
  * `filedRegistrationChanges`. Pure and read-only.
  */
-import type { TaxReturnBox } from '../taxCodes';
+import { COUNTED_SALES, type TaxReturnBox } from '../taxCodes';
 import { filedRegistrationChanges, type FiledReturnChange } from './filedReturns';
-import { israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './ilVatReturn';
+import { documentEntityLabels, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './ilVatReturn';
 import {
   placeState,
   registrationKey,
+  registrationsOn,
+  resolveSellerProfile,
   type FilingFrequency,
   type RegistrationKind,
   type TaxPlace,
@@ -44,12 +46,16 @@ export interface RegistrationReturnRow {
   place: TaxPlace;
   filing?: FilingFrequency;
   engine: RegistrationReturnEngine;
+  /** The currency in which `netPayableCents`, `boxes`, and return breakdown amounts are expressed. */
+  outputCurrency: string;
   status: RegistrationReturnStatus;
   documentCount: number;
   netPayableCents: number | null;
   boxes: TaxReturnBox[];
   ilVat?: IlVatReturn;
   usSales?: UsSalesTaxReturn;
+  /** Non-USD documents on a US state permit with no USD exchange rate recorded yet. */
+  unconvertedCount: number;
   filedCopy?: FiledTaxReturnRecord;
   changesSinceFiling: FiledReturnChange[] | null;
 }
@@ -102,9 +108,38 @@ export function listActiveRegistrations(
   return out;
 }
 
+function countUnconvertedUsDocs(
+  registration: string,
+  input: BuildRegistrationReturnsInput,
+): number {
+  const invoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
+  let count = 0;
+  const check = (docs: UsSalesDocument[], isCredit: boolean) => {
+    for (const doc of docs) {
+      const date = String(doc.date || doc.issueDate || '').slice(0, 10);
+      if (!COUNTED_SALES.has(String(doc.status)) || date < input.startDate || date > input.endDate) continue;
+      const parent = isCredit && doc.invoiceId ? invoicesById.get(doc.invoiceId) : undefined;
+      const seller = resolveSellerProfile(
+        input.profiles,
+        documentEntityLabels(doc) || (parent ? documentEntityLabels(parent) : undefined),
+        input.order,
+      );
+      if (!registrationsOn(seller, 'sales_tax', date).some(r => registrationKey(r) === registration)) continue;
+      const docCurrency = String(doc.currency || input.baseCurrency).trim().toUpperCase();
+      if (docCurrency !== 'USD' && !(doc.exchangeRate && doc.exchangeRate > 0)) {
+        count++;
+      }
+    }
+  };
+  check(input.usInvoices, false);
+  check(input.usCreditNotes, true);
+  return count;
+}
+
 export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput): RegistrationReturnRow[] {
   const active = listActiveRegistrations(input.profiles, input.startDate, input.endDate);
   const filedList = input.filedReturns || [];
+  const bookCurrency = input.baseCurrency.trim().toUpperCase();
 
   return active.map(({ key, holderLabel, registration }) => {
     const filedCopy = filedList.find(
@@ -124,7 +159,7 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
         vendorCredits: input.vendorCredits,
         startDate: input.startDate,
         endDate: input.endDate,
-        baseCurrency: input.baseCurrency,
+        baseCurrency: bookCurrency,
       });
       const changesSinceFiling = input.provisional
         ? null
@@ -138,35 +173,44 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
         place: registration.place,
         filing: registration.filing,
         engine: 'il_vat',
+        outputCurrency: bookCurrency,
         status,
         documentCount: computed.return.documentCount,
         netPayableCents: computed.return.toPayCents,
         boxes: computed.boxes,
         ilVat: computed.return,
+        unconvertedCount: 0,
         filedCopy,
         changesSinceFiling,
       };
     }
 
     if (registration.kind === 'sales_tax' && country === 'US' && Boolean(state)) {
+      const unconvertedCount = countUnconvertedUsDocs(key, input);
+      // Exclude non-USD documents lacking a USD exchange rate so their minor units are never read as USD cents.
+      const isUsdReady = (doc: UsSalesDocument) => {
+        const docCurrency = String(doc.currency || bookCurrency).trim().toUpperCase();
+        return docCurrency === 'USD' || Boolean(doc.exchangeRate && doc.exchangeRate > 0);
+      };
       const usSales = usSalesTaxReturn({
         registration: key,
         profiles: input.profiles,
         order: input.order,
-        invoices: input.usInvoices,
-        creditNotes: input.usCreditNotes,
+        invoices: input.usInvoices.filter(isUsdReady),
+        creditNotes: input.usCreditNotes.filter(isUsdReady),
         customers: input.customers,
         startDate: input.startDate,
         endDate: input.endDate,
       });
       const boxes = usSalesTaxReturnBoxes(usSales);
-      const changesSinceFiling = input.provisional
+      const incomplete = Boolean(input.provisional) || unconvertedCount > 0;
+      const changesSinceFiling = incomplete
         ? null
         : filedRegistrationChanges(filedList, input.startDate, input.endDate, key, boxes);
       const hasUnplaced = usSales.unplaced.documentCount > 0;
       const status: RegistrationReturnStatus = filedCopy
         ? 'filed'
-        : input.provisional || hasUnplaced
+        : incomplete || hasUnplaced
           ? 'open'
           : 'ready';
       return {
@@ -177,11 +221,13 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
         place: registration.place,
         filing: registration.filing,
         engine: 'us_sales_tax',
+        outputCurrency: 'USD',
         status,
         documentCount: usSales.documentCount,
         netPayableCents: usSales.taxCollectedCents,
         boxes,
         usSales,
+        unconvertedCount,
         filedCopy,
         changesSinceFiling,
       };
@@ -195,10 +241,12 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
       place: registration.place,
       filing: registration.filing,
       engine: 'schedule_only',
+      outputCurrency: bookCurrency,
       status: filedCopy ? 'filed' : 'open',
       documentCount: 0,
       netPayableCents: null,
       boxes: [],
+      unconvertedCount: 0,
       filedCopy,
       changesSinceFiling: null,
     };

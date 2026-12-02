@@ -330,11 +330,6 @@ export function auditorAccessReviewCsvRows(
   const twoPersonOn = options.twoPersonRule === true;
 
   return rows.map((row, idx) => {
-    const canApprove = row.role === 'owner' || row.role === 'accountant';
-    const twoPersonCell = twoPersonOn
-      ? (canApprove ? 'On — may approve others, never own' : 'On — cannot approve')
-      : 'Off';
-
     const outgoingActive: string[] = [];
     const incomingActive: string[] = [];
     const inactive: string[] = [];
@@ -348,6 +343,19 @@ export function auditorAccessReviewCsvRows(
       if (d.to === row.uid) {
         if (reason === null) incomingActive.push(`${labelFor(d.from)} until ${d.until}`);
         else if (d.from !== row.uid) inactive.push(`from ${labelFor(d.from)} until ${d.until} (${reason})`);
+      }
+    }
+
+    const nativeApprover = row.role === 'owner' || row.role === 'accountant';
+    const delegatedApprover = !nativeApprover && !row.roleOnly && row.role !== 'viewer' && incomingActive.length > 0;
+    let twoPersonCell = 'Off';
+    if (twoPersonOn) {
+      if (nativeApprover) {
+        twoPersonCell = 'On — may approve others, never own';
+      } else if (delegatedApprover) {
+        twoPersonCell = 'On — delegated approver for others (invoices & bills), never own';
+      } else {
+        twoPersonCell = 'On — cannot approve';
       }
     }
 

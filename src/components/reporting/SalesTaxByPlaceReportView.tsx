@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, MapPin, Printer } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -9,7 +9,6 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
-import { printElementById } from '../../lib/printRoot';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {
   computeSalesTaxByPlace,
@@ -17,17 +16,14 @@ import {
   type SalesTaxPlaceRow,
 } from '../../lib/tax/salesTaxByPlace';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
-import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
 import ReportSchedule from './ReportSchedule';
-import TaxCapabilityNotice from './TaxCapabilityNotice';
+import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHelpers';
+import TaxReportFrame from './TaxReportFrame';
 import { fill, useReportText } from './useReportText';
 
 const COLLECTIONS = ['invoices', 'creditNotes', 'customers'] as const;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-const inWorkspace = <T extends { workspaceId?: string }>(rows: T[] | undefined, workspaceId?: string | null) =>
-  (rows || []).filter(r => !workspaceId || !r.workspaceId || r.workspaceId === workspaceId);
 
 interface Props {
   startDate?: string;
@@ -45,7 +41,6 @@ export default function SalesTaxByPlaceReportView({
   embedded = false,
 }: Props = {}) {
   const reportText = useReportText();
-  const Heading = embedded ? 'h2' : 'h1';
   const currency = useBookCurrency();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -57,7 +52,7 @@ export default function SalesTaxByPlaceReportView({
   const customers = useLedgerStore(s => s.customers);
   const truncated = useLedgerStore(s => s.truncatedCollections);
 
-  useLedgerCollections(...COLLECTIONS);
+  const { loading } = useLedgerCollections('invoices', 'creditNotes', 'customers');
   const dataHealth = useScreenDataHealth(COLLECTIONS);
   const capped = COLLECTIONS.some(k => isCollectionCapped(truncated, k));
   const complete = dataHealth.ready && !capped;
@@ -75,14 +70,14 @@ export default function SalesTaxByPlaceReportView({
     [workspace?.dimensions],
   );
 
-  const validDates = DATE_RE.test(startDate) && DATE_RE.test(endDate) && startDate <= endDate;
+  const validDates = isValidPeriodRange(startDate, endDate);
 
   const fullResult = useMemo(() => {
     if (!validDates) return null;
     return computeSalesTaxByPlace({
-      invoices: inWorkspace(invoices, workspaceId) as unknown as SalesTaxByPlaceDocument[],
-      creditNotes: inWorkspace(creditNotes, workspaceId) as unknown as SalesTaxByPlaceDocument[],
-      customers: inWorkspace(customers, workspaceId),
+      invoices: filterWorkspaceRows(invoices, workspaceId) as unknown as SalesTaxByPlaceDocument[],
+      creditNotes: filterWorkspaceRows(creditNotes, workspaceId) as unknown as SalesTaxByPlaceDocument[],
+      customers: filterWorkspaceRows(customers, workspaceId),
       profiles: workspace?.taxProfiles,
       order: registrationOrder,
       startDate,
@@ -92,25 +87,31 @@ export default function SalesTaxByPlaceReportView({
   }, [validDates, invoices, creditNotes, customers, workspaceId, workspace?.taxProfiles, registrationOrder, startDate, endDate, currency]);
 
   const countries = useMemo(
-    () => [...new Set((fullResult?.rows || []).map(r => r.country))].sort(),
+    () => [...new Set((fullResult?.rows || []).map(r => r.country))].sort((a, b) => a.localeCompare(b)),
     [fullResult],
   );
 
+  const activeCountry = useMemo(() => {
+    if (countryFilter === 'ALL') return 'ALL';
+    if (loading && !dataHealth.ready) return countryFilter;
+    return countries.includes(countryFilter) ? countryFilter : 'ALL';
+  }, [countryFilter, countries, loading, dataHealth.ready]);
+
   const result = useMemo(() => {
     if (!validDates) return null;
-    if (countryFilter === 'ALL') return fullResult;
+    if (activeCountry === 'ALL') return fullResult;
     return computeSalesTaxByPlace({
-      invoices: inWorkspace(invoices, workspaceId) as unknown as SalesTaxByPlaceDocument[],
-      creditNotes: inWorkspace(creditNotes, workspaceId) as unknown as SalesTaxByPlaceDocument[],
-      customers: inWorkspace(customers, workspaceId),
+      invoices: filterWorkspaceRows(invoices, workspaceId) as unknown as SalesTaxByPlaceDocument[],
+      creditNotes: filterWorkspaceRows(creditNotes, workspaceId) as unknown as SalesTaxByPlaceDocument[],
+      customers: filterWorkspaceRows(customers, workspaceId),
       profiles: workspace?.taxProfiles,
       order: registrationOrder,
       startDate,
       endDate,
       baseCurrency: currency,
-      countryFilter,
+      countryFilter: activeCountry,
     });
-  }, [validDates, countryFilter, fullResult, invoices, creditNotes, customers, workspaceId, workspace?.taxProfiles, registrationOrder, startDate, endDate, currency]);
+  }, [validDates, activeCountry, fullResult, invoices, creditNotes, customers, workspaceId, workspace?.taxProfiles, registrationOrder, startDate, endDate, currency]);
 
   const renderMoney = (cents: number) => (
     <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(cents, currency)}</bdi>
@@ -144,222 +145,177 @@ export default function SalesTaxByPlaceReportView({
 
   const rows = result?.rows ?? [];
 
+  const countrySelect = (
+    <label className="text-xs font-semibold text-[var(--muted)] flex flex-col gap-1">
+      <span>{reportText('r.stp.country-filter', 'Country')}</span>
+      <select
+        aria-label={reportText('r.stp.country-filter', 'Country')}
+        value={activeCountry}
+        onChange={e => setCountryFilter(e.target.value)}
+        className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
+      >
+        <option value="ALL">{reportText('r.all', 'All')}</option>
+        {countries.map(c => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
-    <section
-      id="sales-tax-by-place-sheet"
-      data-print-root
-      className="space-y-5"
-      aria-labelledby="sales-tax-by-place-heading"
+    <TaxReportFrame
+      sheetId="sales-tax-by-place-sheet"
+      headingId="sales-tax-by-place-heading"
+      embedded={embedded}
+      icon={<MapPin aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      title={reportText('r.stp.title', 'Sales tax by place')}
+      subtitle={reportText(
+        'r.stp.subtitle',
+        'Taxable sales, exempt sales, and tax collected grouped by destination country, state, county, and city in your book currency.',
+      )}
+      screenId="sales-tax-by-place"
+      profiles={workspace?.taxProfiles}
+      failedKeys={dataHealth.failedKeys}
+      failureMessage={dataHealth.message}
+      onRetry={dataHealth.retry}
+      capped={capped}
+      cappedMessage={reportText(
+        'r.stp.capped',
+        'Only part of the sales history is loaded in the browser; totals by place are provisional and CSV export is disabled.',
+      )}
+      startDate={startDate}
+      endDate={endDate}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+      validDates={validDates}
+      canExportCsv={rows.length > 0 && complete}
+      canPrint={rows.length > 0}
+      onExportCsv={exportCsv}
+      extraControls={countrySelect}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Heading id="sales-tax-by-place-heading" className="text-lg font-black text-[var(--text)] flex items-center gap-2">
-            <MapPin aria-hidden="true" size={18} className="text-[var(--brass)]" />
-            {reportText('r.stp.title', 'Sales tax by place')}
-          </Heading>
-          <p className="text-xs text-[var(--muted)] max-w-3xl">
-            {reportText(
-              'r.stp.subtitle',
-              'Taxable sales, exempt sales, and tax collected grouped by destination country, state, county, and city in your book currency.',
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2" data-print-hide>
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={rows.length === 0 || !complete}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold flex items-center gap-2 disabled:opacity-50"
-          >
-            <Download aria-hidden="true" size={14} />
-            {reportText('action.exportCsv', 'Export CSV')}
-          </button>
-          <button
-            type="button"
-            onClick={() => printElementById('sales-tax-by-place-sheet')}
-            disabled={rows.length === 0}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold flex items-center gap-2 disabled:opacity-50"
-          >
-            <Printer aria-hidden="true" size={14} />
-            {reportText('r.trr.print', 'Print')}
-          </button>
-        </div>
-      </div>
-
-      <TaxCapabilityNotice screenId="sales-tax-by-place" profiles={workspace?.taxProfiles} />
-
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} />
-
-      {capped && (
-        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-[var(--muted)]">
-          {reportText(
-            'r.stp.capped',
-            'Only part of the sales history is loaded in the browser; totals by place are provisional and CSV export is disabled.',
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-end gap-3" data-print-hide>
-        <label className="text-xs font-semibold text-[var(--muted)] flex flex-col gap-1">
-          <span>{reportText('r.trr.period-from', 'From')}</span>
-          <input
-            type="date"
-            aria-label={reportText('r.reporting-period-start-date', 'Reporting period start date')}
-            value={startDate}
-            onChange={e => setStartDate(e.target.value)}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
-          />
-        </label>
-        <label className="text-xs font-semibold text-[var(--muted)] flex flex-col gap-1">
-          <span>{reportText('r.trr.period-to', 'To')}</span>
-          <input
-            type="date"
-            aria-label={reportText('r.reporting-period-end-date', 'Reporting period end date')}
-            value={endDate}
-            onChange={e => setEndDate(e.target.value)}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
-          />
-        </label>
-        <label className="text-xs font-semibold text-[var(--muted)] flex flex-col gap-1">
-          <span>{reportText('r.stp.country-filter', 'Country')}</span>
-          <select
-            aria-label={reportText('r.stp.country-filter', 'Country')}
-            value={countryFilter}
-            onChange={e => setCountryFilter(e.target.value)}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
-          >
-            <option value="ALL">{reportText('r.all', 'All')}</option>
-            {countries.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {result && result.unplaced.documentCount > 0 && (
-        <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
-          {fill(
-            reportText(
-              'r.stp.unplaced',
-              '{count} sale document(s) ({net} net, {tax} tax) lack a complete destination place and are excluded from place rows until updated.',
-            ),
-            {
-              count: result.unplaced.documentCount,
-              net: formatCurrency(result.unplaced.netCents, currency),
-              tax: formatCurrency(result.unplaced.taxCents, currency),
-            },
-          )}
-        </div>
-      )}
-
-      {result && result.unconvertedForeign.documentCount > 0 && (
-        <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
-          {fill(
-            reportText(
-              'r.stp.unconverted',
-              '{count} foreign-currency sale document(s) ({currencies}) have no recorded exchange rate and are excluded rather than mixed into {book}.',
-            ),
-            {
-              count: result.unconvertedForeign.documentCount,
-              currencies: result.unconvertedForeign.currencies.join(', '),
-              book: currency,
-            },
-          )}
-        </div>
-      )}
-
-      {result && rows.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-            <div className="text-[var(--muted)]">{reportText('r.stp.total.taxable', 'Taxable sales')}</div>
-            <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.taxableSalesCents)}</div>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-            <div className="text-[var(--muted)]">{reportText('r.stp.total.exempt', 'Exempt sales')}</div>
-            <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.exemptSalesCents)}</div>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-            <div className="text-[var(--muted)]">{reportText('r.stp.total.tax', 'Tax collected')}</div>
-            <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.taxCollectedCents)}</div>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-            <div className="text-[var(--muted)]">{reportText('r.stp.total.gross', 'Gross sales')}</div>
-            <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.grossSalesCents)}</div>
-          </div>
-        </div>
-      )}
-
-      {!validDates ? (
-        <ReportEmptyState
-          title={reportText('r.trr.invalid-dates', 'Choose a valid start and end date')}
-          description={reportText('r.trr.invalid-dates-help', 'The start date must be on or before the end date.')}
-        />
+      {loading && !dataHealth.ready ? (
+        <LoadingState what={reportText('r.stp.loading', 'sales and customer destinations')} />
       ) : (
-        <ReportSchedule<SalesTaxPlaceRow>
-          caption={reportText('r.stp.caption', 'Sales tax breakdown by country, state, county, and city')}
-          rows={rows}
-          rowKey={r => r.key}
-          empty={
-            <ReportEmptyState
-              title={reportText('r.stp.empty.title', 'No placed sales in this period')}
-              description={reportText(
-                'r.stp.empty.desc',
-                'Issued or paid invoices and credit notes with a destination place appear here grouped by country, state, county, and city.',
+        <>
+          {result && result.unplaced.documentCount > 0 && (
+            <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+              {fill(
+                reportText(
+                  'r.stp.unplaced',
+                  '{count} sale document(s) ({net} net, {tax} tax) lack a complete destination place and are excluded from place rows until updated.',
+                ),
+                {
+                  count: result.unplaced.documentCount,
+                  net: formatCurrency(result.unplaced.netCents, currency),
+                  tax: formatCurrency(result.unplaced.taxCents, currency),
+                },
               )}
-              actionLabel={reportText('r.stp.open-sales', 'Open Sales')}
-              onAction={() => goToPage({ tab: 'sales' })}
-            />
-          }
-          columns={[
-            {
-              header: reportText('r.stp.col.country', 'Country'),
-              cell: r => r.country,
-            },
-            {
-              header: reportText('r.stp.col.state', 'State'),
-              cell: r => r.state || '—',
-            },
-            {
-              header: reportText('r.stp.col.county', 'County'),
-              cell: r => r.county || '—',
-            },
-            {
-              header: reportText('r.stp.col.city', 'City'),
-              cell: r => r.city || '—',
-            },
-            {
-              header: reportText('r.trr.col.docs', 'Documents'),
-              align: 'right',
-              cell: r => (r.sampleInvoiceId ? (
-                <button
-                  type="button"
-                  onClick={() => openRecord({ type: 'invoice', id: r.sampleInvoiceId! })}
-                  className="font-semibold text-[var(--brass)] underline-offset-2 hover:underline"
-                >
-                  {r.documentCount}
-                </button>
-              ) : (
-                r.documentCount
-              )),
-            },
-            {
-              header: reportText('r.stp.total.taxable', 'Taxable sales'),
-              align: 'right',
-              cell: r => renderMoney(r.taxableSalesCents),
-            },
-            {
-              header: reportText('r.stp.total.exempt', 'Exempt sales'),
-              align: 'right',
-              cell: r => renderMoney(r.exemptSalesCents),
-            },
-            {
-              header: reportText('r.stp.total.tax', 'Tax collected'),
-              align: 'right',
-              cell: r => renderMoney(r.taxCollectedCents),
-            },
-          ]}
-        />
+            </div>
+          )}
+
+          {result && result.unconvertedForeign.documentCount > 0 && (
+            <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+              {fill(
+                reportText(
+                  'r.stp.unconverted',
+                  '{count} foreign-currency sale document(s) ({currencies}) have no recorded exchange rate and are excluded rather than mixed into {book}.',
+                ),
+                {
+                  count: result.unconvertedForeign.documentCount,
+                  currencies: result.unconvertedForeign.currencies.join(', '),
+                  book: currency,
+                },
+              )}
+            </div>
+          )}
+
+          {result && rows.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+                <div className="text-[var(--muted)]">{reportText('r.stp.total.taxable', 'Taxable sales')}</div>
+                <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.taxableSalesCents)}</div>
+              </div>
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+                <div className="text-[var(--muted)]">{reportText('r.stp.total.exempt', 'Exempt sales')}</div>
+                <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.exemptSalesCents)}</div>
+              </div>
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+                <div className="text-[var(--muted)]">{reportText('r.stp.total.tax', 'Tax collected')}</div>
+                <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.taxCollectedCents)}</div>
+              </div>
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+                <div className="text-[var(--muted)]">{reportText('r.stp.total.gross', 'Gross sales')}</div>
+                <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.grossSalesCents)}</div>
+              </div>
+            </div>
+          )}
+
+          <ReportSchedule<SalesTaxPlaceRow>
+            caption={reportText('r.stp.caption', 'Sales tax breakdown by country, state, county, and city')}
+            rows={rows}
+            rowKey={r => r.key}
+            empty={
+              <ReportEmptyState
+                title={reportText('r.stp.empty.title', 'No placed sales in this period')}
+                description={reportText(
+                  'r.stp.empty.desc',
+                  'Issued or paid invoices and credit notes with a destination place appear here grouped by country, state, county, and city.',
+                )}
+                actionLabel={reportText('r.stp.open-sales', 'Open Sales')}
+                onAction={() => goToPage({ tab: 'sales' })}
+              />
+            }
+            columns={[
+              {
+                header: reportText('r.stp.col.country', 'Country'),
+                cell: r => r.country,
+              },
+              {
+                header: reportText('r.stp.col.state', 'State'),
+                cell: r => r.state || '—',
+              },
+              {
+                header: reportText('r.stp.col.county', 'County'),
+                cell: r => r.county || '—',
+              },
+              {
+                header: reportText('r.stp.col.city', 'City'),
+                cell: r => r.city || '—',
+              },
+              {
+                header: reportText('r.trr.col.docs', 'Documents'),
+                align: 'right',
+                cell: r => (r.sampleInvoiceId ? (
+                  <button
+                    type="button"
+                    onClick={() => openRecord({ type: 'invoice', id: r.sampleInvoiceId! })}
+                    className="font-semibold text-[var(--brass)] underline-offset-2 hover:underline"
+                  >
+                    {r.documentCount}
+                  </button>
+                ) : (
+                  r.documentCount
+                )),
+              },
+              {
+                header: reportText('r.stp.total.taxable', 'Taxable sales'),
+                align: 'right',
+                cell: r => renderMoney(r.taxableSalesCents),
+              },
+              {
+                header: reportText('r.stp.total.exempt', 'Exempt sales'),
+                align: 'right',
+                cell: r => renderMoney(r.exemptSalesCents),
+              },
+              {
+                header: reportText('r.stp.total.tax', 'Tax collected'),
+                align: 'right',
+                cell: r => renderMoney(r.taxCollectedCents),
+              },
+            ]}
+          />
+        </>
       )}
-    </section>
+    </TaxReportFrame>
   );
 }
