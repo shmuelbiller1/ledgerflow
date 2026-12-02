@@ -496,5 +496,58 @@ test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->
   assert.equal(ilUnconverted[0].unconvertedCount, 1);
   assert.equal(ilUnconverted[0].status, 'open');
   assert.equal(ilUnconverted[0].netPayableCents, 0);
+
+  // 4. Multi-state US seller (NY + TX permits): unconverted EUR sale delivered to TX flags ONLY TX,
+  // leaving NY Ready, and an unconverted EUR export abroad (DE) flags neither permit.
+  const multiState = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'US Multi-State Seller',
+        place: { country: 'US', state: 'NY' },
+        registrations: [
+          { kind: 'sales_tax', number: 'NY-100', place: { country: 'US', state: 'NY' }, filing: 'quarterly' },
+          { kind: 'sales_tax', number: 'TX-200', place: { country: 'US', state: 'TX' }, filing: 'quarterly' },
+        ],
+      },
+    },
+    order: ['world'],
+    startDate: '2026-02-01',
+    endDate: '2026-02-28',
+    baseCurrency: 'USD',
+    invoices: [],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [
+      {
+        id: 'inv-eur-tx',
+        status: 'sent',
+        date: '2026-02-10',
+        currency: 'EUR',
+        taxVersion: 2,
+        taxAmountCents: 825,
+        amountCents: 10_825,
+        metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      },
+      {
+        id: 'inv-eur-de',
+        status: 'sent',
+        date: '2026-02-11',
+        currency: 'EUR',
+        taxVersion: 2,
+        taxAmountCents: 0,
+        amountCents: 10_000,
+        metadata: { taxPlace: { country: 'DE' } },
+      },
+    ],
+    usCreditNotes: [],
+    customers: [],
+  });
+  const nyPermit = multiState.find(r => r.number === 'NY-100')!;
+  const txPermit = multiState.find(r => r.number === 'TX-200')!;
+  assert.equal(nyPermit.unconvertedCount, 0);
+  assert.equal(nyPermit.status, 'ready');
+  assert.equal(txPermit.unconvertedCount, 1);
+  assert.equal(txPermit.status, 'open');
 });
 

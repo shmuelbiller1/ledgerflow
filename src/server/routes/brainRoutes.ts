@@ -1,4 +1,5 @@
 import { trainClassifierWithWorkspaceData } from '../services/classifierTraining';
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { brainRateLimiter } from "../middleware/rateLimiters";
 import type { Transaction as LedgerTransaction } from "../../types";
 import { errorMessage, requestUser } from "../auth/requestUser";
@@ -12,7 +13,7 @@ import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { BayesianClassifier } from "../../lib/algorithms";
 import { callCostCents } from "../../lib/ai/modelPricing";
-import { tracedClient, type AiCallTrace } from "../services/aiGateway";
+import { tracedClient, withModelRetry, type AiCallTrace } from "../services/aiGateway";
 import { getDb } from "../db/firestore";
 
 import { BRAND_NAME } from '../../config/brand';
@@ -124,7 +125,8 @@ You MUST output a valid JSON object matching this schema exactly:
 
       // through the AI gateway, which measures the call and prices it from the dated table
       const traces: AiCallTrace[] = [];
-      const genAI = tracedClient(new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } }), traces)!;
+      // F-27 retries a quick failure (429, 5xx) within a 30 s budget; F-26 caps each try at the AI time-out
+      const genAI = withModelRetry(tracedClient(new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai, headers: { "User-Agent": "aistudio-build" } } }), traces))!;
       const result = await genAI.models.generateContent({
         model: "gemini-2.5-flash",
         contents,

@@ -6,6 +6,7 @@
  * unknown, never guessed) — so every AI result can be traced to what produced it.
  */
 import { callCostCents } from '../../lib/ai/modelPricing';
+import { retryWithBackoff, type RetryOptions } from '../utils/retryWithBackoff';
 
 /** The fields each AI task may send to the model (read from AIBackendService's cases). */
 export const AI_TASK_FIELDS: Record<string, readonly string[]> = {
@@ -68,4 +69,20 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
     },
   };
   return new Proxy(client, { get: (target, key) => (key === 'models' ? new Proxy(inner, { get: (m, k) => (k === 'generateContent' ? models.generateContent : Reflect.get(m, k)) }) : Reflect.get(target, key)) });
+}
+
+/**
+ * F-27: the client with each generateContent call retried with backoff when the provider fails in passing (a dropped
+ * connection, a timeout, 429 or 5xx). A model call only reads — it suggests, the server posts — so asking again is
+ * safe. Wrap the TRACED client (`withModelRetry(tracedClient(...))`) so every attempt is recorded with its own time,
+ * and a failed attempt costs nothing in the record. A refusal (400, 401, 403) is final. Not used by the assistant
+ * turn, which already falls back from the simple model to the strong one (assistantTurn.ts) and must not repeat a
+ * step after a proposal.
+ */
+export function withModelRetry<T extends object>(client: T | null, options: RetryOptions = {}): T | null {
+  if (!client) return null;
+  const inner = (client as unknown as { models: ModelsLike }).models;
+  const generateContent: ModelsLike['generateContent'] = req =>
+    retryWithBackoff(() => inner.generateContent(req), { attempts: 3, baseDelayMs: 500, maxDelayMs: 4_000, budgetMs: 30_000, ...options });
+  return new Proxy(client, { get: (target, key) => (key === 'models' ? new Proxy(inner, { get: (m, k) => (k === 'generateContent' ? generateContent : Reflect.get(m, k)) }) : Reflect.get(target, key)) });
 }

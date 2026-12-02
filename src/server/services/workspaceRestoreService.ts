@@ -4,6 +4,7 @@ import { transactionRunner } from '../db/pg/commandStage';
 import { rebuildAndSumWorkspaceTransactionLinesSql, type SqlQueryPool } from '../db/pg/transactionLinesProjection';
 import { extensionRecordDocId } from '../../extensions/runtime';
 import { BRAND_NAME } from '../../config/brand';
+import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
@@ -471,6 +472,10 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
   }
 
   const txSnap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
+  // CUR-4: the books' currency, read once (USD for an old workspace with none set, as the SQL projection does)
+  const workspaceSnap = await db.collection('workspaces').doc(workspaceId).get();
+  const workspaceCurrency = workspaceSnap.exists ? workspaceSnap.data()?.currency : undefined;
+  const booksCurrency = typeof workspaceCurrency === 'string' && workspaceCurrency.trim() ? workspaceCurrency.trim() : 'USD';
   let projectedLines = 0;
   let postableNetBaseCents = 0;
   for (const doc of txSnap.docs) {
@@ -489,11 +494,16 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
       && workspaceId !== 'simulation'
       && workspaceId !== 'ghost-workspace';
     if (!postable) continue;
+    const entryCurrency = typeof data.currency === 'string' && data.currency.trim() ? data.currency.trim() : '';
     for (const rawLine of lines) {
       if (!isRecord(rawLine)) continue;
+      // CUR-4: the same rule as lf_extract_transaction_lines_in and settleHomeCurrency — a foreign rate converts
+      // across minor-unit exponents (EUR cents at 150 into yen is × 1.5, not × 150); rate-1 lines are already home
+      const rate = Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1);
+      const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, booksCurrency) : rate;
       const base = typeof rawLine.baseAmountCents === 'number'
         ? rawLine.baseAmountCents
-        : Math.round(Number(rawLine.amountCents || 0) * Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1));
+        : Math.round(Number(rawLine.amountCents || 0) * factor);
       postableNetBaseCents += base;
     }
   }

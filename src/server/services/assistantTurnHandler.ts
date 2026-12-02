@@ -16,6 +16,7 @@
  * (`propose_…` → the same `add` intent the assistant token uses). Nothing here accepts a step or
  * writes to the real books. The stored metric holds no question, answer, amounts or names.
  */
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
@@ -63,7 +64,7 @@ async function geminiClient(): Promise<ModelClient | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   const { GoogleGenAI } = await import('@google/genai');
-  return new GoogleGenAI({ apiKey }) as unknown as ModelClient;
+  return new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai } }) as unknown as ModelClient;
 }
 
 class ModelNotAllowed extends Error {}

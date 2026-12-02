@@ -19,6 +19,7 @@ import {
   type TaxRegistration,
 } from './profile';
 import {
+  usSaleDestination,
   usSalesTaxReturn,
   usSalesTaxReturnBoxes,
   type UsSalesDocument,
@@ -157,7 +158,9 @@ function countUnconvertedUsDocs(
   input: BuildRegistrationReturnsInput,
   bookCurrency: string,
 ): number {
+  const permitState = /^sales_tax:US-([A-Z0-9]{1,3})[:-]/.exec(registration)?.[1] || '';
   const invoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
+  const customersById = new Map(input.customers.map(c => [c.id, c]));
   let count = 0;
   const check = (docs: UsSalesDocument[], isCredit: boolean) => {
     for (const doc of docs) {
@@ -170,6 +173,10 @@ function countUnconvertedUsDocs(
         input.order,
       );
       if (!registrationsOn(seller, 'sales_tax', date).some(r => registrationKey(r) === registration)) continue;
+      const customer = doc.customerId ? customersById.get(doc.customerId) : undefined;
+      const destination = usSaleDestination(doc, parent, customer, placeState(seller.place));
+      if (destination.abroad) continue;
+      if (destination.state && destination.state !== permitState) continue;
       if (normalizeUsSalesDoc(doc, bookCurrency) === null) {
         count++;
       }
