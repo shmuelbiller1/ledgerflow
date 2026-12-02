@@ -269,45 +269,54 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
 
     // The tax/FX surface takes NO caller URL: its hosts are server-built from fixed allowlists, and
     // without CURRENCY_API_KEY the non-live endpoints answer 503 without touching the outbound cache.
-    const cacheCount = async () => Number(((await db.pool.query(`select count(*)::int as n from public."external_api_cache"`)).rows[0] as { n: number }).n);
-    const cacheBefore = await cacheCount();
-    const currency = await request(base(), 'GET', '/api/v1/currency/list', tokOwnerA);
-    assert.ok([503, 400].includes(currency.status), `the currency endpoint answers without an outbound call, got ${currency.status}`);
-    assert.equal(await cacheCount(), cacheBefore, 'the refused lookup cached nothing');
+    // An inherited key is cleared for the probe (and restored) so the no-key path is really the one tested.
+    const savedCurrencyKey = process.env.CURRENCY_API_KEY;
+    delete process.env.CURRENCY_API_KEY;
+    try {
+      const cacheCount = async () => Number(((await db.pool.query(`select count(*)::int as n from public."external_api_cache"`)).rows[0] as { n: number }).n);
+      const cacheBefore = await cacheCount();
+      const currency = await request(base(), 'GET', '/api/v1/currency/list', tokOwnerA);
+      assert.ok([503, 400].includes(currency.status), `the currency endpoint answers without an outbound call, got ${currency.status}`);
+      assert.equal(await cacheCount(), cacheBefore, 'the refused lookup cached nothing');
+    } finally {
+      if (savedCurrencyKey !== undefined) process.env.CURRENCY_API_KEY = savedCurrencyKey;
+    }
     assert.ok(mockHits.every(hit => hit.kind === 'mock'), 'only the suite mock was ever contacted');
   });
+});
 
-  it('LF-07: the static safeFetch net covers every server network client (machine-reviewed record)', async () => {
-    const record = JSON.parse(readFileSync('docs/security/outbound-reviewed.json', 'utf8')) as {
-      schemaVersion?: number; sourceRevision?: string; boundaryFile?: string;
-      entries?: Array<{ id: string; fingerprint?: string; reviewedAtRevision?: string }>;
-    };
-    assert.equal(record.schemaVersion, 1, 'the outbound record exists with the current schema');
-    assert.match(record.sourceRevision ?? '', /^[a-f0-9]{40}$/, 'the record names the revision it was reviewed at');
-    assert.equal(record.boundaryFile, BOUNDARY_FILE, 'the record names the safeFetch boundary file');
+describe('SEC-5 LF-07: the static safeFetch net (no database needed — docs-only runs)', () => {
+it('LF-07: the static safeFetch net covers every server network client (machine-reviewed record)', () => {
+  const record = JSON.parse(readFileSync('docs/security/outbound-reviewed.json', 'utf8')) as {
+    schemaVersion?: number; sourceRevision?: string; boundaryFile?: string;
+    entries?: Array<{ id: string; fingerprint?: string; reviewedAtRevision?: string }>;
+  };
+  assert.equal(record.schemaVersion, 1, 'the outbound record exists with the current schema');
+  assert.match(record.sourceRevision ?? '', /^[a-f0-9]{40}$/, 'the record names the revision it was reviewed at');
+  assert.equal(record.boundaryFile, BOUNDARY_FILE, 'the record names the safeFetch boundary file');
 
-    // Re-run the scan exactly as the generator does: every sink imports the boundary or is stamped.
-    const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
-      const p = join(dir, name);
-      if (statSync(p).isDirectory()) return walk(p);
-      return name.endsWith('.ts') && !name.endsWith('.test.ts') && !name.endsWith('.d.ts') ? [p] : [];
-    });
-    const sinks = walk('src/server')
-      .map(f => relative(process.cwd(), f).replaceAll('\\', '/'))
-      .filter(id => id !== BOUNDARY_FILE && CLIENT_PATTERNS.some(re => re.test(readFileSync(id, 'utf8'))));
-    assert.ok(sinks.length >= 1, `the scanner is alive (found ${sinks.length} sink files)`);
-    const stamped = new Map((record.entries ?? []).map(e => [e.id, e]));
-    for (const id of sinks) {
-      if (SAFEFETCH_IMPORT.test(readFileSync(id, 'utf8'))) continue;
-      const entry = stamped.get(id);
-      assert.ok(entry, `${id} touches network clients and imports neither safeFetch nor the reviewed record`);
-      assert.equal(entry.fingerprint, createHash('sha256').update(readFileSync(id)).digest('hex'),
-        `${id} is byte-identical to the reviewed version (drift must re-open the review)`);
-    }
-
-    // The boundary file is exempt by name and must still be the real one (guards proven in AUTH-11).
-    const boundary = readFileSync(BOUNDARY_FILE, 'utf8');
-    assert.match(boundary, /redirects are not followed/, 'the boundary still refuses redirects');
-    assert.match(boundary, /isPrivateOrReservedIPv4/, 'the boundary still ranges over private and reserved addresses');
+  // Re-run the scan exactly as the generator does: every sink imports the boundary or is stamped.
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return walk(p);
+    return name.endsWith('.ts') && !name.endsWith('.test.ts') && !name.endsWith('.d.ts') ? [p] : [];
   });
+  const sinks = walk('src/server')
+    .map(f => relative(process.cwd(), f).replaceAll('\\', '/'))
+    .filter(id => id !== BOUNDARY_FILE && CLIENT_PATTERNS.some(re => re.test(readFileSync(id, 'utf8'))));
+  assert.ok(sinks.length >= 1, `the scanner is alive (found ${sinks.length} sink files)`);
+  const stamped = new Map((record.entries ?? []).map(e => [e.id, e]));
+  for (const id of sinks) {
+    if (SAFEFETCH_IMPORT.test(readFileSync(id, 'utf8'))) continue;
+    const entry = stamped.get(id);
+    assert.ok(entry, `${id} touches network clients and imports neither safeFetch nor the reviewed record`);
+    assert.equal(entry.fingerprint, createHash('sha256').update(readFileSync(id)).digest('hex'),
+      `${id} is byte-identical to the reviewed version (drift must re-open the review)`);
+  }
+
+  // The boundary file is exempt by name and must still be the real one (guards proven in AUTH-11).
+  const boundary = readFileSync(BOUNDARY_FILE, 'utf8');
+  assert.match(boundary, /redirects are not followed/, 'the boundary still refuses redirects');
+  assert.match(boundary, /isPrivateOrReservedIPv4/, 'the boundary still ranges over private and reserved addresses');
+});
 });
