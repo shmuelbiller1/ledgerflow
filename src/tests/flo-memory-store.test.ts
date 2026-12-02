@@ -5,7 +5,7 @@ import { appendMessages, clearMessages, countMessages, exportMessages, forgetPer
 
 const url = process.env.LF_TEST_DATABASE_URL;
 test('memory is stored per person AND workspace, in order, and removed on request', { skip: !url }, async t => {
-  const pool = new pg.Pool({ connectionString: url });
+  const pool = new pg.Pool({ connectionString: url, max: 30 });
   const ws = `ws_mem_${Date.now()}`, other = `${ws}_b`;
   t.after(async () => { await forgetWorkspace(pool, ws); await forgetWorkspace(pool, other); await pool.end(); });
 
@@ -19,11 +19,14 @@ test('memory is stored per person AND workspace, in order, and removed on reques
   await appendMessages(pool, ws, 'u2', [{ role: 'user', content: 'someone else' }]);
   await appendMessages(pool, other, 'u1', [{ role: 'user', content: 'other books' }]);
 
-  // two turns at once: nothing dropped, each question stays next to its answer (Codex #1071)
-  await Promise.all(Array.from({ length: 6 }, (_, i) => appendMessages(pool, other, 'u3', [{ role: 'user', content: `q${i}` }, { role: 'assistant', content: `a${i}` }])));
+  // many turns at once: nothing dropped, each question stays next to its answer (Codex #1071). 30, not 6: with a
+  // fixed retry count the last of N racers can lose every retry (main CI, 2 Dec), so the store must not cap retries
+  // below the number of writers a person can have in flight.
+  const racers = 30;
+  await Promise.all(Array.from({ length: racers }, (_, i) => appendMessages(pool, other, 'u3', [{ role: 'user', content: `q${i}` }, { role: 'assistant', content: `a${i}` }])));
   const both = await readMessages(pool, other, 'u3');
-  assert.equal(both.length, 12);
-  for (let i = 0; i < 12; i += 2) assert.equal(both[i + 1].content, both[i].content.replace('q', 'a'));
+  assert.equal(both.length, racers * 2);
+  for (let i = 0; i < racers * 2; i += 2) assert.equal(both[i + 1].content, both[i].content.replace('q', 'a'));
   await forgetPerson(pool, 'u3');
 
   const mine = await readMessages(pool, ws, 'u1');
