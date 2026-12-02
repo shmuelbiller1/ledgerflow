@@ -327,9 +327,12 @@ describe('PAY-1 on the database', { skip: !url && 'LF_TEST_DATABASE_URL not set'
   test('legacy payroll import keeps the ledger-validator error for an all-zero pay date', async () => {
     const csv = 'Pay Date,Employee,Department,Gross Earnings,Net Pay\n2026-07-01,Example Employee,Maple House,0.00,0.00';
     const count = (await entries()).length;
-    assert.deepEqual(await importFile(csv), { status: 500, body: {
-      status: 'error', message: 'The payroll could not be imported',
-      details: 'Schema validation failed: lines: Too small: expected array to have >=1 items',
+    // SEC-0(c): the validator's PostingInputError now carries its honest status (400) and code, so
+    // the door answers with the validator's own message instead of the old masked-500-with-details.
+    assert.deepEqual(await importFile(csv), { status: 400, body: {
+      status: 'error',
+      message: 'Schema validation failed: lines: Too small: expected array to have >=1 items',
+      problems: [],
     } });
     assert.equal((await entries()).length, count);
   });
