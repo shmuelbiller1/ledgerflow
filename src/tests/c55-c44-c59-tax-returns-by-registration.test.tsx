@@ -461,5 +461,40 @@ test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->
   // while the multi-registration summary Export CSV remains disabled due to US Branch's excluded EUR doc.
   assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
   assert.equal((screen.getByRole('button', { name: 'Export return boxes CSV' }) as HTMLButtonElement).disabled, false);
+
+  // 3. IL VAT registration with a foreign USD invoice lacking an exchange rate stays incomplete (open),
+  // excludes the unconverted invoice rather than assuming rate=1, and reports unconvertedCount = 1.
+  const ilUnconverted = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'Tel Aviv Studio',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '514777333', place: { country: 'IL' }, filing: 'monthly' }],
+      },
+    },
+    order: ['world'],
+    startDate: '2026-02-01',
+    endDate: '2026-02-28',
+    baseCurrency: 'ILS',
+    invoices: [{
+      id: 'inv-il-usd-no-fx',
+      status: 'sent',
+      date: '2026-02-15',
+      currency: 'USD',
+      taxVersion: 2,
+      taxAmountCents: 1_800,
+      amountCents: 11_800,
+    }],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [],
+    usCreditNotes: [],
+    customers: [],
+  });
+  assert.equal(ilUnconverted[0].engine, 'il_vat');
+  assert.equal(ilUnconverted[0].unconvertedCount, 1);
+  assert.equal(ilUnconverted[0].status, 'open');
+  assert.equal(ilUnconverted[0].netPayableCents, 0);
 });
 

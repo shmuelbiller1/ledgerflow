@@ -423,5 +423,44 @@ test('C-57: multi-line invoices and bills compose profile facts per line dimensi
     billFwd.items.map(i => `${i.bucket}:${i.rule.id}`),
     billRev.items.map(i => `${i.bucket}:${i.rule.id}`),
   );
+
+  // Sales tax holiday cap check: TX Back-to-School 2026 (2026-08-07..09, clothing < $100)
+  // $500 clothing line is over the cap -> standard TX sales tax stays applied, holiday does NOT apply;
+  // $60 clothing line is within the cap -> holiday applies and displaces standard TX sales tax.
+  const holidayEntries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-08-01',
+    endDate: '2026-08-31',
+    bookCurrency: 'USD',
+    profiles: {
+      books: { name: 'Austin Store', place: { country: 'US', state: 'TX' } },
+    },
+    items,
+    invoices: [
+      {
+        id: 'inv-tx-over-cap',
+        number: 'TX-OVER-500',
+        status: 'sent',
+        date: '2026-08-07',
+        currency: 'USD',
+        items: [{ itemId: 'it-shirt', rateCents: 50_000, quantity: 1, amountCents: 50_000 }],
+      },
+      {
+        id: 'inv-tx-under-cap',
+        number: 'TX-UNDER-60',
+        status: 'sent',
+        date: '2026-08-07',
+        currency: 'USD',
+        items: [{ itemId: 'it-shirt', rateCents: 6_000, quantity: 1, amountCents: 6_000 }],
+      },
+    ],
+  });
+
+  const overCap = holidayEntries.find(e => e.id === 'invoice:inv-tx-over-cap')!;
+  assert.equal(overCap.items.some(i => i.bucket === 'applied' && i.rule.id === 'us-holiday-tx-back-to-school-2026'), false);
+  assert.ok(overCap.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-sales-tx')));
+
+  const underCap = holidayEntries.find(e => e.id === 'invoice:inv-tx-under-cap')!;
+  assert.ok(underCap.items.some(i => i.bucket === 'applied' && i.rule.id === 'us-holiday-tx-back-to-school-2026'));
+  assert.ok(underCap.items.some(i => i.bucket === 'displaced' && i.rule.id.startsWith('us-sales-tx')));
 });
 

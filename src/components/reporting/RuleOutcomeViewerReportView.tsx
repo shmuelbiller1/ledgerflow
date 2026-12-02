@@ -3,6 +3,7 @@ import { ExternalLink, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
@@ -48,6 +49,7 @@ export default function RuleOutcomeViewerReportView({
 }: Props = {}) {
   const reportText = useReportText();
   const reportDates = useReportDates();
+  const bookCurrency = useBookCurrency();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const openRecord = useUIStore(s => s.openRecord);
@@ -87,6 +89,7 @@ export default function RuleOutcomeViewerReportView({
     return evaluateWorkspaceRuleOutcomes({
       profiles: workspace?.taxProfiles,
       dimensionOrder,
+      bookCurrency,
       invoices: filterWorkspaceRows(invoices, workspaceId) as unknown as OutcomeInvoiceInput[],
       bills: filterWorkspaceRows(bills, workspaceId) as unknown as OutcomeBillInput[],
       customers: filterWorkspaceRows(customers, workspaceId) as unknown as OutcomePartyInput[],
@@ -95,7 +98,7 @@ export default function RuleOutcomeViewerReportView({
       startDate,
       endDate,
     });
-  }, [validDates, workspace?.taxProfiles, dimensionOrder, invoices, bills, customers, vendors, inventory, workspaceId, startDate, endDate]);
+  }, [validDates, workspace?.taxProfiles, dimensionOrder, bookCurrency, invoices, bills, customers, vendors, inventory, workspaceId, startDate, endDate]);
 
   const entries = useMemo(
     () => (kindFilter === 'all' ? allEntries : allEntries.filter(e => e.kind === kindFilter)),

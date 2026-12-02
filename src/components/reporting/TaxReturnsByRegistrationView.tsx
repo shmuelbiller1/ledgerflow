@@ -442,13 +442,21 @@ export default function TaxReturnsByRegistrationView({
 
               {selectedRow.unconvertedCount > 0 && (
                 <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
-                  {fill(
-                    reportText(
-                      'r.trr.unconverted-us',
-                      '{count} non-USD sale document(s) under this US permit lack a USD exchange rate and are excluded until a rate is recorded.',
-                    ),
-                    { count: selectedRow.unconvertedCount },
-                  )}
+                  {selectedRow.engine === 'us_sales_tax'
+                    ? fill(
+                        reportText(
+                          'r.trr.unconverted-us',
+                          '{count} non-USD sale document(s) under this US permit lack a USD exchange rate and are excluded until a rate is recorded.',
+                        ),
+                        { count: selectedRow.unconvertedCount },
+                      )
+                    : fill(
+                        reportText(
+                          'r.trr.unconverted-book',
+                          '{count} foreign-currency document(s) under this registration lack an exchange rate to {currency} and are excluded until a rate is recorded.',
+                        ),
+                        { count: selectedRow.unconvertedCount, currency: selectedRow.outputCurrency },
+                      )}
                 </div>
               )}
 

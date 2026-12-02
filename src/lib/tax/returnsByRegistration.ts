@@ -4,9 +4,9 @@
  * `usSalesTaxReturnBoxes` for US state sales-tax permits, and compares against any filed copy via
  * `filedRegistrationChanges`. Pure and read-only.
  */
-import { COUNTED_SALES, type TaxReturnBox } from '../taxCodes';
+import { COUNTED_PURCHASES, COUNTED_SALES, type TaxReturnBox } from '../taxCodes';
 import { filedRegistrationChanges, type FiledReturnChange } from './filedReturns';
-import { documentEntityLabels, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './ilVatReturn';
+import { belongsTo, documentEntityLabels, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './ilVatReturn';
 import {
   placeState,
   registrationKey,
@@ -108,6 +108,35 @@ export function listActiveRegistrations(
   return out;
 }
 
+function isBookConverted(doc: IlVatDocument, bookCurrency: string): boolean {
+  const docCurrency = String(doc.currency || bookCurrency).trim().toUpperCase();
+  if (docCurrency === bookCurrency) return true;
+  return typeof doc.exchangeRate === 'number' && Number.isFinite(doc.exchangeRate) && doc.exchangeRate > 0;
+}
+
+function countUnconvertedIlDocs(
+  registration: string,
+  input: BuildRegistrationReturnsInput,
+  bookCurrency: string,
+): number {
+  let count = 0;
+  const check = (docs: IlVatDocument[], countedStatuses: ReadonlySet<string>) => {
+    for (const doc of docs) {
+      const date = String(doc.date || doc.issueDate || '').slice(0, 10);
+      if (!countedStatuses.has(String(doc.status)) || date < input.startDate || date > input.endDate) continue;
+      if (!belongsTo(doc, input.profiles, input.order, registration)) continue;
+      if (!isBookConverted(doc, bookCurrency)) {
+        count++;
+      }
+    }
+  };
+  check(input.invoices, COUNTED_SALES);
+  check(input.creditNotes, COUNTED_SALES);
+  check(input.bills, COUNTED_PURCHASES);
+  check(input.vendorCredits, COUNTED_PURCHASES);
+  return count;
+}
+
 function normalizeUsSalesDoc(doc: UsSalesDocument, bookCurrency: string): UsSalesDocument | null {
   const docCurrency = String(doc.currency || bookCurrency).trim().toUpperCase();
   if (docCurrency === 'USD') {
@@ -164,22 +193,24 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
     const state = placeState(registration.place);
 
     if (registration.kind === 'vat' && country === 'IL') {
+      const unconvertedCount = countUnconvertedIlDocs(key, input, bookCurrency);
       const computed = israelVatReturnWithBoxes({
         registration: key,
         profiles: input.profiles,
         order: input.order,
-        invoices: input.invoices,
-        creditNotes: input.creditNotes,
-        bills: input.bills,
-        vendorCredits: input.vendorCredits,
+        invoices: input.invoices.filter(doc => isBookConverted(doc, bookCurrency)),
+        creditNotes: input.creditNotes.filter(doc => isBookConverted(doc, bookCurrency)),
+        bills: input.bills.filter(doc => isBookConverted(doc, bookCurrency)),
+        vendorCredits: input.vendorCredits.filter(doc => isBookConverted(doc, bookCurrency)),
         startDate: input.startDate,
         endDate: input.endDate,
         baseCurrency: bookCurrency,
       });
-      const changesSinceFiling = input.provisional
+      const incomplete = Boolean(input.provisional) || unconvertedCount > 0;
+      const changesSinceFiling = incomplete
         ? null
         : filedRegistrationChanges(filedList, input.startDate, input.endDate, key, computed.boxes);
-      const status: RegistrationReturnStatus = filedCopy ? 'filed' : input.provisional ? 'open' : 'ready';
+      const status: RegistrationReturnStatus = filedCopy ? 'filed' : incomplete ? 'open' : 'ready';
       return {
         key,
         holderLabel,
@@ -194,7 +225,7 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
         netPayableCents: computed.return.toPayCents,
         boxes: computed.boxes,
         ilVat: computed.return,
-        unconvertedCount: 0,
+        unconvertedCount,
         filedCopy,
         changesSinceFiling,
       };

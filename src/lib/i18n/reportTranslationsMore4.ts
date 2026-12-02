@@ -618,6 +618,7 @@ export const FIFTH_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.trr.loading', en: 'tax registrations and return history', he: 'רישומי מס והיסטוריית דיווחים' },
   { key: 'r.trr.retry-filed', en: 'Try again', he: 'ניסיון חוזר' },
   { key: 'r.trr.excluded-count', en: '{count} excluded', he: '{count} הוחרגו' },
+  { key: 'r.trr.unconverted-book', en: '{count} foreign-currency document(s) under this registration lack an exchange rate to {currency} and are excluded until a rate is recorded.', he: '{count} מסמכים במטבע חוץ תחת רישום זה חסרים שער חליפין ל-{currency} ואינם נכללים עד לרישום שער.' },
   { key: 'r.trr.unconverted-us', en: '{count} non-USD sale document(s) under this US permit lack a USD exchange rate and are excluded until a rate is recorded.', he: '{count} מסמכי מכירה שאינם בדולר תחת רישיון מס אמריקאי זה חסרים שער חליפין לדולר ואינם נכללים עד לרישום שער.' },
   { key: 'r.trr.mixed-equipment', en: '{count} purchase bill(s) mix fixed-asset and ordinary lines and remain in Other input VAT until split.', he: '{count} חשבוניות רכש משלבות שורות ציוד ושורות רגילות ונשארות בתשומות אחרות עד לפיצול.' },
   { key: 'r.trr.box.sales-tax-collected', en: 'Sales tax collected', he: 'מס מכירה שנגבה' },
