@@ -85,3 +85,23 @@ test('on Vercel, settings the env schema refuses are recorded by name instead of
     setStartupProblems([]);
   }
 });
+
+test('off Vercel, a setting the env schema refuses still ends the process (CodeRabbit on #1125)', async () => {
+  const { loadServerEnv } = await import('../server/config/env');
+  const saved = { ...process.env };
+  const realExit = process.exit;
+  const codes: unknown[] = [];
+  process.exit = (((code?: number) => { codes.push(code); throw new Error('exit'); }) as unknown) as typeof process.exit;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.VERCEL;
+    delete process.env.SESSION_SECRET;
+    assert.throws(() => loadServerEnv(), /exit/);
+    assert.deepEqual(codes, [1], 'a local server stops with exit code 1');
+  } finally {
+    process.exit = realExit;
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+    setStartupProblems([]);
+  }
+});
