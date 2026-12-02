@@ -1237,6 +1237,152 @@
       ],
       "assertions": "SEC-4 (DEF-135): the owner mints a fresh assistant token for an existing sandbox through this route (readableSandbox gate) and the minted lfa_ token drafts 201 in its own sandbox but 403 ASSISTANT_SANDBOX_MISMATCH in any other; the token's captured role gates which commands it may draft.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/apiKeys.ts:apikey.provision#1",
+      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": 1800,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-5 (AUTH-07): a stale two-hour aal1 session provisioning on the COMMAND route is 403 RECENT_SIGN_IN_REQUIRED with no audit row; a fresh aal1 session may provision by the recency policy and the minted credential is scope-locked (an owner-only command is refused at the scope gate); peopleOnly keeps API keys from minting.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
+      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-5 (AUTH-06): a read-only key is 403 scope-refused; even a write:workspaces key is 403 TWO_STEP_REQUIRED 'API keys cannot confirm this step' (the risk-high person gate) with no audit row; SEC-2a pins the cross-workspace refusals on this route.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/webhooks.ts:webhook.create#1",
+      "fingerprint": "1b80846a1fc4e4aee37bb070def1e4e05bbfebb98ecd6b35e328436ddbb6f75a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control).",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "command:src/server/commands/webhooks.ts:webhook.test#1",
+      "fingerprint": "1b80846a1fc4e4aee37bb070def1e4e05bbfebb98ecd6b35e328436ddbb6f75a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-5 (AUTH-11): the test ping is delivered exactly once through the documented deliveryDeps.fetchImpl seam and its x-ledgerflow-signature verifies against the one-time signing secret (HMAC t,v1).",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/externalDataRoutes.ts:currencyRouter.get '/:endpoint'#1",
+      "fingerprint": "b0faa5702829cc348bdb2c731f6ab81da273b6d7c2a984ed4cb86089200bf501",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:endpoint'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",
+      "fingerprint": "ea4de1d6027b5df673cc643af008d684c73249834a9be861293143ce082c810f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/keys/provision\"",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "executeCommand",
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-s11-session-hardening.test.ts"
+      ],
+      "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route — the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     }
   ]
 }
