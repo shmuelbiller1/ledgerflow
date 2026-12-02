@@ -58,6 +58,7 @@ Rules that never change:
   `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`
   and `node scripts/ci-doc-tests.mjs` (29 Nov: a docs push without them turned `main` red).
 - Never skip, disable or quarantine a test to get green.
+- **Never edit a migration that has already run** (any file in `supabase/migrations/` that is on `main`). The live database never sees the edit; add a new, idempotent migration instead (2 Dec: #1094 edited three, fixed by #1107).
 - Screens follow [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md). Plan: [`docs/PLAN.md`](docs/PLAN.md) §17, P0 first; skip `[P]` (parked) tasks.
 
 ## 3. Open pull requests (29 Nov)

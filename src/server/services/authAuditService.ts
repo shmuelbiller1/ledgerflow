@@ -5,6 +5,9 @@ import { notify } from './notificationService';
 
 export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh';
 
+export const FAILED_LOGIN_BURST_THRESHOLD = 5;
+export const FAILED_LOGIN_BURST_WINDOW_MS = 15 * 60 * 1000;
+
 export interface AuthAuditEvent {
   uid: string;
   event: AuthAuditEventType;
@@ -16,25 +19,18 @@ export interface AuthAuditEvent {
   timestamp?: string;
 }
 
-/**
- * Records an authentication audit trail event into `loginAudits` and, for `login` events,
- * emits server-verified `USER_LOGIN` rows into workspace `auditLogs` so Access Review and
- * the Audit Evidence Pack read authoritative server timestamps rather than browser writes.
- */
-export async function recordAuthEvent(
-  eventData: AuthAuditEvent,
-  dbOverride?: Firestore
-): Promise<string> {
+export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Firestore): Promise<string> {
   const db = dbOverride || getDb();
   const docRef = db.collection('loginAudits').doc();
   const timestamp = eventData.timestamp || new Date().toISOString();
+  const ip = eventData.ip || 'unknown';
 
-  const auditRecord = {
+  const rec = {
     id: docRef.id,
     uid: eventData.uid,
     event: eventData.event,
     ...(eventData.workspaceId ? { workspaceId: eventData.workspaceId } : {}),
-    ip: eventData.ip || 'unknown',
+    ip,
     userAgent: eventData.userAgent || 'unknown',
     email: eventData.email || '',
     metadata: eventData.metadata || {},
@@ -43,63 +39,89 @@ export async function recordAuthEvent(
   };
 
   try {
-    // S-13: was this a sign-in from a network this person has not signed in from before?
-    // A failed check never stops the sign-in being recorded.
-    const newNetwork = eventData.event === 'login' && eventData.workspaceId
-      ? await isNewSignInNetwork(db, eventData.uid, auditRecord.ip).catch((err: unknown) => {
-        console.warn('[authAuditService] new-network check failed:', err instanceof Error ? err.message : err);
-        return false;
-      })
-      : false;
-    await docRef.set(auditRecord);
-    if (newNetwork && eventData.workspaceId) {
-      await notify(db, {
-        workspaceId: eventData.workspaceId,
-        kind: 'security.new_sign_in',
-        title: 'New sign-in to your account',
-        message: `Your account signed in from a network not seen before (IP ${auditRecord.ip}). If this was not you, sign out all sessions in Settings → Security and change your password.`,
-        eventKey: `new-sign-in:${eventData.uid}:${auditRecord.ip}`,
-        onlyUids: [eventData.uid],
-      });
-    }
+    const newNet =
+      eventData.event === 'login'
+        ? await isNewSignInNetwork(db, eventData.uid, ip).catch(() => false)
+        : false;
 
-    if (eventData.event === 'login') {
-      const targetWorkspaceIds = new Set<string>();
-      if (eventData.workspaceId) {
-        const wsDoc = await db.collection('workspaces').doc(eventData.workspaceId).get();
-        if (wsDoc.exists && isWorkspaceMemberData(wsDoc.data(), { uid: eventData.uid }, eventData.workspaceId)) {
-          targetWorkspaceIds.add(eventData.workspaceId);
+    await docRef.set(rec);
+
+    if (eventData.event === 'login' || eventData.event === 'failed_login') {
+      const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
+      const recipientsFor = (ownerUid: string | null) =>
+        ownerUid && ownerUid !== eventData.uid ? [eventData.uid, ownerUid] : [eventData.uid];
+
+      if (eventData.event === 'login') {
+        if (newNet) {
+          await Promise.all(
+            books.map(({ workspaceId, ownerUid }) =>
+              notify(db, {
+                workspaceId,
+                kind: 'security.new_sign_in',
+                title: 'New sign-in to your account',
+                message: `Your account signed in from a network not seen before (IP ${ip}). If this was not you, sign out all sessions in Settings → Security and change your password.`,
+                eventKey: `new-sign-in:${eventData.uid}:${ip}`,
+                onlyUids: recipientsFor(ownerUid),
+              }),
+            ),
+          );
         }
-      } else {
-        const [ownedSnap, memberSnap] = await Promise.all([
-          db.collection('workspaces').where('uid', '==', eventData.uid).get(),
-          db.collection('workspaces').where('members', 'array-contains', eventData.uid).get(),
-        ]);
-        for (const doc of ownedSnap.docs) targetWorkspaceIds.add(doc.id);
-        for (const doc of memberSnap.docs) targetWorkspaceIds.add(doc.id);
-      }
-
-      await Promise.all(
-        Array.from(targetWorkspaceIds).map((workspaceId) =>
-          writeServerAuditLog(
-            {
-              workspaceId,
-              uid: eventData.uid,
-              email: eventData.email,
-              action: 'USER_LOGIN',
-              entityType: 'auth',
-              entityId: eventData.uid,
-              timestamp,
-              details: {
-                description: 'User authenticated and entered workspace session',
-                loginAuditId: docRef.id,
-                ip: auditRecord.ip,
+        await Promise.all(
+          books.map(({ workspaceId }) =>
+            writeServerAuditLog(
+              {
+                workspaceId,
+                uid: eventData.uid,
+                email: eventData.email,
+                action: 'USER_LOGIN',
+                entityType: 'auth',
+                entityId: eventData.uid,
+                timestamp,
+                details: { description: 'User authenticated and entered workspace session', loginAuditId: docRef.id, ip },
               },
-            },
-            { db }
-          )
-        )
-      );
+              { db },
+            ),
+          ),
+        );
+      } else {
+        const burst = await countRecentFailedLogins(db, eventData.uid, timestamp).catch(() => 0);
+        if (burst >= FAILED_LOGIN_BURST_THRESHOLD && books.length > 0) {
+          const parsedMs = Date.parse(timestamp);
+          const bucket = Number.isFinite(parsedMs) ? Math.floor(parsedMs / FAILED_LOGIN_BURST_WINDOW_MS) : 0;
+          await Promise.all(
+            books.map(async ({ workspaceId, ownerUid }) => {
+              const notified = await notify(db, {
+                workspaceId,
+                kind: 'security.failed_login_burst',
+                title: 'Repeated failed sign-in attempts detected',
+                message: `${burst} failed sign-in attempts were recorded for ${eventData.email || eventData.uid} within 15 minutes (latest IP ${ip}). Review Settings → Security if this was unexpected.`,
+                eventKey: `failed-login-burst:${eventData.uid}:${bucket}`,
+                onlyUids: recipientsFor(ownerUid),
+              });
+              if (notified > 0 || burst === FAILED_LOGIN_BURST_THRESHOLD) {
+                await writeServerAuditLog(
+                  {
+                    workspaceId,
+                    uid: eventData.uid,
+                    email: eventData.email,
+                    action: 'AUTH_FAILED_LOGIN_BURST',
+                    entityType: 'auth',
+                    entityId: eventData.uid,
+                    timestamp,
+                    details: {
+                      description: `Detected ${burst} failed login attempts within 15 minutes`,
+                      failedAttempts: burst,
+                      ip,
+                      loginAuditId: docRef.id,
+                    },
+                  },
+                  { db },
+                );
+              }
+            }),
+          );
+        }
+      }
     }
 
     return docRef.id;
@@ -109,17 +131,69 @@ export async function recordAuthEvent(
   }
 }
 
-/**
- * S-13: true when the person has signed in before, but never from this IP. The first sign-in
- * ever is not "new" (nothing to compare with), and an unknown IP never alerts.
- */
+async function resolveUserWorkspaces(
+  db: Firestore,
+  uid: string,
+  explicitWsId?: string,
+): Promise<Array<{ workspaceId: string; ownerUid: string | null }>> {
+  const seen = new Map<string, string | null>();
+  const ownerOf = (d: Record<string, unknown> | undefined, fallback: string | null = null) =>
+    typeof d?.uid === 'string' && d.uid ? d.uid : fallback;
+
+  if (explicitWsId) {
+    const wsDoc = await db.collection('workspaces').doc(explicitWsId).get();
+    if (wsDoc.exists && isWorkspaceMemberData(wsDoc.data(), { uid }, explicitWsId)) {
+      seen.set(explicitWsId, ownerOf(wsDoc.data()));
+    }
+    return Array.from(seen, ([workspaceId, ownerUid]) => ({ workspaceId, ownerUid }));
+  }
+
+  const [owned, member] = await Promise.all([
+    db.collection('workspaces').where('uid', '==', uid).get(),
+    db.collection('workspaces').where('members', 'array-contains', uid).get(),
+  ]);
+  for (const d of owned.docs) seen.set(d.id, ownerOf(d.data(), uid));
+  for (const d of member.docs) if (!seen.has(d.id)) seen.set(d.id, ownerOf(d.data()));
+
+  const pool = (db as unknown as { pool?: { query?: (sql: string, p?: unknown[]) => Promise<{ rows: Array<{ id: string; owner_uid: string | null }> }> } }).pool;
+  if (typeof pool?.query === 'function') {
+    try {
+      const res = await pool.query(
+        `select id, data->>'uid' as owner_uid from ${db.tableSource('workspaces')} where jsonb_typeof(data->'roles'->$1) = 'string' or (data->'admins'->$1) = 'true'::jsonb`,
+        [uid],
+      );
+      for (const r of res.rows) if (r.id && !seen.has(r.id)) seen.set(r.id, r.owner_uid || null);
+    } catch {
+      // ignore
+    }
+  } else if (typeof (db as unknown as { entries?: unknown }).entries === 'function') {
+    for (const e of (db as unknown as { entries: (c: string) => Array<{ id: string; data: Record<string, unknown> }> }).entries('workspaces')) {
+      if (!seen.has(e.id) && isWorkspaceMemberData(e.data, { uid }, e.id)) seen.set(e.id, ownerOf(e.data));
+    }
+  }
+  return Array.from(seen, ([workspaceId, ownerUid]) => ({ workspaceId, ownerUid }));
+}
+
+export async function countRecentFailedLogins(
+  db: Firestore,
+  uid: string,
+  nowIso: string = new Date().toISOString(),
+): Promise<number> {
+  const ms = Date.parse(nowIso);
+  const cutoff = new Date((Number.isFinite(ms) ? ms : Date.now()) - FAILED_LOGIN_BURST_WINDOW_MS).toISOString();
+  const snap = await db
+    .collection('loginAudits')
+    .where('uid', '==', uid)
+    .where('event', '==', 'failed_login')
+    .where('timestamp', '>=', cutoff)
+    .limit(FAILED_LOGIN_BURST_THRESHOLD + 5)
+    .get();
+  return snap.docs.length;
+}
+
 export async function isNewSignInNetwork(db: Firestore, uid: string, ip: string): Promise<boolean> {
   if (!ip || ip === 'unknown') return false;
-  // Two exact checks over the whole history (a recent-window check would call an old network new).
   const logins = db.collection('loginAudits').where('uid', '==', uid).where('event', '==', 'login');
-  const [anyBefore, fromHere] = await Promise.all([
-    logins.limit(1).get(),
-    logins.where('ip', '==', ip).limit(1).get(),
-  ]);
+  const [anyBefore, fromHere] = await Promise.all([logins.limit(1).get(), logins.where('ip', '==', ip).limit(1).get()]);
   return !anyBefore.empty && fromHere.empty;
 }

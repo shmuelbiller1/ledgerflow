@@ -3,3 +3,4 @@
  */
 export * from '../lib/allocationRules';
 export * from '../lib/aging';
+export * from '../lib/allocationReconciliation';

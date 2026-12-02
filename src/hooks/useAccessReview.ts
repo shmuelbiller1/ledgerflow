@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
 import { useTeamRequests } from './useTeamRequests';
 import { multiFactor } from '../lib/db/auth';
-import { accessReviewRows, TWO_STEP_CHANGED, type AccessReviewRow } from '../lib/accessReview';
+import {
+  accessReviewRows,
+  TWO_STEP_CHANGED,
+  type AccessReviewRow,
+  type MemberSecurityOverride,
+} from '../lib/accessReview';
 
 /**
  * Everything the access review (C-35) and the audit evidence pack (C-36) read: the workspace's
@@ -28,6 +33,7 @@ interface TeamState {
   members: string[];
   ownerUid: string;
   roles: Record<string, string>;
+  memberSecurity?: Record<string, MemberSecurityOverride>;
   error: string;
 }
 
@@ -41,38 +47,62 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
   const auditTruncated = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
   const [team, setTeam] = useState<TeamState>({ status: 'loading', members: [], ownerUid: '', roles: {}, error: '' });
   const [selfTwoStep, setSelfTwoStep] = useState<boolean | null>(null);
+  const teamGenRef = useRef(0);
+  const selfGenRef = useRef(0);
 
   const loadTeam = useCallback(async () => {
+    const gen = ++teamGenRef.current;
     setTeam(current => ({ ...current, status: 'loading', error: '' }));
     try {
-      const [members, roles] = await Promise.all([
-        request(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/members`),
-        request(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/roles`),
+      const encWs = encodeURIComponent(workspaceId);
+      const [members, roles, security] = await Promise.all([
+        request(`/api/v1/workspaces/${encWs}/members`),
+        request(`/api/v1/workspaces/${encWs}/roles`),
+        request(`/api/v1/auth/workspaces/${encWs}/member-security`).catch(() => null),
       ]);
+      if (teamGenRef.current !== gen) return;
+      const memberSecurity =
+        security &&
+        typeof security === 'object' &&
+        security.members &&
+        typeof security.members === 'object' &&
+        !Array.isArray(security.members)
+          ? (security.members as unknown as Record<string, MemberSecurityOverride>)
+          : undefined;
       setTeam({
         status: 'ready',
         members: Array.isArray(members.members) ? members.members : [],
         ownerUid: String(members.ownerUid || roles.ownerUid || workspace?.uid || ''),
         roles: { ...(roles.roles || {}), ...(members.roles || {}) },
+        memberSecurity,
         error: '',
       });
     } catch (err) {
+      if (teamGenRef.current !== gen) return;
       setTeam(current => ({ ...current, status: 'error', error: err instanceof Error ? err.message : 'The workspace members could not be loaded.' }));
     }
   }, [request, workspaceId, workspace?.uid]);
 
-  useEffect(() => { void loadTeam(); }, [loadTeam]);
+  useEffect(() => {
+    void loadTeam();
+    return () => { teamGenRef.current += 1; };
+  }, [loadTeam]);
 
   // Another person's authenticator status belongs to their account: only the reader's own is readable.
   // Re-read on mount, when the authenticator panel reports a change, and on Refresh — an auditor must
   // never get yesterday's "on" after someone turned it off.
   const loadSelf = useCallback(async () => {
+    const gen = ++selfGenRef.current;
     const account = useAuthStore.getState().user;
     if (!account || account.isAnonymous || useAuthStore.getState().isGuest) { setSelfTwoStep(null); return; }
     try {
       const factors = await multiFactor(account).getFactors();
-      setSelfTwoStep(factors.some(factor => factor.status === 'verified'));
-    } catch { setSelfTwoStep(null); }
+      if (selfGenRef.current === gen && useAuthStore.getState().user?.uid === account.uid) {
+        setSelfTwoStep(factors.some(factor => factor.status === 'verified'));
+      }
+    } catch {
+      if (selfGenRef.current === gen) setSelfTwoStep(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -100,6 +130,7 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
     selfUid: user?.uid,
     selfTwoStep,
     emails,
+    memberSecurity: team.memberSecurity,
   }), [team, workspace?.requireTwoStep, auditLogs, user?.uid, selfTwoStep, emails]);
 
   const failure = team.status === 'error'

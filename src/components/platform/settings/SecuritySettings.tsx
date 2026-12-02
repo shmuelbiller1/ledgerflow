@@ -28,6 +28,8 @@ import CrashReportPreference from '../../legal/CrashReportPreference';
 import { BRAND_NAME, BRAND } from '../../../config/brand';
 type AuthenticatorFactor = Awaited<ReturnType<ReturnType<typeof multiFactor>['getFactors']>>[number];
 
+const ActiveSessionsSection = React.lazy(() => import('./ActiveSessionsSection'));
+
 interface LoginAuditEntry {
   id: string;
   event?: string;
@@ -67,7 +69,7 @@ export function RecentSignInsSection() {
       <div className="space-y-1">
         <h3 className="text-base font-black text-[var(--text)] uppercase tracking-tight">Recent Sign-In Activity</h3>
         <p className="text-xs font-medium text-[var(--muted)] leading-relaxed">
-          Up to eight recent server-recorded authentication events for your account; this is not a complete history and may not include failed sign-in attempts.
+          Up to eight recent server-recorded authentication and failed sign-in events for your account.
         </p>
       </div>
       {!available ? <p className="text-xs text-[var(--muted)]">Sign in to view account activity.</p> : current?.error ? (
@@ -207,6 +209,13 @@ export default function SecuritySettings() {
   const lockDate = useLedgerStore(s => s.lockDate);
   const [isResetting, setIsResetting] = useState(false);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const sessionBoundaryKey = useAuthStore(state =>
+    JSON.stringify([
+      state.user?.uid ?? null,
+      state.currentWorkspaceId ?? null,
+      Boolean(state.user && !state.user.isAnonymous && !state.isGuest),
+    ]),
+  );
   const txActions = useTransactionActions();
 
   const handleLockDateChange = async (dateStr: string | null) => {
@@ -308,30 +317,11 @@ export default function SecuritySettings() {
             <TwoStepLoginSettings />
             <PasskeySettings />
 
-            <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="space-y-1">
-                  <h3 className="text-base font-black text-[var(--text)] uppercase tracking-tight">Active Sessions</h3>
-                  <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
-                    Revoke all existing sessions and refresh tokens globally. You will be signed out on all devices.
-                  </p>
-                </div>
-                <button 
-                  onClick={async () => {
-                    try {
-                      await runCommand({ path: '/api/v1/auth/revoke-sessions', method: 'POST' });
-                      toast.success('Sessions revoked. You will be signed out.');
-                    } catch (err) {
-                      toast.error('Failed to revoke sessions: ' + (err as Error).message);
-                    }
-                  }}
-                  className="px-6 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                >
-                  <AlertCircle aria-hidden="true" size={14} />
-                  REVOKE ALL SESSIONS
-                </button>
-            </div>
+            <React.Suspense fallback={<div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs text-[var(--muted)]">Loading active sessions…</div>}>
+              <ActiveSessionsSection key={sessionBoundaryKey} />
+            </React.Suspense>
 
-            <RecentSignInsSection />
+            <RecentSignInsSection key={sessionBoundaryKey} />
 
             <div className="p-6 bg-[var(--ink)]/50 border border-[var(--line)] rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
