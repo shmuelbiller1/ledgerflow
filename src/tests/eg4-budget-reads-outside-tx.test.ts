@@ -12,6 +12,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 
@@ -44,12 +45,14 @@ describe('EG-4: the budget figures are read outside the save\'s transaction', { 
       await db.collection('chartAccounts').doc(a.id).set({ ...a, workspaceId: ws });
     }
     await db.collection('budgets').doc(id('b')).set({ id: id('b'), workspaceId: ws, targetType: 'account', targetId: id('rent'), period: '2026-10', amountCents: 10_000, createdAt: '2026-10-01T00:00:00Z' });
-    // every read of the budget figures, and whether a transaction was open then
-    let open = 0;
+    // every read of the budget figures, and whether a transaction was open then in the same call chain (an
+    // AsyncLocalStorage, not a process-wide counter: a background transaction elsewhere in the process, e.g. on a
+    // slow CI runner, must not make this request's reads look inside one)
+    const insideTx = new AsyncLocalStorage<boolean>();
     const realRun = db.runTransaction.bind(db);
-    (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = (async (fn: never) => { open++; try { return await realRun(fn); } finally { open--; } }) as never;
+    (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = ((fn: never) => insideTx.run(true, () => realRun(fn))) as never;
     const realCollection = db.collection.bind(db);
-    (db as unknown as { collection: typeof db.collection }).collection = ((name: string) => { if (name === 'budgets' || name === 'periodBalances') reads.push({ name, open: open > 0 }); return realCollection(name); }) as never;
+    (db as unknown as { collection: typeof db.collection }).collection = ((name: string) => { if (name === 'budgets' || name === 'periodBalances') reads.push({ name, open: insideTx.getStore() === true }); return realCollection(name); }) as never;
     const express = (await import('express')).default;
     const app = express();
     app.use(express.json());
