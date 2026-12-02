@@ -46,7 +46,7 @@ export function createOriginCheck(env: NodeJS.ProcessEnv = process.env): (origin
     }
 
     // Private-LAN origins (192.168.x.x, 10.x.x.x, 172.16-31.x.x) for development on a
-    // local network. Refused in production: any host on the LAN could otherwise bypass CSRF.
+    // local network. Refused in production: a host on the LAN could otherwise bypass CSRF.
     if (env.NODE_ENV !== 'production' &&
         /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:[0-9]+)?$/.test(origin)) {
       return true;
