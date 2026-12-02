@@ -60,7 +60,7 @@ async function notifyOpener(db: CommandContext['db'], ticket: SupportTicket, bod
 }
 
 export const supportThreadReplyCommand: CommandDefinition<typeof replyInput, SupportMessage> = {
-  name: 'support.reply', input: replyInput, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true,
+  name: 'support.reply', apiKeyScope: 'write:workspaces', input: replyInput, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true,
   async authorizeInput(ctx, input) { await replyTarget(ctx, input); },
   async handler(ctx, tx, input) {
     const { ref, ticket } = await replyTarget(ctx, input, tx);
@@ -105,7 +105,7 @@ export const supportThreadReplyCommand: CommandDefinition<typeof replyInput, Sup
 };
 
 export const supportPlatformStatusCommand: CommandDefinition<typeof statusInput, { ticketId: string; status: string }> = {
-  name: 'support.platformstatus', input: statusInput, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true,
+  name: 'support.platformstatus', apiKeyScope: 'write:workspaces', input: statusInput, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true,
   async authorizeInput(ctx, input) { await moveTarget(ctx, input.ticketId); },
   async handler(ctx, tx, { ticketId, status }) {
     const { ref, ticket } = await moveTarget(ctx, ticketId, tx);

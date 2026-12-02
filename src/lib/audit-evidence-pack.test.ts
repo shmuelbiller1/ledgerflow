@@ -107,10 +107,15 @@ test('the approvals file holds the invoice and pay-run decisions of the period a
   assert.equal(run[9], 'owner@example.test');
 
   const rules = approvalRuleRows(input.workspace);
-  assert.deepEqual(rules.map(row => [row[0], row[1], row[2]]), [['Invoice approval', 'On', '1500.00'], ['Two-person rule', 'On', ''], ['Pay run approval', 'On', '']]);
+  assert.deepEqual(rules.map(row => [row[0], row[1], row[2]]), [['Invoice approval', 'On', '1500.00'], ['Two-person rule', 'On', ''], ['Pay run approval', 'On', ''], ['Payroll posting', 'Off', '']]);
   assert.match(rules[0][3], /waits for an owner or an accountant/);
   const relaxed = approvalRuleRows({ id: 'ws-3', invoiceApproval: { enabled: false, thresholdCents: 150000 } });
-  assert.deepEqual(relaxed.map(row => [row[1], row[2]]), [['Off', ''], ['Off', ''], ['Off', '']]);
+  assert.deepEqual(relaxed.map(row => [row[1], row[2]]), [['Off', ''], ['Off', ''], ['Off', ''], ['Off', '']]);
+  // PY-01: whether pay runs post at all, so the reader knows if payroll figures are booked or forecast
+  const posting = approvalRuleRows({ id: 'ws-4', payrollPosting: true });
+  assert.deepEqual(posting[3].slice(0, 2), ['Payroll posting', 'On']);
+  assert.match(posting[3][3], /post wages, withholding and employer taxes to the ledger/);
+  assert.match(relaxed[3][3], /forecast only/);
 });
 
 test('the access review file is the panel’s own CSV, row for row', () => {

@@ -8,6 +8,7 @@
  * `assert.equal` (see the note at the top of `src/tests/cash-movement-ui.test.tsx`).
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -50,9 +51,9 @@ describe('Since when the books don\'t balance (Data Health)', () => {
     const panel = screen.getByRole('region', { name: /Since when don.t the books balance/ });
     assert.match(panel.textContent || '', /stopped balancing on 2026-03-05/);
     assert.match(panel.textContent || '', /still balanced on 2026-03-01/);
-    assert.match(panel.textContent || '', /off by \$100\.00/, '300.00 of rent against 200.00 out of the bank');
+    assert.match(panel.textContent || '', new RegExp(String.raw`off by ${moneyPattern(10000)}`), '300.00 of rent against 200.00 out of the bank');
     assert.match(panel.textContent || '', /Rent paid from the bank/);
-    assert.match(panel.textContent || '', /off by \$100\.00 \(adds to the difference\)/);
+    assert.match(panel.textContent || '', new RegExp(String.raw`off by ${moneyPattern(10000)} \(adds to the difference\)`));
     assert.match(panel.textContent || '', /Read-only/);
   });
 

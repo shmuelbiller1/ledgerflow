@@ -9,12 +9,15 @@ import { workspaceRole } from './periodLock';
 import { BRAND_NAME } from '../config/brand';
 type Role = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 const BOOKS: Role[] = ['owner', 'accountant', 'bookkeeper'];
+const ADMINS: Role[] = ['owner', 'accountant'];
+const EVERYONE: Role[] = ['owner', 'accountant', 'bookkeeper', 'viewer'];
+const OWNER: Role[] = ['owner'];
 
 export const NOTIFICATION_TYPES = {
   'invoice.sent': { label: 'An invoice was emailed to a customer', roles: BOOKS, tab: 'sales' },
   'invoice.viewed': { label: 'A customer opened an invoice for the first time', roles: BOOKS, tab: 'sales' },
   'estimate.signed': { label: 'A customer signed an estimate online', roles: BOOKS, tab: 'estimates' },
-  'approval.requested': { label: 'An invoice waits for approval', roles: ['owner', 'accountant'] as Role[], tab: 'sales' },
+  'approval.requested': { label: 'An invoice waits for approval', roles: ADMINS, tab: 'sales' },
   'approval.delegated': { label: 'Someone asked you to approve invoices in their place', roles: BOOKS, tab: 'sales' },
   'approval.decided': { label: 'An invoice was approved or sent back', roles: BOOKS, tab: 'sales' },
   'invoice.overdue': { label: 'An invoice became overdue', roles: BOOKS, tab: 'sales' },
@@ -25,30 +28,31 @@ export const NOTIFICATION_TYPES = {
   'recurring.failed': { label: 'A recurring invoice, bill, estimate or entry could not be created', roles: BOOKS, tab: 'recurring' },
   'payment.received': { label: 'A customer payment was received', roles: BOOKS, tab: 'payments' },
   'payment.failed': { label: "A customer's online payment did not go through", roles: BOOKS, tab: 'sales' },
-  'subscription.payment_failed': { label: `The ${BRAND_NAME} plan could not be charged`, roles: ['owner'] as Role[], tab: 'settings' },
+  'subscription.payment_failed': { label: `The ${BRAND_NAME} plan could not be charged`, roles: OWNER, tab: 'settings' },
   'email.bounced': { label: 'An email to a customer bounced or was marked as spam', roles: BOOKS, tab: 'sales' },
   'bank.disconnected': { label: 'A bank connection needs to be reconnected', roles: BOOKS, tab: 'banking' },
-  'member.invited': { label: 'Someone was invited to the workspace', roles: ['owner'] as Role[], tab: 'settings' },
-  'member.joined': { label: 'Someone joined the workspace', roles: ['owner', 'accountant'] as Role[], tab: 'settings' },
-  'member.role_changed': { label: 'Your role in a workspace changed', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'settings' },
-  'query.asked': { label: 'Someone asked a question about an entry', roles: ['owner', 'accountant'] as Role[], tab: 'client-queries' },
+  'member.invited': { label: 'Someone was invited to the workspace', roles: OWNER, tab: 'settings' },
+  'member.joined': { label: 'Someone joined the workspace', roles: ADMINS, tab: 'settings' },
+  'member.role_changed': { label: 'Your role in a workspace changed', roles: EVERYONE, tab: 'settings' },
+  'query.asked': { label: 'Someone asked a question about an entry', roles: ADMINS, tab: 'client-queries' },
   'query.answered': { label: 'A question about an entry was answered', roles: BOOKS, tab: 'client-queries' },
-  'task.assigned': { label: 'Someone gave you a task', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'tasks' },
-  'task.done': { label: 'A task you gave was done', roles: ['owner', 'accountant', 'bookkeeper'] as Role[], tab: 'tasks' },
-  'mention.query': { label: 'Someone mentioned you in a question about an entry', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'client-queries' },
-  'time.decided': { label: 'Time you submitted was approved or sent back', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'time' },
-  'record.changed': { label: 'A record you watch changed', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'tasks' },
-  'mention.task': { label: 'Someone mentioned you in a task', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'tasks' },
-  'health.problem': { label: 'The nightly check found a new problem in the books', roles: ['owner', 'accountant'] as Role[], tab: 'data-health' },
-  'reconciliation.discrepancy': { label: 'A reconciled bank account no longer matches its statement', roles: ['owner', 'accountant'] as Role[], tab: 'reconciliation' },
-  'transaction.unusual': { label: 'An entry far bigger than its account usually sees', roles: ['owner', 'accountant'] as Role[], tab: 'transactions' },
-  'close.reminder': { label: 'A reminder to close last month', roles: ['owner', 'accountant'] as Role[], tab: 'month-end-close' },
-  'budget.exceeded': { label: 'A budget was overspent', roles: ['owner', 'accountant'] as Role[], tab: 'budgets' },
-  'cash.low': { label: 'Cash fell below the amount set in Settings → Alerts', roles: ['owner', 'accountant'] as Role[], tab: 'dashboard' },
+  'task.assigned': { label: 'Someone gave you a task', roles: EVERYONE, tab: 'tasks' },
+  'task.done': { label: 'A task you gave was done', roles: BOOKS, tab: 'tasks' },
+  'mention.query': { label: 'Someone mentioned you in a question about an entry', roles: EVERYONE, tab: 'client-queries' },
+  'time.decided': { label: 'Time you submitted was approved or sent back', roles: EVERYONE, tab: 'time' },
+  'record.changed': { label: 'A record you watch changed', roles: EVERYONE, tab: 'tasks' },
+  'mention.task': { label: 'Someone mentioned you in a task', roles: EVERYONE, tab: 'tasks' },
+  'health.problem': { label: 'The nightly check found a new problem in the books', roles: ADMINS, tab: 'data-health' },
+  'reconciliation.discrepancy': { label: 'A reconciled bank account no longer matches its statement', roles: ADMINS, tab: 'reconciliation' },
+  'transaction.unusual': { label: 'An entry far bigger than its account usually sees', roles: ADMINS, tab: 'transactions' },
+  'close.reminder': { label: 'A reminder to close last month', roles: ADMINS, tab: 'month-end-close' },
+  'budget.exceeded': { label: 'A budget was overspent', roles: ADMINS, tab: 'budgets' },
+  'cash.low': { label: 'Cash fell below the amount set in Settings → Alerts', roles: ADMINS, tab: 'dashboard' },
   'asset.reminder': { label: "A fixed asset's warranty ends or its insurance renews soon", roles: BOOKS, tab: 'assets' },
-  'payroll.approval_requested': { label: 'A pay run waits for your approval', roles: ['owner'] as Role[], tab: 'payroll' },
-  'security.new_sign_in': { label: 'Your account signed in from a new network (IP address)', roles: ['owner', 'accountant', 'bookkeeper', 'viewer'] as Role[], tab: 'settings' },
-  'payroll.decided': { label: 'A pay run you prepared was approved or sent back', roles: ['owner', 'accountant'] as Role[], tab: 'payroll' },
+  'payroll.approval_requested': { label: 'A pay run waits for your approval', roles: OWNER, tab: 'payroll' },
+  'security.new_sign_in': { label: 'Your account signed in from a new network (IP address)', roles: EVERYONE, tab: 'settings' },
+  'security.failed_login_burst': { label: 'Repeated failed sign-in attempts on an account', roles: EVERYONE, tab: 'settings' },
+  'payroll.decided': { label: 'A pay run you prepared was approved or sent back', roles: ADMINS, tab: 'payroll' },
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;

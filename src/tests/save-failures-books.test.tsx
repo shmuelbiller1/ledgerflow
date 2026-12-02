@@ -122,6 +122,9 @@ const STATEMENT = ['!Type:Bank', 'D02/10/2026', 'T-250.00', 'PPayment to credit 
 
 describeSaveFailures({
   name: 'bank statement import (review dialog)',
+  // QIF has no currency and is refused on other books before anything is saved (that refusal: the QIF
+  // test in bank-statement-import-ui); here the save itself is under test
+  currency: 'USD',
   async open() {
     seedA();
     importerClosed = 0;

@@ -53,6 +53,66 @@ function worksheetRow(row: Form856Row, year: string): string[] {
   ];
 }
 
+/** Review #1062: a group of the year's withholding payments left out of the totals, by reason and currency. */
+export interface Form856Exclusion {
+  reason: 'unposted' | 'currency' | 'invalid';
+  /** the payments' own currency: amounts here are never added to another currency's */
+  currency: string;
+  payments: number;
+  paidCents: number;
+  withheldCents: number;
+}
+
+export interface Form856Dataset {
+  /** posted, book-currency, valid payments of the year: what the screen totals and the CSVs are built from */
+  included: Form856ReviewPayment[];
+  excluded: Form856Exclusion[];
+  blockers: string[];
+}
+
+const safeSum = (a: number, b: number | undefined) => a + (Number.isSafeInteger(b) ? (b as number) : 0);
+
+/**
+ * Review #1062: the one validated dataset of a year's withholding payments. The screen used to total every
+ * payment of the year (drafts, and other currencies added to shekels); the screen, the review worksheet and
+ * the authority CSV now all read `included`, and what was left out is listed by reason and currency.
+ */
+export function form856Dataset(payments: readonly Form856ReviewPayment[], year: string, homeCurrency: string): Form856Dataset {
+  const blockers: string[] = [];
+  const bookCurrency = homeCurrency.trim().toUpperCase();
+  if (!/^\d{4}$/.test(year) || year === '0000') blockers.push('Select a valid four-digit tax year.');
+  if (!/^[A-Z]{3}$/.test(bookCurrency)) blockers.push('A valid home currency is required.');
+  const included: Form856ReviewPayment[] = [];
+  const groups = new Map<string, Form856Exclusion>();
+  const exclude = (reason: Form856Exclusion['reason'], currency: string, payment: Form856ReviewPayment) => {
+    const key = `${reason}|${currency}`;
+    const g = groups.get(key) || { reason, currency, payments: 0, paidCents: 0, withheldCents: 0 };
+    groups.set(key, { ...g, payments: g.payments + 1, paidCents: safeSum(g.paidCents, payment.amountCents), withheldCents: safeSum(g.withheldCents, payment.withheldCents) });
+  };
+  for (const payment of payments) {
+    if (!isForm856Payment(payment) || form856Year(payment.date) !== year) continue;
+    const currency = (payment.currency || bookCurrency).trim().toUpperCase();
+    const amountsOk = safeCents(payment.amountCents) && safeCents(payment.vatCents) && safeCents(payment.withheldCents)
+      && (payment.vatCents ?? 0) <= payment.amountCents && (payment.withheldCents ?? 0) <= payment.amountCents;
+    if (!validDate(payment.date) || !amountsOk) {
+      if (!validDate(payment.date)) blockers.push('A withholding payment has an invalid date.');
+      if (!amountsOk) blockers.push('A payment has invalid minor-unit amounts or inconsistent VAT/withholding.');
+      exclude('invalid', currency, payment);
+    } else if (payment.status !== 'posted') {
+      blockers.push('A draft or unverified-status payment has withholding in this year.');
+      exclude('unposted', currency, payment);
+    } else if (!/^[A-Z]{3}$/.test(currency) || currency !== bookCurrency) {
+      blockers.push('Foreign/unknown-currency payments require verified conversion before this worksheet can be exported.');
+      exclude('currency', currency, payment);
+    } else {
+      included.push(payment);
+    }
+  }
+  const order = { unposted: 0, currency: 1, invalid: 2 } as const;
+  const excluded = [...groups.values()].sort((a, b) => order[a.reason] - order[b.reason] || a.currency.localeCompare(b.currency));
+  return { included, excluded, blockers: [...new Set(blockers)] };
+}
+
 /**
  * Validate the source BEFORE handing the existing report totals to a CSV.
  * A posted foreign-currency payment mixes document amount with the saved
@@ -64,35 +124,14 @@ export function form856ReviewExport(
   year: string,
   homeCurrency: string,
 ): Form856ReviewExport {
-  const blockers: string[] = [];
+  const dataset = form856Dataset(payments, year, homeCurrency);
+  const blockers: string[] = [...dataset.blockers];
   const notices = [
     'Review worksheet only; NOT an Israeli Tax Authority Form 856 upload or filing.',
     'Verify complete posted payment history, withholding classifications, payer details and amounts with an accountant.',
     'Contains taxpayer identifiers: store and share the downloaded file securely.',
   ];
-  const bookCurrency = homeCurrency.trim().toUpperCase();
-  if (!/^\d{4}$/.test(year) || year === '0000') blockers.push('Select a valid four-digit tax year.');
-  if (!/^[A-Z]{3}$/.test(bookCurrency)) blockers.push('A valid home currency is required.');
-
-  const selected = payments.filter(payment =>
-    isForm856Payment(payment) && form856Year(payment.date) === year
-  );
-  for (const payment of selected) {
-    if (payment.status !== 'posted') {
-      blockers.push('A draft, void or unverified-status payment has withholding in this year.');
-    }
-    if (!validDate(payment.date)) blockers.push('A withholding payment has an invalid date.');
-    const currency = (payment.currency || bookCurrency).trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency) || currency !== bookCurrency) {
-      blockers.push('Foreign/unknown-currency payments require verified conversion before this worksheet can be exported.');
-    }
-    if (!safeCents(payment.amountCents) || !safeCents(payment.vatCents) ||
-        !safeCents(payment.withheldCents) || (payment.vatCents ?? 0) > payment.amountCents ||
-        (payment.withheldCents ?? 0) > payment.amountCents) {
-      blockers.push('A payment has invalid minor-unit amounts or inconsistent VAT/withholding.');
-    }
-  }
-  const reportRows = form856Rows([...selected], year);
+  const reportRows = form856Rows(dataset.included, year);
   if (reportRows.some(row =>
     !safeCents(row.paidCents) || !safeCents(row.baseCents) ||
     !safeCents(row.withheldCents) || !Number.isSafeInteger(row.payments) ||

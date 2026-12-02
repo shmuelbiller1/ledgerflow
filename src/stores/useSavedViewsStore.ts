@@ -2,7 +2,7 @@ import type { AppTab } from '../types';
 import { create } from 'zustand';
 import { Transaction, ChartAccount } from '../types';
 import { useUIStore } from './useUIStore';
-import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, isTransactionInDateRange } from '../lib/txFilters';
+import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, baseAbsoluteTotal, isTransactionInDateRange } from '../lib/txFilters';
 
 export interface SavedViewFilter {
   searchTerm?: string;
@@ -335,7 +335,7 @@ export function computeSavedViewMetrics(
   transactions.forEach((tx) => {
     if (!tx || !isPostable(tx)) return;
 
-    const absAmt = Math.abs(tx.totalAmountCents || 0);
+    const absAmt = baseAbsoluteTotal(tx); // review on #1070: the bounds are in the books' currency
     if (filter.minAmountCents !== undefined && absAmt < filter.minAmountCents) return;
     if (filter.maxAmountCents !== undefined && absAmt > filter.maxAmountCents) return;
 

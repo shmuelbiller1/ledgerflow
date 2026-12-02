@@ -22,7 +22,14 @@ export class ServerCommandError extends Error {
    * person submit it again with a fresh id, recording it twice. A caller that can live without the
    * answer (it already knows the id it generated) should treat this as success.
    */
-  constructor(readonly status: number, message: string, readonly body?: unknown, readonly accepted = false, readonly requestId?: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body?: unknown,
+    readonly accepted = false,
+    readonly retryAfter?: string | null,
+    readonly requestId?: string,
+  ) {
     super(message);
     this.name = 'ServerCommandError';
   }
@@ -84,6 +91,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   // `token: null` is the explicit "no session yet" a public page passes. `??` would treat it as
   // missing and attach the signed-in person's credentials to a request that must not have them.
   const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
   const res = await fetch(path, {
     method,
     ...(signal ? { signal } : {}),
@@ -92,16 +100,15 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
-    ...(form ? { body: form }
-      : rawBody !== undefined ? { body: rawBody }
-        : body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(payload === undefined ? {} : { body: payload }),
   });
   if (!res.ok) {
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
-    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, requestIdOf(res));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res));
   }
+  const cutOff = 'The answer from the server was cut off. Try again.';
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
   // the hand-typed calls these replaced read those with `res.json().catch(() => ({}))` — so treating
@@ -111,7 +118,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   try {
     text = await res.text();
   } catch {
-    throw new ServerCommandError(res.status, 'The answer from the server was cut off. Try again.', undefined, false, requestIdOf(res));
+    throw new ServerCommandError(res.status, cutOff, undefined, false, undefined, requestIdOf(res));
   }
   if (text.trim() === '') raw = null;
   else {
@@ -121,10 +128,34 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
       // 200 headers, a body, and a connection cut in the middle of it. `accepted` says the server took
       // the request: an export must not read this as an empty archive, and a journal must not tell the
       // person to submit it again — both are marked here rather than guessed at by each caller.
-      throw new ServerCommandError(res.status, 'The answer from the server was cut off. Try again.', undefined, true, requestIdOf(res));
+      throw new ServerCommandError(res.status, cutOff, undefined, true, undefined, requestIdOf(res));
     }
   }
   return parse ? parse(raw) : raw as T;
+}
+
+/**
+ * Run an authenticated binary download (such as `.xlsx` or PDF export) through the shared API transport.
+ */
+export async function runBlobCommand(request: Omit<CommandRequest<Blob>, 'parse'>): Promise<Blob> {
+  const { path, method = 'GET', body, rawBody, form, signal, headers } = request;
+  const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
+  const res = await fetch(path, {
+    method,
+    ...(signal ? { signal } : {}),
+    headers: {
+      ...(body === undefined && rawBody === undefined || form ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    ...(payload === undefined ? {} : { body: payload }),
+  });
+  if (!res.ok) {
+    const refusal = await res.json().catch(() => ({}));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'));
+  }
+  return res.blob();
 }
 
 /**

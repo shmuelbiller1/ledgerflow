@@ -254,12 +254,12 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
           disabled={saving || !canImport}
           onChange={e => { const file = e.target.files?.[0]; if (file) void read(file); e.target.value = ''; }}
         />
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-700 rounded-xl text-[11px] font-semibold uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-50">
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-700 rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-50">
           <Upload size={14} aria-hidden="true" /> Upload Xero CSV
         </button>
-        {loading && <span className="text-[11px] text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading your lists…</span>}
-        {!canImport && <span className="text-[11px] text-rose-600">A viewer cannot import documents.</span>}
-        {fileName && <span className="text-[11px] text-[var(--muted)]">{fileName}</span>}
+        {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading your lists…</span>}
+        {!canImport && <span className="text-xs text-rose-600">A viewer cannot import documents.</span>}
+        {fileName && <span className="text-xs text-[var(--muted)]">{fileName}</span>}
       </div>
 
       {error && <p role="alert" className="text-sm text-rose-600 inline-flex items-start gap-2"><AlertCircle size={15} aria-hidden="true" className="mt-0.5" />{error}</p>}
@@ -314,7 +314,7 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
             type="button"
             onClick={() => void save()}
             disabled={saving || !canImport || preview.ready.length === 0}
-            className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wider',
+            className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider',
               'bg-[var(--brass)] text-white hover:opacity-90 disabled:opacity-50')}
           >
             {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}

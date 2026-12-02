@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import MileageRatesReportView from '../components/reporting/MileageRatesReportView';
 
 describe('Mileage rates report', () => {
@@ -19,5 +19,17 @@ describe('Mileage rates report', () => {
     // table has rows
     assert.ok(screen.getByRole('table'));
     assert.match(text, /IRS standard mileage rates/);
+  });
+});
+
+describe('Mileage rates report units (MU-01 follow-up)', () => {
+  afterEach(() => cleanup());
+  test('the rate column reads 72.5¢ for 2026, not 725.0¢, and 2027 has no row', () => {
+    render(<MileageRatesReportView />);
+    const text = document.body.textContent || '';
+    assert.match(text, /72\.5¢ per mile/);
+    assert.doesNotMatch(text, /(?<![\d-])\d{3,}\.\d¢ per mile/, 'no rate is shown ten times too large');
+    fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-03-01' } });
+    assert.match(document.body.textContent || '', /No row covers that date/);
   });
 });

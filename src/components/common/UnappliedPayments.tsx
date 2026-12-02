@@ -7,10 +7,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { applicableDocuments, suggestApplication, unappliedPayments, type AdvancePayment, type ApplicableDocument } from '../../lib/advancePayments';
 
-const centsText = (cents: number) => (cents / 100).toFixed(2);
 
 /**
  * Money a customer paid before the invoice (a deposit) or paid to a vendor before the bill (a prepayment)
@@ -50,18 +49,19 @@ export default function UnappliedPayments({ side, partyId }: { side: 'customer' 
   const start = (p: AdvancePayment & { unappliedCents: number }) => {
     const docs = applicableDocuments(p, (received ? invoices : bills) || [], partyId, baseCurrency);
     const suggested = suggestApplication(p.unappliedCents, docs.map(d => ({ id: d.doc.id, dueCents: d.dueCents })));
-    setAmounts(Object.fromEntries(Object.entries(suggested).map(([id, cents]) => [id, centsText(cents)])));
+    setAmounts(Object.fromEntries(Object.entries(suggested).map(([id, cents]) => [id, formatDecimal(cents, p.currency || baseCurrency)])));
     setOpenId(p.id);
   };
+  const currency = open?.currency || baseCurrency;
+  // MU-01: amounts are typed in the payment's currency, so its own minor units
   const chosen = documents
-    .map(d => ({ documentId: d.doc.id, documentType: docWord as 'invoice' | 'bill', amountCents: readAmountCents(amounts[d.doc.id]) ?? 0, dueCents: d.dueCents }))
+    .map(d => ({ documentId: d.doc.id, documentType: docWord as 'invoice' | 'bill', amountCents: readAmountCents(amounts[d.doc.id], { currency }) ?? 0, dueCents: d.dueCents }))
     .filter(a => a.amountCents > 0);
   // a typed amount that is not an amount ('1.2.3') is refused, not dropped as if left blank
-  const badAmount = documents.some(d => (amounts[d.doc.id] || '').trim() !== '' && readAmountCents(amounts[d.doc.id]) === null);
+  const badAmount = documents.some(d => (amounts[d.doc.id] || '').trim() !== '' && readAmountCents(amounts[d.doc.id], { currency }) === null);
   const total = chosen.reduce((sum, a) => sum + a.amountCents, 0);
   const tooMuch = open ? total > open.unappliedCents : false;
   const overDue = chosen.find(a => a.amountCents > a.dueCents);
-  const currency = open?.currency || baseCurrency;
 
   const apply = async () => {
     if (!open || busy) return;

@@ -180,7 +180,7 @@ export function RecordPage({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {metrics.map(metric => (
             <div key={metric.id} className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">{metric.label}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{metric.label}</p>
               <div className={cn('mt-1.5 text-xl font-mono font-bold tabular-nums', METRIC_TONE[metric.tone || 'default'])}>
                 {metric.value}
               </div>

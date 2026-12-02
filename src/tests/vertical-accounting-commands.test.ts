@@ -125,7 +125,10 @@ test('the command posts on the runner\'s transaction and leaves idempotency to t
 
   // and neither handler reaches for the address's standalone idempotent path, which would open its own
   // transaction. Read the source rather than trusting the shape: this is the bug that was caught.
-  const source = readFileSync(path.join(process.cwd(), 'src/server/commands/verticalAccounting.ts'), 'utf8');
+  const source = [
+    readFileSync(path.join(process.cwd(), 'src/server/commands/verticalAccounting.ts'), 'utf8'),
+    readFileSync(path.join(process.cwd(), 'src/extensions/verticalAccounting/verticalAccountingCommands.ts'), 'utf8'),
+  ].join('\n');
   assert.doesNotMatch(source, /await\s+postJournalDocument\s*\(/, 'a command must not open its own transaction');
   assert.match(source, /\bpostJournalDocumentInTransaction\(/, 'it writes on the transaction it is given');
   assert.match(source, /\bprepareJournalDocument\(/, 'and reads ahead of it');

@@ -5,9 +5,8 @@
  * so the commands add the registered door — the runner checks the workspace, the caller's role, the
  * plan and the period in one order — and the routes keep their legacy answers.
  *
- * The service keeps its own transaction (`db.runTransaction`), which is why these commands do not
- * touch the runner's transaction: the service's reads follow its writes, which only its own
- * transaction allows. That is the same shape the payment batch's credit and deposit commands use.
+ * Each service accepts `outerTx` (`tx`) from `commandExecutor` so ledger mutations, asset status updates,
+ * audit log entries, and domain outbox events commit in one atomic transaction.
  *
  * None of them declares `dated`. A closed period is the service's own answer — a 409 in its own
  * words, after it has looked at the asset and the workspace's lock — and the runner's dated check
@@ -46,13 +45,13 @@ type AssetDisposeInput = z.output<typeof assetDisposeInput>;
 type DisposalResult = { transactionId: string; gainLossCents: number; catchUpCents: number };
 
 export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, DisposalResult> = {
-  name: 'asset.dispose',
+  name: 'asset.dispose', apiKeyScope: 'write:transactions',
   input: assetDisposeInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetDisposeInput) {
+  async handler(ctx, tx, input: AssetDisposeInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the date it was sold or scrapped'), { status: 400 });
-    return disposeAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<DisposalResult>;
+    return disposeAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<DisposalResult>;
   },
   async preview(ctx, input: AssetDisposeInput) {
     return {
@@ -82,12 +81,12 @@ export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, Di
 export const assetUndoDisposalInput = assetPath;
 
 export const assetUndoDisposalCommand: CommandDefinition<typeof assetUndoDisposalInput, Record<string, unknown>> = {
-  name: 'asset.undispose',
+  name: 'asset.undispose', apiKeyScope: 'write:transactions',
   input: assetUndoDisposalInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, assetId } = input;
-    return undoDisposal(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+    return undoDisposal(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return { title: 'Undo the latest disposal', lines: [`Takes back the sale recorded on ${input.assetId}`, 'Its entry is voided while its date is open'] };
@@ -117,13 +116,13 @@ export const assetTransferInput = assetPath.extend({
 type AssetTransferInput = z.output<typeof assetTransferInput>;
 
 export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, Record<string, unknown>> = {
-  name: 'asset.transfer',
+  name: 'asset.transfer', apiKeyScope: 'write:transactions',
   input: assetTransferInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetTransferInput) {
+  async handler(ctx, tx, input: AssetTransferInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the day it moved'), { status: 400 });
-    return transferAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<Record<string, unknown>>;
+    return transferAsset(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -147,11 +146,11 @@ export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, 
 export const assetUndoTransferInput = assetPath;
 
 export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransferInput, Record<string, unknown>> = {
-  name: 'asset.undotransfer',
+  name: 'asset.undotransfer', apiKeyScope: 'write:transactions',
   input: assetUndoTransferInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
-    return undoTransfer(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoTransfer(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo the latest move', lines: ['Its entry is voided while its date is open'] };
@@ -178,13 +177,13 @@ export const assetPlaceInServiceInput = assetPath.extend({
 type AssetPlaceInServiceInput = z.output<typeof assetPlaceInServiceInput>;
 
 export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInServiceInput, Record<string, unknown>> = {
-  name: 'asset.placeservice',
+  name: 'asset.placeservice', apiKeyScope: 'write:transactions',
   input: assetPlaceInServiceInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input: AssetPlaceInServiceInput) {
+  async handler(ctx, tx, input: AssetPlaceInServiceInput) {
     const { workspaceId: _bodyWorkspaceId, assetId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the day and the account it belongs in'), { status: 400 });
-    return placeInService(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }) as Promise<Record<string, unknown>>;
+    return placeInService(ctx.db, { workspaceId: ctx.workspaceId, assetId, uid: ctx.actor, email: ctx.email, ...rest }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -208,11 +207,11 @@ export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInSe
 export const assetUndoPlaceInServiceInput = assetPath;
 
 export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoPlaceInServiceInput, Record<string, unknown>> = {
-  name: 'asset.undoplaceservice',
+  name: 'asset.undoplaceservice', apiKeyScope: 'write:transactions',
   input: assetUndoPlaceInServiceInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
-    return undoPlaceInService(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoPlaceInService(ctx.db, { workspaceId: ctx.workspaceId, assetId: input.assetId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo placing it in service', lines: ['Only while nothing happened to the asset since'] };
@@ -263,7 +262,7 @@ type AssetRow = Record<string, unknown> & {
 export type AssetCostAdded = { assetId: string; purchasePriceCents: number; additions: number };
 
 export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditionInput, AssetCostAdded> = {
-  name: 'asset.costaddition',
+  name: 'asset.costaddition', apiKeyScope: 'write:transactions',
   input: assetCostAdditionInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: CostInput) {

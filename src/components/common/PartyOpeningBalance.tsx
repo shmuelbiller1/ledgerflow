@@ -36,7 +36,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   if (!canEdit) return <span className="text-[var(--muted)]">None</span>;
 
   const add = async () => {
-    const cents = parseInlineValue('money', amount);
+    const cents = parseInlineValue('money', amount, currency); // MU-01: the books' minor units
     if (typeof cents !== 'number' || cents <= 0) { toast.error('Enter an amount above 0'); return; }
     setBusy(true);
     try {

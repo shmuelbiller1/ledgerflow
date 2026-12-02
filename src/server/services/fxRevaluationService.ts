@@ -362,6 +362,13 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     }
 
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
+    // AUP-34: once the scheduled reversal's date has come, it has taken effect and reports up to today
+    // already count it; the revaluation is fully reversed. Voiding it now (and posting a mirror today)
+    // would rewrite every as-of balance in between, so there is nothing left to undo.
+    const scheduledDate = String(scheduledData.date || '').slice(0, 10);
+    if (scheduledDate && scheduledDate <= today) {
+      throw new FxRevaluationError(409, `The revaluation for ${date} already reversed itself on ${scheduledDate}, so there is nothing to undo. Run a new revaluation if the rates need correcting.`);
+    }
     const lines = reversalLines(((found.lines as Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>) || []).map(l => ({
       accountId: l.accountId,
       accountName: String(l.accountName || ''),
@@ -380,7 +387,7 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     ledgerMark(t, db.collection('transactions').doc(String(found.id)), { reversalEventId: reversal.id, updatedAt: now });
     // The active scheduled entry was checked above and is voided in the same transaction as this
     // mirror. It stays in the audit trail; isPostable drops it so it cannot reverse the entry twice.
-    t.update(scheduled, { status: 'void', voidedReason: `Undone early, with an entry dated ${today}`, updatedAt: now });
+    ledgerMark(t, scheduled, { status: 'void', voidedReason: `Undone early, with an entry dated ${today}`, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.user.uid, email: input.user.email,
       action: 'FX_REVALUATION_UNDONE', entityType: 'workspace', entityId: input.workspaceId,

@@ -62,16 +62,22 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const { addEntity } = useEntityOperations();
 
   // Parse natural language intent live from search query
-  const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return parseNaturalLanguageEntry(query);
-  }, [query]);
-
   // EU-B6: the account comes from the bank rules or the payee's history, never "the first expense account"; the
   // preview is in the workspace currency and is confirmed before anything posts
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in
+  const parsedIntent: ParsedCommandIntent = useMemo(() => {
+    return parseNaturalLanguageEntry(query, workspace?.currency || 'USD');
+  }, [query, workspace?.currency]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   const [confirming, setConfirming] = useState(false);
+  // MU-01 (review on #1070): a preview confirmed in one currency is never posted after the books switch currency
+  const [confirmCurrency, setConfirmCurrency] = useState(workspace?.currency);
+  if (confirmCurrency !== workspace?.currency) {
+    setConfirmCurrency(workspace?.currency);
+    setConfirming(false);
+  }
   const workspaceId = workspace?.id;
   const [rules] = useBankRules(workspaceId, isOpen);
   const plan = useMemo(() => {
@@ -485,7 +491,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 }}
                 disabled={isExecuting}
               />
-              <div className="px-2 py-1 bg-gray-100 text-gray-500 rounded text-[10px] font-mono uppercase tracking-widest hidden sm:block">
+              <div className="px-2 py-1 bg-gray-100 text-gray-500 rounded text-xs font-mono uppercase tracking-widest hidden sm:block">
                 ESC to close
               </div>
             </div>

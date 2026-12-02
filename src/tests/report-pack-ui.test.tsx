@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -29,7 +30,7 @@ test('a refused section keeps choices and blocks print; retry prints only a full
   // H-8: the same day (31 Jan 2024), written the way the reader's date format writes it
   assert.match(view.getByText(/It is not a historical balance/).textContent!, /Jan 31, 2024/);
   const section = view.getByRole('region', { name: 'Receivables aging' });
-  assert.match(within(section).getByRole('row', { name: /Total outstanding/ }).textContent!, /123\.45/);
+  assert.match(within(section).getByRole('row', { name: /Total outstanding/ }).textContent!, new RegExp(moneyPattern(12345)));
   assert.ok(calls.every(url => !url.includes('/aging') || !url.includes('2024')));
   fireEvent.click(view.getByRole('checkbox', { name: 'Receivables aging' })); assert.ok(print.disabled);
 });

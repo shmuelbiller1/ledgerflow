@@ -23,11 +23,32 @@ interface Usage {
   seats: Meter;
   storageMb: Meter;
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
-  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; limits: { modelTurns: number; costCents: number } | null };
+  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; limits: { modelTurns: number; costCents: number } | null;
+    credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
 }
 
 /** Near a limit from 80% on, so it is seen before anything is refused. */
 export const NEAR_LIMIT = 0.8;
+
+function isUsage(value: unknown): value is Usage {
+  if (!value || typeof value !== 'object') return false;
+  const u = value as Record<string, unknown>;
+  const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  const meter = (v: unknown) => !!v && typeof v === 'object' && number((v as Meter).used) && number((v as Meter).limit);
+  if (typeof u.plan !== 'string' || typeof u.unlimited !== 'boolean' || !meter(u.seats) || !meter(u.storageMb)) return false;
+  if (['entities', 'firmClients', 'rentalUnits', 'paymentVolumeCents'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
+  if (u.entries !== undefined) {
+    if (!u.entries || typeof u.entries !== 'object') return false;
+    const entries = u.entries as { used?: unknown; limit?: unknown };
+    if (!number(entries.used) || !(entries.limit === null || number(entries.limit))) return false;
+  }
+  if (u.assistant !== undefined) {
+    if (!u.assistant || typeof u.assistant !== 'object') return false;
+    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && number(a.limits.modelTurns) && number(a.limits.costCents)))) return false;
+  }
+  return true;
+}
 
 /**
  * Strategy 7 + L-15 on Settings → Billing: shows value-aligned meters (companies/entities,
@@ -36,25 +57,27 @@ export const NEAR_LIMIT = 0.8;
  */
 export default function UsagePanel() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const [usage, setUsage] = useState<Usage | null>(null);
+  const uid = useAuthStore(s => s.user?.uid);
+  const [version, setVersion] = useState(0);
+  const key = JSON.stringify([workspaceId, uid, version]);
+  const [result, setResult] = useState<{ key: string; usage?: Usage; error?: string } | null>(null);
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!workspaceId || !uid) return;
     let live = true;
     (async () => {
-      const body = await runCommand<{ usage?: Usage }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/usage` });
-      return body?.usage ?? null;
+      const body = await runCommand<{ usage?: unknown }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/usage` });
+      if (!isUsage(body?.usage)) throw new Error('The server returned invalid usage data.');
+      return body.usage;
     })()
-      .then(u => {
-        if (live) setUsage(u);
-      })
-      .catch(() => {
-        if (live) setUsage(null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [workspaceId]);
-  if (!usage) return null;
+      .then(usage => { if (live) setResult({ key, usage }); })
+      .catch(err => { if (live) setResult({ key, error: err instanceof Error ? err.message : 'Usage could not be loaded.' }); });
+    return () => { live = false; };
+  }, [workspaceId, uid, key]);
+  if (!workspaceId || !uid) return null;
+  const current = result?.key === key ? result : null;
+  if (current?.error) return <section aria-label="Usage"><p role="alert">Could not load usage: {current.error} <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">Retry loading usage</button></p></section>;
+  if (!current?.usage) return <section aria-label="Usage"><p role="status">Loading usage…</p></section>;
+  const usage = current.usage;
 
   const rows: Array<{
     label: string;
@@ -98,7 +121,17 @@ export default function UsagePanel() {
     // only answers that needed an AI model count; answers read straight from the books are free
     const refusal = 'The assistant’s AI limit for this month is reached: questions that need AI are refused until next month or a plan change. Answers read straight from your books still work.';
     rows.push({ label: 'Assistant answers using AI (this month)', used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, refusalNoun: 'AI answers', refusal });
-    rows.push({
+    const credits = usage.assistant.credits;
+    if (credits && !credits.unlimited) rows.push({
+      label: `AI credits (this month, reset ${credits.resetsOn})`,
+      // compared unrounded with the limit, as the server does; rounded only for display
+      used: credits.used,
+      limit: credits.included + credits.granted,
+      formatValue: n => `${Math.round(n).toLocaleString()} credits`,
+      refusalNoun: 'AI answers',
+      refusal,
+    });
+    else rows.push({
       label: 'Assistant AI cost (this month)',
       used: Math.ceil(usage.assistant.costCents),
       limit: usage.assistant.limits.costCents,

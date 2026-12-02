@@ -19,7 +19,7 @@ export function useLedgerComputation(
   sortConfig?: { key: string, direction: 'asc' | 'desc' } | null
 ) {
   const user = useAuthStore(s => s.user);
-  useAuthStore(s => s.getCurrentWorkspace());
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency || 'USD';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   
   const scenarios = useScenarioStore(state => state.scenarios);
@@ -113,8 +113,8 @@ export function useLedgerComputation(
             break;
           }
           case 'amount': // in the base currency, so a €100 entry doesn't sort as $100
-            valA = baseAbsoluteTotal(a);
-            valB = baseAbsoluteTotal(b);
+            valA = baseAbsoluteTotal(a, bookCurrency);
+            valB = baseAbsoluteTotal(b, bookCurrency);
             break;
           case 'description':
             valA = (a.description || '').toLowerCase();
@@ -159,7 +159,7 @@ export function useLedgerComputation(
       if (aTime < bTime) return 1;
       return 0;
     });
-  }, [expandedTransactions, sortConfig]);
+  }, [expandedTransactions, sortConfig, bookCurrency]);
 
   // Pre-normalize for speed
   const normalized = useMemo(() => LedgerEngine.normalize(sortedExpandedTransactions), [sortedExpandedTransactions]);
@@ -217,9 +217,10 @@ export function useLedgerComputation(
       dimensionNodes,
       reverseDimensionIndex,
       thresholds,
-      userUid: user?.uid
+      userUid: user?.uid,
+      currency: bookCurrency
     });
-  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, reverseDimensionIndex, thresholds, user?.uid]);
+  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, reverseDimensionIndex, thresholds, user?.uid, bookCurrency]);
 
   const chronologicalRunningBalances = useMemo(() => {
     // Chronologically compute historical running balance for every transaction to ensure mathematical stability.
@@ -266,7 +267,8 @@ export function useLedgerComputation(
 
     const { inflowCents, outflowCents, totalExposure } = calculateFilteredTotals(
       smartFilteredTransactions,
-      accounts
+      accounts,
+      bookCurrency, // CUR-1 (#1081): JPY/KWD books convert with their own minor units
     );
 
     return { 
@@ -277,7 +279,7 @@ export function useLedgerComputation(
       discrepancies, 
       conflicts,
     };
-  }, [smartFilteredTransactions, accounts, accountMap]);
+  }, [smartFilteredTransactions, accounts, accountMap, bookCurrency]);
 
   return { smartFilteredTransactions, transactionsWithBalance, stats, conflicts: stats.conflicts };
 }

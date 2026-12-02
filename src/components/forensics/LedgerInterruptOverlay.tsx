@@ -87,7 +87,7 @@ export default function LedgerInterruptOverlay() {
             {/* Core Issue Information */}
             <div className="flex-1 space-y-6">
               <div className="space-y-2">
-                <span className="inline-flex px-3 py-1 bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-medium uppercase tracking-wider rounded-lg">
+                <span className="inline-flex px-3 py-1 bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-medium uppercase tracking-wider rounded-lg">
                   TRIPLE-ENTRY SECURITY PROTOCOL BREACHED
                 </span>
                 <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-none">
@@ -106,21 +106,21 @@ export default function LedgerInterruptOverlay() {
                 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                   <div className="space-y-1">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Total Debits</p>
+                    <p className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Total Debits</p>
                     <p className="text-lg font-black font-mono text-zinc-100 tabular-nums">{formatCurrency(result?.totalDebits || 0)}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Total Credits</p>
+                    <p className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Total Credits</p>
                     <p className="text-lg font-black font-mono text-zinc-100 tabular-nums">{formatCurrency(result?.totalCredits || 0)}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Trial Balance</p>
+                    <p className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Trial Balance</p>
                     <p className={`text-lg font-black font-mono ${result?.isBalanced ? 'text-emerald-400' : 'text-red-400'}`}>
                       {result?.isBalanced ? 'BALANCED' : 'IMBALANCED'}
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Hash Integrity</p>
+                    <p className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Hash Integrity</p>
                     <p className={`text-lg font-black font-mono ${result?.hashChainValid ? 'text-emerald-400' : 'text-red-400'}`}>
                       {result?.hashChainValid ? 'VERIFIED' : 'BROKEN'}
                     </p>
@@ -129,7 +129,7 @@ export default function LedgerInterruptOverlay() {
 
                 {/* Exception List Table */}
                 <div className="border-t border-white/5 pt-4 space-y-3">
-                  <p className="text-[10px] text-zinc-400 font-medium uppercase tracking-wider">
+                  <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider">
                     Detailed Exception Queues:
                   </p>
                   <div className="max-h-40 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
@@ -159,7 +159,7 @@ export default function LedgerInterruptOverlay() {
               <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-white/5">
                 <button
                   onClick={handleInspect}
-                  className="px-6 py-3 bg-red-500 hover:bg-red-600 active:scale-95 text-white rounded-[32px] text-[11px] font-medium uppercase tracking-wider flex items-center gap-2 transition-all shadow-lg shadow-red-500/10"
+                  className="px-6 py-3 bg-red-500 hover:bg-red-600 active:scale-95 text-white rounded-[32px] text-xs font-medium uppercase tracking-wider flex items-center gap-2 transition-all shadow-lg shadow-red-500/10"
                  aria-label="Deep Audit Diagnosis">
                   <Eye size={16} />
                   Deep Audit Diagnosis
@@ -167,7 +167,7 @@ export default function LedgerInterruptOverlay() {
 
                 <button
                   onClick={handleSyncBalances}
-                  className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 border border-white/10 active:scale-95 text-zinc-100 rounded-[32px] text-[11px] font-medium uppercase tracking-wider flex items-center gap-2 transition-all"
+                  className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 border border-white/10 active:scale-95 text-zinc-100 rounded-[32px] text-xs font-medium uppercase tracking-wider flex items-center gap-2 transition-all"
                  aria-label="Trigger Core Re-Sync">
                   <RefreshCw size={16} />
                   Trigger Core Re-Sync
@@ -175,7 +175,7 @@ export default function LedgerInterruptOverlay() {
 
                 <button
                   onClick={handleOverride}
-                  className="px-6 py-3 bg-transparent hover:bg-[var(--surface)]/5 active:scale-95 text-zinc-400 hover:text-white rounded-[32px] text-[11px] font-medium uppercase tracking-wider transition-all"
+                  className="px-6 py-3 bg-transparent hover:bg-[var(--surface)]/5 active:scale-95 text-zinc-400 hover:text-white rounded-[32px] text-xs font-medium uppercase tracking-wider transition-all"
                  aria-label="Safe Bypass">
                   Safe Bypass
                 </button>

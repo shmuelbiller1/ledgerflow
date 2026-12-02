@@ -4,6 +4,7 @@
  * if the server can't be reached it says so instead of showing the accrual figures.
  */
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -38,17 +39,17 @@ describe('Cash or accrual on the P&L', () => {
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" />);
-    await waitFor(() => assert.ok(screen.getAllByText('$1,000.00').length > 0));
+    await waitFor(() => assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100000))).length > 0));
     await act(async () => { fireEvent.change(screen.getByLabelText('Basis'), { target: { value: 'cash' } }); });
     await waitFor(() => assert.match(screen.getByRole('status', { name: '' }).textContent || '', /Cash basis: invoices count when they are paid/));
     assert.ok(asked.some(u => u.includes('/api/v1/reports/profit-and-loss') && u.includes('basis=cash') && u.includes('startDate=2026-05-01')));
     assert.match(document.body.textContent || '', /2 entries on receivables or payables without cash/);
-    assert.ok(screen.getAllByText('$600.00').length > 0);
-    assert.equal(screen.queryAllByText('$1,000.00').length, 0, 'the accrual figure is not shown');
+    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(60000))).length > 0);
+    assert.equal(screen.queryAllByText(moneyMatcher(expectedMoney(100000))).length, 0, 'the accrual figure is not shown');
     await act(async () => { fireEvent.click(screen.getByTitle('Click to drill down into Sales')); });
     assert.equal(screen.queryByText(/Where this number comes from/), null);
     await act(async () => { fireEvent.change(screen.getByLabelText('Basis'), { target: { value: 'accrual' } }); });
-    await waitFor(() => assert.ok(screen.getAllByText('$1,000.00').length > 0));
+    await waitFor(() => assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100000))).length > 0));
   });
 
   test('if the server can\'t be reached, cash basis says so and shows no accrual figures', async () => {

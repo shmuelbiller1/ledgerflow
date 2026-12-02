@@ -4,11 +4,9 @@ import type { DocumentData, Firestore } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
-import { afterPaymentRecorded } from './afterPayment';
 import { createPaymentInTransaction } from './paymentService';
 
-type PaymentRecord = Parameters<typeof afterPaymentRecorded>[1];
-export { afterPaymentRecorded };
+type PaymentRecord = DocumentData;
 
 /**
  * Clearing a pending bank statement line, each in one database transaction that also marks the
@@ -73,14 +71,6 @@ export interface PayFromBankLinePrepared {
 export function preparePayFromBankLine(input: PayFromBankLineInput): PayFromBankLinePrepared {
   if (input.allocations.length === 0) throw new BankLineError(400, 'Choose at least one invoice or bill');
   return { allocations: input.allocations };
-}
-
-export async function payFromBankLine(db: Firestore, input: PayFromBankLineInput) {
-  const prepared = preparePayFromBankLine(input);
-  const { record, result } = await db.runTransaction(async (t) => payFromBankLineInTransaction(db, t, input, prepared));
-  // the receipt and the notice go out after the books commit, never inside a retryable callback
-  await afterPaymentRecorded(db, record, input.uid);
-  return result;
 }
 
 /**

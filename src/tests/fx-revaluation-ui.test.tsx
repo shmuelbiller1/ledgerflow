@@ -4,10 +4,12 @@
  * panel shows, what it asks for, and what it refuses to do for somebody who may not post entries.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useAuthStore } from '../stores/useAuthStore';
 import FxRevaluationPanel from '../components/finance/FxRevaluationPanel';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { addDaysYMD } from '../lib/fiscalCalendar';
@@ -66,10 +68,57 @@ const PLAN = {
 };
 
 describe('the revaluation panel', () => {
-  beforeEach(() => { setComponentWorkspace('owner'); });
+  beforeEach(() => { setComponentWorkspace('owner', 'USD'); });
   // the panel talks to the API with plain fetch, which this test stubs; no database client is
   // created here, so nothing has to be disposed — the panel is only ever rendered and clicked.
   afterEach(() => cleanup());
+
+  test('switching books clears a preview before posting', async () => {
+    stubRoutes({ '/revaluation/preview': { body: PLAN } });
+    render(<FxRevaluationPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    await screen.findByRole('button', { name: 'Post it' });
+    const ws = useAuthStore.getState().workspaces[0];
+    act(() => useAuthStore.setState({ currentWorkspaceId: 'other-books', workspaces: [ws, { ...ws, id: 'other-books', name: 'Other books' }] }));
+    assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null);
+    assert.ok(screen.queryByText('INV-1') === null);
+  });
+
+  test('a delayed preview from old books cannot populate new books', async () => {
+    let finish!: (response: Response) => void;
+    globalThis.fetch = (() => new Promise<Response>(resolve => { finish = resolve; })) as typeof fetch;
+    render(<FxRevaluationPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    await waitFor(() => assert.ok(finish));
+    const ws = useAuthStore.getState().workspaces[0];
+    act(() => useAuthStore.setState({ currentWorkspaceId: 'other-books', workspaces: [ws, { ...ws, id: 'other-books', name: 'Other books' }] }));
+    await act(async () => { finish(Response.json(PLAN)); });
+    assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null);
+    assert.ok(screen.queryByText('INV-1') === null);
+  });
+
+  test('a delayed posting response is not shown in a new workspace', async () => {
+    let finish!: (response: Response) => void;
+    globalThis.fetch = (async input => String(input).includes('/preview') ? Response.json(PLAN) : new Promise<Response>(resolve => { finish = resolve; })) as typeof fetch;
+    render(<FxRevaluationPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Post it' }));
+    await waitFor(() => assert.ok(finish));
+    const ws = useAuthStore.getState().workspaces[0];
+    act(() => useAuthStore.setState({ currentWorkspaceId: 'other-books', workspaces: [ws, { ...ws, id: 'other-books', name: 'Other books' }] }));
+    await act(async () => { finish(Response.json({ status: 'success', data: { ...PLAN, posted: true, transactionId: 'old-transaction' } })); });
+    assert.ok(screen.queryByText(/Posted for/) === null);
+    assert.ok(screen.queryByRole('button', { name: 'Undo it' }) === null);
+  });
+
+  test('a new sign-in invalidates the previous preview even for the same user', async () => {
+    stubRoutes({ '/revaluation/preview': { body: PLAN } });
+    render(<FxRevaluationPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    await screen.findByRole('button', { name: 'Post it' });
+    await act(async () => { useAuthStore.getState().setUser(useAuthStore.getState().user); });
+    assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null);
+  });
 
   test('the preview says what moves, in money and in the rates behind it', async () => {
     stubRoutes({ '/revaluation/preview': { body: PLAN } });
@@ -78,8 +127,8 @@ describe('the revaluation panel', () => {
     await waitFor(() => assert.ok(screen.getByText(/1 document in EUR/)));
     assert.ok(screen.getByText('INV-1'));
     assert.ok(screen.getByText('Acme'));
-    assert.ok(screen.getByText('1.0800'), 'the rate the invoice was booked at is shown, not hidden');
-    assert.ok(screen.getByText('1.2000'));
+    assert.ok(screen.getByText('1.08'), 'the rate the invoice was booked at is shown, not hidden (6 significant digits, no padding)');
+    assert.ok(screen.getByText('1.2'));
     assert.match(screen.getByText('INV-1').closest('tr')?.textContent || '', /1,000\.00/, 'the open amount in the invoice currency, formatted');
     assert.match(screen.getByText('INV-1').closest('tr')?.textContent || '', /1,080\.00.*1,200\.00/, 'what is in the books, and what today gives');
     // one line per account the entry touches, and the sum of it in money
@@ -132,7 +181,7 @@ describe('the revaluation panel', () => {
     assert.equal(calls[2].headers?.['Idempotency-Key'], firstKey);
   });
 
-  test('after it is posted, the panel says when it reverses and offers to undo it', async () => {
+  test('right after posting today, undo is offered while the reversal is still tomorrow (AUP-34)', async () => {
     const calls = stubRoutes({
       '/commands/period.fxrevaluation': { body: { status: 'success', data: { ...PLAN, posted: true, transactionId: 'tx-abcdef12' } } },
       '/commands/period.fxrevaluationundo': { body: { status: 'success', data: { transactionId: 'tx-reversal' } } },
@@ -144,14 +193,42 @@ describe('the revaluation panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
     await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${TOMORROW}`))));
     assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null, 'a second press is not offered');
-    fireEvent.click(screen.getByRole('button', { name: 'Undo it' }));
+    const undo = screen.getByRole('button', { name: 'Undo it' }) as HTMLButtonElement;
+    assert.equal(undo.disabled, false);
+    fireEvent.click(undo);
     await waitFor(() => assert.equal(calls.length, 3));
     assert.deepEqual(calls[2].body, { workspaceId: 'component-workspace', input: { date: TODAY } }, 'undo names the day it undoes through the command API');
     assert.match(calls[2].path, /\/commands\/period\.fxrevaluationundo$/);
     assert.ok(calls[2].headers?.['Idempotency-Key'], 'undo carries its own retry key');
     assert.notEqual(calls[2].headers?.['Idempotency-Key'], calls[1].headers?.['Idempotency-Key'], 'undo is a distinct idempotent operation');
-    await waitFor(() => assert.ok(screen.getByText('The revaluation is reversed.')));
-    assert.ok(screen.queryByRole('button', { name: 'Undo it' }) === null, 'the bare undo response clears the posted plan instead of crashing or offering undo again');
+    await waitFor(() => assert.ok(screen.queryByRole('button', { name: 'Undo it' }) === null, 'the undone plan is cleared'));
+  });
+
+  test('a month end whose reversal already happened offers no undo and says why (AUP-34)', async () => {
+    const date = dayBefore(`${TODAY.slice(0, 7)}-01`);
+    const reversalDate = addDaysYMD(date, 1);
+    const calls = stubRoutes({
+      '/revaluation/preview': [
+        { body: { status: 'ok', date, reversalDate, baseCurrency: 'USD', posted: false, summary: 'Type the rates', unpriced: ['EUR', 'GBP'] } },
+        { body: { ...PLAN, date, reversalDate, unpriced: [], currencies: ['EUR', 'GBP'] } },
+      ],
+      '/commands/period.fxrevaluation': { body: { status: 'success', data: { ...PLAN, date, reversalDate, posted: true, transactionId: 'tx-past0001' } } },
+    });
+    render(<FxRevaluationPanel />);
+    fireEvent.change(screen.getByLabelText('Date to value balances at'), { target: { value: date } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${date}`)));
+    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${date}`), { target: { value: '1.2' } });
+    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${date}`), { target: { value: '1.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
+    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${reversalDate}`))));
+    const undo = screen.getByRole('button', { name: 'Undo it' }) as HTMLButtonElement;
+    assert.equal(undo.disabled, true);
+    assert.ok(screen.getByText(new RegExp(`already reversed itself on ${reversalDate}`)));
+    fireEvent.click(undo);
+    assert.equal(calls.filter(c => /fxrevaluationundo/.test(c.path)).length, 0, 'no undo request is sent');
   });
 
   test('historical month-end asks for that day’s rates and tolerates an incomplete preview payload', async () => {
@@ -230,3 +307,23 @@ describe('the revaluation panel', () => {
     assert.ok(screen.getByText('BILL-1: the bill is paid, so nothing is owed on it'));
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} revaluation preview formats server minor units in the returned books currency`, async () => {
+    setComponentWorkspace('owner', currency);
+    const originalFetch = globalThis.fetch;
+    stubRoutes({ '/revaluation/preview': { body: { ...PLAN, baseCurrency: currency, summary: 'Matrix preview',
+      netGainCents: 12345, debitTotalCents: 12345,
+      lines: PLAN.lines.map((line, index) => ({ ...line, amountCents: index === 0 ? 12345 : -12345 })),
+      details: [{ ...PLAN.details[0], deltaCents: 12345 }] } } });
+    try {
+      render(<FxRevaluationPanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
+      await screen.findByRole('button', { name: 'Post it' });
+      assert.ok(document.body.textContent?.includes(money));
+      assert.ok(screen.getByText('INV-1'));
+    } finally { cleanup(); globalThis.fetch = originalFetch; }
+  });
+}

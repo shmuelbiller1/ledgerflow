@@ -1,4 +1,6 @@
 import { stubFetchWithBodies } from './helpers/dom';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import { TEST_DIGITS, inputMoney } from './helpers/currencyExpectations';
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -22,7 +24,12 @@ test('estimate creation preserves mixed-language fields in the persisted request
   assert.ok(view.getByText(/No estimates yet/));
   fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
   fireEvent.change(view.getByLabelText('Customer *'), { target: { value: 'cust-1' } });
-  fireEvent.change(view.getByLabelText('Amount ($) *'), { target: { value: '123.45' } });
+  fireEvent.change(view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`), { target: { value: inputMoney(12_345) } });
+  const amount = view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`) as HTMLInputElement;
+  const step = TEST_DIGITS === 0 ? '1' : (1 / 10 ** TEST_DIGITS).toFixed(TEST_DIGITS);
+  assert.equal(amount.step, step);
+  assert.equal(amount.min, step);
+  assert.equal(amount.validity.stepMismatch, false, 'a valid currency amount must not be blocked by HTML validation');
   fireEvent.change(view.getByLabelText('Expiration Date'), { target: { value: '2026-12-31' } });
   fireEvent.change(view.getByLabelText('Description / Project Scope'), { target: { value: 'מערכת ERP / פרויקט א' } });
   fireEvent.click(view.getByRole('button', { name: 'Save Estimate' }));
@@ -51,7 +58,7 @@ test('estimate validation and Cancel send no create request', () => {
   const calls = stubFetchWithBodies(200, {});
   const view = render(<EstimatesView />);
   fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
-  const amount = view.getByLabelText('Amount ($) *');
+  const amount = view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`);
   fireEvent.change(amount, { target: { value: '-1' } });
   fireEvent.submit(amount.closest('form')!);
   fireEvent.change(amount, { target: { value: '10' } });
@@ -67,9 +74,41 @@ test('without a number from the series nothing is saved (no random EST-1234 that
   const view = render(<EstimatesView />);
   fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
   fireEvent.change(view.getByLabelText('Customer *'), { target: { value: 'cust-1' } });
-  fireEvent.change(view.getByLabelText('Amount ($) *'), { target: { value: '10' } });
+  fireEvent.change(view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`), { target: { value: '10' } });
   fireEvent.click(view.getByRole('button', { name: 'Save Estimate' }));
   await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/next-number'))));
   await waitFor(() => assert.ok(view.getByRole('button', { name: 'Save Estimate' })));
   assert.equal(calls.some(c => c.url.includes('/commands/estimate.')), false, 'nothing written');
 });
+
+// Run all three even in ordinary npm test: native min/step validation must not reject fils
+// before the command handler gets a chance to parse them, or allow fractions of a yen.
+for (const [currency, step, values, tooPrecise] of [
+  ['USD', '0.01', ['0.01', '123.45'], '0.005'],
+  ['JPY', '1', ['1', '12345'], '0.5'],
+  ['KWD', '0.001', ['0.001', '12.345'], '0.0005'],
+] as const) {
+  test(`${currency} estimates accept one minor unit and exact amounts through native form validation`, async () => {
+    setComponentWorkspace('owner', currency);
+    const calls = stubFetchWithBodies(200, { number: 'EST-CURRENCY-1' });
+    const view = render(<EstimatesView />);
+    for (const [index, value] of values.entries()) {
+      fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
+      fireEvent.change(view.getByLabelText('Customer *'), { target: { value: 'cust-1' } });
+      const amount = view.getByLabelText(`Amount (${currency === 'USD' ? '$' : currency}) *`) as HTMLInputElement;
+      assert.equal(amount.step, step);
+      assert.equal(amount.min, step);
+      fireEvent.change(amount, { target: { value: tooPrecise } });
+      assert.equal(amount.checkValidity(), false, 'fractional minor units are not valid input');
+      fireEvent.change(amount, { target: { value } });
+      assert.equal(amount.checkValidity(), true);
+      fireEvent.click(view.getByRole('button', { name: 'Save Estimate' }));
+      await waitFor(() => assert.equal(view.queryByRole('button', { name: 'Save Estimate' }), null));
+      const saves = calls.filter(c => c.url.includes('/commands/estimate.save'));
+      assert.equal(saves.length, index + 1);
+      const input = (saves[index].body as { input: Record<string, unknown> }).input;
+      assert.equal(input.currency, currency);
+      assert.equal(input.amountCents, index === 0 ? 1 : 12345);
+    }
+  });
+}

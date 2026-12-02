@@ -17,12 +17,12 @@ import { getSupabase } from '../lib/db/client';
 import { parseCsv } from '../lib/csv';
 
 const payments = [
-  { id: 'p1', date: '2026-03-10', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 118_000, vatCents: 18_000, withheldCents: 30_000, withholdingCertificate: 'A-1' },
-  { id: 'p2', date: '2026-09-02', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 59_000, vatCents: 9_000, withheldCents: 10_000, withholdingCertificate: 'A-2' },
-  { id: 'p3', date: '2026-05-05', direction: 'made', contactId: 'v2', contactName: 'Beta Works', amountCents: 236_000, vatCents: 36_000, withheldCents: 10_000 },
-  { id: 'p4', date: '2025-12-31', direction: 'made', contactId: 'v3', contactName: 'Old Co', amountCents: 100_000, withheldCents: 30_000, withholdingCertificate: 'Z-1' },
+  { id: 'p1', date: '2026-03-10', status: 'posted', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 118_000, vatCents: 18_000, withheldCents: 30_000, withholdingCertificate: 'A-1' },
+  { id: 'p2', date: '2026-09-02', status: 'posted', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 59_000, vatCents: 9_000, withheldCents: 10_000, withholdingCertificate: 'A-2' },
+  { id: 'p3', date: '2026-05-05', status: 'posted', direction: 'made', contactId: 'v2', contactName: 'Beta Works', amountCents: 236_000, vatCents: 36_000, withheldCents: 10_000 },
+  { id: 'p4', date: '2025-12-31', status: 'posted', direction: 'made', contactId: 'v3', contactName: 'Old Co', amountCents: 100_000, withheldCents: 30_000, withholdingCertificate: 'Z-1' },
   // a recorded year with no withholding at all: the picker offers it and the screen says so
-  { id: 'p5', date: '2024-05-01', direction: 'made', contactId: 'v4', contactName: 'Plain Vendor', amountCents: 50_000 },
+  { id: 'p5', date: '2024-05-01', status: 'posted', direction: 'made', contactId: 'v4', contactName: 'Plain Vendor', amountCents: 50_000 },
 ];
 
 describe('Form 856 withholding report screen', () => {
@@ -41,7 +41,7 @@ describe('Form 856 withholding report screen', () => {
     assert.equal(rows.length, 2, 'only the two 2026 vendors');
     const alpha = within(table).getAllByRole('row')[1];
     assert.match(alpha.textContent || '', /Alpha Ltd/);
-    assert.match(alpha.textContent || '', /26\.67%/);
+    assert.match(alpha.textContent || '', /22\.6%/);
     assert.match(alpha.textContent || '', /A-1, A-2/);
     assert.match(within(table).getAllByRole('row')[2].textContent || '', /Beta Works/);
     const notes = screen.getAllByRole('listitem').map(li => li.textContent || '');
@@ -161,4 +161,28 @@ describe('Form 856 withholding report screen', () => {
     }
   });
 
+  test('review #1062: the totals leave out drafts and other currencies, and list them apart', async () => {
+    const { form856ReviewExport } = await import('../lib/tax/form856ReviewExport');
+    const mixed = [
+      ...payments,
+      { id: 'd1', status: 'draft', date: '2026-04-01', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 500_000, withheldCents: 100_000, withholdingCertificate: 'A-3' },
+      { id: 'u1', status: 'posted', currency: 'USD', date: '2026-06-01', direction: 'made', contactId: 'v5', contactName: 'Dollar Inc', amountCents: 70_000, withheldCents: 7_000, withholdingCertificate: 'U-1' },
+    ];
+    useLedgerStore.setState({ payments: mixed as never, baseCurrency: 'ILS' });
+    render(<Form856ReportView />);
+    const table = screen.getByRole('table');
+    assert.doesNotMatch(table.textContent || '', /Dollar Inc/, 'a USD payment is not a shekel row');
+    const alpha = within(table).getAllByRole('row').find(r => /Alpha Ltd/.test(r.textContent || ''))!;
+    assert.match(alpha.textContent || '', /400\.00/, 'Alpha withheld ₪300 + ₪100 posted; the ₪1,000 draft is not added');
+    assert.doesNotMatch(alpha.textContent || '', /1,400\.00/);
+    const left = screen.getByRole('list', { name: 'Left out of these totals' });
+    const items = within(left).getAllByRole('listitem').map(li => li.textContent || '');
+    assert.equal(items.length, 2);
+    assert.match(items[0], /1 payment\(s\) not posted.*1,000\.00/);
+    assert.match(items[1], /1 payment\(s\) in another currency.*USD.*\$700\.00.*\$70\.00/);
+    // the export reads the same dataset: it is refused while anything is left out, never built from other rows
+    const worksheet = form856ReviewExport(mixed as never, '2026', 'ILS');
+    assert.equal(worksheet.canDownloadForReview, false);
+    assert.equal(worksheet.rows.length, 0);
+  });
 });

@@ -90,6 +90,9 @@ describe('Spreading a bill (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
       await account('ap', { name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' });
       if (w === ws) await account('pre', { name: 'Prepaid Expenses', type: 'asset', category: 'Current Assets', code: '1300' });
       await db.collection('bills').doc(`${w}_bill`).set({ workspaceId: w, vendorId: 'v1', vendorName: 'Shield Insurance', number: 'B-7', amountCents: 120011, status: 'open', date: '2026-09-15', dueDate: '2026-10-15' });
+      // the bill's own journal (review #1062: a spread is checked against it, and refused without one)
+      await db.collection('transactions').doc(`${w}_accrual`).set({ workspaceId: w, date: '2026-09-15', status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 1, description: 'Bill B-7',
+        metadata: { billId: `${w}_bill`, type: 'bill-accrual' }, lines: [{ accountId: `${w}_ins`, amountCents: 120011 }, { accountId: `${w}_ap`, amountCents: -120011 }] });
       await db.collection('bills').doc(`${w}_draft`).set({ workspaceId: w, vendorId: 'v1', number: 'B-8', amountCents: 5000, status: 'draft', date: '2026-09-15' });
     }
     const app = express();

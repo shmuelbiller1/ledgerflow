@@ -1,0 +1,496 @@
+import crypto from 'node:crypto';
+import { SecurityService } from '../../services/securityService';
+import type { RequestUser } from '../auth/requestUser';
+import type { Firestore } from '../db/firestore';
+import { logger } from '../utils/logger';
+import { ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
+import {
+  getIntegrationCredentials,
+  markConnectionReauthRequired,
+  rotateIntegrationCredentials,
+  type IntegrationConnectionRecord,
+  type IntegrationCredentialMaterial,
+  type IntegrationProvider,
+  type PublicIntegrationConnection,
+} from './connectionVault';
+import type { ExternalEntityLinkRecord, ExternalLinkEntityType } from './externalLinks';
+import {
+  completeIntegrationSyncRun,
+  startIntegrationSyncRun,
+  type IntegrationSyncRunRecord,
+  type SyncExceptionReasonCode,
+  type SyncExceptionRecord,
+} from './syncQuarantine';
+
+const SYNC_LEASE_MS = 5 * 60 * 1000;
+
+export interface ExternalSyncItem {
+  entityType: ExternalLinkEntityType;
+  externalId: string;
+  externalVersion?: string | null;
+  contentHash?: string | null;
+  commandName: string;
+  input: Record<string, unknown>;
+  onExistingLink?: (existing: ExternalEntityLinkRecord) => { commandName: string; input: Record<string, unknown> };
+  diagnosticPayload?: Record<string, unknown>;
+}
+
+export interface IntegrationSyncPage {
+  records: ExternalSyncItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface IntegrationSyncAdapter {
+  pullPage(params: {
+    connection: PublicIntegrationConnection;
+    credentials: IntegrationCredentialMaterial;
+    cursor: string | null;
+    pageSize: number;
+  }): Promise<IntegrationSyncPage>;
+  fetchEntity?(params: {
+    connection: PublicIntegrationConnection;
+    credentials: IntegrationCredentialMaterial;
+    entityType: ExternalLinkEntityType;
+    externalId: string;
+    exception?: SyncExceptionRecord;
+  }): Promise<ExternalSyncItem | null>;
+  refreshCredentials?(params: {
+    connection: PublicIntegrationConnection;
+    credentials: IntegrationCredentialMaterial;
+  }): Promise<IntegrationCredentialMaterial | null>;
+}
+
+interface LeasedConnectionRecord extends IntegrationConnectionRecord {
+  syncLeaseToken?: string | null;
+  syncLeaseStartedAt?: string | null;
+}
+
+const syncAdapters = new Map<IntegrationProvider, IntegrationSyncAdapter>();
+
+export function hasIntegrationSyncAdapter(provider: IntegrationProvider): boolean {
+  return syncAdapters.has(provider);
+}
+
+export function registerIntegrationSyncAdapter(
+  provider: IntegrationProvider,
+  adapter: IntegrationSyncAdapter,
+): () => void {
+  const prev = syncAdapters.get(provider);
+  syncAdapters.set(provider, adapter);
+  return () => {
+    if (syncAdapters.get(provider) === adapter) {
+      if (prev) syncAdapters.set(provider, prev);
+      else syncAdapters.delete(provider);
+    }
+  };
+}
+
+async function hasLiveConnectionsTable(db: Firestore): Promise<boolean> {
+  return (
+    !db.sandboxId &&
+    typeof (db as unknown as { pool?: { query?: unknown } }).pool?.query === 'function' &&
+    (db as unknown as { poolInstance?: unknown }).poolInstance !== null &&
+    (await db.tables()).has('integrationConnections')
+  );
+}
+
+async function claimConnectionSyncLease(db: Firestore, wsId: string, connId: string, now: Date): Promise<string | null> {
+  const nowIso = now.toISOString();
+  const cutoffIso = new Date(now.getTime() - SYNC_LEASE_MS).toISOString();
+  const token = `synclease_${crypto.randomUUID().replace(/-/g, '')}`;
+
+  if (await hasLiveConnectionsTable(db)) {
+    const { rows } = await db.pool.query<{ id: string }>(
+      `update ${db.tableSource('integrationConnections')}
+          set data = data || jsonb_build_object('syncLeaseToken', $3::text, 'syncLeaseStartedAt', $4::text, 'updatedAt', $4::text),
+              updated_at = now()
+        where id = $1 and data->>'workspaceId' = $2 and data->>'status' in ('connected', 'error')
+          and (data->>'syncLeaseToken' is null or coalesce(data->>'syncLeaseStartedAt', '') <= $5)
+        returning id`,
+      [connId, wsId, token, nowIso, cutoffIso],
+    );
+    return rows.length > 0 ? token : null;
+  }
+
+  return db.runTransaction(async tx => {
+    const ref = db.collection('integrationConnections').doc(connId);
+    const cur = (await tx.get(ref)).data() as LeasedConnectionRecord | undefined;
+    if (!cur || cur.workspaceId !== wsId || (cur.status !== 'connected' && cur.status !== 'error')) return null;
+    if (cur.syncLeaseToken && cur.syncLeaseStartedAt && cur.syncLeaseStartedAt > cutoffIso) return null;
+    tx.set(ref, { ...cur, syncLeaseToken: token, syncLeaseStartedAt: nowIso, updatedAt: nowIso });
+    return token;
+  });
+}
+
+async function releaseConnectionSyncLease(db: Firestore, wsId: string, connId: string, token: string, now: Date): Promise<void> {
+  const nowIso = now.toISOString();
+  if (await hasLiveConnectionsTable(db)) {
+    await db.pool.query(
+      `update ${db.tableSource('integrationConnections')}
+          set data = (data - 'syncLeaseToken' - 'syncLeaseStartedAt') || jsonb_build_object('updatedAt', $4::text),
+              updated_at = now()
+        where id = $1 and data->>'workspaceId' = $2 and data->>'syncLeaseToken' = $3`,
+      [connId, wsId, token, nowIso],
+    );
+    return;
+  }
+
+  await db.runTransaction(async tx => {
+    const ref = db.collection('integrationConnections').doc(connId);
+    const cur = (await tx.get(ref)).data() as LeasedConnectionRecord | undefined;
+    if (!cur || cur.workspaceId !== wsId || cur.syncLeaseToken !== token) return;
+    const rest = { ...cur };
+    delete rest.syncLeaseToken;
+    delete rest.syncLeaseStartedAt;
+    tx.set(ref, { ...rest, updatedAt: nowIso });
+  });
+}
+
+export type RunConnectionSyncOutcome =
+  | { kind: 'completed'; run: IntegrationSyncRunRecord }
+  | { kind: 'busy' }
+  | { kind: 'reauth_required'; connection: PublicIntegrationConnection }
+  | { kind: 'no_adapter' };
+
+function isOAuthReauthError(err: unknown): boolean {
+  if ((err as { status?: unknown })?.status === 401) return true;
+  const code = String((err as { code?: unknown })?.code ?? '');
+  const msg = err instanceof Error ? err.message : String(err);
+  return /invalid_grant|token[_ -]?expired|reauth[_ -]?required|revoked[_ -]?token|oauth.*unauthorized/i.test(`${code} ${msg}`);
+}
+
+async function refreshIfExpired(
+  db: Firestore,
+  wsId: string,
+  connId: string,
+  decrypted: Awaited<ReturnType<typeof getIntegrationCredentials>>,
+  adapter: IntegrationSyncAdapter | undefined,
+  reauthReason: string,
+  nowFn: () => Date,
+): Promise<
+  | { ok: true; connection: PublicIntegrationConnection; credentials: IntegrationCredentialMaterial }
+  | { ok: false; connection: PublicIntegrationConnection }
+> {
+  if (!decrypted.expired) return { ok: true, connection: decrypted.connection, credentials: decrypted.credentials };
+  const refreshed = adapter?.refreshCredentials
+    ? await adapter.refreshCredentials({ connection: decrypted.connection, credentials: decrypted.credentials }).catch(() => null)
+    : null;
+  if (!refreshed) {
+    const connection = await markConnectionReauthRequired(db, wsId, connId, reauthReason, nowFn);
+    return { ok: false, connection };
+  }
+  const connection = await rotateIntegrationCredentials(db, wsId, connId, refreshed, nowFn);
+  return { ok: true, connection, credentials: refreshed };
+}
+
+function forwardIngest(
+  db: Firestore,
+  wsId: string,
+  connId: string,
+  provider: IntegrationProvider,
+  actorUser: RequestUser,
+  item: ExternalSyncItem,
+  registry: IngestExternalRecordInput['registry'],
+  runnerDependencies: IngestExternalRecordInput['runnerDependencies'],
+  now: () => Date,
+) {
+  return ingestExternalRecordViaCommand({
+    db,
+    workspaceId: wsId,
+    actorUser,
+    connectionId: connId,
+    provider,
+    entityType: item.entityType,
+    externalId: item.externalId,
+    externalVersion: item.externalVersion,
+    contentHash: item.contentHash,
+    commandName: item.commandName,
+    input: item.input,
+    onExistingLink: item.onExistingLink,
+    diagnosticPayload: item.diagnosticPayload,
+    registry,
+    runnerDependencies,
+    now,
+  });
+}
+
+export async function runIntegrationConnectionSync(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    connectionId: string;
+    actorUser?: RequestUser;
+    maxPages?: number;
+    pageSize?: number;
+    registry?: IngestExternalRecordInput['registry'];
+    runnerDependencies?: IngestExternalRecordInput['runnerDependencies'];
+    now?: () => Date;
+  },
+): Promise<RunConnectionSyncOutcome> {
+  if (db.sandboxId) throw new Error('runIntegrationConnectionSync requires the live database');
+  const nowFn = input.now ?? (() => new Date());
+  const lease = await claimConnectionSyncLease(db, input.workspaceId, input.connectionId, nowFn());
+  if (!lease) return { kind: 'busy' };
+
+  try {
+    const decrypted = await getIntegrationCredentials(db, input.workspaceId, input.connectionId);
+    const adapter = syncAdapters.get(decrypted.connection.provider);
+    if (!adapter) return { kind: 'no_adapter' };
+
+    const auth = await refreshIfExpired(
+      db,
+      input.workspaceId,
+      input.connectionId,
+      decrypted,
+      adapter,
+      'Integration credentials have expired; reconnect to resume syncing.',
+      nowFn,
+    );
+    if (!auth.ok) return { kind: 'reauth_required', connection: auth.connection };
+
+    const wsSnap = await db.collection('workspaces').doc(input.workspaceId).get();
+    const actorUser: RequestUser = input.actorUser ?? {
+      uid: String(wsSnap.data()?.uid ?? auth.connection.createdBy ?? 'system'),
+      email_verified: true,
+    };
+    const run = await startIntegrationSyncRun(db, { workspaceId: input.workspaceId, connectionId: input.connectionId, now: nowFn });
+
+    let cursor = auth.connection.syncCursor;
+    let importedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    let quarantinedCount = 0;
+    const maxPages = Math.max(1, Math.min(input.maxPages ?? 10, 50));
+    const pageSize = Math.max(1, Math.min(input.pageSize ?? 50, 200));
+
+    try {
+      for (let p = 0; p < maxPages; p++) {
+        const page = await adapter.pullPage({ connection: auth.connection, credentials: auth.credentials, cursor, pageSize });
+        for (const item of page.records) {
+          const res = await forwardIngest(
+            db,
+            input.workspaceId,
+            input.connectionId,
+            auth.connection.provider,
+            actorUser,
+            item,
+            input.registry,
+            input.runnerDependencies,
+            nowFn,
+          );
+          if (res.status === 'imported') importedCount++;
+          else if (res.status === 'updated') updatedCount++;
+          else if (res.status === 'skipped_unchanged') skippedCount++;
+          else if (res.status === 'quarantined') quarantinedCount++;
+        }
+        if (page.nextCursor !== null) cursor = page.nextCursor;
+        if (!page.hasMore) break;
+      }
+
+      return {
+        kind: 'completed',
+        run: await completeIntegrationSyncRun(db, {
+          workspaceId: input.workspaceId,
+          runId: run.id,
+          status: quarantinedCount > 0 ? 'partial' : 'succeeded',
+          nextCursor: cursor,
+          importedCount,
+          updatedCount,
+          skippedCount,
+          quarantinedCount,
+          now: nowFn,
+        }),
+      };
+    } catch (err) {
+      const errorSummary = SecurityService.scrubPII(err instanceof Error ? err.message : String(err)).slice(0, 500);
+      const failed = await completeIntegrationSyncRun(db, {
+        workspaceId: input.workspaceId,
+        runId: run.id,
+        status: 'failed',
+        importedCount,
+        updatedCount,
+        skippedCount,
+        quarantinedCount,
+        errorSummary,
+        now: nowFn,
+      });
+      if (isOAuthReauthError(err)) {
+        const connection = await markConnectionReauthRequired(
+          db,
+          input.workspaceId,
+          input.connectionId,
+          errorSummary || 'Integration authorization revoked; reconnect to resume syncing.',
+          nowFn,
+        );
+        return { kind: 'reauth_required', connection };
+      }
+      return { kind: 'completed', run: failed };
+    }
+  } finally {
+    await releaseConnectionSyncLease(db, input.workspaceId, input.connectionId, lease, nowFn());
+  }
+}
+
+export type RetryQuarantinedExceptionOutcome =
+  | { ok: true; internalId: string; ingestStatus: 'imported' | 'updated' | 'skipped_unchanged' }
+  | { ok: false; status: number; code: string | SyncExceptionReasonCode; message: string };
+
+export async function retryQuarantinedSyncException(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    exceptionId: string;
+    actorUser: RequestUser;
+    registry?: IngestExternalRecordInput['registry'];
+    runnerDependencies?: IngestExternalRecordInput['runnerDependencies'];
+    now?: () => Date;
+  },
+): Promise<RetryQuarantinedExceptionOutcome> {
+  if (db.sandboxId) throw new Error('retryQuarantinedSyncException requires the live database');
+  const nowFn = input.now ?? (() => new Date());
+  const exc = (await db.collection('syncExceptions').doc(input.exceptionId).get()).data() as SyncExceptionRecord | undefined;
+  if (!exc || exc.workspaceId !== input.workspaceId) {
+    return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Sync exception not found in this workspace.' };
+  }
+  if (exc.status !== 'open') {
+    return { ok: false, status: 409, code: 'ALREADY_RESOLVED', message: `Sync exception ${exc.id} is already ${exc.status}.` };
+  }
+
+  const lease = await claimConnectionSyncLease(db, input.workspaceId, exc.connectionId, nowFn());
+  if (!lease) {
+    return { ok: false, status: 409, code: 'SYNC_IN_PROGRESS', message: 'A sync is currently in progress for this connection; retry once it finishes.' };
+  }
+
+  try {
+    let decrypted: Awaited<ReturnType<typeof getIntegrationCredentials>>;
+    try {
+      decrypted = await getIntegrationCredentials(db, input.workspaceId, exc.connectionId);
+    } catch (err) {
+      return { ok: false, status: 409, code: 'CONNECTION_UNAVAILABLE', message: err instanceof Error ? err.message : 'Integration connection unavailable.' };
+    }
+
+    const adapter = syncAdapters.get(decrypted.connection.provider);
+    const auth = await refreshIfExpired(
+      db,
+      input.workspaceId,
+      exc.connectionId,
+      decrypted,
+      adapter,
+      'Integration credentials have expired; reconnect before retrying quarantined records.',
+      nowFn,
+    );
+    if (!auth.ok) {
+      return { ok: false, status: 409, code: 'REAUTH_REQUIRED', message: 'Integration credentials have expired; reconnect the account before retrying.' };
+    }
+
+    let item: ExternalSyncItem | null = null;
+    if (adapter?.fetchEntity) {
+      try {
+        item = await adapter.fetchEntity({
+          connection: auth.connection,
+          credentials: auth.credentials,
+          entityType: exc.entityType,
+          externalId: exc.externalId,
+          exception: exc,
+        });
+      } catch (err) {
+        const status = (err as { status?: unknown })?.status;
+        const code = (err as { code?: unknown })?.code;
+        if (status === 422 && typeof code === 'string' && code) {
+          return { ok: false, status: 422, code, message: err instanceof Error ? err.message : 'Unable to retry quarantined record.' };
+        }
+        throw err;
+      }
+    }
+    if (!item && exc.retryTarget) {
+      const t = exc.retryTarget;
+      const isUpdate = t.isExistingLinkUpdate === true || /\.update$/i.test(t.commandName);
+      item = {
+        entityType: exc.entityType,
+        externalId: exc.externalId,
+        externalVersion: t.externalVersion ?? null,
+        contentHash: t.contentHash ?? null,
+        commandName: t.commandName,
+        input: t.input,
+        ...(isUpdate ? { onExistingLink: link => ({ commandName: t.commandName, input: 'id' in t.input ? t.input : { id: link.internalId, ...t.input } }) } : {}),
+        diagnosticPayload: exc.sanitizedPayload,
+      };
+    }
+    if (!item) {
+      return { ok: false, status: 409, code: 'RETRY_UNAVAILABLE', message: 'No adapter fetch or stored retry command is available for this quarantined record.' };
+    }
+
+    const res = await forwardIngest(
+      db,
+      input.workspaceId,
+      exc.connectionId,
+      auth.connection.provider,
+      input.actorUser,
+      item,
+      input.registry,
+      input.runnerDependencies,
+      nowFn,
+    );
+    return res.status === 'quarantined'
+      ? { ok: false, status: 422, code: res.exception.reasonCode, message: res.refusal.message }
+      : { ok: true, internalId: res.internalId, ingestStatus: res.status };
+  } finally {
+    await releaseConnectionSyncLease(db, input.workspaceId, exc.connectionId, lease, nowFn());
+  }
+}
+
+export interface IntegrationSweepSummary {
+  scanned: number;
+  synced: number;
+  busy: number;
+  reauthRequired: number;
+  skippedNoAdapter: number;
+  failed?: number;
+}
+
+export async function sweepScheduledIntegrationSyncs(
+  db: Firestore,
+  options: { batchSize?: number; maxConnections?: number; now?: () => Date } = {},
+): Promise<IntegrationSweepSummary> {
+  if (db.sandboxId) throw new Error('sweepScheduledIntegrationSyncs requires the live database');
+  const summary: IntegrationSweepSummary = { scanned: 0, synced: 0, busy: 0, reauthRequired: 0, skippedNoAdapter: 0, failed: 0 };
+  if (!(await db.tables()).has('integrationConnections')) return summary;
+
+  const batchSize = Math.max(1, Math.min(options.batchSize ?? 100, 500));
+  const maxConn = options.maxConnections !== undefined ? Math.max(1, options.maxConnections) : Number.POSITIVE_INFINITY;
+  let cursorId = '';
+
+  while (summary.scanned < maxConn) {
+    const rem = maxConn - summary.scanned;
+    const limit = Math.min(batchSize, Number.isFinite(rem) ? rem : batchSize);
+    let q = db.collection('integrationConnections').where('status', '==', 'connected');
+    if (cursorId) q = q.where('id', '>', cursorId);
+    const snap = await q.orderBy('id', 'asc').limit(limit).get();
+    if (snap.docs.length === 0) break;
+
+    for (const doc of snap.docs) {
+      const conn = doc.data() as IntegrationConnectionRecord;
+      cursorId = conn.id || doc.id;
+      if (!conn.workspaceId || !conn.id) continue;
+      summary.scanned++;
+      try {
+        const out = await runIntegrationConnectionSync(db, { workspaceId: conn.workspaceId, connectionId: conn.id, now: options.now });
+        if (out.kind === 'completed') summary.synced++;
+        else if (out.kind === 'busy') summary.busy++;
+        else if (out.kind === 'reauth_required') summary.reauthRequired++;
+        else if (out.kind === 'no_adapter') summary.skippedNoAdapter++;
+      } catch (err) {
+        summary.failed = (summary.failed ?? 0) + 1;
+        logger.error('scheduled integration sync failed for connection', {
+          workspaceId: conn.workspaceId,
+          connectionId: conn.id,
+          provider: conn.provider,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    if (snap.docs.length < limit) break;
+  }
+  return summary;
+}

@@ -1,5 +1,6 @@
 import { Transaction, TransactionLine } from '../types';
 import { getLineDimension, isPathSubtreeMatch } from './dimensionUtils';
+import { isPostable, lineAmount } from './txFilters';
 
 export interface WorldStatement {
   world: string;
@@ -51,9 +52,11 @@ export class IntercompanyEliminationEngine {
     isExpenseLine: (l: TransactionLine) => boolean
   ): ConsolidatedLedgerSummary {
     const worldMap = new Map<string, { revenue: number; expense: number; txIds: Set<string> }>();
-    let eliminatedTransferCents = 0;
+    // PR-058: only posted entries count; drafts, voids and forecasts are excluded.
+    let intercompanyRevenueCents = 0;
+    let intercompanyExpenseCents = 0;
 
-    transactions.forEach(tx => {
+    transactions.filter(isPostable).forEach(tx => {
       // Check if transaction is an intercompany transfer between different worlds
       const lineWorlds = new Set<string>();
       (tx.lines || []).forEach(line => {
@@ -73,20 +76,18 @@ export class IntercompanyEliminationEngine {
         const record = worldMap.get(worldKey)!;
         record.txIds.add(tx.id);
 
-        const rawAmt = line.amountCents || 0;
+        // PR-058: signed home-currency amount by account role. Revenue/income lines are credits
+        // (negative) -> negate; expenses/COGS are debits (positive). A credit note or reversal
+        // reduces the right side instead of adding to it.
+        const amt = lineAmount(line, tx);
         if (isIncomeLine(line)) {
-          // Credit is negative in double-entry. For revenue, negative credit increases revenue.
-          const revAmt = rawAmt < 0 ? -rawAmt : rawAmt;
-          record.revenue += revAmt;
+          record.revenue += -amt;
+          // Eliminate only matched intercompany P&L: a sale booked as revenue in one world is an
+          // expense in the other. Bank, AR and AP lines of a cash transfer are left alone.
+          if (isIntercompanyTx) intercompanyRevenueCents += -amt;
         } else if (isExpenseLine(line)) {
-          // Debit is positive in double-entry. Positive debit increases expense.
-          const expAmt = rawAmt > 0 ? rawAmt : -rawAmt;
-          record.expense += expAmt;
-        }
-
-        // Track eliminated intercompany transfer amounts
-        if (isIntercompanyTx) {
-          eliminatedTransferCents += Math.abs(rawAmt) / 2; // eliminate balancing pairs
+          record.expense += amt;
+          if (isIntercompanyTx) intercompanyExpenseCents += amt;
         }
       });
     });
@@ -102,12 +103,18 @@ export class IntercompanyEliminationEngine {
     const rawRevenue = worldStatements.reduce((sum, w) => sum + w.totalRevenueCents, 0);
     const rawExpense = worldStatements.reduce((sum, w) => sum + w.totalExpenseCents, 0);
 
+    // PR-058: eliminate only the matched intercompany P&L (revenue in one world = expense in the
+    // other). The consolidated figures agree: net income is revenue minus expense after elimination.
+    const eliminatedTransferCents = Math.round(intercompanyRevenueCents);
+    const consolidatedRevenueCents = rawRevenue - eliminatedTransferCents;
+    const consolidatedExpenseCents = rawExpense - Math.round(intercompanyExpenseCents);
+
     return {
       worldStatements,
-      eliminatedTransferCents: Math.round(eliminatedTransferCents),
-      consolidatedRevenueCents: Math.max(0, rawRevenue - Math.round(eliminatedTransferCents)),
-      consolidatedExpenseCents: Math.max(0, rawExpense - Math.round(eliminatedTransferCents)),
-      consolidatedNetIncomeCents: rawRevenue - rawExpense
+      eliminatedTransferCents,
+      consolidatedRevenueCents,
+      consolidatedExpenseCents,
+      consolidatedNetIncomeCents: consolidatedRevenueCents - consolidatedExpenseCents
     };
   }
 }

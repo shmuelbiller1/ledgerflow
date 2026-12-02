@@ -19,6 +19,8 @@ export interface ExplainFilter {
   endDate?: string;
   /** only lines with this label value, e.g. { dimensionId: 'project', value: 'P5' } */
   label?: { dimensionId: string; value: string };
+  /** CUR-1b: the books' currency, for lines without a stored home amount */
+  homeCurrency?: string;
 }
 
 export interface ExplainLine {
@@ -80,7 +82,7 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
         ...(tx.payee ? { payee: tx.payee } : {}),
         accountId: line.accountId,
         accountName: names.get(line.accountId) || line.accountName || line.accountId,
-        amountCents: lineAmount(line, tx),
+        amountCents: lineAmount(line, tx, filter.homeCurrency),
         document,
         bankMatched: tx.isCleared === true || tx.status === 'reconciled',
         // files are counted by the caller (they live in `documents`, linked to the invoice or bill)

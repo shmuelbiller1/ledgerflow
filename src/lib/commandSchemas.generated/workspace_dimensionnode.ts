@@ -4,26 +4,26 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "node": COMMAND_SCHEMA_PARTS.part280,
+    "node": COMMAND_SCHEMA_PARTS.part292,
     "createOnly": {
       "description": "Refuse an existing label instead of replacing it.",
       "type": "boolean"
     },
-    "dimensionId": COMMAND_SCHEMA_PARTS.part101,
-    "nodeId": COMMAND_SCHEMA_PARTS.part101,
+    "dimensionId": COMMAND_SCHEMA_PARTS.part103,
+    "nodeId": COMMAND_SCHEMA_PARTS.part103,
     "fields": {
       "type": "object",
       "properties": {
-        "description": COMMAND_SCHEMA_PARTS.part61,
-        "aliases": COMMAND_SCHEMA_PARTS.part151,
-        "status": COMMAND_SCHEMA_PARTS.part94,
+        "description": COMMAND_SCHEMA_PARTS.part63,
+        "aliases": COMMAND_SCHEMA_PARTS.part155,
+        "status": COMMAND_SCHEMA_PARTS.part96,
         "parentId": {
           "anyOf": [
-            COMMAND_SCHEMA_PARTS.part101,
-            COMMAND_SCHEMA_PARTS.part19
+            COMMAND_SCHEMA_PARTS.part103,
+            COMMAND_SCHEMA_PARTS.part20
           ]
         },
-        "updatedAt": COMMAND_SCHEMA_PARTS.part53
+        "updatedAt": COMMAND_SCHEMA_PARTS.part55
       },
       "additionalProperties": false
     }

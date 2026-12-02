@@ -1,0 +1,39 @@
+name: Mutation testing (core money code)
+
+# Testing plan step 1 (30 Nov): Stryker changes the core money code one operator or constant at a time
+# (tax codes, document totals, money formatting, hourly pay, currency decimals and conversion, home-currency
+# settlement in txFilters.ts) and checks that the hand-worked tests notice. The minimum score is
+# `thresholds.break` in stryker.config.json; it may only go up. Weekly, and on demand from the Actions tab.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: true
+
+jobs:
+  stryker:
+    name: Stryker on the money code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:mutation
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-report
+          path: work/mutation/
+          if-no-files-found: ignore

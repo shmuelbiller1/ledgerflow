@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "709d8c3ad81293f703eac35d4d74d874474b6260",
+  "evidence": "SOURCE_PATTERN",
+  "note": "Every src/server file that touches a network client must import src/server/utils/safeFetch or be reviewed here with a fingerprint stamp. The SEC-5 suite fails this record on drift.",
+  "boundaryFile": "src/server/utils/safeFetch.ts",
+  "entries": [
+    {
+      "id": "src/server/services/openAiCompatibleClient.ts",
+      "fingerprint": "58f00634294199c095f78d4462446e752874612dfe2e71cbc2f6431dc810ce3f",
+      "reviewedAtRevision": "4cd1d94895a73e5c921bda9d8a169d1053181cf7"
+    }
+  ],
+  "scannedFiles": 426,
+  "sinkFiles": 2,
+  "safeFetchFiles": 1
+}

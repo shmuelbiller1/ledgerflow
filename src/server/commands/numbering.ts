@@ -26,7 +26,7 @@ export const numberingUpdateInput = numberingSeriesInput.extend({ type: numberin
 type NumberingUpdateInput = z.output<typeof numberingUpdateInput>;
 
 export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInput, NumberingUpdateResult> = {
-  name: 'numbering.update',
+  name: 'numbering.update', apiKeyScope: 'write:workspaces',
   input: numberingUpdateInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: NumberingUpdateInput) {

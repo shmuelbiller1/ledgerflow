@@ -1,9 +1,11 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Purchase returns on screen (BF-07): a vendor credit for one of the vendor's bills lists the bill's
  * stock lines; what goes back offers its cost as the credit, is saved with the credit, and its entry
  * takes that value off Inventory and lists the units for the server; more than is left is refused.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -25,7 +27,7 @@ describe('Sending stock back on a vendor credit', () => {
   let calls: Array<{ url: string; body: Record<string, unknown> }> = [];
   beforeEach(() => {
     calls = [];
-    workspace = setComponentWorkspace('owner');
+    workspace = setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
     useLedgerStore.setState({
       creditNotes: [], vendorCredits: [], invoices: [], customers: [], transactions: [], bills: [bill],
@@ -85,3 +87,25 @@ describe('Sending stock back on a vendor credit', () => {
     assert.equal(calls.some(c => /\/transactions\/bulk$|\/documents\/|\/commands\/vendorcredit\.create$/.test(c.url)), false);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input, money } of currencyBookCases) {
+  test(`${currency} returned stock cost fills the vendor credit in its own minor units`, () => {
+    setComponentWorkspace('owner', currency);
+    markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
+    useLedgerStore.setState({ creditNotes: [], vendorCredits: [], customers: [], invoices: [], transactions: [],
+      bills: [{ ...bill, currency, amountCents: 12345, splits: [{ amountCents: 12345, accountId: 'office', description: 'Chairs', itemId: 'chair', quantity: 1 }] }],
+      vendors: [{ id: 'v1', name: 'Furniture Co' } as Vendor], accounts: [] });
+    try {
+      render(<CreditNotesView />);
+      fireEvent.click(screen.getByRole('button', { name: /Vendor Credits \(A\/P\)/ }));
+      fireEvent.click(screen.getAllByRole('button', { name: /New Vendor Credit/ })[0]);
+      fireEvent.change(screen.getByLabelText('Select Vendor'), { target: { value: 'v1' } });
+      fireEvent.change(screen.getByLabelText('Credited bill (optional)'), { target: { value: 'b1' } });
+      fireEvent.change(screen.getByLabelText('How many of Chairs go back'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: `Credit their cost: ${money}` }));
+      assert.equal((screen.getByLabelText(/^Amount \(/) as HTMLInputElement).value, input);
+    } finally { cleanup(); }
+  });
+}

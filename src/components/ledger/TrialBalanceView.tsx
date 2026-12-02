@@ -21,7 +21,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable, lineAmount, isTransactionInDateRange } from '../../lib/txFilters';
 import { useFinancialReporting, ServerTrialBalanceData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { AccountGroupToggle } from './AccountGroupControls';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
@@ -58,6 +59,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions || []);
   const journalEntries = useLedgerStore(s => s.journalEntries || []);
+  const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // A-235: the trial balance reads the chart of accounts, the entries and the journal entries
   const dataHealth = useScreenDataHealth(['accounts', 'transactions', 'journalEntries']);
   
@@ -303,11 +305,12 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   // The export keeps the trial balance's own lines: a group's subtotal would count those lines twice,
   // and the file's debits and credits would no longer agree (K-14).
   const handleExportCSV = () => {
+    const money = csvMoneyForBook(baseCurrency);
     downloadCsv(`trial_balance_as_of_${asOfDate}.csv`,
       ['Account Code', 'Account Name', 'Classification', 'Debit', 'Credit'],
       [
-        ...trialBalance.lines.map(line => [line.code || '', line.name || '', line.type || '', csvMoney(line.debit), csvMoney(line.credit)]),
-        ['TOTAL', '', '', csvMoney(trialBalance.totalDebits), csvMoney(trialBalance.totalCredits)],
+        ...trialBalance.lines.map(line => [line.code || '', line.name || '', line.type || '', money(line.debit), money(line.credit)]),
+        ['TOTAL', '', '', money(trialBalance.totalDebits), money(trialBalance.totalCredits)],
       ]);
   };
 
@@ -324,16 +327,16 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       code: line.code || '',
       name: line.name || '',
       type: line.type || '',
-      debit: line.debit / 100,
-      credit: line.credit / 100
+      debit: minorToMajor(line.debit, baseCurrency),
+      credit: minorToMajor(line.credit, baseCurrency)
     }));
 
     rows.push({
       code: 'TOTAL',
       name: '',
       type: '',
-      debit: trialBalance.totalDebits / 100,
-      credit: trialBalance.totalCredits / 100
+      debit: minorToMajor(trialBalance.totalDebits, baseCurrency),
+      credit: minorToMajor(trialBalance.totalCredits, baseCurrency)
     });
 
     await exportToExcel(columns, rows, {
@@ -370,7 +373,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
         {/* Header & Controls */}
         <div className="p-5 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 text-[9px] font-bold text-[var(--muted)] uppercase tracking-widest truncate mb-1">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest truncate mb-1">
                <Scale aria-hidden="true" size={12} className="shrink-0" />
                {reportText('r.double-entry-stability-protocol', 'Double-Entry Stability Protocol')}
             </div>
@@ -390,7 +393,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
               />
               <div className="flex items-center gap-1.5 bg-[var(--ink)] px-2.5 py-1 rounded-lg border border-[var(--line)]">
                 <Calendar aria-hidden="true" size={13} className="text-[var(--muted)]" />
-                <span className="text-[10px] font-bold text-[var(--muted)] uppercase">{reportText('r.as-of', 'As of:')}</span>
+                <span className="text-xs font-bold text-[var(--muted)] uppercase">{reportText('r.as-of', 'As of:')}</span>
                 <input aria-label={reportText('r.as-of-date', 'As of date')}
                   type="date"
                   value={asOfDate}
@@ -400,7 +403,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
               </div>
             
             {/* Quick Presets */}
-            <div className="flex items-center gap-1 text-[9px] font-bold uppercase">
+            <div className="flex items-center gap-1 text-xs font-bold uppercase">
               <button 
                 onClick={() => setPresetDate('today')}
                 className="min-h-11 px-3 py-1 bg-[var(--ink)] hover:bg-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] rounded border border-[var(--line)] transition-colors"
@@ -431,17 +434,17 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
 
         <div className="flex flex-wrap items-center gap-6">
           <div className="text-start sm:text-right">
-            <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-debits', 'Total Debits')}</p>
+            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-debits', 'Total Debits')}</p>
             <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalDebits)}</bdi></p>
           </div>
           <div className="text-start sm:text-right">
-            <p className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-credits', 'Total Credits')}</p>
+            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-credits', 'Total Credits')}</p>
             <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalCredits)}</bdi></p>
           </div>
           <motion.div 
             animate={trialBalance.isBalanced ? {} : { x: [0, -4, 4, -4, 4, 0] }}
             className={cn(
-              "px-3 py-1.5 rounded-lg flex items-center gap-2 font-bold text-[9px] uppercase tracking-wider border shadow-3xs transition-all w-full sm:w-auto",
+              "px-3 py-1.5 rounded-lg flex items-center gap-2 font-bold text-xs uppercase tracking-wider border shadow-3xs transition-all w-full sm:w-auto",
               trialBalance.isBalanced 
                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" 
                 : "bg-rose-700 text-white border-rose-400"
@@ -455,7 +458,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
 
       {/* Action Toolbar */}
       <div className="px-5 py-2.5 bg-[var(--ink)]/40 border-b border-[var(--line)] flex items-center justify-between gap-4">
-        <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">
+        <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
           {trialBalance.lines.length} {reportText('r.active-ledger-accounts', 'Active Ledger Accounts')}
         </span>
         <div className="flex flex-wrap items-center gap-2">
@@ -464,19 +467,19 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-[9px] font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
+            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-xs font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
             aria-label={`${reportText('r.print', 'Print')} — ${reportText('r.print-trial-balance', 'Print trial balance')}`}>
             <Printer aria-hidden="true" size={11} /> {reportText('r.print', 'Print')}
           </button>
           <button 
             onClick={handleExportCSV}
-            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-[9px] font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
+            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-xs font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
            aria-label={reportText('r.csv', 'CSV')}>
             <Download aria-hidden="true" size={11} /> {reportText('r.csv', 'CSV')}
           </button>
           <button 
             onClick={handleExportExcel}
-            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-lg text-[9px] font-bold uppercase tracking-wider hover:bg-emerald-600/20 transition-all cursor-pointer"
+            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-emerald-600/20 transition-all cursor-pointer"
            aria-label={reportText('r.excel', 'Excel')}>
             <FileSpreadsheet aria-hidden="true" size={11} /> {reportText('r.excel', 'Excel')}
           </button>
@@ -543,15 +546,15 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           columns={[
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('code')}><div className="flex items-center gap-2"><span>{reportText('r.account-code', 'Account Code')}</span>{renderSortIcon('code')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.account-code', 'Account Code')}</span></>,
-              headClassName: "px-5 py-3 text-[10px] font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
               cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2' : 'px-5 py-3 font-mono' }),
-              cell: row => row.kind === 'subtotal' ? '' : <span className="font-mono text-[9px] font-bold text-[var(--muted)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]">{row.member.code || '—'}</span>,
+              cell: row => row.kind === 'subtotal' ? '' : <span className="font-mono text-xs font-bold text-[var(--muted)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]">{row.member.code || '—'}</span>,
             },
             {
               rowHeader: true,
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('name')}><div className="flex items-center gap-2"><span>{reportText('r.account-name-classification', 'Account Name & Classification')}</span>{renderSortIcon('name')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.account-name-classification', 'Account Name & Classification')}</span></>,
-              headClassName: "px-5 py-3 text-[10px] font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
-              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-start text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]' : 'px-5 py-3 text-start' }),
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
+              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-start text-xs font-bold uppercase tracking-wider text-[var(--muted)]' : 'px-5 py-3 text-start' }),
               cell: row => {
                 if (row.kind === 'subtotal') return <span style={{ paddingInlineStart: `${row.depth * ACCOUNT_GROUP_INDENT_PX}px` }}>{row.label}</span>;
                 return (
@@ -567,7 +570,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                       <p className="text-xs font-bold text-[var(--text)] group-hover/row:text-indigo-600 transition-colors uppercase">
                         {row.member.name}
                       </p>
-                      <p className="text-[8px] font-bold text-[var(--muted)] uppercase tracking-wider">
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
                         {row.member.type} {reportText('r.classification', 'Classification •')} {((row.member as typeof row.member & { category?: string }).category) || reportText('r.standard', 'Standard')}
                       </p>
                     </div>
@@ -577,8 +580,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
             },
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('debit')}><div className="flex items-center justify-end gap-2"><span>{reportText('r.debit-balance', 'Debit Balance')}</span>{renderSortIcon('debit')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.debit-balance', 'Debit Balance')}</span></>,
-              headClassName: "px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
-              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-[10px] font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
+              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-xs font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
               cell: row => {
                 const debit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.debit || 0 : row.member.debit;
                 return row.kind === 'subtotal'
@@ -588,8 +591,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
             },
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('credit')}><div className="flex items-center justify-end gap-2"><span>{reportText('r.credit-balance', 'Credit Balance')}</span>{renderSortIcon('credit')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.credit-balance', 'Credit Balance')}</span></>,
-              headClassName: "px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
-              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-[10px] font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
+              cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-xs font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
               cell: row => {
                 const credit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.credit || 0 : row.member.credit;
                 return row.kind === 'subtotal'

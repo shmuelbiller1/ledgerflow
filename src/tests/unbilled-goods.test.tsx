@@ -3,6 +3,7 @@
  * price; units received on purchase orders without a bill; and the report on screen.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -120,7 +121,7 @@ describe('Goods not yet billed', () => {
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<GoodsNotBilledReportView />);
-    assert.match(screen.getByText(/^Delivered, not invoiced/).textContent || '', /\$150\.00/);
+    assert.match(screen.getByText(/^Delivered, not invoiced/).textContent || '', new RegExp(moneyPattern(15000)));
     await waitFor(() => assert.match(screen.getByText(/^Received, not billed/).textContent || '', /€50\.00/));
     // PO-1 is in both the received list and the ordered-not-received list (A-14)
     assert.equal(screen.getAllByRole('rowheader', { name: 'PO-1' }).length, 2);

@@ -32,6 +32,7 @@ import { useAIActions } from '../../hooks/useAIActions';
 import { useSystemActions } from '../../hooks/useSystemActions';
 
 import { BRAND_NAME } from '../../config/brand';
+import { useLayoutSync } from '../../lib/layoutSync';
 const CommandPalette = createRetryableLazy(() => import('../../components/layout/CommandPalette'));
 const ShortcutOverlay = createRetryableLazy(() => import('../../components/layout/ShortcutOverlay'));
 const DiagnosticConsole = createRetryableLazy(() => import('../../components/intelligence/DiagnosticConsole'));
@@ -53,6 +54,8 @@ export function RootLayout() {
   const canUseAssistant = useAuthStore(state => !!state.user && !state.user.isAnonymous && !state.isGuest && !!state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
+  // the screen setup (button order, columns, bookmarks…) follows the person across sign-outs and devices
+  useLayoutSync(useAuthStore(state => (state.user && !state.user.isAnonymous && !state.isGuest ? state.user.uid : null)));
   const projects = useLedgerStore(state => state.projects);
 
   const isSidebarOpen = useUIStore(state => state.isSidebarOpen);
@@ -185,7 +188,7 @@ export function RootLayout() {
       </div>
       
       {/* Non-modal: keeps the current page mounted while the person asks for help. */}
-      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label="AI assistant"><FloatingAssistant /></LazyOverlayBoundary>}
+      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label="Ask Flo"><FloatingAssistant /></LazyOverlayBoundary>}
       {/* Overlays & Global Components */}
       <BottomNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />
       {isCommandPaletteOpen && (

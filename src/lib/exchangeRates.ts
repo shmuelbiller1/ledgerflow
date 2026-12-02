@@ -5,6 +5,9 @@
  * rate from the server's rate service when it answers.
  */
 import { runCommand } from './runCommand';
+import { keepRate } from './rateFormat';
+
+export { formatRate, keepRate } from './rateFormat';
 
 export function lastUsedRate(currency: string, docs: Array<{ currency?: string; exchangeRate?: number; date?: string }>): number | null {
   const used = docs
@@ -20,7 +23,7 @@ export async function fetchLiveRate(from: string, to: string): Promise<number | 
       path: `/api/v1/fx/rate?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
     });
     const rate = Number(data?.rate);
-    return Number.isFinite(rate) && rate > 0 && rate < 1e6 ? Math.round(rate * 10000) / 10000 : null;
+    return Number.isFinite(rate) && rate > 0 && rate < 1e6 ? keepRate(rate) : null;
   } catch {
     return null;
   }

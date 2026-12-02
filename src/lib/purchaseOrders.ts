@@ -3,7 +3,7 @@
  * number, and the bill lines an order turns into (BE-11).
  */
 import type { Bill, PurchaseOrder, PurchaseOrderItem } from '../types';
-import { formatCurrency } from './utils';
+import { formatCurrency, formatDecimal } from './utils';
 
 // numbering lives in its own module: the server numbers a drop-ship order without reaching this file's
 // browser imports (W-08)
@@ -74,7 +74,7 @@ export function lastOrderLines(orders: PurchaseOrder[], vendorId: string): { poN
   if (!latest) return null;
   return {
     poNumber: latest.poNumber,
-    lines: latest.items.map(i => ({ desc: i.description, qty: String(i.quantity), unitPrice: (i.unitPriceCents / 100).toFixed(2), itemId: i.itemId || '' })),
+    lines: latest.items.map(i => ({ desc: i.description, qty: String(i.quantity), unitPrice: formatDecimal(i.unitPriceCents, latest.currency), itemId: i.itemId || '' })),
   };
 }
 

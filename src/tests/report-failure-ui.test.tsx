@@ -1,4 +1,5 @@
 import "./helpers/dom";
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -37,7 +38,7 @@ test(
           <ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" />,
         );
         await waitFor(() =>
-          assert.ok(screen.queryAllByText("$987.65").length > 0),
+          assert.ok(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length > 0),
         );
         // AUD-10: the server badge is now the provenance note
         assert.ok(screen.getByText(/Worked out by the server from every entry\./));
@@ -45,7 +46,7 @@ test(
           <ProfitAndLossView startDate="2026-06-01" endDate="2026-06-30" />,
         );
         await waitFor(() => {
-          assert.equal(screen.queryAllByText("$987.65").length, 0);
+          assert.equal(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length, 0);
           assert.equal(
             screen.queryByText(/Worked out by the server/),
             null,
@@ -113,7 +114,7 @@ test(
           />,
         );
         await waitFor(() =>
-          assert.ok(screen.queryAllByText("$987.65").length > 0),
+          assert.ok(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length > 0),
         );
         // AUD-10: the server badge is now the provenance note
         assert.ok(screen.getByText(/Worked out by the server from every entry\./));
@@ -121,7 +122,7 @@ test(
           target: { value: "2027-06-30" },
         });
         await waitFor(() => {
-          assert.equal(screen.queryAllByText("$987.65").length, 0);
+          assert.equal(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length, 0);
           assert.equal(
             screen.queryByText(/Worked out by the server/),
             null,

@@ -135,100 +135,148 @@ function makeBrackets(tuples: BracketTuple[]): TaxBracket[] {
   return tuples.map(([overCents, baseTaxCents, rate]) => ({ overCents, baseTaxCents, rate }));
 }
 
-// IRS Pub 15-T Section 1 Table 1(b) (Form W-4 Step 2 checked): Worksheet 1A Step 1f applies $0
-// adjustment, so each Step-2 threshold equals half of (Table 1(a) threshold + Step 1g adjustment)
-// and baseTaxCents equals half of Table 1(a) baseTaxCents, preserving 2 * Step2(W/2) === Std(W).
-function makeStep2Brackets(std: TaxBracket[], step1gAdjustmentCents: number): TaxBracket[] {
-  return std.map((b, idx) =>
-    idx === 0
-      ? { overCents: 0, baseTaxCents: 0, rate: b.rate }
-      : {
-          overCents: Math.round((b.overCents + step1gAdjustmentCents) / 2),
-          baseTaxCents: Math.round(b.baseTaxCents / 2),
-          rate: b.rate,
-        },
-  );
-}
+// PY-02 (audit #1002): every row below is transcribed from the IRS "Percentage Method Tables for Automated
+// Payroll Systems" (Pub 15-T, section 1) for its year — the STANDARD schedules and the separately published
+// "Form W-4, Step 2, Checkbox" schedules — never derived from one another. Columns: at least (A), the
+// tentative amount (C) and the percentage (D), in cents; rows are matched on the Worksheet 1A adjusted
+// annual wage (line 1g: $12,900 MFJ / $8,600 otherwise when Step 2 is unchecked, $0 when it is checked).
+// 2026: https://www.irs.gov/publications/p15t  —  2025: https://www.irs.gov/pub/irs-prior/p15t--2025.pdf
 
-// 2026 Tax Brackets from IRS Publication 15-T (Section 1: Percentage Method Tables for Automated Payroll Systems)
-// Table 1(a): Standard withholding (Form W-4 Step 2 box NOT checked)
+// 2026 STANDARD Withholding Rate Schedules
 const B2026_SINGLE_STD = makeBrackets([
   [0, 0, 0],
   [750000, 0, 10],
   [1990000, 124000, 12],
-  [6430000, 656800, 22],
-  [12300000, 1948200, 24],
-  [22500000, 4396200, 32],
-  [28500000, 6316200, 35],
-  [68500000, 20316200, 37],
+  [5790000, 580000, 22],
+  [11320000, 1796600, 24],
+  [20927500, 4102400, 32],
+  [26372500, 5844800, 35],
+  [64810000, 19297925, 37],
 ]);
 
 const B2026_MFJ_STD = makeBrackets([
   [0, 0, 0],
-  [1490000, 0, 10],
-  [3970000, 248000, 12],
-  [12850000, 1313600, 22],
-  [24590000, 3896400, 24],
-  [44990000, 8792400, 32],
-  [56990000, 12632400, 35],
-  [81990000, 21382400, 37],
+  [1930000, 0, 10],
+  [4410000, 248000, 12],
+  [12010000, 1160000, 22],
+  [23070000, 3593200, 24],
+  [42285000, 8204800, 32],
+  [53175000, 11689600, 35],
+  [78800000, 20658350, 37],
 ]);
 
 const B2026_HOH_STD = makeBrackets([
   [0, 0, 0],
-  [1270000, 0, 10],
-  [3325000, 205500, 12],
-  [8800000, 862500, 22],
-  [12500000, 1676500, 24],
-  [22700000, 4124500, 32],
-  [28700000, 6044500, 35],
-  [68700000, 20044500, 37],
+  [1555000, 0, 10],
+  [3325000, 177000, 12],
+  [8300000, 774000, 22],
+  [12125000, 1615500, 24],
+  [21730000, 3920700, 32],
+  [27175000, 5663100, 35],
+  [65615000, 19117100, 37],
 ]);
 
-// Table 1(b): Higher withholding (Form W-4 Step 2 box IS checked)
-const B2026_SINGLE_STEP2 = makeStep2Brackets(B2026_SINGLE_STD, 860000);
-const B2026_MFJ_STEP2 = makeStep2Brackets(B2026_MFJ_STD, 1290000);
-const B2026_HOH_STEP2 = makeStep2Brackets(B2026_HOH_STD, 860000);
+// 2026 Form W-4, Step 2, Checkbox Withholding Rate Schedules
+const B2026_SINGLE_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [805000, 0, 10],
+  [1425000, 62000, 12],
+  [3325000, 290000, 22],
+  [6090000, 898300, 24],
+  [10893800, 2051200, 32],
+  [13616300, 2922400, 35],
+  [32835000, 9648963, 37],
+]);
 
-// 2025 Tax Brackets from IRS Publication 15-T (2025)
-// Table 1(a): Standard withholding (Form W-4 Step 2 box NOT checked)
+const B2026_MFJ_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [1610000, 0, 10],
+  [2850000, 124000, 12],
+  [6650000, 580000, 22],
+  [12180000, 1796600, 24],
+  [21787500, 4102400, 32],
+  [27232500, 5844800, 35],
+  [40045000, 10329175, 37],
+]);
+
+const B2026_HOH_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [1207500, 0, 10],
+  [2092500, 88500, 12],
+  [4580000, 387000, 22],
+  [6492500, 807750, 24],
+  [11295000, 1960350, 32],
+  [14017500, 2831550, 35],
+  [33237500, 9558550, 37],
+]);
+
+// 2025 STANDARD Withholding Rate Schedules
 const B2025_SINGLE_STD = makeBrackets([
   [0, 0, 0],
-  [710000, 0, 10],
-  [1900000, 119000, 12],
-  [6150000, 629000, 22],
-  [11800000, 1872000, 24],
-  [21500000, 4200000, 32],
-  [27200000, 6024000, 35],
-  [65400000, 19394000, 37],
+  [640000, 0, 10],
+  [1832500, 119250, 12],
+  [5487500, 557850, 22],
+  [10975000, 1765100, 24],
+  [20370000, 4019900, 32],
+  [25692500, 5723100, 35],
+  [63275000, 18876975, 37],
 ]);
 
 const B2025_MFJ_STD = makeBrackets([
   [0, 0, 0],
-  [1420000, 0, 10],
-  [3800000, 238000, 12],
-  [12300000, 1258000, 22],
-  [23600000, 3744000, 24],
-  [43000000, 8400000, 32],
-  [54400000, 12048000, 35],
-  [78300000, 20413000, 37],
+  [1710000, 0, 10],
+  [4095000, 238500, 12],
+  [11405000, 1115700, 22],
+  [22380000, 3530200, 24],
+  [41170000, 8039800, 32],
+  [51815000, 11446200, 35],
+  [76870000, 20215450, 37],
 ]);
 
 const B2025_HOH_STD = makeBrackets([
   [0, 0, 0],
-  [1210000, 0, 10],
-  [3180000, 197000, 12],
-  [8420000, 825800, 22],
-  [11950000, 1602400, 24],
-  [21700000, 3942400, 32],
-  [27400000, 5766400, 35],
-  [65600000, 19136400, 37],
+  [1390000, 0, 10],
+  [3090000, 170000, 12],
+  [7875000, 744200, 22],
+  [11725000, 1591200, 24],
+  [21120000, 3846000, 32],
+  [26440000, 5548400, 35],
+  [64025000, 18703150, 37],
 ]);
 
-// Table 1(b): Higher withholding (Form W-4 Step 2 box IS checked)
-const B2025_SINGLE_STEP2 = makeStep2Brackets(B2025_SINGLE_STD, 860000);
-const B2025_MFJ_STEP2 = makeStep2Brackets(B2025_MFJ_STD, 1290000);
-const B2025_HOH_STEP2 = makeStep2Brackets(B2025_HOH_STD, 860000);
+// 2025 Form W-4, Step 2, Checkbox Withholding Rate Schedules
+const B2025_SINGLE_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [750000, 0, 10],
+  [1346300, 59625, 12],
+  [3173800, 278925, 22],
+  [5917500, 882550, 24],
+  [10615000, 2009950, 32],
+  [13276300, 2861550, 35],
+  [32067500, 9438488, 37],
+]);
+
+const B2025_MFJ_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [1500000, 0, 10],
+  [2692500, 119250, 12],
+  [6347500, 557850, 22],
+  [11835000, 1765100, 24],
+  [21230000, 4019900, 32],
+  [26552500, 5723100, 35],
+  [39080000, 10107725, 37],
+]);
+
+const B2025_HOH_STEP2 = makeBrackets([
+  [0, 0, 0],
+  [1125000, 0, 10],
+  [1975000, 85000, 12],
+  [4367500, 372100, 22],
+  [6292500, 795600, 24],
+  [10990000, 1923000, 32],
+  [13650000, 2774200, 35],
+  [32442500, 9351575, 37],
+]);
 
 function buildYearTables(
   year: number,
@@ -238,6 +286,7 @@ function buildYearTables(
   const validFrom = `${year}-01-01`;
   const validTo = `${year}-12-31`;
   const url = 'https://www.irs.gov/publications/p15t';
+  const url2025 = 'https://www.irs.gov/pub/irs-prior/p15t--2025.pdf';
   const title = `IRS Publication 15-T (${year}) Percentage Method Tables for Automated Payroll Systems`;
 
   const statuses: UsPayrollFilingStatus[] = ['single', 'married_filing_jointly', 'head_of_household'];
@@ -251,7 +300,7 @@ function buildYearTables(
       step2Checked: false,
       standardDeductionAdjustmentCents: status === 'married_filing_jointly' ? 1290000 : 860000,
       brackets: stdBrackets[status],
-      source: { authority: 'IRS', url, title: `${title}, Table 1(a)`, retrieved: '2026-11-08' },
+      source: { authority: 'IRS', url: year === 2025 ? url2025 : url, title: `${title}, STANDARD Withholding Rate Schedules`, retrieved: '2026-11-22' },
     },
     {
       validFrom,
@@ -261,7 +310,7 @@ function buildYearTables(
       step2Checked: true,
       standardDeductionAdjustmentCents: 0,
       brackets: step2Brackets[status],
-      source: { authority: 'IRS', url, title: `${title}, Table 1(b)`, retrieved: '2026-11-08' },
+      source: { authority: 'IRS', url: year === 2025 ? url2025 : url, title: `${title}, Form W-4 Step 2 Checkbox Withholding Rate Schedules`, retrieved: '2026-11-22' },
     },
   ]);
 }

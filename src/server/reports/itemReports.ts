@@ -55,7 +55,7 @@ function inDocumentRange(date: string | undefined, start?: string, end?: string)
  * metadata.cogsForInvoiceId / cogsForLineId. A posting that was later reversed does not
  * count (and neither does its reversal), so the line falls back to an estimate.
  */
-export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[]): Map<string, number> {
+export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency?: string): Map<string, number> {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const reversed = new Set<string>();
   for (const tx of transactions) {
@@ -70,7 +70,7 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
     if (!isPostable(tx) || reversed.has(tx.id) || tx.metadata?.reversesTxId) continue;
     const cost = (tx.lines || [])
       .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
-      .reduce((sum, l) => sum + lineAmount(l, tx), 0);
+      .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
     const key = `${invoiceId}/${lineId}`;
     posted.set(key, (posted.get(key) || 0) + cost);
   }
@@ -86,7 +86,7 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
 export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
   const { invoices, items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
   const itemById = new Map(items.map(i => [i.id, i]));
-  const posted = postedCogsByInvoiceLine(transactions, accounts);
+  const posted = postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
   const rows = new Map<string, SalesByItemRow>();
 
   for (const inv of invoices) {
@@ -95,7 +95,19 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
     // a customer's opening balance (BA-02) is money owed from before, not a sale
     if (isOpeningBalanceDocument(inv)) continue;
 
-    for (const line of inv.items || []) {
+    // PR-015: on a tax-inclusive invoice the line amounts include the tax, but the P&L books revenue
+    // as total minus tax (TransactionTemplates.buildInvoiceLines). Net each line's tax out so Sales by
+    // Item agrees with the revenue posted; a tax-exclusive invoice's line amounts are already net.
+    // Only net when pricesIncludeTax is explicitly true — the line amounts are the contract. A
+    // taxVersion/taxInclusive document flag does not mean the line amounts include the tax (the
+    // sample year and w7/w8 fixtures use taxVersion: 2 with net line amounts and tax added on top).
+    const invItems = inv.items || [];
+    const grossSum = invItems.reduce((sum, l) => sum + (l.amountCents || 0), 0);
+    const pricesIncludeTax = inv.pricesIncludeTax === true;
+    const taxCents = inv.taxAmountCents || inv.taxCents || inv.salesTaxCents || 0;
+    const netFactor = pricesIncludeTax && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
+
+    for (const line of invItems) {
       const item = line.itemId ? itemById.get(line.itemId) : undefined;
       const key = line.itemId || NO_ITEM_KEY;
       let row = rows.get(key);
@@ -111,7 +123,7 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
       }
       const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
       row.quantity += quantity;
-      row.salesCents += toBaseCents(line.amountCents || 0, inv.exchangeRate, inv.currency, baseCurrency);
+      row.salesCents += toBaseCents(Math.round((line.amountCents || 0) * netFactor), inv.exchangeRate, inv.currency, baseCurrency);
 
       if (!line.itemId) continue;
       const postedCost = posted.get(`${inv.id}/${line.id}`);
@@ -177,7 +189,7 @@ export interface JournalSheet {
  * are left out via isPostable), oldest first, with debits and credits in the base currency.
  * Balance is checked on the amounts as posted, the same rule the posting validator applies.
  */
-export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string): JournalSheet {
+export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string, homeCurrency?: string): JournalSheet {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const entries = transactions
     .filter(tx => isPostable(tx) && inDocumentRange(tx.date, startDate, endDate))
@@ -186,7 +198,7 @@ export function computeJournalSheet(transactions: Transaction[], accounts: Chart
       let creditCents = 0;
       let rawNet = 0;
       const lines = (tx.lines || []).map((line, i) => {
-        const base = lineAmount(line, tx);
+        const base = lineAmount(line, tx, homeCurrency);
         rawNet += Math.round(line.amountCents || 0);
         if (base > 0) debitCents += base; else creditCents -= base;
         return {
@@ -257,7 +269,9 @@ export function computeInventoryValuation(
   transactions: Transaction[],
   asOfDate?: string,
   /** M-21 step 2: value the stock at each item's standard cost (the books post it that way then) */
-  standardCosting?: boolean
+  standardCosting?: boolean,
+  /** CUR-1b: the books' currency, for lines without a stored home amount */
+  homeCurrency?: string,
 ): InventoryValuation {
   const valued = items.map(item => {
     const quantity = Number(item.quantityAtHand) || 0;
@@ -287,7 +301,7 @@ export function computeInventoryValuation(
   for (const tx of transactions) {
     if (!isPostable(tx) || (asOfDate && (tx.date || '') > asOfDate)) continue;
     for (const line of tx.lines || []) {
-      if (inventoryAccounts.has(line.accountId)) ledgerValueCents += lineAmount(line, tx);
+      if (inventoryAccounts.has(line.accountId)) ledgerValueCents += lineAmount(line, tx, homeCurrency);
     }
   }
   for (const a of accounts) if (inventoryAccounts.has(a.id)) ledgerValueCents += a.openingBalanceCents || 0;

@@ -8,6 +8,13 @@ import {
 export const listProposalsInput = z.object({}).strict();
 export const previewProposalInput = z.object({ proposalId: z.string().min(1).max(120) }).strict();
 export const rememberedChoicesInput = z.object({ command: z.string().min(1).max(200), input: z.record(z.string(), z.unknown()) }).strict();
+export const lookupUsSalesTaxInput = z.object({
+  state: z.string().trim().regex(/^[A-Za-z]{2}$/),
+  address: z.string().trim().min(5).max(300),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  code: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/).optional(),
+}).strict();
+export const planMyDayInput = z.object({}).strict();
 export const findCommandInput = z.object({ words: z.string().trim().min(1).max(200), limit: z.number().int().min(1).max(8).optional() }).strict();
 
 const reads = {
@@ -22,7 +29,11 @@ const reads = {
   list_proposals: [listProposalsInput, 'List the proposal bound to this token and the states of its steps. Other sandboxes are not visible.'],
   preview_proposal: [previewProposalInput, 'Read the last stored preview of this proposal, without refreshing, accepting or changing it.'],
   remembered_choices: [rememberedChoicesInput, 'Before proposing a step, get choices this workspace made the same way at least 95% of the time over 5+ cases. Offer them as "from your earlier choice" with the case count; never apply them without the person.'],
+  lookup_us_sales_tax: [lookupUsSalesTaxInput, 'Read-only: the US sales tax rate for a street address (two-letter state, full address, optional YYYY-MM-DD date and item taxability code), with its jurisdiction parts, source and whether it came from the cache, the free tier or the paid fallback. Never posts tax or edits an invoice; propose changes for review. A refusal or a taxability "review" means ask the person, never guess a rate.'],
   find_command: [findCommandInput, 'Find additional commands that can be proposed here by their name or purpose. Discovery does not run a command.'],
+  // last, and offered only when the question is about the day (assistantToolsFor), so every other question
+  // keeps the same tools and the same cached prefix
+  plan_my_day: [planMyDayInput, 'Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.'],
 } as const;
 
 export const ASSISTANT_READ_TOOL_NAMES = Object.keys(reads) as Array<keyof typeof reads>;

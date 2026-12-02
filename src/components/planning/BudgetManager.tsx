@@ -20,7 +20,7 @@ import {
   Layers
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { amountStep, cn, formatCurrency, getLocalDateISO, minorToMajor, safeConfirm } from '../../lib/utils';
 import { runNamedCommand } from '../../lib/commandByName';
 import { localAdd, localDelete, localUpdate } from '../../lib/db/localStore';
 import { guestSession } from '../../lib/db/guestDatabase';
@@ -46,6 +46,7 @@ export default function BudgetManager() {
   const user = useAuthStore(workspaceActor);
   // the open workspace lives in the auth store (reading it from the ledger store always gave nothing)
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const budgetCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const budgets = useLedgerStore((s) => s.budgets);
   const transactions = useLedgerStore((s) => s.transactions);
   const accounts = useLedgerStore((s) => s.accounts);
@@ -158,7 +159,7 @@ export default function BudgetManager() {
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
             Resource Allocation Matrix
           </div>
@@ -197,17 +198,17 @@ export default function BudgetManager() {
                 </div>
                 <div className="flex items-center gap-2">
                   {isOver ? (
-                    <div className="px-4 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-[9px] font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <AlertCircle aria-hidden="true" size={12} />
                       Critical Limit
                     </div>
                   ) : isWarning ? (
-                    <div className="px-4 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-[9px] font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <Zap aria-hidden="true" size={12} />
                       Warning Alert
                     </div>
                   ) : (
-                    <div className="px-4 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-[9px] font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <ShieldCheck aria-hidden="true" size={12} />
                       Stable Allocation
                     </div>
@@ -254,17 +255,17 @@ export default function BudgetManager() {
 
               <div className="space-y-2 relative z-10">
                  <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} field="name" label={`Name of budget ${b.targetId}`} placeholder={b.targetId} /></h2>
-                 <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em] opacity-40">{b.period} Allocation</p>
+                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] opacity-40">{b.period} Allocation</p>
               </div>
 
               <div className="mt-8 space-y-6 relative z-10">
                 <div className="flex justify-between items-end">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Consumption Flow</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Consumption Flow</span>
                     <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents)}</span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Cap Magnitude</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Cap Magnitude</span>
                     <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={`Amount of budget ${b.targetId}`} /></span>
                   </div>
                 </div>
@@ -283,7 +284,7 @@ export default function BudgetManager() {
                   />
                 </div>
 
-                <div className="flex justify-between items-center text-[10px] font-medium uppercase tracking-wider">
+                <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider">
                   <span className={cn(
                     isOver ? "text-rose-600" : isWarning ? "text-amber-600" : "text-emerald-600"
                   )}>
@@ -298,7 +299,7 @@ export default function BudgetManager() {
               <div className="mt-8 pt-6 border-t border-[var(--line)] flex justify-between items-center relative z-10">
                  <div className="flex items-center gap-2">
                     <Layers aria-hidden="true" size={14} className="text-[var(--muted)] opacity-30" />
-                    <span className="text-[9px] font-black text-[var(--muted)] uppercase tracking-widest opacity-30">Analytical Snapshot Matrix</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-30">Analytical Snapshot Matrix</span>
                  </div>
                  {canWriteBudget && <button 
                    onClick={() => {
@@ -356,7 +357,7 @@ export default function BudgetManager() {
               <div className="flex items-center justify-between mb-10">
                  <div>
                     <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">Define Objective</h2>
-                    <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1 opacity-50">Operational Resource Allocation</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1 opacity-50">Operational Resource Allocation</p>
                  </div>
                  <button onClick={() => setIsAdding(false)} aria-label="Close budget dialog" className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
@@ -365,7 +366,7 @@ export default function BudgetManager() {
 
               <form onSubmit={handleAddBudget} className="space-y-8">
                 <div className="space-y-2">
-                  <label htmlFor={`${formId}-account`} className="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Rule Mapping (Account)</label>
+                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Rule Mapping (Account)</label>
                   <div className="relative w-full">
                     <input 
                       id={`${formId}-account`}
@@ -386,22 +387,22 @@ export default function BudgetManager() {
 
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-amount`} className="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Target Magnitude ($)</label>
+                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Target Magnitude ($)</label>
                     <div className="relative">
                       <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-500/30" size={16} />
                       <input 
                         id={`${formId}-amount`}
                         type="number" 
-                        step="0.01"
+                        step={amountStep(budgetCurrency)}
                         required
-                        value={newBudget.amountCents / 100}
-                        onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0') })}
+                        value={minorToMajor(newBudget.amountCents, budgetCurrency)}
+                        onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0', budgetCurrency) })}
                         className="w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all font-mono font-black text-[var(--text)] text-right text-xl"
                       />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Velocity Period">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Velocity Period">
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
@@ -417,7 +418,7 @@ export default function BudgetManager() {
 
                 {labelDefs.length > 0 && (
                   <div className="grid grid-cols-2 gap-8">
-                    <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label (optional)">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label (optional)">
                       <select value={budgetLabelId} onChange={e => { setBudgetLabelId(e.target.value); setBudgetLabelValue(''); }}
                         className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                         <option value="">None</option>
@@ -425,7 +426,7 @@ export default function BudgetManager() {
                       </select>
                     </Labelled>
                     {budgetLabelId && (
-                      <Labelled labelClassName="block text-[10px] font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label value">
+                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label value">
                         <select value={budgetLabelValue} onChange={e => setBudgetLabelValue(e.target.value)}
                           className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                           <option value="">Choose…</option>

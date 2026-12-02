@@ -297,7 +297,7 @@ export default function IsraelAdvanceTaxReportView() {
               cell: ({ period }) => (
                 <>
                   <span className={period.wasPostponedForRestDay ? 'font-semibold text-amber-700' : ''}>{period.adjustedDueDate}</span>
-                  {period.wasPostponedForRestDay && <span className="text-[10px] text-amber-600 block">{reportText('r.postponed-to-sunday', 'Postponed to Sunday')}</span>}
+                  {period.wasPostponedForRestDay && <span className="text-xs text-amber-600 block">{reportText('r.postponed-to-sunday', 'Postponed to Sunday')}</span>}
                 </>
               ),
             },

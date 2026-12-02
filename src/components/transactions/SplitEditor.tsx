@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount, Project } from '../../types';
 import { Plus, Trash2, Save, X, AlertCircle, Layers } from 'lucide-react';
 import { motion } from 'motion/react';
-import { resolveAccountName, cn, parseAmountToCents } from '../../lib/utils';
+import { amountStep, cn, formatCurrency, minorToMajor, parseAmountToCents, resolveAccountName } from '../../lib/utils';
 import { DEFAULT_WORKSPACE_DIMENSIONS, getLineDimension } from '../../lib/dimensionUtils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -134,14 +134,14 @@ export default function SplitEditor({
                <Layers aria-hidden="true" className="text-indigo-600" size={20} />
                Split Transaction Lines
             </h2>
-            <p className="text-[10px] text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {new Intl.NumberFormat('en-US', { style: 'currency', currency: transaction.currency }).format(transaction.totalAmountCents / 100)}</p>
+            <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
           </div>
           <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors text-slate-500 hover:text-white"><X aria-hidden="true" size={20} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-[var(--ink)]">
           <div className="min-w-[700px]">
-            <div className="grid grid-cols-[1fr_150px_150px_100px_40px] gap-4 px-2 mb-2 text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.3em]">
+            <div className="grid grid-cols-[1fr_150px_150px_100px_40px] gap-4 px-2 mb-2 text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em]">
               <div>Account / Item Description</div>
               <div>Quantity & Price</div>
               <div>Amount (Total)</div>
@@ -181,7 +181,7 @@ export default function SplitEditor({
                       placeholder="Line item description (e.g. Milk 2%)"
                       value={line.description || ''}
                       onChange={(e) => updateLine(idx, { description: e.target.value })}
-                      className="bg-transparent border-none outline-none text-[11px] font-medium text-[var(--muted)] focus:text-indigo-600 placeholder:text-slate-500/30"
+                      className="bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-indigo-600 placeholder:text-slate-500/30"
                     />
                   </div>
 
@@ -194,13 +194,14 @@ export default function SplitEditor({
                       onChange={(e) => updateLine(idx, { quantity: Number.parseFloat(e.target.value) || 1 })}
                       className="w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-indigo-600 outline-none"
                     />
-                    <span className="text-[var(--muted)] text-[10px] font-black uppercase">×</span>
+                    <span className="text-[var(--muted)] text-xs font-black uppercase">×</span>
                     <input 
                       aria-label={`Unit price for split line ${idx + 1}`}
                       type="number"
                       placeholder="Price"
-                      value={line.unitPriceCents ? line.unitPriceCents / 100 : ''}
-                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0') })}
+                      step={amountStep(transaction.currency)}
+                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
+                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
                       className="w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-indigo-600 outline-none"
                     />
                   </div>
@@ -210,16 +211,17 @@ export default function SplitEditor({
                     <input 
                       aria-label={`Amount for split line ${idx + 1}`}
                       type="number"
-                      step="0.01"
-                      value={line.amountCents / 100}
+                      step={amountStep(transaction.currency)}
+                      value={minorToMajor(line.amountCents, transaction.currency)}
                       onChange={(e) => {
-                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value) });
+                        // MU-01: minor units of the transaction's own currency
+                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency: transaction.currency }) });
                       }}
                       className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-all"
                     />
                   </div>
 
-                  <div className="text-right font-mono text-[10px] font-black text-[var(--muted)] tabular-nums">
+                  <div className="text-right font-mono text-xs font-black text-[var(--muted)] tabular-nums">
                     {((line.amountCents / (transaction.totalAmountCents || 1)) * 100).toFixed(1)}%
                   </div>
 
@@ -270,7 +272,7 @@ export default function SplitEditor({
                         const listId = `${editorId}-dim-options-${axis.id}-${idx}`;
                         return (
                           <div key={axis.id} className="space-y-1.5">
-                            <label htmlFor={`${editorId}-dim-${axis.id}-${idx}`} className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest">
+                            <label htmlFor={`${editorId}-dim-${axis.id}-${idx}`} className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">
                               {axis.name}
                             </label>
                             <div className="relative">
@@ -338,8 +340,8 @@ export default function SplitEditor({
                         );
                       })}
                       <div className="sm:col-span-2 space-y-1.5">
-                        <Labelled labelClassName="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest flex items-center justify-between" label={<>Custom Labels / Tags
-                          <span className="text-[9px] lowercase italic font-medium opacity-50">Separate by comma</span></>}>
+                        <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest flex items-center justify-between" label={<>Custom Labels / Tags
+                          <span className="text-xs lowercase italic font-medium opacity-50">Separate by comma</span></>}>
                           <input 
                             type="text"
                             placeholder="e.g. Organic, Office Supplies, High Priority"
@@ -361,7 +363,7 @@ export default function SplitEditor({
 
           <button 
             onClick={addLine}
-            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-indigo-600 rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
+            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-indigo-600 rounded-[32px] text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
            aria-label="Append Split Line">
             <Plus aria-hidden="true" size={16} className="group-hover:scale-125 transition-transform" />
             Append Split Line
@@ -372,7 +374,7 @@ export default function SplitEditor({
         <div className="p-4 md:p-6 border-t border-[var(--line)] bg-[var(--surface)] flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className={cn(
-              "flex items-center gap-3 px-5 py-2.5 rounded-[32px] text-[10px] font-medium uppercase tracking-wider",
+              "flex items-center gap-3 px-5 py-2.5 rounded-[32px] text-xs font-medium uppercase tracking-wider",
               isBalanced ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
             )}>
               {isBalanced ? (
@@ -383,7 +385,7 @@ export default function SplitEditor({
               ) : (
                 <>
                   <AlertCircle aria-hidden="true" size={14} className="animate-bounce" />
-                  Discrepancy: {new Intl.NumberFormat('en-US', { style: 'currency', currency: transaction.currency }).format(diff / 100)}
+                  Discrepancy: {formatCurrency(diff, transaction.currency)}
                 </>
               )}
             </div>
@@ -392,7 +394,7 @@ export default function SplitEditor({
           <div className="flex items-center gap-4">
             <button 
               onClick={onClose} 
-              className="px-6 py-2.5 text-[10px] font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-all"
+              className="px-6 py-2.5 text-xs font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-all"
              aria-label="Cancel">
               Cancel
             </button>

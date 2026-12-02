@@ -191,7 +191,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   ) : (
                     <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">Tool Catalog</h1>
                   )}
-                  <p className="text-[11px] font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">Enterprise Financial Capabilities Suite</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">Enterprise Financial Capabilities Suite</p>
                 </div>
              </div>
           </div>
@@ -215,11 +215,11 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
             <div className="flex items-center gap-2">
                <Flame aria-hidden="true" size={16} className="text-amber-500 fill-amber-500" />
                <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Speed Dial Shortcuts</h2>
-               <span className="text-[10px] font-mono font-bold text-[var(--muted)] px-2 py-0.5 bg-[var(--ink)] border border-[var(--line)] rounded-full">
+               <span className="text-xs font-mono font-bold text-[var(--muted)] px-2 py-0.5 bg-[var(--ink)] border border-[var(--line)] rounded-full">
                  {speedDialTools.length} pinned
                </span>
             </div>
-            <span className="text-[10px] font-semibold text-[var(--muted)]">Click ★ on any tool to pin/unpin</span>
+            <span className="text-xs font-semibold text-[var(--muted)]">Click ★ on any tool to pin/unpin</span>
           </div>
 
           {speedDialTools.length === 0 ? (
@@ -247,7 +247,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
               key={cat}
               onClick={() => setActiveCat(cat)}
               className={cn(
-                "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer flex items-center gap-2",
+                "px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer flex items-center gap-2",
                 activeCat === cat ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
               )}
             >
@@ -288,7 +288,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       {tool.implemented ? (
                         <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-500" />
                       ) : (
-                        <span className="px-2 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded text-[8px] font-medium uppercase tracking-wider">Backlog</span>
+                        <span className="px-2 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded text-xs font-medium uppercase tracking-wider">Backlog</span>
                       )}
                    </div>
 
@@ -299,11 +299,11 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       <div>
                          <h3 className="text-lg font-black text-[var(--text)] tracking-tight uppercase mb-2 leading-tight pr-12">{tool.name}</h3>
                          <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                            <span className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest">{tool.cat}</span>
+                            <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{tool.cat}</span>
                             {tool.requires && tool.requires.length > 0 && (
                               <>
                                 <span className="text-[var(--muted)] opacity-40 text-xs">•</span>
-                                <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-rose-900/30 bg-rose-500/10 text-rose-500">
+                                <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-rose-900/30 bg-rose-500/10 text-rose-500">
                                   Needs {tool.requires.join(', ')}
                                 </span>
                               </>
@@ -315,7 +315,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
 
                    <div className="mt-6 pt-6 border-t border-[var(--line)] flex items-center justify-between">
                       <button className={cn(
-                        "flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider transition-all",
+                        "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
                         tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass)]" : "text-[var(--muted)] cursor-not-allowed"
                       )} aria-label={tool.implemented ? `Open ${tool.name}` : `${tool.name} in development`}>
                          {tool.implemented ? 'Open Mathematical Sandbox' : 'In Development'}
@@ -328,7 +328,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           </div>
 
           <div className="mt-20 py-12 text-center border-t border-[var(--line)]/50">
-             <p className="text-[11px] font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">Listing {filteredTools.length} Active Financial Modules</p>
+             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">Listing {filteredTools.length} Active Financial Modules</p>
           </div>
        </div>
 

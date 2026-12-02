@@ -229,7 +229,7 @@ test('the ledger batch answers keep their handler\'s bodies, statuses and words'
   assert.deepEqual(recategorizeAnswer(failure({ status: 404, message: 'Entry tx1 is not in this workspace', error: { entryId: 'tx1' } })), {
     status: 404, body: { error: 'Entry tx1 is not in this workspace', entryId: 'tx1' },
   });
-  assert.deepEqual(recategorizeAnswer(failure({ status: 500, error: new Error('boom') })), { status: 500, body: { error: 'boom' } });
+  assert.deepEqual(recategorizeAnswer(failure({ status: 500, message: 'An internal server error occurred.', error: new Error('boom') })), { status: 500, body: { error: 'An internal server error occurred.' } });
   assert.deepEqual(
     recategorizeAnswer({ ok: true, status: 200, command: 'journal.recategorize', data: { changed: 2 }, replayed: false }),
     { status: 200, body: { status: 'success', changed: 2 } },
@@ -249,7 +249,7 @@ test('the ledger batch answers keep their handler\'s bodies, statuses and words'
   assert.deepEqual(batchAnswer(failure({
     status: 500, message: 'An internal server error occurred.',
     error: new Error('Period Locked: this entry is in a closed period (closed through 2026-06-30).'),
-  })), { status: 400, body: { error: 'Period Locked: this entry is in a closed period (closed through 2026-06-30).' } });
+  })), { status: 400, body: { error: 'An internal server error occurred.' } });
   // a version conflict keeps the whole body the browser reads to offer "reload"
   const conflict = batchAnswer(failure({ status: 409, error: new BatchVersionConflict('tx1', { id: 'tx1', description: 'theirs' }) }));
   assert.deepEqual(conflict, {

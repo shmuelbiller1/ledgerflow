@@ -39,6 +39,53 @@ export interface CommandPreview {
   accounts?: LedgerLine[];
 }
 export interface CommandResult<T = unknown> { data: T; replayed: boolean }
+
+export interface RegisteredReportColumn {
+  id: string;
+  header: string;
+  headerHe?: string;
+  kind: 'text' | 'date' | 'money_cents' | 'integer' | 'percent_bps';
+  align?: 'left' | 'right';
+}
+
+export interface RegisteredReportCatalogItem {
+  id: string;
+  title: string;
+  titleHe?: string;
+  category: string;
+  description: string;
+  columns: readonly RegisteredReportColumn[];
+  supportedExports: readonly ('json' | 'csv' | 'xlsx')[];
+  inputSchema: Record<string, unknown>;
+}
+
+export interface RegisteredReportResult<TMeta = Record<string, unknown>> {
+  reportId: string;
+  title: string;
+  titleHe?: string;
+  category: string;
+  scope: {
+    workspaceId: string;
+    baseCurrency: string;
+    timezone: string;
+    fiscalYearStartMonth: number;
+    basis: 'accrual' | 'cash';
+    period?: { startDate?: string; endDate?: string; asOfDate?: string };
+  };
+  generatedAt: string;
+  columns: readonly RegisteredReportColumn[];
+  rows: ReadonlyArray<{
+    id: string;
+    cells: Record<string, string | number | null>;
+    depth?: number;
+    emphasis?: 'normal' | 'subtotal' | 'total';
+    drilldown?: { kind: string; targetId: string; startDate?: string; endDate?: string };
+  }>;
+  totals?: Record<string, string | number | null>;
+  emptyMessage: string;
+  metadata?: TMeta;
+  provenance: { source: 'server' | 'browser'; completeness: unknown; cachedAt?: string };
+}
 export interface LedgerEntry {
   id?: string;
   workspaceId?: string;
@@ -220,5 +267,111 @@ export class LedgerFlowClient {
   /** Delete a draft entry (a posted one is voided instead). */
   async deleteTransaction(id: string): Promise<void> {
     await this.request('DELETE', `/api/v1/transactions/${encodeURIComponent(id)}`);
+  }
+
+  /** Lists all declarative reports registered in the unified ReportRegistry (`#1073 §6 RPT-1`). */
+  async listReports(workspaceId: string): Promise<RegisteredReportCatalogItem[]> {
+    const params = new URLSearchParams({ workspaceId });
+    const res = await this.request<{ reports: RegisteredReportCatalogItem[] }>('GET', `/api/v1/reports/registry?${params}`);
+    return res.reports ?? [];
+  }
+
+  /** Runs a declarative report by ID (`profit-and-loss`, `balance-sheet`, `trial-balance`, `ar-aging-summary`, etc.). */
+  private buildReportQuery(
+    workspaceId: string,
+    format: 'json' | 'csv' | 'xlsx',
+    params: Record<string, string | number | boolean | undefined>,
+  ): URLSearchParams {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) query.set(key, String(value));
+    }
+    query.set('workspaceId', workspaceId);
+    if (format === 'json') {
+      query.delete('format');
+    } else {
+      query.set('format', format);
+    }
+    return query;
+  }
+
+  private async rawGetWithRetry(path: string): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        res = await this.fetchImpl(`${this.base}${path}`, {
+          method: 'GET',
+          headers: { 'X-API-Key': this.options.apiKey },
+        });
+      } catch (err) {
+        if (attempt < this.maxRetries) {
+          await this.sleep(500 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      }
+      if (res.status === 429 && attempt < this.maxRetries) {
+        const seconds = Number(res.headers.get('retry-after') || res.headers.get('ratelimit-reset') || 1);
+        await this.sleep(Math.max(1, Number.isFinite(seconds) ? seconds : 1) * 1000);
+        continue;
+      }
+      return res;
+    }
+  }
+
+  async runReport<TMeta = Record<string, unknown>>(
+    workspaceId: string,
+    reportId: string,
+    params: Record<string, string | number | boolean | undefined> = {},
+  ): Promise<RegisteredReportResult<TMeta>> {
+    const query = this.buildReportQuery(workspaceId, 'json', params);
+    return this.request<RegisteredReportResult<TMeta>>(
+      'GET',
+      `/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`,
+    );
+  }
+
+  /** Downloads the deterministic RFC-4180 CSV export for a registered report (`AUD-01`). */
+  async exportReportCsv(
+    workspaceId: string,
+    reportId: string,
+    params: Record<string, string | number | boolean | undefined> = {},
+  ): Promise<string> {
+    const query = this.buildReportQuery(workspaceId, 'csv', params);
+    const res = await this.rawGetWithRetry(`/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`);
+    const text = await res.text();
+    if (!res.ok) {
+      let msg = `Report CSV export failed (${res.status})`;
+      try {
+        const parsed = JSON.parse(text) as { message?: string; error?: string };
+        msg = String(parsed.message || parsed.error || msg);
+      } catch {
+        // plain-text error body
+      }
+      throw new LedgerFlowError(res.status, msg, text);
+    }
+    return text;
+  }
+
+  /** Downloads the deterministic OOXML `.xlsx` workbook export for a registered report (`RPT-1`, `AUD-01`). */
+  async exportReportXlsx(
+    workspaceId: string,
+    reportId: string,
+    params: Record<string, string | number | boolean | undefined> = {},
+  ): Promise<Uint8Array> {
+    const query = this.buildReportQuery(workspaceId, 'xlsx', params);
+    const res = await this.rawGetWithRetry(`/api/v1/reports/registry/${encodeURIComponent(reportId)}?${query}`);
+    if (!res.ok) {
+      const errText = await res.text();
+      let msg = `Report XLSX export failed (${res.status})`;
+      try {
+        const parsed = JSON.parse(errText) as { message?: string; error?: string };
+        msg = String(parsed.message || parsed.error || msg);
+      } catch {
+        // plain-text error body
+      }
+      throw new LedgerFlowError(res.status, msg, errText);
+    }
+    return new Uint8Array(await res.arrayBuffer());
   }
 }

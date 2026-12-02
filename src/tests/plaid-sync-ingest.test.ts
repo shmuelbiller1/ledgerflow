@@ -75,9 +75,9 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     await db.collection('banks').doc(bankId).update({ accountId: 'acc-checking' });
     pages = {
       start: { next: 'c1', added: [
-        { transaction_id: 'tx-coffee', date: '2026-10-20', name: 'Coffee', amount: 4.5 },
-        { transaction_id: 'tx-salary', date: '2026-10-21', name: 'Salary', amount: -2500 },
-        { transaction_id: 'tx-hold', date: '2026-10-22', name: 'Card hold', amount: 10, pending: true },
+        { account_id: 'plaid-chk', transaction_id: 'tx-coffee', date: '2026-10-20', name: 'Coffee', amount: 4.5 },
+        { account_id: 'plaid-chk', transaction_id: 'tx-salary', date: '2026-10-21', name: 'Salary', amount: -2500 },
+        { account_id: 'plaid-chk', transaction_id: 'tx-hold', date: '2026-10-22', name: 'Card hold', amount: 10, pending: true },
       ] },
     };
     const r = await sync();
@@ -91,7 +91,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a row Plaid sends again is still one line', async () => {
-    pages.c1 = { next: 'c2', added: [{ transaction_id: 'tx-coffee', date: '2026-10-20', name: 'Coffee', amount: 4.5 }, { transaction_id: 'tx-rent', date: '2026-10-23', name: 'Rent', amount: 1200 }] };
+    pages.c1 = { next: 'c2', added: [{ account_id: 'plaid-chk', transaction_id: 'tx-coffee', date: '2026-10-20', name: 'Coffee', amount: 4.5 }, { account_id: 'plaid-chk', transaction_id: 'tx-rent', date: '2026-10-23', name: 'Rent', amount: 1200 }] };
     assert.equal((await sync()).status, 200);
     const stored = await lines();
     assert.equal(stored.length, 3);
@@ -101,7 +101,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('when the rows cannot be stored, neither they nor the cursor are kept, and the next sync brings them again', async () => {
     const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
-    pages.c2 = { next: 'c3', added: [{ transaction_id: 'tx-late', date: '2026-10-25', name: 'Late', amount: 3 }] };
+    pages.c2 = { next: 'c3', added: [{ account_id: 'plaid-chk', transaction_id: 'tx-late', date: '2026-10-25', name: 'Late', amount: 3 }] };
     // the cursor update fails (no such bank document): the line written before it in the same
     // transaction must not survive, or the connection would read past rows it never stored
     await assert.rejects(storePlaidSync(db, {
@@ -141,9 +141,9 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a bank correction updates a pending line, a deletion removes it, a matched line is only flagged (CodeRabbit on #439)', async () => {
     pages.c3 = { next: 'c4', added: [
-      { transaction_id: 'tx-fix', date: '2026-10-26', name: 'Typo shop', amount: 9 },
-      { transaction_id: 'tx-drop', date: '2026-10-26', name: 'Dropped', amount: 5 },
-      { transaction_id: 'tx-booked', date: '2026-10-26', name: 'Booked', amount: 20 },
+      { account_id: 'plaid-chk', transaction_id: 'tx-fix', date: '2026-10-26', name: 'Typo shop', amount: 9 },
+      { account_id: 'plaid-chk', transaction_id: 'tx-drop', date: '2026-10-26', name: 'Dropped', amount: 5 },
+      { account_id: 'plaid-chk', transaction_id: 'tx-booked', date: '2026-10-26', name: 'Booked', amount: 20 },
     ] };
     assert.equal((await sync()).status, 200);
     const byIdentity = async (id: string) => (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', `plaid:${id}`).get()).docs[0];
@@ -157,8 +157,8 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
       transactionsGet: (async () => ({ data: { transactions: [] } })) as never,
       transactionsSync: (async () => ({ data: {
         added: [], has_more: false, next_cursor: 'c5',
-        modified: [{ transaction_id: 'tx-fix', date: '2026-10-26', name: 'Right shop', amount: 9.5 }],
-        removed: [{ transaction_id: 'tx-drop' }, { transaction_id: 'tx-booked' }],
+        modified: [{ account_id: 'plaid-chk', transaction_id: 'tx-fix', date: '2026-10-26', name: 'Right shop', amount: 9.5 }],
+        removed: [{ account_id: 'plaid-chk', transaction_id: 'tx-drop' }, { transaction_id: 'tx-booked' }],
       } })) as never,
     });
     assert.equal((await sync()).status, 200);
@@ -172,7 +172,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a long first history is stored in bounded chunks; the cursor still moves only with the last one (Codex on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
-    const rows = Array.from({ length: PLAID_STORE_CHUNK + 20 }, (_, i) => ({ transaction_id: `bulk-${i}`, date: '2026-09-01', name: `Row ${i}`, amount: 1 }));
+    const rows = Array.from({ length: PLAID_STORE_CHUNK + 20 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `bulk-${i}`, date: '2026-09-01', name: `Row ${i}`, amount: 1 }));
     const lines = plaidRowsAsBankLines(rows, { id: bankId }, ws);
     const count = async () => (await db.pool.query(`select count(*)::int as n from public."bankLines" where workspace_id = $1 and data->>'importIdentity' like 'plaid:bulk-%'`, [ws])).rows[0].n;
     // the cursor update fails (no such bank): the first full chunk is kept, the cursor is not saved
@@ -189,7 +189,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('the sync reports the bank lines it actually added, and a correction drops the old rule suggestion (Codex on #439)', async () => {
     const { setPlaidClientForTests } = await import('../server/routes/plaidRoutes');
-    let page = { added: [{ transaction_id: 'tx-count', date: '2026-10-27', name: 'Counted', amount: 2 }, { transaction_id: 'tx-hold-2', date: '2026-10-27', name: 'Hold', amount: 2, pending: true }], modified: [] as unknown[] };
+    let page = { added: [{ account_id: 'plaid-chk', transaction_id: 'tx-count', date: '2026-10-27', name: 'Counted', amount: 2 }, { account_id: 'plaid-chk', transaction_id: 'tx-hold-2', date: '2026-10-27', name: 'Hold', amount: 2, pending: true }], modified: [] as unknown[] };
     setPlaidClientForTests({
       linkTokenCreate: (async () => ({ data: { link_token: 'l' } })) as never,
       itemPublicTokenExchange: (async () => ({ data: { access_token: 'access-af001', item_id: 'item-af001' } })) as never,
@@ -200,7 +200,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     assert.equal(first.body.storedLines, 1, 'a card hold is a Plaid row but not a bank line');
     const line = (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-count').get()).docs[0];
     await line.ref.update({ suggestion: { accountId: 'acc-old' } });
-    page = { added: [], modified: [{ transaction_id: 'tx-count', date: '2026-10-27', name: 'Counted, renamed', amount: 3 }] };
+    page = { added: [], modified: [{ account_id: 'plaid-chk', transaction_id: 'tx-count', date: '2026-10-27', name: 'Counted, renamed', amount: 3 }] };
     assert.equal((await sync()).body.storedLines, 0);
     const after = (await line.ref.get()).data();
     assert.deepEqual([after?.description, after?.amountCents, after?.suggestion], ['Counted, renamed', -300, null]);
@@ -229,7 +229,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a stale sync commits no chunk at all, not only no cursor (Codex on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
-    const rows = Array.from({ length: PLAID_STORE_CHUNK + 1 }, (_, i) => ({ transaction_id: `tx-stale-${i}`, date: '2026-10-28', name: `Stale ${i}`, amount: 1 }));
+    const rows = Array.from({ length: PLAID_STORE_CHUNK + 1 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `tx-stale-${i}`, date: '2026-10-28', name: `Stale ${i}`, amount: 1 }));
     const lines = plaidRowsAsBankLines(rows, { id: bankId }, ws);
     await assert.rejects(storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines, expectedCursor: 'stale-cursor', bankUpdate: { syncCursor: 'older' } }), /synced by another request/);
     const kept = await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-stale-0').get();
@@ -259,7 +259,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a correction for a row never stored becomes a new line instead of being lost (CodeRabbit on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
-    const modified = plaidRowsAsBankLines([{ transaction_id: 'tx-orphan', date: '2026-10-28', name: 'Only the correction', amount: 4 }], { id: bankId }, ws);
+    const modified = plaidRowsAsBankLines([{ account_id: 'plaid-chk', transaction_id: 'tx-orphan', date: '2026-10-28', name: 'Only the correction', amount: 4 }], { id: bankId }, ws);
     const r = await storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], modified, bankUpdate: { syncCursor: 'c-orphan' } });
     assert.equal(r.stored, 1);
     const line = (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-orphan').get()).docs[0]?.data();

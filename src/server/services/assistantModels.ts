@@ -77,15 +77,23 @@ const LONG = 300;
  */
 export function chooseModel(question: string, routerReason: string, commands: readonly AnyCommandDefinition[],
   models = assistantModels()): ModelChoice {
-  const strong = (reason: string): ModelChoice => ({ tier: 'strong', model: models.strong, reason });
+  // 26 Nov 2026 model test (docs/eval/LUNA-VS-TERRA-2026-11-26.md, 59 questions twice): the simple model matched
+  // the strong one on vague, several-step and long questions at about 1/7.5 of the cost, and drafted complete
+  // requests better. 29 Nov (owner): high-risk requests start simple too. In the runs the strong model made the
+  // same bad risky drafts as the simple one (6 of 6) at about 3x the cost (104 questions: 47.6c vs 17.5c); what
+  // protects the books is the approval step and the server's refusals (paid-invoice void, owing-customer delete,
+  // merge without "same business"). The strong model stays the backup: a simple turn that fails, or whose
+  // figures the books do not back, is retried once on it (assistantRouter.answerTurn). The reason is kept so the
+  // metric still shows what kind of question it was.
+  const simple = (reason: string): ModelChoice => ({ tier: 'simple', model: models.simple, reason });
   const text = question.trim().replace(/\s+/g, ' ');
-  if (routerReason === 'vague' || routerReason === 'several-questions' || VAGUE.test(text)) return strong('ambiguous');
   const [closest] = findAssistantCommands(commands, text, 1, { strict: true });
   const closestRisk = closest ? commands.find(command => command.name === closest.command)?.risk : undefined;
-  if (HIGH_RISK.test(text) || closestRisk === 'high') return strong('high-risk');
-  if ((text.match(ACTIONS) ?? []).length >= 2 || CHAIN.test(text) || ANALYSIS.test(text)) return strong('several-steps');
-  if (text.length > LONG) return strong('long');
-  return { tier: 'simple', model: models.simple, reason: 'simple' };
+  if (HIGH_RISK.test(text) || closestRisk === 'high') return simple('high-risk');
+  if (routerReason === 'vague' || routerReason === 'several-questions' || VAGUE.test(text)) return simple('ambiguous');
+  if ((text.match(ACTIONS) ?? []).length >= 2 || CHAIN.test(text) || ANALYSIS.test(text)) return simple('several-steps');
+  if (text.length > LONG) return simple('long');
+  return simple('simple');
 }
 
 /**

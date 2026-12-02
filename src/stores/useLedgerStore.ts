@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { openBooksCurrency } from '../lib/currencyMinorUnits';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { DoubleEntryAuditor, AuditResult } from '../services/auditor';
 import { globalEventBus } from '../lib/eventBus';
@@ -312,7 +313,8 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
   },
   lockDate: null,
   lockException: null,
-  baseCurrency: 'USD',
+  // before a workspace loads: what the page named on window.__ledgerBaseCurrency (the yen/KWD test runs), else USD
+  baseCurrency: openBooksCurrency(),
   matchingThreshold: 0.8,
   isDataTruncated: false,
   truncatedCollections: {},
@@ -623,7 +625,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
 
 if (typeof window !== 'undefined') {
   window.__ledgerStore = useLedgerStore;
-  window.__ledgerBaseCurrency = 'USD';
+  // __ledgerBaseCurrency is left as the page set it (unset reads as USD) until the books' currency changes
   useLedgerStore.subscribe((state) => {
     window.__ledgerBaseCurrency = state.baseCurrency || 'USD';
   });

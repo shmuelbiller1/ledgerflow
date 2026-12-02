@@ -1,4 +1,5 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
 
 export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
@@ -118,8 +119,8 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
     }
     
     // Format values
-    const cashFormatted = `$${(currentCashCents / 100).toLocaleString()}`;
-    const burnFormatted = avgMonthlyBurnCents > 0 ? `$${(avgMonthlyBurnCents / 100).toLocaleString()}/mo` : '$0/mo';
+    const cashFormatted = formatCurrency(currentCashCents, ctx.reportingCurrency);
+    const burnFormatted = avgMonthlyBurnCents > 0 ? `${formatCurrency(avgMonthlyBurnCents, ctx.reportingCurrency)}/mo` : `${formatCurrency(0, ctx.reportingCurrency)}/mo`;
     
     let runwayText = 'Infinite (Profitable)';
     let runwayColor = 'text-emerald-500';

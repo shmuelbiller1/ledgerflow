@@ -117,19 +117,22 @@ test('A-199: each quarter reconciles gross = taxable + exempt, and the year tota
 // A-106 — the 1099 thresholds by year
 // ---------------------------------------------------------------------------------------------
 
-test('A-106: the threshold table is sound and covers every year without a gap', () => {
+test('A-106: the threshold table is sound and covers every published year without a gap', () => {
   assert.deepEqual(us1099ThresholdProblems(), []);
-  for (let year = 2020; year <= 2030; year++) {
+  for (let year = 2020; year <= 2026; year++) {
     assert.ok(threshold1099Row('1099-NEC', year), `1099-NEC ${year}`);
     assert.ok(threshold1099Row('1099-MISC-ordinary', year), `1099-MISC ${year}`);
   }
+  // AR-05 (audit #1002): the $2,000 floor is inflation-indexed after 2026 — no year past it is guessed
+  assert.equal(threshold1099Row('1099-NEC', 2027), undefined);
+  assert.throws(() => threshold1099CentsFor('1099-MISC-ordinary', 2027), /No IRS 1099 threshold is recorded for 2027/);
 });
 
 test('A-106: the 2026 change — $600 through 2025, $2,000 from 2026', () => {
   assert.equal(threshold1099CentsFor('1099-NEC', 2025), 60_000);
   assert.equal(threshold1099CentsFor('1099-NEC', 2026), 200_000);
   assert.equal(threshold1099CentsFor('1099-MISC-ordinary', 2024), 60_000);
-  assert.equal(threshold1099CentsFor('1099-MISC-ordinary', 2027), 200_000);
+  assert.equal(threshold1099CentsFor('1099-MISC-ordinary', 2026), 200_000);
   assert.equal(is1099Reportable('1099-NEC', 2025, 59_999), false);
   assert.equal(is1099Reportable('1099-NEC', 2025, 60_000), true); // at the floor is reportable
   assert.equal(is1099Reportable('1099-NEC', 2026, 199_999), false);
@@ -143,7 +146,9 @@ test('A-106: the exceptions did not change with the 2026 increase', () => {
 });
 
 test('A-106: one answer with E-10 — the review helper and the table agree for every year', () => {
-  for (let year = 2020; year <= 2030; year++) {
+  // a year past the published table is refused by both, the same way
+  assert.throws(() => threshold1099Cents(2027, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2027/);
+  for (let year = 2020; year <= 2026; year++) {
     assert.equal(threshold1099Cents(year, '1099-NEC', '1a'), threshold1099CentsFor('1099-NEC', year), `NEC ${year}`);
     assert.equal(threshold1099Cents(year, '1099-MISC', '1'), threshold1099CentsFor('1099-MISC-ordinary', year), `MISC 1 ${year}`);
     assert.equal(threshold1099Cents(year, '1099-MISC', '3'), threshold1099CentsFor('1099-MISC-ordinary', year), `MISC 3 ${year}`);

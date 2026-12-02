@@ -9,7 +9,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
-// A-77 screen: branding per label value, inherited from the books (the server save is AI #1's wiring).
+// A-77 screen: branding per label value, inherited from the books; saved through PUT /branding-profiles (AUP-01).
 beforeEach(() => {
   const workspace = setComponentWorkspace();
   useAuthStore.getState().setWorkspaces([{ ...workspace, branding: { footer: 'ספרים Books footer' }, brandingProfiles: { labels: { 'world:entity': { footer: 'Entity footer' } } } } as never]);
@@ -28,4 +28,18 @@ test('a guest sees the branding but cannot change it', () => {
   render(<BrandingProfilesSettings />);
   assert.ok(screen.getByText('Only owners and accountants can change branding.'));
   assert.equal(screen.queryByRole('button', { name: 'Edit label branding' }), null);
+});
+
+
+test('owners can edit a label\'s branding and save it (AUP-01)', async () => {
+  const { fireEvent } = await import('@testing-library/react');
+  render(<BrandingProfilesSettings />);
+  assert.equal(screen.queryByText(/cannot be saved or applied to PDFs yet/), null, 'the old "not available" notice is gone');
+  assert.ok(screen.getByText(/A document on that label \(or a label under it\) uses them/));
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'world:entity' } });
+  assert.ok(screen.getByText('Entity footer'));
+  fireEvent.click(screen.getByRole('button', { name: /Edit this label/ }));
+  assert.ok(screen.getByRole('form', { name: 'Edit branding profile' }));
+  fireEvent.change(screen.getByLabelText('Footer on every page'), { target: { value: 'Draft footer' } });
+  assert.equal((screen.getByRole('button', { name: 'Save branding' }) as HTMLButtonElement).disabled, false);
 });

@@ -62,7 +62,7 @@ describe('Plaid bank connections', { skip: !url && 'LF_TEST_DATABASE_URL not set
       transactionsGet: (async ({ access_token }: { access_token: string }) => {
         if (access_token === 'access-expired') throw Object.assign(new Error('login'), { response: { data: { error_code: 'ITEM_LOGIN_REQUIRED' } } });
         if (access_token === 'access-broken') throw Object.assign(new Error('down'), { response: { data: { error_code: 'INSTITUTION_DOWN' } } });
-        return { data: { transactions: [{ transaction_id: `tx-${access_token}` }] } };
+        return { data: { transactions: [{ account_id: 'plaid-chk', transaction_id: `tx-${access_token}`, date: '2026-11-01', amount: 10, pending: false }] } };
       }) as never,
     });
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Mine', members: ['owner-1', 'view-1', 'book-1'], roles: { 'view-1': 'viewer', 'book-1': 'bookkeeper' } });

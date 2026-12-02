@@ -10,7 +10,7 @@
  * authenticator status is not readable from this app.
  */
 import { auditDescription, auditTime } from './auditFormat';
-import { csvMoney, toCsv } from './csvExport';
+import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
 import {
   ACCESS_ROLE_LABELS, ACCESS_REVIEW_HEADERS, accessReviewCsvRows, localDay, twoStepLimitNote, TWO_STEP_LABELS,
   type AccessReviewRow, type AuditDetails,
@@ -42,6 +42,8 @@ export interface EvidenceWorkspace {
   requireTwoStep?: boolean;
   twoPersonRule?: boolean;
   payrollApproval?: boolean;
+  /** PY-01: the owner's opt-in that lets pay runs post to the ledger (off: payroll is a forecast only) */
+  payrollPosting?: boolean;
   invoiceApproval?: { enabled?: boolean; thresholdCents?: number } | null;
 }
 
@@ -207,20 +209,23 @@ export function approvalRows(
     const requestedAt = moment(approval.requestedAt);
     const decidedAt = moment(approval.decidedAt);
     if (!inEvidencePeriod(requestedAt, period) && !inEvidencePeriod(decidedAt, period)) continue;
+    // The invoice's own figure in its own currency, written at that currency's minor units.
+    const invoiceMoney = csvMoneyIn(text(invoice.currency) || workspaceCurrency);
     rows.push([
       isoOrEmpty(requestedAt), isoOrEmpty(decidedAt), 'Invoice approval',
       text(invoice.number) || text(invoice.id), text(invoice.id),
-      csvMoney(invoice.amountCents), text(invoice.currency) || text(workspaceCurrency), text(approval.state),
+      invoiceMoney(invoice.amountCents ?? 0), text(invoice.currency) || text(workspaceCurrency), text(approval.state),
       text(approval.requestedBy), text(approval.decidedBy), text(approval.note),
     ]);
   }
+  const runMoney = csvMoneyForBook(workspaceCurrency);
   for (const run of payRuns) {
     const requestedAt = moment(run.createdAt);
     const decidedAt = moment(run.approvedAt) || moment(run.rejectedAt);
     if (!inEvidencePeriod(requestedAt, period) && !inEvidencePeriod(decidedAt, period)) continue;
     rows.push([
       isoOrEmpty(requestedAt), isoOrEmpty(decidedAt), 'Pay run approval', `Pay run of ${text(run.date)}`, text(run.id),
-      csvMoney(run.totalAmountCents), text(workspaceCurrency), text(run.status),
+      runMoney(run.totalAmountCents ?? 0), text(workspaceCurrency), text(run.status),
       text(run.submittedByEmail), text(run.approvedByEmail) || text(run.rejectedByEmail), text(run.rejectionNote),
     ]);
   }
@@ -230,11 +235,13 @@ export function approvalRows(
 /** The approval rules as they stand, so a reader knows what the approvals above are being checked against. */
 export function approvalRuleRows(workspace: EvidenceWorkspace): string[][] {
   const rule = workspace.invoiceApproval;
-  const limit = rule && rule.enabled && Number(rule.thresholdCents) > 0 ? csvMoney(rule.thresholdCents) : '';
+  const limit = rule && rule.enabled && Number(rule.thresholdCents) > 0 ? csvMoneyForBook(workspace.currency)(rule.thresholdCents ?? 0) : '';
   return [
     ['Invoice approval', rule?.enabled ? 'On' : 'Off', limit, rule?.enabled ? 'An invoice above the limit waits for an owner or an accountant before it goes to the customer.' : 'No invoice waits for a signature.'],
     ['Two-person rule', workspace.twoPersonRule ? 'On' : 'Off', '', workspace.twoPersonRule ? 'Nobody approves what they prepared themselves.' : 'A person may approve their own document.'],
     ['Pay run approval', workspace.payrollApproval ? 'On' : 'Off', '', workspace.payrollApproval ? 'A pay run prepared by someone else waits for an owner (or an accountant) to approve it.' : 'Pay runs are posted without a second signature.'],
+    // PY-01: whether pay runs post to the ledger at all, so a reader knows if payroll figures are booked or forecast
+    ['Payroll posting', workspace.payrollPosting === true ? 'On' : 'Off', '', workspace.payrollPosting === true ? 'An owner turned on posting: approved pay runs post wages, withholding and employer taxes to the ledger.' : 'Estimated pay runs are a forecast only; nothing from them posts to the ledger. Payroll imported from a payroll provider still posts.'],
   ];
 }
 

@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { amountInWords } from '../../lib/amountInWords';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { drawLine } from './pdfText';
 import { fonts } from './pdfService';
 
@@ -45,7 +46,13 @@ export interface ChequeLayout {
   unit: string;
 }
 
-const money = (cents: number) => (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Amount in the currency's own minor units, grouped with commas as before but scaled by the
+// currency's exponent (whole yen, three-decimal dinars) instead of a fixed two decimals.
+const money = (cents: number, currency: string) => {
+  const digits = currencyDigits(currency);
+  const value = (Math.round(cents) || 0) / 10 ** digits;
+  return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 // control characters become spaces (as pdfService's clean), then trimmed and cut to `max`
 const clean = (value: unknown, max = 120) => [...String(value ?? '')].map(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127 ? ' ' : ch; }).join('').trim().slice(0, max);
 
@@ -55,19 +62,20 @@ export function layoutCheque(payment: ChequePayment, workspace: { name?: string;
   if (payment.status === 'void') throw new ChequeError('This payment was voided: there is nothing to print');
   const cents = Math.round(Number(payment.amountCents) || 0);
   if (cents <= 0) throw new ChequeError('The payment has no amount');
-  const stub = (payment.allocations || []).filter(a => a.amountCents > 0).map(a => ({ label: `Bill ${clean(billNumbers[a.documentId] || a.documentId, 60)}`, amount: money(a.amountCents) }));
-  if ((payment.unappliedCents || 0) > 0) stub.push({ label: 'Paid in advance (not yet billed)', amount: money(payment.unappliedCents || 0) });
+  const currency = clean(payment.currency || 'USD', 3).toUpperCase();
+  const stub = (payment.allocations || []).filter(a => a.amountCents > 0).map(a => ({ label: `Bill ${clean(billNumbers[a.documentId] || a.documentId, 60)}`, amount: money(a.amountCents, currency) }));
+  if ((payment.unappliedCents || 0) > 0) stub.push({ label: 'Paid in advance (not yet billed)', amount: money(payment.unappliedCents || 0, currency) });
   return {
     company: clean(workspace.name || workspace.companyName || ''),
     chequeNumber: clean(payment.reference || payment.referenceNumber || payment.number || '', 30),
     date: clean(payment.date || payment.paymentDate || '', 10),
     payee: clean(payment.contactName || payment.entityName || ''),
-    figures: `**${money(cents)}`,
-    words: amountInWords(cents),
+    figures: `**${money(cents, currency)}`,
+    words: amountInWords(cents, currency),
     memo: clean(payment.memo || '', 80),
     stub,
-    total: money(cents),
-    unit: (() => { const code = clean(payment.currency || 'USD', 3).toUpperCase(); return code === 'USD' ? 'DOLLARS' : code; })(),
+    total: money(cents, currency),
+    unit: currency === 'USD' ? 'DOLLARS' : currency,
   };
 }
 

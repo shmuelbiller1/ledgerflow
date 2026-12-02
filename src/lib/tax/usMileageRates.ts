@@ -10,15 +10,15 @@
  * a medical/moving/charitable rate, or a decision that a particular trip is deductible — business purpose, substantiation
  * and the rest of the rules are the taxpayer's and the accountant's call.
  *
- * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is provisional until the
- * 2026 IRS Notice is checked — the screen says so.
+ * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is the published 72.5¢
+ * (Notice 2026-10); a later year has no row until the IRS publishes it, and `mileageRateOn` returns undefined.
  */
 
 export interface UsMileageRateRow {
   /** first day this rate was in force */
   validFrom: string;
   validTo?: string;
-  /** cents per mile (or per km where noted) — whole cents, e.g. 6550 = $0.655 = 65.5¢ */
+  /** hundredths of a cent per mile (or per km where noted), e.g. 6550 = $0.655 = 65.5¢ */
   rateCentsPerMile: number;
   /** rate in thousandths of a dollar for the existing expenseClaims helpers (655 = $0.655) */
   rateThousandths: number;
@@ -73,10 +73,12 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
     note: '70¢ for 2025 (Notice 2025-05, IR-2024-312)',
   },
   {
-    validFrom: '2026-01-01',
-    rateCentsPerMile: 7000, rateThousandths: 700,
-    source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '70¢ for 2026: verify with the IRS Notice for 2026 when it is published; the 2025 rate is carried forward here as a calculation-only suggestion until checked',
+    // AR-01 (audit #1002): the published 2026 rate, ending with the year — a later year has no rate until
+    // the IRS publishes it, never the last one carried forward
+    validFrom: '2026-01-01', validTo: '2026-12-31',
+    rateCentsPerMile: 7250, rateThousandths: 725,
+    source: { authority: 'Internal Revenue Service', url: 'https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents', retrieved: '2026-11-22' },
+    note: '72.5¢ for 2026 (Notice 2026-10, IR-2025-128)',
   },
 ];
 

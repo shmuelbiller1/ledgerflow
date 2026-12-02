@@ -44,7 +44,7 @@ test('an audit note is stamped with the caller and placed in the chain, not trus
   const row = entry.data;
   assert.equal(row.uid, owner.uid, 'the actor is the session, never the request body');
   assert.equal(row.workspaceId, workspaceId);
-  assert.equal(row.action, 'UPDATE_TRANSACTION');
+  assert.equal(row.action, 'CLIENT_UPDATE_TRANSACTION'); // PR-030: client notes are prefixed
   assert.equal((row.details as { description: string }).description, 'Changed the category');
   assert.equal(typeof row.entryHash, 'string', 'the row has a chain hash, so the trail can still be verified');
   assert.equal(typeof row.seq, 'number');
@@ -60,7 +60,7 @@ test('two notes are two rows, each with its own hash — a note is appended, nev
   // itself is pinned where the chain lives (the audit service's own tests); here: both notes landed, and each is hashed
   const rows = db.entries('auditLogs').map(entry => entry.data);
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows.map(row => row.action), ['UPDATE_TRANSACTION', 'TRANSACTION_REVERSED']);
+  assert.deepEqual(rows.map(row => row.action), ['CLIENT_UPDATE_TRANSACTION', 'CLIENT_TRANSACTION_REVERSED']);
   for (const row of rows) assert.equal(typeof row.entryHash, 'string');
 });
 

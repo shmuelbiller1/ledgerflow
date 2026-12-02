@@ -76,9 +76,10 @@ async function post(db: Firestore, t: Transaction, input: Input, workspace: Docu
   }
 }
 
-export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAccountId?: string }) {
-  const ledgerReady = await allocationLedgerReady(db);
-  return db.runTransaction(async (t) => {
+export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAccountId?: string }, outerTx?: Transaction) {
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
+  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const { workspace, ref, invoice, date, accounts } = await prepare(db, t, input);
     if (CLOSED.has(String(invoice.status))) throw new BadDebtError(409, `The invoice is ${invoice.status}; only open invoices can be written off`);
     const dueCents = calculateAmountDue(invoice);
@@ -137,9 +138,10 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
   });
 }
 
-export async function reverseWriteOff(db: Firestore, input: Input) {
-  const ledgerReady = await allocationLedgerReady(db);
-  return db.runTransaction(async (t) => {
+export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Transaction) {
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
+  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const { workspace, ref, invoice, date } = await prepare(db, t, input);
     const writtenOff = Number(invoice.writtenOffCents) || 0;
     if (!writtenOff || !invoice.writeOffTransactionId) throw new BadDebtError(409, 'This invoice is not written off');
@@ -191,3 +193,16 @@ export async function reverseWriteOff(db: Firestore, input: Input) {
     return { invoiceId: input.invoiceId, transactionId: ledgerTx.id, reopenedCents: writtenOff };
   });
 }
+
+export const writeOffInvoiceInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof writeOffInvoice>[1],
+) => writeOffInvoice(db, input, tx);
+
+export const reverseWriteOffInTransaction = (
+  db: Firestore,
+  tx: Transaction,
+  input: Parameters<typeof reverseWriteOff>[1],
+) => reverseWriteOff(db, input, tx);
+

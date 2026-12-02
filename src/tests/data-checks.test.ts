@@ -18,18 +18,18 @@ const ids = (ctx: CheckContext, checkId: string) => runDataChecks(ctx).filter(f 
 describe('Data-health checks', () => {
   test('a clean workspace has no findings', () => {
     const ctx = base();
-    ctx.transactions = [makeTransaction({ id: 't1', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 500 }, { accountId: 'rev', amountCents: -500 }] })];
-    ctx.invoices = [makeInvoice({ id: 'i1', number: 'INV-1', status: 'sent', amountCents: 500, dueDate: '2026-10-01', items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] })];
+    ctx.transactions = [makeTransaction({ currency: 'USD', id: 't1', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 500 }, { accountId: 'rev', amountCents: -500 }] })];
+    ctx.invoices = [makeInvoice({ currency: 'USD', id: 'i1', number: 'INV-1', status: 'sent', amountCents: 500, dueDate: '2026-10-01', items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] })];
     assert.deepEqual(runDataChecks(ctx), []);
   });
 
   test('unbalanced entries are found using each line\'s exchange rate', () => {
     const ctx = base();
     ctx.transactions = [
-      makeTransaction({ id: 'bad', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 500 }, { accountId: 'rev', amountCents: -400 }] }),
+      makeTransaction({ currency: 'USD', id: 'bad', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 500 }, { accountId: 'rev', amountCents: -400 }] }),
       // 100 at 1.1 = 110 against −110: balanced in the home currency
-      makeTransaction({ id: 'fx', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 100, exchangeRate: 1.1 }, { accountId: 'rev', amountCents: -110 }] }),
-      makeTransaction({ id: 'draft', date: '2026-09-01', status: 'draft', lines: [{ accountId: 'cash', amountCents: 1 }] }),
+      makeTransaction({ currency: 'USD', id: 'fx', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 100, exchangeRate: 1.1 }, { accountId: 'rev', amountCents: -110 }] }),
+      makeTransaction({ currency: 'USD', id: 'draft', date: '2026-09-01', status: 'draft', lines: [{ accountId: 'cash', amountCents: 1 }] }),
     ];
     assert.deepEqual(ids(ctx, 'unbalanced'), ['bad']);
   });
@@ -37,12 +37,12 @@ describe('Data-health checks', () => {
   test('duplicate invoice numbers and bills entered twice for the same vendor', () => {
     const ctx = base();
     ctx.invoices = [
-      makeInvoice({ id: 'a', number: 'INV-7', status: 'sent', amountCents: 1 }), makeInvoice({ id: 'b', number: 'inv-7 ', status: 'paid', amountCents: 1 }),
-      makeInvoice({ id: 'c', number: 'INV-7', status: 'void', amountCents: 1 }), makeInvoice({ id: 'd', number: 'INV-8', status: 'sent', amountCents: 1 }),
+      makeInvoice({ currency: 'USD', id: 'a', number: 'INV-7', status: 'sent', amountCents: 1 }), makeInvoice({ currency: 'USD', id: 'b', number: 'inv-7 ', status: 'paid', amountCents: 1 }),
+      makeInvoice({ currency: 'USD', id: 'c', number: 'INV-7', status: 'void', amountCents: 1 }), makeInvoice({ currency: 'USD', id: 'd', number: 'INV-8', status: 'sent', amountCents: 1 }),
     ];
     ctx.bills = [
-      makeBill({ id: 'x', vendorId: 'v1', number: 'A-100', status: 'pending' }), makeBill({ id: 'y', vendorId: 'v1', number: 'A-100', status: 'paid' }),
-      makeBill({ id: 'z', vendorId: 'v2', number: 'A-100', status: 'pending' }),
+      makeBill({ currency: 'USD', id: 'x', vendorId: 'v1', number: 'A-100', status: 'pending' }), makeBill({ currency: 'USD', id: 'y', vendorId: 'v1', number: 'A-100', status: 'paid' }),
+      makeBill({ currency: 'USD', id: 'z', vendorId: 'v2', number: 'A-100', status: 'pending' }),
     ];
     assert.deepEqual(ids(ctx, 'duplicate-invoice-number'), ['b']);
     assert.deepEqual(ids(ctx, 'duplicate-bill'), ['y']);
@@ -50,12 +50,12 @@ describe('Data-health checks', () => {
 
   test('future-dated entries, empty invoices, overpayments, foreign documents at rate 1, negative stock', () => {
     const ctx = base();
-    ctx.transactions = [makeTransaction({ id: 'late', date: '2026-12-01', lines: [{ accountId: 'cash', amountCents: 5 }, { accountId: 'rev', amountCents: -5 }] })];
+    ctx.transactions = [makeTransaction({ currency: 'USD', id: 'late', date: '2026-12-01', lines: [{ accountId: 'cash', amountCents: 5 }, { accountId: 'rev', amountCents: -5 }] })];
     ctx.invoices = [
-      makeInvoice({ id: 'empty', status: 'sent', amountCents: 0, items: [] }),
-      makeInvoice({ id: 'noacct', status: 'sent', amountCents: 500, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: '' }] }),
-      makeInvoice({ id: 'over', status: 'paid', amountCents: 500, amountPaidCents: 600, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] }),
-      makeInvoice({ id: 'eur', status: 'sent', amountCents: 500, currency: 'EUR', exchangeRate: 1, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] }),
+      makeInvoice({ currency: 'USD', id: 'empty', status: 'sent', amountCents: 0, items: [] }),
+      makeInvoice({ currency: 'USD', id: 'noacct', status: 'sent', amountCents: 500, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: '' }] }),
+      makeInvoice({ currency: 'USD', id: 'over', status: 'paid', amountCents: 500, amountPaidCents: 600, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] }),
+      makeInvoice({  id: 'eur', status: 'sent', amountCents: 500, currency: 'EUR', exchangeRate: 1, items: [{ id: 'a', description: 'x', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] }),
     ];
     ctx.inventory = [{ id: 'widget', name: 'Widget', quantityAtHand: -2 }, { id: 'ok', quantityAtHand: 3 }];
     assert.deepEqual(ids(ctx, 'future-dated'), ['late']);
@@ -87,9 +87,9 @@ describe('Data-health checks added later', () => {
   test('a balanced foreign entry is not called unbalanced because of rounding (L-164)', () => {
     const ctx = base();
     // €0.05 and −€0.05 at 1.1: each line rounds on its own (6 and −5), the entry still balances
-    ctx.transactions = [makeTransaction({ id: 'eur', date: '2026-09-01', currency: 'EUR', exchangeRate: 1.1, lines: [{ accountId: 'cash', amountCents: 5 }, { accountId: 'rev', amountCents: -5 }] })];
+    ctx.transactions = [makeTransaction({  id: 'eur', date: '2026-09-01', currency: 'EUR', exchangeRate: 1.1, lines: [{ accountId: 'cash', amountCents: 5 }, { accountId: 'rev', amountCents: -5 }] })];
     assert.deepEqual(ids(ctx, 'unbalanced'), []);
-    const finding = runDataChecks({ ...base(), transactions: [makeTransaction({ id: 'off', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 1250 }, { accountId: 'rev', amountCents: -1000 }] })] })[0];
+    const finding = runDataChecks({ ...base(), transactions: [makeTransaction({ currency: 'USD', id: 'off', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 1250 }, { accountId: 'rev', amountCents: -1000 }] })] })[0];
     assert.match(finding.description, /\$2\.50/);
   });
 
@@ -101,10 +101,10 @@ describe('Data-health checks added later', () => {
       makeChartAccount({ id: 'clear', name: 'Payroll Clearing', type: 'liability' }),
     );
     ctx.transactions = [
-      makeTransaction({ id: 'a', date: '2026-09-01', lines: [{ accountId: 'susp', amountCents: 4200 }, { accountId: 'cash', amountCents: -4200 }] }),
-      makeTransaction({ id: 'b', date: '2026-09-02', lines: [{ accountId: 'clear', amountCents: -900 }, { accountId: 'cash', amountCents: 900 }] }),
-      makeTransaction({ id: 'c', date: '2026-09-03', lines: [{ accountId: 'clear', amountCents: 900 }, { accountId: 'cash', amountCents: -900 }] }), // cleared again
-      makeTransaction({ id: 'd', date: '2026-09-04', status: 'draft', lines: [{ accountId: 'uncat', amountCents: 300 }, { accountId: 'cash', amountCents: -300 }] }),
+      makeTransaction({ currency: 'USD', id: 'a', date: '2026-09-01', lines: [{ accountId: 'susp', amountCents: 4200 }, { accountId: 'cash', amountCents: -4200 }] }),
+      makeTransaction({ currency: 'USD', id: 'b', date: '2026-09-02', lines: [{ accountId: 'clear', amountCents: -900 }, { accountId: 'cash', amountCents: 900 }] }),
+      makeTransaction({ currency: 'USD', id: 'c', date: '2026-09-03', lines: [{ accountId: 'clear', amountCents: 900 }, { accountId: 'cash', amountCents: -900 }] }), // cleared again
+      makeTransaction({ currency: 'USD', id: 'd', date: '2026-09-04', status: 'draft', lines: [{ accountId: 'uncat', amountCents: 300 }, { accountId: 'cash', amountCents: -300 }] }),
     ];
     const found = runDataChecks(ctx).filter(f => f.checkId === 'suspense-balance');
     assert.deepEqual(found.map(f => f.record), [{ type: 'account', id: 'susp' }]);
@@ -134,7 +134,7 @@ describe('Data-health checks added later', () => {
 
   test('an entry the bank cleared more than 3 days before it was made (CB-21)', () => {
     const ctx = base();
-    const tx = (id: string, date: string) => makeTransaction({ id, date, description: id, lines: [{ accountId: 'cash', amountCents: -500 }, { accountId: 'rev', amountCents: 500 }] });
+    const tx = (id: string, date: string) => makeTransaction({ currency: 'USD', id, date, description: id, lines: [{ accountId: 'cash', amountCents: -500 }, { accountId: 'rev', amountCents: 500 }] });
     ctx.transactions = [tx('cheque', '2026-09-20'), tx('ok', '2026-09-20'), tx('near', '2026-09-20')];
     const line = (id: string, date: string, matched: string) => ({ id, uid: 'u', workspaceId: 'w', accountId: 'cash', date, description: id, amountCents: -500, status: 'matched' as const, matchedTransactionId: matched });
     ctx.bankLines = [line('l1', '2026-09-10', 'cheque'), line('l2', '2026-09-22', 'ok'), line('l3', '2026-09-17', 'near')];
@@ -145,7 +145,7 @@ describe('Data-health checks added later', () => {
 
   test('a payment without its entry, or with another amount; void and older payments are not checked (CB-23)', () => {
     const ctx = base();
-    const posting = (id: string, paymentId: string, cents: number, extra = {}) => makeTransaction({ id, date: '2026-09-05', totalAmountCents: cents, metadata: { type: 'payment-posting', paymentId }, lines: [{ accountId: 'cash', amountCents: cents }, { accountId: 'rev', amountCents: -cents }], ...extra });
+    const posting = (id: string, paymentId: string, cents: number, extra = {}) => makeTransaction({ currency: 'USD', id, date: '2026-09-05', totalAmountCents: cents, metadata: { type: 'payment-posting', paymentId }, lines: [{ accountId: 'cash', amountCents: cents }, { accountId: 'rev', amountCents: -cents }], ...extra });
     ctx.transactions = [posting('t1', 'p1', 50_000), posting('t2', 'p2', 30_000), posting('t3', 'p3', 10_000, { reversalEventId: 'r' }), posting('t5', 'p5', 11_000)];
     ctx.payments = [
       { id: 'p1', number: 'PAY-1', amountCents: 50_000, paymentDate: '2026-09-05' },
@@ -161,3 +161,14 @@ describe('Data-health checks added later', () => {
     assert.deepEqual(runDataChecks({ ...ctx, payments: undefined }).filter(f => f.checkId === 'payment-ledger'), [], 'not checked without the payments');
   });
 });
+
+for (const [currency, expected] of [['JPY', '¥12,345'], ['KWD', 'KWD\u00a012.345']] as const) {
+  test(`${currency} data-check findings show the unbalanced amount in the books minor units`, () => {
+    const ctx = base(); ctx.baseCurrency = currency;
+    ctx.transactions = [makeTransaction({ id: 'matrix-off', currency, exchangeRate: 1, date: '2026-09-01',
+      lines: [{ accountId: 'cash', amountCents: 13345 }, { accountId: 'rev', amountCents: -1000 }] })];
+    const finding = runDataChecks(ctx).find(f => f.checkId === 'unbalanced');
+    assert.ok(finding); assert.ok(finding.description.includes(expected));
+    assert.equal(finding.record?.id, 'matrix-off');
+  });
+}

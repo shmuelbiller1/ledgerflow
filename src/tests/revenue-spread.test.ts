@@ -68,6 +68,9 @@ describe('Spreading an invoice (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     await account('def', { name: 'Deferred Revenue', type: 'liability', category: 'Current Liabilities', code: '2400' });
     await account('ar', { name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' });
     await db.collection('invoices').doc(id('inv')).set({ workspaceId: ws, customerId: 'c1', customerName: 'Acme', number: 'INV-9', amountCents: 120011, status: 'sent', date: '2026-09-15', dueDate: '2026-10-15' });
+    // the invoice's own journal (review #1062: a spread is checked against it, and refused without one)
+    await db.collection('transactions').doc(id('accrual')).set({ workspaceId: ws, date: '2026-09-15', status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 1, description: 'Invoice INV-9',
+      metadata: { invoiceId: id('inv'), type: 'invoice-accrual' }, lines: [{ accountId: id('ar'), amountCents: 120011 }, { accountId: id('sales'), amountCents: -120011 }] });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

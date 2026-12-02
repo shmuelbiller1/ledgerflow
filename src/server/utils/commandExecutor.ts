@@ -1,12 +1,18 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
+import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { deriveCommandDomainEvents } from '../events/domainEvents';
+import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
+import { publishCommandOutbox } from '../events/outboxDispatcher';
+import { extensionRegistry } from '../../extensions/loader';
+import { ensureExtensionPostingBridge } from '../extensions/postingBridge';
 import type { AnyCommandDefinition, CommandAuditResult, CommandContext as RegisteredContext, CommandDefinition, CommandExecutionOutcome, CommandInvocation, CommandPreviewOutcome, CommandRole } from '../commands/types';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
 import { getDb } from '../db/firestore';
@@ -151,6 +157,7 @@ async function executeLegacyCommand<T>(
 export interface CommandRunnerDependencies {
   getDb?(): Firestore;
   auditWriter?: typeof writeServerAuditLog;
+  outboxWriter?: typeof publishCommandOutbox | false;
   checkCapacity?(req: Request, workspaceId: string, resource: Parameters<typeof requirePlanCapacity>[0], db: Firestore, input: unknown): Promise<void>;
 }
 
@@ -240,11 +247,14 @@ export function errorOutcome(error: unknown, command: string): CommandExecutionO
   if (error instanceof ZodError) {
     return { ok: false, status: 400, command, message: 'Invalid command input', code: 'INVALID_INPUT', details: error.issues, error };
   }
-  const status = Number((error as { status?: unknown } | null)?.status) || 500;
+  // AUP-25: a closed period reaches the runner as a plain "Period Locked" error (assertPostingOpen, the
+  // transaction validator) from many services; it is a refusal the person can act on, never a 500
+  const periodLocked = (error as { reason?: unknown } | null)?.reason === 'PERIOD_LOCKED' || /^Period Locked\b/i.test(errorMessage(error));
+  const status = Number((error as { status?: unknown } | null)?.status) || (periodLocked ? 409 : 500);
   const body = (error as { body?: unknown } | null)?.body;
   const code = typeof (error as { code?: unknown } | null)?.code === 'string'
     ? String((error as { code: string }).code)
-    : status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : undefined;
+    : periodLocked ? 'PERIOD_LOCKED' : status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : undefined;
   const message = status >= 500 ? 'An internal server error occurred.' : errorMessage(error);
   return {
     ok: false,
@@ -272,6 +282,7 @@ function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPr
 const PENDING_DELETION_ALLOWED = new Set(['workspace.canceldeletion', 'workspace.retention']);
 
 export function assertWorkspaceActiveForCommand(workspace: Record<string, unknown>, commandName: string): void {
+  ensureExtensionPostingBridge();
   // Finishing usage accounting is not a write to the books. The legacy meter also accepts a
   // completed sample after the workspace has been frozen or scheduled for deletion.
   if (commandName === 'billing.recordcompute') return;
@@ -280,6 +291,14 @@ export function assertWorkspaceActiveForCommand(workspace: Record<string, unknow
   }
   if (workspace.status === 'pending_deletion' && !PENDING_DELETION_ALLOWED.has(commandName)) {
     throw new CommandRefusal('This workspace is scheduled for deletion and cannot accept changes. Restore it first.', 409, 'WORKSPACE_PENDING_DELETION');
+  }
+  const owningExtension = extensionRegistry.ownerOfCommand(commandName);
+  if (owningExtension && !extensionRegistry.isEnabledForWorkspace(workspace, owningExtension.id)) {
+    throw new CommandRefusal(
+      `${owningExtension.meta.label.en} is turned off for this workspace. Enable it in Settings → Modules.`,
+      409,
+      'EXTENSION_DISABLED',
+    );
   }
 }
 
@@ -403,7 +422,9 @@ export function parseCommandInput(command: AnyCommandDefinition, proposed: unkno
 export type CommandAfterCommit = Parameters<RegisteredContext['afterCommit']>[0];
 
 export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: RegisteredContext, tx: CommandTransaction,
-  input: unknown, auditWriter: typeof writeServerAuditLog | false = writeServerAuditLog) {
+  input: unknown, auditWriter: typeof writeServerAuditLog | false = writeServerAuditLog,
+  outboxWriter: typeof publishCommandOutbox | false = publishCommandOutbox,
+  allocateEventId?: (index: number) => string) {
   const result = await command.handler(ctx, tx, input);
   const audit = command.audit(input, result);
   const summaries = Array.isArray(audit) ? audit : audit ? [audit] : [];
@@ -415,6 +436,19 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
         details: { description: summary.description, ...(summary.details || {}) },
       }, { db: ctx.db, tx });
     }
+  }
+  const effectiveAllocator = allocateEventId
+    ?? ((ctx.db.sandboxId || !outboxWriter) ? (index: number) => `sandbox_evt_${index}` : undefined);
+  const envelopes = deriveCommandDomainEvents(
+    command,
+    effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx,
+    input,
+    result,
+    summaries,
+  );
+  recordDomainEventEffectIntents(ctx.db, ctx.workspace, envelopes, input, result);
+  if (outboxWriter && !ctx.db.sandboxId && envelopes.length > 0) {
+    outboxWriter(ctx, tx, envelopes);
   }
   // The sandbox uses the first summary to label a step; every summary goes to the live audit chain.
   return { result, summary: summaries[0] ?? null };
@@ -542,6 +576,11 @@ export async function runRegisteredCommand(
     prepared,
     afterCommit(callback: CommandAfterCommit) { afterCommitCallbacks.push(callback); },
   };
+  const executionEventIds: string[] = [];
+  const allocateEventId = (index: number) => {
+    executionEventIds[index] ??= commandStageId(db, 'outboxEvents', () => `evt_${randomUUID().replace(/-/g, '')}`);
+    return executionEventIds[index];
+  };
   let didRunHandler = false;
 
   const handlerInTransaction = async (tx: CommandTransaction) => {
@@ -555,14 +594,62 @@ export async function runRegisteredCommand(
       context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date);
       context.workspace = latestWorkspace || {};
     }
-    const { result } = await handlePreparedCommand(command, context, tx, input, dependencies.auditWriter);
+    const { result } = await handlePreparedCommand(
+      command,
+      context,
+      tx,
+      input,
+      dependencies.auditWriter,
+      dependencies.outboxWriter,
+      allocateEventId,
+    );
     didRunHandler = true;
     return result;
   };
 
   try {
     let result: unknown;
-    if (operationId) {
+    // PR-023: a self-committing command's handler runs its own `db.runTransaction` (via a service), so
+    // the executor must not hold an outer transaction while it waits for a second connection (pool
+    // starvation). Run the handler directly with no transaction, then write the idempotency record,
+    // audit and outbox in a follow-up transaction, so a serializable retry cannot lose the record.
+    if (command.selfCommitting) {
+      const scopedKey = operationId ? deriveScopedOperationKey(workspaceId, operationType, operationId) : null;
+      // 1. Replay a completed operation before doing any work.
+      if (scopedKey) {
+        const prior = (await db.collection('idempotencyKeys').doc(scopedKey).get()).data() as { status?: string; result?: unknown; actor?: string; payloadHash?: string } | undefined;
+        if (prior?.status === 'success') { assertSameRequest(prior, idempotencyActor, payloadHash); result = prior.result; }
+      }
+      // 2. Run the handler outside any transaction (the service commits its own); audit and outbox are
+      //    written in the follow-up transaction below.
+      let auditSummary: ReturnType<AnyCommandDefinition['audit']> = null;
+      if (result === undefined) {
+        const ran = await handlePreparedCommand(command, context, undefined as unknown as CommandTransaction, input, false, false, allocateEventId);
+        result = ran.result; auditSummary = ran.summary; didRunHandler = true;
+      }
+      const summaries = Array.isArray(auditSummary) ? auditSummary : auditSummary ? [auditSummary] : [];
+      // 3. Write the idempotency record, the command audit and the outbox after the service committed.
+      if ((scopedKey || auditSummary) && didRunHandler) {
+        await db.runTransaction(async (t) => {
+          if (scopedKey) {
+            const ref = db.collection('idempotencyKeys').doc(scopedKey);
+            const cur = (await t.get(ref)).data() as { status?: string } | undefined;
+            if (!cur || cur.status !== 'success') {
+              t.set(ref, { id: scopedKey, actor: idempotencyActor, workspaceId, operationType, ...(payloadHash ? { payloadHash } : {}), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), status: 'success', result: result !== undefined ? result : null, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() }, { merge: true });
+            }
+          }
+          if (summaries.length && dependencies.auditWriter) {
+            for (const summary of summaries) {
+              await dependencies.auditWriter({ workspaceId, uid: (context.user as { uid?: string }).uid || '', email: (context.user as { email?: string }).email || '', action: summary.action, entityType: summary.entityType, entityId: summary.entityId, details: { description: summary.description, ...(summary.details || {}) } }, { db, tx: t });
+            }
+          }
+          if (summaries.length && dependencies.outboxWriter && !db.sandboxId) {
+            const envelopes = deriveCommandDomainEvents(command, { ...context, allocateEventId }, input, result, summaries);
+            if (envelopes.length > 0) dependencies.outboxWriter(context, t, envelopes);
+          }
+        });
+      }
+    } else if (operationId) {
       const scopedKey = deriveScopedOperationKey(workspaceId, operationType, operationId);
       result = await executeIdempotent(scopedKey, {
         actor: idempotencyActor,
@@ -689,7 +776,11 @@ export async function executeCommand<T>(
 
   const dependencies = typeof operationTypeOrDependencies === 'object' ? operationTypeOrDependencies : undefined;
   const outcome = await runRegisteredCommand(req, invocationOrWorkspaceId, dependencies);
-  const response = invocationOrWorkspaceId.formatResponse?.(outcome) || defaultResponse(outcome);
+  // AUP-25: a closed period is 409 PERIOD_LOCKED for the command API; a legacy address keeps the answer it has
+  // always given, so its formatter still sees the status it saw before (each maps that one in its own way)
+  const formatted = invocationOrWorkspaceId.legacyRoute && !outcome.ok && outcome.code === 'PERIOD_LOCKED'
+    && !(outcome.error as { status?: unknown } | undefined)?.status ? { ...outcome, status: 500 } : outcome;
+  const response = invocationOrWorkspaceId.formatResponse?.(formatted) || defaultResponse(outcome);
   res.status(response.status).json(response.body);
   return outcome;
 }

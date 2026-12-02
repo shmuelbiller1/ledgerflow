@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { allocationNumberProblem, allocationThresholdCents, needsAllocationNumber } from '../../lib/tax/ilAllocation';
+import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber } from '../../lib/tax/ilAllocation';
 import { formatCurrency } from '../../lib/utils';
 
 /**
@@ -19,15 +19,17 @@ export default function AllocationNumberField({ customer, date, netCents, taxCen
 }) {
   const id = useId();
   const buyerVatNumber = (customer?.metadata as { vatNumber?: string } | undefined)?.vatNumber;
-  if (!needsAllocationNumber({ date, netCents, taxCents, currency, exchangeRate, buyerVatNumber }) && !value) return null;
+  const assessment = assessAllocationNumber({ date, netCents, taxCents, currency, exchangeRate, buyerVatNumber });
+  if (assessment.status === 'not-required' && !value) return null;
   const problem = value ? allocationNumberProblem(value) : null;
+  const open = allocationOpenQuestion(assessment);
   return (
     <div className="space-y-1 text-xs">
       <label htmlFor={id} className="font-semibold text-[var(--text)]">Allocation number (מספר הקצאה)</label>
       <input id={id} type="text" inputMode="numeric" maxLength={9} value={value} onChange={e => onChange(e.target.value.replace(/\D/g, ''))}
         className="w-40 ms-2 px-2 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-md font-mono" />
       <p role="status" className={problem ? 'text-amber-600' : 'text-[var(--muted)]'}>
-        {problem || `Needed: a business buyer and more than ${formatCurrency(allocationThresholdCents(date) || 0, 'ILS')} before VAT. Without it the buyer cannot deduct the VAT.`}
+        {problem || open || `Needed: a business buyer and more than ${formatCurrency(allocationThresholdCents(date) || 0, 'ILS')} before VAT. Without it the buyer cannot deduct the VAT.`}
       </p>
     </div>
   );

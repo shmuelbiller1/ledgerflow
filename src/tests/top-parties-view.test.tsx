@@ -1,8 +1,10 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * A-190 screen: top customers. Big Ltd invoiced $1,000 this January inside the default
  * year-to-date period and ranks above Small Ltd's $200 (lib test works the full figures).
  */
 import { stubFetch } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -19,7 +21,7 @@ const year = getLocalDateISO().slice(0, 4);
 describe('Top customers and vendors screen', () => {
   beforeEach(() => {
     stubFetch(404);
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('customers', 'invoices', 'payments', 'creditNotes', 'vendors', 'bills', 'vendorCredits');
     useLedgerStore.setState({
       customers: [
@@ -65,3 +67,21 @@ describe('Top customers and vendors screen', () => {
     assert.ok(screen.getByRole('img', { name: /12-month trend: highest month \$1,000\.00/ }), 'the trend line says its figures');
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} top-party ranking displays its own minor units without dollar conversion`, () => {
+    stubFetch(404); setComponentWorkspace('owner', currency);
+    markComponentCollectionsLoaded('customers', 'invoices', 'vendors', 'bills', 'payments', 'creditNotes', 'vendorCredits');
+    useLedgerStore.setState({ customers: [{ id: 'matrix', name: 'Matrix customer', workspaceId: 'component-workspace' }], invoices: [{ id: 'matrix-inv', customerId: 'matrix',
+      status: 'sent', date: `${year}-01-10`, amountCents: 12345, amountPaidCents: 0, currency, workspaceId: 'component-workspace' }],
+      vendors: [], bills: [], payments: [], creditNotes: [], vendorCredits: [], truncatedCollections: {} } as never);
+    try {
+      render(<TopPartiesReportView />);
+      const row = screen.getByRole('rowheader', { name: /Matrix customer/ }).parentElement!;
+      assert.ok(row.textContent?.includes(money));
+      assert.ok(screen.getAllByRole('img').some(image => image.getAttribute('aria-label')?.includes(`12-month trend: highest month ${money}`)));
+    } finally { cleanup(); }
+  });
+}

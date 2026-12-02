@@ -11,12 +11,14 @@ import { resolveAccountRole } from './accountUtils';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from './accountDefaults';
 import type { ChartAccount } from '../types';
 import { splitLeadingCode } from './textShape';
+import { currencyDigits } from './currencyMinorUnits';
+import { formatDecimal } from './moneyFormat';
 
 import { BRAND_NAME } from '../config/brand';
 /** One line of the source trial balance: its balance as a debit (a credit balance is negative). */
 export interface SourceLine { row: number; account: string; code?: string; debitCents: number }
 
-export interface SourceTrialBalance { lines: SourceLine[]; totalDebitCents: number; totalCreditCents: number; problems: string[] }
+export interface SourceTrialBalance { currency?: string; lines: SourceLine[]; totalDebitCents: number; totalCreditCents: number; problems: string[] }
 
 /** A trial balance row as LedgerFlow's report gives it (GET /reports/trial-balance). */
 export interface LedgerRow { id: string; debit: number; credit: number }
@@ -43,23 +45,28 @@ export interface Acceptance {
   problems: string[];
 }
 
-/** "1,234.56", "$1,234.56", "-12.00", "(12.00)", "" → cents; null when it is not an amount. */
-export function amountCents(text: string): number | null {
-  const raw = text.trim().replace(/[\s$€£₪]/g, '').replace(/,/g, '');
+/** Source major-unit text → exact minor units of the supplied books currency (two decimals for legacy callers). Fractions of a minor unit and unsafe amounts are refused, never rounded. */
+export function amountCents(text: string, currency?: string): number | null {
+  const raw = text.trim().replace(/[\s$€£₪¥]/g, '').replace(/,/g, '');
   if (raw === '' || raw === '-') return 0;
   const negative = /^\(.*\)$/.test(raw) || raw.startsWith('-');
   const digits = raw.replace(/^\(|\)$/g, '').replace(/^-/, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(digits)) return null;
+  const precision = currencyDigits(currency);
+  const pattern = precision === 0 ? /^\d+$/ : new RegExp(`^\\d+(\\.\\d{1,${precision}})?$`);
+  if (!pattern.test(digits)) return null;
   const [whole, part = ''] = digits.split('.');
-  const cents = Number(whole) * 100 + Number(part.padEnd(2, '0'));
+  const significant = (whole + part.padEnd(precision, '0')).replace(/^0+/, '') || '0';
+  if (significant.length > 16) return null;
+  const cents = Number(BigInt(significant));
+  if (!Number.isSafeInteger(cents)) return null;
   return negative ? -cents : cents;
 }
 
-const money = (cents: number) => (cents / 100).toFixed(2);
 const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The source file read: the header row with Debit and Credit, then one line per account; the total row is checked, not counted. */
-export function readSourceTrialBalance(csv: string): SourceTrialBalance {
+export function readSourceTrialBalance(csv: string, currency?: string): SourceTrialBalance {
+  const money = (amount: number) => formatDecimal(amount, currency);
   const rows = parseCsv(csv);
   const problems: string[] = [];
   const headerAt = rows.findIndex(r => r.some(c => /^debit$/i.test(c.trim())) && r.some(c => /^credit$/i.test(c.trim())));
@@ -75,8 +82,8 @@ export function readSourceTrialBalance(csv: string): SourceTrialBalance {
     const row = headerAt + i + 2;
     const name = (r[accountCol] || '').trim();
     if (!name && !r.some(c => c.trim())) return;
-    const debit = amountCents(r[debitCol] || '');
-    const credit = amountCents(r[creditCol] || '');
+    const debit = amountCents(r[debitCol] || '', currency);
+    const credit = amountCents(r[creditCol] || '', currency);
     if (debit === null || credit === null) { problems.push(`Row ${row}: "${r[debitCol] || ''}" / "${r[creditCol] || ''}" is not an amount`); return; }
     if (/^total\b/i.test(name)) { fileTotal = { debit, credit }; return; }
     if (!name) { problems.push(`Row ${row}: an amount with no account`); return; }
@@ -91,11 +98,12 @@ export function readSourceTrialBalance(csv: string): SourceTrialBalance {
   if (total && (total.debit !== totalDebitCents || total.credit !== totalCreditCents)) {
     problems.push(`The file's own total row (${money(total.debit)} / ${money(total.credit)}) is not the sum of its lines (${money(totalDebitCents)} / ${money(totalCreditCents)})`);
   }
-  return { lines, totalDebitCents, totalCreditCents, problems };
+  return { ...(currency ? { currency } : {}), lines, totalDebitCents, totalCreditCents, problems };
 }
 
 /** The source set against LedgerFlow: every account, and the five totals that say whether the move is complete. */
 export function compareImport(source: SourceTrialBalance, accounts: ChartAccount[], ledger: LedgerRow[], mappings?: Record<string, string | undefined>): Acceptance {
+  const money = (amount: number) => formatDecimal(amount, source.currency);
   const byCode = new Map(accounts.filter(a => a.code).map(a => [norm(String(a.code)), a]));
   const byName = new Map(accounts.map(a => [norm(a.name), a]));
   const ledgerOf = new Map(ledger.map(r => [r.id, r.debit - r.credit]));

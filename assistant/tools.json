@@ -478,6 +478,37 @@
       }
     },
     {
+      "name": "lookup_us_sales_tax",
+      "description": "Read-only: the US sales tax rate for a street address (two-letter state, full address, optional YYYY-MM-DD date and item taxability code), with its jurisdiction parts, source and whether it came from the cache, the free tier or the paid fallback. Never posts tax or edits an invoice; propose changes for review. A refusal or a taxability \"review\" means ask the person, never guess a rate.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          }
+        },
+        "required": [
+          "state",
+          "address"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "find_command",
       "description": "Find additional commands that can be proposed here by their name or purpose. Discovery does not run a command.",
       "parametersJsonSchema": {
@@ -496,6 +527,34 @@
         },
         "required": [
           "words"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plan_my_day",
+      "description": "Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_account_importarchive",
+      "description": "Propose account.importarchive for review; never apply it to the live books. Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"archive\":{\"kind\":\"ledgerflow-account-archive\",\"schemaVersion\":1},\"from\":\"ws_old\"}\nINVALID_INPUT: The archive was changed after export, or has no such workspace. Use the unchanged file from \"Download full archive\".\nROLE_REQUIRED: The caller does not own this workspace. Create a workspace, then import into it.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "archive": {},
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "archive"
         ],
         "additionalProperties": false
       }
@@ -956,6 +1015,15 @@
       }
     },
     {
+      "name": "propose_assistant_forgetmemory",
+      "description": "Propose assistant.forgetmemory for review; never apply it to the live books. Delete every Flo message saved for you in this workspace; it does not touch other people’s memory or any book data.\nExample input: {}\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_forgetremembered",
       "description": "Propose assistant.forgetremembered for review; never apply it to the live books. Forget a choice the assistant remembered for these books (one payee and field), or all of them; do not use it to change a posted record.\nExample input: {\"command\":\"bill.create\",\"subject\":\"payee:ocean supplies\",\"field\":\"accountId\"}\nINVALID_INPUT: Only some of command, subject and field were given. Give all three to forget one choice, or none to forget everything.\nROLE_REQUIRED: The caller cannot change these books. Ask an owner, accountant or bookkeeper.",
       "parametersJsonSchema": {
@@ -977,6 +1045,56 @@
             "maxLength": 60
           }
         },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_assistant_setmemory",
+      "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s memory of your own conversations in this workspace on or off and choose when old messages are shortened; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000}\nINVALID_INPUT: A choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Pick one of the listed choices.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "compressAfterDays": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 7
+              },
+              {
+                "type": "number",
+                "const": 30
+              }
+            ]
+          },
+          "budgetTokens": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 8000
+              },
+              {
+                "type": "number",
+                "const": 16000
+              },
+              {
+                "type": "number",
+                "const": 32000
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "compressAfterDays",
+          "budgetTokens"
+        ],
         "additionalProperties": false
       }
     },
@@ -2691,7 +2809,7 @@
     },
     {
       "name": "propose_contact_merge",
-      "description": "Propose contact.merge for review; never apply it to the live books. Merge two duplicate customers or vendors into the one to keep, moving their documents and balance; do not use it to correct a name — edit the contact.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"side\":\"customer\",\"keepId\":\"cus_1\",\"mergeId\":\"cus_2\"}\nINVALID_INPUT: The side is not customer or vendor, or an id is missing. Name the side and both ids.\nCONFLICT: The two are the same record, or one is referred to by something a merge cannot move. Pick the record to keep and try again.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
+      "description": "Propose contact.merge for review; never apply it to the live books. Merge two duplicate customers or vendors into the one to keep, moving their documents and balance; do not use it to correct a name — edit the contact.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"side\":\"customer\",\"keepId\":\"cus_1\",\"mergeId\":\"cus_2\"}\nINVALID_INPUT: The side is not customer or vendor, or an id is missing. Name the side and both ids.\nCONFLICT: The two are the same record, or one is referred to by something a merge cannot move, or they share no name, email or tax number and the person has not confirmed they are the same business. Pick the record to keep, or ask the person to confirm they are the same business (confirmSameBusiness).\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -2716,6 +2834,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "confirmSameBusiness": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3544,6 +3665,10 @@
             "type": "string",
             "maxLength": 40
           },
+          "localTaxCode": {
+            "type": "string",
+            "maxLength": 20
+          },
           "status": {
             "default": "Active",
             "type": "string",
@@ -3624,6 +3749,10 @@
             "type": "string",
             "maxLength": 40
           },
+          "localTaxCode": {
+            "type": "string",
+            "maxLength": 20
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -3686,6 +3815,9 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 100
+                },
+                "ficaExempt": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4156,6 +4288,144 @@
         },
         "required": [
           "groupId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_dismissexception",
+      "description": "Propose integration.dismissexception for review; never apply it to the live books. Dismiss an open sync quarantine exception as ignored so operators can clear non-applicable external records.\nExample input: {\"id\":\"syncexc_demo_1\",\"resolutionNote\":\"Void test invoice in sandbox store\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to dismiss a sync exception. Ask a workspace owner or accountant to dismiss a sync exception.\nPERSON_ONLY: An API key attempted to dismiss a sync exception instead of a signed-in person. Sign in interactively as an owner or accountant to dismiss a sync exception.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "resolutionNote": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_retryexception",
+      "description": "Propose integration.retryexception for review; never apply it to the live books. Retry or resolve a quarantined sync exception after fixing its account, tax, or period mapping; do not use to dismiss permanently.\nExample input: {\"id\":\"syncexc_demo_1\",\"resolutionNote\":\"Mapped external revenue code 4000\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to retry a quarantined sync exception. Ask a workspace owner or accountant to retry a quarantined sync exception.\nPERSON_ONLY: An API key attempted to retry a quarantined sync exception instead of a signed-in person. Sign in interactively as an owner or accountant to retry a quarantined sync exception.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "resolutionNote": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_stripeconnectrefresh",
+      "description": "Propose integration.stripeconnectrefresh for review; never apply it to the live books. Refresh the workspace Stripe Connect account readiness (charges, payouts, verification requirements) from Stripe.\nExample input: {\"connectionId\":\"intconn_demo_stripe\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to refresh Stripe Connect readiness. Ask a workspace owner or accountant to refresh Stripe Connect readiness.\nPERSON_ONLY: An API key attempted to refresh Stripe Connect readiness instead of a signed-in person. Sign in interactively as an owner or accountant to refresh Stripe Connect readiness.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "connectionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_stripeconnectstart",
+      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to start Stripe Connect onboarding. Ask a workspace owner or accountant to start Stripe Connect onboarding.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "returnUrl": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          },
+          "refreshUrl": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "businessEmail": {
+            "type": "string",
+            "maxLength": 240,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "cashAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "revenueAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "feeAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "returnUrl",
+          "refreshUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_integration_sync",
+      "description": "Propose integration.sync for review; never apply it to the live books. Run an incremental sync pass for one connected external account; do not use this command to edit books directly.\nExample input: {\"connectionId\":\"intconn_demo_1\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to run an integration sync. Ask a workspace owner or accountant to run an integration sync.\nPERSON_ONLY: An API key attempted to run an integration sync instead of a signed-in person. Sign in interactively as an owner or accountant to run an integration sync.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "connectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "connectionId"
         ],
         "additionalProperties": false
       }
@@ -6867,7 +7137,7 @@
     },
     {
       "name": "propose_lease_capitalize",
-      "description": "Propose lease.capitalize for review; never apply it to the live books. Capitalise a lease under ASC 842, putting the present value of its payments on the balance sheet as an asset against a liability; do not use it to record the monthly lease payment — that is a bill or a journal entry.\nExample input: {\"pvAmountCents\":1200000,\"rouAssetAccountId\":\"acc_rou\",\"leaseLiabilityAccountId\":\"acc_lease\",\"leaseName\":\"Office 12B\",\"date\":\"2026-01-01\"}\nINVALID_INPUT: The amount is not a positive whole number of cents, or an account or the date is missing. Send the present value in whole cents, both accounts and a YYYY-MM-DD date.\nROLE_REQUIRED: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The posting date falls in a closed period. Choose an open date or ask an owner to reopen the period.",
+      "description": "Propose lease.capitalize for review; never apply it to the live books. Capitalise a lease under ASC 842, putting the present value of its payments on the balance sheet as an asset against a liability; do not use it to record the monthly lease payment — that is a bill or a journal entry.\nExample input: {\"pvAmountCents\":1200000,\"rouAssetAccountId\":\"acc_rou\",\"leaseLiabilityAccountId\":\"acc_lease\",\"leaseName\":\"Office 12B\",\"date\":\"2026-01-01\"}\nINVALID_INPUT: The amount is not a positive whole number of cents, or an account or the date is missing. Send the present value in whole cents, both accounts and a YYYY-MM-DD date.\nROLE_REQUIRED: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The posting date falls in a closed period. Choose an open date or ask an owner to reopen the period.\nEXTENSION_DISABLED: Lease & Revenue Compliance is turned off for this workspace. Enable Lease & Revenue Compliance in Settings → Modules.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -6906,7 +7176,7 @@
     },
     {
       "name": "propose_loan_payment",
-      "description": "Propose loan.payment for review; never apply it to the live books. Record that one instalment of a loan was paid, against the entry that posted it; do not use it to post the payment, which is a journal entry.\nExample input: {\"loanId\":\"loan_1\",\"installment\":3,\"date\":\"2026-11-01\",\"transactionId\":\"tx_9\"}\nCONFLICT: That instalment of this loan is already recorded. Open the loan and check which instalments are still due.\nNOT_FOUND: The loan is not in the selected workspace. Reload the loans and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to record the payment.",
+      "description": "Propose loan.payment for review; never apply it to the live books. Record that one instalment of a loan was paid, against the entry that posted it; do not use it to post the payment, which is a journal entry.\nExample input: {\"loanId\":\"loan_1\",\"installment\":3,\"date\":\"2026-11-01\",\"transactionId\":\"tx_9\"}\nCONFLICT: That instalment of this loan is already recorded. Open the loan and check which instalments are still due.\nNOT_FOUND: The loan is not in the selected workspace. Reload the loans and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to record the payment.\nEXTENSION_DISABLED: The Loans module is turned off for this workspace. Enable Loans in Settings → Modules.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -7501,6 +7771,27 @@
           "provider",
           "csv",
           "accounts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_payroll_posting",
+      "description": "Propose payroll.posting for review; never apply it to the live books. Turn posting of estimated pay runs on or off for the workspace; do not use it to post a run — that is payroll.run.\nExample input: {\"enabled\":true}\nFORBIDDEN: The caller is not an owner. Ask a workspace owner to change it.\nNOT_FOUND: The workspace does not exist. Check the workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "additionalProperties": false
       }
@@ -8590,7 +8881,7 @@
     },
     {
       "name": "propose_revenue_recognize",
-      "description": "Propose revenue.recognize for review; never apply it to the live books. Recognise revenue under ASC 606, moving an amount out of the deferred balance and into income; do not use it to invoice a customer — that is an invoice.\nExample input: {\"amountCents\":250000,\"deferredAccountId\":\"acc_deferred\",\"revenueAccountId\":\"acc_revenue\",\"contractId\":\"C-14\",\"periodId\":\"2026-01\",\"date\":\"2026-01-31\"}\nINVALID_INPUT: The amount is not a positive whole number of cents, or an account or the date is missing. Send the amount in whole cents, both accounts and a YYYY-MM-DD date.\nROLE_REQUIRED: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The posting date falls in a closed period. Choose an open date or ask an owner to reopen the period.",
+      "description": "Propose revenue.recognize for review; never apply it to the live books. Recognise revenue under ASC 606, moving an amount out of the deferred balance and into income; do not use it to invoice a customer — that is an invoice.\nExample input: {\"amountCents\":250000,\"deferredAccountId\":\"acc_deferred\",\"revenueAccountId\":\"acc_revenue\",\"contractId\":\"C-14\",\"periodId\":\"2026-01\",\"date\":\"2026-01-31\"}\nINVALID_INPUT: The amount is not a positive whole number of cents, or an account or the date is missing. Send the amount in whole cents, both accounts and a YYYY-MM-DD date.\nROLE_REQUIRED: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The posting date falls in a closed period. Choose an open date or ask an owner to reopen the period.\nEXTENSION_DISABLED: Lease & Revenue Compliance is turned off for this workspace. Enable Lease & Revenue Compliance in Settings → Modules.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9247,7 +9538,7 @@
     },
     {
       "name": "propose_time_invoice",
-      "description": "Propose time.invoice for review; never apply it to the live books. Lock approved billable time to a draft invoice after its lines have been added; do not use this command to create invoice lines or post the invoice.\nExample input: {\"entryIds\":[\"time_123\"],\"invoiceId\":\"invoice_123\"}\nINVALID_INPUT: The invoice id or time-entry list is missing or malformed. Choose a draft invoice and between 1 and 500 time-entry ids.\nNOT_FOUND: The invoice or a time entry is not in the selected workspace. Reload the invoice and time list and select records from this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace bookkeeper or above to invoice time.\nCONFLICT: An entry is not approved billable time waiting for this invoice. Approve the time first or remove its existing invoice assignment.",
+      "description": "Propose time.invoice for review; never apply it to the live books. Lock approved billable time to a draft invoice after its lines have been added; do not use this command to create invoice lines or post the invoice.\nExample input: {\"entryIds\":[\"time_123\"],\"invoiceId\":\"invoice_123\"}\nINVALID_INPUT: The invoice id or time-entry list is missing or malformed. Choose a draft invoice and between 1 and 500 time-entry ids.\nINVOICE_MISSING: The invoice is not in the selected workspace (deleted since). Make a new draft invoice for this time.\nINVOICE_VOID: The invoice was voided. Make a new draft invoice for this time.\nNOT_FOUND: A time entry is not in the selected workspace. Reload the time list and select entries from this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace bookkeeper or above to invoice time.\nCONFLICT: An entry is not approved billable time waiting for this invoice. Approve the time first or remove its existing invoice assignment.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9464,6 +9755,27 @@
               "scopeKey",
               "workspaceId",
               "preferences"
+            ],
+            "additionalProperties": false
+          },
+          "layoutPreferences": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 20000
+                }
+              }
+            },
+            "required": [
+              "values"
             ],
             "additionalProperties": false
           }
@@ -10221,6 +10533,217 @@
       }
     },
     {
+      "name": "propose_webhook_create",
+      "description": "Propose webhook.create for review; never apply it to the live books. Register an HTTPS webhook endpoint to receive HMAC-signed workspace domain events; do not use for private or internal network URLs.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"url\":\"https://hooks.example.com/accounting-events\",\"description\":\"ERP invoice sync\",\"events\":[\"invoice.posted\",\"payment.received\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to register webhook endpoints. Ask a workspace owner to register webhook endpoints.\nPERSON_ONLY: An API key attempted to register webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to register webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: The target URL is non-HTTPS or resolves to a loopback, link-local, or private IP range. Supply a publicly routable HTTPS endpoint.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      }
+    },
+    {
+      "name": "propose_webhook_delete",
+      "description": "Propose webhook.delete for review; never apply it to the live books. Permanently remove a workspace webhook subscription so no further events are sent to it; use webhook.update with enabled=false to pause temporarily instead.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_delete_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to delete webhook endpoints. Ask a workspace owner to delete webhook endpoints.\nPERSON_ONLY: An API key attempted to delete webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to delete webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to delete webhook endpoints. List workspace webhooks and pass an existing webhook ID to delete webhook endpoints.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_replay",
+      "description": "Propose webhook.replay for review; never apply it to the live books. Requeue and immediately dispatch a failed or dead-lettered domain event (or sweep all due retries in the workspace); do not use to re-run accounting mutations.\nExample input: {\"eventId\":\"evt_0123456789abcdef\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to replay webhook deliveries. Ask a workspace owner to replay webhook deliveries.\nPERSON_ONLY: An API key attempted to replay webhook deliveries instead of a signed-in owner session. Sign in interactively as a workspace owner to replay webhook deliveries.\nNOT_FOUND: An eventId was provided that does not belong to this workspace. Check the failed delivery log for a valid eventId or omit eventId to sweep due workspace retries.\nEVENT_IN_FLIGHT: The target outbox event is currently held by an active processing lease (< 5 minutes old). Wait for the in-flight webhook delivery attempt to complete before replaying.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    {
+      "name": "propose_webhook_rotatesecret",
+      "description": "Propose webhook.rotatesecret for review; never apply it to the live books. Rotate the HMAC-SHA256 signing secret of a webhook subscription and return the new secret once; do not use unless updating the receiver configuration.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"whsub_rotate_0123456789\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to rotate webhook signing secrets. Ask a workspace owner to rotate webhook signing secrets.\nPERSON_ONLY: An API key attempted to rotate webhook signing secrets instead of a signed-in owner session. Sign in interactively as a workspace owner to rotate webhook signing secrets.\nNOT_FOUND: No webhook subscription with that ID exists to rotate webhook signing secrets. List workspace webhooks and pass an existing webhook ID to rotate webhook signing secrets.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_test",
+      "description": "Propose webhook.test for review; never apply it to the live books. Send a signed synthetic test ping to a workspace webhook endpoint to verify connectivity and signature verification; do not use to replay real domain events.\nExample input: {\"id\":\"whsub_test_0123456789ab\"}\nROLE_REQUIRED: Your workspace role is not owner when attempting to send test webhook pings. Ask a workspace owner to send test webhook pings.\nPERSON_ONLY: An API key attempted to send test webhook pings instead of a signed-in owner session. Sign in interactively as a workspace owner to send test webhook pings.\nNOT_FOUND: No webhook subscription with that ID exists to send test webhook pings. List workspace webhooks and pass an existing webhook ID to send test webhook pings.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_webhook_update",
+      "description": "Propose webhook.update for review; never apply it to the live books. Update the target URL, description, event filter, or enabled state of an existing workspace webhook; do not use to rotate the signing secret.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"subscriptionId\":\"whsub_0123456789abcdef\",\"enabled\":true,\"events\":[\"invoice.posted\",\"bill.posted\"]}\nROLE_REQUIRED: Your workspace role is not owner when attempting to update webhook endpoints. Ask a workspace owner to update webhook endpoints.\nPERSON_ONLY: An API key attempted to update webhook endpoints instead of a signed-in owner session. Sign in interactively as a workspace owner to update webhook endpoints.\nNOT_FOUND: No webhook subscription with that ID exists to update webhook endpoints. List workspace webhooks and pass an existing webhook ID to update webhook endpoints.\nUNSAFE_WEBHOOK_TARGET: A new destination URL uses non-HTTPS or resolves to a private/loopback/metadata IP range. Use an https:// URL pointing to a public hostname.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "*",
+                "invoice.created",
+                "invoice.updated",
+                "invoice.posted",
+                "invoice.voided",
+                "invoice.deleted",
+                "bill.created",
+                "bill.updated",
+                "bill.posted",
+                "bill.voided",
+                "bill.deleted",
+                "payment.received",
+                "payment.made",
+                "payment.applied",
+                "payment.refunded",
+                "payment.deposited",
+                "payment.voided",
+                "journal.posted",
+                "journal.edited",
+                "journal.reversed",
+                "journal.deleted",
+                "period.closed",
+                "period.reopened",
+                "fiscal_year.closed",
+                "reconciliation.completed",
+                "reconciliation.reopened",
+                "customer.created",
+                "customer.updated",
+                "customer.deleted",
+                "vendor.created",
+                "vendor.updated",
+                "vendor.deleted",
+                "asset.created",
+                "asset.disposed",
+                "asset.transferred",
+                "asset.depreciated",
+                "payroll.posted",
+                "tax_return.filed",
+                "command.committed"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscriptionId"
+        ]
+      }
+    },
+    {
       "name": "propose_workspace_addmember",
       "description": "Propose workspace.addmember for review; never apply it to the live books. Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nINVALID_INPUT: Neither user id nor email is given. Send one of them.",
       "parametersJsonSchema": {
@@ -10299,6 +10822,28 @@
         "required": [
           "branding"
         ],
+        "additionalProperties": {}
+      }
+    },
+    {
+      "name": "propose_workspace_brandingprofiles",
+      "description": "Propose workspace.brandingprofiles for review; never apply it to the live books. Save the branding a label (for example one property or one shop) prints on its documents instead of the books' branding; it changes what documents look like, never what they say.\nExample input: {\"profiles\":{\"labels\":{\"property:A\":{\"color\":\"#0E7C66\",\"footer\":\"Building A\"}}}}\nINVALID_INPUT: A label key is not \"dimension:node\", or a label's branding fails the branding rules. Fix the label or field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "profiles": {},
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "branding": {},
+          "expected": {}
+        },
         "additionalProperties": {}
       }
     },
@@ -11202,6 +11747,13 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "aiAnswers": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
           },
           "aiModel": {
             "type": "string",

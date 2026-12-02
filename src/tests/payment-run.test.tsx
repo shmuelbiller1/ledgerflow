@@ -1,4 +1,6 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import { inlineEditName } from './helpers/inlineEditName';
+import { currencyBookCases } from './helpers/currencyBookCases';
 /**
  * Payment runs (K-24): every open bill due by a date, one payment per vendor, and a bank file with
  * each vendor's bank details; vendors keep their bank details on their page (an IBAN must pass its
@@ -63,13 +65,24 @@ describe('Which bills, and the bank file', () => {
     ].join('\r\n'));
     assert.deepEqual(missingBankDetails(payments, bank).map(p => p.partyName), ['Ink Ltd']);
   });
+
+  test('the bank file writes the amount in the currency’s own minor units', () => {
+    const payment = (amountCents: number) => ({ partyId: 'v', partyName: 'Vendor', amountCents, allocations: [] });
+    const bank = () => undefined;
+    // JPY (0 decimals): ¥500,000 is written 500000, not 5000.00
+    assert.match(bankFileCsv([payment(500000)], bank, { date: '2026-02-12', currency: 'JPY' }), /"500000","JPY"/);
+    // KWD (3 decimals): KWD 1.250 is 1250 fils, written 1.250, not 12.50
+    assert.match(bankFileCsv([payment(1250)], bank, { date: '2026-02-12', currency: 'KWD' }), /"1.250","KWD"/);
+    // USD (2 decimals) is unchanged
+    assert.match(bankFileCsv([payment(125000)], bank, { date: '2026-02-12', currency: 'USD' }), /"1250.00","USD"/);
+  });
 });
 
 describe('The payment run dialog', () => {
   const realClick = HTMLAnchorElement.prototype.click;
   let downloads = 0;
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' })] });
     URL.createObjectURL = () => 'blob:run';
     URL.revokeObjectURL = () => {};
@@ -125,7 +138,7 @@ describe('Bank details on the vendor page', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('an IBAN with a typo is refused; a good one is saved without spaces', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     render(<VendorRecordPage vendorId="ink" onBack={() => {}} />);
     const label = 'Account number or IBAN of Ink Ltd';
     fireEvent.click(screen.getByRole('button', { name: inlineEditName(`Edit ${label}`) }));
@@ -142,9 +155,32 @@ describe('Bank details on the vendor page', () => {
   });
 
   test('a viewer sees only the last four digits', () => {
-    setComponentWorkspace('viewer');
+    setComponentWorkspace('viewer', 'USD');
     render(<VendorRecordPage vendorId="paper" onBack={() => {}} />);
     assert.match(document.body.textContent || '', /•••• 5432/);
     assert.doesNotMatch(document.body.textContent || '', /GB82 WEST/);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} payment run posts a same-currency bill in exact minor units`, async () => {
+    setComponentWorkspace('bookkeeper', currency);
+    useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Cash' })] });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'matrix-payment' } });
+    const previousClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = () => {};
+    URL.createObjectURL = () => 'blob:matrix'; URL.revokeObjectURL = () => {};
+    try {
+      render(<PaymentRunDialog bills={[bill('matrix', 'paper', 'Paper Co', '2026-01-01', 12345, { currency })]} vendors={vendors} onClose={() => {}} />);
+      assert.ok(document.body.textContent?.includes(money));
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Pay and download bank file' })); });
+      const sent = calls.filter(c => c.url === '/api/v1/payments');
+      assert.equal(sent.length, 1);
+      assert.equal((sent[0].body as Record<string, unknown>).amountCents, 12345);
+      assert.equal((sent[0].body as Record<string, unknown>).workspaceId, 'component-workspace');
+      assert.deepEqual((sent[0].body as Record<string, unknown>).allocations, [{ documentId: 'matrix', documentType: 'bill', amountCents: 12345 }]);
+    } finally { cleanup(); HTMLAnchorElement.prototype.click = previousClick; }
+  });
+}

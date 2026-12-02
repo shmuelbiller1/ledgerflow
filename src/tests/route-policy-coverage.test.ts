@@ -122,8 +122,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
     const PUBLIC_APP_ROUTES = new Set([
       'GET "/api/v1/openapi.json"',
       'GET "/api/v1/public/registration-status"',
+      'POST "/api/v1/auth/password-sign-in"',
       "POST '/api/webhook/plaid'",
       "POST '/api/webhook/stripe'",
+      "POST '/api/webhooks/:provider'",
       'POST "/api/v1/telemetry/errors"',
       'POST CSP_REPORT_PATH',
     ]);
@@ -195,6 +197,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'registrationStatusRoutes.ts',
       'stripeWebhookRoutes.ts',
       'plaidWebhookRoutes.ts',
+      'inboundWebhookGatewayRoutes.ts',
       'invitePublicRoutes.ts',
       'customerPortalRoutes.ts',
       'publicInvoiceRoutes.ts',
@@ -234,6 +237,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'operationalReportRoutes.ts': {
         parentFile: 'reportRoutes.ts',
         mountCheck: 'reportRouter.use(operationalReportRouter)',
+      },
+      'registeredReportRoutes.ts': {
+        parentFile: 'reportRoutes.ts',
+        mountCheck: 'reportRouter.use(registeredReportRouter)',
       },
       'landedCostRoutes.ts': {
         parentFile: 'inventoryRoutes.ts',

@@ -40,14 +40,19 @@ export type AuditAppended = { id: string; action: string };
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 
 export const auditAppendCommand: CommandDefinition<typeof auditAppendInput, AuditAppended> = {
-  name: 'auditlog.append',
+  name: 'auditlog.append', apiKeyScope: 'write:workspaces',
   input: auditAppendInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: AppendInput) {
     if (input.details && Object.keys(input.details).length > 40) {
       throw Object.assign(new HttpError('An audit note carries at most 40 detail fields.', 400), { code: 'INVALID_INPUT' });
     }
+    // PR-030: a client-appended note must not be able to impersonate a server-reserved action name
+    // (USER_LOGIN, ROLE_CHANGE, FISCAL_YEAR_CLOSE, …). Prefix it so the readers that trust those names
+    // never see a client row, and mark the source.
+    const action = `CLIENT_${input.action}`;
     const details = {
+      source: 'client',
       ...(input.details || {}),
       description: input.description || `${input.action} on ${input.entityType} ${input.entityId}`,
     };
@@ -55,13 +60,13 @@ export const auditAppendCommand: CommandDefinition<typeof auditAppendInput, Audi
       workspaceId: ctx.workspaceId,
       uid: ctx.actor,
       email: ctx.user.email || '',
-      action: input.action,
+      action,
       entityType: input.entityType,
       entityId: input.entityId,
       details,
     }, { db: ctx.db, tx });
     if (!id) throw Object.assign(new HttpError('The audit trail could not take the note.', 503), { code: 'UNAVAILABLE' });
-    return { id, action: input.action };
+    return { id, action };
   },
   async preview(_ctx: CommandContext, input: AppendInput) {
     return {

@@ -126,13 +126,14 @@ describe('Journal Sheet', () => {
     makeTransaction({ id: 't3', date: '2026-01-20', status: 'draft', lines: [
       { accountId: 'rent', amountCents: 777 }, { accountId: 'cash', amountCents: -777 },
     ] }),
-    makeTransaction({ id: 't4', date: '2026-03-01', description: 'EUR invoice', exchangeRate: 1.1, lines: [
+    makeTransaction({ id: 't4', date: '2026-03-01', description: 'EUR invoice', currency: 'EUR', exchangeRate: 1.1, lines: [
       { accountId: 'ar', amountCents: 1000 }, { accountId: 'gone', accountName: 'Old account', amountCents: -1000 },
     ] }),
     makeTransaction({ id: 't5', date: '2026-03-02', status: 'void', lines: [{ accountId: 'rent', amountCents: 5 }] }),
     makeTransaction({ id: 't6', date: '2025-12-31', lines: [{ accountId: 'rent', amountCents: 5 }] }),
   ];
-  const sheet = computeJournalSheet(txs, accounts, '2026-01-01', '2026-12-31');
+  // dollar books with a euro entry (pinned, as the figures below are dollars); the server passes the books' currency
+  const sheet = computeJournalSheet(txs, accounts, '2026-01-01', '2026-12-31', 'USD');
 
   test('only posted transactions in the range, oldest first', () => {
     assert.deepEqual(sheet.entries.map(e => e.id), ['t2', 't1', 't4']);

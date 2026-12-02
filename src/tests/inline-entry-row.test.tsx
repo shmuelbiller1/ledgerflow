@@ -3,6 +3,7 @@
  * entries with a similar description, money in/out follows it, Enter saves a balanced entry.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -72,7 +73,7 @@ describe('The row', () => {
     fireEvent.change(screen.getByLabelText('What was it'), { target: { value: 'Amazon Web Services' } });
     assert.equal((screen.getByLabelText('Category') as HTMLSelectElement).value, 'soft');
     assert.equal((screen.getByLabelText('Money in or out') as HTMLSelectElement).value, 'out');
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '49.90' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(4_990) } });
     await act(async () => { fireEvent.keyDown(screen.getByLabelText('Amount'), { key: 'Enter' }); });
     await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions')));
     const saved = (calls.find(c => c.url === '/api/v1/transactions')!.body as { transaction: { date: string; description: string; lines: TransactionLine[] } }).transaction;

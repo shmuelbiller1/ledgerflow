@@ -70,7 +70,7 @@ async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<
 }
 
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {
-  name: 'chartaccount.update',
+  name: 'chartaccount.update', apiKeyScope: 'write:ledger',
   input: chartAccountUpdateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
@@ -193,7 +193,7 @@ type CreateInput = z.output<typeof chartAccountCreateInput>;
 export type AccountCreated = { id: string; code: string; name: string; created: boolean };
 
 export const chartAccountCreateCommand: CommandDefinition<typeof chartAccountCreateInput, AccountCreated> = {
-  name: 'chartaccount.create',
+  name: 'chartaccount.create', apiKeyScope: 'write:ledger',
   input: chartAccountCreateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: CreateInput) {
@@ -298,7 +298,7 @@ const ACCOUNT_REFERENCES: ReadonlyArray<{ collection: string; fields: readonly s
 ];
 
 export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDeleteInput, AccountRemoved> = {
-  name: 'chartaccount.delete',
+  name: 'chartaccount.delete', apiKeyScope: 'write:ledger',
   input: chartAccountDeleteInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
@@ -324,14 +324,31 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
         );
       }
     }
+    // PR-026: a posting names its accounts only in lines[].accountId (TransactionSchema has no top-level
+    // account field), so the field-level check above never sees a posted line. Refuse when any line of
+    // any posted entry names this account.
+    const txRows = await ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId).get();
+    const namedLine = txRows.docs.find(doc => {
+      const row = doc.data() as Record<string, unknown>;
+      return Array.isArray(row.lines) && row.lines.some((l: { accountId?: unknown } | null) => Boolean(l && l.accountId === input.id));
+    });
+    if (namedLine) {
+      throw Object.assign(
+        new HttpError('This account is named by a posted entry line, so it cannot be deleted. Archive it instead.', 409),
+        { code: 'CONFLICT' },
+      );
+    }
     const name = String(account?.name || '');
     tx.delete(ref);
     return { id: input.id, name };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {
     const snapshot = await ctx.db.collection('chartAccounts').doc(input.id).get();
+    // PR-027: a preview must not read (and reveal) a foreign workspace's record by id
+    if (!snapshot.exists || (snapshot.data() as AccountRow | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This account is not in the selected workspace.', 404);
+    }
     const account = snapshot.data() as AccountRow | undefined;
-    if (!snapshot.exists) throw new HttpError('This account is not in the selected workspace.', 404);
     return {
       title: `Delete the account ${String(account?.code || '')} ${String(account?.name || '')}`,
       lines: ['This cannot be undone — it is only allowed while nothing names the account.'],
@@ -377,7 +394,7 @@ function accountIdConflict() {
 }
 
 export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountRegisterInput, { account: RegisteredAccount }> = {
-  name: 'chartaccount.register',
+  name: 'chartaccount.register', apiKeyScope: 'write:ledger',
   input: chartAccountRegisterInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

@@ -1,5 +1,7 @@
 # 7. CI is local-first, then GitHub, and a red check is never explained away
 
+> **Superseded (owner, 18 Nov 2026):** run only the fast checks locally (type check, ESLint and tests for what you changed); GitHub CI runs the full suite on every push. See `CURRENT_WORK.md` §2.
+
 ## Status
 Accepted.
 

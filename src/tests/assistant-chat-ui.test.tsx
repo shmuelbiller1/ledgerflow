@@ -17,7 +17,7 @@ afterEach(async () => { cleanup(); sessionStorage.clear(); getSupabase().realtim
 test('assistant is a visible daily tool; settings no longer pretend to select a model or request a key', () => {
   setComponentWorkspace('owner');
   assert.ok(DAILY_TOOL_IDS.includes('copilot'));
-  assert.equal(DAILY_TOOL_LABELS.copilot.en, 'AI assistant');
+  assert.equal(DAILY_TOOL_LABELS.copilot.en, 'Ask Flo');
   render(<AISettings />);
   assert.ok(screen.getByRole('button', { name: 'Open AI assistant' }));
   assert.equal(screen.queryByText(/Gemini 3\.[18]/), null);
@@ -40,7 +40,7 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
   render(<Copilot />);
-  assert.match(screen.getByText(/Each question is handled independently/).textContent || '', /does not remember/);
+  assert.match(screen.getByText(/Flo remembers earlier messages only if you turn on memory/).textContent || '', /only if you turn on memory/);
   fireEvent.click(await screen.findByRole('button', { name: 'Start assistant' }));
   await waitFor(() => assert.ok(screen.getByLabelText('Draft workspace')));
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Record a payment of 500 from Acme Ltd for INV-1001' } });
@@ -50,7 +50,9 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   assert.equal(turn?.path, '/api/v1/workspaces/component-workspace/sandboxes/draft-1/assistant/turn');
   assert.deepEqual(turn?.body, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' });
   assert.equal(calls.some(c => c.path === '/api/ai/process'), false);
-  assert.ok(screen.getByText(/Model: gpt-6-luna/));
+  // books vs AI is shown, which model wrote it is not (owner, 29 Nov 2026)
+  assert.ok(screen.getAllByText(/AI answer/).length > 0);
+  assert.equal(screen.queryByText(/gpt-6-luna|quick|thorough/), null);
   fireEvent.click(screen.getByRole('button', { name: 'Assistant drafts' }));
   assert.equal(useUIStore.getState().activeTab, 'sandbox-review');
   assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace'), 'draft-1');
@@ -64,7 +66,8 @@ test('a failed answer stays visible and warns to check the draft before retrying
   await screen.findByLabelText('Draft workspace');
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Make a bill' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  assert.match((await screen.findByRole('alert')).textContent || '', /model is not configured.*check Assistant drafts/i);
+  // the drafts list fails to load here too, so its own warning may show beside this one
+  await waitFor(() => assert.ok(screen.getAllByRole('alert').some(el => /model is not configured.*check Assistant drafts/i.test(el.textContent || ''))));
   assert.equal((screen.getByLabelText('Your question') as HTMLTextAreaElement).value, 'Make a bill');
 });
 

@@ -92,3 +92,37 @@ describe('audit CR-01: foreign credit refund settles at the header rate', { skip
     });
   });
 });
+
+/**
+ * CR-02 (audit PR #1002, CREDITS-REVIEW): a credit issued on May 10 used to be refundable on May 1, so
+ * the refund of that credit came before the credit in every chronological report. The refund is now
+ * refused before the credit date, as the credit-application path already refuses an earlier date, and
+ * nothing is written; on or after the credit date it goes through.
+ */
+describe('audit CR-02: a refund is not dated before its credit', { skip: !url }, () => {
+  test('a May 1 refund of a May 10 credit is refused; May 10 is accepted', async () => {
+    await isolated(async (db, ws) => {
+      const cn = `${ws}_early`;
+      await postDocument(db, { uid: 'owner' } as never, {
+        collection: 'creditNotes', docId: cn, workspaceId: ws, action: 'create',
+        data: {
+          id: cn, workspaceId: ws, uid: 'owner', customerId: 'customer', customerName: 'Customer',
+          number: 'CN-2', date: '2026-05-10', status: 'open', currency: 'USD', exchangeRate: 1, amountCents: 10000, remainingCents: 10000,
+        },
+      });
+      const refund = (date: string) => refundCredit(db, { workspaceId: ws, uid: 'owner', kind: 'customer', creditId: cn, amountCents: 10000, cashAccountId: `${ws}_cash`, date });
+      await assert.rejects(refund('2026-05-01'), (err: Error & { status?: number }) => {
+        assert.equal(err.status, 400);
+        assert.match(err.message, /before the credit note was issued on 2026-05-10/);
+        return true;
+      });
+      assert.equal((await db.collection('creditNotes').doc(cn).get()).data()?.remainingCents, 10000, 'the credit is untouched');
+      assert.equal((await entriesOf(db, ws)).filter(t => String(t.description || '').includes('refund')).length, 0, 'no refund entry was written');
+
+      const ok = await refund('2026-05-10');
+      const tx = (await db.collection('transactions').doc(ok.transactionId).get()).data();
+      assert.equal(tx?.date, '2026-05-10');
+      assert.equal((await db.collection('creditNotes').doc(cn).get()).data()?.remainingCents, 0);
+    });
+  });
+});

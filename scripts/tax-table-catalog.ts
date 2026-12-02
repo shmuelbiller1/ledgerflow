@@ -226,6 +226,17 @@ export const TAX_TABLES: readonly TableSpec[] = [
     ]
   },
   {
+    "file": "usProductTaxability.ts",
+    "name": "US_PRODUCT_TAXABILITY_HISTORY",
+    "keys": [
+      "state",
+      "category"
+    ],
+    "fractions": [
+      "rate?"
+    ]
+  },
+  {
     "file": "usSalesTaxHolidayCalendar.ts",
     "name": "US_SALES_TAX_HOLIDAY_CALENDAR",
     "keys": [
@@ -250,6 +261,26 @@ export const TAX_TABLES: readonly TableSpec[] = [
   {
     "file": "usStateSalesTax.ts",
     "name": "US_STATE_SALES_TAX",
+    "keys": [
+      "state"
+    ],
+    "fractions": [
+      "rate"
+    ]
+  },
+  {
+    "file": "usStateSalesTax.ts",
+    "name": "US_STATE_SALES_TAX_HISTORY",
+    "keys": [
+      "state"
+    ],
+    "fractions": [
+      "rate"
+    ]
+  },
+  {
+    "file": "usStateSalesTax.ts",
+    "name": "US_STATE_SALES_TAX_DATED",
     "keys": [
       "state"
     ],

@@ -1,7 +1,7 @@
 import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
-import type { DocumentData, Firestore } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -195,17 +195,18 @@ export interface ApplyCreditInput {
   operationId?: string;
 }
 
-export async function applyCredit(db: Firestore, input: ApplyCreditInput) {
+export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
   const amountCents = positiveCents(input.amountCents);
   const creditRef = db.collection(side.credits).doc(input.creditId);
   const documentRef = db.collection(side.documents).doc(input.documentId);
   const workspaceRef = db.collection('workspaces').doc(input.workspaceId);
   if (input.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new CreditError(400, 'Date must be YYYY-MM-DD');
-  const ledgerReady = await allocationLedgerReady(db);
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
   const requestHash = createHash('sha256').update(JSON.stringify({ kind: input.kind, creditId: input.creditId, documentId: input.documentId, amountCents, date: input.date || null })).digest('hex');
 
-  return db.runTransaction(async (t) => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(input.workspaceId, 'CREDIT_APPLY', `${input.creditId}:${input.operationId}`)) : null;
     const [creditSnap, documentSnap, workspaceSnap, operationSnap] = await t.getAll(creditRef, documentRef, workspaceRef, ...(operationRef ? [operationRef] : []));
     if (operationSnap?.exists) {
@@ -307,10 +308,11 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
 }
 
 /** Applies every open credit it can (of one customer/vendor, or all), in one database transaction. */
-export async function autoApplyCredits(db: Firestore, input: { workspaceId: string; kind: CreditKind; partyId?: string; uid?: string }) {
+export async function autoApplyCredits(db: Firestore, input: { workspaceId: string; kind: CreditKind; partyId?: string; uid?: string }, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
-  const ledgerReady = await allocationLedgerReady(db);
-  return db.runTransaction(async (t) => {
+  const ledgerReady = await allocationLedgerReady(db, outerTx);
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
     let creditQuery = db.collection(side.credits).where('workspaceId', '==', input.workspaceId);
     if (input.partyId) creditQuery = creditQuery.where(side.party, '==', input.partyId);
@@ -390,7 +392,7 @@ export interface RefundCreditInput {
   memo?: string;
 }
 
-export async function refundCredit(db: Firestore, input: RefundCreditInput) {
+export async function refundCredit(db: Firestore, input: RefundCreditInput, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
   const amountCents = positiveCents(input.amountCents);
   if (input.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new CreditError(400, 'Date must be YYYY-MM-DD');
@@ -398,7 +400,8 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput) {
   const creditRef = db.collection(side.credits).doc(input.creditId);
   const cashRef = db.collection('chartAccounts').doc(input.cashAccountId);
 
-  return db.runTransaction(async (t) => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const [workspaceSnap, creditSnap, cashSnap] = await t.getAll(workspaceRef, creditRef, cashRef);
     const workspace = workspaceSnap.data();
     const credit = creditSnap.data();
@@ -411,6 +414,12 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput) {
     const refundDate = input.date || todayIn(workspace);
     const lock = postingLock(refundDate, workspace, input.uid);
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
+    // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
+    // credit-application path enforces (assertApplicationDate)
+    const creditDate = String(credit.date || credit.issueDate || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(creditDate) && refundDate < creditDate) {
+      throw new CreditError(400, `The refund is dated ${refundDate}, before the ${side.label.toLowerCase()} was issued on ${creditDate}; date it on or after ${creditDate}`);
+    }
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to refund`);
     const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, String(workspace.currency || 'USD'));
     if (unposted) throw new CreditError(409, unposted);
@@ -452,3 +461,22 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput) {
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining };
   });
 }
+
+export const applyCreditInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: ApplyCreditInput,
+) => applyCredit(db, input, tx);
+
+export const autoApplyCreditsInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: Parameters<typeof autoApplyCredits>[1],
+) => autoApplyCredits(db, input, tx);
+
+export const refundCreditInTransaction = (
+  db: Firestore,
+  tx: DbTransaction,
+  input: RefundCreditInput,
+) => refundCredit(db, input, tx);
+

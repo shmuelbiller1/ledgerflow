@@ -2,6 +2,8 @@
 import type { ScreenStringEntry } from './screenTranslations';
 
 export const REPORT_STRINGS_6: ScreenStringEntry[] = [
+  { key: 'r.source-amounts-must-use-the-books-currency', en: 'Source amounts must use the books currency:', he: 'סכומי המקור חייבים להיות במטבע הספרים:' },
+  { key: 'r.this-comparison-does-not-convert-currencies', en: 'This comparison does not convert currencies.', he: 'ההשוואה אינה ממירה מטבעות.' },
   { key: 'r.not-ready-for-filing', en: 'not ready for filing', he: 'אינה מוכנה להגשה' },
   { key: 'r.historical-not-filed-caution', en: ': the layout dates to 2010 and current validation must be verified independently. Nothing is submitted from this screen.', he: ': המבנה משנת 2010, ויש לאמת בנפרד את התאמתו העדכנית. מסך זה אינו מגיש דבר.' },
   { key: 'r.pcn874-layout-checks', en: 'PCN874 layout checks', he: 'בדיקות מבנה PCN874' },
@@ -223,13 +225,13 @@ export const REPORT_STRINGS_6: ScreenStringEntry[] = [
   { key: 'r.us-standard-mileage-rates-business', en: 'US standard mileage rates (business)', he: 'תעריפי קילומטראז׳ רגילים בארה״ב (עסקי)' },
   { key: 'r.the-irs-business-standard-mileage-rate-that-was', en: 'The IRS business standard mileage rate that was in force on a date. This table is a dated reference from', he: 'תעריף הקילומטראז׳ העסקי הרגיל של IRS שהיה בתוקף בתאריך. הטבלה היא הפניה מתוארכת מ-' },
   { key: 'r.irs-standard-mileage-rates', en: 'IRS standard mileage rates', he: 'תעריפי הקילומטראז׳ הרגילים של IRS' },
-  { key: 'r.an-expense-claim-still-records-the-rate-the-pers', en: '. An expense claim still records the rate the person typed; the rate shown here is a suggestion only. 2022 had a mid-year increase; 2026 is provisional until the 2026 IRS Notice is checked. Nothing here posts, files or calculates tax — it is calculation status only.', he: '. החזר הוצאות עדיין רושם את התעריף שהאדם הקליד; התעריף כאן הוא הצעה בלבד. ב-2022 הייתה העלאה באמצע השנה; 2026 זמני עד שהודעת IRS ל-2026 תיבדק. דבר כאן אינו נרשם, מוגש או מחשב מס — זהו חישוב בלבד.' },
+  { key: 'r.an-expense-claim-still-records-the-rate-the-pers', en: '. An expense claim still records the rate the person typed; the rate shown here is a suggestion only. 2022 had a mid-year increase; 2026 is 72.5¢ (IRS Notice 2026-10), and a later year shows no rate until the IRS publishes it. Nothing here posts, files or calculates tax — it is calculation status only.', he: '. החזר הוצאות עדיין רושם את התעריף שהאדם הקליד; התעריף כאן הוא הצעה בלבד. ב-2022 הייתה העלאה באמצע השנה; 2026 הוא 72.5¢ (הודעת IRS 2026-10), ושנה מאוחרת יותר לא מציגה תעריף עד שה-IRS יפרסם אותו. דבר כאן אינו נרשם, מוגש או מחשב מס — זהו חישוב בלבד.' },
   { key: 'r.no-row-covers-that-date', en: 'No row covers that date', he: 'אף שורה אינה מכסה את התאריך הזה' },
   { key: 'r.irs-business-standard-mileage-rates-dated', en: 'IRS business standard mileage rates, dated', he: 'תעריפי הקילומטראז׳ העסקי הרגיל של IRS, לפי תאריך' },
   { key: 'r.valid-from', en: 'Valid from', he: 'בתוקף מ-' },
   { key: 'r.valid-to', en: 'Valid to', he: 'בתוקף עד' },
-  { key: 'r.tenths-of-a-cent-per-mile', en: 'Tenths of a cent per mile', he: 'עשיריות סנט למייל' },
-  { key: 'r.source-irs-standard-mileage-rates-page-medical-m', en: 'Source: IRS standard mileage rates page. Medical/moving (22¢ from 2022) and charitable (14¢) are not in this business table. Verify the 2026 rate with the IRS Notice for 2026 before relying on it.', he: 'מקור: דף תעריפי הקילומטראז׳ של IRS. רפואי/מעבר דירה (22¢ מ-2022) ותרומה (14¢) אינם בטבלה העסקית הזו. אמתו את התעריף ל-2026 בהודעת IRS ל-2026 לפני שתסתמכו עליו.' },
+  { key: 'r.hundredths-of-a-cent-per-mile', en: 'Hundredths of a cent per mile', he: 'מאיות סנט למייל' },
+  { key: 'r.source-irs-standard-mileage-rates-page-medical-m', en: 'Source: IRS standard mileage rates page. Medical/moving (22¢ from 2022) and charitable (14¢) are not in this business table. A year the IRS has not published yet has no row.', he: 'מקור: דף תעריפי הקילומטראז׳ של IRS. רפואי/מעבר דירה (22¢ מ-2022) ותרומה (14¢) אינם בטבלה העסקית הזו. לשנה שה-IRS טרם פרסם אין שורה.' },
   { key: 'r.transfer-counterpart-review', en: 'Transfer counterpart review', he: 'בדיקת צד נגדי בהעברות' },
   { key: 'r.transfers-needing-counterpart-review', en: 'Transfers needing counterpart review', he: 'העברות שצריכות בדיקת צד נגדי' },
   { key: 'r.review-posted-transfers-between-your-own-cash-or', en: ', review posted transfers between your own cash or bank accounts when only one ledger cash side exists, the cash sides are unequal, or exactly one side has a matched bank statement line. An unmatched side does not prove the funds never arrived. Separate bank-feed records may be missing their account IDs; those cannot establish a match here.', he: ', בדקו העברות שנרשמו בין חשבונות המזומן או הבנק שלכם כשקיים רק צד מזומן אחד בספר, צדי המזומן אינם שווים, או שבדיוק לצד אחד יש שורת דף בנק מותאמת. צד לא מותאם אינו מוכיח שהכסף לא הגיע. לרשומות נפרדות מהזנת הבנק עשויים לחסור מזהי חשבון; הן לא יכולות לבסס כאן התאמה.' },
@@ -561,6 +563,7 @@ export const REPORT_STRINGS_6: ScreenStringEntry[] = [
   { key: 'r.remove-report-view-0', en: 'Remove report view {0}', he: 'הסרת תצוגת הדוח {0}' },
   { key: 'r.reports', en: 'Reports', he: 'דוחות' },
   { key: 'r.report-pack', en: 'Report pack', he: 'חבילת דוחות' },
+  { key: 'r.canonical-reports', en: 'Server Excel (.xlsx)', he: 'דוחות שרת (Excel)' },
   { key: 'r.territory', en: 'Territory', he: 'אזור' },
   { key: 'r.stored-label-value', en: 'Stored label value', he: 'ערך תגית שמור' },
   { key: 'r.invoice-lines', en: 'Invoice lines', he: 'שורות חשבונית' },

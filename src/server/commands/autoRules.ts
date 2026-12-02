@@ -118,7 +118,7 @@ function commandDescription(action: string, example: unknown) {
 const createExample = { rule: { name: 'Office supplies', condition: { descriptionContains: 'Paper Co' }, action: { targetAccountId: 'expense_supplies' }, confidence: 1, isHardened: true } };
 
 export const autoRuleCreateCommand: CommandDefinition<typeof autoRuleCreateInput, RuleResult> = {
-  name: 'autorule.create',
+  name: 'autorule.create', apiKeyScope: 'write:rules',
   input: autoRuleCreateInput,
   roles: ROLES,
   async handler(ctx, tx, input: CreateInput) {
@@ -161,7 +161,7 @@ export const autoRuleCreateCommand: CommandDefinition<typeof autoRuleCreateInput
 };
 
 export const autoRuleUpdateCommand: CommandDefinition<typeof autoRuleUpdateInput, RuleResult> = {
-  name: 'autorule.update',
+  name: 'autorule.update', apiKeyScope: 'write:rules',
   input: autoRuleUpdateInput,
   roles: ROLES,
   async handler(ctx, tx, input: UpdateInput) {
@@ -188,7 +188,7 @@ export const autoRuleUpdateCommand: CommandDefinition<typeof autoRuleUpdateInput
 };
 
 export const autoRuleDeleteCommand: CommandDefinition<typeof autoRuleDeleteInput, { id: string }> = {
-  name: 'autorule.delete',
+  name: 'autorule.delete', apiKeyScope: 'write:rules',
   input: autoRuleDeleteInput,
   roles: ROLES,
   async handler(ctx, tx, input) {
@@ -214,7 +214,7 @@ export const autoRuleDeleteCommand: CommandDefinition<typeof autoRuleDeleteInput
 };
 
 export const autoRuleGroupCommand: CommandDefinition<typeof autoRuleGroupInput, GroupResult> = {
-  name: 'autorule.group',
+  name: 'autorule.group', apiKeyScope: 'write:rules',
   input: autoRuleGroupInput,
   roles: ROLES,
   async handler(ctx, tx, input: GroupInput) {
@@ -256,7 +256,7 @@ export const autoRuleGroupCommand: CommandDefinition<typeof autoRuleGroupInput, 
 };
 
 export const autoRuleRecordHitsCommand: CommandDefinition<typeof autoRuleRecordHitsInput, HitResult> = {
-  name: 'autorule.recordhits',
+  name: 'autorule.recordhits', apiKeyScope: 'write:rules',
   input: autoRuleRecordHitsInput,
   roles: ROLES,
   async handler(ctx, tx, input: HitInput) {

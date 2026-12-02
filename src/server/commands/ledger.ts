@@ -53,7 +53,7 @@ function accountNameFor(line: Transaction['lines'][number], accounts: Array<Reco
 }
 
 export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, JournalResult, JournalPrepared> = {
-  name: 'journal.create',
+  name: 'journal.create', apiKeyScope: 'write:transactions',
   input: journalCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   dated: 'transaction.date',

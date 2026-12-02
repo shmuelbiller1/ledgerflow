@@ -5,15 +5,16 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
+import { AddEmployeeModal, ExecutePayRunModal } from './PayrollModals';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../../lib/payroll-engine';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
-import { contractorsToReport, yearToDate } from '../../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
 import { 
   Users, 
@@ -23,10 +24,8 @@ import {
   AlertCircle, 
   Briefcase, 
   X,
-  Check
 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { Labelled } from '../ui/Labelled';
 import PayRunApprovals from './PayRunApprovals';
 import { TimeOffCell } from './TimeOffCell';
 import { DeductionsCell } from './DeductionsCell';
@@ -38,7 +37,6 @@ import { HourlyPayCell } from './HourlyPayCell';
 import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../lib/hourlyPay';
 import { isEmailShape } from '../../lib/textShape';
 import { secureId } from '../../lib/secureId';
-import { RowTable } from '../ui/RowTable';
 import { addEmployee } from '../../lib/recordWrites';
 
 const PayrollViewContent: React.FC = () => {
@@ -65,6 +63,8 @@ const PayrollViewContent: React.FC = () => {
   const canWrite = role !== 'viewer';
   // U-02: owners and accountants post pay runs (the server checks too)
   const canRunPayroll = role === 'owner' || role === 'accountant';
+  // PY-01: estimated pay runs are posted only once an owner turned that on (Payroll → Approval)
+  const postingOn = currentWorkspace?.payrollPosting === true;
   // U-10: with approval on, an accountant's run waits for an owner instead of posting
   const needsApproval = (currentWorkspace?.payrollApproval === true && role !== 'owner') || currentWorkspace?.twoPersonRule === true;
   const [employeeSaving, setEmployeeSaving] = useState(false);
@@ -81,6 +81,8 @@ const PayrollViewContent: React.FC = () => {
   const [empStatus, setEmpStatus] = useState<Employee['filingStatus']>('Single');
   const [empWorkerType, setEmpWorkerType] = useState<'employee' | 'contractor'>('employee');
   const [empState, setEmpState] = useState('CA');
+  const [empLocalTax, setEmpLocalTax] = useState(''); // PY-01: a city's income tax applies only by residency or work location
+  const localTaxCity = REGIONAL_TAX_LOOKUPS[empState]?.cityCode ? REGIONAL_TAX_LOOKUPS[empState] : undefined;
 
   // Pay run generation form
   const [runPayDate, setRunPayDate] = useState(getLocalDateISO());
@@ -136,18 +138,16 @@ const PayrollViewContent: React.FC = () => {
     let totalEmployerTaxesCents = 0;
 
     const breakdownItems = [];
-    const year = Number(runPayDate.slice(0, 4)) || new Date().getFullYear();
+    // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
+    const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
     for (const emp of activeEmployees) {
-      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, year);
+      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, runPayDate, ficaYtd.get(emp.id) || 0);
       totalGrossCents += calc.grossPayCents;
       totalNetCents += calc.netPayCents;
       totalTaxWithheldCents += calc.totalWithholdingCents;
       totalEmployerTaxesCents += calc.totalEmployerTaxCents;
 
-      breakdownItems.push({
-        employee: emp,
-        calc
-      });
+      breakdownItems.push({ employee: emp, calc });
     }
 
     return {
@@ -158,14 +158,14 @@ const PayrollViewContent: React.FC = () => {
       totalEmployerTaxesCents,
       totalCostCents: totalGrossCents + totalEmployerTaxesCents
     };
-  }, [employees, runPayDate, runSchedule, payableTime]);
+  }, [employees, runPayDate, runSchedule, payableTime, payRuns]);
 
   const handleSaveEmployee = async () => {
     if (!empName || !empSalary || employeeBusy.current) return;
     const session = inlineRecordAdapter.session();
     if (!session?.writable) { setEmployeeError('Your workspace role cannot add employees.'); return; }
 
-    const salaryCents = Math.round(Number.parseFloat(empSalary) * 100);
+    const salaryCents = readAmountCents(empSalary, { currency: currentWorkspace?.currency }) ?? Number.NaN; // review #1062: the books' minor units
     if (!Number.isSafeInteger(salaryCents) || salaryCents < 0) { setEmployeeError('Enter a valid annual salary.'); return; }
     if (empEmail && !isEmailShape(empEmail)) { setEmployeeError('Enter a valid email address.'); return; }
     if (!employeeDraftIdentity.current) {
@@ -186,6 +186,7 @@ const PayrollViewContent: React.FC = () => {
       filingStatus: empStatus,
       workerType: empWorkerType,
       state: empState,
+      ...(localTaxCity && empLocalTax === localTaxCity.cityCode ? { localTaxCode: empLocalTax } : {}),
       status: 'Active',
       createdAt: identity.createdAt
     };
@@ -401,7 +402,7 @@ const PayrollViewContent: React.FC = () => {
                   cell: ({ row: { original: { emp } } }) => (
                     <>
                       <span className="sr-only">Role is editable beside the employee name</span>
-                      <div className="text-[11px] text-[var(--muted)]">
+                      <div className="text-xs text-[var(--muted)]">
                         {emp.workerType === 'contractor' ? (
                           'Contractor · nothing withheld'
                         ) : (
@@ -450,7 +451,7 @@ const PayrollViewContent: React.FC = () => {
                       {ytd.get(emp.id) ? (
                         <>
                           <div>{formatCurrency(ytd.get(emp.id)!.grossCents)} gross</div>
-                          <div className="text-[10px] text-[var(--muted)]">
+                          <div className="text-xs text-[var(--muted)]">
                             {formatCurrency(ytd.get(emp.id)!.withheldCents)} withheld · {formatCurrency(ytd.get(emp.id)!.netCents)} net · {ytd.get(emp.id)!.runs} run
                             {ytd.get(emp.id)!.runs === 1 ? '' : 's'}
                           </div>
@@ -474,7 +475,7 @@ const PayrollViewContent: React.FC = () => {
                   id: 'status', header: listText('Status'), accessorFn: ({ emp }) => emp.status,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
-                      <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-semibold">
+                      <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold">
                         {emp.status}
                       </span>
                     </div>
@@ -485,7 +486,7 @@ const PayrollViewContent: React.FC = () => {
           {necList.length > 0 && (
             <section aria-labelledby="nec-title" className="border-t border-[var(--line)] p-4 text-xs">
               <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">1099-NEC for {thisYear}</h2>
-              <p className="text-[var(--muted)] mt-0.5">Contractors paid $600 or more this year by posted pay runs; each needs a 1099-NEC.</p>
+              <p className="text-[var(--muted)] mt-0.5">{necThresholdCents(thisYear) !== undefined ? `Contractors paid ${formatCurrency(necThresholdCents(thisYear)!, 'USD')} or more this year by posted pay runs (the IRS 1099-NEC threshold for ${thisYear}); each needs a 1099-NEC.` : `No IRS 1099-NEC threshold is recorded for ${thisYear} yet, so every contractor paid by posted pay runs is listed for review.`}</p>
               <ul className="mt-2 divide-y divide-neutral-100">
                 {necList.map(c => (
                   <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents)}</span></li>
@@ -502,260 +503,66 @@ const PayrollViewContent: React.FC = () => {
 
       {/* Add Employee Modal */}
       {isAddingEmployee && (
-        <div {...overlay1DialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
-            <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
-              <h2 id={overlay1TitleId} className="text-sm font-bold text-[var(--text)]">Add Employee to Roster</h2>
-              <button disabled={employeeSaving} aria-label="Close employee dialog" onClick={() => setIsAddingEmployee(false)} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
-                <X aria-hidden="true" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <fieldset disabled={employeeSaving || !canWrite} className="p-5 space-y-4 text-xs">
-              <div>
-                <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Full Name">
-                  <input
-                    type="text" dir="auto"
-                    placeholder="e.g. Alex Morgan"
-                    value={empName}
-                    onChange={e => setEmpName(e.target.value)}
-                    className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
-                  />
-                </Labelled>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Email">
-                    <input
-                      type="email"
-                      placeholder="alex@company.com"
-                      value={empEmail}
-                      onChange={e => setEmpEmail(e.target.value)}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
-                    />
-                  </Labelled>
-                </div>
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Job Role / Title">
-                    <input
-                      type="text" dir="auto"
-                      placeholder="Senior Engineer"
-                      value={empRole}
-                      onChange={e => setEmpRole(e.target.value)}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
-                    />
-                  </Labelled>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Annual Salary ($)">
-                    <input
-                      type="number"
-                      placeholder="95000"
-                      value={empSalary}
-                      onChange={e => setEmpSalary(e.target.value)}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden font-mono"
-                    />
-                  </Labelled>
-                </div>
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Pay Frequency">
-                    <select
-                      value={empFrequency}
-                      onChange={e => setEmpFrequency(e.target.value as Employee['payFrequency'])}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
-                    >
-                      <option value="Weekly">Weekly (52/yr)</option>
-                      <option value="Bi-Weekly">Bi-Weekly (26/yr)</option>
-                      <option value="Monthly">Monthly (12/yr)</option>
-                    </select>
-                  </Labelled>
-                </div>
-              </div>
-
-              <div>
-                <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Worker type">
-                  <select value={empWorkerType} onChange={e => setEmpWorkerType(e.target.value === 'contractor' ? 'contractor' : 'employee')}
-                    className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
-                    <option value="employee">Employee on the payroll (taxes withheld)</option>
-                    <option value="contractor">Contractor (paid in full, nothing withheld; 1099-NEC)</option>
-                  </select>
-                </Labelled>
-              </div>
-
-              {empWorkerType === 'employee' && <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Filing Status">
-                    <select
-                      value={empStatus}
-                      onChange={e => setEmpStatus(e.target.value as Employee['filingStatus'])}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
-                    >
-                      <option value="Single">Single</option>
-                      <option value="Married">Married Filing Jointly</option>
-                      <option value="Head of Household">Head of Household</option>
-                    </select>
-                  </Labelled>
-                </div>
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="State Tax Code">
-                    <input
-                      type="text" dir="auto"
-                      maxLength={2}
-                      placeholder="CA / NY / TX"
-                      value={empState}
-                      onChange={e => setEmpState(e.target.value.toUpperCase())}
-                      className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden uppercase"
-                    />
-                  </Labelled>
-                </div>
-              </div>}
-
-              {employeeError && <p role="alert" className="text-sm text-red-700">{employeeError}</p>}
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddingEmployee(false)}
-                  disabled={employeeSaving}
-                  className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveEmployee}
-                  disabled={!empName || !empSalary || employeeSaving || !canWrite}
-                  className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <Check aria-hidden="true" className="w-3.5 h-3.5" />
-                  {employeeSaving ? 'Saving employee…' : 'Save Employee'}
-                </button>
-              </div>
-            </fieldset>
-          </div>
-        </div>
+        <AddEmployeeModal
+          dialogProps={overlay1DialogProps}
+          titleId={overlay1TitleId}
+          employeeSaving={employeeSaving}
+          canWrite={canWrite}
+          empName={empName}
+          setEmpName={setEmpName}
+          empEmail={empEmail}
+          setEmpEmail={setEmpEmail}
+          empRole={empRole}
+          setEmpRole={setEmpRole}
+          empSalary={empSalary}
+          setEmpSalary={setEmpSalary}
+          empFrequency={empFrequency}
+          setEmpFrequency={setEmpFrequency}
+          empWorkerType={empWorkerType}
+          setEmpWorkerType={setEmpWorkerType}
+          empStatus={empStatus}
+          setEmpStatus={setEmpStatus}
+          empState={empState}
+          setEmpState={setEmpState}
+          localTaxCity={localTaxCity}
+          empLocalTax={empLocalTax}
+          setEmpLocalTax={setEmpLocalTax}
+          employeeError={employeeError}
+          onClose={() => setIsAddingEmployee(false)}
+          onSave={handleSaveEmployee}
+        />
       )}
 
       {/* Generate Pay Run Modal & Preview */}
       {isGeneratingRun && (
-        <div {...overlay2DialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
-            <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
-              <div>
-                <h2 id={overlay2TitleId} className="text-base font-bold text-[var(--text)]">Execute Pay Run</h2>
-                <p className="text-xs text-[var(--muted)] mt-0.5">
-                  Preview withholding taxes and post balanced journal entries to the ledger.
-                </p>
-              </div>
-              <button aria-label="Close payroll run dialog" onClick={() => setIsGeneratingRun(false)} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
-                <X aria-hidden="true" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Disbursement Date">
-                    <input
-                      type="date"
-                      value={runPayDate}
-                      onChange={e => setRunPayDate(e.target.value)}
-                      className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg"
-                    />
-                  </Labelled>
-                </div>
-                <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Who is paid">
-                    <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                      <option value="all">Everyone (each one period of their own schedule)</option>
-                      <option value="Monthly">Monthly-paid people</option>
-                      <option value="Bi-Weekly">People paid every two weeks</option>
-                      <option value="Weekly">Weekly-paid people</option>
-                    </select>
-                  </Labelled>
-                </div>
-                {([
-                  ['Bank account the pay goes out of', selectedBankAccountId, setSelectedBankAccountId, bankAccounts],
-                  ['Wages expense account', wagesAccountId, setWagesAccountId, expenseAccounts],
-                  ['Payroll tax expense account', taxExpenseAccountId, setTaxExpenseAccountId, expenseAccounts],
-                  ['Payroll liabilities account (taxes and deductions to pay over)', liabilitiesAccountId, setLiabilitiesAccountId, liabilityAccounts],
-                ] as const).map(([label, value, set, options]) => (
-                  <div key={label}>
-                    <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={label}>
-                      <select value={value} onChange={e => set(e.target.value)} className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                        <option value="">Choose…</option>
-                        {options.map(acc => <option key={acc.id} value={acc.id}>{acc.code ? `${acc.code} · ` : ''}{acc.name}</option>)}
-                      </select>
-                    </Labelled>
-                  </div>
-                ))}
-              </div>
-              {postError && <p role="alert" className="text-rose-700">{postError}</p>}
-
-              {/* Calculation Summary KPIs */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--panel)] p-3 rounded-lg border border-[var(--line)]">
-                <div>
-                  <div className="text-[11px] text-[var(--muted)]">Gross Wages</div>
-                  <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents)}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] text-[var(--muted)]">Employee Withholdings</div>
-                  <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] text-[var(--muted)]">Employer Taxes</div>
-                  <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] text-[var(--muted)]">Net Distribution</div>
-                  <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents)}</div>
-                </div>
-              </div>
-
-              {/* Employee Breakdown */}
-              <div className="border border-[var(--line)] rounded-lg overflow-hidden">
-                <RowTable
-                  rowHeaderColumn={false}
-                  caption={(<>Pay run by employee</>)}
-                  rows={calculatedPayRun.items}
-                  rowKey={item => item.employee.id}
-                  tableClassName="w-full text-left text-[11px]"
-                  headRowClassName="bg-[var(--panel)] border-b border-[var(--line)] text-[var(--muted)] font-semibold"
-                  bodyClassName="divide-y divide-neutral-100"
-                  columns={[
-                    { header: "Employee", className: "py-2 px-3 font-medium text-[var(--text)]", headClassName: "py-2 px-3", cell: (item) => <EmployeeInlineDetails employee={item.employee} /> },
-                    { header: "Gross", align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
-                    { header: "Income Tax W/H", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.calc.employeeStateTaxCents) },
-                    { header: "FICA & Med", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item.calc.employeeFicaMedicareCents) },
-                    { header: "Net Pay", align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents) },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
-              <button
-                onClick={() => setIsGeneratingRun(false)}
-                className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handlePostPayRunToLedger()}
-                disabled={posting || !canRunPayroll}
-                title={canRunPayroll ? undefined : 'Owners and accountants post pay runs'}
-                className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Check aria-hidden="true" className="w-3.5 h-3.5" />
-                {posting ? (needsApproval ? 'Sending…' : 'Posting…') : needsApproval ? 'Send the pay run for approval' : 'Post the pay run to the ledger'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ExecutePayRunModal
+          dialogProps={overlay2DialogProps}
+          titleId={overlay2TitleId}
+          runPayDate={runPayDate}
+          setRunPayDate={setRunPayDate}
+          runSchedule={runSchedule}
+          setRunSchedule={setRunSchedule}
+          selectedBankAccountId={selectedBankAccountId}
+          setSelectedBankAccountId={setSelectedBankAccountId}
+          wagesAccountId={wagesAccountId}
+          setWagesAccountId={setWagesAccountId}
+          taxExpenseAccountId={taxExpenseAccountId}
+          setTaxExpenseAccountId={setTaxExpenseAccountId}
+          liabilitiesAccountId={liabilitiesAccountId}
+          setLiabilitiesAccountId={setLiabilitiesAccountId}
+          bankAccounts={bankAccounts}
+          expenseAccounts={expenseAccounts}
+          liabilityAccounts={liabilityAccounts}
+          postError={postError}
+          calculatedPayRun={calculatedPayRun}
+          postingOn={postingOn}
+          role={role}
+          posting={posting}
+          canRunPayroll={canRunPayroll}
+          needsApproval={needsApproval}
+          onClose={() => setIsGeneratingRun(false)}
+          onSubmit={() => void handlePostPayRunToLedger()}
+        />
       )}
     </div>
   );

@@ -4,6 +4,7 @@
  * Turning a module off hides its screens; it never deletes anything.
  */
 import type { Firestore, Transaction } from '../db/firestore';
+import { BUILT_IN_EXTENSION_MANIFESTS } from '../../extensions/manifestRegistry';
 import { workspaceRole } from '../../lib/periodLock';
 import { MODULES, modulesProblem, type Modules } from '../../lib/modules';
 import { writeServerAuditLog } from './auditLogService';
@@ -91,6 +92,16 @@ const MODULE_RECORDS: Record<string, Array<{ table: string; where?: string }>> =
   inventory: [{ table: 'inventory' }],
   projects: [{ table: 'projects' }],
   budgets: [{ table: 'budgets' }],
+  ...Object.fromEntries(
+    BUILT_IN_EXTENSION_MANIFESTS
+      .filter(m => m.id !== 'loans' && Boolean(m.meta.recordCountCollection))
+      .map(m => [
+        m.id,
+        m.meta.recordCountCollection === 'extensionRecords'
+          ? [{ table: 'extensionRecords', where: `data->>'extensionId' = '${m.id.replace(/'/g, "''")}'` }]
+          : [{ table: m.meta.recordCountCollection! }],
+      ]),
+  ),
 };
 
 export async function moduleRecords(db: Firestore, workspaceId: string): Promise<Record<string, number>> {

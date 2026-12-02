@@ -91,24 +91,36 @@ export const US_EXEMPTION_CERTIFICATE_TYPES: ExemptionCertificateTypeRow[] = [
  * The full member states of the Streamlined Sales Tax agreement, whose sellers accept the SST
  * multistate exemption certificate. Membership changes; the governing board's own list governs and
  * this row set is asserted from 2010-01-01 with the check date on it.
+ *
+ * The 23 full members per the Governing Board FAQ are AR, GA, IN, IA, KS, KY, MI, MN, NE, NV, NJ,
+ * NC, ND, OH, OK, RI, SD, UT, VT, WA, WV, WI and WY. Louisiana and Mississippi are not members;
+ * Tennessee is the only associate member (see `SST_ASSOCIATE_STATES`), so it is not listed here.
  */
 export const SST_MEMBER_STATES: string[] = [
-  'AR', 'IN', 'IA', 'KS', 'KY', 'LA', 'MI', 'MN', 'MS', 'NE', 'NV', 'NJ',
-  'NC', 'ND', 'OH', 'OK', 'RI', 'SD', 'TN', 'VT', 'WA', 'WV', 'WI', 'WY',
+  'AR', 'GA', 'IN', 'IA', 'KS', 'KY', 'MI', 'MN', 'NE', 'NV', 'NJ',
+  'NC', 'ND', 'OH', 'OK', 'RI', 'SD', 'UT', 'VT', 'WA', 'WV', 'WI', 'WY',
 ];
+
+/**
+ * Associate members of the Streamlined Sales Tax agreement. They participate on the board's own
+ * (associate) terms and are not part of the full-member list above, but their sellers accept the
+ * SST multistate exemption certificate in the same way.
+ */
+export const SST_ASSOCIATE_STATES: string[] = ['TN'];
 
 export const SST_MEMBER_ROW = { validFrom: '2010-01-01', ...SST };
 
 export type CertificateAcceptance = 'sst-member' | 'see-mtc-list' | 'own-form-only';
 
 /**
- * What this file can honestly say about one state: SST full members accept the SST multistate
- * certificate; every other sales-tax state gets the MTC pointer (its own instructions list what it
- * accepts); the five no-sales-tax states have no state exemption certificate of their own here.
+ * What this file can honestly say about one state: SST full members and the associate member accept
+ * the SST multistate certificate; every other sales-tax state gets the MTC pointer (its own
+ * instructions list what it accepts); the five no-sales-tax states have no state exemption
+ * certificate of their own here.
  */
 export function certificateAcceptance(state: string): CertificateAcceptance {
   const code = (state || '').toUpperCase();
-  if (SST_MEMBER_STATES.includes(code)) return 'sst-member';
+  if (SST_MEMBER_STATES.includes(code) || SST_ASSOCIATE_STATES.includes(code)) return 'sst-member';
   if (['AK', 'DE', 'MT', 'NH', 'OR'].includes(code)) return 'own-form-only';
   return 'see-mtc-list';
 }

@@ -177,7 +177,7 @@ export default function AskBooksView() {
                           <bdi>{l.description || l.payee || reportText('r.entry', 'Entry')}</bdi><span className="sr-only"> {reportText('r.open-the', '(open the')} {l.document.type === 'transaction' ? reportText('r.entry-2', 'entry') : l.document.type})</span>
                         </button>
                       ) : <bdi>{l.description}</bdi>}
-                      <span className="block text-[10px] text-[var(--muted)]"><bdi>{l.accountName}</bdi>{l.bankMatched ? ` ${reportText('r.matched-to-the-bank', '· matched to the bank')}` : ''}{l.attachments > 0 ? ` · ${l.attachments === 1 ? reportText('r.one-file', '1 file') : fill(reportText('r.n-files', '{n} files'), { n: l.attachments })}` : ''}</span></>) },
+                      <span className="block text-xs text-[var(--muted)]"><bdi>{l.accountName}</bdi>{l.bankMatched ? ` ${reportText('r.matched-to-the-bank', '· matched to the bank')}` : ''}{l.attachments > 0 ? ` · ${l.attachments === 1 ? reportText('r.one-file', '1 file') : fill(reportText('r.n-files', '{n} files'), { n: l.attachments })}` : ''}</span></>) },
                 { header: reportText('r.amount', 'Amount'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => formatCurrency(answerCents(l.amountCents, sense), currency) },
               ]}
             />

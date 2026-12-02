@@ -10,17 +10,35 @@ import {
   AlertCircle,
   CheckCircle2,
   Brain,
-  History
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { civilDayOfMonth, civilMonthYear } from '../../lib/calendarDate';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand } from '../../lib/runCommand';
 
 
+type Anomaly = { id: string; description: string; amountCents: number; reason: string };
+/** What the server says about the scan itself (AUP-31); all optional, so an older server still renders. */
+type ScanInfo = { currency?: string; skipped?: 'too_few_entries' | 'no_variation' | null; scanned?: number; sampleLimit?: number; sampleCapped?: boolean };
+type Scan = { scope: string; state: 'loading' | 'ready' | 'error'; anomalies: Anomaly[]; info?: ScanInfo };
+/** Only the fields we can rely on: wrong-typed extras are dropped rather than shown. */
+function scanInfo(data: Record<string, unknown> | undefined): ScanInfo {
+  const d = data || {};
+  return {
+    ...(typeof d.currency === 'string' && /^[A-Za-z]{3}$/.test(d.currency) ? { currency: d.currency.toUpperCase() } : {}),
+    ...(d.skipped === 'too_few_entries' || d.skipped === 'no_variation' ? { skipped: d.skipped } : {}),
+    ...(Number.isSafeInteger(d.scanned) ? { scanned: d.scanned as number } : {}),
+    ...(Number.isSafeInteger(d.sampleLimit) ? { sampleLimit: d.sampleLimit as number } : {}),
+    ...(typeof d.sampleCapped === 'boolean' ? { sampleCapped: d.sampleCapped } : {}),
+  };
+}
+function validAnomalies(value: unknown): value is Anomaly[] {
+  return Array.isArray(value) && value.every(row => row && typeof row.id === 'string' &&
+    typeof row.description === 'string' && Number.isSafeInteger(row.amountCents) && typeof row.reason === 'string');
+}
 
 const ForensicAudit = React.memo(() => {
   const transactions = useLedgerStore(s => s.transactions);
@@ -63,31 +81,28 @@ const ForensicAudit = React.memo(() => {
   // 2. Z-SCORE ANOMALY DETECTION
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
-  type Anomaly = import("../../types").Transaction & { zScore: number };
-  const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
-  const [, setIsScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<Scan | null>(null);
+  const canScan = !isGuest && transactions.length >= 5 && Boolean(currentWorkspaceId);
+  const scan = canScan && scanResult?.scope === currentWorkspaceId ? scanResult : null;
 
   useEffect(() => {
-    async function scan() {
-      if (isGuest || transactions.length < 5 || !currentWorkspaceId) return;
-      setIsScanning(true);
+    if (!canScan || !currentWorkspaceId) return;
+    let active = true;
+    async function runScan(scope: string) {
+      setScanResult({ scope, state: 'loading', anomalies: [] });
       try {
-        const data = await runCommand<{ anomalies?: Anomaly[] }>({
-          path: '/api/v1/forensics/anomaly-scan',
-          method: 'POST',
-          body: { workspaceId: currentWorkspaceId },
-        }) ?? {};
-        if (data.anomalies) {
-          setAnomalies(data.anomalies);
-        }
+        const data = await runCommand<Record<string, unknown> & { anomalies?: unknown }>({
+          path: '/api/v1/forensics/anomaly-scan', method: 'POST', body: { workspaceId: scope },
+        });
+        if (!validAnomalies(data?.anomalies)) throw new Error('Invalid anomaly response');
+        if (active) setScanResult({ scope, state: 'ready', anomalies: data.anomalies, info: scanInfo(data) });
       } catch {
-        // Ignore background scan errors when offline or unauthenticated
-      } finally {
-        setIsScanning(false);
+        if (active) setScanResult({ scope, state: 'error', anomalies: [] });
       }
     }
-    void scan();
-  }, [isGuest, transactions, currentWorkspaceId]);
+    void runScan(currentWorkspaceId);
+    return () => { active = false; };
+  }, [canScan, transactions, currentWorkspaceId]);
 
   // 3. COMPLIANCE STATS
   const complianceStats = useMemo(() => {
@@ -128,15 +143,13 @@ const ForensicAudit = React.memo(() => {
     return `Pattern divergence is currently ${confidence > 90 ? 'nominal' : 'concerning'} (Confidence: ${confidence.toFixed(1)}%).`;
   }, [benfordAnalysis]);
 
-  const CURRENCY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-
   return (
     <div className="space-y-12 pb-24">
       <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what="the Benford analysis and transaction compliance checks" />
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 rounded-lg text-[9px] font-black uppercase tracking-[0.2em] border border-rose-200/20">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-rose-200/20">
             <ShieldAlert size={12} />
             Forensic Integrity Suite
           </div>
@@ -158,7 +171,7 @@ const ForensicAudit = React.memo(() => {
                     Analyzing the distribution of first digits. In a natural dataset, the digit '1' should appear roughly 30% of the time, while '9' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.
                  </p>
                  <div className="pt-6">
-                    <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-[11px] text-zinc-500">
+                    <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-xs text-zinc-500">
                        "{benfordConfidence}"
                     </div>
                  </div>
@@ -200,41 +213,35 @@ const ForensicAudit = React.memo(() => {
                     <Brain className="text-indigo-600" size={24} />
                     Statistical Outliers
                  </h2>
-                 <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mt-1">Z-Score Deviation Map (&gt;2.5σ)</p>
+                 <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">{scan?.state === 'ready' && scan.info?.currency
+                   // not capped: every posted entry with an amount was scanned, so say that, not "the newest 200"
+                   ? scan.info.sampleCapped === false && scan.info.scanned !== undefined
+                     ? `Server scan: all ${scan.info.scanned} posted entries with an amount, in ${scan.info.currency}.`
+                     : `Server sample: the newest ${scan.info.sampleLimit ?? 200} posted entries, in ${scan.info.currency}; not a complete audit.`
+                   : 'Server sample: at most 200 entries; not a complete audit.'}</p>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-500 rounded-lg text-[9px] font-medium uppercase tracking-wider border border-amber-500/20">
-                 High Sensitivity Active
-              </div>
+              {(scan?.state !== 'ready' || scan.info?.sampleCapped !== false) && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-500 rounded-lg text-xs font-medium uppercase tracking-wider border border-amber-500/20">
+                   Limited sample
+                </div>
+              )}
            </div>
 
            <div className="space-y-4">
-              {anomalies.length > 0 ? anomalies.map((t, _i: number) => (
-                 <div key={t.id} className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] flex items-center justify-between group hover:border-indigo-600 transition-all">
-                    <div className="flex items-center gap-6">
-                       <div className="w-12 h-12 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-[var(--text)] border border-[var(--line)] font-black text-sm">
-                          {civilDayOfMonth(t.date)}
-                       </div>
-                       <div>
-                          <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
-                          <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest flex items-center gap-2 mt-1">
-                             {t.lines?.[0]?.accountName} • <span className="text-rose-600">Deviation: {t.zScore.toFixed(2)}σ</span>
-                          </p>
-                       </div>
+              {!canScan ? <p role="status">The server scan needs a signed-in workspace and at least five loaded entries.</p>
+                : !scan || scan.state === 'loading' ? <p role="status">Scanning…</p>
+                : scan.state === 'error' ? <p role="alert">The anomaly scan is unavailable. No result is shown.</p>
+                : scan.info?.skipped === 'too_few_entries' ? <p role="status">Not enough posted entries to judge (at least five are needed). This is not a clean result.</p>
+                : scan.info?.skipped === 'no_variation' ? <p role="status">Every scanned amount is the same, so there is nothing to compare. This is not a clean result.</p>
+                : scan.anomalies.length > 0 ? scan.anomalies.map(t => (
+                 <div key={t.id} className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
+                      <p className="text-xs text-[var(--muted)]">{t.reason}</p>
                     </div>
-                    <div className="text-right">
-                       <p className="text-lg font-black text-[var(--text)] mono-value tabular-nums">{CURRENCY.format(Math.abs(t.totalAmountCents) / 100)}</p>
-                       <p className="text-[9px] font-black text-[var(--muted)] flex items-center justify-end gap-1 mt-1">
-                          <History size={10} />
-                          {civilMonthYear(t.date)}
-                       </p>
-                    </div>
+                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : `${t.amountCents.toLocaleString()} minor units (currency not supplied)`}</p>
                  </div>
-              )) : (
-                 <div className="h-60 flex flex-col items-center justify-center text-[var(--muted)] space-y-4 border-2 border-dashed border-[var(--line)] rounded-[32px]">
-                    <ShieldAlert size={48} className="opacity-10" />
-                    <p className="text-xs font-medium uppercase tracking-wider opacity-40">No significant statistical anomalies detected.</p>
-                 </div>
-              )}
+              )) : <p role="status">{scan.info?.scanned !== undefined ? `No outliers among the ${scan.info.scanned} entries scanned.` : 'No outliers were returned for this limited sample.'}</p>}
            </div>
         </div>
 
@@ -248,7 +255,7 @@ const ForensicAudit = React.memo(() => {
               <div className="space-y-4">
                  {complianceStats.map(item => (
                     <div key={item.label} className="flex items-center justify-between p-4 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm">
-                       <span className="text-[10px] font-bold text-[var(--text)] uppercase tracking-widest">{item.label}</span>
+                       <span className="text-xs font-bold text-[var(--text)] uppercase tracking-widest">{item.label}</span>
                        <div className="flex items-center gap-2">
                           <span className={cn("text-xs font-black", item.status === 'pass' ? 'text-emerald-600' : 'text-amber-500')}>{item.count}</span>
                           {item.status === 'pass' ? <CheckCircle2 size={14} className="text-emerald-600" /> : <AlertCircle size={14} className="text-amber-500" />}
@@ -262,10 +269,10 @@ const ForensicAudit = React.memo(() => {
               <h3 className="text-xs font-medium uppercase tracking-wider text-indigo-400 mb-6">
                  Audit Protocol
               </h3>
-              <p className="text-[11px] text-zinc-400 leading-relaxed">
+              <p className="text-xs text-zinc-400 leading-relaxed">
                  All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.
               </p>
-              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-[10px] font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label="Open audit trail">
+              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label="Open audit trail">
                  Open audit trail
               </button>
            </div>

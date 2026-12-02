@@ -38,6 +38,10 @@ export interface UsStateSalesTaxRow {
 
 const CHECKED = '2026-10-11';
 const dor = (host: string) => `https://${host}/`;
+/** UT-02 (audit #1002): the sources for the dated rate history below */
+const CHECKED_HISTORY = '2026-11-22';
+const SD_2023 = 'https://dor.sd.gov/media/u53pil2m/newsletter-spring-2023.pdf';
+const NM_2022 = 'https://www.tax.newmexico.gov/wp-content/uploads/2022/07/Tax-laws-take-effect.pdf';
 
 /**
  * The states and DC, A→W. Base rates are the 2026 state rates; the 2026 changes in the sources are
@@ -76,7 +80,7 @@ export const US_STATE_SALES_TAX: UsStateSalesTaxRow[] = [
   { state: 'NV', stateName: 'Nevada', rate: 0.0685, shipping: 'exempt-separately-stated', sourcing: 'destination', validFrom: '2015-01-01', source: dor('tax.nv.gov'), checked: CHECKED, note: '6.85% state base; county rates add' },
   { state: 'NH', stateName: 'New Hampshire', rate: 0, shipping: 'no-state-tax', sourcing: 'destination', validFrom: '2000-01-01', source: dor('www.revenue.nh.gov'), checked: CHECKED, note: 'no general sales tax; meals, rooms and rentals are taxed separately' },
   { state: 'NJ', stateName: 'New Jersey', rate: 0.06625, shipping: 'taxable', sourcing: 'destination', validFrom: '2018-01-01', source: dor('www.nj.gov/treasury/taxation'), checked: CHECKED, note: '6.625% from 1 Jan 2018 (6.875% before); urban enterprise zones are exceptions' },
-  { state: 'NM', stateName: 'New Mexico', rate: 0.04875, shipping: 'taxable', sourcing: 'origin', validFrom: '2020-01-01', source: dor('www.tax.newmexico.gov'), checked: CHECKED, note: 'gross receipts tax, not a sales tax; a state base plus local rates' },
+  { state: 'NM', stateName: 'New Mexico', rate: 0.04875, shipping: 'taxable', sourcing: 'origin', validFrom: '2023-07-01', source: NM_2022, checked: CHECKED_HISTORY, note: 'gross receipts tax, not a sales tax; a state base plus local rates; 4.875% from 1 July 2023' },
   { state: 'NY', stateName: 'New York', rate: 0.04, shipping: 'taxable', sourcing: 'destination', validFrom: '2000-01-01', source: dor('www.tax.ny.gov'), checked: CHECKED, note: '4% state rate; city and county rates add (NYC 4.5% state+city portion)' },
   { state: 'NC', stateName: 'North Carolina', rate: 0.0475, shipping: 'taxable', sourcing: 'destination', validFrom: '2015-01-01', source: dor('www.ncdor.gov'), checked: CHECKED },
   { state: 'ND', stateName: 'North Dakota', rate: 0.05, shipping: 'taxable', sourcing: 'destination', validFrom: '2000-01-01', source: dor('www.tax.nd.gov'), checked: CHECKED },
@@ -86,7 +90,7 @@ export const US_STATE_SALES_TAX: UsStateSalesTaxRow[] = [
   { state: 'PA', stateName: 'Pennsylvania', rate: 0.06, shipping: 'taxable', sourcing: 'origin', validFrom: '2000-01-01', source: dor('www.revenue.pa.gov'), checked: CHECKED, note: 'Philadelphia and Allegheny County add local sales tax' },
   { state: 'RI', stateName: 'Rhode Island', rate: 0.07, shipping: 'taxable', sourcing: 'destination', validFrom: '2013-01-01', source: dor('tax.ri.gov'), checked: CHECKED },
   { state: 'SC', stateName: 'South Carolina', rate: 0.06, shipping: 'taxable', sourcing: 'destination', validFrom: '2007-06-01', source: dor('dor.sc.gov'), checked: CHECKED, note: '6% state rate; local rates add; 7% on vehicles, 6% cap on some items' },
-  { state: 'SD', stateName: 'South Dakota', rate: 0.042, shipping: 'taxable', sourcing: 'destination', validFrom: '2000-01-01', source: dor('dor.sd.gov'), checked: CHECKED, note: '4.2% state rate; municipal rates add' },
+  { state: 'SD', stateName: 'South Dakota', rate: 0.042, shipping: 'taxable', sourcing: 'destination', validFrom: '2023-07-01', source: SD_2023, checked: CHECKED_HISTORY, note: '4.2% state rate from 1 July 2023 (HB 1137); municipal rates add' },
   { state: 'TN', stateName: 'Tennessee', rate: 0.07, shipping: 'taxable', sourcing: 'origin', validFrom: '2000-01-01', source: dor('www.tn.gov/revenue.html'), checked: CHECKED, note: '7% state on most goods (the food rate is lower); local rates add' },
   { state: 'TX', stateName: 'Texas', rate: 0.0625, shipping: 'taxable', sourcing: 'origin', validFrom: '2000-01-01', source: dor('comptroller.texas.gov'), checked: CHECKED, note: '6.25% state (2% cap local, so 8.25% max); shipping taxable on a taxable sale' },
   { state: 'UT', stateName: 'Utah', rate: 0.061, shipping: 'exempt-separately-stated', sourcing: 'origin', validFrom: '2000-01-01', source: dor('tax.utah.gov'), checked: CHECKED, note: '6.1% statewide base (state + local option); point-of-sale rules differ for remote sellers' },
@@ -107,12 +111,37 @@ export const NO_STATE_SALES_TAX = ['AK', 'DE', 'MT', 'NH', 'OR'];
 /** Origin-based for intrastate sales (the rest are destination-based). */
 export const ORIGIN_SOURCING_STATES = US_STATE_SALES_TAX.filter(r => r.sourcing === 'origin').map(r => r.state);
 
-const inForce = (r: UsStateSalesTaxRow, date: string) => r.validFrom <= date && (!r.validTo || date <= r.validTo);
+/**
+ * UT-02 (audit #1002): earlier state rates, each from a dated source, kept apart from the one current row
+ * per state above (which the taxability tables and rule packs expand per state). Before the earliest row
+ * a state has, its rate is unknown — the current rate is never backdated.
+ */
+export const US_STATE_SALES_TAX_HISTORY: UsStateSalesTaxRow[] = [
+  // the 2016 increase from 4% is dated only by year in the source, so 2016 itself is left unknown
+  { state: 'SD', stateName: 'South Dakota', rate: 0.045, shipping: 'taxable', sourcing: 'destination', validFrom: '2017-01-01', validTo: '2023-06-30', source: SD_2023, checked: CHECKED_HISTORY, note: '4.5% state rate until 30 June 2023 (raised from 4% in 2016)' },
+  { state: 'NM', stateName: 'New Mexico', rate: 0.05125, shipping: 'taxable', sourcing: 'origin', validFrom: '2020-01-01', validTo: '2022-06-30', source: NM_2022, checked: CHECKED_HISTORY, note: 'gross receipts tax; 5.125% state rate until 30 June 2022' },
+  { state: 'NM', stateName: 'New Mexico', rate: 0.05, shipping: 'taxable', sourcing: 'origin', validFrom: '2022-07-01', validTo: '2023-06-30', source: NM_2022, checked: CHECKED_HISTORY, note: 'gross receipts tax; 5% state rate from 1 July 2022, cut by a further 1/8 cent in July 2023' },
+];
 
-/** The rows for a state in force on a date (newest last; more than one only while history is kept). */
+const inForce = (r: UsStateSalesTaxRow, date: string) => r.validFrom <= date && (!r.validTo || date <= r.validTo);
+const ALL_ROWS = [...US_STATE_SALES_TAX_HISTORY, ...US_STATE_SALES_TAX].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+
+/**
+ * Every dated state row, current and history, oldest first. The rule packs (invoice sales tax, use tax,
+ * category exemptions, holidays) are built from this so a dated invoice uses the rate in force on its date.
+ */
+export const US_STATE_SALES_TAX_DATED: readonly UsStateSalesTaxRow[] = ALL_ROWS;
+
+/** The earliest date a state's rate is known from, or undefined for a state not in the table. */
+export function stateSalesTaxKnownFrom(state: string): string | undefined {
+  const code = state.toUpperCase();
+  return ALL_ROWS.find(r => r.state === code)?.validFrom;
+}
+
+/** The rows for a state in force on a date (newest last), the dated history included. */
 export function stateSalesTaxRows(state: string, date: string): UsStateSalesTaxRow[] {
   const code = state.toUpperCase();
-  return US_STATE_SALES_TAX.filter(r => r.state === code && inForce(r, date));
+  return ALL_ROWS.filter(r => r.state === code && inForce(r, date));
 }
 
 /** The state's base rate on a date, or undefined when the state is not in the table. */
@@ -131,7 +160,7 @@ export function shippingTreatment(state: string, date: string): ShippingTreatmen
  * on the date. A state with no base rate answers a single 0% state component and says the local rows
  * are still missing — never `undefined` for a known state (that would read as "no table at all").
  */
-export function usStateSalesTaxRateTable(rows: UsStateSalesTaxRow[] = US_STATE_SALES_TAX): RateTable {
+export function usStateSalesTaxRateTable(rows: UsStateSalesTaxRow[] = ALL_ROWS): RateTable {
   return (place: TaxPlace, date: string): TaxComponent[] | undefined => {
     if (place.country !== 'US' || !place.state) return undefined;
     const row = rows.filter(r => r.state === place.state!.toUpperCase() && r.validFrom <= date && (!r.validTo || date <= r.validTo)).at(-1);

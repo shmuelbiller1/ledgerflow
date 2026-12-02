@@ -6,7 +6,8 @@ import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../../lib/hourlyPay';
 import { TIME_KIND } from '../../lib/timeEntries';
-import { payRunLines, payRunTotals, totalsOfLines, type PayRunAccounts, type PayRunEmployeeLine, type PayRunTotals, type PaySchedule } from '../../lib/payRunPosting';
+import { isVerifiedPayrollYear, VERIFIED_PAYROLL_YEARS } from '../../lib/payroll-engine';
+import { payRunLines, payRunTotals, totalsOfLines, ytdFicaWages, type PayRunAccounts, type PayRunEmployeeLine, type PayRunTotals, type PaySchedule } from '../../lib/payRunPosting';
 import { isCashAccount } from '../../lib/txFilters';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -68,6 +69,23 @@ async function chooseAccounts(t: Tx, db: Firestore, workspaceId: string, ids: Ac
   };
 }
 
+/**
+ * PY-01 (audit #1002): the payroll engine is an estimate (flat state and local rates, no W-4 Step 3/4
+ * inputs), so a pay run is only posted — or sent for approval — once an owner has turned on posting
+ * estimated payroll for the workspace, and only for a year whose federal tables are verified. Without
+ * that, payroll goes into the books through the provider import (independently calculated figures).
+ */
+export const PAYROLL_POSTING_OFF = 'Pay runs here are estimates (flat state and local rates), so posting them is off. An owner can turn on posting estimated payroll after checking the figures, or import the pay run from your payroll provider';
+function refuseEstimatedPosting(workspace: DocumentData, date: string) {
+  if (workspace.payrollPosting !== true) throw new PayRunError(409, PAYROLL_POSTING_OFF);
+  // review #1062: the tables, wage bases and caps are US dollars; amounts in another currency's minor units
+  // would be taxed as if they were cents
+  const currency = String(workspace.currency || 'USD').toUpperCase();
+  if (currency !== 'USD') throw new PayRunError(409, `Pay runs are worked out with US federal tables in dollars; these books are kept in ${currency}. Import pay runs from your payroll provider instead`);
+  const year = Number(date.slice(0, 4));
+  if (!isVerifiedPayrollYear(year)) throw new PayRunError(409, `There are no verified federal payroll tables for ${year} (only ${VERIFIED_PAYROLL_YEARS.join(' and ')}); import this pay run from your payroll provider`);
+}
+
 /** The same people paid twice on one date is the mistake to catch; another schedule on that date is not. */
 async function refuseSameDay(t: Tx, db: Firestore, workspaceId: string, date: string, totals: PayRunTotals, again: boolean, except?: string) {
   const paidIds = new Set(totals.employees.map(e => e.employeeId));
@@ -108,7 +126,7 @@ async function postRun(t: Tx, db: Firestore, workspace: DocumentData, input: {
   t.set(input.runRef, {
     workspaceId: input.workspaceId, uid: input.uid, date: input.date, createdAt: new Date().toISOString(), schedule,
     ...input.runFields,
-    status: 'processed', transactionId: ledgerTx.id, ...runAmounts(totals),
+    status: 'processed', transactionId: ledgerTx.id, postedAt: new Date().toISOString(), ...runAmounts(totals),
   });
   await writeServerAuditLog({
     workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: input.action, entityType: 'payRuns', entityId: input.runRef.id,
@@ -123,6 +141,81 @@ const runAmounts = (totals: PayRunTotals) => ({
   employerTaxCents: totals.employerTaxCents, deductionsCents: totals.deductionsCents, employees: totals.employees,
 });
 
+interface StandingRun { id: string; date: string; employees?: PayRunEmployeeLine[]; postedAt?: string; approvedAt?: string; createdAt?: string }
+
+/**
+ * PY-01: each person's FICA wages already posted this year up to the pay date (the capped taxes run on it).
+ * Review #1062: this app's processed runs are the one year-to-date basis. A provider import holds the pay
+ * date's totals, not each person's wages, so in a year with one (not reversed) the capped taxes cannot be
+ * worked out and the automatic run is refused; it is never estimated from the aggregate journals.
+ */
+async function standingYtd(t: Tx, db: Firestore, workspaceId: string, date: string): Promise<{ ytd: Map<string, number>; standing: StandingRun[] }> {
+  const year = date.slice(0, 4);
+  const imported = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'payroll-import'))).docs
+    .map(d => d.data()).filter(e => e.status !== 'void' && !e.reversalEventId && String(e.date || '').slice(0, 4) === year);
+  if (imported.length) {
+    const dates = [...new Set(imported.map(e => String(e.date)))].sort((a, b) => a.localeCompare(b));
+    throw new PayRunError(409, `Payroll for ${year} was imported from your payroll provider (${dates.slice(0, 3).join(', ')}${dates.length > 3 ? ', …' : ''}). Imports hold totals, not each person's year-to-date wages, so Social Security, FUTA and SUTA caps cannot be worked out here; keep importing ${year}'s pay runs from the provider.`);
+  }
+  const standing = (await t.get(db.collection('payRuns').where('workspaceId', '==', workspaceId).where('status', '==', 'processed'))).docs
+    .map(d => ({ ...d.data(), id: d.id }) as StandingRun);
+  return { ytd: ytdFicaWages(standing.map(r => ({ ...r, status: 'processed' })), date), standing };
+}
+
+const paidPeople = (lines: PayRunEmployeeLine[] | undefined) => new Set((lines || []).filter(l => !l.contractor).map(l => l.employeeId));
+const postedOrder = (run: { postedAt?: string; approvedAt?: string; createdAt?: string }) => String(run.postedAt || run.approvedAt || run.createdAt || '');
+
+/**
+ * Review #1062: the year to date is cumulative, so a run dated before a processed run of the same year for the
+ * same people changes the basis that run's capped taxes were worked on (a December run at FUTA $42, then a
+ * January run posted after it at $30: $72 against a $42 cap). It is refused: undo the later runs, post this
+ * one, then post them again in date order.
+ */
+function refuseBackdated(standing: StandingRun[], date: string, lines: PayRunEmployeeLine[]) {
+  const people = paidPeople(lines);
+  const later = standing.filter(r => r.date.slice(0, 4) === date.slice(0, 4) && r.date > date && (r.employees || []).some(l => !l.contractor && people.has(l.employeeId)));
+  if (later.length) {
+    const dates = [...new Set(later.map(r => r.date))].sort((a, b) => a.localeCompare(b));
+    throw new PayRunError(409, `A pay run dated ${dates.join(', ')} is already posted for the same people; a run dated ${date} would change the year to date its Social Security, FUTA and SUTA were worked on. Undo the later run first, post this one, then post the later one again.`);
+  }
+}
+
+/** Review #1062: undoing a run under a later one would leave that run's capped taxes worked on wages that are gone. */
+function refuseUndoUnder(standing: StandingRun[], run: StandingRun) {
+  const people = paidPeople(run.employees);
+  const after = standing.filter(r => r.id !== run.id && r.date.slice(0, 4) === run.date.slice(0, 4)
+    && (r.date > run.date || (r.date === run.date && postedOrder(r) > postedOrder(run)))
+    && (r.employees || []).some(l => !l.contractor && people.has(l.employeeId)));
+  if (after.length) {
+    const dates = [...new Set(after.map(r => r.date))].sort((a, b) => a.localeCompare(b));
+    throw new PayRunError(409, `The pay run of ${dates.join(', ')} was worked out on this run's wages; undo it first, then this one`);
+  }
+}
+
+const ytdBasisOf = (lines: PayRunEmployeeLine[], ytd: Map<string, number>) =>
+  Object.fromEntries(lines.filter(l => !l.contractor).map(l => [l.employeeId, ytd.get(l.employeeId) || 0]));
+
+/**
+ * PY-01 (Codex #1062): a waiting run's capped taxes were worked out on the year to date at the time it was
+ * prepared. If another run for the same people has posted since (two runs prepared together), its saved
+ * amounts would over-withhold past the caps, so it must be prepared again. A run kept before the basis was
+ * recorded was calculated on no year to date.
+ */
+function refuseChangedYtd(run: StoredRun, ytd: Map<string, number>) {
+  const basis = run.ytdBasis || {};
+  const changed = (run.employees || []).filter(l => !l.contractor && (basis[l.employeeId] || 0) !== (ytd.get(l.employeeId) || 0));
+  if (changed.length) throw new PayRunError(409, `Pay posted since this run was prepared changes the year to date of ${changed.map(l => l.name).join(', ')}; send it back and prepare it again`);
+}
+
+/**
+ * Codex #1062: net pay below zero would post as money coming into the bank. Deductions and taxes that are
+ * more than someone's pay are a setup to fix (lower the deduction), never a payment to record.
+ */
+function refuseNegativeNet(lines: PayRunEmployeeLine[]) {
+  const short = lines.filter(l => l.netCents < 0);
+  if (short.length) throw new PayRunError(400, `Deductions and taxes are more than the pay of ${short.map(l => l.name).join(', ')}; lower their deductions before running payroll`);
+}
+
 /** U-11: the workspace's time entries that could be paid (read before anything is written). */
 async function payableTime(t: Tx, db: Firestore, workspaceId: string): Promise<PayableTime[]> {
   const snap = await t.get(db.collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', TIME_KIND));
@@ -134,13 +227,23 @@ function markTime(t: Tx, db: Firestore, lines: PayRunEmployeeLine[], runId: stri
   for (const line of lines) for (const id of line.timeEntryIds || []) t.update(db.collection('documents').doc(id), { paidRunId: runId });
 }
 
-export async function postPayRun(db: Firestore, input: PostPayRunInput) {
+export interface PayRunTxOptions {
+  tx?: Tx;
+  afterCommit?: (callback: () => Promise<void> | void) => void;
+}
+
+function runPayRunTx<R>(db: Firestore, tx: Tx | undefined, work: (t: Tx) => Promise<R>): Promise<R> {
+  return tx ? work(tx) : db.runTransaction(work);
+}
+
+export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
   if (!DAY.test(input.date)) throw new PayRunError(400, 'Choose the pay date');
-  const result = await db.runTransaction(async t => {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) throw new PayRunError(403, 'Only owners and accountants run payroll');
+    refuseEstimatedPosting(workspace, input.date);
     const chosen = await chooseAccounts(t, db, input.workspaceId, input);
     const employees = (await t.get(db.collection('employees').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as Employee);
     const schedule: PaySchedule = input.schedule || 'all';
@@ -149,8 +252,12 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     const shared = sharedTime(employees, time, input.date, schedule);
     if (shared.length > 0) throw new PayRunError(409, sharedTimeMessage(shared));
     const hours = hoursToPay(employees, time, input.date);
-    const totals = payRunTotals(employees, Number(input.date.slice(0, 4)), schedule, hours);
+    // PY-01: the capped taxes (Social Security, FUTA, SUTA, Additional Medicare) run on each person's year to date
+    const { ytd, standing } = await standingYtd(t, db, input.workspaceId, input.date);
+    const totals = payRunTotals(employees, input.date, schedule, hours, ytd);
     if (totals.employees.length === 0) throw new PayRunError(400, schedule === 'all' ? 'There is nobody on the payroll' : `Nobody is paid ${schedule.toLowerCase()}`);
+    refuseNegativeNet(totals.employees);
+    refuseBackdated(standing, input.date, totals.employees);
     await refuseSameDay(t, db, input.workspaceId, input.date, totals, Boolean(input.again));
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (input.date > addDaysYMD(today, 31)) throw new PayRunError(400, 'The pay date is more than a month away');
@@ -165,7 +272,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
       const now = new Date().toISOString();
       t.set(runRef, {
         workspaceId: input.workspaceId, uid: input.uid, submittedByEmail: input.email || '', date: input.date, createdAt: now, schedule,
-        status: AWAITING, again: Boolean(input.again),
+        status: AWAITING, again: Boolean(input.again), ytdBasis: ytdBasisOf(totals.employees, ytd),
         accountIds: { bankAccountId: chosen.bank.id, wagesAccountId: chosen.wages.id, taxExpenseAccountId: chosen.taxExpense.id, liabilitiesAccountId: chosen.liabilities.id },
         ...runAmounts(totals),
       });
@@ -182,12 +289,14 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput) {
     return { ...posted, ...totals };
   });
   if ('awaitingApproval' in result) {
-    await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
+    const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
+    if (options?.afterCommit) options.afterCommit(sendNotification);
+    else await sendNotification();
   }
   return result;
 }
 
-interface StoredRun { workspaceId: string; uid: string; date: string; status: string; schedule?: PaySchedule; again?: boolean; accountIds?: AccountIds; employees?: PayRunEmployeeLine[]; submittedByEmail?: string; createdAt?: string }
+interface StoredRun { workspaceId: string; uid: string; date: string; status: string; schedule?: PaySchedule; again?: boolean; accountIds?: AccountIds; employees?: PayRunEmployeeLine[]; submittedByEmail?: string; createdAt?: string; ytdBasis?: Record<string, number> }
 
 async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: string }, approving = false) {
   const wsRef = db.collection('workspaces').doc(input.workspaceId);
@@ -206,12 +315,17 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
 }
 
 /** U-10: an owner approves a waiting run; the amounts that were sent for approval are posted. */
-export async function approvePayRun(db: Firestore, input: Actor & { payRunId: string; again?: boolean }) {
-  const result = await db.runTransaction(async t => {
+export async function approvePayRun(db: Firestore, input: Actor & { payRunId: string; again?: boolean }, options?: PayRunTxOptions) {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const { workspace, runRef, run } = await waitingRun(t, db, input, true);
+    refuseEstimatedPosting(workspace, run.date);
     if (!run.accountIds || !Array.isArray(run.employees) || run.employees.length === 0) throw new PayRunError(409, 'This pay run is incomplete; send it back and prepare it again');
     const chosen = await chooseAccounts(t, db, input.workspaceId, run.accountIds);
     const totals = totalsOfLines(run.employees);
+    const { ytd, standing } = await standingYtd(t, db, input.workspaceId, run.date);
+    refuseBackdated(standing, run.date, run.employees);
+    refuseChangedYtd(run, ytd);
+    refuseNegativeNet(run.employees);
     await refuseSameDay(t, db, input.workspaceId, run.date, totals, Boolean(run.again || input.again), runRef.id);
     const now = new Date().toISOString();
     const posted = await postRun(t, db, workspace, {
@@ -221,14 +335,16 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
     });
     return { ...posted, submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
   });
-  await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
+  const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
+  if (options?.afterCommit) options.afterCommit(sendNotification);
+  else await sendNotification();
   return { payRunId: result.payRunId, transactionId: result.transactionId };
 }
 
 /** U-10: an owner sends a waiting run back, with a note for whoever prepared it. Nothing was posted. */
-export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: string; note?: string }) {
+export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: string; note?: string }, options?: PayRunTxOptions) {
   const note = String(input.note || '').trim().slice(0, 500);
-  const result = await db.runTransaction(async t => {
+  const result = await runPayRunTx(db, options?.tx, async t => {
     const { workspace, runRef, run } = await waitingRun(t, db, input);
     const now = new Date().toISOString();
     t.update(runRef, { status: 'rejected', rejectedBy: input.uid, rejectedByEmail: input.email || '', rejectedAt: now, rejectionNote: note });
@@ -240,13 +356,31 @@ export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: str
     const totals = totalsOfLines(run.employees || []);
     return { submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
   });
-  await notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
+  const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
+  if (options?.afterCommit) options.afterCommit(sendNotification);
+  else await sendNotification();
   return { payRunId: input.payRunId };
 }
 
+/** PY-01: owners decide whether estimated pay runs may be posted at all (off until they turn it on). */
+export async function setPayrollPosting(db: Firestore, input: Actor & { enabled: boolean }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
+    const ref = db.collection('workspaces').doc(input.workspaceId);
+    const workspace = (await t.get(ref)).data();
+    if (!workspace) throw new PayRunError(404, 'Workspace not found');
+    if (workspaceRole(workspace, input.uid) !== 'owner') throw new PayRunError(403, 'Only owners decide whether estimated payroll is posted');
+    t.update(ref, { payrollPosting: input.enabled, updatedAt: new Date().toISOString() });
+    await writeServerAuditLog({
+      workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAYROLL_POSTING_SET', entityType: 'workspaces', entityId: input.workspaceId,
+      details: { description: input.enabled ? 'Estimated pay runs may now be posted to the ledger (the owner checks the figures)' : 'Estimated pay runs are no longer posted; import pay runs from the payroll provider' },
+    }, { db, tx: t });
+    return { enabled: input.enabled };
+  });
+}
+
 /** U-10: owners decide whether pay runs prepared by others need their approval. */
-export async function setPayrollApproval(db: Firestore, input: Actor & { required: boolean }) {
-  return db.runTransaction(async t => {
+export async function setPayrollApproval(db: Firestore, input: Actor & { required: boolean }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
@@ -281,8 +415,8 @@ async function notifyPayRun(db: Firestore, input: {
 }
 
 /** Undo a pay run: its entry is voided and the run marked undone, while the date is open. */
-export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }) {
-  return db.runTransaction(async t => {
+export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }, options?: PayRunTxOptions) {
+  return runPayRunTx(db, options?.tx, async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     if (!ROLES.includes(workspaceRole(workspace, input.uid))) throw new PayRunError(403, 'Only owners and accountants run payroll');
@@ -298,11 +432,14 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_WITHDRAWN', entityType: 'payRuns', entityId: input.payRunId,
         details: { description: `Withdrew the pay run of ${String(run.date)} before it was approved` },
       }, { db, tx: t });
-      return { payRunId: input.payRunId };
+      return { payRunId: input.payRunId, withdrawn: true as const };
     }
     if (run.status !== 'processed' || !run.transactionId) throw new PayRunError(409, 'This pay run is not posted');
     const lock = postingLock(String(run.date), workspace as never, input.uid);
     if (lock) throw new PayRunError(409, lockMessage(String(run.date), lock));
+    const later = (await t.get(db.collection('payRuns').where('workspaceId', '==', input.workspaceId).where('status', '==', 'processed'))).docs
+      .map(d => ({ ...d.data(), id: d.id }) as StandingRun);
+    refuseUndoUnder(later, { ...(run as StandingRun), id: input.payRunId });
     const txRef = db.collection('transactions').doc(String(run.transactionId));
     const txSnap = await t.get(txRef);
     const txData = txSnap.data();

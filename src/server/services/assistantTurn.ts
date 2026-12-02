@@ -16,6 +16,7 @@ import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai';
 import type { Firestore } from '../db/firestore';
 import { tracedClient, type AiCallTrace } from './aiGateway';
 import type { ToolCache } from './assistantReadCache';
+import { creditsForCostCents } from '../../lib/aiCredits';
 
 export type AnswerPath = 'code' | 'memory' | 'cache' | 'model';
 
@@ -43,6 +44,9 @@ export interface AssistantTurnMetric {
   /** US cents; null when any model call in the turn has no price row */
   costCents: number | null;
   ok: boolean;
+  /** Amounts in the answer checked against the tool results, and how many of them no tool result explains */
+  figuresChecked?: number;
+  figuresUntraced?: number;
 }
 
 /** Builds the metric from the model calls the turn made. With no calls the cost is zero, not unknown. */
@@ -71,12 +75,15 @@ export function turnMetric(input: {
 }
 
 /** Stores one turn's metric with the other AI traces. Only the metric: no question or answer text. */
-export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string): Promise<void> {
+export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number): Promise<void> {
   try {
     // a reserved model turn (planCapacity.reserveAssistantModelTurn) is replaced by its real metric
     const id = reservationId ?? `trace-${crypto.randomUUID()}`;
     await db.collection('billingLedgerTraces').doc(id).set({
       id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', assistantTurn: metric,
+      // AI credits are fixed when the turn is settled: a later markup change never reprices it, and a
+      // failed turn is never charged (docs/design/AI-CREDITS.md)
+      ...(creditMarkup !== undefined ? { aiCredits: metric.ok ? creditsForCostCents(metric.costCents ?? 0, creditMarkup) : 0 } : {}),
       calls: [], executionTimeMs: metric.totalMs, degraded: !metric.ok, timestamp: new Date().toISOString(),
     });
   } catch (err) {
@@ -127,13 +134,15 @@ export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' 
 /** Sent when the turn is out of steps: answer from what the tools returned, without more calls. */
 export const FINAL_STEP = 'You have used all your steps. Do not call any more tools. Answer the question now from what the tools returned above, and say briefly what you could not check.';
 
-export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric }> {
+/** The turn's answer and metric, and the tool results it read (kept in memory for the figure check, never stored). */
+export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[] }> {
   const now = input.now ?? (() => performance.now());
   const started = now();
   const traces: AiCallTrace[] = [];
   const client = tracedClient(input.client, traces, now)!;
   const toolsCalled: string[] = [];
   let toolCacheHits = 0;
+  const toolResults: unknown[] = [];
   // Only the offered tools run; any other name the model returns is refused and recorded as 'unknown',
   // so a made-up or injected name never reaches callTool or the stored metric.
   const declarations = [...input.tools];
@@ -166,6 +175,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
             const { value: result, hit } = await cachedToolCall(input, name, (call.args ?? {}) as Record<string, unknown>);
             if (hit) toolCacheHits++;
             response = { result };
+            toolResults.push(result);
             for (const found of input.discover?.(name, result) ?? []) {
               if (found.name && !offered.has(String(found.name))) { offered.add(String(found.name)); declarations.push(found); }
             }
@@ -191,6 +201,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   const ended = now();
   return {
     answer,
+    toolResults,
     metric: turnMetric({ path: 'model', traces, toolsOffered: declarations.length, toolsCalled, toolCacheHits,
       answerMs: (answered ?? ended) - started, totalMs: ended - started, ok }),
   };

@@ -11,6 +11,8 @@ import { writeServerAuditLog } from './auditLogService';
  * database transaction, in the audit log. Owners and accountants only.
  */
 
+import { contactsLookAlike } from '../../lib/contactLikeness';
+
 export class ContactMergeError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -31,6 +33,8 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
       { collection: 'estimates', path: ['customerId'], name: 'customerName' },
       { collection: 'creditNotes', path: ['customerId'], name: 'customerName' },
       { collection: 'payments', path: ['contactId'], name: 'contactName' },
+      { collection: 'payments', path: ['customerId'] },
+      { collection: 'paymentAllocations', path: ['partyId'] },
       { collection: 'transactions', path: ['metadata', 'customerId'] },
       { collection: 'transactions', path: ['metadata', 'contactId'] },
     ],
@@ -44,6 +48,8 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
       { collection: 'vendorCredits', path: ['vendorId'], name: 'vendorName' },
       { collection: 'purchaseOrders', path: ['vendorId'], name: 'vendorName' },
       { collection: 'payments', path: ['contactId'], name: 'contactName' },
+      { collection: 'payments', path: ['vendorId'] },
+      { collection: 'paymentAllocations', path: ['partyId'] },
       { collection: 'transactions', path: ['metadata', 'vendorId'] },
       { collection: 'transactions', path: ['metadata', 'contactId'] },
       // CA-29: the customer that is the same business keeps its link to the kept vendor
@@ -83,6 +89,16 @@ function readPath(data: DocumentData, path: string[]): unknown {
 export function mergedPartyFields(keep: DocumentData, dup: DocumentData, note: ContactNote): DocumentData {
   const out: DocumentData = {};
   for (const [key, value] of Object.entries(dup)) {
+    if (key === 'metadata') {
+      // PR-041: a payment's metadata can carry RMAs and other keys the kept contact does not have;
+      // combine the two maps so nothing from the removed contact is dropped when the kept one has some.
+      const keepMeta = (keep.metadata && typeof keep.metadata === 'object' && !Array.isArray(keep.metadata))
+        ? keep.metadata as DocumentData : {};
+      const dupMeta = (value && typeof value === 'object' && !Array.isArray(value)) ? value as DocumentData : {};
+      const merged = { ...keepMeta, ...dupMeta };
+      if (Object.keys(merged).length) out.metadata = merged;
+      continue;
+    }
     if (!OWN_FIELDS.has(key) && isEmpty(keep[key]) && !isEmpty(value)) out[key] = value;
   }
   const people = [...((keep.contacts as ContactPerson[]) || []), ...((dup.contacts as ContactPerson[]) || [])];
@@ -110,11 +126,14 @@ export interface MergeInput {
   side: PartySide;
   keepId: string;
   mergeId: string;
+  /** The person confirmed the two are the same business although they share no name, email or tax number. */
+  confirmSameBusiness?: boolean;
 }
 
 export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{ kept: string; removed: string; moved: Record<string, number> }> {
   const side = SIDES[input.side];
   if (input.keepId === input.mergeId) throw new ContactMergeError(400, 'Choose two different contacts');
+  const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
 
   return db.runTransaction(async t => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -128,6 +147,11 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
     // another workspace's contact answers like a missing one
     if (!keep || keep.workspaceId !== input.workspaceId || !dup || dup.workspaceId !== input.workspaceId) {
       throw new ContactMergeError(404, `${side.label[0].toUpperCase()}${side.label.slice(1)} not found`);
+    }
+    // two records that share no name word, email or tax number are probably different companies: merging them
+    // moves every document and cannot be undone, so it needs an explicit confirmation, whoever drafted it
+    if (!input.confirmSameBusiness && !contactsLookAlike(keep, dup)) {
+      throw new ContactMergeError(409, `"${String(dup.name || input.mergeId)}" and "${String(keep.name || input.keepId)}" share no name, email or tax number, so they look like two different companies. Confirm they are the same business to merge them.`);
     }
     const keepName = String(keep.name || '');
     const updates = new Map<string, { collection: string; id: string; data: DocumentData }>();
@@ -166,12 +190,32 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       if (hit) updates.set(`recurring/${d.id}`, { collection: 'recurring', id: d.id, data });
     }
 
+    const externalLinkDocs = hasExternalEntityLinks
+      ? (await t.get(
+          db.collection('externalEntityLinks')
+            .where('workspaceId', '==', input.workspaceId)
+            .where('entityType', '==', input.side)
+            .where('internalId', '==', input.mergeId),
+        )).docs
+      : [];
+
     const now = new Date().toISOString();
     const note: ContactNote = { id: `merge-${input.mergeId}`, text: `Merged with "${String(dup.name || input.mergeId)}"`, at: now, ...(input.email ? { by: input.email } : {}) };
     const moved: Record<string, number> = {};
     for (const { collection, id, data } of updates.values()) {
       t.set(db.collection(collection).doc(id), { ...data, updatedAt: now });
       moved[collection] = (moved[collection] || 0) + 1;
+    }
+    for (const linkDoc of externalLinkDocs) {
+      const linkData = linkDoc.data();
+      if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === input.side && linkData.internalId === input.mergeId) {
+        t.set(db.collection('externalEntityLinks').doc(linkDoc.id), {
+          ...linkData,
+          internalId: input.keepId,
+          updatedAt: now,
+        });
+        moved.externalEntityLinks = (moved.externalEntityLinks || 0) + 1;
+      }
     }
     // Delete the duplicate before updating the kept record so a carried-over
     // unique value (e.g. customers.linkedVendorId) never collides with itself.

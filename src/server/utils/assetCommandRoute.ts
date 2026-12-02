@@ -25,7 +25,7 @@ export function assetAnswer(badBody: string, what: string) {
     if (outcome.ok) return { status: 200, body: { status: 'success', ...(outcome.data as Record<string, unknown>) } };
     if (outcome.code === 'INVALID_INPUT') return { status: 400, body: { status: 'error', message: badBody } };
     if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
-    const cause = outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? outcome.message);
-    return { status: 500, body: { status: 'error', message: what, details: cause } };
+    // PR-019: never leak the raw internal error text; errorOutcome already masked the 5xx message.
+    return { status: 500, body: { status: 'error', message: what, details: outcome.message } };
   };
 }

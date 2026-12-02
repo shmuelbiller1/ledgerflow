@@ -12,7 +12,7 @@ import { getDb } from "../db/firestore";
 import type { DocumentData } from "../db/firestore";
 import { exportWorkspaceBackup } from "../services/workspaceRestoreService";
 import { memberSignInFacts } from "../services/memberSignInService";
-import { roleInWorkspace } from "../middleware/requireLedgerWriter";
+import { roleInWorkspace, LEDGER_WRITER_ROLES } from "../middleware/requireLedgerWriter";
 import { BRAND } from '../../config/brand';
 import { computeLedgerCloseAnchor, verifyAuditHashChain, type HashChainableAuditEntry } from '../../lib/auditHashChain';
 import { z } from 'zod';
@@ -35,11 +35,9 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
     try {
       const uid = (req as AuthenticatedRequest).user.uid;
       const db = getDb();
-      let ownedWorkspaces: Array<Record<string, unknown>> = [];
-      
-      try {
-        const ownedWSQuery = await db.collection("workspaces").where("uid", "==", uid).get();
-        ownedWorkspaces = ownedWSQuery.docs.map(doc => ({
+      // AUP-10: a failed lookup is an error (the outer catch answers 500), never an empty success
+      const ownedWSQuery = await db.collection("workspaces").where("uid", "==", uid).get();
+      const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs.map(doc => ({
           id: doc.id,
           name: doc.data().name || "Unnamed Workspace",
           currency: doc.data().currency || "USD",
@@ -48,10 +46,6 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
           createdAt: doc.data().createdAt || null,
           role: "owner"
         }));
-      } catch (dbErr) {
-        console.warn("[Firebase Admin] /api/v1/workspaces database check failed:", errorMessage(dbErr));
-        ownedWorkspaces = [];
-      }
 
       res.status(200).json({
         status: "success",
@@ -149,6 +143,16 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
       };
 
       const format = (req.query.format as string)?.toLowerCase();
+      // PR-035: the JSON backup is the input to an owner-only restore, so it carries payroll and
+      // employee bank data that RLS keeps off viewers. Only a writer (the roles a restore itself
+      // needs) may read the full dump; the CSV branch exports transactions only and stays open.
+      if (format !== "csv") {
+        const callerRole = roleInWorkspace(wsData, authReq.user?.uid || '');
+        if (!LEDGER_WRITER_ROLES.includes(callerRole)) {
+          res.status(403).json({ status: 'error', code: 'FORBIDDEN', message: 'Forbidden: the backup export requires one of roles [' + LEDGER_WRITER_ROLES.join(', ') + ']' });
+          return;
+        }
+      }
       const [transactions, accounts] = format === "csv"
         ? await Promise.all([streamCollection("transactions"), streamCollection("chartAccounts")])
         : [[], []];

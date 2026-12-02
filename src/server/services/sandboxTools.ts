@@ -75,7 +75,9 @@ export function redact<T>(value: T): T {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
-      if (HIDDEN_KEY.test(key)) continue;
+      // PR-004: the sandbox door must strip the same sensitive keys the live assistant does (bank
+      // routing/account, salary, tax ids), not only the credential/link patterns.
+      if (isLiveSensitive(key)) continue;
       out[key] = redact(inner);
     }
     return out as T;
@@ -135,7 +137,7 @@ export const explainNumberInput = z.object({
 }).strict();
 
 export const runReportInput = z.object({
-  /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `aging`, `trial-balance`) or /api/v1/balances */
+  /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
   report: z.string().trim().min(1).max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
   source: z.enum(['reports', 'balances']).default('reports'),
   /** its query parameters (period, basis, label filters); `workspaceId` is supplied */

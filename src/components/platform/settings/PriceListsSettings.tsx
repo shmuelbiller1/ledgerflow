@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { saveWorkspacePriceLists } from '../../../services/workspacePriceLists';
 import { guestSession } from '../../../lib/db/guestDatabase';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDecimal, readAmountCents } from '../../../lib/utils';
 import { listCurrency, priceListsProblem, type PriceList } from '../../../lib/priceLists';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
@@ -16,16 +16,18 @@ const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(-
 interface Draft { id?: string; name: string; currency: string; discount: string; prices: Array<{ key: string; itemId: string; price: string }>; customerIds: string[] }
 
 const newKey = () => globalThis.crypto.randomUUID();
-const toCents = (text: string) => Math.round(Number(text.replace(',', '.')) * 100);
-const toDraft = (l: PriceList): Draft => ({
+// MU-01: a list's prices are in its own currency's minor units (the books' when it names none): whole yen,
+// three-decimal dinars. A typed comma is a decimal point, as before.
+const toCents = (text: string, currency: string) => readAmountCents(text.replace(',', '.'), { currency }) ?? Number.NaN;
+const toDraft = (l: PriceList, bookCurrency: string): Draft => ({
   id: l.id, name: l.name, currency: l.currency || '', discount: l.discountPercent ? String(l.discountPercent) : '', customerIds: [...(l.customerIds || [])],
-  prices: Object.entries(l.prices || {}).map(([itemId, cents]) => ({ key: newKey(), itemId, price: (cents / 100).toFixed(2) })),
+  prices: Object.entries(l.prices || {}).map(([itemId, cents]) => ({ key: newKey(), itemId, price: formatDecimal(cents, listCurrency(l, bookCurrency)) })),
 });
-const fromDraft = (d: Draft) => ({
+const fromDraft = (d: Draft, bookCurrency: string) => ({
   ...(d.id ? { id: d.id } : {}), name: d.name,
   ...(d.currency.trim() ? { currency: d.currency.trim().toUpperCase() } : {}),
   ...(d.discount.trim() ? { discountPercent: Number(d.discount.replace(',', '.')) } : {}),
-  ...(d.prices.some(p => p.itemId) ? { prices: Object.fromEntries(d.prices.filter(p => p.itemId).map(p => [p.itemId, p.price.trim() === '' ? Number.NaN : toCents(p.price)])) } : {}),
+  ...(d.prices.some(p => p.itemId) ? { prices: Object.fromEntries(d.prices.filter(p => p.itemId).map(p => [p.itemId, p.price.trim() === '' ? Number.NaN : toCents(p.price, d.currency.trim().toUpperCase() || bookCurrency)])) } : {}),
   ...(d.customerIds.length ? { customerIds: d.customerIds } : {}),
 });
 
@@ -71,7 +73,7 @@ export default function PriceListsSettings() {
   const draft = editing?.draft;
   const nextLists = (d: Draft) => {
     const list: Array<ReturnType<typeof fromDraft> | PriceList> = [...lists];
-    if (editing?.index === null || editing?.index === undefined) list.push(fromDraft(d)); else list[editing.index] = fromDraft(d);
+    if (editing?.index === null || editing?.index === undefined) list.push(fromDraft(d, currency)); else list[editing.index] = fromDraft(d, currency);
     return list;
   };
   const problem = draft ? priceListsProblem(nextLists(draft), currency) : null;
@@ -106,7 +108,7 @@ export default function PriceListsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l) })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Change<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Change<span className="sr-only"> {l.name}</span></button>
                   <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), `Price list ${l.name} removed`)} className="text-rose-600 hover:underline">Remove<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}

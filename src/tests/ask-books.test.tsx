@@ -6,6 +6,7 @@
  * checks the answer is exactly the posted electricity of Property 5 last year.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -150,7 +151,7 @@ describe('Reports → Ask the books', () => {
     assert.ok(screen.getByText('Electricity', { selector: 'summary' }));
     assert.equal((screen.getByLabelText('Label') as HTMLSelectElement).value, 'property\u0000P5');
     assert.equal((screen.getByLabelText('From') as HTMLInputElement).value, '2026-01-01');
-    await waitFor(() => assert.match(document.body.textContent || '', /\$120\.00\s*spent · 1 entry/));
+    await waitFor(() => assert.match(document.body.textContent || '', new RegExp(String.raw`${moneyPattern(12000)}\s*spent · 1 entry`)));
     const asked = new URL(calls.find(c => c.url.startsWith('/api/v1/reports/explain'))!.url, 'http://x');
     assert.deepEqual(Object.fromEntries(asked.searchParams), { workspaceId: 'component-workspace', accountIds: 'elec', startDate: '2026-01-01', endDate: '2026-12-31', labelDimension: 'property', labelValue: 'P5' });
     assert.match(document.body.textContent || '', /matched to the bank · 1 file/);

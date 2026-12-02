@@ -2,7 +2,7 @@ import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
-import { csvMoney } from '../../lib/csvExport';
+import { csvMoneyForBook } from '../../lib/csvExport';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { toast } from 'sonner';
 import { StrategicEngine } from '../../services/strategicEngine';
@@ -131,8 +131,8 @@ export default function Inventory() {
       name: formData.get('name') as string,
       sku: formData.get('sku') as string,
       description: formData.get('description') as string,
-      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string),
-      ...((Number(editingItem.quantityAtHand) || 0) > 0 ? {} : { unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string) }),
+      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string, baseCurrency),
+      ...((Number(editingItem.quantityAtHand) || 0) > 0 ? {} : { unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string, baseCurrency) }),
       reorderPoint: Number.parseInt(formData.get('reorderPoint') as string, 10) || 0,
       measurementUnit: formData.get('measurementUnit') as string || undefined,
       unitsPerPackage: formData.get('unitsPerPackage') ? Number.parseInt(formData.get('unitsPerPackage') as string, 10) || 1 : undefined,
@@ -185,8 +185,8 @@ export default function Inventory() {
       name: formData.get('name') as string,
       sku: formData.get('sku') as string,
       description: formData.get('description') as string,
-      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string),
-      unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string),
+      unitPriceCents: TruthEngine.parseAmountToCents(formData.get('unitPrice') as string, baseCurrency),
+      unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string, baseCurrency),
       quantityAtHand: 0,
       reorderPoint: Number.parseInt(formData.get('reorderPoint') as string, 10) || 0,
       measurementUnit: formData.get('measurementUnit') as string || undefined,
@@ -298,7 +298,7 @@ export default function Inventory() {
               <h1 className="text-3xl md:text-5xl font-display font-black text-[var(--text)] tracking-tight">
                 Inventory
               </h1>
-              <p className="text-[12px] font-black text-[var(--muted)] uppercase tracking-[0.35em] font-mono">
+              <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.35em] font-mono">
                 Real-time stock management.
               </p>
             </div>
@@ -357,7 +357,7 @@ export default function Inventory() {
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-white/40 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
             <p className="text-sm text-white/60 leading-relaxed font-medium">
@@ -371,7 +371,7 @@ export default function Inventory() {
                 <span className="text-6xl font-black tracking-tighter text-white">{avgIntegrity}</span>
                 <div className="flex flex-col">
                   <span className="text-xs font-black text-indigo-400 uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-[8px] font-bold text-white/40 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-bold text-white/40 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
@@ -400,10 +400,10 @@ export default function Inventory() {
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
             <div className="flex items-center gap-2">
               <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500')} />
-              <span className="text-[10px] font-black text-[var(--text)] uppercase">
+              <span className="text-xs font-black text-[var(--text)] uppercase">
                 {economicItems.some(i => i.anomaly) ? 'Anomalous Price Drift' : 'Optimal Sourcing'}
               </span>
             </div>
@@ -493,8 +493,8 @@ export default function Inventory() {
               item.sku || '',
               item.category || '',
               String(item.quantityAtHand ?? 0),
-              csvMoney(item.unitCostCents || 0),
-              csvMoney(item.unitPriceCents || 0),
+              csvMoneyForBook(baseCurrency)(item.unitCostCents || 0),
+              csvMoneyForBook(baseCurrency)(item.unitPriceCents || 0),
               item.measurementUnit || '',
               String(item.reorderPoint ?? 0),
               item.description || '',
@@ -515,9 +515,9 @@ export default function Inventory() {
                       onSave={v => saveItemField(item, 'name', v)}
                       className="text-sm font-black text-[var(--text)] block"
                     />
-                    <span className="text-[11px] text-[var(--muted)]">{item.sku || item.category || 'General'}</span>
+                    <span className="text-xs text-[var(--muted)]">{item.sku || item.category || 'General'}</span>
                     {isBundle(item) && (
-                      <p className="text-[10px] text-[var(--muted)] font-semibold">
+                      <p className="text-xs text-[var(--muted)] font-semibold">
                         Bundle · {bundleSummary(item, items)}{item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : ''}
                       </p>
                     )}
@@ -603,7 +603,7 @@ export default function Inventory() {
         </div>
       )}
 
-      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest}
+      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} currency={baseCurrency} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest}
         onClose={closeItemDialog} onSubmit={editingItem ? handleUpdate : handleAdd}
         onItemImageChange={itemId => setImageRefresh(current => ({ ...current, [itemId]: (current[itemId] || 0) + 1 }))}
         onAdjust={it => { if (canPostStock) { setEditingItem(null); setAdjustItem(it); } }}

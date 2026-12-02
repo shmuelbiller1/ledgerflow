@@ -289,3 +289,19 @@ test('snapshot does not follow tracked symlinks or invoke tar from PATH', () => 
     fs.rmSync(fakeBin, { recursive: true, force: true });
   }
 }));
+
+test('with no atlas on disk, generate starts from the archived reviewer notes (Codex #1080)', () => fixture(({ root, rev, output }) => {
+  generate(root, rev, output);
+  quiet(() => main(['annotate', 'src/money.ts', '--root', root, '--index', output, '--revision', rev, '--purpose', 'Minor-unit guard', '--note', 'Archived review']));
+  // keep only the reviewed record, as the archive does, then remove every atlas
+  const seed = readIndex(output);
+  const reviewed = seed.files.filter(f => f.manual).map(({ mechanical, ...rest }) => rest);
+  fs.mkdirSync(path.join(root, 'docs/archive'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'docs/archive/CODE_ATLAS_NOTES_2026-10-16.jsonl'), [{ ...seed.meta, extractorHash: undefined }, ...reviewed, ...seed.workflows].map(x => JSON.stringify(x)).join('\n') + '\n');
+  fs.rmSync(output);
+  const fresh = path.join(root, 'fresh.jsonl');
+  generate(root, rev, fresh);
+  const note = readIndex(fresh).files.find(f => f.path === 'src/money.ts').manual;
+  assert.equal(note?.purpose, 'Minor-unit guard');
+  assert.equal(note.status, 'current');
+}));

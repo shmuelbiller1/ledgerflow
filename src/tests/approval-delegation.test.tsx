@@ -94,7 +94,8 @@ describe('On screen', () => {
   test('a bookkeeper approving in the owner\'s place sees Approve', () => {
     const w = setComponentWorkspace('bookkeeper');
     const me = useAuthStore.getState().user!.uid;
-    useAuthStore.setState({ workspaces: [{ ...w, approvalDelegates: [{ from: 'owner', to: me, until: '2999-01-01' }] }] });
+    // PR-037: the delegator must still be a member with an approving role; name the workspace owner.
+    useAuthStore.setState({ workspaces: [{ ...w, approvalDelegates: [{ from: w.uid, to: me, until: '2999-01-01' }] }] });
     render(<InvoiceApprovalFlag invoice={{ ...waiting, number: 'INV-1' }} settings={ws.invoiceApproval} currency="USD" canDecide={false} onDecide={() => {}} />);
     assert.ok(screen.getByRole('button', { name: 'Approve' }));
   });

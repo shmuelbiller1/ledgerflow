@@ -16,6 +16,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
+import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
   processed: 'Posted to the ledger', undone: 'Undone', awaiting_approval: 'Waiting for approval', rejected: 'Sent back', withdrawn: 'Withdrawn',
@@ -81,10 +82,16 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         rowHeaderColumn="date"
         hidePaginationOnSinglePage
 
-        renderDetail={(run) =>
-          slipsOf === run.id ? (
+        renderDetail={(run) => {
+          // review on #1070: the local-tax note shows on every run that left a local tax out, for anyone who can
+          // see the run (not only behind the payslip list, which needs payroll access)
+          const localTaxMissing = (run.employees || []).some(e => (e.localTaxNotCalculated || []).length > 0);
+          const showSlips = slipsOf === run.id;
+          if (!localTaxMissing && !showSlips) return null;
+          return (
             <div className="px-4 pb-3 bg-[var(--panel)]">
-              <ul className="flex flex-wrap gap-2 pt-2">
+              <LocalTaxNotCalculatedNote people={(run.employees || []).map(e => ({ id: e.employeeId, name: e.name, notCalculated: e.localTaxNotCalculated }))} />
+              {showSlips && <ul className="flex flex-wrap gap-2 pt-2">
                 {(run.employees || []).map((e) => (
                   <li key={e.employeeId}>
                     <button
@@ -96,10 +103,10 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     </button>
                   </li>
                 ))}
-              </ul>
+              </ul>}
             </div>
-          ) : null
-        }
+          );
+        }}
         columns={[
           {
             id: 'date', header: listText('Pay Run Date'), accessorFn: (run) => run.date,
@@ -123,12 +130,12 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
               <div className="text-center">
                 <>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-full text-[10px] font-semibold ${run.status === 'processed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : run.status === 'awaiting_approval' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-[var(--panel)] text-[var(--text)] border-[var(--line)]'}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-full text-xs font-semibold ${run.status === 'processed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : run.status === 'awaiting_approval' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-[var(--panel)] text-[var(--text)] border-[var(--line)]'}`}
                   >
                     {run.status === 'processed' && <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" />}
                     {RUN_STATUS[run.status] || run.status}
                   </span>
-                  {run.status === 'rejected' && run.rejectionNote && <p className="mt-1 text-[10px] text-[var(--muted)]">{run.rejectionNote}</p>}
+                  {run.status === 'rejected' && run.rejectionNote && <p className="mt-1 text-xs text-[var(--muted)]">{run.rejectionNote}</p>}
                 </>
               </div>
             ),

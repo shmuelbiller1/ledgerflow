@@ -12,6 +12,7 @@
  * The browser holds the newest two invoices (I3, I4) and the entries C3, C3R: only Acme 1,000 · 300 · 700.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -60,8 +61,8 @@ describe('L-123 step 4j: customer gross profit (no database)', () => {
     render(<CustomerGrossProfitView startDate={from} endDate={to} compareStartDate={prevFrom} compareEndDate={prevTo} />);
     await waitFor(() => assert.ok(document.body.textContent!.includes('Beta'), document.body.textContent!), { timeout: 5000 });
     const cells = (name: string) => [...document.querySelectorAll('tbody tr')].find(r => r.querySelector('th')?.textContent === name)!.lastElementChild!.textContent!.replace(/[^0-9./-]/g, '');
-    await waitFor(() => assert.equal(cells('Acme'), '15.00/5.00'), { timeout: 5000 });
-    assert.equal(cells('Beta'), '4.00/6.00');
+    await waitFor(() => assert.equal(cells('Acme'), `${inputMoney(1500)}/${inputMoney(500)}`), { timeout: 5000 });
+    assert.equal(cells('Beta'), `${inputMoney(400)}/${inputMoney(600)}`);
     assert.match(screen.getByTestId('customer-gross-profit-compare-source').textContent || '', /read from every entry on the server/);
     assert.match(screen.getByTestId('customer-gross-profit-source').textContent || '', /read from every entry on the server/);
     assert.equal(screen.queryByText(/These figures are provisional/), null);

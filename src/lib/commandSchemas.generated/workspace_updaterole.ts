@@ -6,9 +6,9 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "role": {
       "type": "string",
-      "enum": COMMAND_SCHEMA_PARTS.part88
+      "enum": COMMAND_SCHEMA_PARTS.part90
     },
-    "targetUid": COMMAND_SCHEMA_PARTS.part104
+    "targetUid": COMMAND_SCHEMA_PARTS.part106
   },
   "required": [
     "role"

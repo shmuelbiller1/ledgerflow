@@ -4,6 +4,7 @@
  * 200.00 is gone. When entries are left out of this browser (capped), the filter is not offered at all.
  */
 import { stubFetch } from './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -61,10 +62,10 @@ test('EU-E4: not offered when entries are left out of this browser', () => {
 test('EU-E4: the chart opening balance (whole company, no label) is left out of a label-scoped ledger', async () => {
   useLedgerStore.setState({ accounts: chart.map(a => (a.id === 'cash' ? { ...a, openingBalanceCents: 1000000 } : a)) });
   const view = render(<GeneralLedgerView startDate="2026-03-01" endDate="2026-03-31" />);
-  await waitFor(() => assert.ok(view.queryAllByText('$10,000.00').length > 0, 'unfiltered: the company opening balance'));
+  await waitFor(() => assert.ok(view.queryAllByText(moneyMatcher(expectedMoney(1000000))).length > 0, 'unfiltered: the company opening balance'));
   fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
   fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Tel Aviv' } });
-  await waitFor(() => assert.equal(view.queryAllByText('$10,000.00').length, 0));
+  await waitFor(() => assert.equal(view.queryAllByText(moneyMatcher(expectedMoney(1000000))).length, 0));
   // Tel Aviv cash: +300.00 then -100.00 from zero
-  assert.ok(view.queryAllByText('$200.00').length > 0);
+  assert.ok(view.queryAllByText(moneyMatcher(expectedMoney(20000))).length > 0);
 });

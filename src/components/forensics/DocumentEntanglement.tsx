@@ -90,7 +90,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
                 <h2 className="text-2xl font-black text-[var(--text)] tracking-tight">AI Verification</h2>
               </div>
               <div className={cn(
-                "px-3 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wider border",
+                "px-3 py-1.5 rounded-full text-xs font-medium uppercase tracking-wider border",
                 parsedData.confidenceScore > 0.9 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-amber-50 text-amber-600 border-amber-100"
               )}>
                 {Math.round(parsedData.confidenceScore * 100)}% Confidence
@@ -101,7 +101,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
               <div className="flex items-center gap-4 p-4 bg-[var(--ink)] rounded-[32px] border border-[var(--line)]">
                 <Building2 className="text-zinc-400" size={20} />
                 <div>
-                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Vendor</p>
+                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Vendor</p>
                   <p className="font-bold text-[var(--text)]">{parsedData.vendorName}</p>
                 </div>
               </div>
@@ -110,14 +110,14 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
                 <div className="flex items-center gap-4 p-4 bg-[var(--ink)] rounded-[32px] border border-[var(--line)]">
                   <Calendar className="text-zinc-400" size={20} />
                   <div>
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Date</p>
+                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Date</p>
                     <p className="font-bold text-[var(--text)]">{parsedData.date}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 p-4 bg-[var(--ink)] rounded-[32px] border border-[var(--line)]">
                   <DollarSign className="text-zinc-400" size={20} />
                   <div>
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total</p>
+                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Total</p>
                     <p className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(parsedData.totalAmountCents, parsedData.currency)}</p>
                   </div>
                 </div>
@@ -136,7 +136,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
                   </div>
                   <div className="flex items-center gap-2">
                     <Tag size={12} className="text-zinc-400" />
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{item.categorySuggestion}</span>
+                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{item.categorySuggestion}</span>
                   </div>
                 </div>
               ))}

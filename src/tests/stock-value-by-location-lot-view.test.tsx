@@ -7,6 +7,7 @@
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { parseCsv } from '../lib/csv';
 import { stubFetch } from './helpers/dom';
+import { moneyPattern, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -89,10 +90,10 @@ describe('Stock value by location and lot screen', () => {
     const orders = [{ ...purchaseOrders[0], workspaceId: undefined }, { ...purchaseOrders[0], workspaceId: 'other-book' }];
     render(<StockValueByLocationLotReportView purchaseOrders={orders as never} history={history} />);
     const location = await screen.findByRole('table', { name: 'Value by location' });
-    assert.match(location.textContent!, /Widget/); assert.match(location.querySelector('tfoot')!.textContent!, /\$35\.00/);
+    assert.match(location.textContent!, /Widget/); assert.match(location.querySelector('tfoot')!.textContent!, new RegExp(moneyPattern(3500)));
     assert.doesNotMatch(location.textContent!, /Foreign item/);
     const lot = screen.getByRole('table', { name: 'Value by lot' });
-    assert.deepEqual(Array.from(lot.querySelectorAll('tbody tr > *'), c => c.textContent).slice(3), ['15', '$80.00', '$5.33', 'GR-1', '2']);
+    assert.deepEqual(Array.from(lot.querySelectorAll('tbody tr > *'), c => c.textContent).slice(3), ['15', expectedMoney(8000), expectedMoney(533), 'GR-1', '2']);
     act(() => useAuthStore.setState({ currentWorkspaceId: 'new-book' }));
     assert.equal(screen.queryByRole('table'), null, 'old untagged records cannot be claimed by the next workspace');
     assert.match(screen.getByRole('status').textContent!, /Loading/);

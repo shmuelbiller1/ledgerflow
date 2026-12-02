@@ -35,7 +35,7 @@ export type PresenceLeft = { uid: string; left: boolean };
 const ROLES = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
 
 export const presenceBeatCommand: CommandDefinition<typeof presenceBeatInput, PresenceBeat> = {
-  name: 'presence.beat',
+  name: 'presence.beat', apiKeyScope: 'write:workspaces',
   input: presenceBeatInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: z.output<typeof presenceBeatInput>) {
@@ -69,7 +69,7 @@ export const presenceBeatCommand: CommandDefinition<typeof presenceBeatInput, Pr
 };
 
 export const presenceLeaveCommand: CommandDefinition<typeof presenceLeaveInput, PresenceLeft> = {
-  name: 'presence.leave',
+  name: 'presence.leave', apiKeyScope: 'write:workspaces',
   input: presenceLeaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx) {

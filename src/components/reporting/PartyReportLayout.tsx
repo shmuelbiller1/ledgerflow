@@ -4,6 +4,9 @@ import { Download, Search, LucideIcon } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import type { LedgerKey } from '../../lib/ledgerCollections';
 import { useReportText, fill } from './useReportText';
 
 export interface ColumnDef<T> {
@@ -42,6 +45,15 @@ export interface PartyReportLayoutProps<T> {
   getRowId?: (item: T, index: number) => string;
   /** Columns (cents) to total in a footer row over the rows shown, e.g. ['balanceCents'] (I-14) */
   sumKeys?: Array<keyof T & string>;
+  /**
+   * R-11 / #926: the lists this report reads that can be capped in this browser. When one was
+   * capped the report says so above the table, so a short list is not read as the whole ledger.
+   */
+  cappedCollections?: readonly LedgerKey[];
+  /** what those lists make, e.g. "this balance summary" (only used with `cappedCollections`) */
+  cappedWhat?: string;
+  /** the id the capped note is found by in tests, e.g. "customer-balance-summary-capped" */
+  cappedTestId?: string;
 }
 
 export function PartyReportLayout<T>({
@@ -69,8 +81,16 @@ export function PartyReportLayout<T>({
   emptyMessage = 'No records found matching criteria.',
   getRowId = (_, i) => String(i),
   sumKeys = [],
+  cappedCollections,
+  cappedWhat = 'this report',
+  cappedTestId = 'party-report-capped',
 }: PartyReportLayoutProps<T>) {
   const reportText = useReportText();
+  // the header cards and the footer must read in the same currency as the cells. A caller that passes
+  // `currency` is followed; one that does not (Journal Sheet, Depreciation Ledger, Budget vs Actual) falls
+  // back to the book currency, never to a hardcoded USD (R-11 / #926 family).
+  const bookCurrency = useBookCurrency();
+  const moneyCurrency = currency || bookCurrency;
   // R-5: a year of rows draws its first page at once; the footer totals and the export keep every row
   const paged = usePagedRows(data, `${startDate || ''}|${endDate || ''}|${asOfDate || ''}|${searchTerm || ''}`);
   return (
@@ -89,21 +109,21 @@ export function PartyReportLayout<T>({
 
         <div className="flex flex-wrap items-center gap-4">
           <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
               {totalLabel}
             </div>
             <div className="text-base font-mono font-bold text-neutral-900 dark:text-white">
-              {totalDisplay ?? formatCurrency(totalAmountCents, currency)}
+              {totalDisplay ?? formatCurrency(totalAmountCents, moneyCurrency)}
             </div>
           </div>
 
           {secondaryTotalLabel && secondaryTotalCents !== undefined && (
             <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-              <div className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+              <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
                 {secondaryTotalLabel}
               </div>
               <div className="text-base font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                {formatCurrency(secondaryTotalCents, currency)}
+                {formatCurrency(secondaryTotalCents, moneyCurrency)}
               </div>
             </div>
           )}
@@ -133,7 +153,7 @@ export function PartyReportLayout<T>({
 
         {onAsOfDateChange && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
+            <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
             <input aria-label={reportText('r.as-of-date-3', 'As of Date')}
               type="date"
               value={asOfDate || ''}
@@ -146,7 +166,7 @@ export function PartyReportLayout<T>({
         {onStartDateChange && onEndDateChange && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
+              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
               <input aria-label={reportText('r.from-date', 'From date')}
                 type="date"
                 value={startDate || ''}
@@ -155,7 +175,7 @@ export function PartyReportLayout<T>({
               />
             </label>
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-[11px] font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
+              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
               <input aria-label={reportText('r.to-date', 'To date')}
                 type="date"
                 value={endDate || ''}
@@ -167,6 +187,10 @@ export function PartyReportLayout<T>({
         )}
       </div>
 
+      {cappedCollections && cappedCollections.length > 0 && (
+        <CappedCollectionsNote testId={cappedTestId} keys={cappedCollections} what={cappedWhat} />
+      )}
+
       {/* Report Table */}
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden shadow-xs">
         {/* the table scrolls inside its box so the header (and totals) stay in view (I-14) */}
@@ -175,7 +199,7 @@ export function PartyReportLayout<T>({
 caption={title}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
-headRowClassName={"sticky top-0 z-10 bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-[10px]"}
+headRowClassName={"sticky top-0 z-10 bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-xs"}
 bodyClassName={"divide-y divide-neutral-100 dark:divide-neutral-800"}
 rows={paged.visible.map((item, index) => { const rowKey = getRowId(item, index);
 return { item, index, rowKey }; })}
@@ -192,7 +216,7 @@ footer={sumKeys.length > 0 && data.length > 0 && <><tr>
                   {columns.map((col, i) => (
                     <td key={col.key} className={`px-4 py-3 ${col.align === 'right' ? 'text-right font-mono' : col.align === 'center' ? 'text-center' : 'text-left'}`}>
                       {(sumKeys as string[]).includes(col.key)
-                        ? formatCurrency(data.reduce((sum, item) => sum + (Number((item as Record<string, unknown>)[col.key]) || 0), 0))
+                        ? formatCurrency(data.reduce((sum, item) => sum + (Number((item as Record<string, unknown>)[col.key]) || 0), 0), moneyCurrency)
                         : i === 0 ? fill(reportText('r.total-0', 'Total ({0})'), { 0: data.length }) : ''}
                     </td>
                   ))}
@@ -215,3 +239,6 @@ columns={[
     </div>
   );
 }
+
+export { RegisteredReportView } from './RegisteredReportView';
+

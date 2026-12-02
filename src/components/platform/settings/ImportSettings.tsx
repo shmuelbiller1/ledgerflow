@@ -479,7 +479,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   )}
                 >
                   <span className="block font-bold text-sm text-[var(--text)]">{IMPORT_DEFINITIONS[k].label}</span>
-                  <span className="block text-[11px] text-[var(--muted)] mt-1">{KIND_HELP[k]}</span>
+                  <span className="block text-xs text-[var(--muted)] mt-1">{KIND_HELP[k]}</span>
                 </button>
               );
             })}
@@ -508,7 +508,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
           </div>
           {readingFile && <p role="status" className="text-xs text-[var(--muted)]">Reading {readingFile}…</p>}
           {fileError && <p role="alert" className="text-xs text-[var(--neg)]">{fileError} Choose a file to try again.</p>}
-          <p className="text-[11px] text-[var(--muted)]">The first row must be the column names. Up to {MAX_IMPORT_ROWS} rows per file. For customers and vendors you can also choose an address book: a vCard (.vcf) from your phone, Outlook or Apple Contacts, or the CSV Google Contacts exports — names, emails, phones and addresses are matched for you and every contact is still checked before anything is saved.</p>
+          <p className="text-xs text-[var(--muted)]">The first row must be the column names. Up to {MAX_IMPORT_ROWS} rows per file. For customers and vendors you can also choose an address book: a vCard (.vcf) from your phone, Outlook or Apple Contacts, or the CSV Google Contacts exports — names, emails, phones and addresses are matched for you and every contact is still checked before anything is saved.</p>
         </div>
 
         {table.length > 1 && (
@@ -622,7 +622,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   ]}
                 />
                 {issuesAfterPreview.length > 200 && (
-                  <p className="border-t border-[var(--line)] px-3 py-2 text-[10px] text-[var(--muted)]">
+                  <p className="border-t border-[var(--line)] px-3 py-2 text-xs text-[var(--muted)]">
                     Showing the first 200 of {issuesAfterPreview.length} rows with problems. Fix these and check again to see the rest.
                   </p>
                 )}
@@ -639,7 +639,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   <h4 className="text-xs font-bold text-[var(--text)]">
                     First {previewRows.length} row{previewRows.length === 1 ? '' : 's'} to review
                   </h4>
-                  <p className="text-[11px] text-[var(--muted)]">
+                  <p className="text-xs text-[var(--muted)]">
                     Nothing is written yet. A row marked <strong>Will be refused</strong> is not imported until the file is fixed,
                     and its reason is shown in the row. The server checks again for existing records when you import.
                     {refused > 0 && <> <strong className="text-[var(--neg)]">{refused}</strong> of these {previewRows.length > 1 ? `${previewRows.length} shown` : 'shown'} will be refused.</>}
@@ -759,11 +759,11 @@ columns={[
       {recent.length > 0 && (
         <section className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-3" aria-labelledby="recent-imports">
           <h2 id="recent-imports" className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2"><History size={16} aria-hidden="true" /> Recent imports</h2>
-          <p className="text-[11px] text-[var(--muted)]">Undo removes the imported records nothing uses yet; records already on invoices, bills or ledger entries are kept.</p>
+          <p className="text-xs text-[var(--muted)]">Undo removes the imported records nothing uses yet; records already on invoices, bills or ledger entries are kept.</p>
           <ul className="divide-y divide-[var(--line)]">
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
-                <span className="text-[var(--text)]">{r.description}<span className="block text-[11px] text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
+                <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
                 <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">
                   <Undo2 size={14} aria-hidden="true" /> Undo
                 </button>

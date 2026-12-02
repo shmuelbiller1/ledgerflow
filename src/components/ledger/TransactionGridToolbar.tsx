@@ -84,7 +84,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
               <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={menuItem} onClick={() => setCompactMode(!isCompactMode)}>Compact rows {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
               <button type="button" role="menuitemcheckbox" aria-checked={isProMode} className={menuItem} onClick={() => setProMode(!isProMode)}>More detail per row {isProMode && <Check aria-hidden="true" size={14} />}</button>
               <div className="my-1 border-t border-[var(--line)]" />
-              <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onAction?.('open-command-center'); }}>Command center <kbd className="text-[10px] text-[var(--muted)]">Ctrl K</kbd></button>
+              <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onAction?.('open-command-center'); }}>Command center <kbd className="text-xs text-[var(--muted)]">Ctrl K</kbd></button>
             </div>
           )}
         </div>

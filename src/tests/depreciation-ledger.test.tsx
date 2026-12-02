@@ -4,6 +4,7 @@
  * with totals.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -55,8 +56,8 @@ describe('Asset depreciation ledger', () => {
     render(<DepreciationLedgerReportView />);
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-31' } });
-    assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', /\$12,000\.00\$1,200\.00\$400\.00\$1,600\.00\$10,400\.00/);
-    assert.match(screen.getByRole('rowheader', { name: 'Total' }).parentElement!.textContent || '', /\$14,400\.00\$1,300\.00\$500\.00\$1,800\.00\$12,600\.00/);
+    assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1200000)}${moneyPattern(120000)}${moneyPattern(40000)}${moneyPattern(160000)}${moneyPattern(1040000)}`));
+    assert.match(screen.getByRole('rowheader', { name: 'Total' }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1440000)}${moneyPattern(130000)}${moneyPattern(50000)}${moneyPattern(180000)}${moneyPattern(1260000)}`));
     assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed 2026-03-15/);
   });
 });

@@ -6,7 +6,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 
@@ -32,7 +32,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
   useLedgerCollections('bills', 'invoices');
   const [documentId, setDocumentId] = useState('');
   const [cashAccountId, setCashAccountId] = useState('');
-  const [amount, setAmount] = useState((target.remainingCents / 100).toFixed(2));
+  const [amount, setAmount] = useState(formatDecimal(target.remainingCents, target.currency || 'USD'));
   const [date, setDate] = useState(getLocalDateISO());
   const [busy, setBusy] = useState(false);
   const { dialogProps, titleId } = useDialog(onClose);
@@ -52,9 +52,9 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountCents = TruthEngine.parseAmountToCents(amount || '0');
+    const amountCents = TruthEngine.parseAmountToCents(amount || '0', target.currency || 'USD'); // MU-01: the credit's minor units
     if (!amountCents || amountCents <= 0) return toast.error('Enter an amount');
-    if (amountCents > target.remainingCents) return toast.error(`Only ${formatCurrency(target.remainingCents)} is left on this credit`);
+    if (amountCents > target.remainingCents) return toast.error(`Only ${formatCurrency(target.remainingCents, target.currency)} is left on this credit`);
     if (target.mode === 'apply' && !documentId) return toast.error(`Choose the ${documentLabel}`);
     if (target.mode === 'refund' && !cashAccountId) return toast.error('Choose the bank or cash account');
     setBusy(true);
@@ -67,7 +67,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         method: 'POST',
         body,
       });
-      toast.success(target.mode === 'apply' ? `Applied ${formatCurrency(amountCents)} to the ${documentLabel}` : `Refund of ${formatCurrency(amountCents)} recorded`);
+      toast.success(target.mode === 'apply' ? `Applied ${formatCurrency(amountCents, target.currency)} to the ${documentLabel}` : `Refund of ${formatCurrency(amountCents, target.currency)} recorded`);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -82,14 +82,14 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-          <p className="text-xs text-[var(--muted)]">{target.partyName} · {formatCurrency(target.remainingCents)} left</p>
+          <p className="text-xs text-[var(--muted)]">{target.partyName} · {formatCurrency(target.remainingCents, target.currency)} left</p>
         </div>
         {target.mode === 'apply' ? (
           <div className="space-y-1">
             <label htmlFor="credit-document" className="text-xs font-bold">Open {documentLabel}</label>
             <select id="credit-document" value={documentId} onChange={e => setDocumentId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
               <option value="">Choose…</option>
-              {openDocuments.map(d => <option key={d.id} value={d.id}>{d.label} · {formatCurrency(d.dueCents)} due</option>)}
+              {openDocuments.map(d => <option key={d.id} value={d.id}>{d.label} · {formatCurrency(d.dueCents, target.currency)} due</option>)}
             </select>
             {openDocuments.length === 0 && <p className="text-xs text-[var(--muted)]">No open {documentLabel}s for {target.partyName || 'this contact'} in this currency.</p>}
           </div>

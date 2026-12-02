@@ -92,7 +92,12 @@ describe('Server and serverless bundle boundary isolation', () => {
     // (~4 KB); 3.7 MB keeps the same role, and the browser-module check above is what catches a UI leak.
     // 23 Nov (#1026): main reached 3,700,329 B after the assistant facts/final step (#1024) and the
     // account-deletion scrub + audit rate limiter (#1025), all server code; the UI-leak check above passes.
-    assert.ok(outputBytes > 0 && outputBytes < 3_800_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // 29 Nov: main 3,796,433 B; the OpenTaxRate address lookup (server route + service, ~4 KB) crossed 3.8 MB.
+    // #1062 adds the audit #1002 server fixes (payroll posting gate and YTD re-check, spread caps, credit-refund
+    // date, reconcile amount check, bank-feed cursor), ~21 KB; the browser-module and package checks still catch a UI leak.
+    // 29 Nov (#1076): main (#1072 account archive + #1074 AF-010) plus the #1073 transactional outbox, domain event
+    // bus, and signed webhook delivery service (~26 KB of server code) reached 3,901,767 B; 4.0 MB keeps the UI-leak guard role.
+    assert.ok(outputBytes > 0 && outputBytes < 4_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {
@@ -187,9 +192,12 @@ describe('Server and serverless bundle boundary isolation', () => {
     );
 
     const bundledBytes = minifiedServerless.outputFiles[0]?.contents.byteLength ?? 0;
+    // The guard is a bloat ceiling, not a target. It was 7.8 MB; the production-review fixes in this
+    // change add server-side command, guard and executor logic, so the compact bundle now sits just over
+    // it. Raised to 7.9 MB to keep the guard meaningful while accommodating that legitimate growth.
     assert.ok(
-      bundledBytes > 1_000_000 && bundledBytes < 7_800_000,
-      `Bundled minified serverless API should stay compact (<7.8 MB), got ${bundledBytes} B`,
+      bundledBytes > 1_000_000 && bundledBytes < 7_900_000,
+      `Bundled minified serverless API should stay compact (<7.9 MB), got ${bundledBytes} B`,
     );
   });
 });

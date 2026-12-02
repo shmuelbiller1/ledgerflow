@@ -5,7 +5,7 @@
  * screen recomputes and compares). One filed return per period.
  */
 import crypto from 'crypto';
-import type { DocumentData, Firestore } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { buildTaxReturn } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { writeServerAuditLog } from './auditLogService';
@@ -73,7 +73,24 @@ export function taxReturnId(workspaceId: string, startDate: string, endDate: str
   return `${workspaceId}_tax_${startDate}_${endDate}${scope}`;
 }
 
-export async function fileTaxReturn(db: Firestore, input: { workspaceId: string; uid: string; startDate: string; endDate: string; reference?: string; registration?: string }) {
+export interface TaxReturnFilingInput {
+  workspaceId: string;
+  uid: string;
+  startDate: string;
+  endDate: string;
+  reference?: string;
+  registration?: string;
+}
+
+export interface PreparedTaxReturnFiling {
+  input: TaxReturnFilingInput;
+  workspace: DocumentData;
+  isSalesTaxReg: boolean;
+  stateReturn?: ReturnType<typeof usSalesTaxReturn>;
+  computed: Awaited<ReturnType<typeof computeWorkspaceTaxReturn>>;
+}
+
+export async function prepareTaxReturnFiling(db: Firestore, input: TaxReturnFilingInput): Promise<PreparedTaxReturnFiling> {
   const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!workspace) throw new TaxReturnError(404, 'Workspace not found');
   if (!['owner', 'accountant'].includes(workspaceRole(workspace, input.uid))) throw new TaxReturnError(403, 'Only owners and accountants file tax returns');
@@ -90,7 +107,6 @@ export async function fileTaxReturn(db: Firestore, input: { workspaceId: string;
       throw new TaxReturnError(400, `${input.registration} is not one of this workspace's VAT registrations in force from ${input.startDate} to ${input.endDate}`);
     }
   }
-  const ref = db.collection('taxReturns').doc(taxReturnId(input.workspaceId, input.startDate, input.endDate, input.registration));
   const worldId = (workspace.dimensions as Array<{ id: string; isWorld?: boolean }> | undefined)?.find(d => d.isWorld)?.id || 'world';
   let stateReturn: ReturnType<typeof usSalesTaxReturn> | undefined;
   let computed: Awaited<ReturnType<typeof computeWorkspaceTaxReturn>>;
@@ -141,16 +157,28 @@ export async function fileTaxReturn(db: Firestore, input: { workspaceId: string;
       typeof workspace.currency === 'string' && workspace.currency ? workspace.currency : 'USD',
     );
   }
+  return { input, workspace, isSalesTaxReg, stateReturn, computed };
+}
+
+export async function commitPreparedTaxReturnFiling(db: Firestore, prepared: PreparedTaxReturnFiling, outerTx?: DbTransaction) {
+  const { input, workspace, isSalesTaxReg, stateReturn, computed } = prepared;
+  const ref = db.collection('taxReturns').doc(taxReturnId(input.workspaceId, input.startDate, input.endDate, input.registration));
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
   // CON-4b review: the period check and the create in one transaction (serializable, retried from the start), so a
   // whole-workspace filing and a registration's filing for the same period cannot both go through
-  return db.runTransaction(async t => {
+  return run(async t => {
     if ((await t.get(ref)).exists) throw new TaxReturnError(409, 'A return for this period was already filed');
-    const samePeriod = (await t.get(db.collection('taxReturns').where('workspaceId', '==', input.workspaceId))).docs
-      .map(d => d.data()).filter(r => r.startDate === input.startDate && r.endDate === input.endDate);
-    if (samePeriod.some(r => !r.registration) || (!input.registration && samePeriod.length > 0)) {
-      throw new TaxReturnError(409, input.registration
-        ? 'A return for the whole workspace was already filed for this period'
-        : 'Returns for single registrations were already filed for this period; file each registration\'s return apart');
+    const overlaps = (await t.get(db.collection('taxReturns').where('workspaceId', '==', input.workspaceId))).docs
+      .map(d => d.data()).filter(r => r.startDate <= input.endDate && input.startDate <= r.endDate);
+    if (input.registration) {
+      if (overlaps.some(r => !r.registration)) {
+        throw new TaxReturnError(409, 'A return for the whole workspace was already filed for an overlapping period');
+      }
+      if (overlaps.some(r => r.registration === input.registration)) {
+        throw new TaxReturnError(409, 'A return for this registration was already filed for an overlapping period');
+      }
+    } else if (overlaps.length > 0) {
+      throw new TaxReturnError(409, 'Returns for single registrations were already filed for an overlapping period; file each registration\'s return apart');
     }
     const kind: 'sales_tax' | 'vat' | undefined = input.registration ? (isSalesTaxReg ? 'sales_tax' : 'vat') : undefined;
     const filed = {
@@ -176,6 +204,11 @@ export async function fileTaxReturn(db: Firestore, input: { workspaceId: string;
     }, { db, tx: t });
     return { id: ref.id, ...filed };
   });
+}
+
+export async function fileTaxReturn(db: Firestore, input: TaxReturnFilingInput, outerTx?: DbTransaction) {
+  const prepared = await prepareTaxReturnFiling(db, input);
+  return commitPreparedTaxReturnFiling(db, prepared, outerTx);
 }
 
 export type FiledTaxReturn = Awaited<ReturnType<typeof fileTaxReturn>>;

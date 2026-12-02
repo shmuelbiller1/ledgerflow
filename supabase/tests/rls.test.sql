@@ -1413,6 +1413,132 @@ begin
   end if;
 end $cmd1$;
 
+do $evt1$
+declare
+  t text;
+  role_name text;
+  empty_deleted_rejected boolean := false;
+  unbalanced_home_rejected boolean := false;
+  jpy_base bigint;
+begin
+  foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
+    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions',
+    'integrationInboxEvents', 'extensionRecords', 'transaction_lines'] loop
+    if not exists (
+      select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
+    ) then
+      raise exception 'FAIL EVT-1: public.% missing or RLS disabled', t;
+    end if;
+    foreach role_name in array array['anon', 'authenticated', 'lf_sandbox'] loop
+      if has_any_column_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE')
+        or has_table_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE, DELETE') then
+        raise exception 'FAIL EVT-1: % has direct table privilege on public.%', role_name, t;
+      end if;
+    end loop;
+  end loop;
+
+  -- #1073 §1A: postable row with deletedAt:"" cannot bypass lf_enforce_balanced_ledger, and CUR-1
+  -- minor-unit scaling settles foreign JPY (0 digits) into USD (2 digits) accurately.
+  perform set_config('request.jwt.claims', '', true);
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-empty-deletedat-bypass',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","deletedAt":"","lines":[{"accountId":"a2","amountCents":500},{"accountId":"a-fx","amountCents":-400}]}'::jsonb
+    );
+  exception when others then
+    empty_deleted_rejected := true;
+  end;
+  if not empty_deleted_rejected then
+    raise exception 'FAIL #1073 1A: deletedAt empty string bypassed balanced-entry trigger';
+  end if;
+
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-unbalanced-home',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","lines":[{"accountId":"a2","amountCents":500,"baseAmountCents":500},{"accountId":"a-fx","amountCents":-500,"baseAmountCents":-499}]}'::jsonb
+    );
+  exception when others then
+    unbalanced_home_rejected := true;
+  end;
+  if not unbalanced_home_rejected then
+    raise exception 'FAIL #1073 1A: unbalanced baseAmountCents accepted on public.transactions';
+  end if;
+
+  insert into public."transactions" (id, data) values (
+    '1073-cur1-jpy-usd',
+    '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","currency":"JPY","exchangeRate":0.0067,"customerId":"cust-proj-1","dimensions":{"dept":"ops"},"lines":[{"accountId":"a2","amountCents":1000000,"dimensions":{"region":"il"}},{"accountId":"a-fx","amountCents":-1000000}]}'::jsonb
+  );
+  select ((data->'lines'->0->>'baseAmountCents')::bigint) into jpy_base
+    from public."transactions" where id = '1073-cur1-jpy-usd';
+  if jpy_base is distinct from 670000 then
+    raise exception 'FAIL #1073 1A CUR-1: expected JPY->USD settled baseAmountCents 670000, got %', jpy_base;
+  end if;
+
+  -- #1073 §4 DB-1: generated scalar columns and trigger-maintained transaction_lines projection.
+  if not exists (
+    select 1 from public."transactions"
+     where id = '1073-cur1-jpy-usd'
+       and book_date = '2026-03-10'
+       and status = 'completed'
+       and party_id = 'cust-proj-1'
+  ) then
+    raise exception 'FAIL #1073 DB-1: transactions generated scalar columns mismatch';
+  end if;
+
+  if not exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1'
+       and transaction_id = '1073-cur1-jpy-usd'
+       and line_idx = 0
+       and is_postable = true
+       and book_date = '2026-03-10'
+       and account_id = 'a2'
+       and amount_cents = 1000000
+       and base_amount_cents = 670000
+       and party_id = 'cust-proj-1'
+       and dimensions @> '{"dept":"ops","region":"il"}'::jsonb
+  ) then
+    raise exception 'FAIL #1073 DB-1: transaction_lines insert projection mismatch';
+  end if;
+
+  update public."transactions"
+     set data = jsonb_set(data, '{status}', '"void"'::jsonb, true)
+   where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd' and is_postable = true
+  ) then
+    raise exception 'FAIL #1073 DB-1: voided entry remained is_postable in transaction_lines';
+  end if;
+
+  delete from public."transactions" where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd'
+  ) then
+    raise exception 'FAIL #1073 DB-1: deleted entry remained in transaction_lines';
+  end if;
+
+  -- Ordinary transaction with no metadata flags must project is_postable = true cleanly (never SQL NULL).
+  insert into public."transactions" (id, data) values (
+    '1073-db1-ordinary-no-metadata',
+    '{"workspaceId":"ws1","date":"2026-03-11","lines":[{"accountId":"a2","amountCents":250},{"accountId":"a-fx","amountCents":-250}]}'::jsonb
+  );
+  if not exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1'
+       and transaction_id = '1073-db1-ordinary-no-metadata'
+       and line_idx = 0
+       and id = '1073-db1-ordinary-no-metadata:0'
+       and is_postable = true
+       and amount_cents = 250
+       and base_amount_cents = 250
+  ) then
+    raise exception 'FAIL #1073 DB-1: ordinary entry without metadata failed projection';
+  end if;
+  delete from public."transactions" where id = '1073-db1-ordinary-no-metadata';
+end $evt1$;
+
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

@@ -145,7 +145,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
           </p>
         </div>
 
-        <div className="relative z-10 font-mono text-[11px] font-bold text-white/50 tracking-[0.2em] uppercase">
+        <div className="relative z-10 font-mono text-xs font-bold text-white/50 tracking-[0.2em] uppercase">
           {t('auth.hero.footer')}
         </div>
       </section>
@@ -179,7 +179,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
               <form onSubmit={handleEmailAction} className="flex flex-col gap-4" aria-label={isRegistering ? t('auth.form.register') : t('auth.form.signin')}>
                 {isRegistering && !registrationAllowed && (
                   <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs font-semibold leading-relaxed mb-2 shadow-sm">
-                    <p className="font-bold flex items-center gap-1.5 uppercase text-[10px] tracking-wider text-amber-950">{t('auth.limit.title')}</p>
+                    <p className="font-bold flex items-center gap-1.5 uppercase text-xs tracking-wider text-amber-950">{t('auth.limit.title')}</p>
                     <p className="mt-1">{fillOnboarding(
                       t('auth.limit.body'),
                       { limit: maxRegistrationLimit, total: totalSystemUsers })}</p>

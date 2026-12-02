@@ -1,11 +1,9 @@
-import { deferEffects } from '../services/sandboxEffects';
 import { z } from 'zod';
 import type { Transaction } from '../db/firestore';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { formatMoney } from '../../lib/moneyFormat';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { findPaymentType } from '../../lib/paymentTypes';
-import { afterPaymentRecorded, paymentEffectIntents } from '../services/afterPayment';
 import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
@@ -132,7 +130,7 @@ async function previewPayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
 }
 
 export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput, PaymentResult, PreparedPayment> = {
-  name: 'payment.receive',
+  name: 'payment.receive', apiKeyScope: 'write:transactions',
   input: paymentReceiveInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   // the legacy route skipped its role check for a platform admin (audit F4/F5 pin that)
@@ -168,12 +166,6 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
         : /NOT_FOUND|not found/i.test(message) ? 404 : 400;
       throw Object.assign(new Error(message), { status });
     }
-    const payment = { ...result.payment, id: result.paymentId };
-    const options = { remittance: Boolean(_input.sendRemittance) };
-    deferEffects(ctx.db, paymentEffectIntents(ctx.workspace, payment, options), ctx.afterCommit, async () => {
-      const remittance = await afterPaymentRecorded(ctx.db, payment, ctx.actor, options);
-      return _input.sendRemittance ? { remittance } : undefined;
-    });
     return result;
   },
   preview: previewPayment,
@@ -231,14 +223,14 @@ const creditApplyInput = z.object({
 }).strict();
 
 export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInput, Record<string, unknown>> = {
-  name: 'payment.creditapply',
+  name: 'payment.creditapply', apiKeyScope: 'write:transactions',
   input: creditApplyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId });
+    return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -274,14 +266,14 @@ const creditRefundInput = z.object({
 }).strict();
 
 export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundInput, Record<string, unknown>> = {
-  name: 'payment.creditrefund',
+  name: 'payment.creditrefund', apiKeyScope: 'write:transactions',
   input: creditRefundInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return refundCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return refundCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -314,13 +306,12 @@ const creditAutoApplyInput = z.object({
 }).strict();
 
 export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAutoApplyInput, Awaited<ReturnType<typeof autoApplyCredits>>> = {
-  name: 'payment.creditsautoapply',
+  name: 'payment.creditsautoapply', apiKeyScope: 'write:transactions',
   input: creditAutoApplyInput,
   roles: [...LEDGER_WRITERS],
-  async handler(ctx, _tx, input) {
-    // The service applies each credit in its own transaction; the route wrote one summary line after
-    // that (not inside it), and this writes the same line in the same place: after the applications.
-    const result = await autoApplyCredits(ctx.db, { workspaceId: ctx.workspaceId, kind: input.kind, partyId: input.partyId, uid: ctx.actor });
+  async handler(ctx, tx, input) {
+    // Runs in the caller's command transaction so ledger updates, summary audit line, and outbox event commit atomically.
+    const result = await autoApplyCredits(ctx.db, { workspaceId: ctx.workspaceId, kind: input.kind, partyId: input.partyId, uid: ctx.actor }, tx);
     if (result.applications.length) {
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId,
@@ -333,7 +324,7 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
           applications: result.applications,
           description: `Applied ${result.totalCents} cents of open credits to ${result.applications.length} ${input.kind === 'vendor' ? 'bill' : 'invoice'} line(s)`,
         },
-      }, { db: ctx.db });
+      }, { db: ctx.db, tx });
     }
     return result;
   },
@@ -365,14 +356,14 @@ const depositInput = z.object({
 }).strict();
 
 export const paymentDepositCommand: CommandDefinition<typeof depositInput, Awaited<ReturnType<typeof createDeposit>>> = {
-  name: 'payment.deposit',
+  name: 'payment.deposit', apiKeyScope: 'write:transactions',
   input: depositInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return createDeposit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return createDeposit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {
@@ -405,17 +396,17 @@ const applyInput = z.object({
 }).strict();
 
 export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<ReturnType<typeof applyUnappliedPayment>>> = {
-  name: 'payment.apply',
+  name: 'payment.apply', apiKeyScope: 'write:transactions',
   input: applyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
   resolveDate: todayInWorkspace,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, date, ...rest } = input;
     return applyUnappliedPayment(ctx.db, {
       ...rest, date: date || ctx.effectiveDate || todayInWorkspace(ctx),
       workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId,
-    });
+    }, tx);
   },
   async preview(ctx, input) {
     const total = input.allocations.reduce((sum, allocation) => sum + allocation.amountCents, 0);
@@ -450,13 +441,13 @@ const voidInput = z.object({
 }).strict();
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {
-  name: 'payment.void',
+  name: 'payment.void', apiKeyScope: 'write:transactions',
   input: voidInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {

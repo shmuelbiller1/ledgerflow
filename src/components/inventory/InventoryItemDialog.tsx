@@ -1,5 +1,6 @@
 import DocumentDefaultsEditor from '../common/DocumentDefaultsEditor';
 import { itemDocumentDefaultsOf } from '../../lib/documentDefaults';
+import { amountStep, minorToMajor } from '../../lib/utils';
 import { useNativeFormErrors } from '../../hooks/useNativeFormErrors';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -35,10 +36,12 @@ interface InventoryItemDialogProps {
   onAdjust: (item: InventoryItem) => void;
   /** ISS-130: the cost of stock on hand changes only by a revaluation (owners and accountants) */
   onRevalue?: (item: InventoryItem) => void;
+  /** MU-01: the books' currency, whose minor units the cost and price are typed in */
+  currency?: string;
 }
 
 /** The add / edit item form of the Inventory screen (F-16: moved out of Inventory.tsx). */
-export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
+export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = 'USD', onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
   const { formRef, clearFieldError } = useNativeFormErrors(open);
   // ISS-130: with stock on hand the cost is on the books; it changes by a revaluation, never by this form
   // ISS-130: stock above zero has a value on the books; its cost changes only through a revaluation
@@ -122,7 +125,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               </div>
               <form ref={formRef} onSubmit={event => { if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="sm:col-span-2 space-y-2">
-                  <label htmlFor="inv-item-name" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Item Name</label>
+                  <label htmlFor="inv-item-name" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Item Name</label>
                   <input 
                     id="inv-item-name" dir="auto"
                     name="name" 
@@ -132,7 +135,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-sku" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">SKU</label>
+                  <label htmlFor="inv-sku" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">SKU</label>
                   <input 
                     id="inv-sku"
                     name="sku" 
@@ -142,7 +145,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-category" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Category</label>
+                  <label htmlFor="inv-category" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Category</label>
                   <input 
                     id="inv-category"
                     name="category" 
@@ -152,50 +155,50 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-item-type" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Kind</label>
+                  <label htmlFor="inv-item-type" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Kind</label>
                   <select id="inv-item-type" name="itemType" defaultValue={editingItem?.itemType || 'stock'} disabled={Boolean(editingItem?.quantityAtHand)}
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
                     <option value="stock">Stock item (counted, costed when sold)</option>
                     <option value="service">Service (no stock: fills the price on invoices)</option>
                   </select>
-                  {Boolean(editingItem?.quantityAtHand) && <p className="text-[10px] text-[var(--muted)]">It has stock on hand, so it stays a stock item.</p>}
+                  {Boolean(editingItem?.quantityAtHand) && <p className="text-xs text-[var(--muted)]">It has stock on hand, so it stays a stock item.</p>}
                 </div>
                 <datalist id="inv-category-options">
                   {categories.map(c => <option key={c} value={c} />)}
                 </datalist>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-cost" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Cost ($)</label>
+                  <label htmlFor="inv-unit-cost" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Unit Cost ({currency})</label>
                   <input 
                     id="inv-unit-cost"
                     name="unitCost" 
                     type="number" 
-                    step="0.01" 
-                    defaultValue={editingItem ? editingItem.unitCostCents / 100 : undefined}
+                    step={amountStep(currency)}
+                    defaultValue={editingItem ? minorToMajor(editingItem.unitCostCents, currency) : undefined}
                     required 
                     readOnly={costLocked}
                     aria-describedby={costLocked ? 'inv-unit-cost-locked' : undefined}
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold read-only:opacity-70" 
                   />
-                  {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-[10px] text-[var(--muted)]">
+                  {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     It has stock on hand, so its cost is on the books: change it with a revaluation, which posts the difference.
                     {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-emerald-700 hover:underline">Revalue cost</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-price" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unit Price ($)</label>
+                  <label htmlFor="inv-unit-price" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Unit Price ({currency})</label>
                   <input 
                     id="inv-unit-price"
                     name="unitPrice" 
                     type="number" 
-                    step="0.01" 
-                    defaultValue={editingItem ? editingItem.unitPriceCents / 100 : undefined}
+                    step={amountStep(currency)}
+                    defaultValue={editingItem ? minorToMajor(editingItem.unitPriceCents, currency) : undefined}
                     required 
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
                   />
                 </div>
                 {editingItem ? (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Quantity at Hand</p>
+                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Quantity at Hand</p>
                     <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}</span>
                       {canChangeStock && (
@@ -207,7 +210,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <label htmlFor="inv-quantity" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Opening stock</label>
+                    <label htmlFor="inv-quantity" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Opening stock</label>
                     <input
                       id="inv-quantity"
                       name="quantity"
@@ -219,33 +222,33 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       aria-describedby="inv-quantity-help"
                       className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold"
                     />
-                    <p id="inv-quantity-help" className="text-[10px] text-[var(--muted)]">{stockActionsAvailable ? 'Recorded at the unit cost against Opening Balance Equity.' : 'Opening stock needs a signed-in workspace. This item will start with zero stock.'}</p>
+                    <p id="inv-quantity-help" className="text-xs text-[var(--muted)]">{stockActionsAvailable ? 'Recorded at the unit cost against Opening Balance Equity.' : 'Opening stock needs a signed-in workspace. This item will start with zero stock.'}</p>
                   </div>
                 )}
                 <div className="space-y-2">
-                  <label htmlFor="inv-default-tax" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Default tax code</label>
+                  <label htmlFor="inv-default-tax" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Default tax code</label>
                   <select id="inv-default-tax" name="defaultTaxCodeId" defaultValue={editingItem?.defaultTaxCodeId || ''}
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
                     <option value="">No default (the invoice's tax choice)</option>
                     {taxCodes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
-                  <p className="text-[10px] text-[var(--muted)]">Choosing this item on an invoice fills this tax code; it can still be changed there.</p>
+                  <p className="text-xs text-[var(--muted)]">Choosing this item on an invoice fills this tax code; it can still be changed there.</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-tax-category" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Tax category</label>
+                  <label htmlFor="inv-tax-category" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Tax category</label>
                   <select id="inv-tax-category" name="productTaxCategory" defaultValue={editingItem?.productTaxCategory || ''}
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
                     <option value="">General goods (the default)</option>
                     {TAX_CATEGORIES.filter(c => c.id !== 'general').map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
-                  <p className="text-[10px] text-[var(--muted)]">Which kind of thing this is, so a state's taxability table (Reports → Tax) can treat it correctly. It never changes a price or a posting.</p>
+                  <p className="text-xs text-[var(--muted)]">Which kind of thing this is, so a state's taxability table (Reports → Tax) can treat it correctly. It never changes a price or a posting.</p>
                 </div>
                 <div className="md:col-span-2">
                   <DocumentDefaultsEditor side="item" value={documentDefaults} onChange={setDocumentDefaults} showTax={false} />
                   <input type="hidden" name="documentDefaults" value={JSON.stringify(documentDefaults)} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <span id="inv-bundle-label" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Bundle parts</span>
+                  <span id="inv-bundle-label" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Bundle parts</span>
                   <input type="hidden" name="bundleParts" value={JSON.stringify(parts)} />
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="inv-bundle-label">
                     <label htmlFor="inv-bundle-part" className="sr-only">Item to add as a bundle part</label>
@@ -271,23 +274,23 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       ))}
                     </ul>
                   )}
-                  {partsProblem && <p id="inv-bundle-parts-error" role="alert" className="text-[10px] text-amber-600">{partsProblem}</p>}
-                  <p className="text-[10px] text-[var(--muted)]">Record the parts and quantities that define this bundle. Automatic expansion into invoice lines is not available here; saving this configuration does not move stock or post an entry.</p>
-                  <label className="flex items-center gap-2 text-[10px] text-[var(--muted)]">
+                  {partsProblem && <p id="inv-bundle-parts-error" role="alert" className="text-xs text-amber-600">{partsProblem}</p>}
+                  <p className="text-xs text-[var(--muted)]">Record the parts and quantities that define this bundle. Automatic expansion into invoice lines is not available here; saving this configuration does not move stock or post an entry.</p>
+                  <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
                     <input type="checkbox" name="assembleOnDemand" defaultChecked={Boolean(editingItem?.assembleOnDemand)} />
                     Assemble on demand — the kit is built from its parts when it is needed (a note only; the Reports → Kit Assembly plan reads the parts’ stock)
                   </label>
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label htmlFor="inv-consignment" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Consignment</label>
+                  <label htmlFor="inv-consignment" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Consignment</label>
                   <select id="inv-consignment" name="consignment" defaultValue={editingItem?.consignment || ''}
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
                     {CONSIGNMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
-                  <p className="text-[10px] text-[var(--muted)]">Consignment stock is reported on Inventory at the item&rsquo;s cost; it never posts to the books by itself.</p>
+                  <p className="text-xs text-[var(--muted)]">Consignment stock is reported on Inventory at the item&rsquo;s cost; it never posts to the books by itself.</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-reorder-point" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Reorder Point</label>
+                  <label htmlFor="inv-reorder-point" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Reorder Point</label>
                   <input 
                     id="inv-reorder-point"
                     name="reorderPoint" 
@@ -298,10 +301,10 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <fieldset className="space-y-2 md:col-span-2">
-                  <legend className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Stock levels per location</legend>
+                  <legend className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Stock levels per location</legend>
                   <input type="hidden" name="locationLevels" value={levelsJson} />
                   {locationNodes.length === 0 && (
-                    <p className="text-[10px] text-[var(--muted)]">No locations yet — add Location values under Settings → Labels first.</p>
+                    <p className="text-xs text-[var(--muted)]">No locations yet — add Location values under Settings → Labels first.</p>
                   )}
                   {locationNodes.map(node => {
                     const problem = levelProblem(levelDrafts[node.id]?.min || '', levelDrafts[node.id]?.max || '');
@@ -320,13 +323,13 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                         value={levelDrafts[node.id]?.max || ''}
                         onChange={e => setLevelDrafts(prev => ({ ...prev, [node.id]: { min: prev[node.id]?.min || '', max: e.target.value } }))}
                         className="w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                      {problem && <p id={errorId} role="alert" className="text-[10px] text-amber-600">{problem}</p>}
+                      {problem && <p id={errorId} role="alert" className="text-xs text-amber-600">{problem}</p>}
                     </div>;
                   })}
-                  <p className="text-[10px] text-[var(--muted)]">When a location falls below its minimum, the reorder suggestions offer to top it up to the maximum. Blank leaves the location out; this never moves stock by itself.</p>
+                  <p className="text-xs text-[var(--muted)]">When a location falls below its minimum, the reorder suggestions offer to top it up to the maximum. Blank leaves the location out; this never moves stock by itself.</p>
                 </fieldset>
                 <div className="space-y-2">
-                  <label htmlFor="inv-uom" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">UOM (e.g. pack, kg)</label>
+                  <label htmlFor="inv-uom" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">UOM (e.g. pack, kg)</label>
                   <input 
                     id="inv-uom" dir="auto"
                     name="measurementUnit" 
@@ -342,7 +345,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </datalist>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-units-per-pkg" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Units per Package</label>
+                  <label htmlFor="inv-units-per-pkg" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Units per Package</label>
                   <input 
                     id="inv-units-per-pkg"
                     name="unitsPerPackage" 

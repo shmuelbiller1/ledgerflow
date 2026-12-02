@@ -80,6 +80,10 @@ describe('Past closing entries', () => {
 
   test('the year a closing date ends', () => {
     assert.deepEqual(['2026-12-31', '2026-06-30', '2028-02-29', '2027-02-28'].map(fiscalYearStart), ['2026-01-01', '2025-07-01', '2027-03-01', '2026-03-01']);
+    // a Feb 28 close in the year after a leap February starts on Mar 1, not Feb 29, so Feb 29 is not
+    // counted in both the prior year's close and this year's P&L
+    assert.equal(fiscalYearStart('2025-02-28'), '2024-03-01');
+    assert.equal(fiscalYearStart('2029-02-28'), '2028-03-01');
   });
 });
 

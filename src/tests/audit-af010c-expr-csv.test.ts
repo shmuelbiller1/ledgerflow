@@ -30,15 +30,17 @@ test('AF-010 expression evaluator: exact rational arithmetic and half-away-from-
   assert.throws(() => evaluateAmountExpression('(1'), /Unmatched opening/);
 });
 
-test('AF-010-F7 (P3): beyond Number safe range the evaluator loses its integer-cents guarantee', () => {
-  // 25 integer digits fit the 80-char limit; the decimal branch builds via Number(intPart), and
-  // every branch ends with Number(quotient), so beyond 2^53 the output is a rounded float, not exact
-  // cents. Unrealistic money magnitude, but the evaluator advertises exact BigInt arithmetic;
-  // fix direction: build BigInts without Number() and return a safe-integer check or BigInt result.
-  const out = evaluateAmountExpression('1234567890123456789012345.00');
-  assert.equal(Number.isSafeInteger(out), false, 'OBSERVED: non-safe-integer output from huge literal');
-  assert.equal(Number.isSafeInteger(evaluateAmountExpression('9007199254740993')), false,
-    'OBSERVED: the final Number() conversion cannot carry exact cents above 2^53');
+test('AF-010-F7 (P3): the evaluator returns exact integer cents or refuses', () => {
+  // fixed: numbers are built on BigInt only, and a result past Number's exact range is refused
+  // rather than returned as a rounded float.
+  assert.throws(() => evaluateAmountExpression('1234567890123456789012345.00'), /too large to hold exactly/);
+  assert.throws(() => evaluateAmountExpression('9007199254740993'), /too large to hold exactly/);
+  assert.throws(() => evaluateAmountExpression('-9007199254740993'), /too large to hold exactly/);
+  // the largest exact amount still reads, as do large decimals inside the range
+  assert.equal(evaluateAmountExpression('90071992547409.91'), Number.MAX_SAFE_INTEGER);
+  assert.equal(evaluateAmountExpression('12345678901234.56'), 1234567890123456);
+  assert.equal(evaluateAmountExpression('0.5 - 1.25'), -75);
+  assert.equal(evaluateAmountExpression('1234567890123.45 * 2'), 246913578024690);
 });
 
 test('AF-010 CSV parser: RFC 4180 core, delimiter detection and whole-file refusal', () => {

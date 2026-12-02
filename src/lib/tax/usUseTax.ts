@@ -17,7 +17,7 @@
  * currency is not the workspace currency is skipped and counted, never converted; and nothing here
  * files, accrues or posts — the payment of use tax happens on the state's own return.
  */
-import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX, stateSalesTaxRate } from './usStateSalesTax';
+import { US_STATE_SALES_TAX, US_STATE_SALES_TAX_DATED, NO_STATE_SALES_TAX, stateSalesTaxRate } from './usStateSalesTax';
 import { productTreatment, type TaxTreatment } from './usProductTaxability';
 import { effectiveTaxCategory } from './taxCategories';
 import { rateRule, where, slug, type TaxRulePack, type UseTaxEffect } from '../rules/packs/shared';
@@ -28,7 +28,8 @@ import { rateRule, where, slug, type TaxRulePack, type UseTaxEffect } from '../r
 export const USE_TAX_STATES = US_STATE_SALES_TAX.filter(row => !NO_STATE_SALES_TAX.includes(row.state)).map(row => row.state);
 
 export function usUseTaxPack(): TaxRulePack {
-  const rules = US_STATE_SALES_TAX
+  // UT-02: the dated history too, so a 2021 South Dakota purchase uses 4.5%
+  const rules = US_STATE_SALES_TAX_DATED
     .filter(row => row.rate > 0)
     .map(row => rateRule<UseTaxEffect>({
       id: `us-use-tax-${slug(row.state)}-${slug(row.validFrom)}`,
@@ -160,7 +161,8 @@ export function reviewUseTax(input: {
         // own default), which is a recorded fact, not a guess
         const item = split.itemId ? itemsById.get(split.itemId) : undefined;
         const category = item ? effectiveTaxCategory(item.productTaxCategory) : undefined;
-        const found = category ? productTreatment(state, category) : undefined;
+        // UT-01 (audit #1002): the treatment in force on the bill's date, or unknown
+        const found = category ? productTreatment(state, category, date) : undefined;
         return found
           ? { amountCents: split.amountCents, treatment: found.treatment, ...(found.rate !== undefined ? { reducedRate: found.rate } : {}) }
           : { amountCents: split.amountCents, treatment: 'unknown' as const };

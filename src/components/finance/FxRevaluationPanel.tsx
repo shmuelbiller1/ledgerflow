@@ -1,19 +1,22 @@
 import { runCommand } from '../../lib/runCommand';
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
+import { identityScope } from '../../lib/serverAction';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
+import { formatRate } from '../../lib/rateFormat';
 
 /**
  * The month-end currency revaluation (R-07), shown in the currency tool.
  *
  * Nothing here does arithmetic: the panel asks the server for the plan (`/revaluation/preview`, which
- * posts nothing), shows the same numbers it computed, and only runs `period.fxrevaluation` or
- * `period.fxrevaluationundo` when the person presses the matching button. That is also why there is
+ * posts nothing), shows the same numbers it computed, and runs `period.fxrevaluation` or
+ * `period.fxrevaluationundo` only when the person presses the matching button. Undo is offered only while the
+ * reversal is still ahead: once it has taken effect the server refuses (AUP-34). That is also why there is
  * no date to choose by default — the plan uses today's rate and the entry reverses the next day, so
  * the documents keep their own rates.
  */
@@ -67,7 +70,16 @@ function newOperationId(): string {
 }
 
 export function FxRevaluationPanel() {
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const identity = useAuthStore(() => currentIdentity());
+  return <ScopedFxRevaluationPanel key={JSON.stringify([identity, workspaceId])} />;
+}
+
+function ScopedFxRevaluationPanel() {
   const id = useId();
+  const mounted = useRef(false);
+  const inFlight = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const base = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   // the pair that may close a period is the pair that may post a period entry
@@ -79,7 +91,6 @@ export function FxRevaluationPanel() {
   const [manualRates, setManualRates] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const operationId = useRef<string | null>(null);
   const historical = valuationDate < today;
 
@@ -90,9 +101,16 @@ export function FxRevaluationPanel() {
   }));
 
   const run = async (kind: 'preview' | 'run' | 'undo') => {
+    if (busy || inFlight.current) return;
+    const scope = identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
+    if (!scope.uid || !workspaceId || scope.workspaceId !== workspaceId) {
+      setError('Sign in and select a workspace first.');
+      return;
+    }
+    const isCurrent = () => mounted.current && scope.isCurrent();
+    inFlight.current = true;
     setBusy(true);
     setError('');
-    setSuccess('');
     try {
       const date = kind === 'undo' ? plan?.date || valuationDate : valuationDate;
       const rates = kind === 'undo' || !historical ? undefined : requestRates();
@@ -105,22 +123,17 @@ export function FxRevaluationPanel() {
       } else {
         operationId.current ||= newOperationId();
         headers = { 'Idempotency-Key': operationId.current };
-        if (kind === 'run') {
-          path = '/api/v1/commands/period.fxrevaluation';
-          body = { workspaceId, input: { date, ...(rates ? { rates } : {}) } };
-        } else {
-          path = '/api/v1/commands/period.fxrevaluationundo';
-          body = { workspaceId, input: { date } };
-        }
+        path = kind === 'run' ? '/api/v1/commands/period.fxrevaluation' : '/api/v1/commands/period.fxrevaluationundo';
+        body = { workspaceId, input: kind === 'run' ? { date, ...(rates ? { rates } : {}) } : { date } };
       }
       const response = await ask(path, body, headers);
+      if (!isCurrent()) return;
       if (kind === 'undo') {
         operationId.current = null;
         setPlan(null);
         setRateCurrencies([]);
         setManualRates({});
-        setSuccess('The revaluation is reversed.');
-        toast.success('The revaluation is reversed.');
+        toast.success('The revaluation is undone.');
         return;
       }
       const result = kind === 'run' && response && typeof response === 'object'
@@ -138,11 +151,14 @@ export function FxRevaluationPanel() {
       if (kind === 'preview' && data.lines.length === 0 && data.unpriced.length === 0) toast.info(data.summary);
       if (kind === 'run') toast.success(data.posted ? `Posted. It reverses on ${data.reversalDate}.` : data.summary);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'The revaluation could not be run';
-      setError(message);
-      toast.error(message);
+      if (isCurrent()) {
+        const message = err instanceof Error ? err.message : 'The revaluation could not be run';
+        setError(message);
+        toast.error(message);
+      }
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      if (isCurrent()) setBusy(false);
     }
   };
 
@@ -153,7 +169,6 @@ export function FxRevaluationPanel() {
     setRateCurrencies([]);
     setManualRates({});
     setError('');
-    setSuccess('');
   };
 
   const setRate = (currency: string, value: string) => {
@@ -161,9 +176,10 @@ export function FxRevaluationPanel() {
     setManualRates(previous => ({ ...previous, [currency]: value }));
     setPlan(null);
     setError('');
-    setSuccess('');
   };
 
+  // the next-day reversal is still ahead: undoing now cannot change any earlier report (AUP-34)
+  const undoable = Boolean(plan?.posted && plan.reversalDate && plan.reversalDate > today);
   const money = (cents: number, currency?: string) => formatCurrency(cents, currency || base);
   const nothingToPost = !plan || plan.lines.length === 0 || plan.unpriced.length > 0;
 
@@ -206,7 +222,6 @@ export function FxRevaluationPanel() {
       )}
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
-      {success && <p role="status" className="text-xs text-[var(--pos)]">{success}</p>}
 
       {plan && (
         <div className="space-y-2 text-xs">
@@ -227,8 +242,8 @@ export function FxRevaluationPanel() {
                 columns={[
                   { header: "Document", className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
                   { header: "Open", className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => money(d.openCents, d.currency) },
-                  { header: "Booked at", align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => d.bookedRate.toFixed(4) },
-                  { header: historical ? `Rate on ${valuationDate}` : 'Today at', align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => d.todayRate.toFixed(4) },
+                  { header: "Booked at", align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
+                  { header: historical ? `Rate on ${valuationDate}` : 'Today at', align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
                   { header: (<>In {base}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },
                   { header: "Moves by", align: 'right', className: "py-1 font-semibold tabular-nums text-[var(--text)]", headClassName: "py-1 font-semibold", cell: (d) => money(d.deltaCents) },
                 ]}
@@ -269,16 +284,17 @@ export function FxRevaluationPanel() {
           </button>
         )}
         {plan?.posted && (
-          <button type="button" disabled={busy || !canRun} onClick={() => run('undo')}
-            title="Reverses it now instead of waiting for tomorrow"
+          <button type="button" disabled={busy || !canRun || !undoable} onClick={() => run('undo')}
+            title={undoable ? 'Posts a mirror entry today and cancels tomorrow’s reversal' : `It already reversed itself on ${plan.reversalDate}`}
             className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
             Undo it
           </button>
         )}
         {plan?.posted && (
-          <p className="text-xs text-[var(--muted)]">
-            Posted for {plan.date}: entry <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversing on {plan.reversalDate}.
-          </p>
+          <div className="text-xs text-[var(--muted)]">
+            <p>Posted for {plan.date}: entry <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversing on {plan.reversalDate}.</p>
+            {!undoable && <p>It already reversed itself on {plan.reversalDate}, so there is nothing to undo; reports for the days in between stay as they were.</p>}
+          </div>
         )}
         {!canRun && <p className="text-xs text-[var(--muted)]">An owner or an accountant can post this; you can see what it would do.</p>}
       </div>

@@ -40,7 +40,8 @@ const either200 = (state: string, stateName: string, source: string, validFrom =
 
 export const US_NEXUS_THRESHOLDS: UsNexusRow[] = [
   { state: 'AL', stateName: 'Alabama', salesThresholdCents: usd(250_000), transactions: null, test: 'either', validFrom: '2018-10-01', source: dor('www.revenue.alabama.gov'), checked: CHECKED, note: 'revenue only; $250,000' },
-  either200('AK', 'Alaska', dor('tax.alaska.gov'), '2019-01-01', 'no state sales tax; the local jurisdictions set the thresholds, $100,000 is the common one'),
+  simple('AK', 'Alaska', dor('tax.alaska.gov'), '2025-01-01', 'no state sales tax; the local jurisdictions set the thresholds, $100,000 is the common one'),
+  either200('AK', 'Alaska', dor('tax.alaska.gov'), '2019-01-01', 'before 1 Jan 2025: the remote-seller commission used sales or 200 transactions; no state sales tax, local jurisdictions set the thresholds', '2024-12-31'),
   simple('AZ', 'Arizona', dor('azdor.gov'), '2019-10-01', 'revenue only; the transaction test was removed'),
   either200('AR', 'Arkansas', dor('www.dfa.arkansas.gov')),
   { state: 'CA', stateName: 'California', salesThresholdCents: usd(500_000), transactions: null, test: 'either', validFrom: '2019-04-01', source: dor('www.cdtfa.ca.gov'), checked: CHECKED, note: 'revenue only; $500,000, marketplace sales count toward it' },
@@ -54,13 +55,16 @@ export const US_NEXUS_THRESHOLDS: UsNexusRow[] = [
   simple('ID', 'Idaho', dor('tax.idaho.gov'), '2019-06-01'),
   simple('IL', 'Illinois', dor('tax.illinois.gov'), '2026-01-01', 'the 200-transaction test was removed 1 Jan 2026'),
   either200('IL', 'Illinois', dor('tax.illinois.gov'), '2019-01-01', 'before 1 Jan 2026: sales or 200 transactions', '2025-12-31'),
-  simple('IN', 'Indiana', dor('www.in.gov/dor'), '2019-01-01'),
+  simple('IN', 'Indiana', dor('www.in.gov/dor'), '2024-01-01', 'the 200-transaction test was removed 1 Jan 2024'),
+  either200('IN', 'Indiana', dor('www.in.gov/dor'), '2019-01-01', 'before 1 Jan 2024: sales or 200 transactions', '2023-12-31'),
   simple('IA', 'Iowa', dor('revenue.iowa.gov'), '2019-01-01'),
   simple('KS', 'Kansas', dor('www.ksrevenue.gov'), '2019-07-01'),
   simple('KY', 'Kentucky', dor('revenue.ky.gov'), '2026-08-01', 'the 200-transaction test dropped 1 Aug 2026'),
   either200('KY', 'Kentucky', dor('revenue.ky.gov'), '2019-01-01', 'before 1 Aug 2026: sales or 200 transactions', '2026-07-31'),
-  either200('LA', 'Louisiana', dor('revenue.louisiana.gov'), '2019-01-01', 'summaries differ on whether the transaction count still applies; the 200 count is kept until confirmed'),
-  either200('ME', 'Maine', dor('www.maine.gov/revenue'), '2019-01-01', 'summaries differ on whether the transaction count still applies; the 200 count is kept until confirmed'),
+  simple('LA', 'Louisiana', dor('revenue.louisiana.gov'), '2023-08-01', 'the 200-transaction test was removed 1 Aug 2023'),
+  either200('LA', 'Louisiana', dor('revenue.louisiana.gov'), '2019-01-01', 'before 1 Aug 2023: sales or 200 transactions', '2023-07-31'),
+  simple('ME', 'Maine', dor('www.maine.gov/revenue'), '2022-01-01', 'the 200-transaction test was removed 1 Jan 2022'),
+  either200('ME', 'Maine', dor('www.maine.gov/revenue'), '2019-01-01', 'before 1 Jan 2022: sales or 200 transactions', '2021-12-31'),
   either200('MD', 'Maryland', dor('www.marylandtaxes.gov'), '2019-10-01'),
   simple('MA', 'Massachusetts', dor('www.mass.gov/orgs/massachusetts-department-of-revenue'), '2019-10-01'),
   either200('MI', 'Michigan', dor('www.michigan.gov/treasury'), '2019-01-01'),
@@ -94,7 +98,8 @@ export const US_NEXUS_THRESHOLDS: UsNexusRow[] = [
   simple('WA', 'Washington', dor('dor.wa.gov'), '2019-03-01'),
   either200('WV', 'West Virginia', dor('tax.wv.gov'), '2019-01-01'),
   simple('WI', 'Wisconsin', dor('www.revenue.wi.gov'), '2019-01-01', 'summaries differ on whether the transaction count still applies; revenue only is kept until confirmed'),
-  { state: 'WY', stateName: 'Wyoming', salesThresholdCents: usd(100_000), transactions: 200, test: 'either', validFrom: '2019-02-01', source: dor('revenue.wyo.gov'), checked: CHECKED, note: 'summaries differ on whether the transaction count still applies; the 200 count is kept until confirmed' },
+  simple('WY', 'Wyoming', dor('revenue.wyo.gov'), '2024-07-01', 'the 200-transaction test was removed 1 Jul 2024 (HB 197)'),
+  either200('WY', 'Wyoming', dor('revenue.wyo.gov'), '2019-02-01', 'before 1 Jul 2024: sales or 200 transactions', '2024-06-30'),
 ];
 
 export const US_NEXUS_STATES: string[] = [...new Set(US_NEXUS_THRESHOLDS.map(r => r.state))];

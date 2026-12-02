@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -108,5 +109,5 @@ test('D-85: the first row answers cash, what customers owe, what you owe, then p
   );
   // the money itself is unchanged: the same figure the balance sheet reports
   const cash = screen.getByRole('article', { name: 'Cash' });
-  assert.ok(cash.textContent?.includes('$0.00') || cash.textContent?.includes('0.00'));
+  assert.ok(cash.textContent?.includes(expectedMoney(0)) || cash.textContent?.includes('0.00'));
 });

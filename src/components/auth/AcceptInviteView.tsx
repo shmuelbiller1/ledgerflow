@@ -151,7 +151,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[var(--muted)] font-medium">Assigned Role:</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                   {inviteDetails?.role}
                 </span>
               </div>
@@ -179,7 +179,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
                 <p className="text-rose-300 font-semibold">
                   Signed in as <span className="font-bold">{user.email}</span>. This invitation was sent to <span className="font-bold">{inviteDetails?.email}</span>.
                 </p>
-                <p className="text-[var(--muted)] text-[11px]">
+                <p className="text-[var(--muted)] text-xs">
                   Please sign out and sign in with <span className="font-bold text-slate-200">{inviteDetails?.email}</span> to accept.
                 </p>
               </div>

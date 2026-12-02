@@ -4,32 +4,32 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part104,
+    "id": COMMAND_SCHEMA_PARTS.part106,
     "data": {
       "type": "object",
       "properties": {
-        "vendorId": COMMAND_SCHEMA_PARTS.part49,
-        "vendorName": COMMAND_SCHEMA_PARTS.part24,
-        "number": COMMAND_SCHEMA_PARTS.part24,
-        "billId": COMMAND_SCHEMA_PARTS.part24,
-        "amountCents": COMMAND_SCHEMA_PARTS.part146,
-        "remainingCents": COMMAND_SCHEMA_PARTS.part134,
-        "date": COMMAND_SCHEMA_PARTS.part123,
-        "reason": COMMAND_SCHEMA_PARTS.part69,
-        "status": COMMAND_SCHEMA_PARTS.part160,
-        "currency": COMMAND_SCHEMA_PARTS.part24,
-        "exchangeRate": COMMAND_SCHEMA_PARTS.part77,
-        "tags": COMMAND_SCHEMA_PARTS.part81,
-        "metadata": COMMAND_SCHEMA_PARTS.part158,
-        "taxAmountCents": COMMAND_SCHEMA_PARTS.part134,
-        "taxInclusive": COMMAND_SCHEMA_PARTS.part27,
-        "taxVersion": COMMAND_SCHEMA_PARTS.part44,
-        "taxTreatment": COMMAND_SCHEMA_PARTS.part171,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part272
+        "vendorId": COMMAND_SCHEMA_PARTS.part51,
+        "vendorName": COMMAND_SCHEMA_PARTS.part26,
+        "number": COMMAND_SCHEMA_PARTS.part26,
+        "billId": COMMAND_SCHEMA_PARTS.part26,
+        "amountCents": COMMAND_SCHEMA_PARTS.part150,
+        "remainingCents": COMMAND_SCHEMA_PARTS.part138,
+        "date": COMMAND_SCHEMA_PARTS.part127,
+        "reason": COMMAND_SCHEMA_PARTS.part71,
+        "status": COMMAND_SCHEMA_PARTS.part164,
+        "currency": COMMAND_SCHEMA_PARTS.part26,
+        "exchangeRate": COMMAND_SCHEMA_PARTS.part79,
+        "tags": COMMAND_SCHEMA_PARTS.part83,
+        "metadata": COMMAND_SCHEMA_PARTS.part162,
+        "taxAmountCents": COMMAND_SCHEMA_PARTS.part138,
+        "taxInclusive": COMMAND_SCHEMA_PARTS.part29,
+        "taxVersion": COMMAND_SCHEMA_PARTS.part46,
+        "taxTreatment": COMMAND_SCHEMA_PARTS.part176,
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part284
       }
     },
-    "postingDay": COMMAND_SCHEMA_PARTS.part24
+    "postingDay": COMMAND_SCHEMA_PARTS.part26
   },
-  "required": COMMAND_SCHEMA_PARTS.part14,
+  "required": COMMAND_SCHEMA_PARTS.part15,
   "additionalProperties": false
 } as const;

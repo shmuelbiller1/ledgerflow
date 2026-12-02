@@ -37,10 +37,10 @@ All 9 bookkeeping workflows (W1, W2, W3, W4, W5, W6, W9, W10, W14) are Connected
 
 ### Structural & Inventory Maps
 10. **`FEATURE_COMPLETENESS_MATRIX.csv`** — 210 features mapped with implementation, verification, and limits.
-11. **`COMPLETE_FILE_INVENTORY.csv`** — Full inventory of all 2,178 tracked project files.
+11. ~~`COMPLETE_FILE_INVENTORY.csv`~~ — removed 29 Nov 2026 (made 23 Oct for a repo a third of today's size; in Git history before `fb1d304ec`; see `docs/CLEANUP_MANIFEST_2026-11-29.md`).
 12. **`COMPLETE_FUNCTION_MAP.csv`** — Function-by-function AST inventory (29,662 functions).
 13. **`COMPLETE_CALL_EDGE_MAP.csv`** — Call-site dependency map (121,619 call edges).
-14. **`EVERY_UI_ACTION_MAP.csv`** — Interactive JSX element and button declaration map (3,440 UI declarations).
-15. **`BACKEND_FUNCTIONALITY_MAP.csv`** — Server route and endpoint inventory (4,144 declarations).
-16. **`DATABASE_OPERATION_MAP.csv`** — Database AST operation map (1,403 operations).
+14. ~~`EVERY_UI_ACTION_MAP.csv`~~ — removed 29 Nov 2026 (made 23 Oct for a repo a third of today's size; in Git history before `fb1d304ec`; see `docs/CLEANUP_MANIFEST_2026-11-29.md`).
+15. ~~`BACKEND_FUNCTIONALITY_MAP.csv`~~ — removed 29 Nov 2026 (made 23 Oct for a repo a third of today's size; in Git history before `fb1d304ec`; see `docs/CLEANUP_MANIFEST_2026-11-29.md`).
+16. ~~`DATABASE_OPERATION_MAP.csv`~~ — removed 29 Nov 2026 (made 23 Oct for a repo a third of today's size; in Git history before `fb1d304ec`; see `docs/CLEANUP_MANIFEST_2026-11-29.md`).
 17. **`docs/archive/audit/END_TO_END_WORKFLOW_MAP.md`** — 20 end-to-end workflow traces.

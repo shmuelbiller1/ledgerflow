@@ -42,7 +42,7 @@ function recordOf(value: unknown): Record<string, string> {
 }
 
 export const autoRuleLearnCommand: CommandDefinition<typeof autoRuleLearnInput, LearnResult> = {
-  name: 'autorule.learn',
+  name: 'autorule.learn', apiKeyScope: 'write:rules',
   input: autoRuleLearnInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: LearnInput) {
@@ -140,7 +140,7 @@ export const autoRuleLearnCommand: CommandDefinition<typeof autoRuleLearnInput, 
 export const autoRuleResetInput = z.object({}).strict();
 
 export const autoRuleResetCommand: CommandDefinition<typeof autoRuleResetInput, { removed: number }> = {
-  name: 'autorule.reset',
+  name: 'autorule.reset', apiKeyScope: 'write:rules',
   input: autoRuleResetInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx) {

@@ -5,6 +5,7 @@
  * the exact fields that reach the database.
  */
 import { stubFetch, stubFetchWithBodies } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -56,7 +57,7 @@ describe('the approval rule in the settings', () => {
     render(<EmailSettings />);
     assert.equal((screen.getByLabelText('Require approval on invoices over a set amount') as HTMLInputElement).checked, true);
     assert.equal((screen.getByLabelText(/The amount, in/) as HTMLInputElement).value, '1000');
-    assert.match(screen.getByText(/wait for a signature/).textContent || '', /\$1,000\.00/, 'the limit shown is the money, not the cents');
+    assert.match(screen.getByText(/wait for a signature/).textContent || '', new RegExp(moneyPattern(100000)), 'the limit shown is the money, not the cents');
   });
 
   test('the amount box is only open while the rule is on', () => {
@@ -162,7 +163,7 @@ describe('the invoice Email dialog', () => {
     const { useLedgerStore } = await import('../stores/useLedgerStore');
     useLedgerStore.setState({ customers: [] });
     render(<InvoiceEmailDialog invoice={{ id: 'i1', uid: 'u1', workspaceId: 'component-workspace', number: 'INV-8', amountCents: 150000, status: 'pending', metadata: { sentTo: 'ap@acme.test' } } as never} onClose={() => {}} />);
-    assert.match(screen.getByText(/Waiting for an owner or an accountant/).textContent || '', /\$1,000\.00/);
+    assert.match(screen.getByText(/Waiting for an owner or an accountant/).textContent || '', new RegExp(moneyPattern(100000)));
     assert.ok(screen.getByRole('button', { name: 'Approve and send' }));
   });
 

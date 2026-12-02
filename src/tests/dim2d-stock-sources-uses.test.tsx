@@ -14,6 +14,7 @@
  * a sale of 2 undone (it nets the customer's line).
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -102,8 +103,8 @@ test('the report shows each item\'s sources, uses and the check', async () => {
   render(<StockSourcesUsesReportView />);
   const card = await waitFor(() => screen.getByTestId('stock-flow'));
   const rows = within(card).getAllByRole('row').map(r => r.textContent);
-  assert.ok(rows.some(t => /Bought from Supplier A100\$2,200\.00/.test(t || '')), rows.join(' | '));
-  assert.ok(rows.some(t => /Sold to Acme Ltd · Harbour tower40\$880\.00/.test(t || '')), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`Bought from Supplier A100${moneyPattern(220000)}`).test(t || '')), rows.join(' | '));
+  assert.ok(rows.some(t => new RegExp(String.raw`Sold to Acme Ltd · Harbour tower40${moneyPattern(88000)}`).test(t || '')), rows.join(' | '));
   assert.match(card.textContent || '', /Opening \+ came from − went to = closing\./);
   assert.ok(screen.getByRole('button', { name: 'Export CSV' }));
 });

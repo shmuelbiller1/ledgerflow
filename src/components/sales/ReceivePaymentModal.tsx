@@ -393,7 +393,7 @@ export default function ReceivePaymentModal({
                 <input id="pay-day-rate" type="number" step="0.000001" min="0" placeholder={String(payDoc?.rate || '')}
                   value={dayRate ?? ''} onChange={e => { setRateTyped(true); setDayRateSource('typed'); const n = Number.parseFloat(e.target.value); setDayRate(Number.isFinite(n) && n > 0 ? n : null); }}
                   className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono" />
-                <p className="mt-1 text-[11px] text-[var(--muted)]" role="status">
+                <p className="mt-1 text-xs text-[var(--muted)]" role="status">
                   {dayRate
                     ? `${direction === 'received' ? 'Arrives as' : 'Leaves as'} ${formatCurrency(arrivedCents, homeCurrency)}; ${fxCents === 0 ? 'no exchange difference' : `exchange ${fxCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(fxCents), homeCurrency)}`} against the document's rate (${payDoc?.rate})`
                     : `Without it, the payment is booked at the document's rate (${payDoc?.rate})`}

@@ -18,7 +18,7 @@
  * filing position is taken, a person confirms the row against that source (PLAN §5: an accountant
  * checks one real period).
  */
-import { US_STATE_SALES_TAX } from './usStateSalesTax';
+import { US_STATE_SALES_TAX, stateSalesTaxKnownFrom } from './usStateSalesTax';
 import { TAX_CATEGORIES, TAX_CATEGORY_IDS, type TaxCategoryId } from './taxCategories';
 import { DIGITAL_GOODS_TAXABLE_STATES, digitalTreatment } from './usDigitalTaxability';
 
@@ -138,9 +138,12 @@ function expand(): UsProductTaxabilityRow[] {
         treatment === 'reduced' ? 'the state or local part may still apply' : undefined,
         noStateTax && category !== 'general' ? 'no state sales tax; a local jurisdiction may still tax this' : undefined,
       ].filter(Boolean).join('; ');
+      // UT-01 (audit #1002): the category answers were examined as of 2026 and are dated from then. The
+      // 'general' category is the state's general rate itself, so it holds as far back as that rate is known.
+      const validFrom = category === 'general' ? (stateSalesTaxKnownFrom(state.state) ?? VALID_FROM) : VALID_FROM;
       rows.push({
         state: state.state, category, treatment, ...(rate !== undefined ? { rate } : {}),
-        source, validFrom: VALID_FROM, checked: CHECKED, ...(note ? { note } : {}),
+        source, validFrom, checked: CHECKED, ...(note ? { note } : {}),
       });
     }
   }
@@ -150,20 +153,44 @@ function expand(): UsProductTaxabilityRow[] {
 /** 51 states + DC × 9 categories, one dated row each. */
 export const US_PRODUCT_TAXABILITY: UsProductTaxabilityRow[] = expand();
 
-/** The rows for one state (and one category, when asked). */
+/**
+ * UT-01 (audit #1002): earlier answers that differ from the 2026 row, each from a dated source. A date
+ * before every row a state and category has is unknown — a 2026 answer is never backdated.
+ */
+export const US_PRODUCT_TAXABILITY_HISTORY: UsProductTaxabilityRow[] = [
+  {
+    // the 1% state rate on qualifying food ended 31 Dec 2025 (Public Act 103-0781); the row starts after the
+    // state's grocery-tax holiday so that period stays unknown here
+    state: 'IL', category: 'groceries', treatment: 'reduced', rate: 0.01,
+    source: 'https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/bulletins/documents/2026/fy-2026-03.pdf',
+    validFrom: '2023-07-01', validTo: '2025-12-31', checked: '2026-11-22',
+    note: 'qualifying food at the 1% state rate until 31 Dec 2025; local and RTA/MED grocery taxes are separate',
+  },
+];
+
+/** The rows for one state (and one category, when asked): the current row first, then the dated history. */
 export function productTaxabilityRows(state: string, category?: TaxCategoryId): UsProductTaxabilityRow[] {
   const code = state.toUpperCase();
-  return US_PRODUCT_TAXABILITY.filter(r => r.state === code && (!category || r.category === category));
+  const own = (r: UsProductTaxabilityRow) => r.state === code && (!category || r.category === category);
+  return [...US_PRODUCT_TAXABILITY.filter(own), ...US_PRODUCT_TAXABILITY_HISTORY.filter(own)];
 }
 
-/** The treatment of a category in a state; undefined when the state is not in the table at all. */
-export function productTreatment(state: string, category: TaxCategoryId): UsProductTaxabilityRow | undefined {
-  return productTaxabilityRows(state, category)[0];
+/**
+ * The treatment of a category in a state. With a date, the row in force on that date (undefined when no
+ * row covers it: unknown, never the current answer backdated); without one, the current row.
+ */
+export function productTreatment(state: string, category: TaxCategoryId, date?: string): UsProductTaxabilityRow | undefined {
+  const rows = productTaxabilityRows(state, category);
+  if (date === undefined) return rows[0];
+  return rows.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
 }
 
-/** True only when the state's published answer is that the category is not taxed. */
-export function productIsExempt(state: string, category: TaxCategoryId): boolean {
-  return productTreatment(state, category)?.treatment === 'exempt';
+/**
+ * True only when the state's published answer is that the category is not taxed. With a date (UT-01), the
+ * answer in force on that date: a date no row covers is not exempt (unknown is never read as exempt).
+ */
+export function productIsExempt(state: string, category: TaxCategoryId, date?: string): boolean {
+  return productTreatment(state, category, date)?.treatment === 'exempt';
 }
 
 /** The categories a state's table leaves for a person to confirm (never shown as a yes/no). */

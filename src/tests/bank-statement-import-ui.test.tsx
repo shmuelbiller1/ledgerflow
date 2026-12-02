@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -19,7 +20,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/bank-statemen
 const originalParse = aiService.parseStatement;
 let aiCalls = 0;
 beforeEach(() => {
-  setComponentWorkspace();
+  setComponentWorkspace('owner', 'USD'); // Source fixtures are two-decimal USD statements; non-two-decimal refusal is tested below.
   stubFetch(200, {});
   useLedgerStore.setState({ accounts: [], transactions: [] });
   useUIStore.setState({ isImporterOpen: false });
@@ -140,7 +141,7 @@ test('E-26/E-43 an Israeli bank CSV needs its date order, reviews the rows, and 
   assert.ok(await screen.findByText('העברה לספק שכירות'));
   assert.ok(screen.getByText('עמלת בנק'));
   // the closing-balance line is not a transaction
-  assert.equal(screen.queryByText('יתרת סגירה'), null);
+  assert.equal(screen.queryByText('יתרת סגירה')?.textContent ?? null, null);
   assert.equal(screen.getAllByRole('button', { name: /^Select .+ on / }).length, 3);
   assert.equal(saved.length, 0, 'parsing is not a posting');
   assert.equal(aiCalls, 0);
@@ -191,7 +192,7 @@ test("#101: CSV keeps O'Brien's amount, reads a quoted line break as one row, an
   await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
   assert.match((await screen.findByRole('alert')).textContent || '', /nothing was imported: row 4: the amount is empty/);
   assert.ok(screen.getByRole('button', { name: 'Review and continue' }), 'the mapping stays open to fix');
-  assert.equal(screen.queryByRole('button', { name: /^Import \d+ Entries/ }), null);
+  assert.equal(screen.queryByRole('button', { name: /^Import \d+ Entries/ })?.textContent ?? null, null);
   assert.equal(screen.queryByText("O'Brien Coffee"), null, 'no row of the refused file reaches review');
   cleanup();
   view();
@@ -216,6 +217,7 @@ test('PREV-6: a semicolon CSV with comma decimals reviews exact amounts; a garbl
 
 
 test('E-30 OFX bank and QFX card statements reach normal review, no AI parser or automatic posting', async () => {
+  setComponentWorkspace('owner', 'USD'); // OFX/QFX/CAMT.053 import is for two-decimal books (the refusal: the QIF test)
   const files = [
     { name: 'one.ofx', text: [
       'OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102',
@@ -240,7 +242,7 @@ test('E-30 OFX bank and QFX card statements reach normal review, no AI parser or
     const { unmount } = render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved.push(...rows); return false; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
     assert.match((document.querySelector('input[type=file]') as HTMLInputElement).accept, /\.ofx,\.qfx/);
     await upload(file.name, file.text);
-    assert.equal(screen.queryByRole('alert'), null);
+    assert.equal(screen.queryByRole('alert')?.textContent ?? null, null);
     await screen.findByRole('button', { name: 'Import 1 Entries' });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
     assert.equal(saved.length, 1);
@@ -251,6 +253,7 @@ test('E-30 OFX bank and QFX card statements reach normal review, no AI parser or
 });
 
 test('E-30 OFX currency disagreement or malformed source refuses review and does not call import', async () => {
+  setComponentWorkspace('owner', 'USD'); // OFX/QFX/CAMT.053 import is for two-decimal books (the refusal: the QIF test)
   let imports = 0;
   render(<StatementImporter isOpen onClose={() => {}} onImport={() => { imports++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
   const currencyMismatch = [
@@ -261,7 +264,7 @@ test('E-30 OFX currency disagreement or malformed source refuses review and does
   ].join('');
   await upload('foreign.ofx', currencyMismatch);
   assert.match(screen.getByRole('alert').textContent || '', /differs from workspace currency/);
-  assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+  assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ })?.textContent ?? null, null);
   await upload('bad.qfx', currencyMismatch.replace('<CURDEF>EUR', '<CURDEF>USD').replace('-10.00', '-10.001'));
   assert.match(screen.getByRole('alert').textContent || '', /TRNAMT/);
   assert.equal(imports, 0);
@@ -269,6 +272,7 @@ test('E-30 OFX currency disagreement or malformed source refuses review and does
 });
 
 test('E-31 CAMT.053 upload stages signed entries for review, without using AI or saving on upload', async () => {
+  setComponentWorkspace('owner', 'USD'); // OFX/QFX/CAMT.053 import is for two-decimal books (the refusal: the QIF test)
   let calls = 0;
   const saved: Array<{ amountCents: number; date: string }> = [];
   render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { calls++; saved.push(...rows); return false; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
@@ -284,7 +288,7 @@ test('E-31 CAMT.053 upload stages signed entries for review, without using AI or
   await upload('bank-statement.xml', xml);
   assert.equal(calls, 0);
   assert.equal(aiCalls, 0);
-  assert.equal(screen.queryByRole('alert'), null);
+  assert.equal(screen.queryByRole('alert')?.textContent ?? null, null);
   await screen.findByRole('button', { name: 'Import 1 Entries' });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
   assert.equal(calls, 1);
@@ -292,6 +296,7 @@ test('E-31 CAMT.053 upload stages signed entries for review, without using AI or
 });
 
 test('E-31 incomplete CAMT.053 file stays on upload screen and never calls import', async () => {
+  setComponentWorkspace('owner', 'USD'); // OFX/QFX/CAMT.053 import is for two-decimal books (the refusal: the QIF test)
   let calls = 0;
   render(<StatementImporter isOpen onClose={() => {}} onImport={() => { calls++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
   await upload('broken.camt053',
@@ -301,7 +306,21 @@ test('E-31 incomplete CAMT.053 file stays on upload screen and never calls impor
     '<CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-10-07</Dt></BookgDt>' +
     '</Stmt></BkToCstmrStmt></Document>');
   assert.match(screen.getByRole('alert').textContent || '', /Missing closing <Ntry>/);
-  assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+  assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ })?.textContent ?? null, null);
   assert.equal(calls, 0);
   assert.equal(aiCalls, 0);
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency } of currencyBookCases) {
+  test(`${currency} OFX import refuses unsupported currency without writing or using AI`, async () => {
+    setComponentWorkspace('owner', currency);
+    let written = 0;
+    render(<StatementImporter isOpen onClose={() => {}} onImport={() => { written++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+    await upload('checking.ofx', '<OFX><BANKMSGSRSV1></BANKMSGSRSV1></OFX>');
+    assert.match(screen.getByRole('alert').textContent || '', /two-decimal workspace currencies only/);
+    assert.equal(written, 0); assert.equal(aiCalls, 0);
+    assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+  });
+}

@@ -1,6 +1,6 @@
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
-import type { DocumentData, Firestore } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -34,12 +34,13 @@ export interface CreateDepositInput {
   memo?: string;
 }
 
-export async function createDeposit(db: Firestore, input: CreateDepositInput) {
+export async function createDeposit(db: Firestore, input: CreateDepositInput, outerTx?: DbTransaction) {
   const paymentIds = Array.from(new Set(input.paymentIds));
   if (paymentIds.length === 0) throw new DepositError(400, 'Choose the payments to deposit');
   if (input.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new DepositError(400, 'Date must be YYYY-MM-DD');
 
-  return db.runTransaction(async (t) => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async (t) => {
     const [workspaceSnap, bankSnap, ...paymentSnaps] = await t.getAll(
       db.collection('workspaces').doc(input.workspaceId),
       db.collection('chartAccounts').doc(input.bankAccountId),

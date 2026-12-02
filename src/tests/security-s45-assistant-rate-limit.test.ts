@@ -28,6 +28,7 @@ describe('S-45: the assistant turn route is rate limited per person, politely an
     let ok = 0;
     let refused = 0;
     let callsAtFirstRefusal = -1;
+    let okAtFirstRefusal = -1;
     // 45 turns span at most two one-minute windows, so a refusal is guaranteed whatever the clock
     for (let i = 0; i < 45; i++) {
       const result = await f.turn(QUESTION);
@@ -37,14 +38,15 @@ describe('S-45: the assistant turn route is rate limited per person, politely an
         continue;
       }
       refused++;
-      if (callsAtFirstRefusal < 0) callsAtFirstRefusal = model.requests.length;
+      if (callsAtFirstRefusal < 0) { callsAtFirstRefusal = model.requests.length; okAtFirstRefusal = ok; }
       assert.equal(result.status, 429, JSON.stringify(result.json));
       assert.equal(result.json.code, 'RATE_LIMIT_EXCEEDED');
       assert.match(String(result.json.message), /Try again later/i, 'the refusal is a polite sentence, not a crash');
       assert.ok(Number(result.headers['retry-after']) >= 1, 'the refusal says when to retry');
     }
     assert.ok(refused >= 1, `the burst must meet a refusal: ${ok} allowed`);
-    assert.equal(callsAtFirstRefusal, ok, 'the model is never called for a refused turn');
+    // compared at the first refusal: when the burst crosses a minute boundary, the next window allows more turns
+    assert.equal(callsAtFirstRefusal, okAtFirstRefusal, 'the model is never called for a refused turn');
     assert.equal(model.requests.length, ok, 'every model call belongs to an allowed turn');
 
     const other = await f.liveTurn(QUESTION, f.teammate);

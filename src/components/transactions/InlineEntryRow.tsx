@@ -8,6 +8,7 @@ import { defaultBankAccount, defaultDirection, inlineEntry, suggestCategory } fr
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { parseInlineValue } from '../../lib/inlineEdit';
 import { getLocalDateISO } from '../../lib/utils';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 /**
  * Add an entry right at the top of the transaction list (I-22): type what it was and how much,
@@ -49,7 +50,8 @@ export default function InlineEntryRow() {
   };
 
   const save = async () => {
-    const cents = parseInlineValue('money', amount);
+    // MU-01: a quick entry is in the books' currency, so it is read in that currency's minor units
+    const cents = parseInlineValue('money', amount, useAuthStore.getState().getCurrentWorkspace()?.currency);
     if (!description.trim()) { setError('What was it?'); return; }
     if (typeof cents !== 'number' || cents <= 0) { setError('Enter an amount above 0'); return; }
     if (!category) { setError('Pick a category'); return; }
@@ -95,7 +97,7 @@ export default function InlineEntryRow() {
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">
         <CornerDownLeft aria-hidden="true" className="w-3.5 h-3.5" /> Add
       </button>
-      {error && <span role="alert" className="w-full text-[11px] text-[var(--neg)]">{error}</span>}
+      {error && <span role="alert" className="w-full text-xs text-[var(--neg)]">{error}</span>}
     </div>
   );
 }

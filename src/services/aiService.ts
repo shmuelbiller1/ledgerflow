@@ -149,8 +149,8 @@ class AIService {
     }
   }
 
-  async parseQuery(query: string, context: string, categories: string[] = [], projects: string[] = []): Promise<Partial<ReturnType<typeof IntentResolver.resolve>>> {
-    const resolved = IntentResolver.resolve(query, categories, projects);
+  async parseQuery(query: string, context: string, categories: string[] = [], projects: string[] = [], currency?: string): Promise<Partial<ReturnType<typeof IntentResolver.resolve>>> {
+    const resolved = IntentResolver.resolve(query, categories, projects, currency);
     if (resolved.category || resolved.project || resolved.minAmountCents || resolved.maxAmountCents || resolved.startDate || resolved.isAuditQuery) {
       return resolved;
     }
@@ -190,6 +190,27 @@ class AIService {
       return scrubAiPayloadCards(receipt);
     } catch {
        return null;
+    }
+  }
+
+  /** FLO-10: the exact OCR draft of a receipt or bill (minor units of its own currency); null when it could not be read. Writes nothing. */
+  async readDocument(file: File, fallbackCurrency: string | undefined, workspaceId: string): Promise<import('../lib/floReceipt').DocumentDraft | null> {
+    try {
+      // a file the browser cannot read is an error the person sees, never a wait that does not end
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
+        reader.onerror = () => reject(reader.error ?? new Error('The file could not be read'));
+        reader.readAsDataURL(file);
+      });
+      if (!base64Data) return null;
+      const result = await this.callBackend<{ draft?: import('../lib/floReceipt').DocumentDraft }>('read-document', {
+        // the workspace the person attached the file in, not whichever is open when the read finishes (Codex #1082)
+        workspaceId, base64Data, mimeType: file.type, ...(fallbackCurrency ? { fallbackCurrency } : {}),
+      });
+      return result?.draft ? scrubAiPayloadCards(result.draft) : null;
+    } catch {
+      return null;
     }
   }
 

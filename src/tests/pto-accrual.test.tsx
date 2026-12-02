@@ -4,6 +4,7 @@
  * The Payroll directory shows it, and "Time off" saves the allowance and the time taken.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { moneyMatcher, expectedMoney, moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -68,9 +69,9 @@ describe('Time off on the Payroll screen', () => {
     const calls = stubFetchWithBodies(200, null);
     open('owner');
     assert.ok(screen.getByText('21.5 h'));
-    assert.ok(screen.getByText('worth $645.00'));
+    assert.ok(screen.getByText(moneyMatcher(("worth " + expectedMoney(64500)))));
     fireEvent.click(screen.getByRole('button', { name: 'Time off of Ann' }));
-    assert.match(screen.getByRole('status').textContent || '', /21\.5 hours available \(worth \$645\.00\): 10 brought in \+ 24 earned by 3 pay runs − 12\.5 taken/);
+    assert.match(screen.getByRole('status').textContent || '', new RegExp(String.raw`21\.5 hours available \(worth ${moneyPattern(64500)}\): 10 brought in \+ 24 earned by 3 pay runs − 12\.5 taken`));
     fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-04-06' } });
     fireEvent.change(screen.getByLabelText('Hours taken'), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
