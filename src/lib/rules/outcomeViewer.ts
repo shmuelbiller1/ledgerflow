@@ -103,19 +103,21 @@ export function summarizeTaxEffect(effect: TaxEffect): string {
     case 'registration-threshold':
       return `${effect.scheme} (${effect.currency})`;
     case 'marketplace':
-      return `Marketplace (${effect.facilitatorCollects ? 'facilitator collects' : 'seller collects'})`;
+      return `Marketplace facilitator (${effect.stateName})`;
     case 'withholding-default':
-      return `Withholding ${(effect.rate * 100).toFixed(1).replace(/\.0$/, '')}%`;
+      return `Withholding ${effect.ratePercent}% (${effect.paymentType})`;
     case 'reverse-charge':
-      return `Reverse charge (${effect.mechanism})`;
+      return `Reverse charge (${effect.supply}, ${effect.supplierCountry})`;
     case 'flat-rate-scheme':
-      return `Flat rate ${(effect.rate * 100).toFixed(1)}%`;
+      return `Flat rate ${effect.percent}% (${effect.categoryName})`;
     case 'use-tax':
       return `Use tax (${(effect.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%)`;
     case 'scheme-threshold':
-      return `${effect.scheme} (${effect.direction})`;
+      return `${effect.scheme} (${effect.currency})`;
+    case 'import-vat':
+      return `Import VAT (${effect.supply}, ${effect.collectedBy})`;
     case 'sales-tax-holiday':
-      return `${effect.holidayName} (${effect.category})`;
+      return `Sales tax holiday (${effect.holiday})`;
   }
 }
 

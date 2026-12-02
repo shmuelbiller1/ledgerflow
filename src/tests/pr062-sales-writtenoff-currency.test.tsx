@@ -46,12 +46,14 @@ for (const { currency, writtenOffCents } of [
 
     const invoice = {
       id: `inv-${currency}`,
+      uid: 'u1',
+      workspaceId: 'ws-1',
       number: 'INV-100',
       customerId: 'c1',
       customerName: 'Buyer',
       date: '2026-10-01',
       dueDate: '2026-10-31',
-      status: 'written_off',
+      status: 'sent',
       currency,
       amountCents: writtenOffCents,
       writtenOffCents,

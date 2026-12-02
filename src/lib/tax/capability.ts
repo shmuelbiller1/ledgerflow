@@ -100,8 +100,10 @@ export interface DeclaredFactsSummary {
 export function summarizeProfileFacts(profiles: TaxProfiles | null | undefined): DeclaredFactsSummary {
   const sources = factSources(profiles);
   const allFacts: Fact[] = [];
-  allFacts.push(...sources.books);
-  for (const list of Object.values(sources.labels)) allFacts.push(...list);
+  if (sources.books) allFacts.push(...sources.books);
+  if (sources.labels) {
+    for (const list of Object.values(sources.labels)) allFacts.push(...list);
+  }
   let declaredCount = 0;
   let verifiedCount = 0;
   for (const fact of allFacts) {
