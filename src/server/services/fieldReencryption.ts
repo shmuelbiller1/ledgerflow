@@ -89,7 +89,20 @@ export async function reencryptEncryptedFields(db: Firestore, options: Reencrypt
         const plain = SecurityService.decryptSensitiveField(value);
         const reencrypted = SecurityService.encryptSensitiveField(plain);
         if (isBlobCurrent(reencrypted)) {
-          if (!dryRun) await doc.ref.update({ [target.field]: reencrypted });
+          if (!dryRun) {
+            // Compare-and-swap by re-read: if anything rotated this field between the collection
+            // snapshot and now (credential rotation, webhook.rotatesecret — doors that write under
+            // the current key themselves), leave the fresh blob alone and report it; the job is
+            // re-run until stale: 0, and the already-current fresh blob is then simply skipped.
+            const fresh = await doc.ref.get();
+            const currentValue = ((fresh.data() || {}) as Record<string, unknown>)[target.field];
+            if (currentValue !== value) {
+              perTarget.failed++;
+              report.failed.push({ collection: target.collection, documentId: doc.id, error: 'field changed during migration (rotated concurrently); left untouched — re-run the job' });
+              continue;
+            }
+            await doc.ref.update({ [target.field]: reencrypted });
+          }
           perTarget.reencrypted++; report.reencrypted++;
         } else {
           perTarget.failed++; report.failed.push({ collection: target.collection, documentId: doc.id, error: 're-encryption did not land on the current version; left untouched' });

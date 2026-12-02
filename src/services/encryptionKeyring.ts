@@ -50,8 +50,12 @@ function versionKey(version: number): Buffer | undefined {
 /** Highest configured version (FIRST_VERSIONED_KEY and up), or LEGACY_KEY_VERSION when none is set. */
 export function currentKeyVersion(): number {
   let highest = LEGACY_KEY_VERSION;
-  for (let version = FIRST_VERSIONED_KEY; versionSecret(version) !== undefined; version++) {
-    highest = version;
+  // Gaps are normal: the runbook retires the previous version's variable once its blobs are
+  // migrated, so version discovery must skip retired numbers instead of stopping at the first
+  // miss (a stop would silently fall back to the legacy SYSTEM_SALT-derived key).
+  const scanLimit = FIRST_VERSIONED_KEY + 50; // named environment variables, not an open range
+  for (let version = FIRST_VERSIONED_KEY; version < scanLimit; version++) {
+    if (versionSecret(version) !== undefined) highest = version;
   }
   return highest;
 }

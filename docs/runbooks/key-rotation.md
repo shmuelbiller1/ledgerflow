@@ -24,7 +24,7 @@ The keyring (`src/services/encryptionKeyring.ts`) splits the purposes:
 | --- | --- | --- | --- |
 | 1 (legacy) | `enc:<iv>:<tag>:<payload>` | `sha256(SYSTEM_SALT)`, else `sha256(ENCRYPTION_SECRET)` | decrypt-only once any versioned key exists |
 | 2 | `enc:v2:<iv>:<tag>:<payload>` | `sha256(FIELD_ENCRYPTION_KEY)` | minimum 32 characters |
-| N ≥ 3 | `enc:vN:<iv>:<tag>:<payload>` | `sha256(FIELD_ENCRYPTION_KEY_VN)` | versions must be contiguous (set V3 before V4) |
+| N ≥ 3 | `enc:vN:<iv>:<tag>:<payload>` | `sha256(FIELD_ENCRYPTION_KEY_VN)` | gaps are fine; the highest configured version wins |
 
 The **current version** is the highest configured one; new ciphertexts always use it. Decryption
 never guesses for versioned blobs: the blob names its version, and an unconfigured version fails
@@ -71,19 +71,29 @@ sync):
    Re-run until `stale: 0` (the job is idempotent). Exit code 1 means failures remain — resolve
    them (e.g. fix/rotate the affected integration manually, delete the stale row) before
    retiring any key variable.
-4. **Retire the old variable** only after a clean report (`stale: 0`, `failed: 0`) on a run
-   where the old version is no longer the minimum present: remove
-   `FIELD_ENCRYPTION_KEY(_VN)` from the environment and deploy. Blobs encrypted under retired
-   versions should no longer exist; if one surfaces later, decryption fails with
-   `uses key version vN, which is not configured` — restore the variable temporarily and repeat
-   the job.
+4. **Retire the old variable — only when it is provably unused.** The old variable must stay
+   configured until **all three** hold: (a) `--apply` has finished with `stale: 0` and
+   `failed: 0`, (b) a follow-up dry-run still reports `stale: 0` after a quiet period (every
+   blob written under the old version has been migrated, including anything written before the
+   final apply), and (c) you accept that every credential saved while the old variable was the
+   current version has been re-saved or migrated. Removing it early makes any straggler blob
+   decrypt-fail with `uses key version vN, which is not configured`. Version numbers may have
+   gaps after retirement — the keyring always selects the highest configured version, so
+   removing v2 while v3 is set keeps new writes on v3 (never a silent fallback to the legacy
+   salt key).
 5. **Verify:** exercise one Plaid connection, one integration connection, one webhook delivery
    and one Gemini-key save/read. No plaintext ever appears in reports or logs.
 
 ## Rolling back
 
-- Before retiring anything: deleting the *new* variable and redeploying is safe — new writes
-  return to the previous version and old blobs were never modified by a dry-run.
+- **You cannot safely "un-adopt" a versioned key by deleting it.** From the moment the new
+  variable is deployed, ordinary application writes encrypt under it — deleting the variable
+  afterwards makes those new blobs undecryptable. To stop using a newly adopted key, do NOT
+  remove it; instead adopt the next version (or keep the current one) and re-run the job.
+  There is no reverse migration: blobs stay readable as long as the version that encrypted
+  them remains configured.
+- Before `--apply`: nothing has been written by the job, but new application writes may already
+  use the new key — keep the variable, fix the compromise by rotating forward.
 - After a failed `--apply`: failed blobs are untouched by definition; successfully migrated
   blobs stay readable as long as the version that encrypted them remains configured.
 
