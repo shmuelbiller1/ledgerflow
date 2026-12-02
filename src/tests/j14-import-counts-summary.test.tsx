@@ -1,0 +1,26 @@
+/** J-14: the sentence before an import says how many rows are added, skipped as already here, and refused. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ImportCountsSummary from '../components/platform/settings/ImportCountsSummary';
+import { importCounts } from '../lib/importCounts';
+
+const errors = [{ row: 3, field: 'name', message: 'Name is missing' }, { row: 3, field: 'email', message: 'Email: not an address' }, { row: 5, field: 'name', message: 'Name is missing' }];
+
+test('before the check: rows passing the file checks are counted as added, refused rows counted once each', () => {
+  assert.deepEqual(importCounts({ fileRows: 6, passing: 4, errors, check: null }), { fileRows: 6, added: 4, skipped: null, refused: 2, checked: false });
+});
+
+test('after the check: the check\'s added and skipped numbers are used', () => {
+  const check = { created: 3, skipped: [{ row: 2, field: 'name', message: 'Acme already exists' }] };
+  assert.deepEqual(importCounts({ fileRows: 4, passing: 4, errors: [], check }), { fileRows: 4, added: 3, skipped: 1, refused: 0, checked: true });
+  const html = renderToStaticMarkup(<ImportCountsSummary fileRows={4} passing={4} errors={[]} check={check} noun="customers" />).replace(/<[^>]+>/g, '');
+  assert.equal(html, '4 rows in the file: 3 customers will be added, 1 skipped because it is already here, 0 refused.');
+});
+
+test('refused rows say nothing is imported until they are fixed; an empty file says nothing', () => {
+  const html = renderToStaticMarkup(<ImportCountsSummary fileRows={6} passing={4} errors={errors} check={null} noun="vendors" />).replace(/<[^>]+>/g, '');
+  assert.match(html, /^6 rows in the file: 4 vendors will be added, 2 refused\. Refused rows are listed with their reason/);
+  assert.equal(renderToStaticMarkup(<ImportCountsSummary fileRows={0} passing={0} errors={[]} check={null} noun="items" />), '');
+});
