@@ -79,7 +79,7 @@ const FILES = [
     'SalesByTerritoryReportView', 'SlowMovingStockView', 'SpreadWaterfallView', 'StockAgingReportView', 'StockClosingPanel',
     'StockSourcesUsesReportView', 'StockTransfersReportView', 'TagBreakdownReportView', 'TimeByProjectReportView', 'TransactionsByCustomerView',
     'TransactionsByReferenceView', 'TransactionsByVendorView', 'UsQuarterJourneyReportView', 'VendorTaxRecordsView', 'WarehouseOperationsReportView',
-    'TaxCapabilityNotice', 'TaxReturnsByRegistrationView', 'SalesTaxByPlaceReportView', 'RuleOutcomeViewerReportView',
+    'TaxCapabilityNotice', 'TaxReturnsByRegistrationView', 'SalesTaxByPlaceReportView', 'RuleOutcomeViewerReportView', 'IlAllocationNumbersReportView',
     'partyTransactionsShared'].map(name => `../components/reporting/${name}.tsx`),
 ];
 

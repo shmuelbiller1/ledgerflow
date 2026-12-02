@@ -190,6 +190,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'tax-returns-by-registration',
     'sales-tax-by-place',
     'rule-outcomes',
+    'il-allocation-numbers',
     'data-quality-checks',
     'sample-year-benchmark',
     'vendor-quotes-compare',

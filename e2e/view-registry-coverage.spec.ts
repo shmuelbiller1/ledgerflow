@@ -183,6 +183,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     { label: 'Tax Returns by Registration', componentName: 'TaxReturnsByRegistrationView', id: 'tax-returns-by-registration' },
     { label: 'Sales Tax by Place', componentName: 'SalesTaxByPlaceReportView', id: 'sales-tax-by-place' },
     { label: 'Rule Outcome Viewer', componentName: 'RuleOutcomeViewerReportView', id: 'rule-outcomes' },
+    { label: 'Israel: Allocation Numbers', componentName: 'IlAllocationNumbersReportView', id: 'il-allocation-numbers' },
     { label: 'Banking Data Validation', componentName: 'BankingValidationReportView' },
   ];
 
