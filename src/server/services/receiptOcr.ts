@@ -14,7 +14,7 @@
  */
 import { z } from 'zod';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { tracedClient, type AiCallTrace } from './aiGateway';
+import { tracedClient, withModelRetry, type AiCallTrace } from './aiGateway';
 import { assistantModels } from './assistantModels';
 import type { ModelClient } from './assistantTurn';
 
@@ -170,7 +170,8 @@ const RESPONSE_SCHEMA = {
 /** Reads one receipt or invoice image into a draft. Writes nothing anywhere. */
 export async function readDocumentDraft(client: ModelClient, raw: unknown, traces: AiCallTrace[] = [], models = assistantModels()): Promise<OcrDraft> {
   const input = ocrInput.parse(raw);
-  const traced = tracedClient(client, traces)!;
+  // F-27: reading a receipt writes nothing, so a passing provider failure is asked again with backoff
+  const traced = withModelRetry(tracedClient(client, traces))!;
   const response = await traced.models.generateContent({
     model: models.ocr,
     contents: [{ role: 'user', parts: [{ text: PROMPT }, { inlineData: { data: input.base64Data.replace(/\s+/g, ''), mimeType: input.mimeType } }] }],

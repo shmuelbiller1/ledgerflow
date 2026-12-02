@@ -69,8 +69,9 @@ export function bankCsvDecimalStyle(cells: readonly (string | undefined)[]): Dec
   let comma = false;
   for (const cell of cells) {
     const s = (cell ?? '').replace(/[\s\u00a0\u202f'\u2019()+\-$€£₪¥]/g, '');
-    if (/\d,\d{3}\.\d/.test(s) || /\.\d{1,2}$/.test(s) || /\.\d{4,}$/.test(s) || /\d,\d{3},\d{3}/.test(s)) dot = true;
-    if (/\d\.\d{3},\d/.test(s) || /,\d{1,2}$/.test(s) || /,\d{4,}$/.test(s) || /\d\.\d{3}\.\d{3}/.test(s)) comma = true;
+    // four or more digits before the separator cannot be a thousands group: "1234.567" is a decimal (Codex on #1124)
+    if (/\d,\d{3}\.\d/.test(s) || /\.\d{1,2}$/.test(s) || /\.\d{4,}$/.test(s) || /\d,\d{3},\d{3}/.test(s) || /^\d{4,}\.\d+$/.test(s)) dot = true;
+    if (/\d\.\d{3},\d/.test(s) || /,\d{1,2}$/.test(s) || /,\d{4,}$/.test(s) || /\d\.\d{3}\.\d{3}/.test(s) || /^\d{4,},\d+$/.test(s)) comma = true;
   }
   return dot === comma ? null : dot ? 'dot' : 'comma';
 }
@@ -94,7 +95,8 @@ export function bankCsvAmountMinor(raw: string | undefined, digits: number, styl
   let m: RegExpMatchArray | null;
   // "1.234" / "1,234" in a three-decimal currency: 1234 or 1.234? Only the file's own style can say (Codex on #1124:
   // a European-style file's "1.234" must never import 1,000 times too small); with no style it is refused.
-  if (digits === 3 && (m = s.match(/^(\d{1,3})([.,])(\d{3})$/))) {
+  // also four-decimal currencies (CLF, UYW), where three decimals are allowed too (Codex on #1124)
+  if (digits >= 3 && (m = s.match(/^(\d{1,3})([.,])(\d{3})$/))) {
     if (!style) return null;
     const isDecimal = (m[2] === '.') === (style === 'dot');
     [whole, fraction] = isDecimal ? [m[1], m[3]] : [m[1] + m[3], ''];

@@ -25,6 +25,9 @@ export async function saveMemorySettings(db: Runner, workspaceId: string, userId
       budget_tokens = excluded.budget_tokens, updated_at = now()`, [workspaceId, userId, s.enabled, s.compressAfterDays, s.budgetTokens]);
 }
 
+/** Retries for a key collision when several turns save at once (see appendMessages). */
+const MAX_APPEND_ATTEMPTS = 50;
+
 /**
  * Appends one turn's messages in a single statement, so a question and its answer stay together and in order.
  * Two turns at once can pick the same next number; the loser gets a key conflict and retries with the new
@@ -46,7 +49,10 @@ export async function appendMessages(db: Runner, workspaceId: string, userId: st
         [workspaceId, userId, rows.map(r => r.role), rows.map(r => r.content), guard?.turnStartedAt ?? null]);
       return;
     } catch (err) {
-      if ((err as { code?: string }).code !== '23505' || attempt >= 4) throw err;
+      // every round of collisions has one winner, so N writers in flight need at most N tries; a short random pause
+      // spreads them out. A fixed cap of 5 lost the sixth of six simultaneous turns (main CI, 2 Dec).
+      if ((err as { code?: string }).code !== '23505' || attempt >= MAX_APPEND_ATTEMPTS - 1) throw err;
+      await new Promise(resolve => setTimeout(resolve, 2 + Math.floor(Math.random() * 8 * Math.min(attempt + 1, 5))));
     }
   }
 }

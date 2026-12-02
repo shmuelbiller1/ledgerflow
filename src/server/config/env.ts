@@ -1,6 +1,9 @@
 import dotenv from "dotenv";
 import { z } from "zod";
-import { assertStartupConfig } from "./assertStartupConfig";
+import { assertStartupConfig, missingStartupSettings, setStartupProblems } from "./assertStartupConfig";
+
+/** Set by the serverless bundle (build/api.cjs), as in server.ts */
+declare const __SERVERLESS_BUILD__: boolean | undefined;
 import { errorMessage } from "../auth/requestUser";
 
 /**
@@ -39,8 +42,16 @@ export function loadServerEnv(): void {
   });
 
   const envResult = EnvSchema.safeParse(process.env);
+  const serverless = Boolean(process.env.VERCEL) || typeof __SERVERLESS_BUILD__ !== "undefined";
   if (!envResult.success) {
     console.error("❌ Invalid environment variables:", envResult.error.format());
+    // F-29 (Codex on #1125): on Vercel a stopped process is only a crashed function; record the settings by name
+    // (the schema's failing keys plus the startup check's list) so every API call and the app's page can say so
+    if (serverless) {
+      const failing = envResult.error.issues.map(issue => String(issue.path[0] ?? '')).filter(Boolean);
+      setStartupProblems([...new Set([...failing, ...missingStartupSettings()])]);
+      return;
+    }
     process.exit(1);
   }
 
@@ -49,10 +60,12 @@ export function loadServerEnv(): void {
 
   try {
     assertStartupConfig();
+    setStartupProblems([]);
   } catch (err) {
     console.error("❌ Startup config assertion failed:", errorMessage(err));
-    if (process.env.NODE_ENV !== "test") {
-      process.exit(1);
-    }
+    // F-29: on Vercel a stopped process is only a crashed function to the person using the app; keep serving and
+    // let every API call (and the app's page) say which settings are missing. A local server still stops.
+    if (serverless) setStartupProblems(missingStartupSettings());
+    else if (process.env.NODE_ENV !== "test") process.exit(1);
   }
 }
