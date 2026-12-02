@@ -265,7 +265,8 @@ export default function StatementImporter({
     // imported: a row that cannot be read is named in the message instead of being skipped
     let results: ReturnType<typeof mapBankCsvRows>;
     try {
-      results = mapBankCsvRows(csvData, mapping);
+      // CUR-2: the statement is read in the books' currency (its decimals)
+      results = mapBankCsvRows(csvData, mapping, useAuthStore.getState().getCurrentWorkspace()?.currency ?? '');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The file could not be read.';
       setMappingError(message);
