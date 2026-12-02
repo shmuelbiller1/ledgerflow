@@ -35,6 +35,8 @@ import {
   type FeedbackTag,
   loadFeedbackTags,
   toggleFeedbackTag,
+  ticketFeedbackTags,
+  toggledServerTags,
 } from '../../lib/feedbackTriage';
 import { toast } from 'sonner';
 import { copyText } from '../../lib/clipboard';
@@ -63,9 +65,14 @@ export default function SupportView() {
   const [adminFilter, setAdminFilter] = useState<'all' | 'open' | 'pending_support' | 'resolved'>('all');
   const [tagFilter, setTagFilter] = useState<FeedbackTag | 'all'>('all');
   const [tagRevision, setTagRevision] = useState(0);
-  const ticketTags = useMemo(
+  const localTags = useMemo(
     () => (tagRevision >= 0 ? loadFeedbackTags(currentWorkspace?.id) : {}),
     [currentWorkspace?.id, tagRevision],
+  );
+  // G-15: platform support's tags live on the ticket (every device); others keep this browser's marks
+  const ticketTags = useMemo(
+    () => Object.fromEntries(tickets.map(t => [t.id, ticketFeedbackTags(t, localTags)])),
+    [tickets, localTags],
   );
   const [selectedDiagnosticId, setSelectedDiagnosticId] = useState<string | null>(null);
   const [showDiagnosticsDetail, setShowDiagnosticsDetail] = useState(false);
@@ -185,6 +192,22 @@ export default function SupportView() {
     } catch (err) {
       console.error(err);
       alert('Failed to update status');
+    }
+  };
+
+  const toggleTag = async (ticket: SupportTicket, tag: FeedbackTag) => {
+    if (!isAdmin) { toggleFeedbackTag(currentWorkspace?.id, ticket.id, tag); setTagRevision(v => v + 1); return; }
+    const before = ticket.tags;
+    const tags = toggledServerTags(ticketTags[ticket.id] || [], tag);
+    const setTags = (value: string[] | undefined) => useSupportStore.setState(prev => ({
+      tickets: prev.tickets.map(t => (t.id === ticket.id ? { ...t, tags: value } : t)),
+    }));
+    setTags(tags);
+    try {
+      await runNamedCommand('support.tags', { ticketId: ticket.id, tags }, { workspaceId: ticket.workspaceId });
+    } catch (err) {
+      setTags(before);
+      toast.error(`The tags were not saved: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -472,10 +495,7 @@ export default function SupportView() {
                         key={tag}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => {
-                          toggleFeedbackTag(currentWorkspace?.id, selectedTicket.id, tag);
-                          setTagRevision(v => v + 1);
-                        }}
+                        onClick={() => void toggleTag(selectedTicket, tag)}
                         className={cn(
                           "px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium border transition-colors",
                           active

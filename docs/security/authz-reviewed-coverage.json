@@ -987,7 +987,7 @@
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.reply#1",
-      "fingerprint": "d59af0fb1cafdd63dc13ba7347ed13c0186459ec01062bf76cbc365f82fd3aa9",
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -1012,7 +1012,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message.",
-      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+      "reviewedAtRevision": "c8db25db0fabe93e1c8aa4c23866057b32f62489"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",

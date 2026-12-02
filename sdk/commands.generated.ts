@@ -180,6 +180,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "support.platformstatus",
   "support.reply",
   "support.status",
+  "support.tags",
   "support.ticket",
   "tag.change",
   "tasks.create",

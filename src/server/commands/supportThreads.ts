@@ -16,6 +16,11 @@ export const threadReplyFields = z.object({
 export const platformStatusFields = z.object({ status: z.enum(['open', 'pending_user', 'pending_support', 'resolved', 'closed']) });
 const replyInput = threadReplyFields.extend({ ticketId }).strict();
 const statusInput = platformStatusFields.extend({ ticketId }).strict();
+/** G-15: a few short words per ticket, so the owner can sort what testers send */
+export const ticketTagsFields = z.object({
+  tags: z.array(z.string().trim().toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} _-]+$/u, 'Letters, numbers, spaces, - and _ only')).max(10),
+});
+const tagsInput = ticketTagsFields.extend({ ticketId }).strict();
 type ReadContext = Pick<CommandContext, 'db' | 'user'>;
 
 const isAdmin = (user: RequestUser) => Boolean(user.admin || user.role === 'admin');
@@ -129,6 +134,37 @@ export const supportPlatformStatusCommand: CommandDefinition<typeof statusInput,
     example: { ticketId: 'ticket_1', status: 'resolved' },
     refusals: [
       { code: 'ADMIN_REQUIRED', when: 'Only platform support can use this command.', next: 'Ask the platform support team to triage the ticket.' },
+      { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
+    ],
+  },
+};
+
+export const supportTicketTagsCommand: CommandDefinition<typeof tagsInput, { ticketId: string; tags: string[] }> = {
+  name: 'support.tags', apiKeyScope: 'write:workspaces', input: tagsInput, scope: 'person', roles: COMMAND_ROLES, peopleOnly: true,
+  async authorizeInput(ctx, input) { await moveTarget(ctx, input.ticketId); },
+  async handler(ctx, tx, { ticketId, tags }) {
+    const { ref, ticket } = await moveTarget(ctx, ticketId, tx);
+    const unique = [...new Set(tags)].sort((a, b) => a.localeCompare(b));
+    tx.update(ref, { tags: unique, updatedAt: new Date().toISOString() });
+    await writeServerAuditLog({
+      workspaceId: ticket.workspaceId || 'system', uid: ctx.actor, email: ctx.email || '',
+      action: 'SUPPORT_TICKET_TAGS_CHANGE', entityType: 'supportTicket', entityId: ticketId,
+      details: { description: `Support ticket ${ticketId} tags set to ${unique.join(', ') || 'none'}`, tags: unique },
+    }, { db: ctx.db, tx });
+    return { ticketId, tags: unique };
+  },
+  async preview(ctx, { ticketId, tags }) {
+    const { ticket } = await moveTarget(ctx, ticketId);
+    return { title: 'Set the ticket tags', lines: [ticket.subject, tags.length ? tags.join(', ') : 'No tags'] };
+  },
+  // The workspace audit is written above within the runner's transaction.
+  audit: () => null,
+  risk: 'normal',
+  describe: {
+    sentence: 'Set the platform owner\'s sorting tags on a support or feedback ticket; does not reply, change its stage or mark it read.',
+    example: { ticketId: 'feedback-1', tags: ['bug', 'invoices'] },
+    refusals: [
+      { code: 'ADMIN_REQUIRED', when: 'Only platform support can tag tickets.', next: 'Ask the platform support team to triage the ticket.' },
       { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
     ],
   },
