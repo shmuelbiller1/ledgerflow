@@ -139,9 +139,10 @@ describe('SEC-4: AI sandbox isolation and acceptance integrity (DEF-134/135/136,
       assert.equal(codeOf(mismatch), 'ASSISTANT_SANDBOX_MISMATCH', 'the refusal is the sandbox-mismatch one');
 
       // The token's role constrains the agent: the bookkeeper's token cannot draft an
-      // owner/accountant-only shared-preset command even for its own sandbox.
-      const roleBound = await agentAdd(base, s2Id, s2Assistant, 'savedlist.customergroup', { op: 'add', name: 'Agent Group' });
-      assert.notEqual(roleBound.status, 200, `the bookkeeper token must not draft an owner-only command, got ${roleBound.status} (${roleBound.text.slice(0, 160)})`);
+      // owner/accountant-only chart command even for its own sandbox.
+      const roleBound = await agentAdd(base, s2Id, s2Assistant, 'chartaccount.create', { code: '9999', name: `Agent Account ${tag}`, type: 'expense' });
+      assert.equal(roleBound.status, 403, `the bookkeeper token must not draft an owner-only command, got ${roleBound.status} (${roleBound.text.slice(0, 160)})`);
+      assert.equal(codeOf(roleBound), 'ROLE_REQUIRED', 'the refusal is the assistant-role one');
 
       // No commit path for the agent: the assistant router has no accept route at all, and the
       // person commit routes reject the assistant token at the door.
@@ -150,9 +151,20 @@ describe('SEC-4: AI sandbox isolation and acceptance integrity (DEF-134/135/136,
       const agentAcceptPerson = await accept(base, wsA, s1Id, s1Assistant, { revision: 'x' });
       assert.ok([401, 403].includes(agentAcceptPerson.status), `an assistant token on the person accept route must be 401/403, got ${agentAcceptPerson.status}`);
       const agentUndo = await undo(base, wsA, s1Id, crypto.randomUUID(), s1Assistant);
-      assert.ok([401, 403, 404].includes(agentUndo.status), `an assistant token on the undo route must be refused, got ${agentUndo.status}`);
+      assert.ok([401, 403].includes(agentUndo.status), `an assistant token on the undo route must be refused, got ${agentUndo.status}`);
       const agentOpen = await open(base, wsA, s1Assistant);
       assert.ok([401, 403].includes(agentOpen.status), `an assistant token must not open sandboxes, got ${agentOpen.status}`);
+
+      // The person can also mint a fresh token for an existing sandbox through the token route;
+      // the minted token drafts only inside that same sandbox.
+      const minted = await request(base, 'POST', `/api/v1/workspaces/${wsA}/sandboxes/${s1Id}/token`, tokOwnerA);
+      assert.equal(minted.status, 200, `the token route should mint for the owner, got ${minted.status} (${minted.text.slice(0, 160)})`);
+      const mintedToken = (minted.json as { assistant?: { token?: string } }).assistant?.token as string;
+      assert.ok(typeof mintedToken === 'string' && mintedToken.startsWith('lfa_'), 'the token route issues an lfa_ assistant token');
+      const mintedDraft = await agentAdd(base, s1Id, mintedToken, 'customer.create', { customer: { name: `SEC4 Minted ${tag}` } });
+      assert.equal(mintedDraft.status, 201, `the minted token drafts in its own sandbox, got ${mintedDraft.status} (${mintedDraft.text.slice(0, 160)})`);
+      const mintedElsewhere = await agentAdd(base, s2Id, mintedToken, 'customer.create', { customer: { name: `SEC4 Stray ${tag}` } });
+      assert.equal(mintedElsewhere.status, 403, `the minted token must not draft in another sandbox, got ${mintedElsewhere.status}`);
       assert.equal(await customerCount(), 0, 'nothing the agent did created a live customer');
     });
   });

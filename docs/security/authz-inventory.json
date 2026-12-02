@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e",
+  "sourceRevision": "d0c4ba3a1f3ab9ecd6a984c00cee899db2af8222",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -15822,6 +15822,7 @@
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
         "src/tests/plain-record-commands.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -21522,8 +21523,7 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
