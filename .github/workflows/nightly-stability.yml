@@ -15,6 +15,10 @@ concurrency:
   group: nightly-stability
   cancel-in-progress: false
 
+# Read-only token: no job here writes to the repository or calls the GitHub API (zizmor excessive-permissions).
+permissions:
+  contents: read
+
 jobs:
   flaky:
     name: Flaky test detector (3 runs)

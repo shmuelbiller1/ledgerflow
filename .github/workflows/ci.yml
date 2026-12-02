@@ -18,6 +18,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Read-only token: no job here writes to the repository or calls the GitHub API (zizmor excessive-permissions).
+permissions:
+  contents: read
+
 jobs:
   # What a change has to prove is decided once, here, by scripts/ci-change-scope.mjs:
   #  - documentation only (Markdown anywhere, or a non-code asset under docs/ or audit/, both excluded
