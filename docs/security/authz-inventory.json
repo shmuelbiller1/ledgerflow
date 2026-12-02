@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "7c6489d131974dea0843dc8090cd7352d55fcceb",
+  "sourceRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9503,6 +9503,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -9799,6 +9800,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10095,6 +10097,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10391,6 +10394,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10687,6 +10691,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -10983,6 +10988,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11279,6 +11285,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11575,6 +11582,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -11871,6 +11879,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -12167,6 +12176,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13171,6 +13181,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13467,6 +13478,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -13763,6 +13775,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14059,6 +14072,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14355,6 +14369,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -14651,6 +14666,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/shared-rate-limiter-middleware.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -15841,6 +15857,7 @@
         "src/tests/estimate-chart-account-commands.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16160,6 +16177,7 @@
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/use-command.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -21504,7 +21522,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22068,6 +22087,7 @@
         "src/tests/sandbox-record-reads.test.ts",
         "src/tests/sandbox-review.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/tasks.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24116,6 +24136,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24163,6 +24184,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24210,6 +24232,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24258,6 +24281,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24306,6 +24330,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24354,6 +24379,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24401,6 +24427,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24449,6 +24476,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24497,6 +24525,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24545,6 +24574,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24593,6 +24623,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24641,6 +24672,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24688,6 +24720,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24736,6 +24769,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24783,6 +24817,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24831,6 +24866,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24879,6 +24915,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24926,6 +24963,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -24974,6 +25012,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25022,6 +25061,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25070,6 +25110,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25118,6 +25159,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25166,6 +25208,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25214,6 +25257,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25262,6 +25306,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25310,6 +25355,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25358,6 +25404,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25406,6 +25453,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25451,6 +25499,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25498,6 +25547,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25545,6 +25595,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25593,6 +25644,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25641,6 +25693,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
@@ -25689,6 +25742,7 @@
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sweep.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-membership-guard.test.ts"
