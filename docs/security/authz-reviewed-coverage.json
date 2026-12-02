@@ -868,6 +868,259 @@
       ],
       "assertions": "SEC-2d: accountant reopening a hard-closed month is 403 (owner-only) with lock date unchanged; the owner's reopen succeeds, the lock falls back to the prior month-end and the period doc reads open.",
       "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+    },
+    {
+      "id": "command:src/server/commands/customers.ts:customer.update#1",
+      "fingerprint": "cbe8e28d3c6dded28ba8b541ef1dcfef3fc3cbc0616846e65f99643a688824f5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:customers",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3: A owner updating B's customer id under an A envelope is 404 with B's row byte-identical; A renaming its own customer succeeds (positive control).",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/tasks.ts:tasks.status#1",
+      "fingerprint": "30fd8418e46e07f48b6f0e7f63cc93ca8a19a360364639686712817d170e4f62",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3: A flipping/removing B's task id is 403/404 with B's task byte-identical; assignee (non-author) marks done with doneBy=assignee; creator reopens (doneBy cleared); unrelated viewer AND unrelated accountant are 403 with the task untouched; owner moderation marks doneBy=owner. FINDING pinned: command-route audits (TASK_DONE/TASK_REMOVED) are never written because the mounted command router passes no auditWriter.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/tasks.ts:tasks.remove#1",
+      "fingerprint": "30fd8418e46e07f48b6f0e7f63cc93ca8a19a360364639686712817d170e4f62",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3: A removing B's task is 403/404 with B's task intact; unrelated viewer remove is 403; owner moderation remove succeeds (LF-06 DELETE) and the creator removes their own task (creator control). FINDING pinned: no TASK_REMOVED audit row is written on the command route (missing deletedBy analogue) - AI #1.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/tasks.ts:tasks.create#1",
+      "fingerprint": "30fd8418e46e07f48b6f0e7f63cc93ca8a19a360364639686712817d170e4f62",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3: the stored creator/assignee of a created task are the authenticated actors; B owner creates B tasks (fixture path).",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/support.ts:support.message#1",
+      "fingerprint": "2505f84ebbc2971776198aa5fe251583b186be6c32b5e4c0d7fbbec5f342ab2b",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3: A messaging B's ticket id under an A envelope is 404 with B's ticket and message count byte-identical; own-workspace messages succeed for bookkeeper and viewer (all-hands roles); stored authorUid is always the authenticated actor; authorRole 'admin' without the platform role is 403 and adds no message.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/supportThreads.ts:support.reply#1",
+      "fingerprint": "d59af0fb1cafdd63dc13ba7347ed13c0186459ec01062bf76cbc365f82fd3aa9",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
+      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3 (LF-02): viewer AND bookkeeper are 403 on the shared preset (owner/accountant only); a smuggled uid/authorRole in the body does not borrow the role; accountant add succeeds and stores on the workspace doc with its own audit (CUSTOMER_GROUPS_SET naming the keeper); smuggled workspaceId/command/path/proto keys leave no foreign marker, executable path or prototype key in the stored groups.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.paymenttype#1",
+      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3 (LF-02): a viewer saving the shared payment-type list is 403.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
+      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assertions": "SEC-3 (LF-02): role dashboards are owner-only (an accountant is 403 despite KEEPERS); the owner saves their own role dashboard.",
+      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
     }
   ]
 }
