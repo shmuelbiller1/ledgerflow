@@ -37,8 +37,12 @@ const quota = (value: number) => Math.round(value * 0.1);
  */
 const PER_USER_MONTHLY_COMPUTE_WEIGHT_CAP = 10_000;
 
-function computeMonthStart(now: Date): string {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0)).toISOString();
+/**
+ * The metering month is the platform's UTC calendar month on purpose (one cap per user across every workspace and
+ * zone), so its start is the first of the month at midnight UTC, read from the ISO form: 2026-12-31T23:30:00Z → 2026-12-01T00:00:00.000Z.
+ */
+export function computeMonthStart(now: Date): string {
+  return `${now.toISOString().slice(0, 7)}-01T00:00:00.000Z`;
 }
 
 type ComputeResult = {
