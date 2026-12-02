@@ -34,6 +34,7 @@ export interface FiledTaxReturnRecord {
   startDate: string;
   endDate: string;
   registration?: string;
+  kind?: string;
   filedAt?: string;
   reference?: string;
   boxes?: TaxReturnBox[];
@@ -153,6 +154,33 @@ function normalizeUsSalesDoc(doc: UsSalesDocument, bookCurrency: string): UsSale
   return null;
 }
 
+function effectiveEntityLabels(
+  doc: (UsSalesDocument & { items?: unknown; splits?: unknown }) | undefined,
+): Record<string, string> | undefined {
+  if (!doc) return undefined;
+  const labels = documentEntityLabels(doc);
+  return labels && Object.keys(labels).length > 0 ? labels : undefined;
+}
+
+function resolveFiledCopyForRegistration(
+  filedList: FiledTaxReturnRecord[],
+  key: string,
+  kind: RegistrationKind,
+  startDate: string,
+  endDate: string,
+  counts: { vat: number; salesTax: number; indirect: number },
+): FiledTaxReturnRecord | undefined {
+  const exact = filedList.find(r => r.registration === key && r.startDate === startDate && r.endDate === endDate);
+  if (exact) return exact;
+  if (kind !== 'vat' && kind !== 'sales_tax') return undefined;
+  return filedList.find(r => {
+    if (r.registration || r.startDate !== startDate || r.endDate !== endDate) return false;
+    if (r.kind === 'vat') return kind === 'vat' && counts.vat === 1;
+    if (r.kind === 'sales_tax') return kind === 'sales_tax' && counts.salesTax === 1;
+    return !r.kind && counts.indirect === 1;
+  });
+}
+
 function countUnconvertedUsDocs(
   registration: string,
   input: BuildRegistrationReturnsInput,
@@ -169,7 +197,7 @@ function countUnconvertedUsDocs(
       const parent = isCredit && doc.invoiceId ? invoicesById.get(doc.invoiceId) : undefined;
       const seller = resolveSellerProfile(
         input.profiles,
-        documentEntityLabels(doc) || (parent ? documentEntityLabels(parent) : undefined),
+        effectiveEntityLabels(doc) || effectiveEntityLabels(parent),
         input.order,
       );
       if (!registrationsOn(seller, 'sales_tax', date).some(r => registrationKey(r) === registration)) continue;
@@ -191,10 +219,18 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
   const active = listActiveRegistrations(input.profiles, input.startDate, input.endDate);
   const filedList = input.filedReturns || [];
   const bookCurrency = input.baseCurrency.trim().toUpperCase();
+  const vatCount = active.filter(a => a.registration.kind === 'vat').length;
+  const salesTaxCount = active.filter(a => a.registration.kind === 'sales_tax').length;
+  const regCounts = { vat: vatCount, salesTax: salesTaxCount, indirect: vatCount + salesTaxCount };
 
   return active.map(({ key, holderLabel, registration }) => {
-    const filedCopy = filedList.find(
-      r => r.registration === key && r.startDate === input.startDate && r.endDate === input.endDate,
+    const filedCopy = resolveFiledCopyForRegistration(
+      filedList,
+      key,
+      registration.kind,
+      input.startDate,
+      input.endDate,
+      regCounts,
     );
     const country = String(registration.place?.country || '').toUpperCase();
     const state = placeState(registration.place);
@@ -252,10 +288,12 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
           if (!normalized.invoiceId || usdInvoiceIds.has(normalized.invoiceId)) return normalized;
           const parent = rawInvoicesById.get(normalized.invoiceId);
           if (!parent) return normalized;
+          const ownLabels = effectiveEntityLabels(normalized);
+          const inheritedLabels = ownLabels ?? effectiveEntityLabels(parent) ?? normalized.dimensions ?? parent.dimensions;
           return {
             ...normalized,
             customerId: normalized.customerId ?? parent.customerId,
-            dimensions: normalized.dimensions ?? parent.dimensions,
+            dimensions: inheritedLabels,
             shippingAddress: normalized.shippingAddress ?? parent.shippingAddress,
             metadata: normalized.metadata?.taxPlace || !parent.metadata?.taxPlace
               ? normalized.metadata

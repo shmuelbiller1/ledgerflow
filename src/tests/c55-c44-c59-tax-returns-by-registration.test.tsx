@@ -551,3 +551,104 @@ test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->
   assert.equal(txPermit.status, 'open');
 });
 
+test('C-44 & C-59: preserves parent invoice line-level seller labels on converted credit notes and recognizes sole-registration whole-workspace filings', () => {
+  // 1. February EUR credit (rate 1.1) against an excluded January EUR invoice carrying seller labels on items[0].dimensions
+  const creditRows = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'NY Books',
+        place: { country: 'US', state: 'NY' },
+        registrations: [{ kind: 'sales_tax', number: 'NY-100', place: { country: 'US', state: 'NY' }, filing: 'quarterly' }],
+      },
+      labels: {
+        'world:tx': {
+          name: 'TX Entity',
+          place: { country: 'US', state: 'TX' },
+          registrations: [{ kind: 'sales_tax', number: 'TX-200', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
+        },
+      },
+    },
+    order: ['world'],
+    startDate: '2026-02-01',
+    endDate: '2026-02-28',
+    baseCurrency: 'USD',
+    invoices: [],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [{
+      id: 'inv-jan-eur-no-fx',
+      status: 'sent',
+      date: '2026-01-15',
+      currency: 'EUR',
+      taxVersion: 2,
+      taxAmountCents: 80,
+      amountCents: 1_080,
+      metadata: { taxPlace: { country: 'US', state: 'TX' } },
+      items: [{ description: 'Widget', amountCents: 1_000, dimensions: { world: 'tx' } }],
+    }],
+    usCreditNotes: [{
+      id: 'cn-feb-eur-fx',
+      invoiceId: 'inv-jan-eur-no-fx',
+      status: 'issued',
+      date: '2026-02-10',
+      currency: 'EUR',
+      exchangeRate: 1.1,
+      taxVersion: 2,
+      taxAmountCents: 80,
+      amountCents: 1_080,
+    }],
+    customers: [],
+  });
+  const txRow = creditRows.find(r => r.number === 'TX-200')!;
+  assert.equal(txRow.status, 'ready');
+  assert.equal(txRow.netPayableCents, -88);
+
+  // 2. Workspace with a sole IL VAT registration (plus non-return withholding/employer files) recognizes a whole-workspace filing
+  const soleVatRows = buildReturnsByRegistration({
+    profiles: {
+      books: {
+        name: 'Tel Aviv Studio',
+        place: { country: 'IL' },
+        registrations: [
+          { kind: 'vat', number: '514001111', place: { country: 'IL' }, filing: 'monthly' },
+          { kind: 'employer', number: '900123456', place: { country: 'IL' }, filing: 'monthly' },
+        ],
+      },
+    },
+    order: ['world'],
+    startDate: '2026-03-01',
+    endDate: '2026-03-31',
+    baseCurrency: 'ILS',
+    invoices: [{
+      id: 'inv-il-mar',
+      status: 'sent',
+      date: '2026-03-12',
+      currency: 'ILS',
+      taxVersion: 2,
+      taxAmountCents: 1_800,
+      amountCents: 11_800,
+    }],
+    creditNotes: [],
+    bills: [],
+    vendorCredits: [],
+    usInvoices: [],
+    usCreditNotes: [],
+    customers: [],
+    filedReturns: [{
+      id: 'tr-whole-mar',
+      startDate: '2026-03-01',
+      endDate: '2026-03-31',
+      filedAt: '2026-04-10T10:00:00Z',
+      reference: 'SHAAM-WHOLE-1',
+      boxes: [{ key: '5', label: 'Net tax payable', cents: 9_999 }],
+    }],
+  });
+  const ilVatRow = soleVatRows.find(r => r.number === '514001111')!;
+  assert.equal(ilVatRow.status, 'filed');
+  assert.equal(ilVatRow.filedCopy?.reference, 'SHAAM-WHOLE-1');
+  // Aggregate whole-workspace boxes are kept separate from per-registration diffing
+  assert.equal(ilVatRow.changesSinceFiling, null);
+});
+
+

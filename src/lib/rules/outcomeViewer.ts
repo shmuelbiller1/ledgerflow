@@ -4,13 +4,11 @@
  * item metadata, then runs `evaluateRules(allTaxRules(), ...)` so every entry exposes its
  * applied, displaced, blocked, and undecided rules alongside official authority sources.
  */
-import { convertMinorUnits } from '../currencyMinorUnits';
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
 import { ilVatAreaFacts } from '../tax/ilVat';
 import { documentEntityLabels } from '../tax/ilVatReturn';
 import { placeState, type TaxPlace, type TaxProfiles } from '../tax/profile';
 import { lineTaxCategory } from '../tax/usInvoiceTax';
-import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../tax/usSalesTaxHolidays';
 import {
   SET_ATTRIBUTES,
   composeFacts,
@@ -21,6 +19,15 @@ import {
   type FactSources,
 } from './facts';
 import { factSources } from './fromTaxProfiles';
+import {
+  isDomesticUsRule,
+  isUsForeignExport,
+  resolveBillLineTaxCategory,
+  resolveInvoiceDestination,
+  resolveLineUnitPriceUsdCents,
+  selectBillLineRules,
+  selectInvoiceLineRules,
+} from './outcomeRuleSelection';
 import { allTaxRules, type TaxEffect } from './packs';
 import { evaluateRules, type Rule, type RuleOutcome, type RuleScope } from './rules';
 
@@ -225,133 +232,6 @@ const BUCKET_ORDER: Record<DecisionBucket, number> = {
   undecided: 3,
 };
 
-const HOLIDAY_BY_ID = new Map<string, SalesTaxHolidayRow>(
-  US_SALES_TAX_HOLIDAYS.map(row => [row.id, row]),
-);
-
-function resolveLineUnitPriceUsdCents(
-  line: OutcomeInvoiceLineInput,
-  inv: OutcomeInvoiceInput,
-  bookCurrency: string,
-): number | null {
-  let rawUnitMinor: number | null = null;
-  if (isFiniteRecordedNumber(line.rateCents)) {
-    rawUnitMinor = line.rateCents;
-  } else if (isFiniteRecordedNumber(line.unitPriceCents)) {
-    rawUnitMinor = line.unitPriceCents;
-  } else if (isFiniteRecordedNumber(line.priceCents)) {
-    rawUnitMinor = line.priceCents;
-  } else if (isFiniteRecordedNumber(line.amountCents)) {
-    const qty = isFiniteRecordedNumber(line.quantity) && line.quantity > 0 ? line.quantity : 1;
-    rawUnitMinor = Math.round(line.amountCents / qty);
-  }
-  if (rawUnitMinor === null) return null;
-
-  const docCur = String(inv.currency || bookCurrency).trim().toUpperCase();
-  if (docCur === 'USD') return Math.round(rawUnitMinor);
-  if (bookCurrency === 'USD' && docCur && isFiniteRecordedNumber(inv.exchangeRate) && inv.exchangeRate > 0) {
-    return convertMinorUnits(rawUnitMinor, inv.exchangeRate, docCur, 'USD');
-  }
-  return null;
-}
-
-function isDomesticUsRule(rule: Rule<TaxEffect>): boolean {
-  return rule.when.some(
-    cond => cond.attribute === 'country' && cond.op === 'in' && cond.values?.length === 1 && cond.values[0] === 'US',
-  );
-}
-
-function hasRecordedPlaceFields(p: PartialTaxPlace | null | undefined): p is PartialTaxPlace {
-  if (!p) return false;
-  return Boolean(
-    String(p.country || '').trim()
-    || placeState(p)
-    || String(p.county || '').trim()
-    || String(p.city || '').trim()
-    || String(p.district || '').trim(),
-  );
-}
-
-function resolveInvoiceDestination(
-  inv: OutcomeInvoiceInput,
-  customer: OutcomePartyInput | undefined,
-): { place: PartialTaxPlace | undefined; buyerCountry: string; effectiveDestCountry: string } {
-  const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
-  const place = [inv.metadata?.taxPlace, inv.shippingAddress, custPlace].find(hasRecordedPlaceFields);
-  const explicitDestCountry = String(place?.country || '').trim().toUpperCase();
-  const hasSubnationalPlace = Boolean(
-    place && (placeState(place) || String(place.county || '').trim() || String(place.city || '').trim() || String(place.district || '').trim()),
-  );
-  const fallbackPartyCountry = String(custPlace?.country || customer?.country || '').trim().toUpperCase();
-  const effectiveDestCountry = explicitDestCountry || (hasSubnationalPlace ? '' : fallbackPartyCountry);
-  const buyerCountry = explicitDestCountry || fallbackPartyCountry;
-  return { place, buyerCountry, effectiveDestCountry };
-}
-
-function isUsForeignExport(snapshot: ComposedFacts, effectiveDestCountry: string): boolean {
-  return (
-    String(snapshot.facts.country?.values[0] || '').trim().toUpperCase() === 'US'
-    && Boolean(effectiveDestCountry)
-    && effectiveDestCountry !== 'US'
-  );
-}
-
-function selectInvoiceLineRules(
-  allRules: Array<Rule<TaxEffect>>,
-  composed: ComposedFacts,
-  date: string,
-  category: string | undefined,
-  holidayBandId: string | undefined,
-  unitPriceUsdCents: number | null,
-  excludeDomesticUs: boolean,
-): { activeRules: Array<Rule<TaxEffect>>; conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> } {
-  const country = composed.facts.country?.values[0];
-  const state = composed.facts.state?.values[0];
-  const activeRules: Array<Rule<TaxEffect>> = [];
-  const conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> = [];
-
-  for (const rule of allRules) {
-    if (excludeDomesticUs && isDomesticUsRule(rule)) {
-      continue;
-    }
-    if (rule.effect.kind !== 'sales-tax-holiday') {
-      activeRules.push(rule);
-      continue;
-    }
-    const row = HOLIDAY_BY_ID.get(rule.effect.holiday);
-    if (!row || country !== 'US' || state !== row.state || date < row.from || date > row.to) {
-      continue;
-    }
-    const matchingBands = holidayBandId
-      ? row.bands.filter(b => b.id === holidayBandId)
-      : category
-        ? row.bands.filter(b => b.taxCategories?.includes(category))
-        : [];
-
-    if (matchingBands.length > 0) {
-      if (unitPriceUsdCents === null) {
-        conditionalBlocked.push({ rule, unverified: ['productCategory' as FactAttribute] });
-      } else if (matchingBands.some(b => (b.capInclusive ? unitPriceUsdCents <= b.capCents : unitPriceUsdCents < b.capCents))) {
-        activeRules.push(rule);
-      }
-      // Otherwise unitPriceUsdCents exceeds every matching band's cap -> ineligible, do not displace standard tax.
-      continue;
-    }
-
-    // No mapped category matched: check whether an unmapped band on the holiday could still apply.
-    const unmappedBands = row.bands.filter(b => !b.taxCategories || b.taxCategories.length === 0);
-    if (!holidayBandId && unmappedBands.length > 0) {
-      const couldFitUnmappedCap = unitPriceUsdCents === null
-        || unmappedBands.some(b => (b.capInclusive ? unitPriceUsdCents <= b.capCents : unitPriceUsdCents < b.capCents));
-      if (!category && couldFitUnmappedCap) {
-        conditionalBlocked.push({ rule, unverified: ['productCategory' as FactAttribute] });
-      }
-    }
-  }
-
-  return { activeRules, conditionalBlocked };
-}
-
 function mergeDocumentFacts(base: ComposedFacts, extra: Array<Fact & { fromLabel: string }>): ComposedFacts {
   if (extra.length === 0) return base;
   const facts: ComposedFacts['facts'] = { ...base.facts };
@@ -394,6 +274,9 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
     }
     if (item.reason && !existing.reason.includes(item.reason)) {
       existing.reason = existing.reason ? `${existing.reason}; ${item.reason}` : item.reason;
+    }
+    if (item.effectSummary && !existing.effectSummary.includes(item.effectSummary)) {
+      existing.effectSummary = `${existing.effectSummary}; ${item.effectSummary}`;
     }
   };
 
@@ -742,7 +625,15 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         }
         const lineComposed = mergeDocumentFacts(docForLine, lineExtra);
         lineSnapshots.push(lineComposed);
-        outcomes.push({ scope: 'line', outcome: evaluateRules(nonHolidayRules, lineComposed, { date, scope: 'line' }) });
+        const billCat = resolveBillLineTaxCategory(line, itemById);
+        const { activeRules, conditionalBlocked } = selectBillLineRules(rules, lineComposed, date, billCat);
+        const evaluated = evaluateRules(activeRules, lineComposed, { date, scope: 'line' });
+        outcomes.push({
+          scope: 'line',
+          outcome: conditionalBlocked.length > 0
+            ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
+            : evaluated,
+        });
       }
       for (const docSnapshot of docCache.values()) {
         outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docSnapshot, { date, scope: 'document' }) });
@@ -750,7 +641,14 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     } else {
       const docComposed = composeBillForDims(documentEntityLabels(bill));
       lineSnapshots.push(docComposed);
-      outcomes.push({ scope: 'line', outcome: evaluateRules(nonHolidayRules, docComposed, { date, scope: 'line' }) });
+      const { activeRules, conditionalBlocked } = selectBillLineRules(rules, docComposed, date, undefined);
+      const evaluated = evaluateRules(activeRules, docComposed, { date, scope: 'line' });
+      outcomes.push({
+        scope: 'line',
+        outcome: conditionalBlocked.length > 0
+          ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
+          : evaluated,
+      });
       outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docComposed, { date, scope: 'document' }) });
     }
 

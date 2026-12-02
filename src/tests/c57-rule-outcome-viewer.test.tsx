@@ -298,18 +298,28 @@ test('C-57: destination replacement clears inherited Eilat special area, and unt
   assert.equal(tlvInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'il-vat-area-eilat'), false);
   assert.ok(tlvInv.items.some(i => i.bucket === 'applied' && i.rule.id === 'il-vat-2025-01-01'));
 
-  // 2. US Texas bill with explicit taxAmountCents: 0 emits taxCollectedBySeller='no' and applies TX use tax,
-  // while a stub bill with no tax fields recorded leaves taxCollectedBySeller absent.
+  // 2. US Texas bill with explicit taxAmountCents: 0 and a taxable item emits taxCollectedBySeller='no' and applies TX use tax,
+  // an uncategorized zero-tax bill blocks use tax awaiting productCategory, and a stub bill leaves taxCollectedBySeller absent.
   const txEntries = evaluateWorkspaceRuleOutcomes({
     startDate: '2026-05-01',
     endDate: '2026-05-31',
     profiles: {
       books: { name: 'Austin Studio', place: { country: 'US', state: 'TX' } },
     },
+    items: [{ id: 'it-desk', name: 'Office Desk', productTaxCategory: 'general' }],
     bills: [
       {
         id: 'bill-tx-zero',
         number: 'B-TX-0',
+        status: 'approved',
+        date: '2026-05-15',
+        amountCents: 50_000,
+        taxAmountCents: 0,
+        splits: [{ itemId: 'it-desk' }],
+      },
+      {
+        id: 'bill-tx-uncat',
+        number: 'B-TX-UNCAT',
         status: 'approved',
         date: '2026-05-15',
         amountCents: 50_000,
@@ -327,6 +337,10 @@ test('C-57: destination replacement clears inherited Eilat special area, and unt
   const zeroBill = txEntries.find(e => e.id === 'bill:bill-tx-zero')!;
   assert.deepEqual(zeroBill.composed.facts.taxCollectedBySeller?.values, ['no']);
   assert.ok(zeroBill.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')));
+
+  const uncatBill = txEntries.find(e => e.id === 'bill:bill-tx-uncat')!;
+  assert.equal(uncatBill.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')), false);
+  assert.ok(uncatBill.items.some(i => i.bucket === 'blocked' && i.rule.id.startsWith('us-use-tax-tx')));
 
   const unknownBill = txEntries.find(e => e.id === 'bill:bill-tx-unknown')!;
   assert.equal(unknownBill.composed.facts.taxCollectedBySeller, undefined);
@@ -503,5 +517,52 @@ test('C-57: excludes domestic US sales-tax rules when a US seller ships to a for
   const exportCust = entries.find(e => e.id === 'invoice:inv-tx-export-cust')!;
   assert.equal(exportCust.items.some(i => i.rule.id.startsWith('us-sales-tx')), false);
 });
+
+test('C-57: gates US purchase-bill use-tax rules by dated item taxability (exempt, reduced, unknown)', () => {
+  const entries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-06-01',
+    endDate: '2026-06-30',
+    profiles: {
+      books: { name: 'US Group', place: { country: 'US' } },
+      labels: {
+        'world:nj': { name: 'NJ Office', place: { country: 'US', state: 'NJ' } },
+        'world:ut': { name: 'UT Office', place: { country: 'US', state: 'UT' } },
+      },
+    },
+    items: [
+      { id: 'it-shirt', name: 'Shirt', productTaxCategory: 'clothing' },
+      { id: 'it-bread', name: 'Groceries', productTaxCategory: 'groceries' },
+    ],
+    bills: [
+      {
+        id: 'bill-nj-shirt',
+        number: 'B-NJ-SHIRT',
+        status: 'approved',
+        date: '2026-06-01',
+        amountCents: 10_000,
+        taxAmountCents: 0,
+        splits: [{ itemId: 'it-shirt', dimensions: { world: 'nj' } }],
+      },
+      {
+        id: 'bill-ut-food',
+        number: 'B-UT-FOOD',
+        status: 'approved',
+        date: '2026-06-02',
+        amountCents: 10_000,
+        taxAmountCents: 0,
+        splits: [{ itemId: 'it-bread', dimensions: { world: 'ut' } }],
+      },
+    ],
+  });
+
+  const njShirt = entries.find(e => e.id === 'bill:bill-nj-shirt')!;
+  assert.equal(njShirt.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-nj')), false);
+
+  const utFood = entries.find(e => e.id === 'bill:bill-ut-food')!;
+  const utUseTax = utFood.items.find(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-ut'));
+  assert.ok(utUseTax);
+  assert.ok(utUseTax.effectSummary.includes('1.75%'));
+});
+
 
 
