@@ -26,7 +26,10 @@ jobs:
     # first parallel pass over the whole suite can transiently fail module fetches on the runner.
     timeout-minutes: 45
     steps:
+      # npm ci and the browser tests run third-party code: no token on disk. Only the push gets it.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
@@ -86,6 +89,7 @@ jobs:
         if: success()
         env:
           PUBLISH_HERE: ${{ inputs.publish_to_source_branch }}
+          GH_TOKEN: ${{ github.token }}
           # passed through the environment, never pasted into the script: it is typed by whoever runs the workflow
           SCREENS: ${{ inputs.screens }}
         run: |
@@ -103,5 +107,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "test: candidate visual baselines (${SCREENS}) for review"
           # Not a force push: if another commit landed on the source branch, keep it intact.
-          git push origin "HEAD:$target"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$target"
           echo "Review candidates on ${target#refs/heads/}" >> "$GITHUB_STEP_SUMMARY"
