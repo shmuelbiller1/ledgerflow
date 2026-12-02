@@ -170,6 +170,13 @@
     "esbuild": "^0.28.2",
     "whatwg-encoding": {
       "iconv-lite": "^0.7.3"
+    },
+    "qs": "^6.17.1",
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.10"
+    },
+    "workbox-build": {
+      "glob": "^13.0.7"
     }
   },
   "lint-staged": {
