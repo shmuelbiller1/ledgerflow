@@ -93,7 +93,7 @@ describe('F-27: exchange rates', () => {
 describe('F-27: AI model calls', () => {
   test('a 429 is retried and every attempt is traced; the failed one costs nothing', async () => {
     let calls = 0;
-    const client = { models: { async generateContent() {
+    const client = { models: { async generateContent(_request: unknown) {
       calls++;
       if (calls === 1) throw Object.assign(new Error('Resource exhausted'), { status: 429 });
       return { text: 'ok', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } };
@@ -108,7 +108,7 @@ describe('F-27: AI model calls', () => {
 
   test('a refused request (400) is not repeated', async () => {
     let calls = 0;
-    const client = { models: { async generateContent() { calls++; throw Object.assign(new Error('Invalid argument'), { status: 400 }); } } };
+    const client = { models: { async generateContent(_request: unknown) { calls++; throw Object.assign(new Error('Invalid argument'), { status: 400 }); } } };
     const ai = withModelRetry(tracedClient(client, []), noWait)!;
     await assert.rejects(ai.models.generateContent({ model: 'm', contents: 'x' }), /Invalid argument/);
     assert.equal(calls, 1);

@@ -4,7 +4,7 @@
  *
  * Never use this for posting or any other write (a ledger entry, a payment, a webhook delivery, a Stripe charge):
  * a write that timed out may already have happened, and repeating it can post twice. Writes are made safe by
- * idempotency keys (S-5), not by retrying. `retry-allowlist.test.ts` fails when a file outside the reviewed list
+ * idempotency keys (S-5), not by retrying. `src/tests/f27-retry-backoff.test.ts` fails when a file outside the reviewed list
  * imports this module.
  */
 
