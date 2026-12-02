@@ -273,6 +273,10 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
     if (error.status === 403) {
+      // an API key's refusals are not about the person's role: say what the key needs instead
+      const keyCode = refusalCodeOf(error);
+      const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
+      if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
       const known = AUTH_REFUSALS.get(error.message);
       if (known) return known[language];
       return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;

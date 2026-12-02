@@ -78,8 +78,8 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: 'No company is selected', remedy: 'Choose a company from the menu first.' },
     he: { title: 'לא נבחרה חברה', remedy: 'יש לבחור חברה מהתפריט קודם.' } },
   UNAVAILABLE: {
-    en: { title: 'This is not available right now', remedy: 'Try again in a few minutes. Nothing was changed.' },
-    he: { title: 'השירות לא זמין כרגע', remedy: 'יש לנסות שוב בעוד כמה דקות. דבר לא השתנה.' } },
+    en: { title: 'This is not available right now', remedy: 'Check whether your change was saved, then try again in a few minutes if it was not.' },
+    he: { title: 'השירות לא זמין כרגע', remedy: 'יש לבדוק אם השינוי נשמר, ואם לא – לנסות שוב בעוד כמה דקות.' } },
   PLAN_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת המנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב.' } },

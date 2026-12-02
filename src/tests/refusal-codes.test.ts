@@ -51,3 +51,14 @@ test('a coded refusal is explained by its code; the server words are kept where 
   assert.equal(commandErrorMessage(quota), 'This plan’s limit is reached. Wait for the limit to reset, or an owner can choose a larger plan in Settings → Billing.');
   assert.equal(describeRefusalCode('NOT_A_REAL_CODE', 'x'), null, 'an unknown code falls back to the older wording rules');
 });
+
+test('an API key refused with PERSON_ONLY or WORKSPACE_SCOPE is told what the key needs, not to ask an owner', async () => {
+  await loadRefusalWords();
+  for (const code of ['PERSON_ONLY', 'WORKSPACE_SCOPE']) {
+    const message = commandErrorMessage(new ServerCommandError(403, 'refused', { code }));
+    const entry = describeRefusalCode(code, 'refused')!;
+    assert.equal(message, `${entry.title}. ${entry.remedy}`);
+    assert.doesNotMatch(message, /Ask an owner or admin/);
+  }
+  assert.equal(commandErrorMessage(new ServerCommandError(403, 'nope')), 'Your role cannot do that. Ask an owner or admin.');
+});

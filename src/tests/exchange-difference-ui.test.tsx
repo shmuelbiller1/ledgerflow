@@ -153,3 +153,18 @@ test('CUR-3: the exchange-difference line takes the labels the source lines shar
   assert.equal(fxLine?.accountId, 'fx');
   assert.equal(fxLine?.class, 'Admin');
 });
+
+test('a header project typed after approval asks for the difference to be approved again, and the saved line carries it', async () => {
+  const { accounts, transaction } = setup(); const saved: Partial<Transaction>[] = [];
+  render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}}
+    onUpdate={async (_id, update) => { saved.push(update); return true; }} />);
+  fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
+  fireEvent.change(screen.getByLabelText('Custom Project Code'), { target: { value: 'P1' } });
+  const approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
+  assert.equal(approve.checked, false, 'the project the review did not show must be approved');
+  fireEvent.click(approve);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await waitFor(() => assert.equal(saved.length, 1));
+  assert.deepEqual(saved[0].lines?.map(line => line.project), ['P1', 'P1', 'P1'], 'source lines and the difference line share the project');
+});

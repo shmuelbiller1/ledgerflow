@@ -112,6 +112,8 @@ function useTransactionEditModalModel({
     const draft = { ...line };
     if (draft.exchangeRate === undefined || (draftRateChanged && draft.exchangeRate === (transaction.exchangeRate || 1))) draft.exchangeRate = exchangeRate;
     if (draftCurrencyChanged || draftRateChanged || draftAmountsChanged) delete draft.baseAmountCents;
+    // the header project fills lines without one when saving, so the preview (and its approval) sees it too
+    if (!draft.project && !(draft.dimensions as Record<string, unknown> | undefined)?.project && project.trim()) draft.project = project.trim();
     return draft;
   });
   const fxPreview = transaction.currency !== baseCurrency
@@ -306,7 +308,11 @@ function useTransactionEditModalModel({
         toast.error('Review the exchange difference and choose its gain/loss account before recording.');
         return false;
       }
-      finalLines = includeExchangeDifference(reviewed, account, fxLabelsChosen ?? sharedExchangeLabels(reviewed.lines));
+      // a chosen project is saved as the workspace project's id, as on the source lines
+      const chosenLabels = fxLabelsChosen?.project
+        ? { ...fxLabelsChosen, project: resolveWorkspaceProjectId([fxLabelsChosen.project], workspaceProjects, currentNodes) ?? fxLabelsChosen.project }
+        : fxLabelsChosen;
+      finalLines = includeExchangeDifference(reviewed, account, chosenLabels ?? sharedExchangeLabels(reviewed.lines));
       calculatedTotal = finalLines.reduce((sum, line) => sum + Math.max(0, line.amountCents), 0);
       includedFxDifference = true;
       fxAudit = { exchangeDifference: { version: 1, sourceCurrency: originalCurrency, homeCurrency: baseCurrency,
