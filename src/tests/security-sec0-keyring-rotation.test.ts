@@ -103,6 +103,16 @@ describe('SEC-0(d): the field-encryption keyring splits SYSTEM_SALT from field k
 
       assert.equal(SecurityService.generateForensicHash(forensicPayload), hashBefore,
         'the salt split: rotating field-encryption keys must not move forensic hashes');
+
+      // Retiring v2 (the runbook's final step) must not fall back to the legacy salt key:
+      // version discovery skips retired numbers and keeps the highest configured version.
+      delete process.env.FIELD_ENCRYPTION_KEY;
+      assert.equal(currentKeyVersion(), 3, 'a retired version is a gap, not a stop condition');
+      const afterRetirement = SecurityService.encryptSensitiveField('written-after-v2-retirement');
+      assert.equal(afterRetirement.startsWith('enc:v3:'), true, 'new writes stay on the highest configured version');
+      assert.equal(SecurityService.decryptSensitiveField(v3), 'token-under-v3');
+      assert.throws(() => SecurityService.decryptSensitiveField(v2), /not configured/,
+        'a blob under a retired version fails closed instead of silently decrypting');
     } finally {
       restoreKeyEnv(saved);
     }
@@ -186,13 +196,21 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
   const hookId = `hook0d_${tag}`;
   const connId = `conn0d_${tag}`;
   const tamperedId = `hook0dt_${tag}`;
+  const rotatedId = `hook0dr_${tag}`;
   const tokenBank = `plaid-access-${tag}`;
   const tokenHook = `hook-secret-${tag}`;
   const tokenConn = JSON.stringify({ refreshToken: `xero-${tag}` });
+  const tokenRotated = `hook-secret-rotated-${tag}`;
   let savedEnv: Record<string, string | undefined> = {};
   let db: Db;
   const doc = () => readDoc(db);
   const targets = ENCRYPTED_FIELD_TARGETS.filter(t => t.collection !== 'users');
+  /** Per-target counts keep the assertions meaningful even when other suites share the database. */
+  const per = (report: { perTarget: Array<{ collection: string; encryptedFields: number; stale: number; reencrypted: number; skippedCurrent: number; failed: number }> }, collection: string) => {
+    const row = report.perTarget.find(t => t.collection === collection);
+    assert.ok(row, `the report must cover ${collection}`);
+    return row;
+  };
 
   before(async () => {
     savedEnv = saveEnv();
@@ -204,6 +222,7 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       const legacyBlob = SecurityService.encryptSensitiveField(tokenBank);
       process.env.FIELD_ENCRYPTION_KEY = LONG_SECRET;
       const v2Blob = SecurityService.encryptSensitiveField(tokenHook);
+      const rotatedStale = SecurityService.encryptSensitiveField('hook-secret-superseded'); // v2, written before adoption
       process.env.FIELD_ENCRYPTION_KEY_V3 = LONG_SECRET_V3;
       const v3Blob = SecurityService.encryptSensitiveField(tokenConn);
       const now = new Date().toISOString();
@@ -211,6 +230,7 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       await db.collection('webhookSubscriptions').doc(hookId).set({ id: hookId, workspaceId: ws, url: 'https://example.test/hook', signingSecretEncrypted: v2Blob, enabled: true, createdAt: now });
       await db.collection('integrationConnections').doc(connId).set({ id: connId, workspaceId: ws, provider: 'xero', credentialsEncrypted: v3Blob, createdAt: now });
       await db.collection('webhookSubscriptions').doc(tamperedId).set({ id: tamperedId, workspaceId: ws, url: 'https://example.test/hook2', signingSecretEncrypted: 'enc:aabbccdd:aabbccdd:aabbccdd', enabled: true, createdAt: now });
+      await db.collection('webhookSubscriptions').doc(rotatedId).set({ id: rotatedId, workspaceId: ws, url: 'https://example.test/hook3', signingSecretEncrypted: rotatedStale, enabled: true, createdAt: now });
     } finally {
       restoreKeyEnv(keyEnv);
     }
@@ -219,7 +239,7 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
   after(async () => {
     for (const [collection, ids] of [
       ['banks', [bankId]],
-      ['webhookSubscriptions', [hookId, tamperedId]],
+      ['webhookSubscriptions', [hookId, tamperedId, rotatedId]],
       ['integrationConnections', [connId]],
     ] as const) {
       for (const id of ids) await db.collection(collection).doc(id).delete();
@@ -227,8 +247,10 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
     restoreEnv(savedEnv);
   });
 
-  it('dry-run writes nothing; apply migrates legacy and v2 fields to the current version and is idempotent; failures are reported without plaintext', async () => {
+  it('dry-run writes nothing; apply migrates to the current version, is idempotent, keeps a concurrently rotated value, and reports failures without plaintext', async () => {
     const keyEnv = saveKeyEnv();
+    const encryptOriginal = SecurityService.encryptSensitiveField.bind(SecurityService);
+    let restoreTxGet: () => void = () => {};
     try {
       process.env.FIELD_ENCRYPTION_KEY = LONG_SECRET;
       process.env.FIELD_ENCRYPTION_KEY_V3 = LONG_SECRET_V3;
@@ -237,18 +259,40 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       assert.equal(dry.dryRun, true);
       assert.equal(dry.toVersion, 3);
       assert.equal(dry.fromVersion, 1, 'the oldest stale blob was legacy');
-      assert.equal(dry.reencrypted, 2, 'dry-run reports the two fields it would migrate (legacy + v2)');
-      assert.equal(dry.stale, 3, 'the tampered blob also reads as stale');
-      assert.equal(dry.skippedCurrent, 1, 'the already-current v3 field is skipped');
-      assert.ok(dry.failed.some(f => f.documentId === tamperedId), 'the tampered legacy blob is reported, not counted as migrated');
+      assert.equal(per(dry, 'banks').encryptedFields, 1);
+      assert.equal(per(dry, 'banks').reencrypted, 1, 'the legacy bank token is reported as migratable');
+      assert.equal(per(dry, 'integrationConnections').skippedCurrent, 1, 'the already-current v3 payload is skipped');
+      assert.equal(per(dry, 'webhookSubscriptions').stale, 3, 'v2, superseded-v2 and the tampered blob all read as stale');
+      assert.equal(per(dry, 'webhookSubscriptions').failed, 1, 'only the tampered blob fails');
       assert.equal(((await doc()('banks', bankId))?.access_token as string).startsWith('enc:v'), false, 'dry-run must not write');
       assert.equal(await doc()('webhookSubscriptions', hookId).then(d => (d?.signingSecretEncrypted as string).startsWith('enc:v2:')), true, 'dry-run must not write');
 
+      // Simulate webhook.rotatesecret committing inside the job's serializable read-then-write
+      // window: the transaction's first .get() on the rotated document performs the rotation write
+      // (awaited, on a separate pool client) before reading, so the transaction reads back a
+      // different blob than the collection snapshot held.
+      const { Transaction } = await import('../server/db/pgFirestore');
+      const txProto = Transaction.prototype as unknown as { get: unknown };
+      const txGetOriginal = txProto.get as (this: { ops: unknown[] }, target: { id: string }) => Promise<{ data: () => Record<string, unknown> | undefined }>;
+      let raced = false;
+      txProto.get = async function (this: { ops: unknown[] }, target: { id: string }) {
+        if (target && target.id === rotatedId && !raced) {
+          raced = true;
+          await db.collection('webhookSubscriptions').doc(rotatedId).set({
+            id: rotatedId, workspaceId: ws, url: 'https://example.test/hook3',
+            signingSecretEncrypted: encryptOriginal(tokenRotated), enabled: true,
+          });
+        }
+        return txGetOriginal.call(this, target);
+      } as typeof txGetOriginal;
+      restoreTxGet = () => { txProto.get = txGetOriginal; };
+
       const applied = await reencryptEncryptedFields(db, { dryRun: false, targets });
-      assert.equal(applied.reencrypted, 2);
+      assert.equal(applied.reencrypted, 2, 'only the bank token and the untouched hook secret migrate');
+      assert.equal(applied.concurrent, 1, 'the concurrently rotated field is counted as a mid-run change, not a failure');
       assert.equal(applied.failed.length, 1);
-      assert.equal(applied.failed[0].documentId, tamperedId);
-      assert.match(applied.failed[0].error, /tampered|decryp/);
+      assert.ok(applied.failed.some(f => f.documentId === tamperedId));
+      assert.match(applied.failed.find(f => f.documentId === tamperedId)!.error, /tampered|decryp/);
 
       const bankBlob = (await doc()('banks', bankId))?.access_token as string;
       const hookBlob = (await doc()('webhookSubscriptions', hookId))?.signingSecretEncrypted as string;
@@ -261,17 +305,20 @@ describe('SEC-0(d): the re-encryption job migrates stored fields (needs LF_TEST_
       assert.equal(SecurityService.decryptSensitiveField(connBlob), tokenConn);
       assert.equal((await doc()('webhookSubscriptions', tamperedId))?.signingSecretEncrypted, 'enc:aabbccdd:aabbccdd:aabbccdd',
         'a blob that cannot be decrypted is left untouched for the operator');
+      assert.equal(SecurityService.decryptSensitiveField((await doc()('webhookSubscriptions', rotatedId))?.signingSecretEncrypted as string), tokenRotated,
+        'the concurrent rotation wins: its fresh credential survived the migration run');
 
       const reportText = JSON.stringify(applied);
-      for (const secret of [tokenBank, tokenHook, tokenConn, LONG_SECRET, LONG_SECRET_V3]) {
+      for (const secret of [tokenBank, tokenHook, tokenConn, tokenRotated, 'hook-secret-superseded', LONG_SECRET, LONG_SECRET_V3]) {
         assert.equal(reportText.includes(secret), false, 'the report must not carry plaintext or key material');
       }
 
       const again = await reencryptEncryptedFields(db, { dryRun: false, targets });
       assert.equal(again.reencrypted, 0, 'the job is idempotent: nothing left to migrate');
-      assert.equal(again.skippedCurrent, 3);
+      assert.equal(again.skippedCurrent, 4, 'the migrated fields and the rotated one are all current now');
       assert.equal(again.failed.length, 1);
     } finally {
+      restoreTxGet();
       restoreKeyEnv(keyEnv);
     }
   });

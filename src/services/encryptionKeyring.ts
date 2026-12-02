@@ -49,9 +49,18 @@ function versionKey(version: number): Buffer | undefined {
 
 /** Highest configured version (FIRST_VERSIONED_KEY and up), or LEGACY_KEY_VERSION when none is set. */
 export function currentKeyVersion(): number {
+  // Gaps are normal: the runbook retires the previous version's variable once its blobs are
+  // migrated, so version discovery must skip retired numbers instead of stopping at the first
+  // miss (a stop would silently fall back to the legacy SYSTEM_SALT-derived key). Versions are
+  // discovered from the environment's own names, so any V<N> is honoured, not a fixed ceiling.
   let highest = LEGACY_KEY_VERSION;
-  for (let version = FIRST_VERSIONED_KEY; versionSecret(version) !== undefined; version++) {
-    highest = version;
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value === undefined || value === '') continue;
+    if (name === 'FIELD_ENCRYPTION_KEY') highest = Math.max(highest, FIRST_VERSIONED_KEY);
+    else if (name.startsWith('FIELD_ENCRYPTION_KEY_V')) {
+      const n = Number.parseInt(name.slice('FIELD_ENCRYPTION_KEY_V'.length), 10);
+      if (Number.isFinite(n) && n >= FIRST_VERSIONED_KEY) highest = Math.max(highest, n);
+    }
   }
   return highest;
 }
