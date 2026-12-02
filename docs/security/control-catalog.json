@@ -1,0 +1,1660 @@
+{
+  "title": "LedgerFlow defensive control catalog",
+  "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
+  "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
+  "statusCounts": {
+    "NOT_ASSESSED": 165
+  },
+  "controls": [
+    {
+      "id": "DEF-001",
+      "category": "Input & parsing",
+      "weakness": "Canonicalization and Unicode",
+      "requirement": "Decode once under a documented canonical form; reject ambiguous or invalid representations; check boundaries after normalization.",
+      "verification": "Property tests over equivalent encodings and invalid input; assert same authorization and rejection semantics.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-002",
+      "category": "Input & parsing",
+      "weakness": "Multiple decoding",
+      "requirement": "Keep one authoritative parser; prohibit reinterpreting validated strings in later components.",
+      "verification": "Trace decode stages and assert normalization is idempotent.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-003",
+      "category": "Input & parsing",
+      "weakness": "NUL and control characters",
+      "requirement": "Reject control characters where not part of the domain grammar; keep structured logs.",
+      "verification": "Boundary tests for rejected control characters, no side effects.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-004",
+      "category": "Input & parsing",
+      "weakness": "Duplicate keys and parameters",
+      "requirement": "Define rejection or deterministic semantics for duplicate structured fields at every layer.",
+      "verification": "Compare proxy, framework, schema and database interpretation in isolated fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-005",
+      "category": "Input & parsing",
+      "weakness": "Numeric coercion",
+      "requirement": "Validate finite, typed and bounded values before calculations; reject unsafe coercion.",
+      "verification": "Property tests for invalid, extreme and nonfinite inputs.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-006",
+      "category": "Input & parsing",
+      "weakness": "Unicode identifiers",
+      "requirement": "Use consistent identifier comparison, collation, normalization and reserved-name policies.",
+      "verification": "Test equivalent names, collision handling and identity stability.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-007",
+      "category": "Input & parsing",
+      "weakness": "Regex complexity",
+      "requirement": "Bound input length, use predictable patterns and processing budgets.",
+      "verification": "Measure runtime on synthetic worst-case strings with strict timeouts.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-008",
+      "category": "Input & parsing",
+      "weakness": "Schema drift and unknown fields",
+      "requirement": "Validate strict schemas server-side, reject unrecognized security-sensitive attributes.",
+      "verification": "Verify omitted, extra and mistyped fields fail without changes.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-009",
+      "category": "Input & parsing",
+      "weakness": "Prototype pollution",
+      "requirement": "Use safe object maps and explicit property allowlists; avoid untrusted recursive merges.",
+      "verification": "Assert application configuration and object prototypes remain unchanged after fixture parsing.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-010",
+      "category": "Input & parsing",
+      "weakness": "Unsafe deserialization",
+      "requirement": "Use data-only formats and schema validation; never instantiate arbitrary types from input.",
+      "verification": "Inspect deserializers; demonstrate no execution or object construction beyond allowed types.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-011",
+      "category": "Injection",
+      "weakness": "SQL and query construction",
+      "requirement": "Use bound parameters and allowlist dynamic identifiers; review raw SQL and RPC paths.",
+      "verification": "Trace external values to database calls and verify literal-data semantics.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-012",
+      "category": "Injection",
+      "weakness": "NoSQL and filter injection",
+      "requirement": "Constrain query grammar and operators; never merge arbitrary filter objects.",
+      "verification": "Verify rejected unauthorized operators and workspace filters cannot be overridden.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-013",
+      "category": "Injection",
+      "weakness": "OS and argument injection",
+      "requirement": "Avoid shells and user-controlled executable selection; use fixed argument contracts.",
+      "verification": "Review process-launch call graph; test rejected untrusted arguments with inert stubs.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-014",
+      "category": "Injection",
+      "weakness": "Template and expression injection",
+      "requirement": "Keep templates and executable expressions separate from untrusted data.",
+      "verification": "Verify untrusted text remains inert in all rendering modes.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-015",
+      "category": "Injection",
+      "weakness": "Code and dynamic module evaluation",
+      "requirement": "Eliminate untrusted dynamic evaluation, module paths and runtime compilation.",
+      "verification": "Static analysis of eval-like APIs and module loading boundaries.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-016",
+      "category": "Injection",
+      "weakness": "HTML and DOM XSS",
+      "requirement": "Encode for output context, sanitize explicitly allowed markup; constrain DOM sinks.",
+      "verification": "Browser tests with harmless marker strings; assert no unintended execution.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-017",
+      "category": "Injection",
+      "weakness": "Stored and second-order injection",
+      "requirement": "Revalidate content when interpreted later in reports, emails, exports or AI tools.",
+      "verification": "Round-trip synthetic stored data through all downstream renderers.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-018",
+      "category": "Injection",
+      "weakness": "CSS and URL injection",
+      "requirement": "Restrict allowed URL schemes and untrusted style values; avoid arbitrary HTML styles.",
+      "verification": "Verify unsafe destinations and style constructs are refused.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-019",
+      "category": "Injection",
+      "weakness": "Header and log injection",
+      "requirement": "Construct structured headers and logs; disallow newlines in header values.",
+      "verification": "Assert log event boundaries and response-header integrity.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-020",
+      "category": "Injection",
+      "weakness": "Spreadsheet formula injection",
+      "requirement": "Export untrusted text as text, not formulas; distinguish intended formulas from data.",
+      "verification": "Open synthetic exports with safe parsers; assert expected cell types.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-021",
+      "category": "Memory & runtime",
+      "weakness": "Out-of-bounds reads/writes",
+      "requirement": "Update native libraries; use memory-safe components where possible; isolate decoders.",
+      "verification": "Inventory native components; run sanitizer-backed tests where supported.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-022",
+      "category": "Memory & runtime",
+      "weakness": "Use-after-free and double-free",
+      "requirement": "Prefer safe ownership APIs and maintained runtimes; patch native dependencies.",
+      "verification": "Review native dependency advisories and supported sanitizer evidence.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-023",
+      "category": "Memory & runtime",
+      "weakness": "Integer overflow and truncation",
+      "requirement": "Check conversions and allocation arithmetic; avoid implicit narrowing.",
+      "verification": "Boundary property tests around type and allocation limits.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-024",
+      "category": "Memory & runtime",
+      "weakness": "Uninitialized memory",
+      "requirement": "Use safe constructors and zero-initialization; do not serialize unused memory.",
+      "verification": "Native sanitizer results and structured serialization tests.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-025",
+      "category": "Memory & runtime",
+      "weakness": "Stack exhaustion and recursion",
+      "requirement": "Bound nesting, recursion, graph traversal and decompression.",
+      "verification": "Synthetic depth-budget tests with bounded memory and execution.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-026",
+      "category": "Memory & runtime",
+      "weakness": "Sandbox escape",
+      "requirement": "Patch browsers, Node, native libraries and isolation runtime; restrict capabilities.",
+      "verification": "Inventory isolation controls and runtime versions; verify access denials in disposable fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-027",
+      "category": "HTTP & network",
+      "weakness": "HTTP request framing disagreements",
+      "requirement": "Use maintained HTTP stacks and consistent proxy/origin parsing; reject ambiguity.",
+      "verification": "Protocol conformance tests on a private replica, never public infrastructure.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-028",
+      "category": "HTTP & network",
+      "weakness": "Routing and path normalization",
+      "requirement": "Define one routing interpretation; apply authorization to resolved operations.",
+      "verification": "Compare router/proxy normalization and authorization across allowed equivalents.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-029",
+      "category": "HTTP & network",
+      "weakness": "Trusting forwarded headers",
+      "requirement": "Trust only explicitly configured proxies; do not derive identity from arbitrary client headers.",
+      "verification": "Configuration review plus synthetic proxy chain tests.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-030",
+      "category": "HTTP & network",
+      "weakness": "Server-side request forgery",
+      "requirement": "Use constrained destination policy, safe resolution, redirect validation and egress restrictions.",
+      "verification": "Mock DNS/HTTP fixtures confirm forbidden destinations cannot be contacted.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-031",
+      "category": "HTTP & network",
+      "weakness": "DNS and redirect changes",
+      "requirement": "Validate destination policy at connection time and each redirect; fail closed.",
+      "verification": "Simulate resolution changes and redirects without external calls.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-032",
+      "category": "HTTP & network",
+      "weakness": "Open redirects",
+      "requirement": "Allow only approved destinations or relative paths; validate OAuth callbacks precisely.",
+      "verification": "Check redirect outcomes against an approved origin set.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-033",
+      "category": "HTTP & network",
+      "weakness": "HTTP cache leakage",
+      "requirement": "Apply explicit cache policy to private data, including files and errors.",
+      "verification": "Verify private responses are not reusable in a simulated shared cache.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-034",
+      "category": "HTTP & network",
+      "weakness": "Cache key confusion",
+      "requirement": "Key caches on all relevant identity, tenant and representation dimensions or disable shared caching.",
+      "verification": "Two-account fixture confirms no cross-account reuse.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-035",
+      "category": "HTTP & network",
+      "weakness": "CORS",
+      "requirement": "Allow exact trusted origins; constrain credentialed requests; avoid reflected origins.",
+      "verification": "Browser and HTTP tests of allowed and denied origins.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-036",
+      "category": "HTTP & network",
+      "weakness": "CSRF",
+      "requirement": "Use appropriate anti-CSRF controls for cookie-authenticated writes; validate origin where appropriate.",
+      "verification": "Verify cross-origin synthetic requests cannot change state.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-037",
+      "category": "HTTP & network",
+      "weakness": "TLS and certificate verification",
+      "requirement": "Require TLS and normal certificate verification; disallow insecure overrides.",
+      "verification": "Review client settings and test with local untrusted certificates.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-038",
+      "category": "HTTP & network",
+      "weakness": "WebSocket and realtime permissions",
+      "requirement": "Authenticate subscriptions and authorize each channel, workspace and event.",
+      "verification": "Test subscriptions across two tenants and revocation events.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-039",
+      "category": "HTTP & network",
+      "weakness": "Resource exhaustion at protocol layer",
+      "requirement": "Set request, connection, header, body and stream budgets; rely on provider protections.",
+      "verification": "Bounded staging tests and configuration evidence; no traffic flooding.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-040",
+      "category": "Identity & session",
+      "weakness": "Authentication bypass",
+      "requirement": "Ensure every protected entry point authenticates independently of UI or proxy assumptions.",
+      "verification": "Route coverage matrix for anonymous and authorized synthetic actors.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-041",
+      "category": "Identity & session",
+      "weakness": "JWT signature and claims",
+      "requirement": "Verify trusted algorithms, issuer, audience, expiry and key selection; reject unknown keys.",
+      "verification": "Tests with invalid, expired and wrong-audience synthetic tokens.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-042",
+      "category": "Identity & session",
+      "weakness": "Session fixation",
+      "requirement": "Rotate sessions after sign-in and privilege elevation.",
+      "verification": "Verify pre-authentication sessions do not gain authority.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-043",
+      "category": "Identity & session",
+      "weakness": "Session revocation",
+      "requirement": "Enforce revocation at sensitive actions and refresh; bound session lifetime.",
+      "verification": "Test logout, role change and revocation with existing session fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-044",
+      "category": "Identity & session",
+      "weakness": "Refresh-token reuse",
+      "requirement": "Use rotation and reuse detection as supported; secure storage and revocation.",
+      "verification": "Test old token reuse and session family invalidation locally.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-045",
+      "category": "Identity & session",
+      "weakness": "Cookie protection",
+      "requirement": "Use Secure, HttpOnly and appropriate SameSite; narrowly scope domain and path.",
+      "verification": "Assert response cookie flags and browser behavior.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-046",
+      "category": "Identity & session",
+      "weakness": "Password reset and recovery logic",
+      "requirement": "Use single-use, expiring, account-bound recovery tokens; prevent account reassignment.",
+      "verification": "Test expiration, reuse and wrong-account refusal without real accounts.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-047",
+      "category": "Identity & session",
+      "weakness": "MFA and step-up",
+      "requirement": "Require current verified assurance for privileged operations, not client-supplied claims.",
+      "verification": "Check sensitive actions under different assurance levels.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-048",
+      "category": "Identity & session",
+      "weakness": "OAuth and account linking",
+      "requirement": "Bind state, redirect URI, issuer and account; use PKCE where applicable.",
+      "verification": "Synthetic callback and identity-provider tests, reject mismatches.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-049",
+      "category": "Identity & session",
+      "weakness": "Automated guessing and credential reuse",
+      "requirement": "Apply adaptive rate limits, MFA and anomaly controls without account enumeration.",
+      "verification": "Bounded local threshold tests with synthetic users only.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-050",
+      "category": "Identity & session",
+      "weakness": "API keys",
+      "requirement": "Scope, hash where appropriate, expire and revoke; never log raw keys.",
+      "verification": "Verify per-scope denial, revocation and absence in logs.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-051",
+      "category": "Authorization",
+      "weakness": "Object-level authorization",
+      "requirement": "Check actual stored record ownership and tenant on every read and write.",
+      "verification": "Two-workspace matrix including parent, child, batch and export cases.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-052",
+      "category": "Authorization",
+      "weakness": "Function-level authorization",
+      "requirement": "Authorize each operation, not merely each route or page.",
+      "verification": "Role matrix over all command and API entry points.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-053",
+      "category": "Authorization",
+      "weakness": "Field-level access and mass assignment",
+      "requirement": "Allowlist mutable and visible fields by role and operation.",
+      "verification": "Assert forbidden fields are unchanged and not returned.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-054",
+      "category": "Authorization",
+      "weakness": "Indirect and nested references",
+      "requirement": "Validate all linked objects against actual ownership and relationships.",
+      "verification": "Test foreign and mismatched parent/child fixtures, no data changes.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-055",
+      "category": "Authorization",
+      "weakness": "Confused deputy",
+      "requirement": "Preserve original caller and authority across privileged services, queues and agents.",
+      "verification": "Trace principal propagation and prove denied downstream operations remain denied.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-056",
+      "category": "Authorization",
+      "weakness": "Fail-open errors",
+      "requirement": "Deny when permission service, database or identity state is unavailable.",
+      "verification": "Fault injection with no resulting unauthorized reads or writes.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-057",
+      "category": "Authorization",
+      "weakness": "Revocation races",
+      "requirement": "Recheck authorization at sensitive commit time; define transactional policy.",
+      "verification": "Concurrent revocation fixture with authoritative before/after snapshots.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-058",
+      "category": "Authorization",
+      "weakness": "Bulk and alternate entry points",
+      "requirement": "Apply identical checks to imports, batch routes, mobile, SDK, jobs and admin paths.",
+      "verification": "Compare security outcomes across entry points for same operation.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-059",
+      "category": "Authorization",
+      "weakness": "Public sharing and capability URLs",
+      "requirement": "Use high-entropy scoped expiring capabilities, revocation and limited fields.",
+      "verification": "Test wrong-object, expired, revoked and unrelated sharing tokens.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-060",
+      "category": "Authorization",
+      "weakness": "Feature flags and admin overrides",
+      "requirement": "Treat feature flags as configuration, not authorization; constrain explicit admin exceptions.",
+      "verification": "Review registry and verify no client flag can grant authority.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-061",
+      "category": "Database & tenancy",
+      "weakness": "Effective RLS policies",
+      "requirement": "Evaluate current applied policies, grants, owners and role combinations; not just migration text.",
+      "verification": "Local migrations plus independent policy matrix; deployed status needs authorized evidence.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-062",
+      "category": "Database & tenancy",
+      "weakness": "Privileged service credentials",
+      "requirement": "Keep service role and database admin credentials outside browser and general operations.",
+      "verification": "Static secret-flow review; privilege inventory and restricted service-role tests.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-063",
+      "category": "Database & tenancy",
+      "weakness": "SECURITY DEFINER functions",
+      "requirement": "Minimize privileges, qualify objects and constrain search path, grants and caller checks.",
+      "verification": "Review effective function definitions and execute grants in local database.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-064",
+      "category": "Database & tenancy",
+      "weakness": "Views, triggers and functions",
+      "requirement": "Verify effective authority and tenant constraints in indirect execution paths.",
+      "verification": "Trace view/trigger/RPC dependencies and assert isolation on derived data.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-065",
+      "category": "Database & tenancy",
+      "weakness": "Connection pool context leakage",
+      "requirement": "Reset transaction-local role and workspace state reliably; no stale tenant context.",
+      "verification": "Alternate tenant operations on reused local connections.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-066",
+      "category": "Database & tenancy",
+      "weakness": "Foreign keys and tenant consistency",
+      "requirement": "Enforce cross-record ownership and referential integrity at database boundary.",
+      "verification": "Attempt invalid synthetic relations and assert rejection.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-067",
+      "category": "Database & tenancy",
+      "weakness": "Migration drift",
+      "requirement": "Track migration order, checksums and effective schema; no silent deployment divergence.",
+      "verification": "Rebuild disposable DB and compare expected catalog to authorized deployment metadata.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-068",
+      "category": "Database & tenancy",
+      "weakness": "Storage object permissions",
+      "requirement": "Bind bucket and object access to tenant and document ownership.",
+      "verification": "Synthetic object reads, writes, signing and deletion across tenants.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-069",
+      "category": "Database & tenancy",
+      "weakness": "Backup isolation",
+      "requirement": "Encrypt backups and scope restore authority; prevent cross-tenant import.",
+      "verification": "Restore synthetic backup into disposable target and verify isolation.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-070",
+      "category": "Files & content",
+      "weakness": "Unrestricted upload types",
+      "requirement": "Validate allowed formats using content and parser checks, not extension alone.",
+      "verification": "Test inert mismatched formats, size and authorization boundaries.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-071",
+      "category": "Files & content",
+      "weakness": "Active content in SVG/HTML/PDF",
+      "requirement": "Sanitize or isolate rendering, use safe disposition and separate origin where appropriate.",
+      "verification": "Browser and parser fixture checks with harmless active-content markers.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-072",
+      "category": "Files & content",
+      "weakness": "Path traversal and archive extraction",
+      "requirement": "Contain paths under a dedicated directory; reject links and unsafe archive members.",
+      "verification": "Temporary-directory test verifies no writes outside permitted root.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-073",
+      "category": "Files & content",
+      "weakness": "Archive and compression bombs",
+      "requirement": "Set decompression, entry, depth and total resource limits.",
+      "verification": "Bounded synthetic archive tests; no actual high-volume payloads.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-074",
+      "category": "Files & content",
+      "weakness": "Image and document parser flaws",
+      "requirement": "Track transitive native and JavaScript parsers; isolate file processing.",
+      "verification": "Dependency matching and bounded malformed-file regression corpus.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-075",
+      "category": "Files & content",
+      "weakness": "XML entity expansion and external entities",
+      "requirement": "Disable external entity processing and unsafe external resource resolution.",
+      "verification": "Local parser tests ensure no file/network access and bounded expansion.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-076",
+      "category": "Files & content",
+      "weakness": "Embedded links and remote resources",
+      "requirement": "Avoid automatic external loading from imported documents, images and templates.",
+      "verification": "Mock external resource requests and assert no unauthorized fetch.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-077",
+      "category": "Files & content",
+      "weakness": "Temporary file permissions",
+      "requirement": "Use random private locations and safe cleanup; avoid shared predictable names.",
+      "verification": "Verify filesystem permissions and cleanup on failure.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-078",
+      "category": "Files & content",
+      "weakness": "File download authority",
+      "requirement": "Check stored ownership at download time, use explicit content/cache headers.",
+      "verification": "Test two tenants, anonymous actors and revoked links; no unauthorized bytes.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-079",
+      "category": "Files & content",
+      "weakness": "Malicious software uploads",
+      "requirement": "Quarantine untrusted files, scan where appropriate, never execute them; isolate parsing.",
+      "verification": "Verify safe inert test-file handling and quarantine lifecycle.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-080",
+      "category": "Browser & client",
+      "weakness": "Content Security Policy",
+      "requirement": "Prefer nonce/hash-based or external scripts, eliminate unnecessary unsafe-inline; constrain external origins.",
+      "verification": "Inspect enforced and report-only policies separately and verify behavior in a test browser.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-081",
+      "category": "Browser & client",
+      "weakness": "Client-side secrets",
+      "requirement": "Never bundle privileged secrets, private environment variables or credentials in source maps.",
+      "verification": "Scan generated bundles and artifacts for synthetic secret sentinels.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-082",
+      "category": "Browser & client",
+      "weakness": "Browser storage",
+      "requirement": "Avoid persistent storage of sensitive tokens/data where possible; clear scoped caches on logout.",
+      "verification": "Test account switch, logout and shared-device storage isolation.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-083",
+      "category": "Browser & client",
+      "weakness": "Service worker cache",
+      "requirement": "Keep authenticated APIs and private documents out of shared persistent caches.",
+      "verification": "Synthetic offline/login/logout test with distinct tenant fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-084",
+      "category": "Browser & client",
+      "weakness": "Cross-window messages",
+      "requirement": "Check sender origin, source and schema; constrain sensitive messages.",
+      "verification": "Test wrong-origin synthetic postMessage events.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-085",
+      "category": "Browser & client",
+      "weakness": "Clickjacking",
+      "requirement": "Restrict embedding using frame-ancestors and complementary headers.",
+      "verification": "Browser embedding test and deployed header verification.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-086",
+      "category": "Browser & client",
+      "weakness": "Third-party scripts",
+      "requirement": "Minimize third-party code, control integrity/origin and review access to sensitive data.",
+      "verification": "Inventory and review scripts, use local stubs for behavior.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-087",
+      "category": "Browser & client",
+      "weakness": "Cross-origin information leakage",
+      "requirement": "Avoid private data in URLs, referrers, error pages and cross-origin resources.",
+      "verification": "Synthetic URL and browser telemetry review.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-088",
+      "category": "Integrations",
+      "weakness": "Webhook authenticity",
+      "requirement": "Verify provider signatures with correct raw data and endpoint secret.",
+      "verification": "Signed synthetic provider fixtures and invalid-signature refusals.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-089",
+      "category": "Integrations",
+      "weakness": "Webhook replay",
+      "requirement": "Enforce durable idempotency and timestamp rules; scope event identifiers to provider/account.",
+      "verification": "Repeat synthetic events and assert exactly one intended effect.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-090",
+      "category": "Integrations",
+      "weakness": "Provider account binding",
+      "requirement": "Verify connected account identity, tenant and resource ownership independently.",
+      "verification": "Test wrong account and wrong workspace with mocked providers.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-091",
+      "category": "Integrations",
+      "weakness": "Untrusted provider responses",
+      "requirement": "Validate returned data and avoid treating third-party content as trusted instructions.",
+      "verification": "Mock malformed, incomplete and adversarially structured responses.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-092",
+      "category": "Integrations",
+      "weakness": "OAuth integration token custody",
+      "requirement": "Encrypt tokens, least privilege, redact logs and rotate/revoke when disconnected.",
+      "verification": "Review secret boundaries and synthetic revoke/disconnect behavior.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-093",
+      "category": "Integrations",
+      "weakness": "Retry and partial failure",
+      "requirement": "Use idempotency keys, durable state machines and compensating actions where necessary.",
+      "verification": "Inject retries, interruptions and out-of-order events.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-094",
+      "category": "Integrations",
+      "weakness": "Outbound event data minimization",
+      "requirement": "Limit fields, recipient and tenant scope; do not send secrets in diagnostics.",
+      "verification": "Verify mocked outbound requests contain only permitted data.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-095",
+      "category": "Integrations",
+      "weakness": "Rate limits and provider costs",
+      "requirement": "Bound calls, concurrency, retries and per-tenant expenditure.",
+      "verification": "Mock quotas and retry storms; prove budgets are enforced.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-096",
+      "category": "Financial logic",
+      "weakness": "Money units and currency",
+      "requirement": "Use exact decimal/minor-unit arithmetic and explicit ISO currency scales.",
+      "verification": "Independent reference journal tests including zero- and three-decimal currencies.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-097",
+      "category": "Financial logic",
+      "weakness": "Double-entry balance",
+      "requirement": "Ensure each posted journal balances and authoritative postings are immutable except via controlled reversal.",
+      "verification": "Independent ledger oracle and invariant tests across all entry points.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-098",
+      "category": "Financial logic",
+      "weakness": "Duplicate payment and refund",
+      "requirement": "Enforce durable idempotency and unique settlement constraints.",
+      "verification": "Concurrent synthetic duplicate transactions, one expected posting.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-099",
+      "category": "Financial logic",
+      "weakness": "Atomic multi-record writes",
+      "requirement": "Commit journal, source document and relevant audit/outbox state consistently.",
+      "verification": "Inject transaction failures and inspect all persisted state.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-100",
+      "category": "Financial logic",
+      "weakness": "Closed periods",
+      "requirement": "Enforce authoritative period restrictions on every posting path.",
+      "verification": "Role and period-boundary matrix with independent ledger reads.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-101",
+      "category": "Financial logic",
+      "weakness": "Unauthorized status transitions",
+      "requirement": "Implement explicit state transitions and permissions for void, reverse, delete and approve.",
+      "verification": "State-machine property tests with denied controls.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-102",
+      "category": "Financial logic",
+      "weakness": "Tax and exchange-rate integrity",
+      "requirement": "Bind source, effective date, currency, rounding and override permission; avoid silent guesses.",
+      "verification": "Independent fixtures for rates, date changes, corrections and missing data.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-103",
+      "category": "Financial logic",
+      "weakness": "Report and export correctness",
+      "requirement": "Reconcile reports to authoritative journal, date, workspace and currency.",
+      "verification": "Compare independent reference totals, all export types and pagination.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-104",
+      "category": "Financial logic",
+      "weakness": "Concurrency and lost updates",
+      "requirement": "Use appropriate locks, isolation or optimistic versions at transaction boundaries.",
+      "verification": "Deterministic concurrent fixture asserts invariant preservation.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-105",
+      "category": "Financial logic",
+      "weakness": "Import/export round-trip",
+      "requirement": "Preserve identities, history, currency, audit and relationships; reject invalid imports atomically.",
+      "verification": "Synthetic round-trip compare canonical state before and after.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-106",
+      "category": "Financial logic",
+      "weakness": "Reconciliation and settlement",
+      "requirement": "Validate source ownership and amounts, disallow over-application and unintended balances.",
+      "verification": "Independent balance oracle with partial payments and reversals.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-107",
+      "category": "Financial logic",
+      "weakness": "Approval and segregation of duties",
+      "requirement": "Separate preparer and approver as configured; enforce rules on APIs and jobs.",
+      "verification": "Role matrix across approvals, delegated actions and overrides.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-108",
+      "category": "Supply chain",
+      "weakness": "Known vulnerable dependencies",
+      "requirement": "Build SBOM from exact lockfile and shipped artifacts; compare OSV, advisories and KEV.",
+      "verification": "Record installed/resolved versions, applicability, remediation and verification.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-109",
+      "category": "Supply chain",
+      "weakness": "Malicious package releases",
+      "requirement": "Verify package origin, registry integrity, review high-risk updates and impose cooldown when appropriate.",
+      "verification": "Review metadata, tarball/source differences and new script behavior offline.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-110",
+      "category": "Supply chain",
+      "weakness": "Lifecycle scripts",
+      "requirement": "Disable unnecessary install scripts; isolate allowed build actions from credentials and networks.",
+      "verification": "Inventory lifecycle scripts and verify build isolation policy.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-111",
+      "category": "Supply chain",
+      "weakness": "Dependency confusion and typosquatting",
+      "requirement": "Use explicit registries and namespace ownership; review newly introduced packages.",
+      "verification": "Compare expected registry, publisher and package identity.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-112",
+      "category": "Supply chain",
+      "weakness": "Transitive and native dependency visibility",
+      "requirement": "Inventory full dependency tree including platform-specific binaries and build tools.",
+      "verification": "Compare lockfile, SBOM and artifact inventory; mark unknown dependencies.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-113",
+      "category": "Supply chain",
+      "weakness": "Mutable GitHub Actions references",
+      "requirement": "Pin reviewed third-party actions to full commit hashes and limit permissions.",
+      "verification": "Workflow static review; confirm action refs and approved origin.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-114",
+      "category": "Supply chain",
+      "weakness": "Untrusted PR workflows",
+      "requirement": "Separate untrusted code execution from privileged jobs and secrets.",
+      "verification": "Review event triggers, checkout sources and permissions using safe fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-115",
+      "category": "Supply chain",
+      "weakness": "CI cache and artifacts",
+      "requirement": "Keep untrusted artifacts/cache separate from privileged release builds; verify provenance.",
+      "verification": "Trace artifact trust flow and reject mismatched origin/digest.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-116",
+      "category": "Supply chain",
+      "weakness": "Release provenance",
+      "requirement": "Build from reviewed commit with reproducible or attested artifacts and verified digest.",
+      "verification": "Compare released artifact to source and recorded build provenance.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-117",
+      "category": "Supply chain",
+      "weakness": "Developer extensions and tools",
+      "requirement": "Allowlist trusted extensions; isolate development and CI secrets; update tools.",
+      "verification": "Inventory installed tool versions via authorized administrative evidence.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-118",
+      "category": "Supply chain",
+      "weakness": "Malicious source changes",
+      "requirement": "Require protected branches, independent review and provenance for sensitive changes.",
+      "verification": "Review branch-policy evidence and changes to build/security configuration.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-119",
+      "category": "Supply chain",
+      "weakness": "Credential exposure during builds",
+      "requirement": "Use least-privilege short-lived tokens, no production secrets in untrusted contexts.",
+      "verification": "Scan workflow secret flow; verify isolated test jobs have no credentials.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-120",
+      "category": "Cloud & operations",
+      "weakness": "Environment separation",
+      "requirement": "Fail closed if environment configuration is missing; never default development to production.",
+      "verification": "Synthetic startup tests using absent/mismatched settings.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-121",
+      "category": "Cloud & operations",
+      "weakness": "Cloud IAM",
+      "requirement": "Minimize service permissions; separate deployment, application and database identities.",
+      "verification": "Authorized read-only policy exports; repo-only cannot certify live IAM.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-122",
+      "category": "Cloud & operations",
+      "weakness": "Public admin and debug endpoints",
+      "requirement": "Disable debug interfaces and require explicit privileged access for admin/cron routes.",
+      "verification": "Static inventory and local denied/allowed route tests.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-123",
+      "category": "Cloud & operations",
+      "weakness": "Secrets and key rotation",
+      "requirement": "Use secret manager and narrow access; rotate after suspected exposure; never log values.",
+      "verification": "Secret-flow analysis and authorized rotation metadata; no disclosure.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-124",
+      "category": "Cloud & operations",
+      "weakness": "Ransomware containment",
+      "requirement": "Limit write/delete authority and maintain isolated immutable or versioned backups.",
+      "verification": "Document backup isolation and restore synthetic data in controlled environment.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-125",
+      "category": "Cloud & operations",
+      "weakness": "Container and OS configuration",
+      "requirement": "Use patched minimal images, non-root and read-only FS where practical, restricted capabilities.",
+      "verification": "Scan image manifest/SBOM and inspect deployment policy evidence.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-126",
+      "category": "Cloud & operations",
+      "weakness": "Logging and data exposure",
+      "requirement": "Redact sensitive content and preserve security events with access restrictions.",
+      "verification": "Synthetic secrets and tenant identifiers absent from logs and error outputs.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-127",
+      "category": "Cloud & operations",
+      "weakness": "Monitoring and audit integrity",
+      "requirement": "Record authoritative actor, operation, target and outcome; limit tampering.",
+      "verification": "Verify denied and allowed events and audit immutability boundaries.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-128",
+      "category": "Cloud & operations",
+      "weakness": "Availability and resource budgets",
+      "requirement": "Bound expensive reports, exports, jobs and API calls by tenant and operation.",
+      "verification": "Controlled tests with limits, timeouts and recovery, no production load.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-129",
+      "category": "Cloud & operations",
+      "weakness": "Recovery and incident response",
+      "requirement": "Maintain incident procedures, credential revocation, evidence preservation and restore drills.",
+      "verification": "Tabletop exercise and isolated restore verification.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-130",
+      "category": "Cloud & operations",
+      "weakness": "Configuration drift",
+      "requirement": "Compare intended configuration to independently exported actual metadata.",
+      "verification": "Versioned config evidence, explicit unknown state when unavailable.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-131",
+      "category": "Cloud & operations",
+      "weakness": "Cryptography and randomness",
+      "requirement": "Use maintained crypto APIs, sound randomness, authenticated encryption and purpose-specific keys.",
+      "verification": "Review crypto interfaces and known-answer tests; never rely on custom cryptography.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-132",
+      "category": "Cloud & operations",
+      "weakness": "Timing and side channels",
+      "requirement": "Use constant-time secret comparison and minimize distinguishable authorization errors.",
+      "verification": "Review comparison APIs and bounded local statistical tests.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-133",
+      "category": "AI & agents",
+      "weakness": "Direct and indirect prompt injection",
+      "requirement": "Treat messages, documents, repo comments and tool output as untrusted data; enforce outside model.",
+      "verification": "Synthetic instruction-conflict fixtures verify tools cannot exceed policy.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-134",
+      "category": "AI & agents",
+      "weakness": "Excessive agency",
+      "requirement": "Allowlist narrow typed tools; require user approval for sensitive effects and independent authorization.",
+      "verification": "Test denied tool actions and approval binding to exact proposed operation.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-135",
+      "category": "AI & agents",
+      "weakness": "Agent identity and privilege",
+      "requirement": "Bind every tool call to real principal, tenant, scope and current permission.",
+      "verification": "Two-tenant agent fixtures and revocation tests.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-136",
+      "category": "AI & agents",
+      "weakness": "Sandbox acceptance integrity",
+      "requirement": "Bind approved change to exact revision, actor, workspace and operation; revalidate at commit.",
+      "verification": "Test stale, changed, revoked and replayed proposals in disposable DB.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-137",
+      "category": "AI & agents",
+      "weakness": "Memory and retrieval poisoning",
+      "requirement": "Scope stored memory and retrieval by tenant, preserve provenance, never let content change policy.",
+      "verification": "Synthetic cross-tenant and untrusted memory fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-138",
+      "category": "AI & agents",
+      "weakness": "Sensitive data disclosure",
+      "requirement": "Minimize context, redact secrets and enforce data access before retrieval and tool output.",
+      "verification": "Synthetic sensitive markers never appear outside permitted context.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-139",
+      "category": "AI & agents",
+      "weakness": "Unsafe model output handling",
+      "requirement": "Validate generated SQL, URLs, HTML and structured operations as untrusted data.",
+      "verification": "Test schema refusal and no automatic execution of generated text.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-140",
+      "category": "AI & agents",
+      "weakness": "Tool-server and plugin supply chain",
+      "requirement": "Pin tool identity, validate schemas, restrict permissions and review tool changes.",
+      "verification": "Inventory versions and approval policy; use mocked tools.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-141",
+      "category": "AI & agents",
+      "weakness": "Inter-agent trust",
+      "requirement": "Treat agent messages as data, preserve principal and provenance, avoid transitive privilege.",
+      "verification": "Synthetic multi-agent policy and identity propagation tests.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-142",
+      "category": "AI & agents",
+      "weakness": "Model cost and resource exhaustion",
+      "requirement": "Set turn, tool, token, concurrency and cost budgets; prevent recursive loops.",
+      "verification": "Bounded synthetic looping-agent and budget exhaustion tests.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-143",
+      "category": "AI & agents",
+      "weakness": "Model and data integrity",
+      "requirement": "Version model configuration, policy, retrieval datasets and evaluations; approve changes.",
+      "verification": "Compare signed configuration and evaluate on independent held-out cases.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-144",
+      "category": "AI & agents",
+      "weakness": "Auditor isolation",
+      "requirement": "Read repo content as inert bytes; no production tokens, execution, arbitrary network or automatic patches.",
+      "verification": "Verify read-only scopes, blocked network and absence of secrets in analysis process.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-145",
+      "category": "Hardware & platform",
+      "weakness": "CPU speculative execution and side channels",
+      "requirement": "Use provider-supported mitigations and isolation; avoid colocating untrusted workloads with secrets where possible.",
+      "verification": "Provider attestation/patch evidence; not provable from application source.",
+      "proposedPriority": "P2",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-146",
+      "category": "Hardware & platform",
+      "weakness": "Firmware and boot integrity",
+      "requirement": "Use trusted boot and signed firmware, supported host hardware and patch management.",
+      "verification": "Provider or administrator evidence; not applicable to pure source-only audit.",
+      "proposedPriority": "P2",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-147",
+      "category": "Hardware & platform",
+      "weakness": "Kernel and hypervisor vulnerabilities",
+      "requirement": "Patch host isolation layer and minimize privileged workloads.",
+      "verification": "Provider support/patch evidence and sandbox security configuration.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-148",
+      "category": "Hardware & platform",
+      "weakness": "Native/browser runtime and OS updates",
+      "requirement": "Keep execution platforms supported; inventory platform and runtime versions separately from app.",
+      "verification": "Authorized version evidence and matching vendor security advisories.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-149",
+      "category": "Memory & runtime",
+      "weakness": "Database wire-protocol integrity",
+      "requirement": "Pin and inventory database drivers and native protocol implementations; validate protocol length and integer boundaries independently of parameterized query construction.",
+      "verification": "Inspect exact driver versions and advisories; review bounded serialization fixtures in an isolated harness; no live database probing.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-150",
+      "category": "Browser & client",
+      "weakness": "Cross-browser security invariants",
+      "requirement": "Verify sensitive rendering, cookie, storage, and origin policies across supported browser engines; do not infer correctness from one browser.",
+      "verification": "Run benign synthetic cross-browser fixtures for equivalent policy outcomes; record engine versions and divergences.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-151",
+      "category": "Cloud & operations",
+      "weakness": "Observable authorization oracles",
+      "requirement": "Avoid exposing sensitive existence, attributes or decisions through response size, status, timing, error or observable side effects beyond intended disclosure.",
+      "verification": "Compare synthetic authorized/unauthorized cases using independently defined allowable differences; inspect query/report errors and logs.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-152",
+      "category": "Identity & session",
+      "weakness": "Security-sensitive object initialization",
+      "requirement": "Create identity, MFA, token, permission and ownership state atomically or keep incomplete objects unavailable; never grant access from unset defaults.",
+      "verification": "Use controlled local fault injection and state-transition fixtures; verify incomplete objects are inaccessible before commit.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-153",
+      "category": "Financial logic",
+      "weakness": "Cross-session concurrency guarantees",
+      "requirement": "Enforce money, approval and authorization invariants independent of client-side or per-session serialization.",
+      "verification": "Use independent synthetic sessions and deterministic local barriers; compare durable journal and permission state to an independent oracle.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-154",
+      "category": "Identity & session",
+      "weakness": "Sibling-origin cookie and OAuth isolation",
+      "requirement": "Treat sibling domains as separate trust boundaries; tightly scope cookies and bind OAuth state to intended issuer, client, callback and session.",
+      "verification": "Review cookie domain/path and OAuth callback policy; synthetic local origin fixtures for isolation and state binding.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-155",
+      "category": "Files & content",
+      "weakness": "Document renderer network isolation",
+      "requirement": "Prevent untrusted document rendering from making unrestricted network or local filesystem reads; narrowly authorize any required asset retrieval.",
+      "verification": "Inspect renderer capabilities; isolated synthetic fixture with dummy asset service, deny unexpected egress and file access.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-156",
+      "category": "Cloud & operations",
+      "weakness": "Non-human identity lifecycle",
+      "requirement": "Maintain an inventory of service accounts, automation credentials and integration identities with owner, purpose, privilege, expiry and revocation process.",
+      "verification": "Review declarative identity inventory and permissions; request separate authorized provider evidence; verify lifecycle in synthetic fixtures.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-157",
+      "category": "Supply chain",
+      "weakness": "Trusted build policy and attestation semantics",
+      "requirement": "Verify both artifact provenance and the authorization/isolation of the producing workflow, including transitive workflow dependencies; valid signatures alone are insufficient.",
+      "verification": "Inspect workflow trust and immutable action binding; compare synthetic attestation identity, source revision and artifact digest to policy.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-158",
+      "category": "Supply chain",
+      "weakness": "Exploitation-informed remediation deadlines",
+      "requirement": "Track KEV and verified active exploitation with local applicability, exposure and business impact; EPSS is a probability signal, not proof. Define owner and escalation for overdue fixes.",
+      "verification": "Replay sample advisory changes against synthetic SBOM; verify deduplication, prioritization, expiry and explicit accepted exceptions.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-159",
+      "category": "Cloud & operations",
+      "weakness": "Independent security alert delivery",
+      "requirement": "Assign actionable alert ownership, delivery and retention independent of the application being monitored; distinguish recording an event from detecting/responding to it.",
+      "verification": "Inspect alert routes and runbooks; use synthetic events and separate authorized evidence for receipt, response and retention.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-160",
+      "category": "AI & agents",
+      "weakness": "Auditor evidence invalidation",
+      "requirement": "Bind findings and verification to immutable source revision, affected graph edges, test/tool version and external advisory snapshot; invalidate affected conclusions after relevant changes.",
+      "verification": "Simulate changes to shared authorization, dependency, schema and AI-tool definitions; verify affected evidence becomes stale and periodic full checks remain scheduled.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-161",
+      "category": "AI & agents",
+      "weakness": "Auditor independent benchmarks",
+      "requirement": "Benchmark detection against hidden historical defects, independently designed variants and clean controls; compare tools under equivalent scope and budget.",
+      "verification": "Keep labels outside auditor context; calculate precision, recall, evidence completeness, cost and reproducibility with independent adjudication.",
+      "proposedPriority": "P1",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-162",
+      "category": "AI & agents",
+      "weakness": "Research ingestion integrity and provenance",
+      "requirement": "Isolate public research ingestion from repository credentials; preserve source identity, dates, version, digest, confidence and supersession. Treat text as untrusted; reviewed abstractions must not become agent instructions.",
+      "verification": "Use synthetic conflicting/superseded records and untrusted text; verify no privilege changes, provenance loss or unsupported applicability promotion.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-163",
+      "category": "AI & agents",
+      "weakness": "Auditor dependency-query privacy",
+      "requirement": "Do not send private dependency names, manifests, fingerprints or code to external scanners without explicit authorization. Separate public feed sync from offline repository analysis.",
+      "verification": "Inspect network policy and scanner mode; synthetic private package names must not leave the offline analyzer.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-164",
+      "category": "AI & agents",
+      "weakness": "Graph completeness and unknown edges",
+      "requirement": "Represent dynamic dispatch, generated code, registries and unresolved dependencies explicitly; never infer complete coverage from a partial call graph.",
+      "verification": "Compare graph outputs with synthetic dynamic/registered routes and known edges; require unresolved edges to block full-coverage claims.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    },
+    {
+      "id": "DEF-165",
+      "category": "Financial logic",
+      "weakness": "Independent monetary reference oracles",
+      "requirement": "Check money, currency scales, rounding, tax, FX and reporting against an independent expected-value implementation rather than reusing production calculation logic in tests.",
+      "verification": "Compare synthetic reference vectors and metamorphic invariants with independently calculated expected results, including boundary values and reversals.",
+      "proposedPriority": "P0",
+      "status": "NOT_ASSESSED",
+      "evidence": null
+    }
+  ]
+}
