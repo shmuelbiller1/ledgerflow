@@ -189,6 +189,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'us-filing-calendar',
     'tax-returns-by-registration',
     'sales-tax-by-place',
+    'rule-outcomes',
     'data-quality-checks',
     'sample-year-benchmark',
     'vendor-quotes-compare',

@@ -1,0 +1,198 @@
+/**
+ * C-57: Rule outcome viewer — applied, displaced, blocked (missing verified facts),
+ * undecided (conflicting dimension facts), and official authority sources per entry.
+ */
+import './helpers/dom';
+import test, { afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import RuleOutcomeViewerReportView from '../components/reporting/RuleOutcomeViewerReportView';
+import { getSupabase } from '../lib/db/client';
+import { evaluateWorkspaceRuleOutcomes } from '../lib/rules/outcomeViewer';
+import type { TaxEffect } from '../lib/rules/packs';
+import type { Rule } from '../lib/rules/rules';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useUIStore } from '../stores/useUIStore';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+
+const auth = getSupabase().auth;
+afterEach(async () => {
+  cleanup();
+  mock.restoreAll();
+  getSupabase().realtime.disconnect();
+  await auth.dispose();
+});
+
+const TEST_RULES: Array<Rule<TaxEffect>> = [
+  {
+    id: 'us-ny-standard',
+    name: 'New York state sales tax',
+    scope: 'line',
+    when: [
+      { attribute: 'country', op: 'in', values: ['US'] },
+      { attribute: 'state', op: 'in', values: ['NY'] },
+    ],
+    combine: 'accumulate',
+    effect: { kind: 'rate', level: 'state', name: 'NY State', rate: 0.04 },
+    validFrom: '2020-01-01',
+    source: { authority: 'NY Dept of Taxation', url: 'https://www.tax.ny.gov/' },
+    status: 'calculation',
+  },
+  {
+    id: 'us-ny-clothing-exempt',
+    name: 'New York clothing exemption under $110',
+    scope: 'line',
+    when: [
+      { attribute: 'country', op: 'in', values: ['US'] },
+      { attribute: 'state', op: 'in', values: ['NY'] },
+      { attribute: 'productCategory', op: 'in', values: ['clothing'] },
+    ],
+    combine: 'override',
+    targets: ['us-ny-standard'],
+    effect: { kind: 'rate', level: 'state', name: 'NY Clothing Exempt', rate: 0 },
+    validFrom: '2020-01-01',
+    source: { authority: 'NY Dept of Taxation Pub 718-C', url: 'https://www.tax.ny.gov/pubs_and_bulls/' },
+    status: 'calculation',
+  },
+  {
+    id: 'eu-reverse-charge-check',
+    name: 'EU cross-border reverse charge (requires verified VAT)',
+    scope: 'document',
+    when: [{ attribute: 'buyerVatStatus', op: 'in', values: ['valid'] }],
+    requiresVerified: ['buyerVatStatus'],
+    combine: 'accumulate',
+    effect: { kind: 'reverse-charge', mechanism: 'eu-intra-community-b2b', note: 'Reverse charge' } as unknown as TaxEffect,
+    validFrom: '2020-01-01',
+    source: { authority: 'European Commission VAT', url: 'https://taxation-customs.ec.europa.eu/' },
+    status: 'calculation',
+  },
+  {
+    id: 'conflict-sensitive-rule',
+    name: 'Accounting basis rule',
+    scope: 'line',
+    when: [{ attribute: 'accountingMethod', op: 'in', values: ['accrual', 'cash'] }],
+    combine: 'accumulate',
+    effect: { kind: 'rate', level: 'country', name: 'Basis Check', rate: 0 },
+    validFrom: '2020-01-01',
+    source: { authority: 'IRS Pub 538', url: 'https://www.irs.gov/publications/p538' },
+    status: 'calculation',
+  },
+];
+
+test('C-57: evaluateWorkspaceRuleOutcomes surfaces applied, displaced, blocked, and undecided rules with official sources', () => {
+  const entries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    dimensionOrder: ['world', 'branch'],
+    profiles: {
+      books: { name: 'Books', place: { country: 'US', state: 'NY' } },
+      labels: {
+        'world:hq': { name: 'HQ', basis: 'accrual' },
+        'branch:east': { name: 'East', basis: 'cash' },
+      },
+    },
+    customers: [{ id: 'c-eu', taxId: 'DE123456789', country: 'DE' }],
+    items: [{ id: 'item-shirt', taxCategory: 'clothing' }],
+    invoices: [
+      {
+        id: 'inv-57',
+        invoiceNumber: 'INV-57',
+        customerName: 'Berlin Apparel',
+        customerId: 'c-eu',
+        status: 'sent',
+        date: '2026-05-10',
+        dimensions: { world: 'hq', branch: 'east' },
+        metadata: { taxPlace: { country: 'US', state: 'NY' } },
+        items: [{ itemId: 'item-shirt' }],
+      },
+    ],
+    rules: TEST_RULES,
+  });
+
+  const invEntry = entries.find(e => e.id === 'invoice:inv-57')!;
+  assert.ok(invEntry);
+  assert.equal(invEntry.appliedCount, 1);
+  assert.equal(invEntry.displacedCount, 1);
+  assert.equal(invEntry.blockedCount, 1);
+  assert.equal(invEntry.undecidedCount, 1);
+
+  assert.equal(invEntry.items.find(i => i.bucket === 'applied')?.rule.id, 'us-ny-clothing-exempt');
+  assert.equal(invEntry.items.find(i => i.bucket === 'displaced')?.rule.id, 'us-ny-standard');
+  assert.equal(invEntry.items.find(i => i.bucket === 'blocked')?.rule.id, 'eu-reverse-charge-check');
+  assert.equal(invEntry.items.find(i => i.bucket === 'undecided')?.rule.id, 'conflict-sensitive-rule');
+});
+
+test('C-57: RuleOutcomeViewerReportView renders real rule pack outcomes, drills to source invoice, and exports CSV', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: true,
+    workspaces: [{
+      ...ws,
+      currency: 'ILS',
+      taxProfiles: {
+        books: {
+          name: 'Tel Aviv Studio',
+          place: { country: 'IL', city: 'Tel Aviv' },
+          registrations: [{ kind: 'vat', number: '514888777', place: { country: 'IL' }, filing: 'monthly' }],
+        },
+      },
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: [{
+      id: 'inv-il-57',
+      invoiceNumber: 'INV-IL-57',
+      customerId: 'c1',
+      customerName: 'Haifa Client',
+      status: 'sent',
+      date: '2026-05-15',
+      dueDate: '2026-06-15',
+      currency: 'ILS',
+      taxVersion: 2,
+      taxAmountCents: 1_800,
+      amountCents: 11_800,
+      taxTreatment: 'standard',
+      metadata: { taxPlace: { country: 'IL', city: 'Haifa' } },
+      items: [],
+    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [],
+    customers: [],
+    vendors: [],
+    inventory: [],
+  });
+
+  const blobs: string[] = [];
+  mock.method(URL, 'createObjectURL', (blob: Blob) => {
+    void blob.text().then(t => blobs.push(t));
+    return 'blob:rov';
+  });
+  mock.method(URL, 'revokeObjectURL', () => {});
+  mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+
+  render(<RuleOutcomeViewerReportView startDate="2026-05-01" endDate="2026-05-31" />);
+  await waitFor(() => assert.ok(screen.getByText(/INV-IL-57 · Haifa Client/)));
+
+  fireEvent.click(screen.getByRole('button', { name: 'INV-IL-57 · Haifa Client' }));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open source document' })));
+
+  // Verify external source links carry rel="noopener noreferrer"
+  const links = document.querySelectorAll('a[target="_blank"]');
+  assert.ok(links.length >= 1);
+  for (const link of links) {
+    assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(link.getAttribute('href') || '', /^https:\/\//);
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open source document' }));
+  assert.deepEqual(useUIStore.getState().focusRecord, { type: 'invoice', id: 'inv-il-57' });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await waitFor(() => assert.equal(blobs.length, 1));
+  assert.match(blobs[0], /"INV-IL-57 · Haifa Client"/);
+  assert.match(blobs[0], /"https:\/\//);
+  assert.match(blobs[0], /"Calculation only"/);
+});
