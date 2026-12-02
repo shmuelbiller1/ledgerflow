@@ -10,6 +10,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AccessReviewPanel from '../components/platform/settings/AccessReviewPanel';
 import { getSupabase } from '../lib/db/client';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 
@@ -95,3 +96,36 @@ test('a failed load says so, offers a retry, and succeeds on the retry', async (
   await waitFor(() => assert.ok(screen.getByRole('columnheader', { name: 'Last sign-in' })));
   assert.equal(document.querySelectorAll('tbody tr').length, 3);
 });
+
+test('C-53: AccessReviewPanel renders approval summary and downloads the Auditor CSV', async () => {
+  await ready();
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    workspaces: [{
+      ...ws,
+      twoPersonRule: true,
+      approvalDelegates: [{ from: 'test-user', to: 'member-1', until: '2027-01-15' }],
+    }],
+  });
+  stubTeam();
+
+  const blobs: string[] = [];
+  const downloads: string[] = [];
+  mock.method(URL, 'createObjectURL', (blob: Blob) => {
+    void blob.text().then(t => blobs.push(t));
+    return 'blob:auditor-csv';
+  });
+  mock.method(URL, 'revokeObjectURL', () => {});
+  mock.method(HTMLAnchorElement.prototype, 'click', function (this: HTMLAnchorElement) {
+    downloads.push(this.download);
+  });
+
+  render(<AccessReviewPanel />);
+  await waitFor(() => assert.ok(screen.getByText(/Two-person rule: On/)));
+  fireEvent.click(screen.getByRole('button', { name: 'Auditor CSV' }));
+  await waitFor(() => assert.equal(blobs.length, 1));
+  assert.match(downloads[0], /^auditor-access-review-\d{4}-\d{2}-\d{2}\.csv$/);
+  assert.match(blobs[0], /"Two-person rule","Delegates to","Approves in place of","Expired or inactive delegations"/);
+  assert.match(blobs[0], /"On — may approve others, never own","member@example\.test \(member-1\) until 2027-01-15"/);
+});
+

@@ -9,19 +9,15 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import IlAllocationNumbersReportView from '../components/reporting/IlAllocationNumbersReportView';
-import { getSupabase } from '../lib/db/client';
 import { buildIlAllocationReport } from '../lib/tax/ilAllocationReport';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
-const auth = getSupabase().auth;
-afterEach(async () => {
+afterEach(() => {
   cleanup();
   mock.restoreAll();
-  getSupabase().realtime.disconnect();
-  await auth.dispose();
 });
 
 test('C-62: buildIlAllocationReport enforces 2024-2026 thresholds, 9-digit validation, and buyer VAT masking', () => {

@@ -11,7 +11,6 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import TaxReturnsByRegistrationView from '../components/reporting/TaxReturnsByRegistrationView';
-import { getSupabase } from '../lib/db/client';
 import {
   TAX_CAPABILITY_TABLE,
   summarizeProfileFacts,
@@ -24,12 +23,9 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
-const auth = getSupabase().auth;
-afterEach(async () => {
+afterEach(() => {
   cleanup();
   mock.restoreAll();
-  getSupabase().realtime.disconnect();
-  await auth.dispose();
 });
 
 const SAMPLE_PROFILES: TaxProfiles = {

@@ -9,19 +9,15 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SalesTaxByPlaceReportView from '../components/reporting/SalesTaxByPlaceReportView';
-import { getSupabase } from '../lib/db/client';
 import { computeSalesTaxByPlace } from '../lib/tax/salesTaxByPlace';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
-const auth = getSupabase().auth;
-afterEach(async () => {
+afterEach(() => {
   cleanup();
   mock.restoreAll();
-  getSupabase().realtime.disconnect();
-  await auth.dispose();
 });
 
 test('C-45: computeSalesTaxByPlace groups country/state/county/city, nets credit notes, and isolates unplaced & unconverted docs', () => {

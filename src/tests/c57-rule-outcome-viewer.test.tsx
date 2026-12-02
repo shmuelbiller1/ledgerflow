@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RuleOutcomeViewerReportView from '../components/reporting/RuleOutcomeViewerReportView';
-import { getSupabase } from '../lib/db/client';
 import { evaluateWorkspaceRuleOutcomes } from '../lib/rules/outcomeViewer';
 import type { TaxEffect } from '../lib/rules/packs';
 import type { Rule } from '../lib/rules/rules';
@@ -17,12 +16,9 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
-const auth = getSupabase().auth;
-afterEach(async () => {
+afterEach(() => {
   cleanup();
   mock.restoreAll();
-  getSupabase().realtime.disconnect();
-  await auth.dispose();
 });
 
 const TEST_RULES: Array<Rule<TaxEffect>> = [
