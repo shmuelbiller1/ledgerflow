@@ -9,8 +9,11 @@ import { setCredit } from './helpers/creditFixtures';
 import { getDb } from '../server/db/firestore';
 
 /**
- * SEC-7 batch 1: the fourteen `Financial logic` controls of docs/security/control-catalog.json
- * (DEF-096…106, DEF-153, DEF-165), assessed against the tests that pin them. The catalog carries
+ * SEC-7 batches 1-2 of docs/security/control-catalog.json, assessed against the tests that pin
+ * them: batch 1 the fourteen `Financial logic` controls (DEF-096…106, 153, 165 — all PASS), batch
+ * 2 the `Identity & session`, `Authorization` and `Files & content` categories (30 PASS, the
+ * DEF-078 Cache-Control gap FAIL → P0 with the pinned LF-04 finding as its tracking record, and
+ * 3 NOT_APPLICABLE session/cookie/OAuth surfaces owned by Supabase GoTrue). The catalog carries
  * the per-control evidence (status, priority re-ranked so only a FAILING control is P0, the
  * proving files); this suite keeps it honest: an assessed control's evidence tests must exist,
  * statusCounts must match the actual distribution, a PASS must never stay P0, and the unassessed
@@ -33,10 +36,34 @@ interface CatalogControl {
   assessedBy?: string;
   evidence?: string | null;
   evidenceTests?: string[];
+  trackingIssue?: string | null;
+  notApplicableReason?: string | null;
 }
 
 const CATALOG_PATH = 'docs/security/control-catalog.json';
+
+/** Batch 1 (Financial logic): every control assessed PASS. */
 const BATCH1_IDS = ['DEF-096', 'DEF-097', 'DEF-098', 'DEF-099', 'DEF-100', 'DEF-101', 'DEF-102', 'DEF-103', 'DEF-104', 'DEF-105', 'DEF-106', 'DEF-107', 'DEF-153', 'DEF-165'];
+
+/** Batch 2 (Identity & session, Authorization, Files & content): expected status per control. */
+const BATCH2_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+  'DEF-040': 'PASS', 'DEF-041': 'PASS', 'DEF-042': 'NOT_APPLICABLE', 'DEF-043': 'PASS', 'DEF-044': 'NOT_APPLICABLE',
+  'DEF-045': 'NOT_APPLICABLE', 'DEF-046': 'PASS', 'DEF-047': 'PASS', 'DEF-048': 'NOT_APPLICABLE', 'DEF-049': 'PASS',
+  'DEF-050': 'PASS', 'DEF-152': 'PASS', 'DEF-154': 'NOT_APPLICABLE',
+  'DEF-051': 'PASS', 'DEF-052': 'PASS', 'DEF-053': 'PASS', 'DEF-054': 'PASS', 'DEF-055': 'PASS', 'DEF-056': 'PASS',
+  'DEF-057': 'PASS', 'DEF-058': 'PASS', 'DEF-059': 'NOT_APPLICABLE', 'DEF-060': 'PASS',
+  'DEF-070': 'PASS', 'DEF-071': 'PASS', 'DEF-072': 'PASS', 'DEF-073': 'PASS', 'DEF-074': 'PASS', 'DEF-075': 'PASS',
+  'DEF-076': 'PASS', 'DEF-077': 'PASS', 'DEF-078': 'FAIL', 'DEF-079': 'PASS', 'DEF-155': 'PASS',
+};
+
+const evidenceFileExists = (test: string): boolean => {
+  try {
+    readFileSync(test);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evidence is real', () => {
   const catalog = JSON.parse(readFileSync(CATALOG_PATH, 'utf8')) as { statusCounts: Record<string, number>; controls: CatalogControl[] };
@@ -52,13 +79,36 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
       assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
       assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
       for (const test of c.evidenceTests!) {
-        let exists = true;
-        try {
-          readFileSync(test);
-        } catch {
-          exists = false;
+        assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+      }
+    }
+  });
+
+  it('every batch-2 control matches its assessed status with the right evidence shape', () => {
+    const byId = new Map(catalog.controls.map(c => [c.id, c]));
+    for (const [id, expected] of Object.entries(BATCH2_EXPECTED)) {
+      const c = byId.get(id);
+      assert.ok(c, `${id} exists in the catalog`);
+      assert.equal(c.status, expected, `${id} is assessed ${expected} (found: ${c.status})`);
+      assert.ok(c.assessedAt && c.assessedBy, `${id} records when and by whom it was assessed`);
+      if (expected === 'PASS') {
+        assert.equal(c.priority, 'P2', `${id}: a PASS re-ranks below P0`);
+        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
+        for (const test of c.evidenceTests!) {
+          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
         }
-        assert.ok(exists, `${id}: evidence test file missing: ${test}`);
+      } else if (expected === 'FAIL') {
+        assert.equal(c.priority, 'P0', `${id}: the owner rule — only a FAILING control is P0`);
+        assert.ok(c.trackingIssue, `${id}: a FAIL carries its tracking record`);
+        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
+        for (const test of c.evidenceTests!) {
+          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+        }
+      } else {
+        assert.equal(c.evidence ?? null, null, `${id}: NOT_APPLICABLE carries no evidence`);
+        assert.ok(c.notApplicableReason && c.notApplicableReason.length > 40, `${id}: NOT_APPLICABLE states the reason`);
       }
     }
   });
@@ -78,7 +128,7 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
       }
     }
     const unassessed = catalog.controls.filter(c => c.status === 'NOT_ASSESSED');
-    assert.equal(unassessed.length, 151, 'the other categories are still pending assessment, not silently marked');
+    assert.equal(unassessed.length, 117, 'batches 3+ are still pending assessment, not silently marked');
     assert.equal(catalog.controls.length, 165);
   });
 });

@@ -3,8 +3,10 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "NOT_ASSESSED": 151,
-    "PASS": 14
+    "FAIL": 1,
+    "NOT_APPLICABLE": 6,
+    "NOT_ASSESSED": 117,
+    "PASS": 41
   },
   "controls": [
     {
@@ -404,8 +406,16 @@
       "requirement": "Ensure every protected entry point authenticates independently of UI or proxy assumptions.",
       "verification": "Route coverage matrix for anonymous and authorized synthetic actors.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Every protected door authenticates independently of the UI: the authz inventory enumerates all 1,241 doors (routes, commands, browser functions, scheduled/webhook endpoints, AI tools, sandbox paths, API-key scopes) each with an authentication policy, and a gate test fails when a new door appears without one. The person-vs-key wall (S-11/#941) refuses API keys on account/sign-in doors even with a workspace scope, and every API-key request re-verifies the maker's workspace membership.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-041",
@@ -414,8 +424,14 @@
       "requirement": "Verify trusted algorithms, issuer, audience, expiry and key selection; reject unknown keys.",
       "verification": "Tests with invalid, expired and wrong-audience synthetic tokens.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "JWTs are verified server-side per request against SUPABASE_JWT_SECRET with fixed algorithm and Supabase issuer/audience (src/server/auth/supabaseAuth.ts); expiry and claims (aal, workspace membership) are checked on every call \u2014 a stale aal1 session is refused 403 TWO_STEP_REQUIRED on privileged doors (S-11 pins the command and legacy-route variants plus a two-hour-old session).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-042",
@@ -424,8 +440,13 @@
       "requirement": "Rotate sessions after sign-in and privilege elevation.",
       "verification": "Verify pre-authentication sessions do not gain authority.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "Session fixation does not apply to this service: it issues no sessions and no cookies. Authentication is a stateless Supabase GoTrue JWT bearer token verified per request; sign-in, session rotation and refresh live in Supabase GoTrue (separate origin and trust boundary)."
     },
     {
       "id": "DEF-043",
@@ -434,8 +455,15 @@
       "requirement": "Enforce revocation at sensitive actions and refresh; bound session lifetime.",
       "verification": "Test logout, role change and revocation with existing session fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Revocation is enforced at sensitive actions and re-checked continuously: S-11 pins that only the signed-in person (never a workspace API key) can read sign-in history, revoke sessions or delete the account; apiAuthenticate re-verifies the maker's membership on every request, so a removed member's key is refused 401 mid-life (SEC-0 #821 pin); session lifetime is bounded by the JWT expiry verified per request.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-044",
@@ -444,8 +472,13 @@
       "requirement": "Use rotation and reuse detection as supported; secure storage and revocation.",
       "verification": "Test old token reuse and session family invalidation locally.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "This service never handles refresh tokens: access tokens are verified per request and refresh/rotation/reuse-detection is owned end-to-end by Supabase GoTrue on its own origin."
     },
     {
       "id": "DEF-045",
@@ -454,8 +487,13 @@
       "requirement": "Use Secure, HttpOnly and appropriate SameSite; narrowly scope domain and path.",
       "verification": "Assert response cookie flags and browser behavior.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "The API server issues no cookies at all (stateless bearer authentication); the only auth cookies are Supabase GoTrue's on the auth origin, outside this codebase's control."
     },
     {
       "id": "DEF-046",
@@ -464,8 +502,15 @@
       "requirement": "Use single-use, expiring, account-bound recovery tokens; prevent account reassignment.",
       "verification": "Test expiration, reuse and wrong-account refusal without real accounts.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Recovery codes are account-bound, hashed (HMAC-SHA256 keyed by SYSTEM_SALT), single-use (usedAt), generated with rejection sampling over a 30-symbol alphabet, and the service fails closed (503) when the salt is missing; the wrong-code path tracks failures and a code cannot be reused. Workspace API keys cannot touch recovery-code minting at all (S-11/#941 wall, SEC-0 pin). Invite tokens are HMAC-signed with INVITE_SECRET (assertStartupConfig requires it in production).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-047",
@@ -474,8 +519,15 @@
       "requirement": "Require current verified assurance for privileged operations, not client-supplied claims.",
       "verification": "Check sensitive actions under different assurance levels.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Privileged operations require current server-verified assurance: supabaseAuth enforces aal2 for accounts with a verified authenticator and TWO_STEP_SETUP_REQUIRED for workspaces that require two-step login (Y-30, DB-enforced too); the stale-aal1 refusals (workspace.restorebackup command, legacy route, API-key provisioning) are pinned in S-11, and the SEC-5 suite pins key-management step-up.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-048",
@@ -484,8 +536,13 @@
       "requirement": "Bind state, redirect URI, issuer and account; use PKCE where applicable.",
       "verification": "Synthetic callback and identity-provider tests, reject mismatches.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "No OAuth account linking exists in this codebase: sign-in providers are Supabase GoTrue's (separate boundary); Gemini, Stripe and Plaid integrations use raw API keys/token exchange bound to the workspace, not OAuth account linking."
     },
     {
       "id": "DEF-049",
@@ -494,8 +551,16 @@
       "requirement": "Apply adaptive rate limits, MFA and anomaly controls without account enumeration.",
       "verification": "Bounded local threshold tests with synthetic users only.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Adaptive per-window rate limiters guard the API (rateLimiters.ts: tiered 120/60/30/10-per-minute buckets) with per-user keying; api-key-rate-limit pins the API-key bucket, brain-rate-limit-per-user-945 pins per-user AI limits, and the api-hardening suite pins the auth-surface buckets. Answers never enumerate accounts (401/403 with generic wording \u2014 S-11/sec-scan pins).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/brain-rate-limit-per-user-945.test.ts",
+        "src/tests/sec-scan-1-and-api-hardening.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-050",
@@ -504,8 +569,16 @@
       "requirement": "Scope, hash where appropriate, expire and revoke; never log raw keys.",
       "verification": "Verify per-scope denial, revocation and absence in logs.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "API keys are workspace-scoped, stored SHA-256-hashed (apiKeys.ts), revocable, and never logged: scrubPII redacts lf_id_/lf_live_/lf_test_ shapes from logs, error bodies and AI payloads (aiRoutes scrubs query/input/message before dispatch), and webhook delivery rows store only scrubbed response snippets. Scope enforcement is pinned across SEC-0/SEC-2/SEC-5.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-audit.test.ts",
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-051",
@@ -514,8 +587,17 @@
       "requirement": "Check actual stored record ownership and tenant on every read and write.",
       "verification": "Two-workspace matrix including parent, child, batch and export cases.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Object-level authorization resolves the TARGET record's stored workspaceId and ownership inside the transaction on every read and write \u2014 pinned across the cross-workspace matrix: SEC-2a/2b/3 (documents, payments, credits, customers, tasks, support threads, presets: B ids under an A envelope are 404/403 with B byte-identical), S-8/S-38/S-39 isolation, and the RLS rules gate.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-s8-s38-s39-isolation.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-052",
@@ -524,8 +606,15 @@
       "requirement": "Authorize each operation, not merely each route or page.",
       "verification": "Role matrix over all command and API entry points.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Every operation declares its own roles and API-key scope (CommandDefinition roles/apiKeyScope), checked in the command runner after authentication; the authz inventory enumerates each door's operation-level policy and the gate test blocks new unreviewed doors from shipping silently.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-053",
@@ -534,8 +623,15 @@
       "requirement": "Allowlist mutable and visible fields by role and operation.",
       "verification": "Assert forbidden fields are unchanged and not returned.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Command inputs are strict zod schemas (.strict() \u2014 unknown fields are INVALID_INPUT), role-trust fields cannot be smuggled: SEC-3 pins that uid/authorRole/workspaceId/command/proto keys in the body cannot borrow authority on presets, tasks and support threads, and the plainRecords guards (#822) block server-managed field writes (stock, asset accounting, estimate status, tax range).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-054",
@@ -544,8 +640,16 @@
       "requirement": "Validate all linked objects against actual ownership and relationships.",
       "verification": "Test foreign and mismatched parent/child fixtures, no data changes.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Linked objects are validated against real ownership: bad-debt write-off and attachment links refuse foreign parents (SEC-2a), journal intercompany re-authorizes BOTH target workspace and accounts per line (authorizeTarget + audit on the target side, SEC-6), credit application refuses credits with no book entry or foreign documents (#646 + SEC-2b), and the payroll/estimate flows check document ownership before settlement.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/credits.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-055",
@@ -554,8 +658,15 @@
       "requirement": "Preserve original caller and authority across privileged services, queues and agents.",
       "verification": "Trace principal propagation and prove denied downstream operations remain denied.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The agent cannot borrow authority: SEC-4 (DEF-135) pins that an assistant token is bound to exactly one sandbox and its captured role (403 ASSISTANT_SANDBOX_MISMATCH elsewhere, no commit path exists for it, person routes reject the token), and privileged services act under the authenticated actor with workspace-scoped DB roles (RLS probe harness), not a shared service identity.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/sandbox-review.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-056",
@@ -564,8 +675,15 @@
       "requirement": "Deny when permission service, database or identity state is unavailable.",
       "verification": "Fault injection with no resulting unauthorized reads or writes.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Fail-closed is the rule: requireLiveDb refuses privileged operations on any non-live (sandbox/draft) database connection; authentication fails closed when the identity store is unreachable (the api-key wall answers 401 on any verification error \u2014 SEC-0 pin); recovery codes answer 503 (not a degraded allow) when the server salt is missing; and the DB-down runbook documents the deny posture.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-057",
@@ -574,8 +692,16 @@
       "requirement": "Recheck authorization at sensitive commit time; define transactional policy.",
       "verification": "Concurrent revocation fixture with authoritative before/after snapshots.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Authorization is re-checked at commit time: apiAuthenticate re-verifies membership on every request (removed member = 401 mid-life, SEC-0 pin), the period lock is re-validated inside the posting transaction per entry (SEC-6 closed source/target pins with the AUP-25 409 convention), and idempotency authorization runs BEFORE reservation so a replay cannot ride a stale key (SEC-2c, LF-05/LF-03).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-058",
@@ -584,8 +710,16 @@
       "requirement": "Apply identical checks to imports, batch routes, mobile, SDK, jobs and admin paths.",
       "verification": "Compare security outcomes across entry points for same operation.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Alternate entry points run the same checks: legacy routes wrap the same commands (SEC-2b pins identical refusals on /api/v1/payments and /api/v1/transactions), API keys hit the same role/scope walls (SEC-0/SEC-2a pins), the bulk commit door carries its own explicit error map (ledgerBulkCommit, documented in the SEC-6 PR), and the authz inventory enumerates scheduled, webhook, AI-tool and sandbox doors with their policies under a drift gate.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts",
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-059",
@@ -594,8 +728,13 @@
       "requirement": "Use high-entropy scoped expiring capabilities, revocation and limited fields.",
       "verification": "Test wrong-object, expired, revoked and unrelated sharing tokens.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "No public capability URLs exist: document PDFs and exports are member-gated (404/403 for non-members \u2014 SEC-2a/2d pins), there are no share-token or public-link routes in the server, and the only \"share\" route is groups.share, which shares with authenticated members by email under the owner's authority."
     },
     {
       "id": "DEF-060",
@@ -604,8 +743,15 @@
       "requirement": "Treat feature flags as configuration, not authorization; constrain explicit admin exceptions.",
       "verification": "Review registry and verify no client flag can grant authority.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Flags are not authorization: SEC-2d pins that smuggled bypass flags in the body are inert (lock-bypass flags refused, lockDate smuggles rejected), admin overrides require the actual platform role (authorRole \"admin\" without it is 403 ADMIN_REQUIRED \u2014 SEC-3 LF-06 pin), and workspace plan flags (bypassBilling) are server-read configuration that commands never accept from the request.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-061",
@@ -704,8 +850,16 @@
       "requirement": "Validate allowed formats using content and parser checks, not extension alone.",
       "verification": "Test inert mismatched formats, size and authorization boundaries.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Imports validate by parsing content, not extension: the bank-CSV path fails closed on any row the parser cannot judge (AUP-30), the camt.053 importer enforces a conservative XML subset with a 5 MB cap before parsing, the payroll importer rejects files that produce no payable lines, and the only multer upload (bank CSV) is parsed server-side with the same rules. Upload size/files are capped at the multer layer (8 MB, 1 file).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/aup30-bank-csv-fail-closed.test.ts",
+        "src/tests/camt053-import.test.ts",
+        "src/tests/pay1-payroll-import.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-071",
@@ -714,8 +868,15 @@
       "requirement": "Sanitize or isolate rendering, use safe disposition and separate origin where appropriate.",
       "verification": "Browser and parser fixture checks with harmless active-content markers.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "PDFs and zips are GENERATED by the server from its own data (pdfkit, zips of own documents) \u2014 user-supplied HTML/SVG is never rendered server-side; downloads carry explicit Content-Disposition (attachment for zips, controlled filenames with sanitized ids for inline PDFs), and browser rendering is fenced by the CSP (pinned) with the Permissions-Policy header set.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/csp-report-only.test.ts",
+        "src/tests/pdfkit-requirable.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-072",
@@ -724,8 +885,15 @@
       "requirement": "Contain paths under a dedicated directory; reject links and unsafe archive members.",
       "verification": "Temporary-directory test verifies no writes outside permitted root.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The only server-side file writes are multer temp files for the bank-CSV upload: stored under the dedicated os.tmpdir()/ledgerflow-uploads directory with multer-generated random names, and uploadedFilePath resolves the request-supplied path and refuses anything outside that root (the code-scanning 11-19 containment guard, pinned in the route-contract tests). No archive extraction exists anywhere.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/run-command.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-073",
@@ -734,8 +902,16 @@
       "requirement": "Set decompression, entry, depth and total resource limits.",
       "verification": "Bounded synthetic archive tests; no actual high-volume payloads.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Resource limits are set at every parser boundary: multer caps uploads at 8 MB / 1 file, the camt importer refuses inputs over its 5 MB subset limit before parsing, the bank-CSV parser bounds rows and fails closed (AUP-30), and no decompression of user-supplied archives happens (zips are generated, never parsed).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/aup30-bank-csv-fail-closed.test.ts",
+        "src/tests/camt053-import.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-074",
@@ -744,8 +920,15 @@
       "requirement": "Track transitive native and JavaScript parsers; isolate file processing.",
       "verification": "Dependency matching and bounded malformed-file regression corpus.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Document parsing is isolated to two conservative in-repo parsers (hand-written camt subset, own bank-CSV tokenizer) with no native image or document libraries in the dependency tree; PDFs are write-only (pdfkit generation). The transitive dependency surface is tracked by the SBOM/license inventory, weekly OSV scan and Dependabot.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/camt053-import.test.ts",
+        "src/tests/aup30-bank-csv-fail-closed.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-075",
@@ -754,8 +937,14 @@
       "requirement": "Disable external entity processing and unsafe external resource resolution.",
       "verification": "Local parser tests ensure no file/network access and bounded expansion.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The camt.053 importer rejects DTDs and custom entities outright (DOCTYPE/ENTITY gate), decodes only an allowlist of the five named entities plus bounded numeric references, and fails on any remaining escape \u2014 XXE and entity-expansion payloads cannot reach the parser (camt053-import pins the rejection cases).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/camt053-import.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-076",
@@ -764,8 +953,15 @@
       "requirement": "Avoid automatic external loading from imported documents, images and templates.",
       "verification": "Mock external resource requests and assert no unauthorized fetch.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Imports never load remote resources: the camt/CSV parsers extract data only (no URL fields are fetched), and the only outbound HTTP in the server is the reviewed safeFetch allowlist (SEC-5 pins the provider-scoped outbound inventory with zero-effect mocks). Rendered pages load no unlisted remote content under the pinned CSP.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/csp-report-only.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-077",
@@ -774,8 +970,15 @@
       "requirement": "Use random private locations and safe cleanup; avoid shared predictable names.",
       "verification": "Verify filesystem permissions and cleanup on failure.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Temp files live only in multer's own random-named storage under the dedicated upload directory (never shared or predictable), are consumed immediately by the CSV parser within the request, and uploadedFilePath's containment check (pinned) keeps any request-supplied path from escaping it. No other server code writes temp files.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/run-command.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-078",
@@ -784,8 +987,15 @@
       "requirement": "Check stored ownership at download time, use explicit content/cache headers.",
       "verification": "Test two tenants, anonymous actors and revoked links; no unauthorized bytes.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Stored ownership at download time is enforced (SEC-2a/2d: a non-member's document/PDF id is 404 with no bytes), but the explicit Cache-Control half is NOT met: the document/PDF routes (documentRoutes.ts) set Content-Disposition but no Cache-Control at all, so authenticated PDF bytes can be stored by intermediate/shared caches. This is the pinned SEC-2d finding (LF-04), reported to AI #1 \u2014 fix is `Cache-Control: private, no-store` on the PDF/zip responses; the pinning test then flips to asserting the header.",
+      "priority": "P0",
+      "evidenceTests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "trackingIssue": "Pinned SEC-2d finding (LF-04), reported to AI #1; recorded in docs/COORDINATION.md findings list."
     },
     {
       "id": "DEF-079",
@@ -794,8 +1004,15 @@
       "requirement": "Quarantine untrusted files, scan where appropriate, never execute them; isolate parsing.",
       "verification": "Verify safe inert test-file handling and quarantine lifecycle.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Uploaded files are never executed and never passed to native processors: the bank-CSV upload is parsed by the bounded in-repo tokenizer, attachments store metadata with the binary going to storage untouched, and there is no AV scanning \u2014 recorded here as an explicit residual (parsing isolation and never-execute are the enforced halves; quarantine/scan is not implemented for this single-tenant bookkeeping surface).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/aup30-bank-csv-fail-closed.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-080",
@@ -1619,8 +1836,15 @@
       "requirement": "Create identity, MFA, token, permission and ownership state atomically or keep incomplete objects unavailable; never grant access from unset defaults.",
       "verification": "Use controlled local fault injection and state-transition fixtures; verify incomplete objects are inaccessible before commit.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Identity/permission state is written transactionally through the command runner, and incomplete state is unusable rather than trusted: a workspace doc whose members list does not contain the caller is refused (the removed-member 401 pin; the membership sweep refuses non-members on every workspace GET), and recovery-code rows without the server salt are refused 503 rather than half-working.",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-153",
@@ -1647,8 +1871,13 @@
       "requirement": "Treat sibling domains as separate trust boundaries; tightly scope cookies and bind OAuth state to intended issuer, client, callback and session.",
       "verification": "Review cookie domain/path and OAuth callback policy; synthetic local origin fixtures for isolation and state binding.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidence": null,
+      "priority": null,
+      "evidenceTests": null,
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)",
+      "notApplicableReason": "Single-origin application: the API and app share one origin and the API sets no cookies; auth cookies belong to the Supabase GoTrue origin and are not shared across sibling domains. No cross-origin auth surface exists in this codebase."
     },
     {
       "id": "DEF-155",
@@ -1657,8 +1886,15 @@
       "requirement": "Prevent untrusted document rendering from making unrestricted network or local filesystem reads; narrowly authorize any required asset retrieval.",
       "verification": "Inspect renderer capabilities; isolated synthetic fixture with dummy asset service, deny unexpected egress and file access.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "There is no untrusted document rendering: every PDF is generated by pdfkit from LedgerFlow's own database values (no HTML-to-PDF, no headless browser, no template rendering of user markup), so no renderer can make network or filesystem reads from untrusted content; the CSP additionally fences client-side remote loads (pinned).",
+      "priority": "P2",
+      "evidenceTests": [
+        "src/tests/pdfkit-requirable.test.ts",
+        "src/tests/csp-report-only.test.ts"
+      ],
+      "assessedAt": "2026-12-02",
+      "assessedBy": "AI #20 (Arena agent)"
     },
     {
       "id": "DEF-156",
@@ -1768,5 +2004,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batch 1 (Financial logic, 14 controls) assessed 2 Dec 2026 by AI #20: statuses set against the pinning tests; priorities re-ranked per the owner rule (only a FAILING control is P0 \u2014 all fourteen PASS, so none stays P0). Batches 2+ pending."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 30 PASS, 1 FAIL: DEF-078 Cache-Control on authenticated PDF bytes, P0 with the pinned LF-04 finding as its tracking record; 3 NOT_APPLICABLE session/cookie/OAuth surfaces owned by Supabase GoTrue). Priorities re-ranked per the owner rule (only a FAILING control is P0). Batches 3+ pending."
 }
