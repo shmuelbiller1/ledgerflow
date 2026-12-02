@@ -1,4 +1,5 @@
 import TestEnvironmentBanner from './components/support/TestEnvironmentBanner';
+import { runCommand, ServerCommandError } from './lib/runCommand';
 import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
@@ -150,9 +151,11 @@ export default function App() {
   const [missingSettings, setMissingSettings] = useState<string[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/health').then(r => (r.status === 503 ? r.json() : null)).then((body: { missing?: unknown } | null) => {
-      if (!cancelled && Array.isArray(body?.missing)) setMissingSettings(body.missing.filter((m): m is string => typeof m === 'string'));
-    }).catch(() => { /* best-effort: an unreachable server is shown by the connection banner */ });
+    // a public route: no sign-in token; a 503 carries the names of the missing settings
+    runCommand({ path: '/api/health', token: null }).catch((error: unknown) => {
+      const missing = error instanceof ServerCommandError && error.status === 503 ? (error.body as { missing?: unknown } | undefined)?.missing : undefined;
+      if (!cancelled && Array.isArray(missing)) setMissingSettings(missing.filter((m): m is string => typeof m === 'string'));
+    });
     return () => { cancelled = true; };
   }, []);
   const [pendingSecondFactor, setPendingSecondFactor] = useState<string | null>(null);

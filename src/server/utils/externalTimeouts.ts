@@ -8,7 +8,7 @@
 export const EXTERNAL_TIMEOUT_MS = {
   /** Stripe: checkout, portal and webhook reads; its SDK default is 80 s */
   stripe: 20_000,
-  /** Plaid: link tokens, token exchange and transaction pages; its axios client has no default */
+  /** Plaid: link tokens, token exchange and transaction pages; its SDK has no default deadline */
   plaid: 30_000,
   /** AI model calls (Gemini SDK and the OpenAI-compatible endpoint): a long answer is allowed, a hang is not */
   ai: 90_000,

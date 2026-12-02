@@ -23,7 +23,11 @@ test('a model endpoint that never answers is cut off at the deadline', async () 
   });
   const client = openAiCompatibleClient({ baseUrl: 'https://models.example.test/v1', fetchImpl: hangs, timeoutMs: 50 });
   const started = Date.now();
-  await assert.rejects(client.models.generateContent({ model: 'm', contents: [] }), /abort|timeout/i);
+  // AbortSignal.timeout's timer does not keep the process alive on its own; this one does, for the wait only
+  const keepAlive = setInterval(() => {}, 1_000);
+  try {
+    await assert.rejects(client.models.generateContent({ model: 'm', contents: [] }), /abort|timeout/i);
+  } finally { clearInterval(keepAlive); }
   assert.ok(aborted, 'the request was aborted, not left running');
   assert.ok(Date.now() - started < 2_000);
 });
