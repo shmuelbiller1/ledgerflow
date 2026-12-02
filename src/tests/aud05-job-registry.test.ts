@@ -155,8 +155,8 @@ describe('no job is started from anywhere else', () => {
       'src/server/db/pgFirestore.ts', // retry back-off
       'src/server/http/serveApp.ts', // port retry and shutdown deadline
       'src/server/jobs/standaloneScheduler.ts', // the registry's timer
-      'src/server/services/conversationStore.ts', // short random back-off before retrying a clashing message number, not a job
       'src/server/services/FxService.ts', // #629: one-shot deadline for stalled rate service, not a recurring job
+      'src/server/services/conversationStore.ts', // short random back-off before retrying a clashing message number, not a job
       'src/server/services/deepAuditWorker.ts', // one simulated wait per request after commit, not a scheduled job
       'src/server/utils/safeFetch.ts', // request time-out
     ]);
