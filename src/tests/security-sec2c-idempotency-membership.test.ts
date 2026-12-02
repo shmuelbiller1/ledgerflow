@@ -26,7 +26,7 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import {
   countRows, insertUser, makeAccount, makeWorkspace, mintJwt,
-  refused, request, restoreEnv, saveEnv, setTestEnv, startServer, withServer,
+  request, restoreEnv, saveEnv, setTestEnv, startServer, withServer,
   type CreateApp, type Db,
 } from './helpers/secHarness';
 import { deriveScopedOperationKey } from '../server/utils/idempotency';
@@ -51,6 +51,13 @@ describe('SEC-2c: membership defaulting (LF-05) and idempotency authorization or
   let savedEnv: Record<string, string | undefined> = {};
   let db: Db;
   const rows = () => countRows(db);
+  // Independent before/after row snapshots for denial bracketing (financial, audit, outbox).
+  const snap = async () => ({
+    tx: { A: await rows()('transactions', wsA), B: await rows()('transactions', wsB) },
+    pay: { A: await rows()('payments', wsA), B: await rows()('payments', wsB) },
+    audit: { A: await rows()('auditLogs', wsA), B: await rows()('auditLogs', wsB) },
+    outbox: { A: await rows()('outboxEvents', wsA), B: await rows()('outboxEvents', wsB) },
+  });
 
   before(async () => {
     savedEnv = saveEnv();
@@ -122,9 +129,11 @@ describe('SEC-2c: membership defaulting (LF-05) and idempotency authorization or
         // Role enforcement control: a member viewer is refused exactly where the role says so.
         const viewer = await call('GET', path(wsA), tokViewerA);
         assert.equal(viewer.status, viewerAllowed ? 200 : 403, `${name}: member viewer expected ${viewerAllowed ? 200 : 403}, got ${viewer.status}`);
-        // LF-05 invariant: the same token against Tenant B's workspace is a membership refusal.
+        // LF-05 invariant: the same token against Tenant B's workspace is a membership refusal,
+        // specifically 403 or 404 — never a downgrade to a viewer read and never an unrelated
+        // status like 400/409 that the shared refused() helper would tolerate.
         const stranger = await call('GET', path(wsB), tokOwnerA);
-        assert.ok(refused(stranger.status), `${name}: non-member must be refused, got ${stranger.status} (${stranger.text.slice(0, 160)})`);
+        assert.ok([403, 404].includes(stranger.status), `${name}: non-member must be 403/404, got ${stranger.status} (${stranger.text.slice(0, 160)})`);
         assert.equal(stranger.status === 200, false, `${name}: non-member must not be served as a viewer`);
         assert.equal(stranger.text.includes(ownerB) || stranger.text.includes('Bravo SEC2C'), false, `${name}: refusal must not leak Tenant B data`);
         // Tenant B's own member reads B fine (the route is not simply broken).
@@ -147,13 +156,15 @@ describe('SEC-2c: membership defaulting (LF-05) and idempotency authorization or
       });
       const keyCount = async (key: string) =>
         (await db.pool.query('SELECT count(*)::int AS c FROM public."idempotencyKeys" WHERE id = $1', [key])).rows[0].c;
-      const aTxBefore = await rows()('transactions', wsA);
-      const bTxBefore = await rows()('transactions', wsB);
+      const before = await snap();
+      const aTxBefore = before.tx.A;
+      const bTxBefore = before.tx.B;
 
       // A viewer is refused by role BEFORE any key is reserved: the predictable id stays free.
       assert.equal(await keyCount(jKey), 0);
       const viewerTry = await call('POST', '/api/v1/commands/journal.create', tokViewerA, jBody('viewer probe'));
       assert.equal(viewerTry.status, 403, `viewer journal must be 403, got ${viewerTry.status} (${viewerTry.text.slice(0, 160)})`);
+      assert.deepEqual(await snap(), before, 'a denied viewer leaves no financial, audit or outbox row in either workspace');
       assert.equal(await keyCount(jKey), 0, 'a refused viewer must not reserve the operation id');
 
       // The real submitter therefore succeeds with the same id (no pre-blocked 409).
@@ -170,9 +181,11 @@ describe('SEC-2c: membership defaulting (LF-05) and idempotency authorization or
       assert.equal(retry.status, 200, `replay should succeed, got ${retry.status}`);
       assert.equal((retry.json as { replayed?: boolean }).replayed, true, 'the retry must be answered as a replay');
       assert.equal(await rows()('transactions', wsA), aTxBefore + 1, 'a replay must not post again');
+      const afterPermitted = await snap();
       const other = await call('POST', '/api/v1/commands/journal.create', tokBookkeeperA, jBody('bookkeeper different payload'));
       assert.equal(other.status, 409, `another actor reusing the id must be 409, got ${other.status} (${other.text.slice(0, 160)})`);
       assert.equal(/another user/i.test(other.text), true, 'the cross-user refusal must be the scoped-actor one');
+      assert.deepEqual(await snap(), afterPermitted, 'the cross-actor 409 leaves no financial, audit or outbox row in either workspace');
       assert.equal(await rows()('transactions', wsA), aTxBefore + 1);
 
       const bTry = await call('POST', '/api/v1/commands/journal.create', tokOwnerB, {
@@ -204,11 +217,13 @@ describe('SEC-2c: membership defaulting (LF-05) and idempotency authorization or
         )).rows[0].c;
       const aPayBefore = await rows()('payments', wsA);
       const keysBefore = await payKeys();
+      const implicitBefore = await snap();
 
       // The viewer's refused attempt must not create an implicit key (no reservation, no poison).
       const viewerTry = await call('POST', '/api/v1/payments', tokViewerA, pBody);
       assert.equal(viewerTry.status, 403, `viewer payment must be 403, got ${viewerTry.status} (${viewerTry.text.slice(0, 160)})`);
       assert.equal(await payKeys(), keysBefore, 'a refused viewer must not reserve an implicit content key');
+      assert.deepEqual(await snap(), implicitBefore, 'a denied viewer leaves no financial, audit or outbox row in either workspace');
 
       // The bookkeeper's legitimate payment succeeds and owns exactly one new implicit record.
       const bkTry = await call('POST', '/api/v1/payments', tokBookkeeperA, pBody);
