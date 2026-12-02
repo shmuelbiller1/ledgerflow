@@ -2,7 +2,9 @@ name: ESLint warning ratchet
 
 # Propose lower ceilings only after successful main CI; do not push to protected main.
 on:
-  workflow_run:
+  # Reviewed (AI #1, 2 Dec): runs only after CI on pushes to main (job `if:` checks head_branch == main and
+  # event == push) and checks out main, so no fork or PR code ever runs with this workflow's token.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
     branches: [main]
