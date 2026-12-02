@@ -20,7 +20,7 @@ import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
-export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   // Manual journals created by JournalEntryModal store already-converted home
   // amounts, retaining originalCurrency only as an FX reference. Display those
@@ -707,6 +707,37 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
                 </select>
               </label>
               {fxAccounts.length === 0 && <p role="status">Add an active income or expense account for exchange gains/losses in the chart of accounts first.</p>}
+              {/* CUR-3: labels on the exchange-difference line, so a required-label rule on the gain/loss account is met.
+                  Prefilled with what every source line agrees on; a change needs the line approved again. */}
+              {activeDimensions.filter(d => d.id !== 'category').length > 0 && (
+                <fieldset className="grid gap-3 sm:grid-cols-2">
+                  <legend className="text-sm font-semibold">Labels on the exchange-difference line</legend>
+                  {activeDimensions.filter(d => d.id !== 'category').map(dim => {
+                    const labelLine = { accountId: fxAccountId, amountCents: 0, ...fxLabels };
+                    const value = getLineDimension(labelLine, transaction, dim.id, dimensionNodes);
+                    const shown = value === 'Unassigned' ? '' : dim.id === 'project' ? workspaceProjects.find(p => p.id === value)?.name || value : value;
+                    const options = Array.from(new Set([
+                      ...(dimensionNodes || []).filter(n => n.dimensionId === dim.id && n.status !== 'archived').map(n => n.description),
+                      ...(dim.id === 'project' ? workspaceProjects.map(p => p.name) : []),
+                      ...extractUniqueDimensionPaths(transactions, dim.id),
+                    ]));
+                    return (
+                      <label key={dim.id} className="block text-sm">{dim.name}
+                        <input aria-label={`${dim.name} for the exchange-difference line`} list={`${formId}-fx-dim-${dim.id}`} value={shown}
+                          onChange={event => {
+                            const patch = buildTransactionLineDimensionPatch(labelLine, dim.id, event.target.value, dimensionNodes, workspaceProjects);
+                            const next = { ...labelLine, ...patch };
+                            setFxLabelsChosen({ project: next.project, department: next.department, location: next.location, class: next.class, dimensions: next.dimensions });
+                            setFxApprovedKey('');
+                          }}
+                          placeholder={`Type or select ${dim.name.toLowerCase()}`}
+                          className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]" />
+                        <datalist id={`${formId}-fx-dim-${dim.id}`}>{options.map(o => <option key={o} value={o}>{o}</option>)}</datalist>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
               <label className="flex items-center gap-2 min-h-11 text-sm">
                 <input type="checkbox" checked={fxApproved} disabled={!fxAccountId}
                   onChange={event => setFxApprovedKey(event.target.checked ? fxPreviewKey : '')} />

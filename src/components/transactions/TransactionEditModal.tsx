@@ -13,7 +13,7 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { isLockedDate } from '../../lib/periodLock';
 import { isDocumentEntry } from '../../lib/transactionEdits';
 import { TransactionEditModalView } from './TransactionEditModalView';
-import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount } from '../../lib/exchangeDifferenceDraft';
+import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
 
 /** Assigns deterministic React keys to repeated transaction lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -93,6 +93,8 @@ function useTransactionEditModalModel({
 
   // Approval belongs to this exact draft and workspace, never to a later edit or another book.
   const [fxAccountId, setFxAccountId] = useState('');
+  // CUR-3: labels on the exchange-difference line; null means "what every source line agrees on"
+  const [fxLabelsChosen, setFxLabelsChosen] = useState<ExchangeDifferenceLabels | null>(null);
   const [fxApprovedKey, setFxApprovedKey] = useState('');
   const openedWorkspaceId = useRef(currentWorkspace?.id);
   useEffect(() => useAuthStore.subscribe((state, previous) => {
@@ -114,7 +116,9 @@ function useTransactionEditModalModel({
   });
   const fxPreview = transaction.currency !== baseCurrency
     ? previewExchangeDifference(fxDraftLines, originalCurrency, baseCurrency, exchangeRate) : null;
-  const fxPreviewKey = JSON.stringify([currentWorkspace?.id, transaction.id, date, originalCurrency, baseCurrency, exchangeRate, fxDraftLines, fxAccountId]);
+  const fxLabels: ExchangeDifferenceLabels = fxLabelsChosen ?? (fxPreview ? sharedExchangeLabels(fxPreview.lines) : {});
+  // a label change, like any other change, needs the difference approved again
+  const fxPreviewKey = JSON.stringify([currentWorkspace?.id, transaction.id, date, originalCurrency, baseCurrency, exchangeRate, fxDraftLines, fxAccountId, fxLabels]);
   const fxApproved = fxApprovedKey === fxPreviewKey;
 
   // UI-only keys are initialized once and survive changes to editable line fields.
@@ -302,7 +306,7 @@ function useTransactionEditModalModel({
         toast.error('Review the exchange difference and choose its gain/loss account before recording.');
         return false;
       }
-      finalLines = includeExchangeDifference(reviewed, account);
+      finalLines = includeExchangeDifference(reviewed, account, fxLabelsChosen ?? sharedExchangeLabels(reviewed.lines));
       calculatedTotal = finalLines.reduce((sum, line) => sum + Math.max(0, line.amountCents), 0);
       includedFxDifference = true;
       fxAudit = { exchangeDifference: { version: 1, sourceCurrency: originalCurrency, homeCurrency: baseCurrency,
@@ -401,7 +405,7 @@ function useTransactionEditModalModel({
   const { dialogProps, titleId } = useDialog(onClose, isOpen);
   if (!isOpen) return null;
 
-  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;
