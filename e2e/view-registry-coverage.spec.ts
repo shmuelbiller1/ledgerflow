@@ -180,6 +180,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     { label: 'Work Orders (Kit Assembly)', componentName: 'WorkOrdersView' },
     { label: 'Israel: Annual Customer & Vendor Summary', componentName: 'IsraeliAnnualPartySummaryView' },
     { label: 'Accountant Queue', componentName: 'AccountantQueueView', id: 'accountant-queue' },
+    { label: 'Tax Returns by Registration', componentName: 'TaxReturnsByRegistrationView', id: 'tax-returns-by-registration' },
     { label: 'Banking Data Validation', componentName: 'BankingValidationReportView' },
   ];
 

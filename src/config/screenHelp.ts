@@ -366,6 +366,8 @@ export const SCREEN_HELP: Record<string, Record<string, string>> = {
       "Prepare an annual working paper per customer and per vendor for an Israeli accountant: annual turnover before VAT, VAT charged or input VAT, allocation-number completeness on business invoices above the threshold, payments and source tax withheld, and year-end open balances in base currency. Tax and VAT identifiers display masked last digits only. Calculation status only: this working paper never files with the Israel Tax Authority or posts to the books.",
     "accountant-queue":
       "One triage queue for what needs an accountant's review: open entry questions, held invoices, purchase orders and expense claims awaiting approval, unposted manual journal adjustments, and open period-lock exceptions. Filter by category and jump straight to the screen and record where each item is answered, approved, posted or closed. The queue reads current workspace state and posts nothing on its own.",
+    "tax-returns-by-registration":
+      "Review one tax return row per registration in force for the period across your books and entity labels, with open, ready, or filed status. Select an Israeli VAT dealer number or US state sales-tax permit to inspect its computed return boxes, post-filing differences, and CSV export. Calculation status only: check figures with an accountant before filing with any tax authority.",
   },
   settings: {
     "branding-profiles": "Give a label (one property, shop or company) its own logo, colour, address and footer. PDFs for documents on that label use it; anything it leaves blank comes from its parent label, then from the books' branding in Branding & PDFs.",

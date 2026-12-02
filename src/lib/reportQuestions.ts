@@ -15,6 +15,7 @@ export const REPORT_QUESTIONS: Readonly<Record<string, { en: string; he: string 
   'sales-trends': { en: 'Are sales going up?', he: 'האם המכירות עולות?' },
   'gross-profit-by-customer': { en: 'Which customers earn me the most?', he: 'אילו לקוחות מרוויחים לי הכי הרבה?' },
   compare: { en: 'How does one thing compare with another?', he: 'איך דבר אחד משתווה לאחר?' },
+  'tax-returns-by-registration': { en: 'What is open, ready, or filed for each tax registration?', he: 'מה פתוח, מוכן או הוגש לכל רישום מס?' },
 };
 
 /** The question in this language, or "" for a report without one. */

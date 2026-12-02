@@ -187,6 +187,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'israeli-document-types',
     'us-1099-preview',
     'us-filing-calendar',
+    'tax-returns-by-registration',
     'data-quality-checks',
     'sample-year-benchmark',
     'vendor-quotes-compare',
