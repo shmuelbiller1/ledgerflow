@@ -8,8 +8,8 @@ tax screen remains honestly labeled **Calculation only** (`status: 'calculation'
 
 | Field | Value |
 |---|---|
-| **Code pin (`main`)** | `606483d536200fb536f01c0571ec3aa84d5a77e5` — `docs(FOR_YOU): smallest text size default (12px, all sizes follow the Text size setting)` |
-| **This session's branch** | `arena/915772d3-ledgerflow` |
+| **Code pin (`main`)** | `606483d536200fb536f01c0571ec3aa84d5a77e5` (merged with `845f350`) |
+| **This session's branch** | `arena/915772d3-ledgerflow` (**PR #1121**) |
 | **Author / lane** | AI #2 (Codex): screens, reports, settings lists, bilingual help, CSV exports, and audit verification. Zero money-posting, server, schema, or migration changes. |
 | **Prior baseline** | `audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md` |
 
