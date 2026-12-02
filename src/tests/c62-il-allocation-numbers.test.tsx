@@ -228,4 +228,53 @@ test('C-62: skips non-Israeli USD invoices on US books and multi-entity non-IL s
   assert.equal(usOnly.rows.length, 1);
   assert.equal(usOnly.rows[0].invoiceNumber, 'IL-USD-1');
   assert.equal(usOnly.rows[0].rowState, 'unknown');
+
+  // Israeli seller on USD books: USD invoice with exchangeRate=1 (USD->USD, not USD->ILS) stays unknown
+  // rather than silently disappearing as below-threshold, while an ILS invoice on USD books uses native agorot.
+  const nonIlsBooks = buildIlAllocationReport({
+    startDate: '2026-07-01',
+    endDate: '2026-07-31',
+    bookCurrency: 'USD',
+    profiles: {
+      books: {
+        name: 'Tel Aviv Tech (USD Books)',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '514000999', place: { country: 'IL' } }],
+      },
+    },
+    customers: [{ id: 'c1', name: 'Haifa Corp', vatNumber: '515999888' }],
+    invoices: [
+      {
+        id: 'inv-usd-rate1',
+        number: 'IL-USD-RATE1',
+        customerId: 'c1',
+        status: 'sent',
+        date: '2026-07-12',
+        currency: 'USD',
+        exchangeRate: 1,
+        taxVersion: 2,
+        taxAmountCents: 36_000,
+        amountCents: 236_000,
+      },
+      {
+        id: 'inv-ils-on-usd',
+        number: 'IL-ILS-NATIVE',
+        customerId: 'c1',
+        status: 'sent',
+        date: '2026-07-13',
+        currency: 'ILS',
+        exchangeRate: 0.28,
+        taxVersion: 2,
+        taxAmountCents: 108_000,
+        amountCents: 708_000,
+      },
+    ],
+  });
+  assert.equal(nonIlsBooks.rows.length, 2);
+  const usdRow = nonIlsBooks.rows.find(r => r.invoiceNumber === 'IL-USD-RATE1')!;
+  assert.equal(usdRow.rowState, 'unknown');
+  assert.equal(usdRow.reason, 'no-exchange-rate');
+  const ilsRow = nonIlsBooks.rows.find(r => r.invoiceNumber === 'IL-ILS-NATIVE')!;
+  assert.equal(ilsRow.rowState, 'missing');
+  assert.equal(ilsRow.assessmentStatus, 'required');
 });

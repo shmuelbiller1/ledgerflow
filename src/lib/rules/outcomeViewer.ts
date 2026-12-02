@@ -127,10 +127,14 @@ export interface OutcomeItemInput {
   taxCategory?: string;
 }
 
+function formatRatePercent(rate: number): string {
+  return String(Math.round(rate * 10_000) / 100);
+}
+
 export function summarizeTaxEffect(effect: TaxEffect): string {
   switch (effect.kind) {
     case 'rate':
-      return `${effect.name} (${(effect.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%)`;
+      return `${effect.name} (${formatRatePercent(effect.rate)}%)`;
     case 'filing':
       return `${effect.form} (${effect.frequency})`;
     case 'nexus':
@@ -146,7 +150,7 @@ export function summarizeTaxEffect(effect: TaxEffect): string {
     case 'flat-rate-scheme':
       return `Flat rate ${effect.percent}% (${effect.categoryName})`;
     case 'use-tax':
-      return `Use tax (${(effect.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%)`;
+      return `Use tax (${formatRatePercent(effect.rate)}%)`;
     case 'scheme-threshold':
       return `${effect.scheme} (${effect.currency})`;
     case 'import-vat':
@@ -184,6 +188,91 @@ function resolveBillTaxCollectedBySeller(bill: OutcomeBillInput): string | undef
     || isFiniteRecordedNumber(bill.taxRate);
   return hasExplicitTaxData ? 'no' : undefined;
 }
+
+function resolveLineDimensions(
+  lineDims: Record<string, string> | undefined,
+  docDims: Record<string, string> | undefined,
+): Record<string, string> | undefined {
+  const hasLine = Boolean(lineDims && Object.keys(lineDims).length > 0);
+  const hasDoc = Boolean(docDims && Object.keys(docDims).length > 0);
+  if (hasLine && hasDoc) return { ...docDims, ...lineDims };
+  if (hasLine) return lineDims;
+  if (hasDoc) return docDims;
+  return undefined;
+}
+
+function dimensionsKey(dims: Record<string, string> | undefined): string {
+  if (!dims) return '';
+  return Object.entries(dims)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('&');
+}
+
+function mergeComposedSnapshots(snapshots: ComposedFacts[]): ComposedFacts {
+  if (snapshots.length === 0) return { facts: {}, conflicts: [] };
+  if (snapshots.length === 1) return snapshots[0];
+
+  const attrs = new Set<FactAttribute>();
+  for (const s of snapshots) {
+    for (const k of Object.keys(s.facts) as FactAttribute[]) attrs.add(k);
+  }
+
+  const facts: ComposedFacts['facts'] = {};
+  for (const attr of [...attrs].sort((a, b) => a.localeCompare(b))) {
+    const pairs: Array<{ value: string; from: string }> = [];
+    const seenValues = new Set<string>();
+    let allVerified = true;
+    let anyFound = false;
+    for (const s of snapshots) {
+      const f = s.facts[attr];
+      if (!f) continue;
+      anyFound = true;
+      allVerified = allVerified && f.verified;
+      for (let i = 0; i < f.values.length; i++) {
+        const val = f.values[i];
+        if (!seenValues.has(val)) {
+          seenValues.add(val);
+          pairs.push({ value: val, from: f.from[i] || f.from[0] || '' });
+        }
+      }
+    }
+    if (anyFound && pairs.length > 0) {
+      pairs.sort((a, b) => a.value.localeCompare(b.value));
+      facts[attr] = {
+        attribute: attr,
+        values: pairs.map(p => p.value),
+        from: pairs.map(p => p.from),
+        verified: allVerified,
+      };
+    }
+  }
+
+  const conflictMap = new Map<FactAttribute, Array<{ value: string; from: string }>>();
+  for (const s of snapshots) {
+    for (const c of s.conflicts) {
+      const prev = conflictMap.get(c.attribute) ?? [];
+      for (const cand of c.candidates) {
+        if (!prev.some(p => p.value === cand.value && p.from === cand.from)) {
+          prev.push(cand);
+        }
+      }
+      conflictMap.set(c.attribute, prev);
+    }
+  }
+  const conflicts = [...conflictMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([attribute, candidates]) => ({ attribute, candidates }));
+
+  return { facts, conflicts };
+}
+
+const BUCKET_ORDER: Record<DecisionBucket, number> = {
+  applied: 0,
+  displaced: 1,
+  blocked: 2,
+  undecided: 3,
+};
 
 function mergeDocumentFacts(base: ComposedFacts, extra: Array<Fact & { fromLabel: string }>): ComposedFacts {
   if (extra.length === 0) return base;
@@ -271,7 +360,9 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
       });
     }
   }
-  return [...byKey.values()];
+  return [...byKey.values()].sort(
+    (a, b) => BUCKET_ORDER[a.bucket] - BUCKET_ORDER[b.bucket] || a.rule.id.localeCompare(b.rule.id),
+  );
 }
 
 function finalizeEntry(
@@ -378,93 +469,109 @@ export function evaluateWorkspaceRuleOutcomes(input: {
   for (const inv of input.invoices || []) {
     const date = String(inv.date || inv.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
-    const dims = documentEntityLabels(inv);
-    const base = composeFacts(sources, dims, order, date);
-    const sellerCountry = String(base.facts.country?.values[0] || '').trim().toUpperCase();
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
     const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
     const place = inv.metadata?.taxPlace || inv.shippingAddress || custPlace;
-    const docExtra: Array<Fact & { fromLabel: string }> = [];
-    let effectiveBase = base;
-
-    if (place) {
-      const destCountry = String(place.country || '').trim().toUpperCase();
-      const st = placeState(place);
-      const destCounty = String(place.county || '').trim();
-      const destCity = String(place.city || '').trim();
-      const destDistrict = String((place as { district?: string }).district || '').trim();
-      const hasExplicitPlace = Boolean(destCountry || st || destCounty || destCity || destDistrict);
-      const sameCountryOrUnset = !sellerCountry || !destCountry || destCountry === sellerCountry;
-      if (hasExplicitPlace && sameCountryOrUnset) {
-        // Replace the destination's sub-national geographical facts as a unit so inherited seller
-        // special areas (e.g. district: 'eilat') do not leak onto ordinary destinations.
-        effectiveBase = clearInheritedPlaceFacts(base);
-        const effectiveCountry = destCountry || sellerCountry;
-        if (destCountry) docExtra.push({ attribute: 'country', value: destCountry, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (st) docExtra.push({ attribute: 'state', value: st, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (destCounty) docExtra.push({ attribute: 'county', value: destCounty, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (destCity) docExtra.push({ attribute: 'city', value: destCity, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        if (effectiveCountry === 'IL') {
-          for (const areaFact of ilVatAreaFacts({ ...place, country: 'IL' })) {
-            docExtra.push({ ...areaFact, fromLabel: 'invoice.place' });
-          }
-        } else if (destDistrict) {
-          docExtra.push({ attribute: 'district', value: destDistrict, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
-        }
-      }
-    }
-
     const buyerCountry = String(
       (inv.metadata?.taxPlace?.country || inv.shippingAddress?.country || custPlace?.country || customer?.country || ''),
     ).trim().toUpperCase();
-    if (buyerCountry) {
-      docExtra.push({ attribute: 'buyerCountry', value: buyerCountry, fromLabel: 'customer', evidence: { kind: 'declared' } });
-    }
-
     const buyerVat = readBuyerVatNumber(customer);
     const vatVerified = customer?.metadata as { vatVerifiedBy?: string; vatVerifiedAt?: string } | undefined;
-    if (buyerVat) {
-      docExtra.push({
-        attribute: 'buyerVatStatus',
-        value: 'valid',
-        fromLabel: 'customer.taxId',
-        evidence: vatVerified?.vatVerifiedBy && vatVerified?.vatVerifiedAt
-          ? { kind: 'authority', ref: buyerVat, verifiedBy: vatVerified.vatVerifiedBy, verifiedAt: vatVerified.vatVerifiedAt }
-          : { kind: 'declared', ref: buyerVat },
-      });
-    }
-    if (inv.metadata?.channel) {
-      docExtra.push({ attribute: 'channel', value: String(inv.metadata.channel), fromLabel: 'invoice', evidence: { kind: 'declared' } });
-    }
-    if (inv.metadata?.supplyKind) {
-      docExtra.push({ attribute: 'supplyKind', value: String(inv.metadata.supplyKind), fromLabel: 'invoice', evidence: { kind: 'declared' } });
-    }
 
-    const docComposed = mergeDocumentFacts(effectiveBase, docExtra);
+    const docCache = new Map<string, ComposedFacts>();
+    const composeInvoiceForDims = (dims: Record<string, string> | undefined): ComposedFacts => {
+      const key = dimensionsKey(dims);
+      const cached = docCache.get(key);
+      if (cached) return cached;
+
+      const base = composeFacts(sources, dims, order, date);
+      const sellerCountry = String(base.facts.country?.values[0] || '').trim().toUpperCase();
+      const docExtra: Array<Fact & { fromLabel: string }> = [];
+      let effectiveBase = base;
+
+      if (place) {
+        const destCountry = String(place.country || '').trim().toUpperCase();
+        const st = placeState(place);
+        const destCounty = String(place.county || '').trim();
+        const destCity = String(place.city || '').trim();
+        const destDistrict = String((place as { district?: string }).district || '').trim();
+        const hasExplicitPlace = Boolean(destCountry || st || destCounty || destCity || destDistrict);
+        const sameCountryOrUnset = !sellerCountry || !destCountry || destCountry === sellerCountry;
+        if (hasExplicitPlace && sameCountryOrUnset) {
+          // Replace the destination's sub-national geographical facts as a unit so inherited seller
+          // special areas (e.g. district: 'eilat') do not leak onto ordinary destinations.
+          effectiveBase = clearInheritedPlaceFacts(base);
+          const effectiveCountry = destCountry || sellerCountry;
+          if (destCountry) docExtra.push({ attribute: 'country', value: destCountry, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+          if (st) docExtra.push({ attribute: 'state', value: st, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+          if (destCounty) docExtra.push({ attribute: 'county', value: destCounty, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+          if (destCity) docExtra.push({ attribute: 'city', value: destCity, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+          if (effectiveCountry === 'IL') {
+            for (const areaFact of ilVatAreaFacts({ ...place, country: 'IL' })) {
+              docExtra.push({ ...areaFact, fromLabel: 'invoice.place' });
+            }
+          } else if (destDistrict) {
+            docExtra.push({ attribute: 'district', value: destDistrict, fromLabel: 'invoice.place', evidence: { kind: 'declared' } });
+          }
+        }
+      }
+
+      if (buyerCountry) {
+        docExtra.push({ attribute: 'buyerCountry', value: buyerCountry, fromLabel: 'customer', evidence: { kind: 'declared' } });
+      }
+      if (buyerVat) {
+        docExtra.push({
+          attribute: 'buyerVatStatus',
+          value: 'valid',
+          fromLabel: 'customer.taxId',
+          evidence: vatVerified?.vatVerifiedBy && vatVerified?.vatVerifiedAt
+            ? { kind: 'authority', ref: buyerVat, verifiedBy: vatVerified.vatVerifiedBy, verifiedAt: vatVerified.vatVerifiedAt }
+            : { kind: 'declared', ref: buyerVat },
+        });
+      }
+      if (inv.metadata?.channel) {
+        docExtra.push({ attribute: 'channel', value: String(inv.metadata.channel), fromLabel: 'invoice', evidence: { kind: 'declared' } });
+      }
+      if (inv.metadata?.supplyKind) {
+        docExtra.push({ attribute: 'supplyKind', value: String(inv.metadata.supplyKind), fromLabel: 'invoice', evidence: { kind: 'declared' } });
+      }
+
+      const composed = mergeDocumentFacts(effectiveBase, docExtra);
+      docCache.set(key, composed);
+      return composed;
+    };
+
     const lines = inv.items && inv.items.length > 0 ? inv.items : null;
     const outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }> = [];
-    const displayLineFacts: Array<Fact & { fromLabel: string }> = [];
+    const lineSnapshots: ComposedFacts[] = [];
 
     if (lines) {
       for (const line of lines) {
+        const lineDims = resolveLineDimensions(line.dimensions, inv.dimensions);
+        const docForLine = composeInvoiceForDims(lineDims);
         const lineExtra: Array<Fact & { fromLabel: string }> = [];
         const cat = resolveLineCat(line);
         if (cat) {
           lineExtra.push({ attribute: 'productCategory', value: cat, fromLabel: 'item', evidence: { kind: 'declared' } });
-          displayLineFacts.push({ attribute: 'productCategory', value: cat, fromLabel: 'item', evidence: { kind: 'declared' } });
         }
         if (line.supplyKind) {
           lineExtra.push({ attribute: 'supplyKind', value: String(line.supplyKind), fromLabel: 'line', evidence: { kind: 'declared' } });
         }
-        const lineComposed = mergeDocumentFacts(docComposed, lineExtra);
+        const lineComposed = mergeDocumentFacts(docForLine, lineExtra);
+        lineSnapshots.push(lineComposed);
         outcomes.push({ scope: 'line', outcome: evaluateRules(rules, lineComposed, { date, scope: 'line' }) });
       }
+      for (const docSnapshot of docCache.values()) {
+        outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docSnapshot, { date, scope: 'document' }) });
+      }
     } else {
+      const docComposed = composeInvoiceForDims(documentEntityLabels(inv));
+      lineSnapshots.push(docComposed);
       outcomes.push({ scope: 'line', outcome: evaluateRules(rules, docComposed, { date, scope: 'line' }) });
+      outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docComposed, { date, scope: 'document' }) });
     }
-    outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docComposed, { date, scope: 'document' }) });
 
-    const displayComposed = mergeDocumentFacts(docComposed, displayLineFacts);
+    const displayComposed = mergeComposedSnapshots(lineSnapshots);
     const docNum = inv.number || inv.invoiceNumber || inv.id;
     const label = `${docNum}${inv.customerName ? ` · ${inv.customerName}` : ''}`;
     entries.push(finalizeEntry(`invoice:${inv.id}`, 'invoice', label, date, displayComposed, outcomes, inv.id));
@@ -474,36 +581,45 @@ export function evaluateWorkspaceRuleOutcomes(input: {
   for (const bill of input.bills || []) {
     const date = String(bill.date || bill.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
-    const dims = documentEntityLabels(bill);
-    const base = composeFacts(sources, dims, order, date);
     const vendor = bill.vendorId ? vendorMap.get(bill.vendorId) : undefined;
     const vendorMeta = vendor?.metadata as { payeeResidence?: string; paymentType?: string } | undefined;
-    const docExtra: Array<Fact & { fromLabel: string }> = [];
-
     const residence = bill.metadata?.payeeResidence || vendorMeta?.payeeResidence;
-    if (residence) docExtra.push({ attribute: 'payeeResidence', value: String(residence), fromLabel: 'vendor', evidence: { kind: 'declared' } });
     const paymentType = bill.metadata?.paymentType || vendorMeta?.paymentType;
-    if (paymentType) docExtra.push({ attribute: 'paymentType', value: String(paymentType), fromLabel: 'bill', evidence: { kind: 'declared' } });
-    if (bill.metadata?.supplyKind) {
-      docExtra.push({ attribute: 'supplyKind', value: String(bill.metadata.supplyKind), fromLabel: 'bill', evidence: { kind: 'declared' } });
-    }
     const collected = resolveBillTaxCollectedBySeller(bill);
-    if (collected) {
-      docExtra.push({ attribute: 'taxCollectedBySeller', value: collected, fromLabel: 'bill', evidence: { kind: 'declared' } });
-    }
 
-    const docComposed = mergeDocumentFacts(base, docExtra);
+    const docCache = new Map<string, ComposedFacts>();
+    const composeBillForDims = (dims: Record<string, string> | undefined): ComposedFacts => {
+      const key = dimensionsKey(dims);
+      const cached = docCache.get(key);
+      if (cached) return cached;
+
+      const base = composeFacts(sources, dims, order, date);
+      const docExtra: Array<Fact & { fromLabel: string }> = [];
+      if (residence) docExtra.push({ attribute: 'payeeResidence', value: String(residence), fromLabel: 'vendor', evidence: { kind: 'declared' } });
+      if (paymentType) docExtra.push({ attribute: 'paymentType', value: String(paymentType), fromLabel: 'bill', evidence: { kind: 'declared' } });
+      if (bill.metadata?.supplyKind) {
+        docExtra.push({ attribute: 'supplyKind', value: String(bill.metadata.supplyKind), fromLabel: 'bill', evidence: { kind: 'declared' } });
+      }
+      if (collected) {
+        docExtra.push({ attribute: 'taxCollectedBySeller', value: collected, fromLabel: 'bill', evidence: { kind: 'declared' } });
+      }
+      const composed = mergeDocumentFacts(base, docExtra);
+      docCache.set(key, composed);
+      return composed;
+    };
+
     const billLines = (bill.splits && bill.splits.length > 0 ? bill.splits : bill.items && bill.items.length > 0 ? bill.items : null);
     const outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }> = [];
-    const displayLineFacts: Array<Fact & { fromLabel: string }> = [];
+    const lineSnapshots: ComposedFacts[] = [];
 
     if (billLines) {
       for (const line of billLines) {
+        const lineDims = resolveLineDimensions(line.dimensions, bill.dimensions);
+        const docForLine = composeBillForDims(lineDims);
         const lineExtra: Array<Fact & { fromLabel: string }> = [];
         const cat = resolveLineCat(line);
         if (cat) {
           lineExtra.push({ attribute: 'productCategory', value: cat, fromLabel: 'item', evidence: { kind: 'declared' } });
-          displayLineFacts.push({ attribute: 'productCategory', value: cat, fromLabel: 'item', evidence: { kind: 'declared' } });
         }
         if (line.supplyKind) {
           lineExtra.push({ attribute: 'supplyKind', value: String(line.supplyKind), fromLabel: 'line', evidence: { kind: 'declared' } });
@@ -511,15 +627,21 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         if (line.paymentType) {
           lineExtra.push({ attribute: 'paymentType', value: String(line.paymentType), fromLabel: 'line', evidence: { kind: 'declared' } });
         }
-        const lineComposed = mergeDocumentFacts(docComposed, lineExtra);
+        const lineComposed = mergeDocumentFacts(docForLine, lineExtra);
+        lineSnapshots.push(lineComposed);
         outcomes.push({ scope: 'line', outcome: evaluateRules(rules, lineComposed, { date, scope: 'line' }) });
       }
+      for (const docSnapshot of docCache.values()) {
+        outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docSnapshot, { date, scope: 'document' }) });
+      }
     } else {
+      const docComposed = composeBillForDims(documentEntityLabels(bill));
+      lineSnapshots.push(docComposed);
       outcomes.push({ scope: 'line', outcome: evaluateRules(rules, docComposed, { date, scope: 'line' }) });
+      outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docComposed, { date, scope: 'document' }) });
     }
-    outcomes.push({ scope: 'document', outcome: evaluateRules(rules, docComposed, { date, scope: 'document' }) });
 
-    const displayComposed = mergeDocumentFacts(docComposed, displayLineFacts);
+    const displayComposed = mergeComposedSnapshots(lineSnapshots);
     const docNum = bill.number || bill.billNumber || bill.id;
     const label = `${docNum}${bill.vendorName ? ` · ${bill.vendorName}` : ''}`;
     entries.push(finalizeEntry(`bill:${bill.id}`, 'bill', label, date, displayComposed, outcomes, bill.id));

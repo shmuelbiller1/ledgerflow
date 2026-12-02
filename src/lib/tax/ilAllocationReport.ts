@@ -30,6 +30,7 @@ export interface IlAllocationInvoiceDoc extends DocumentTaxInput {
   currency?: string;
   exchangeRate?: number;
   dimensions?: Record<string, string>;
+  items?: unknown;
   allocationNumber?: string;
   metadata?: {
     ilAllocationNumber?: string;
@@ -123,6 +124,19 @@ function isIsraeliSellerInvoice(
   return bookCur === 'ILS' || invCur === 'ILS' || Boolean(recordedNumber);
 }
 
+function resolveIlsExchangeRate(
+  currency: string,
+  bookCurrency: string,
+  rawRate: number | undefined,
+): number | undefined {
+  if (currency === 'ILS') return undefined;
+  // Saved document exchangeRate targets bookCurrency; it is a genuine -> ILS rate only on ILS books.
+  if (bookCurrency === 'ILS' && typeof rawRate === 'number' && Number.isFinite(rawRate) && rawRate > 0) {
+    return rawRate;
+  }
+  return undefined;
+}
+
 export function buildIlAllocationReport(input: {
   invoices: IlAllocationInvoiceDoc[];
   customers?: IlAllocationCustomerDoc[];
@@ -135,6 +149,7 @@ export function buildIlAllocationReport(input: {
 }): IlAllocationReportResult {
   const customerMap = new Map((input.customers || []).map(c => [c.id, c]));
   const order = input.dimensionOrder && input.dimensionOrder.length > 0 ? input.dimensionOrder : ['world'];
+  const bookCur = String(input.bookCurrency || '').trim().toUpperCase();
   const rows: IlAllocationReportRow[] = [];
   let missingOrInvalid = 0;
   let unknownOrReview = 0;
@@ -145,21 +160,22 @@ export function buildIlAllocationReport(input: {
     if (!COUNTED_SALES.has(String(inv.status)) || !date || date < input.startDate || date > input.endDate) continue;
 
     const recordedNumber = readRecordedAllocation(inv);
-    if (!isIsraeliSellerInvoice(inv, date, input.profiles, order, input.bookCurrency, recordedNumber)) {
+    if (!isIsraeliSellerInvoice(inv, date, input.profiles, order, bookCur, recordedNumber)) {
       continue;
     }
 
-    const currency = String(inv.currency || input.bookCurrency).trim().toUpperCase();
+    const currency = String(inv.currency || bookCur).trim().toUpperCase();
     const netCents = calculateDocumentNet(inv);
     const taxCents = calculateDocumentTax(inv);
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
     const buyerVatNumber = readBuyerVat(customer);
+    const ilsExchangeRate = resolveIlsExchangeRate(currency, bookCur, inv.exchangeRate);
     const assessment = assessAllocationNumber({
       date,
       netCents,
       taxCents,
       currency,
-      exchangeRate: inv.exchangeRate,
+      exchangeRate: ilsExchangeRate,
       buyerVatNumber,
     });
 

@@ -121,6 +121,46 @@ export default function SalesTaxByPlaceReportView({
     if (!result) return;
     const fmt = csvMoneyForBook(currency);
     const capability = taxCapabilityCsvValue('sales-tax-by-place');
+    const csvRows: Array<Array<string | number>> = result.rows.map(r => [
+      r.country,
+      r.state,
+      r.county,
+      r.city,
+      r.documentCount,
+      fmt(r.grossSalesCents),
+      fmt(r.taxableSalesCents),
+      fmt(r.exemptSalesCents),
+      fmt(r.taxCollectedCents),
+      capability,
+    ]);
+    if (result.unplaced.documentCount > 0) {
+      csvRows.push([
+        'UNPLACED',
+        '',
+        '',
+        '',
+        result.unplaced.documentCount,
+        fmt(result.unplaced.netCents),
+        '',
+        '',
+        fmt(result.unplaced.taxCents),
+        `${capability} — incomplete destination place`,
+      ]);
+    }
+    if (result.unconvertedForeign.documentCount > 0) {
+      csvRows.push([
+        'UNCONVERTED',
+        '',
+        '',
+        '',
+        result.unconvertedForeign.documentCount,
+        '',
+        '',
+        '',
+        '',
+        `${capability} — missing exchange rate (${result.unconvertedForeign.currencies.join(', ')})`,
+      ]);
+    }
     downloadCsv(
       `sales-tax-by-place-${startDate}-${endDate}.csv`,
       [
@@ -128,18 +168,7 @@ export default function SalesTaxByPlaceReportView({
         `Gross Sales (${currency})`, `Taxable Sales (${currency})`,
         `Exempt Sales (${currency})`, `Tax Collected (${currency})`, 'Capability',
       ],
-      result.rows.map(r => [
-        r.country,
-        r.state,
-        r.county,
-        r.city,
-        r.documentCount,
-        fmt(r.grossSalesCents),
-        fmt(r.taxableSalesCents),
-        fmt(r.exemptSalesCents),
-        fmt(r.taxCollectedCents),
-        capability,
-      ]),
+      csvRows,
     );
   };
 

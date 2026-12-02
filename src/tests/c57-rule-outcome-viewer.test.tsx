@@ -333,3 +333,95 @@ test('C-57: destination replacement clears inherited Eilat special area, and unt
   assert.equal(unknownBill.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')), false);
 });
 
+test('C-57: multi-line invoices and bills compose profile facts per line dimension independently of line order', () => {
+  const profiles = {
+    books: { name: 'US Group', place: { country: 'US' } },
+    labels: {
+      'world:ny': { name: 'NY Store', place: { country: 'US', state: 'NY' } },
+      'world:nj': { name: 'NJ Store', place: { country: 'US', state: 'NJ' } },
+      'world:tx': { name: 'TX Office', place: { country: 'US', state: 'TX' } },
+      'world:wa': { name: 'WA Office', place: { country: 'US', state: 'WA' } },
+    },
+  };
+  const items = [{ id: 'it-shirt', name: 'Shirt', productTaxCategory: 'clothing' }];
+
+  const forward = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles,
+    items,
+    invoices: [{
+      id: 'inv-ny-nj',
+      number: 'INV-MULTI',
+      status: 'sent',
+      date: '2026-05-20',
+      items: [
+        { itemId: 'it-shirt', dimensions: { world: 'ny' } },
+        { itemId: 'it-shirt', dimensions: { world: 'nj' } },
+      ],
+    }],
+    bills: [{
+      id: 'bill-tx-wa',
+      number: 'BILL-MULTI',
+      status: 'approved',
+      date: '2026-05-20',
+      amountCents: 20_000,
+      taxAmountCents: 0,
+      splits: [
+        { itemId: 'it-shirt', dimensions: { world: 'tx' } },
+        { itemId: 'it-shirt', dimensions: { world: 'wa' } },
+      ],
+    }],
+  });
+
+  const reversed = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-05-01',
+    endDate: '2026-05-31',
+    profiles,
+    items,
+    invoices: [{
+      id: 'inv-ny-nj',
+      number: 'INV-MULTI',
+      status: 'sent',
+      date: '2026-05-20',
+      items: [
+        { itemId: 'it-shirt', dimensions: { world: 'nj' } },
+        { itemId: 'it-shirt', dimensions: { world: 'ny' } },
+      ],
+    }],
+    bills: [{
+      id: 'bill-tx-wa',
+      number: 'BILL-MULTI',
+      status: 'approved',
+      date: '2026-05-20',
+      amountCents: 20_000,
+      taxAmountCents: 0,
+      splits: [
+        { itemId: 'it-shirt', dimensions: { world: 'wa' } },
+        { itemId: 'it-shirt', dimensions: { world: 'tx' } },
+      ],
+    }],
+  });
+
+  const invFwd = forward.find(e => e.id === 'invoice:inv-ny-nj')!;
+  const invRev = reversed.find(e => e.id === 'invoice:inv-ny-nj')!;
+  // Both NY and NJ rules appear regardless of which line came first
+  assert.ok(invFwd.items.some(i => i.rule.id.includes('ny')));
+  assert.ok(invFwd.items.some(i => i.rule.id.includes('nj')));
+  assert.deepEqual(
+    invFwd.items.map(i => `${i.bucket}:${i.rule.id}`),
+    invRev.items.map(i => `${i.bucket}:${i.rule.id}`),
+  );
+  assert.deepEqual(invFwd.composed.facts.state?.values, ['NJ', 'NY']);
+  assert.deepEqual(invRev.composed.facts.state?.values, ['NJ', 'NY']);
+
+  const billFwd = forward.find(e => e.id === 'bill:bill-tx-wa')!;
+  const billRev = reversed.find(e => e.id === 'bill:bill-tx-wa')!;
+  assert.ok(billFwd.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-tx')));
+  assert.ok(billFwd.items.some(i => i.bucket === 'applied' && i.rule.id.startsWith('us-use-tax-wa')));
+  assert.deepEqual(
+    billFwd.items.map(i => `${i.bucket}:${i.rule.id}`),
+    billRev.items.map(i => `${i.bucket}:${i.rule.id}`),
+  );
+});
+
