@@ -9,9 +9,18 @@ removed from this list.
 
 Last updated: 2026-12-03.
 
+## 3 Dec — tax tables past their last row (PR #1148, A-295; defaults taken)
+
+- **What counts as "past the table":** a row with an end date covers up to that day. A row left open ("until changed": UK VAT, Israel NI) counts only up to the end of the year it was last checked against its source. Today every table ends 2026-12-31, so from 1 Jan 2027 the screens and the assistant will say "these tax tables need updating" until someone adds the 2027 rows. *Default taken.*
+- **What the screens do then:** they show the notice and no figures for that date. The pay run shows zero totals and Post is disabled. Nothing reuses the 2026 row. The underlying lookups are unchanged, so code that asks for a 2027 rate directly still gets the last row; only the screens and the assistant check. *Default taken.*
+- **Server size:** the serverless bundle sits at 7,899,977 of its 7,900,000-byte limit after this PR (main was about 400 bytes under before it). The next server change of any size will hit that limit, so A-293 and A-294 (state payroll tables, server side) wait on this. Two ways out:
+  1. Raise the limit (to 8.0 MB, say). This is the same kind of call as the 4.1 MB one above.
+  2. Leave out code that never runs. About 121 KB of the bundle is a browser-streams fallback (`web-streams-polyfill`, pulled in by `fetch-blob`). It only loads when Node has no built-in streams, and Node 24 always has them. Dropping it means one alias in the `build` script and the same one in the size test.
+  *Default:* neither yet. Answer **"size 1"** or **"size 2"**.
+
 ## 3 Dec — saved facts, Ask the books, the assistant in Hebrew (PRs #1142 and #1143; defaults taken)
 
-- **A migration to apply after #1142 merges:** `20261203030000_workspace_fact_sources.sql` lets the server (only) save the facts of the books and of label values (C-56, AI #2's note of 2 Dec). It is safe to run twice. Until it is applied, saving facts answers an error; nothing else is affected. Applied with the support-ticket migration below by the next session that has the Supabase connector.
+- **A migration to apply (#1142 merged 3 Dec):** `20261203030000_workspace_fact_sources.sql` lets the server (only) save the facts of the books and of label values (C-56, AI #2's note of 2 Dec). It is safe to run twice. Until it is applied, saving facts answers an error; nothing else is affected. Applied with the support-ticket migration below by the next session that has the Supabase connector.
 - **Bundle budget raised (#1143):** all JavaScript together, including the parts that only load when a screen opens, was 3,195 of 3,200 KB. The assistant in Hebrew adds 7.3 KB (loaded only when the assistant opens), so the total budget is now 3,300 KB. What a person downloads to open the app is unchanged (329.5 of 360 KB). Default: raised; say if you would rather we cut something instead.
 - **Server size limit raised (#1142) — your call:** one test caps the server's code at 4,000,000 bytes. Main was already within about 5 KB of that, and saving facts adds about 12 KB, so the PR raises the cap to 4,100,000. Codex objected, citing the tests rule "do not weaken gates". The cap is only a backstop. The real guard is the separate check that no browser code or forbidden package gets into the server, and it still passes. The cap has been raised the same way five times before. Staying under 4.0 MB would mean shrinking unrelated server code. *Default:* raised. Say if you want the cap kept, and I'll do the trimming as its own PR.
 - **The assistant in Hebrew (#1143):** every screen string is Hebrew. What the model writes, and the one-line preview of each drafted step (written by the server), stay in the language they were written in. Default: left as is; translating step previews would need the server to know the reader's language.

@@ -67,7 +67,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION C — PERFORMANCE & COST
 
-- [ ] C-19 `transactionsArchive` tier for closed years
+- [ ] C-19 `transactionsArchive` tier for closed years — **paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it.** Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from the year-end snapshot, and the full ledger loads only above 20,000 entries. An archive table would only shrink the main table, at the cost of changing about 70 server readers. Start it when a real workspace makes the entries table slow (perf budgets in `perf/budgets.json`); the design is step 5 of `docs/design/L-123-server-balances.md`.
 
 # SECTION D — TYPE SAFETY (420 `any` by the ratchet count, was 1,365; every named file done)
 
