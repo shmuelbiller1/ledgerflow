@@ -21,7 +21,17 @@ import { getDb } from '../server/db/firestore';
  * server WebSocket; Supabase realtime is RLS-owned), batch 4 the `Supply chain` category
  * (9 PASS, 4 FAIL — DEF-116 no artifact attestation P2, DEF-117 no trusted-extension allowlist
  * P2, DEF-118 main is not branch-protected P1, DEF-158 no KEV/exploitation triage P2 — and 1
- * NOT_APPLICABLE: no release/publish pipeline exists). The catalog carries
+ * NOT_APPLICABLE: no release/publish pipeline exists), batch 5 the `Cloud & operations` and
+ * `Database & tenancy` categories (24 PASS, 0 FAIL, 1 NOT_APPLICABLE — no containers exist;
+ * the RLS suite, S-19 backup gate, keyring rotation, timing-safe comparisons and
+ * audit-before-effect carry the evidence), batches 6+7 the rest of the catalog (after the
+ * CodeRabbit correction round: DEF-067/124/089/160 FAIL, DEF-125/083 corrected to PASS) — `Memory &
+ * runtime` (no native code: 3 verified-absence N/A), `Browser & client` (storage pinned to the
+ * enumerated UI-preference files; DEF-150 FAIL — the Playwright matrix runs chromium only),
+ * `Integrations` (S-31 signature pins, outbox durable state), `AI & agents` (S-41..S-45, SEC-4
+ * sandbox, facts integrity) and `Hardware & platform` (3 platform-managed N/A) — 34 PASS, 1
+ * FAIL, 10 NOT_APPLICABLE. THE CATALOG IS FULLY ASSESSED: all 165 controls carry status,
+ * evidence and priority. The catalog carries
  * the per-control evidence (status, priority re-ranked so only a FAILING control is P0, the
  * proving files); this suite keeps it honest: an assessed control's evidence tests must exist,
  * statusCounts must match the actual distribution, a PASS must never stay P0, and the unassessed
@@ -82,6 +92,34 @@ const BATCH4_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-118': 'FAIL', 'DEF-119': 'PASS', 'DEF-157': 'PASS', 'DEF-158': 'FAIL',
 };
 
+/** Batch 5 (Cloud & operations, Database & tenancy): expected status per control. */
+const BATCH5_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+  'DEF-061': 'PASS', 'DEF-062': 'PASS', 'DEF-063': 'PASS', 'DEF-064': 'PASS', 'DEF-065': 'PASS',
+  'DEF-066': 'PASS', 'DEF-067': 'FAIL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
+  'DEF-120': 'PASS', 'DEF-121': 'PASS', 'DEF-122': 'PASS', 'DEF-123': 'PASS', 'DEF-124': 'FAIL',
+  'DEF-125': 'PASS', 'DEF-126': 'PASS', 'DEF-127': 'PASS', 'DEF-128': 'PASS', 'DEF-129': 'PASS',
+  'DEF-130': 'PASS', 'DEF-131': 'PASS', 'DEF-132': 'PASS', 'DEF-151': 'PASS', 'DEF-156': 'PASS', 'DEF-159': 'PASS',
+};
+
+/** Batch 6 (Memory & runtime, Browser & client, Integrations): expected status per control. */
+const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+  'DEF-021': 'NOT_APPLICABLE', 'DEF-022': 'NOT_APPLICABLE', 'DEF-023': 'PASS', 'DEF-024': 'NOT_APPLICABLE',
+  'DEF-025': 'PASS', 'DEF-026': 'PASS', 'DEF-149': 'PASS',
+  'DEF-080': 'PASS', 'DEF-081': 'PASS', 'DEF-082': 'PASS', 'DEF-083': 'PASS', 'DEF-084': 'NOT_APPLICABLE',
+  'DEF-085': 'PASS', 'DEF-086': 'PASS', 'DEF-087': 'PASS', 'DEF-150': 'FAIL',
+  'DEF-088': 'PASS', 'DEF-089': 'FAIL', 'DEF-090': 'PASS', 'DEF-091': 'PASS', 'DEF-092': 'PASS',
+  'DEF-093': 'PASS', 'DEF-094': 'PASS', 'DEF-095': 'PASS',
+};
+
+/** Batch 7 (AI & agents, Hardware & platform): expected status per control. */
+const BATCH7_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+  'DEF-133': 'PASS', 'DEF-134': 'PASS', 'DEF-135': 'PASS', 'DEF-136': 'PASS', 'DEF-137': 'PASS',
+  'DEF-138': 'PASS', 'DEF-139': 'PASS', 'DEF-140': 'NOT_APPLICABLE', 'DEF-141': 'PASS', 'DEF-142': 'PASS',
+  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'FAIL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
+  'DEF-163': 'PASS', 'DEF-164': 'PASS',
+  'DEF-145': 'NOT_APPLICABLE', 'DEF-146': 'NOT_APPLICABLE', 'DEF-147': 'NOT_APPLICABLE', 'DEF-148': 'PASS',
+};
+
 const evidenceFileExists = (test: string): boolean => {
   try {
     readFileSync(test);
@@ -114,6 +152,9 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
     { label: 'batch 2', expected: BATCH2_EXPECTED },
     { label: 'batch 3', expected: BATCH3_EXPECTED },
     { label: 'batch 4', expected: BATCH4_EXPECTED },
+    { label: 'batch 5', expected: BATCH5_EXPECTED },
+    { label: 'batch 6', expected: BATCH6_EXPECTED },
+    { label: 'batch 7', expected: BATCH7_EXPECTED },
   ]) {
     it(`every ${label} control matches its assessed status with the right evidence shape`, () => {
       const byId = new Map(catalog.controls.map(c => [c.id, c]));
@@ -147,7 +188,7 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
 
 
   it('statusCounts matches the actual distribution of control statuses', () => {
-    const actual: Record<string, number> = {};
+    const actual: Record<string, number> = { PASS: 0, FAIL: 0, NOT_APPLICABLE: 0, NOT_ASSESSED: 0 };
     for (const c of catalog.controls) actual[c.status] = (actual[c.status] || 0) + 1;
     assert.deepEqual(catalog.statusCounts, actual);
   });
@@ -161,7 +202,7 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
       }
     }
     const unassessed = catalog.controls.filter(c => c.status === 'NOT_ASSESSED');
-    assert.equal(unassessed.length, 70, 'batches 5+ are still pending assessment, not silently marked');
+    assert.equal(unassessed.length, 0, 'the catalog is fully assessed — no control silently reverts to NOT_ASSESSED');
     assert.equal(catalog.controls.length, 165);
   });
 });

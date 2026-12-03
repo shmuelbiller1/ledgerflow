@@ -26,7 +26,14 @@ export function useSystemActions() {
     localStorage.removeItem('ledgerflow_use_sandbox_mode');
     localStorage.removeItem('ledgerflow_identity_email');
     localStorage.removeItem('ledgerflow_identity_name');
-    
+    // Unsaved financial drafts (invoices, bills, journal entries) must not survive sign-out on a
+    // shared device: they live under the DRAFT_PREFIX family (useFormDraft) and belong to the
+    // person, not the browser (CodeRabbit #1136 quick win; DEF-082 evidence).
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const draftKey = localStorage.key(i);
+      if (draftKey && draftKey.startsWith('lf_form_draft')) localStorage.removeItem(draftKey);
+    }
+
     useAuthStore.getState().setUser(null);
     if (typeof useLedgerStore.getState().resetStore === 'function') {
       useLedgerStore.getState().resetStore();
