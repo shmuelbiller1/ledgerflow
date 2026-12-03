@@ -15,6 +15,10 @@ import { lineAmount } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
 import BankLineActionDialog from './BankLineActionDialog';
 import BankLineName from '../ui/BankLineName';
+import InlineEdit from '../ui/InlineEdit';
+import { runCommand } from '../../lib/runCommand';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDialog } from '../../hooks/useDialog';
 import { useUIStore } from '../../stores/useUIStore';
 
@@ -28,6 +32,13 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const batchDialog = useDialog<HTMLDivElement>(() => setShowAutoConfirm(false), showAutoConfirm);
  const [bankOrder, setBankOrder] = useState<'needs-you' | 'age'>('needs-you');
  const today = getLocalDateISO();
+ const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+ // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
+ const saveBankLineNote = async (id: string, notes: string) => {
+   await runCommand({ path: `/api/v1/transactions/bank-lines/${encodeURIComponent(id)}`, method: 'PATCH', body: { workspaceId, notes } });
+   const { bankLines, setBankLines } = useLedgerStore.getState();
+   setBankLines(bankLines.map(line => (line.id === id ? { ...line, notes } : line)));
+ };
  const [bankLimit, setBankLimit] = useState(100);
  const [ledgerLimit, setLedgerLimit] = useState(100);
  // EU-C5: start from what is done; the lines that need the person come first
@@ -222,6 +233,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         <div className="absolute top-0 start-0 w-1.5 h-full bg-[var(--pos)]" />
                       )}
 
+                      <div className="flex flex-col gap-1 overflow-hidden min-w-0">
                       <button type="button" aria-pressed={isSelected} className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                         <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
@@ -234,6 +246,16 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           </div>
                         )}
                       </button>
+                      {/* I-22: a note on the bank line, typed in place (the bank's own text stays as the bank sent it) */}
+                      <InlineEdit
+                        value={btx.notes || ''}
+                        placeholder="Add note"
+                        label={`Note on bank line ${btx.description}`}
+                        validate={v => (String(v).length > 1000 ? 'A note can be at most 1000 characters' : null)}
+                        onSave={v => saveBankLineNote(btx.id, String(v))}
+                        className="ps-1 text-xs text-[var(--muted)]"
+                      />
+                      </div>
                       <div className="flex flex-col items-end shrink-0 ms-4">
                          <span className="text-md font-mono font-bold tabular-nums tracking-tight">
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(btx.amountCents, btx.currency)}</bdi>

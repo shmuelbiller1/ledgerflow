@@ -245,6 +245,23 @@ describe('Bank reconciliation screen', () => {
     assert.deepEqual(operations(calls[0].body), [{ type: 'updateBankLine', id: 'b3', data: { status: 'ignored' } }]);
   });
 
+  test('I-22: a note on a bank line is typed in place and saved on that line only', async () => {
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<Reconciliation />);
+    const coffee = screen.getByText('Coffee shop').closest('[role="presentation"]') as HTMLElement;
+    await click(within(coffee).getByTitle('Click to edit note on bank line coffee shop'));
+    const input = within(coffee).getByLabelText('Note on bank line Coffee shop');
+    fireEvent.change(input, { target: { value: 'Client meeting, receipt in Drive' } });
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    await waitFor(() => assert.equal(calls.length, 1));
+    assert.deepEqual(calls[0], { url: '/api/v1/transactions/bank-lines/b3', method: 'PATCH', body: { workspaceId: 'component-workspace', notes: 'Client meeting, receipt in Drive' } });
+    await waitFor(() => assert.equal(useLedgerStore.getState().bankLines.find(l => l.id === 'b3')?.notes, 'Client meeting, receipt in Drive'));
+    assert.equal(useLedgerStore.getState().bankLines.find(l => l.id === 'b1')?.notes, undefined);
+    assert.ok(screen.getByText('Client meeting, receipt in Drive'));
+    // typing a note does not select the line for matching
+    assert.equal(screen.queryByText('Select a ledger entry to match, or create an entry from this bank line'), null);
+  });
+
   test('suggested pairs: review and apply them', async () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     render(<Reconciliation />);

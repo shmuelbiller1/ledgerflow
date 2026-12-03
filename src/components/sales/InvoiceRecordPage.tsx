@@ -315,7 +315,20 @@ export default function InvoiceRecordPage({
       details={
         <div className="space-y-4">
           <h2 className="text-sm font-bold text-[var(--text)]">Editable details</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+            <div>
+              <p className="text-xs text-[var(--muted)] mb-1">Invoice date</p>
+              {/* I-22: like the invoice list and a draft bill, the date changes in place only while the invoice is a draft. */}
+              <InlineEdit
+                kind="date"
+                value={invoice.date?.slice(0, 10) || ''}
+                display={invoice.date ? formatDate(invoice.date) : 'Set invoice date'}
+                label={`Date of ${invLabel}`}
+                canEdit={canEdit && isDraft}
+                onSave={v => updateEntity('invoices', invoice.id, { date: String(v) }, 'Invoice date saved')}
+                className="font-semibold text-[var(--text)]"
+              />
+            </div>
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">Due date</p>
               <InlineEdit

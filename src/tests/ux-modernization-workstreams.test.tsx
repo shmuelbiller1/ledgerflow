@@ -187,6 +187,10 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Acme Corp' }));
     assert.equal(openedCustomer, 'c1');
 
+    // I-22: a sent invoice's date is fixed; its due date still changes in place
+    assert.equal(screen.queryByTitle('Click to edit date of invoice 1042'), null);
+    assert.ok(screen.getByTitle('Click to edit due date of invoice 1042'));
+
     fireEvent.click(screen.getByRole('button', { name: 'Back to invoices' }));
     assert.equal(backed, 1);
 
@@ -205,6 +209,8 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Send invoice' }));
     assert.equal(sent, 1);
+    // I-22: a draft's date changes in place, as in the invoice list
+    assert.ok(screen.getByTitle('Click to edit date of invoice 1043'));
 
     rerender(
       <InvoiceRecordPage
