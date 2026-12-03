@@ -7,7 +7,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-11-29.
+Last updated: 2026-12-03.
+
+## 3 Dec — Lane A batch (`claude/lane-a-batch2`): one small migration and two sign-in changes (defaults taken)
+
+- **Migration to apply after the PR merges:** `20261203010000_support_ticket_tags.sql` adds `tags` to the support-ticket rules (allowed, not changeable by users). It is safe to run twice. Until it is applied, nothing breaks: the browser cannot write support tickets anyway. I apply it once the PR is merged.
+- **Signing out a device now takes effect within seconds** (S-47). Before, that device kept working for up to an hour. *Default taken:* refuse within 5 seconds on every server. A token that names a signed-out session gets "please sign in again".
+- **Password sign-in is also limited per account** (S-22): 10 wrong passwords in 15 minutes closes that account's sign-in for the rest of the 15 minutes, from any address. Correct sign-ins and provider outages don't count. The trade-off: someone who knows your email can lock you out for 15 minutes by typing wrong passwords. *Default taken:* 10 per 15 minutes; tell me if you want it looser or stricter.
 
 ## 29 Nov — ready to start testing: database, Vercel settings, and keys to back up
 
