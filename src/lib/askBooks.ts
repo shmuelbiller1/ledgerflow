@@ -137,7 +137,9 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const cut = EXCLUDING.exec(masked);
   const leftOut = cut ? nameAccounts(unmask(masked.slice(cut.index + cut[0].length))) : [];
   const named = nameAccounts(unmask(leftOut.length && cut ? masked.slice(0, cut.index) : masked));
-  const sense: AskReading['sense'] = SPEND.test(q) || HE_SPEND.some(w => has(q, w)) ? 'spent' : EARN.test(q) || HE_EARN.some(w => has(q, w)) ? 'earned' : 'net';
+  // the sense is read from what is asked for, not from the accounts left out ("revenue excluding shipping costs")
+  const asked = leftOut.length && cut ? unmask(masked.slice(0, cut.index)) : q;
+  const sense: AskReading['sense'] = SPEND.test(asked) || HE_SPEND.some(w => has(asked, w)) ? 'spent' : EARN.test(asked) || HE_EARN.some(w => has(asked, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {
     const type = sense === 'spent' ? ['expense', 'cost_of_goods'] : ['income'];
