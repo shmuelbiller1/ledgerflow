@@ -998,3 +998,8 @@ Most real break-ins come from a stolen owner password, not from the code. Use an
 7. **Passwords:** a different long password for each of these, kept in a password manager.
 
 When done, tell Claude; nothing else needs to change in the app.
+
+## Uploaded files are checked before they are kept (3 Dec 2026, PR #1144)
+- **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.
+- **Not done (your choice, costs money):** a real virus scan of every file. The check above blocks the ways a file could attack this site or a person opening it from here; a virus *inside* an ordinary Office or PDF file would still need a scanning service (a ClamAV server, or a cloud scanning API, roughly $10–50/month at small volume). *Default used:* no scanning service until there are real customers; say if you want it sooner.
+
