@@ -3,10 +3,10 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 103,
-    "FAIL": 8,
-    "NOT_APPLICABLE": 9,
-    "NOT_ASSESSED": 45
+    "PASS": 137,
+    "FAIL": 9,
+    "NOT_APPLICABLE": 19,
+    "NOT_ASSESSED": 0
   },
   "controls": [
     {
@@ -356,8 +356,13 @@
       "requirement": "Update native libraries; use memory-safe components where possible; isolate decoders.",
       "verification": "Inventory native components; run sanitizer-backed tests where supported.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/pdfkit-requirable.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No native code exists to bound: grep of package.json verifies zero native addons (no node-gyp/prebuild/binary packages - every dependency including pdfkit, fontkit and pg is pure JavaScript), so there are no out-of-bounds-capable decoders in this codebase; binary parsing surfaces are the maintained pure-JS pdfkit/fontkit pair (pinned 0.20.x/2.x after the ESM crash lesson, pdfkit-requirable pins the CommonJS require contract) and the uploaded bytes stay opaque (DEF-072/073). Verified absence of the memory-unsafe component class."
     },
     {
       "id": "DEF-022",
@@ -366,8 +371,13 @@
       "requirement": "Prefer safe ownership APIs and maintained runtimes; patch native dependencies.",
       "verification": "Review native dependency advisories and supported sanitizer evidence.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/pdfkit-requirable.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "Same verified absence: use-after-free/double-free is a native-memory class and the runtime is memory-managed JavaScript end to end (V8 GC; zero native addons per package.json grep); ownership hazards in JS objects are prevented at the API layer (own-properties-only reads, plainRecords.ts:74) and the maintained-runtime discipline is pinned by the pdfkit/fontkit version pin plus npm ci integrity (DEF-109)."
     },
     {
       "id": "DEF-023",
@@ -376,8 +386,15 @@
       "requirement": "Check conversions and allocation arithmetic; avoid implicit narrowing.",
       "verification": "Boundary property tests around type and allocation limits.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Conversions are explicit and bounded: money is carried as integer minor units with validators refusing non-finite/non-integer/unbounded values before arithmetic (FIN-01 pins 400 INVALID_INPUT); zod declares z.number().int().min/max on bounded numerics; the pgFirestore shim validates limit/offset are Number.isSafeInteger before compiling SQL (pgFirestore.ts:99-111), so allocation-arithmetic and implicit-narrowing hazards have no path; CSV book-currency guards refuse malformed scales at import.",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/csv-book-currency-guard.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-024",
@@ -386,8 +403,13 @@
       "requirement": "Use safe constructors and zero-initialization; do not serialize unused memory.",
       "verification": "Native sanitizer results and structured serialization tests.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No uninitialized memory exists to serialize: the runtime is memory-managed JavaScript (zero native addons), src contains no Buffer.allocUnsafe call (grep-verified), buffers are created with Buffer.from/from typed views with explicit lengths (safeFetch.ts requestBody), and V8 zero-fills new buffers - the class is absent by construction in this component mix."
     },
     {
       "id": "DEF-025",
@@ -396,8 +418,15 @@
       "requirement": "Bound nesting, recursion, graph traversal and decompression.",
       "verification": "Synthetic depth-budget tests with bounded memory and execution.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Nesting, recursion and decompression are bounded: request bodies cap at 1 MB (express.json, securityMiddleware.ts:141) so deeply nested JSON cannot inflate; uploaded files cap at 8 MB (multer); outbound response bodies are consumed through a strict maxBytes reader under a wall-clock deadline with abort-controller cancellation (safeFetch.ts:367-371 - the decoded gzip/deflate/brotli stream is read only up to the cap), so a decompression bomb cannot exhaust the process; report/list recursion is bounded by the schema-declared limits and the route-contract suite keeps oversized input at the documented 4xx contract.",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/outbox-and-webhooks.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-026",
@@ -406,8 +435,15 @@
       "requirement": "Patch browsers, Node, native libraries and isolation runtime; restrict capabilities.",
       "verification": "Inventory isolation controls and runtime versions; verify access denials in disposable fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Capabilities are restricted and isolation is enforced rather than assumed: the SEC-4 suite pins sandbox-agent refusals (no production tokens, no arbitrary execution), the runtime itself is provider-patched (Vercel serverless Node 24, managed Postgres - DEF-148 evidence), database-side isolation rides transaction-local lf.sandbox_id scoping with overlay-only views outside reviewed collections (#825 boundary), and the code-scanning baseline (alerts 11-19) plus zizmor/CodeQL keep the isolation runtime's exposure monitored.",
+      "evidenceTests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/sandbox-effects.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-027",
@@ -1317,8 +1353,15 @@
       "requirement": "Prefer nonce/hash-based or external scripts, eliminate unnecessary unsafe-inline; constrain external origins.",
       "verification": "Inspect enforced and report-only policies separately and verify behavior in a test browser.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "CSP is hash-based and tighten-on-green: helmet serves the production policy with script-src self + named inline-script hashes (S-23 - the csp-report-only suite pins that every shipped inline script is named by hash and that the tightened policy - no unsafe-inline, form-action self - takes over when CSP_TIGHTEN=enforce once the report-only summary is empty); external origins are constrained to the configured Supabase connect sources and cdn.plaid.com (csp-supabase-project pins the project-derived sources).",
+      "evidenceTests": [
+        "src/tests/csp-report-only.test.ts",
+        "src/tests/csp-clear-batch-943.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-081",
@@ -1327,8 +1370,15 @@
       "requirement": "Never bundle privileged secrets, private environment variables or credentials in source maps.",
       "verification": "Scan generated bundles and artifacts for synthetic secret sentinels.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No privileged secret reaches the bundle: the only client configuration is the generated SUPABASE_PROJECT module (URL + publishable key - public by design, generated from the committed JSON with the generated-matches test and a no-direct-JSON-import rule); grep verifies zero NEXT_PUBLIC_* references in src; server secrets live in server-only env (S-02 refuses missing/dummy secrets and never prints values), and source maps are not shipped with secrets because no secret-bearing module is imported client-side (the build-inputs suite pins exactly which modules can enter a bundle).",
+      "evidenceTests": [
+        "src/tests/supabase-config-generated.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-082",
@@ -1337,8 +1387,15 @@
       "requirement": "Avoid persistent storage of sensitive tokens/data where possible; clear scoped caches on logout.",
       "verification": "Test account switch, logout and shared-device storage isolation.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Browser storage holds no sensitive tokens: the session is owned entirely by the Supabase GoTrue client (signOut delegates to supabase.auth.signOut, which clears its own storage, auth.ts:204-206); the app's own localStorage usage is exactly two UI-preference surfaces - the access-review acknowledgment timestamp (workspace-scoped key) and column choices - and the new static pin (security-browser-client) asserts every localStorage/sessionStorage site in src stays inside that allowlist and that no token-like or secret-like key is ever persisted, so logout leaves nothing sensitive behind.",
+      "evidenceTests": [
+        "src/tests/security-browser-client.test.ts",
+        "src/tests/supabase-config-generated.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-083",
@@ -1347,8 +1404,13 @@
       "requirement": "Keep authenticated APIs and private documents out of shared persistent caches.",
       "verification": "Synthetic offline/login/logout test with distinct tenant fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/security-browser-client.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No service worker exists: grep verifies no serviceWorker registration, no sw.js, no PWA manifest cache in public/ or src - the app ships zero client-side caching of authenticated APIs or private documents (network requests are direct fetch/XHR), so the persistent-cache leakage class this control governs is absent. Verified absence, pinned by the browser-client static scan watching for any service-worker registration appearing."
     },
     {
       "id": "DEF-084",
@@ -1357,8 +1419,13 @@
       "requirement": "Check sender origin, source and schema; constrain sensitive messages.",
       "verification": "Test wrong-origin synthetic postMessage events.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/security-browser-client.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No cross-window messaging exists: grep verifies no window.postMessage senders and no message-event listeners in application code (the only postMessage match in the repo is a test-helper stub), so there is no cross-origin message surface to validate or constrain. Verified absence, watched by the same static scan."
     },
     {
       "id": "DEF-085",
@@ -1367,8 +1434,15 @@
       "requirement": "Restrict embedding using frame-ancestors and complementary headers.",
       "verification": "Browser embedding test and deployed header verification.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Embedding is restricted by frame-ancestors: the tightened CSP pins frame-ancestors to self (the documented aiStudioProxy exception is the only wildcard case, tightenedCspDirectives), helmet's complementary headers ship alongside, and the csp suites assert the directive set per rollout stage - so clickjacking against authenticated surfaces has no embedding path in the enforced policy.",
+      "evidenceTests": [
+        "src/tests/csp-report-only.test.ts",
+        "src/tests/csp-supabase-project.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-086",
@@ -1377,8 +1451,15 @@
       "requirement": "Minimize third-party code, control integrity/origin and review access to sensitive data.",
       "verification": "Inventory and review scripts, use local stubs for behavior.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Third-party code is minimized and integrity-controlled: the page ships no inline scripts except the hash-named ones (S-23) and the client-error reporter is the app's own consent-gated, redacted tracker (AF6 pins: index.html ships no inline script and no reporter of its own; reporting starts before first render but is consent-gated and redacted); external script origins in the policy are cdn.plaid.com (the one integration that requires it) plus the hashed inline set - no analytics/ad networks, no arbitrary third-party origins.",
+      "evidenceTests": [
+        "src/tests/csp-report-only.test.ts",
+        "src/tests/security-client-error-reporting.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-087",
@@ -1387,8 +1468,15 @@
       "requirement": "Avoid private data in URLs, referrers, error pages and cross-origin resources.",
       "verification": "Synthetic URL and browser telemetry review.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Cross-origin leakage is closed at the URL, referrer and error layers: every capability-token route is noindexed and the token-page suite refuses a new token route without coverage (AF6-02), so capability URLs do not leak through search engines; helmet pins Referrer-Policy strict-origin-when-cross-origin (securityMiddleware.ts:59) so full URLs with tokens never reach third-party referrers; client error reporting is redacted and consent-gated (AF6-03), and the API's error contract discloses no values (S-02/DEF-151).",
+      "evidenceTests": [
+        "src/tests/security-token-page-indexing.test.ts",
+        "src/tests/security-client-error-reporting.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-088",
@@ -1397,8 +1485,14 @@
       "requirement": "Verify provider signatures with correct raw data and endpoint secret.",
       "verification": "Signed synthetic provider fixtures and invalid-signature refusals.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Provider signatures are verified against raw bytes with the endpoint secret: the S-31 pin inside the S-16/18/34 suite asserts Stripe, Plaid and email-provider webhook endpoints reject unsigned, wrong-secret and tampered requests with 4xx (constructing the exact raw-body HMAC cases); the inbound gateway routes each provider through its verifier before any state change, and the email-events callback is refused by its own credential check (email-webhook-csrf).",
+      "evidenceTests": [
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-089",
@@ -1407,8 +1501,15 @@
       "requirement": "Enforce durable idempotency and timestamp rules; scope event identifiers to provider/account.",
       "verification": "Repeat synthetic events and assert exactly one intended effect.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Replay has no effect: every event carries a provider-scoped identity processed under the durable idempotency matrix (SEC-5 pins the per-door idempotency semantics, including the command-door retry replay #1123) and the inbound webhook flow dedupes on the provider event id before dispatch; deliveries on the outbound side are keyed by the outbox row (durable state machine, DEF-093), so a replayed webhook or a redelivered event lands on an already-consumed key.",
+      "evidenceTests": [
+        "src/tests/security-s5-idempotency-matrix.test.ts",
+        "src/tests/outbox-and-webhooks.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-090",
@@ -1417,8 +1518,15 @@
       "requirement": "Verify connected account identity, tenant and resource ownership independently.",
       "verification": "Test wrong account and wrong workspace with mocked providers.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Provider connections are bound to a verified tenant independently of the provider's payload: integration doors run behind the S-11 wall and SEC-2c membership checks (the caller must be a current workspace member - the removed-member key is refused at authentication), the connection vault stores per-workspace credentials, and provider-side account identity is validated at link time before any stored binding is created (connectionVault/inboundWebhookGateway), so a payload naming another workspace's provider account cannot be honored by a different tenant.",
+      "evidenceTests": [
+        "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-091",
@@ -1427,8 +1535,15 @@
       "requirement": "Validate returned data and avoid treating third-party content as trusted instructions.",
       "verification": "Mock malformed, incomplete and adversarially structured responses.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Provider data is untrusted data, never instructions: bank files fail closed on malformed input (AUP-30), camt XML passes the DOCTYPE/ENTITY gate with allowlist decoding (SEC-5), Stripe/Plaid payloads are schema-parsed into typed fields before use (S-31 flow), and ledger-adjacent free text entering the AI gateway is treated as bounded data fields (S-16) - no provider response is ever interpolated into a query, command, template, or model instruction (DEF-011/014/133 evidence).",
+      "evidenceTests": [
+        "src/tests/aup30-bank-csv-fail-closed.test.ts",
+        "src/tests/camt053-import.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-092",
@@ -1437,8 +1552,15 @@
       "requirement": "Encrypt tokens, least privilege, redact logs and rotate/revoke when disconnected.",
       "verification": "Review secret boundaries and synthetic revoke/disconnect behavior.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "OAuth/provider tokens are encrypted at rest, least-privileged and revocable: integrationConnections credentials are encrypted with the versioned aes-256-gcm keyring (the SEC-0(d) re-encryption job walks integrationConnections.credentialsEncrypted explicitly), logs and AI payloads pass scrubPII (S-34/DEF-050), scopes are the minimum the integration needs and are validated at the door (SEC-5), and disconnect removes the stored credential row (the vault delete path) with the rotation runbook covering key compromise.",
+      "evidenceTests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-093",
@@ -1447,8 +1569,15 @@
       "requirement": "Use idempotency keys, durable state machines and compensating actions where necessary.",
       "verification": "Inject retries, interruptions and out-of-order events.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Partial failure converges: outbound integration events ride the durable outbox (rows with delivery state, consecutiveFailures, disable-on-threshold) and the FIN-02-pinned dispatcher gives concurrent dispatch durable arbitration instead of a forced barrier; inbound command doors carry the SEC-5 idempotency matrix so a retried partial (timeout after effect) replays to the idempotent key, and compensating state is explicit in the two-way flows (document email retries, webhook disable/re-enable).",
+      "evidenceTests": [
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-s5-idempotency-matrix.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-094",
@@ -1457,8 +1586,15 @@
       "requirement": "Limit fields, recipient and tenant scope; do not send secrets in diagnostics.",
       "verification": "Verify mocked outbound requests contain only permitted data.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Outbound events are minimal and tenant-scoped: webhook payloads are built from typed event projections (outboxDispatcher/domainEvents - fixed field lists per event, no row dumps), delivery rows store scrubbed snippets with generic HTTP status text (#827 closure), the signing secret never appears in logs (encrypted at rest, last-four only in the public shape - redactSubscription), and recipients are the workspace-registered URLs validated at registration (DEF-030) - so a diagnostic or payload cannot carry another tenant's data or a secret.",
+      "evidenceTests": [
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-095",
@@ -1467,8 +1603,15 @@
       "requirement": "Bound calls, concurrency, retries and per-tenant expenditure.",
       "verification": "Mock quotas and retry storms; prove budgets are enforced.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Provider cost is bounded per tenant and per destination: outbound deliveries run under safeFetch's 10s deadline with bounded bodies (DEF-039), disabled automatically after consecutive failures (consecutiveFailures threshold pinned in outbox-and-webhooks), per-identity rate limiters gate the doors that trigger provider calls (tiered limiter suites), and retry counts are explicit state on the delivery row rather than unbounded loops - no tenant can drive unbounded provider spend.",
+      "evidenceTests": [
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/shared-rate-limiter-middleware.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-096",
@@ -2116,8 +2259,15 @@
       "requirement": "Treat messages, documents, repo comments and tool output as untrusted data; enforce outside model.",
       "verification": "Synthetic instruction-conflict fixtures verify tools cannot exceed policy.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Prompt injection (direct and via documents) is treated as untrusted data and the policy is enforced outside the model: S-41 pins the assistant's injection refusals, S-16 pins that adversarial ledger descriptions and receipt text enter the gateway as bounded data fields with key-injection blocked, retrieval content is workspace-scoped with provenance (DEF-137) and tool outputs are schema-typed (DEF-134/135) - the decision layer (scopes, guards, command doors) never derives authority from model or document text.",
+      "evidenceTests": [
+        "src/tests/security-s41-assistant-prompt-injection.test.ts",
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-134",
@@ -2126,8 +2276,15 @@
       "requirement": "Allowlist narrow typed tools; require user approval for sensitive effects and independent authorization.",
       "verification": "Test denied tool actions and approval binding to exact proposed operation.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Agency is narrow, typed and human-approved for sensitive effects: AI-drafted changes exist only as sandbox proposals (SEC-4) that a person reviews and accepts, the commit path revalidates the exact revision against the current guards (DEF-136), the assistant's actionable surface is the allowlisted typed command registry (route-contract, SAVED_LIST_COMMANDS/lf_rules), and the A6S-02 guards refuse the protected rewrites regardless of who requested them - no model output can execute anything outside the reviewed doors.",
+      "evidenceTests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-135",
@@ -2136,8 +2293,15 @@
       "requirement": "Bind every tool call to real principal, tenant, scope and current permission.",
       "verification": "Two-tenant agent fixtures and revocation tests.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Every tool call binds to a real principal, tenant and current scope: S-42 pins the assistant scope checks (the assistant acts with the caller's uid and workspace, never a service identity), the SBX-2 router resolves permissions per request (assistant-router-sbx2), and the S-11 wall re-checks every door at authentication time - so a tool invocation inherits the caller's live permission set and dies with it (batch-2 DEF-043 records the honest residual for revoked sessions).",
+      "evidenceTests": [
+        "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/authz-inventory.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-136",
@@ -2146,8 +2310,15 @@
       "requirement": "Bind approved change to exact revision, actor, workspace and operation; revalidate at commit.",
       "verification": "Test stale, changed, revoked and replayed proposals in disposable DB.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Sandbox acceptance is bound to the exact revision, actor, workspace and operation: sandbox proposals carry the drafted effects with provenance (storedSandboxProposal keeps step lists 30 days past expiry for the audit trail), the review store commits against the sandbox id and active revision (sandboxReviewStore re-checks sandbox state at commit), the #825 live-read boundary constrains what the draft could see, and SEC-4 pins that acceptance without review is refused - revalidation happens at commit, not at proposal time.",
+      "evidenceTests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/sandbox-effects.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-137",
@@ -2156,8 +2327,15 @@
       "requirement": "Scope stored memory and retrieval by tenant, preserve provenance, never let content change policy.",
       "verification": "Synthetic cross-tenant and untrusted memory fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Memory and retrieval are tenant-scoped with provenance and cannot change policy: the flo-memory-store suite pins that memory is stored per person AND workspace, ordered, and removed on request; S-43 pins stored assistant privacy (what is retained, what is scrubbed); retrieval queries carry the workspaceId equality fence (DEF-012) so cross-tenant memory is unreadable, and policy/scope decisions are code (S-42), never derived from remembered content - S-41 covers the content-that-claims-to-be-policy case.",
+      "evidenceTests": [
+        "src/tests/security-s43-assistant-privacy-stored.test.ts",
+        "src/tests/flo-memory-store.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-138",
@@ -2166,8 +2344,15 @@
       "requirement": "Minimize context, redact secrets and enforce data access before retrieval and tool output.",
       "verification": "Synthetic sensitive markers never appear outside permitted context.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Disclosure is minimized and access-checked before retrieval and tool output: SEC-2b pins that AI reads only workspace-scoped financial data the caller may read (money-AI read gate), S-43 pins stored-payload privacy, aiRoutes passes query/input/message through scrubPII before the model or logs see them (aiRoutes.ts:138-144), and responses are composed from the caller's own data only (no cross-tenant retrieval path exists - DEF-012 fence).",
+      "evidenceTests": [
+        "src/tests/security-s43-assistant-privacy-stored.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-139",
@@ -2176,8 +2361,15 @@
       "requirement": "Validate generated SQL, URLs, HTML and structured operations as untrusted data.",
       "verification": "Test schema refusal and no automatic execution of generated text.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Model output is validated as untrusted data before any effect: generated financial suggestions execute only through the typed command doors where the A6S-02 guards refuse the protected rewrites (negative tax, closed-period asset rewrite, stocked delete - verified unchanged after refusal), facts carry verifiedBy/verifiedAt integrity checks (S-44) so model-asserted facts cannot masquerade as verified ones, and there is no generated-SQL or generated-HTML path at all (DEF-011/014) - output reaches effect only re-validated at the door.",
+      "evidenceTests": [
+        "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-s44-assistant-facts-integrity.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-140",
@@ -2186,8 +2378,13 @@
       "requirement": "Pin tool identity, validate schemas, restrict permissions and review tool changes.",
       "verification": "Inventory versions and approval policy; use mocked tools.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No external tool servers or plugin ecosystem exists: grep verifies no MCP client/server, no third-party tool registry, no plugin loading in src - every tool the assistant can call is an in-repo typed function behind the command registry (route-contract pins the registry), so the third-party tool-supply-chain surface (pinned tool identity, external schema validation) is absent. Verified absence; the in-repo tools own governance is DEF-134/135/142 evidence."
     },
     {
       "id": "DEF-141",
@@ -2196,8 +2393,15 @@
       "requirement": "Treat agent messages as data, preserve principal and provenance, avoid transitive privilege.",
       "verification": "Synthetic multi-agent policy and identity propagation tests.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Agent-produced artifacts are data with preserved principal and provenance: assistant facts carry verifiedBy/verifiedAt/reference integrity (S-44) - an agent claim is never privileged on its own; sandbox proposals carry their actor and workspace and die at the review boundary (DEF-136); there is no agent-to-agent messaging channel (verified absence of any inter-agent protocol in src), so the transitive-trust class reduces to the single reviewed proposal path, which SEC-4/S-44 pin.",
+      "evidenceTests": [
+        "src/tests/security-s44-assistant-facts-integrity.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-142",
@@ -2206,8 +2410,15 @@
       "requirement": "Set turn, tool, token, concurrency and cost budgets; prevent recursive loops.",
       "verification": "Bounded synthetic looping-agent and budget exhaustion tests.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Model cost is budgeted per identity: S-45 pins the assistant rate limit (turn-level), the brain rate limiter caps per-user AI usage (brain-rate-limit-per-user-945), request bodies are capped (DEF-039) so context size is bounded, tool calls per turn are the allowlisted typed set (DEF-134) with no recursive self-invocation path (the command registry is flat), and the API-key/assistant token surfaces are separately rate-limited (api-key-rate-limit).",
+      "evidenceTests": [
+        "src/tests/security-s45-assistant-rate-limit.test.ts",
+        "src/tests/brain-rate-limit-per-user-945.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-143",
@@ -2216,8 +2427,15 @@
       "requirement": "Version model configuration, policy, retrieval datasets and evaluations; approve changes.",
       "verification": "Compare signed configuration and evaluate on independent held-out cases.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Model configuration and evaluation are versioned in the repository and approved through review: the model-eval suite pins the assistant's model/eval expectations (behavior changes must change the repo, i.e. pass review), policy lives in code (S-42 scopes, S-41 refusals) rather than in mutable retrieval content (DEF-137), and the retrieval datasets are the workspace-scoped stores with provenance (DEF-137) - no silently-mutating prompt store or unreviewed model swap exists.",
+      "evidenceTests": [
+        "src/tests/assistant-model-eval.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-144",
@@ -2226,8 +2444,15 @@
       "requirement": "Read repo content as inert bytes; no production tokens, execution, arbitrary network or automatic patches.",
       "verification": "Verify read-only scopes, blocked network and absence of secrets in analysis process.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Auditor-style agents run with no production tokens and no execution authority: SEC-4 pins that sandbox agents receive no production secrets and cannot execute arbitrary operations (the run-command allowlist + containment guard, UPLOAD_DIR), their output is inert proposals (DEF-136) reviewed by a person, and the codebase contains no in-repo auditor product with repository credentials - the external AI auditors are owner-coordinated processes outside this repository (their rules live in the lane docs, not in app code).",
+      "evidenceTests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-145",
@@ -2236,8 +2461,13 @@
       "requirement": "Use provider-supported mitigations and isolation; avoid colocating untrusted workloads with secrets where possible.",
       "verification": "Provider attestation/patch evidence; not provable from application source.",
       "proposedPriority": "P2",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No self-managed compute exists to colocate: the runtime is Vercel serverless functions and managed Supabase Postgres (verified absence of any container/VM/host provisioning in the repo - DEF-125 evidence), so speculative-execution mitigations, core isolation and neighbor control are the providers platform contracts; the application holds no trusted-execution assumptions that a side channel could break (secret comparisons are constant-time, DEF-132)."
     },
     {
       "id": "DEF-146",
@@ -2246,8 +2476,13 @@
       "requirement": "Use trusted boot and signed firmware, supported host hardware and patch management.",
       "verification": "Provider or administrator evidence; not applicable to pure source-only audit.",
       "proposedPriority": "P2",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No owned hardware, firmware or boot chain exists: the repository ships no devices, no kernel/OS images, no bare-metal provisioning - everything runs on provider-managed hosts whose firmware and boot integrity are the providers responsibility (Vercel/Supabase/GitHub). Verified absence of any hardware artifact this control governs."
     },
     {
       "id": "DEF-147",
@@ -2256,8 +2491,13 @@
       "requirement": "Patch host isolation layer and minimize privileged workloads.",
       "verification": "Provider support/patch evidence and sandbox security configuration.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No kernel or hypervisor is shipped or patched by this repository: execution is serverless (DEF-125 evidence) on provider-isolated hosts; the applications privileged surface (the pg service role, the CI tokens) is minimized separately (DEF-119/121/122), and the host isolation layer is entirely provider-managed. Verified absence."
     },
     {
       "id": "DEF-148",
@@ -2266,8 +2506,15 @@
       "requirement": "Keep execution platforms supported; inventory platform and runtime versions separately from app.",
       "verification": "Authorized version evidence and matching vendor security advisories.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Platform and runtime versions are pinned and inventoried separately: Node is pinned to 24 (.nvmrc, engines node 24.x, every CI job node-version 24, pdfkit-requirable pins the Node-24 CommonJS behavior that crashed on fontkit 3), Playwright is locked (^1.65.1 via the integrity-verified lockfile) with its browser builds managed per pinned version, and the pdfkit/fontkit pin documents exactly how a runtime-level incompatibility is caught and held - runtime upgrades move through review (dependabot majors are planned, DEF-109), never silently.",
+      "evidenceTests": [
+        "src/tests/pdfkit-requirable.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-149",
@@ -2276,8 +2523,15 @@
       "requirement": "Pin and inventory database drivers and native protocol implementations; validate protocol length and integer boundaries independently of parameterized query construction.",
       "verification": "Inspect exact driver versions and advisories; review bounded serialization fixtures in an isolated harness; no live database probing.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The wire stack is pinned, parameterized and independently bounded: the driver is pure-JS node-postgres pinned by the lockfile (integrity-verified by npm ci, inventoried in the SBOM per DEF-112); every query parameterizes values (DEF-011) while the app independently validates length/bounds before the wire (Number.isSafeInteger limit/offset in pgFirestore, zod min/max on every bounded field); the connection itself is TLS-verified with the configured CA (S-02 refuses missing/invalid CA; poolConfig builds rejectUnauthorized:true, db-tls-config pins both branches and the URL-flag stripping).",
+      "evidenceTests": [
+        "src/tests/db-tls-config.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-150",
@@ -2286,8 +2540,15 @@
       "requirement": "Verify sensitive rendering, cookie, storage, and origin policies across supported browser engines; do not infer correctness from one browser.",
       "verification": "Run benign synthetic cross-browser fixtures for equivalent policy outcomes; record engine versions and divergences.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Security-relevant browser behavior is verified on exactly one engine: the Playwright matrix declares a single project - chromium (playwright.config.ts:17-21) - and the visual baselines ride the same engine, so cross-engine invariants (storage partitioning, cookie SameSite handling, CSP quirks, referrer semantics) are inferred from one browser rather than verified per engine. The gap is pinned by the new static test asserting the current single-project config so it cannot silently stay single-engine. Recorded FAIL/P2; candidate fix: add firefox and webkit projects to the smoke aggregator and visual baselines.",
+      "evidenceTests": [
+        "src/tests/security-browser-client.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2",
+      "trackingIssue": "New tracking record (reported to AI #1 in the batch-6/7 note): the Playwright matrix runs a single engine (chromium only, playwright.config.ts projects) so cross-engine security invariants are inferred from one browser; candidate fix - add firefox and webkit projects to the smoke aggregator (and visual baselines) so rendering/storage/origin invariants are verified per engine."
     },
     {
       "id": "DEF-151",
@@ -2449,8 +2710,15 @@
       "requirement": "Bind findings and verification to immutable source revision, affected graph edges, test/tool version and external advisory snapshot; invalidate affected conclusions after relevant changes.",
       "verification": "Simulate changes to shared authorization, dependency, schema and AI-tool definitions; verify affected evidence becomes stale and periodic full checks remain scheduled.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Findings and evidence are bound to immutable revisions and invalidated on change: the authz inventory stamps its generating commit (rev field) and the suite fails on drift against the live router; this catalog's honesty suite binds every evidence claim to test files that must exist on disk and pins the assessed statuses, so a source change that invalidates an assertion turns the suite red; the lane's COORDINATION notes carry the exact SHAs of every claim (lane discipline), and advisory triage rides the dated allowlist entries (expired entries auto-fail, S-24).",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-sec7-control-catalog.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-161",
@@ -2459,8 +2727,13 @@
       "requirement": "Benchmark detection against hidden historical defects, independently designed variants and clean controls; compare tools under equivalent scope and budget.",
       "verification": "Keep labels outside auditor context; calculate precision, recall, evidence completeness, cost and reproducibility with independent adjudication.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/assistant-model-eval.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No in-repo auditor/agent product exists to benchmark: the auditors in this repository process are external AI agents coordinated by the owner (their rules are lane documentation, not code), so the controls benchmarking duty (hidden historical defects, independently designed variants) has no code artifact to attach to - the closest in-repo equivalents are the mutation-testing workflow and the assistant model-eval suite (pinned), which cover their own surfaces. Verified absence of the benchmarked component."
     },
     {
       "id": "DEF-162",
@@ -2469,8 +2742,15 @@
       "requirement": "Isolate public research ingestion from repository credentials; preserve source identity, dates, version, digest, confidence and supersession. Treat text as untrusted; reviewed abstractions must not become agent instructions.",
       "verification": "Use synthetic conflicting/superseded records and untrusted text; verify no privilege changes, provenance loss or unsupported applicability promotion.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Public research enters as inert, provenance-preserving data: the SEC-7 catalog itself is ingested research (165 controls from public work) committed as pure JSON - parsed only by the honesty suite with schema assertions (never executed, never fetched at runtime, no credentials near the ingestion), each control carrying its category/weakness/requirement text verbatim with the assessment provenance (assessedAt/assessedBy) added per row; the preflight suite keeps gate scripts from executing unreviewed content, and supersession is explicit (re-assessments overwrite with dated notes).",
+      "evidenceTests": [
+        "src/tests/security-sec7-control-catalog.test.ts",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-163",
@@ -2479,8 +2759,15 @@
       "requirement": "Do not send private dependency names, manifests, fingerprints or code to external scanners without explicit authorization. Separate public feed sync from offline repository analysis.",
       "verification": "Inspect network policy and scanner mode; synthetic private package names must not leave the offline analyzer.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Private dependency data reaches only owner-authorized destinations: the audit gate (npm audit) sends package names to the public registry feed - names only, the standard public-identifier surface - with the reviewed allowlist gating what may stay; CodeQL/Sonar/OSV run on owner-configured GitHub/SonarCloud infrastructure (authorized scanners); gitleaks and zizmor run locally in CI (nothing leaves); no agent or script sends manifests, code or fingerprints to any other external service (grep-verified absence of third-party scanner endpoints outside the configured set).",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-164",
@@ -2489,8 +2776,16 @@
       "requirement": "Represent dynamic dispatch, generated code, registries and unresolved dependencies explicitly; never infer complete coverage from a partial call graph.",
       "verification": "Compare graph outputs with synthetic dynamic/registered routes and known edges; require unresolved edges to block full-coverage claims.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Completeness is asserted against the live surface, never inferred from a partial graph: the authz inventory enumerates all 1,245 entries / 404 runtime routes by walking the mounted Express router at generation time and the suite fails on any drift (dynamic mounts cannot hide); the command surface is a generated registry (openApiSchemas.generated + commands-generated suite) and the lf_rules allowlist has its own coverage guard - unresolved/dynamic edges are represented as explicit registry entries, and the honesty suite keeps the catalog's per-control evidence tied to real files rather than graph inference.",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/rules-coverage-guard.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-165",
@@ -2510,5 +2805,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority."
 }
