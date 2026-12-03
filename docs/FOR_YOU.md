@@ -23,7 +23,7 @@ Your key, base URL and `ASSISTANT_MODEL_SIMPLE` were already there.
 - **Email** (invites, password reset from the app, statements, report emails): one of `RESEND_API_KEY` /
   `SENDGRID_API_KEY` / `POSTMARK_SERVER_TOKEN`, plus `EMAIL_FROM`. Without it, nothing is emailed. Supabase's own sign-up /
   reset emails still work.
-- `DATABASE_CA_CERT` (L-83): the connection is encrypted already; this adds certificate checking.
+- ~~`DATABASE_CA_CERT` (L-83)~~ **Done 2 Dec 2026** (Claude set it; see the note at the end).
 - `ADMIN_ALERT_EMAIL`: where server alerts go.
 
 **Keys to save somewhere safe (a password manager), copied from Vercel → Settings → Environment Variables:**
@@ -279,8 +279,8 @@ drawn inside that entry's card).
    Production (or add your own domain). *Default meanwhile: leave it on.*
 5. **Email sender (Supabase).** The built-in sender only sends a few emails per hour. Before real
    users: Authentication → Emails → SMTP Settings (e.g. Resend, Postmark, SendGrid).
-6. **Database certificate.** Supabase → Database → SSL: download the certificate and paste it in
-   Vercel as `DATABASE_CA_CERT`, so the server checks it is really talking to your database.
+6. ~~**Database certificate.**~~ **Done 2 Dec 2026:** `DATABASE_CA_CERT` is set in Vercel, so the server checks
+   it is really talking to your database.
 7. **Email sending (needed for invoices and reminders by email).** Pick a provider (Resend is the
    simplest), then in Vercel → Environment Variables add `RESEND_API_KEY` and `EMAIL_FROM`
    (e.g. `invoices@yourdomain.com`, a domain you verified with the provider). For bounce reports,
@@ -612,7 +612,7 @@ dismiss as *false positive*: alert 24 (payslip GET), 25 (API-key SHA-256 — key
 6. **Scheduled reports (AUD-04, PR coming).** A failed address is tried again after 1, 4 and 24 hours, then given up; giving up is logged. *Default used: 4 attempts.*
 
 7. **Israeli VAT, the Eilat area's subsections and the PCN874 header month for two-monthly filers (CON-4b).** I could not open www.gov.il or www.nevo.co.il from here, so neither was checked against the law's text. *Default used:* a sale in Eilat by an Eilat dealer is exempt (s.5 as the app already applies it), and a two-monthly PCN874 file names the first month of the pair. Say if either is wrong; to let me check, allow those two sites under the cloud environment's network access.
-8. **Database certificate (AUD-20).** Paste the Supabase certificate into Vercel as `DATABASE_CA_CERT` (Settings → Environment Variables; one line with `\n` works). Until then the connection is encrypted but the server's certificate is not checked, and the logs say so once.
+8. ~~**Database certificate (AUD-20).**~~ **Done 2 Dec 2026:** `DATABASE_CA_CERT` is set in Vercel (Preview and Production), so the server now checks the database's certificate.
 9. **If you change the Supabase project (AUD-12).** Set `VITE_SUPABASE_URL` and `SUPABASE_URL`, then run `npm run csp:vercel` and commit `vercel.json`. The build stops on purpose until you do, so the browser is never blocked from the new project.
 10. **Yen and dinars on the other forms (BM-04).** The invoice, bill and payment forms now read amounts in the document's own decimals. Credit notes, vendor credits, journals, expense claims and imports still read two decimals. *Default used: left for a follow-up.* That is right for every two-decimal currency, but a yen or dinar amount typed on those forms must be checked.
 11. **Bank import into a locked month (PREV-6).** Rows dated before the lock date are left out, but the success message still counts them. *Default used: left as is (reported).* Say if the import should be refused whole instead.
@@ -953,3 +953,9 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 ## Smallest text size on the site (2 Dec 2026), PR #1118
 - **Default used:** nothing smaller than 12px (`text-xs`) at the 100% Text size setting, and no size written in pixels, so every word and number now grows and shrinks with Settings → Appearance → Text size. Before, 1,546 labels, badges and figures were fixed at 7–11px and ignored that setting.
 - **Your call:** if some screens now feel too large or crowded, tell me which ones; I'll tighten those layouts rather than shrink the text again.
+
+## Database certificate turned on (2 Dec 2026)
+- **Done (you asked me to):** `DATABASE_CA_CERT` is set in Vercel for Preview and Production. The server now checks that it is really talking to your Supabase database, not only encrypting the connection. Value: Supabase Root 2021 CA from Supabase's own download (`prod-ca-2021.crt`, valid to 26 Apr 2031).
+- **How it was checked:** a preview could not test it (previews have no `SYSTEM_SALT`/`INVITE_SECRET`, so they stop before the database). So I turned it on in Production directly, ready to roll back. The new deployment (`dpl_7vteKGXVFRNrHnh7FckYhHs69HfM`) answers database pages (balances, tasks, sign-up status) with 200, and the logs show no errors or warnings.
+- **To undo:** delete `DATABASE_CA_CERT` in Vercel → Settings → Environment Variables and redeploy.
+- **Before 26 Apr 2031:** Supabase will publish a new certificate; replace the value then.
