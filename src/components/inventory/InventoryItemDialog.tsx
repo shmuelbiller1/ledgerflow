@@ -284,7 +284,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="inv-commodity-code" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Commodity code</label>
-                  <input id="inv-commodity-code" name="commodityCode" inputMode="numeric" pattern="[0-9 ]{8,11}" maxLength={11} defaultValue={itemTradeOf(editingItem).commodityCode}
+                  <input id="inv-commodity-code" name="commodityCode" inputMode="numeric" pattern="[0-9]{4} ?[0-9]{2} ?[0-9]{2}" maxLength={11} defaultValue={itemTradeOf(editingItem).commodityCode}
                     aria-describedby="inv-trade-help" placeholder="8 digits, e.g. 8471 3000"
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
                 </div>
