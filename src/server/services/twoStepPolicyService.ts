@@ -3,6 +3,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { approverCount } from '../../lib/twoPersonRule';
 import { writeServerAuditLog } from './auditLogService';
 import { forgetTwoStepRequirements } from '../auth/supabaseAuth';
+import { alertTwoStepOff } from './securityAlertService';
 
 /**
  * Two-step login for everyone in a workspace (Y-30). An owner turns it on from a session that
@@ -23,15 +24,18 @@ export async function setRequireTwoStep(db: Firestore, input: { workspaceId: str
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new TwoStepPolicyError(404, 'Workspace not found');
     if (workspaceRole(workspace, input.uid) !== 'owner') throw new TwoStepPolicyError(403, 'Only owners decide this');
+    const wasRequired = workspace.requireTwoStep === true;
     t.update(ref, { requireTwoStep: input.required, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'TWO_STEP_REQUIREMENT_SET', entityType: 'workspaces', entityId: input.workspaceId,
       details: { description: input.required ? 'Everyone in the workspace must now use two-step login' : 'Two-step login is no longer required in the workspace' },
     }, { db, tx: t });
-    return { required: input.required };
+    return { required: input.required, turnedOff: wasRequired && !input.required };
   });
   forgetTwoStepRequirements();
-  return result;
+  // SEC-12: after the commit, only when a requirement that was on is now off
+  if (result.turnedOff) await alertTwoStepOff(db, { workspaceId: input.workspaceId, email: input.email });
+  return { required: result.required };
 }
 
 /**

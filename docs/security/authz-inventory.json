@@ -9825,6 +9825,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -10138,6 +10139,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -10451,6 +10453,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -10764,6 +10767,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -11077,6 +11081,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -11390,6 +11395,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -11703,6 +11709,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -12016,6 +12023,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -12329,6 +12337,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -12642,6 +12651,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -13688,6 +13698,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -14001,6 +14012,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -14314,6 +14326,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -14627,6 +14640,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -14940,6 +14954,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -15253,6 +15268,7 @@
         "src/tests/scheduled-reports.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s15-person-erasure.test.ts",
@@ -15501,7 +15517,7 @@
       "operation": "apikey.provision",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15524,6 +15540,7 @@
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -15534,7 +15551,7 @@
       "operation": "apikey.revoke",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15555,7 +15572,8 @@
       "relatedTests": [
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/recent-sign-in-941.test.ts"
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -15565,7 +15583,7 @@
       "operation": "apikey.revokepersonal",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15589,7 +15607,8 @@
       "relatedTests": [
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/recent-sign-in-941.test.ts"
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -15599,7 +15618,7 @@
       "operation": "user.aikeyremove",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15623,7 +15642,8 @@
       "relatedTests": [
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/recent-sign-in-941.test.ts"
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -15633,7 +15653,7 @@
       "operation": "user.aikeyset",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15657,7 +15677,8 @@
       "relatedTests": [
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/recent-sign-in-941.test.ts"
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20312,7 +20333,8 @@
       },
       "relatedTests": [
         "src/tests/notification-category-rule-commands.test.ts",
-        "src/tests/notifications.test.ts"
+        "src/tests/notifications.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23679,7 +23701,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23700,7 +23722,8 @@
       },
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
-        "src/tests/commands-workspace-admin.test.ts"
+        "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23710,7 +23733,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23733,6 +23756,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23743,7 +23767,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23763,7 +23787,8 @@
       },
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
-        "src/tests/commands-workspace-admin.test.ts"
+        "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23773,7 +23798,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23794,7 +23819,8 @@
       },
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
-        "src/tests/commands-workspace-admin.test.ts"
+        "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23804,7 +23830,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23826,6 +23852,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23836,7 +23863,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23859,6 +23886,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23869,7 +23897,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "ecfd647589ae72092014e813d88e039cf1f3f0092376a5bb9947db50e2cff454",
+      "fingerprint": "2ffe8a316184173277db454cc2b0a75d33f7266192864e06ee572748d99f2a94",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23890,6 +23918,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -31128,7 +31157,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.delete '/groups/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 345,
+      "line": 350,
       "operation": "router.delete '/groups/:id'",
       "fingerprint": "9f640df6612cc5858a9428aeab7e51d6c4f03b0b336da90a568b5fabf776973b",
       "policy": "route-unreviewed",
@@ -31161,7 +31190,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.delete '/groups/:id/share/:uid'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 335,
+      "line": 340,
       "operation": "router.delete '/groups/:id/share/:uid'",
       "fingerprint": "41d1a084dc7ecc2c51cd194cc5d9fe56c27d69fb385b9018b2893831047a5cc3",
       "policy": "route-unreviewed",
@@ -31194,9 +31223,9 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/archive'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 137,
+      "line": 138,
       "operation": "router.get '/archive'",
-      "fingerprint": "fba095ee5fccd9240f448f8fbf0ecec72d7ec56372668f8a7bb1903b224ced50",
+      "fingerprint": "29215c0f9502cd616b73597b53feb6ad3cbe1a4028906db27792bf4b450a28c4",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31225,7 +31254,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/groups'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 242,
+      "line": 247,
       "operation": "router.get '/groups'",
       "fingerprint": "1223f27ab55f61b477be832355aa0d3cfb15ddc08abe627bc26bdf108fc0be34",
       "policy": "route-unreviewed",
@@ -31256,7 +31285,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/my-data'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 117,
+      "line": 118,
       "operation": "router.get '/my-data'",
       "fingerprint": "8b152f184afe0369519938b74310bdcacff8dabe67832ef073b7956e5746b7d7",
       "policy": "route-unreviewed",
@@ -31287,7 +31316,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/notification-email'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 198,
+      "line": 203,
       "operation": "router.get '/notification-email'",
       "fingerprint": "10cf31fd4717c44c48203c40411620e5056a8f2c2cd3825c905931e32783d84c",
       "policy": "route-unreviewed",
@@ -31318,7 +31347,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/practice'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 312,
+      "line": 317,
       "operation": "router.get '/practice'",
       "fingerprint": "99c1802cc105ac26d900d1460312de554bef724ad0a28610b324f077314691b6",
       "policy": "route-unreviewed",
@@ -31349,7 +31378,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/recovery-codes'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 157,
+      "line": 162,
       "operation": "router.get '/recovery-codes'",
       "fingerprint": "7dd3a07303850d6d45996293f7324dc492356e601e12ef780a3f0f3fb628cabc",
       "policy": "route-unreviewed",
@@ -31380,7 +31409,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/two-step'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 186,
+      "line": 191,
       "operation": "router.get '/two-step'",
       "fingerprint": "505228b070b55c916c97a1c6bd8a0b3b415a3b3dc711debb6b3f387893a112ff",
       "policy": "route-unreviewed",
@@ -31411,7 +31440,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.post '/groups'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 247,
+      "line": 252,
       "operation": "router.post '/groups'",
       "fingerprint": "f58125d3105ab2869312e6b8e0b27f40f9df9ee72da3d448e1fab2f4c104c825",
       "policy": "route-unreviewed",
@@ -31444,7 +31473,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.post '/groups/:id/share'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 323,
+      "line": 328,
       "operation": "router.post '/groups/:id/share'",
       "fingerprint": "021f94a509374b4edd85af93d44b0cd9a706dd38c7abd86b3d4a8fc0dd9a8f9e",
       "policy": "route-unreviewed",
@@ -31477,7 +31506,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.post '/recovery-codes'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 162,
+      "line": 167,
       "operation": "router.post '/recovery-codes'",
       "fingerprint": "0294bf52e555e99e240b3aa433d29ae2ca56b47ca0b6a29d757b7a8852d50418",
       "policy": "route-unreviewed",
@@ -31510,7 +31539,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.post '/recovery-codes/use'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 174,
+      "line": 179,
       "operation": "router.post '/recovery-codes/use'",
       "fingerprint": "cfdd80932aa6734407558f9f43b36f6e3fc7d181cf31ee985f9d3b887eb1151e",
       "policy": "route-unreviewed",
@@ -31543,7 +31572,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.put '/groups/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 266,
+      "line": 271,
       "operation": "router.put '/groups/:id'",
       "fingerprint": "bf03ea87ea2e3208a84305a817c7114f36b3825a13f6b2b173c72f1c9813a0e9",
       "policy": "route-unreviewed",
@@ -31576,7 +31605,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.put '/groups/:id/lines'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 287,
+      "line": 292,
       "operation": "router.put '/groups/:id/lines'",
       "fingerprint": "459c40e799d71895636a458018eb0bfef5a2899f66d88e101d9c5eea1dd499b0",
       "policy": "route-unreviewed",
@@ -31609,7 +31638,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.put '/groups/:id/rates'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 299,
+      "line": 304,
       "operation": "router.put '/groups/:id/rates'",
       "fingerprint": "dc5dc20b19c9a7b585ba2ee0062e8be087f645334f29ebff4af67afe35ce9dce",
       "policy": "route-unreviewed",
@@ -31642,7 +31671,7 @@
       "id": "express-route:src/server/routes/accountRoutes.ts:router.put '/notification-email'#1",
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
-      "line": 204,
+      "line": 209,
       "operation": "router.put '/notification-email'",
       "fingerprint": "396b98a102e213af50bb60fd82244ad593ae961b30e3d55722ea84c55b8c2446",
       "policy": "route-unreviewed",
@@ -36699,7 +36728,7 @@
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry'#1",
       "kind": "express-route",
       "source": "src/server/routes/registeredReportRoutes.ts",
-      "line": 50,
+      "line": 51,
       "operation": "router.get '/registry'",
       "fingerprint": "c8ff03664373a2c76bab4d7b28e53bc945ed20afcf77097db0cecb768ca8c5ab",
       "policy": "route-unreviewed",
@@ -36720,9 +36749,9 @@
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry/:reportId'#1",
       "kind": "express-route",
       "source": "src/server/routes/registeredReportRoutes.ts",
-      "line": 65,
+      "line": 66,
       "operation": "router.get '/registry/:reportId'",
-      "fingerprint": "99e32eb88261a31e712bf8c81593651952f24532dd44ab3662a0570fdc5a7584",
+      "fingerprint": "d615b5d9407e91c19c9fcc2d6a3de6aca21fcb7d1e35f3e8d72b7e7297317f92",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -39967,7 +39996,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.delete \"/api/v1/workspaces/:workspaceId/members/:memberUid\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 246,
+      "line": 251,
       "operation": "app.delete \"/api/v1/workspaces/:workspaceId/members/:memberUid\"",
       "fingerprint": "dcf512e8da8d19cf0b55f2f7b4cd3ae63c105167effda5650c57be711e0346fb",
       "policy": "route-unreviewed",
@@ -39995,7 +40024,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 34,
+      "line": 35,
       "operation": "app.get \"/api/v1/workspaces\"",
       "fingerprint": "1c9d76be21bd2467192f4897f8cc0addaea4131642150c6708b1007303b093fa",
       "policy": "route-unreviewed",
@@ -40020,7 +40049,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/audit-chain/verify\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 263,
+      "line": 268,
       "operation": "app.get \"/api/v1/workspaces/:workspaceId/audit-chain/verify\"",
       "fingerprint": "6b7cf83aa232743ac00b05567c57de04afad6a9753f9843d6dc29a50c445cbaa",
       "policy": "route-unreviewed",
@@ -40047,7 +40076,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/export\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 204,
+      "line": 209,
       "operation": "app.get \"/api/v1/workspaces/:workspaceId/export\"",
       "fingerprint": "f1db19df6ecce76d0500be322c595672e6784805c88356ac38888364c483266d",
       "policy": "route-unreviewed",
@@ -40071,7 +40100,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/members\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 75,
+      "line": 76,
       "operation": "app.get \"/api/v1/workspaces/:workspaceId/members\"",
       "fingerprint": "0477b3123eee68c261dc8feddeab3a6eaf3d4615d4590db9e4748d5d3c82c613",
       "policy": "route-unreviewed",
@@ -40098,7 +40127,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/workspaces/:workspaceId/export\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 205,
+      "line": 210,
       "operation": "app.get \"/api/workspaces/:workspaceId/export\"",
       "fingerprint": "95bf8ca231f7c5b1efbd49d8aac9bd1c82ce9fb2ad672b8efefae9997e702c2e",
       "policy": "route-unreviewed",
@@ -40122,7 +40151,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.post \"/api/v1/workspaces\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 60,
+      "line": 61,
       "operation": "app.post \"/api/v1/workspaces\"",
       "fingerprint": "0485a52fb37a5a145141aa039e87d29e457516525715e91ed33f3937fb86493a",
       "policy": "route-unreviewed",
@@ -40147,7 +40176,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.post \"/api/v1/workspaces/:workspaceId/members\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 229,
+      "line": 234,
       "operation": "app.post \"/api/v1/workspaces/:workspaceId/members\"",
       "fingerprint": "a46257439f6dd7bfc68322ed6bee0bc5273ef7ff6741da63df22f3dd648d7788",
       "policy": "route-unreviewed",
@@ -40175,7 +40204,7 @@
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.post \"/api/v1/workspaces/:workspaceId/restore\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
-      "line": 208,
+      "line": 213,
       "operation": "app.post \"/api/v1/workspaces/:workspaceId/restore\"",
       "fingerprint": "482ad527f95dd1f6a7be854c855be013841bfef092f6909ab56be1f0e85e387f",
       "policy": "route-unreviewed",

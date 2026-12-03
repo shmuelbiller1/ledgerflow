@@ -12,6 +12,7 @@
  * so a retry replays the key's metadata and never a second copy of a working secret.
  */
 import crypto from 'crypto';
+import { alertApiKeyCreated } from '../services/securityAlertService';
 import { z } from 'zod';
 import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
@@ -107,6 +108,10 @@ export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInp
     });
     // the full key is shown once; it is not part of the recorded result (see the header)
     ctx.afterCommit(() => ({ apiKey: `${id}.${secret}` }));
+    // SEC-12: the owners are told a key exists (never the secret)
+    ctx.afterCommit(async () => {
+      await alertApiKeyCreated(ctx.db, { workspaceId: ctx.workspaceId, email: ctx.user?.email, keyName: provisioned.name, scopes: provisioned.scopes });
+    });
     const { secret: _secret, ...key } = provisioned;
     return { key };
   },

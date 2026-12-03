@@ -1212,7 +1212,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.provision#1",
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1234,7 +1234,7 @@
         "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "assertions": "SEC-5 (AUTH-07): a stale two-hour aal1 session provisioning on the COMMAND route is 403 RECENT_SIGN_IN_REQUIRED with no audit row; a fresh aal1 session may provision by the recency policy and the minted credential is scope-locked (an owner-only command is refused at the scope gate); peopleOnly keeps API keys from minting.",
-      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+      "reviewedAtRevision": "7108e29cf48a3f2a8dae17e8cef8306258824527"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
@@ -1420,7 +1420,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
-      "fingerprint": "faba911245db8e2edeae84679ee67f5d7eef292d531a911ef737fc01c196ee0a",
+      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -1445,7 +1445,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
       "assertions": "SEC-0d (keyring): personal Gemini keys are field-encrypted under the versioned keyring; legacy blobs keep decrypting after a new version is adopted; unknown versions fail closed naming only the version; short FIELD_ENCRYPTION_KEY values are refused at encrypt time. Suite: security-sec0-keyring-rotation.",
-      "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
+      "reviewedAtRevision": "7108e29cf48a3f2a8dae17e8cef8306258824527"
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/exchange_public_token\"#1",
