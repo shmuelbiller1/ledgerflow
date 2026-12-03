@@ -62,7 +62,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   const tax = resolveLineTax({ seller, buyer, date, exempt, fallback: packRates });
   const who = seller.name ? `${seller.name}: ` : '';
   const us = lineCategories ? usInvoiceTax({ seller, buyer, date, lineCategories, exempt, fallback: packRates }) : undefined;
-  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} customer={{ workspaceId, customerId: customer?.id, hasAddress: (customer?.address || '').trim().length >= 5 }} date={date} />;
+  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} customer={{ workspaceId, customerId: customer?.id, hasAddress: (customer?.address || '').trim().length >= 5, revision: JSON.stringify([customer?.address || '', buyer || null]) }} date={date} />;
   if (tax.conditions && tax.treatment && tax.reason !== 'export') {
     // CON-3 review: a special-area relief depends on facts the books do not hold, so it is the user's choice, never the expected tax
     const kind = TREATMENT_NAME[tax.treatment];
@@ -117,7 +117,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
   currentRate: number;
   onUseRate: (rate: number, treatment?: undefined, parts?: Array<{ name: string; rate: number }>) => void;
   /** FLO-6: the saved customer whose address the server reads for the full local rate (OpenTaxRate) */
-  customer: { workspaceId?: string | null; customerId?: string; hasAddress: boolean };
+  customer: { workspaceId?: string | null; customerId?: string; hasAddress: boolean; revision?: string };
   date?: string;
 }) {
   // only a fully taxed sale at the state's general rate, with no local rates loaded, asks for the address rate:

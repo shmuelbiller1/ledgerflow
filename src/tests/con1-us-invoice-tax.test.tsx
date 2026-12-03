@@ -154,6 +154,31 @@ describe('CON-1 on the invoice screen', () => {
     } finally { globalThis.fetch = realFetch; }
   });
 
+  test('review (FLO-6): the customer\'s address edited with the invoice open asks again; the old address\'s rate goes', async () => {
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    const rates = [0.0825, 0.0675];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      const rate = rates[asked.length - 1] ?? 0.0675;
+      return new Response(JSON.stringify({ ok: true, rate, state: 'TX', components: [{ level: 'state', name: 'Texas', rate: 0.0625 }, { level: 'city', name: 'Somewhere', rate: Math.round((rate - 0.0625) * 1e6) / 1e6 }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      const { useAuthStore } = await import('../stores/useAuthStore');
+      const ws = setComponentWorkspace('owner');
+      useAuthStore.setState({ workspaces: [{ ...ws, taxProfiles: profiles }] });
+      const notice = (address: string) => <TaxExemptionNotice customer={{ id: 'cust-mover', metadata: { taxPlace: austin }, address }} date={DATE} charging={false} onNoTax={() => {}} lineCategories={['general']} currentRate={0} onUseRate={() => {}} />;
+      const { rerender } = render(notice('301 W 2nd St, Austin TX 78701'));
+      await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /8\.25% for the customer's address/));
+      rerender(notice('100 Main St, Round Rock TX 78664'));
+      await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /6\.75% for the customer's address/));
+      assert.equal(asked.length, 2, 'asked again for the edited customer');
+      assert.equal(asked[1], asked[0], 'the same question (customer id only): the server reads the new address');
+      assert.equal(screen.queryByRole('button', { name: 'Use 8.25%' }), null, 'the old address\'s rate is gone');
+    } finally { globalThis.fetch = realFetch; }
+  });
+
   test('mixed lines: no single rate is offered', async () => {
     const { text } = await mount(['groceries', 'general']);
     assert.match(text, /the lines are taxed differently in TX \(mixed\): Groceries \(food at home\) 0%, General goods 6\.25%\. One invoice carries one tax rate/);
