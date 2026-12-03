@@ -304,6 +304,8 @@ jobs:
 
       - name: Unit tests, this part (with coverage)
         env:
+          TEST_SHARD: ${{ matrix.shard }}/4
+          TEST_SHARD_INDEX: ${{ matrix.shard }}
           # Read-scoped run token: security-repo-settings (DEF-118) asks the API whether main is
           # still branch-protected on every run. Same-repo pull_request code only; forks keep the skip.
           GITHUB_TOKEN: ${{ github.token }}
@@ -316,9 +318,6 @@ jobs:
             node scripts/ci-annotate-test-failures.mjs
           fi
           exit "$status"
-        env:
-          TEST_SHARD: ${{ matrix.shard }}/4
-          TEST_SHARD_INDEX: ${{ matrix.shard }}
 
       - name: Keep this part's coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -483,6 +482,8 @@ jobs:
 
       - name: Unit tests, this part
         env:
+          TZ: ${{ matrix.tz }}
+          TEST_SHARD: ${{ matrix.shard }}/3
           GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
         run: |
           set +e
@@ -493,9 +494,6 @@ jobs:
             node scripts/ci-annotate-test-failures.mjs
           fi
           exit "$status"
-        env:
-          TZ: ${{ matrix.tz }}
-          TEST_SHARD: ${{ matrix.shard }}/3
 
   # The whole unit suite again on yen books (no decimals) and on KWD books (three decimals), next to the
   # normal USD run, so any "assume two decimals / assume USD" money bug fails loudly (owner, 22 Nov).
