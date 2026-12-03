@@ -78,18 +78,25 @@ function startsLikePage(b: Buffer): boolean {
 }
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
-function looksLikePageOrScript(b: Buffer): boolean {
+/** An unmistakable page or script anywhere in the bytes: refused in every file, whatever its format. */
+const UNMISTAKABLE_PAGE = /<(?:!doctype\s+html|html|script|svg|iframe)[\s>/]/i;
+
+function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'known-binary'): boolean {
   // The whole file is read, never only a prefix: padding cannot push markup out of view (Codex on #1144).
   // NUL bytes are dropped, so a UTF-16 page without a mark still reads as a page.
   const text = textHead(b, b.length).replace(/\0/g, '');
-  if (readsAsText(text.slice(0, 2048))) {
-    // Any markup at all in a text file is refused: "<" followed by a letter, "!", "?" or "/". A blocklist
-    // of tags kept being bypassed; a receipt note, a CSV or a statement never needs a tag, and "< 500" or
-    // "<5 items" are still fine.
-    return /<[a-z!?/]/i.test(text);
-  }
-  // a binary file of no known format: refused only for an unmistakable page or script anywhere in it
-  return /<(?:!doctype\s+html|html|script|svg|iframe)[\s>/]/i.test(text);
+  // No format earns a pass: a real PDF, image or compressed Office file never carries these tags in the
+  // clear, and a fake one (a page behind "PK\x03\x04" or "%PDF-") is refused here (Codex on #1144).
+  if (UNMISTAKABLE_PAGE.test(text)) return true;
+  // Any markup at all in a text file is refused: "<" followed by a letter, "!", "?" or "/". A blocklist
+  // of tags kept being bypassed; a receipt note, a CSV or a statement never needs a tag, and "< 500" or
+  // "<5 items" are still fine.
+  // A file declared as text is read as text whatever its first bytes are; an unknown one only when it reads
+  // as text (so a binary file that happens to contain "<a" is not refused).
+  if (mode === 'known-binary') return false;
+  if (mode === 'unknown' && !readsAsText(text.slice(0, 2048))) return false;
+  // an e-mail address in angle brackets (John <john@example.com>) is not a tag to a browser
+  return /<[a-z!?/]/i.test(text.replace(/<[^<>\s@]+@[^<>\s@]+>/g, ''));
 }
 
 /** Mostly printable characters: a text file, not a binary one that happens to contain "<a". */
@@ -144,12 +151,15 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   if (signature && !signature(bytes)) {
     throw new StoredFileRefused(`The file says it is ${type.split('/')[1].toUpperCase()} but its contents are not. Export it again and re-attach it.`);
   }
-  // a real PDF, image or Office/zip file is identified by its own signature; anything else (text, CSV,
-  // an unknown type) is read as text, and a page or script hidden in it is refused
+  // A real PDF, image or Office/zip file is identified by its own signature and only scanned for an
+  // unmistakable page; everything else — and anything declared as text, whatever its first bytes — is
+  // read as text, where any markup is refused.
   const knownBinary = Boolean(signature)
     || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) // zip: xlsx, docx, odt
     || bytes.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])); // old xls, doc
-  if (startsLikePage(bytes) || (!knownBinary && looksLikePageOrScript(bytes))) {
+  const declaredText = type.startsWith('text/') || declared.startsWith('text/');
+  const mode = declaredText ? 'declared-text' : knownBinary ? 'known-binary' : 'unknown';
+  if (startsLikePage(bytes) || looksLikePageOrScript(bytes, mode)) {
     throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');
   }
 }

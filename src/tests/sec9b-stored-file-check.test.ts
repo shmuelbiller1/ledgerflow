@@ -69,6 +69,17 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   refused(() => assertStorableFile(dataUrl('text/plain', ' '.repeat(2048) + '<!doctype html><html><img src=x onerror=alert(1)></html>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/csv', 'a,b\n'.repeat(5000) + '<script>steal()</script>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('application/octet-stream', Buffer.concat([Buffer.alloc(5000, 1), Buffer.from('<html><script>x()</script>')]))), /web page or a script/);
+  // a fake zip, PDF or image signature in front of a page earns no pass (Codex on #1144)
+  const zipPage = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('<html><script>steal()</script></html>')]);
+  refused(() => assertStorableFile(dataUrl('text/plain', zipPage)), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('application/zip', zipPage)), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('image/png', Buffer.concat([PNG, Buffer.from('<script>x()</script>')]))), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, Buffer.from('<iframe src=//evil>')]))), /web page or a script/);
+  // a text-declared file is read as text whatever its first bytes are
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('<a href=x>pay</a>')]))), /web page or a script/);
+  // e-mail addresses in angle brackets are fine; a tag next to one is not
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', 'name,email\nJohn,John <john@example.com>\n')));
+  refused(() => assertStorableFile(dataUrl('text/csv', 'John <john@example.com><img src=x onerror=1>')), /web page or a script/);
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
