@@ -303,6 +303,10 @@ jobs:
         run: npm run db:test-setup
 
       - name: Unit tests, this part (with coverage)
+        env:
+          # Read-scoped run token: security-repo-settings (DEF-118) asks the API whether main is
+          # still branch-protected on every run. Same-repo pull_request code only; forks keep the skip.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e
           set -o pipefail
@@ -478,6 +482,8 @@ jobs:
         run: npm run db:test-setup
 
       - name: Unit tests, this part
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
         run: |
           set +e
           set -o pipefail
@@ -552,6 +558,7 @@ jobs:
           LF_TEST_CURRENCY: ${{ matrix.currency }}
           TEST_SHARD: ${{ matrix.shard }}/3
           CURRENCY_REPORT: currency-run.jsonl
+          GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
 
       - name: Keep the report
         if: always()

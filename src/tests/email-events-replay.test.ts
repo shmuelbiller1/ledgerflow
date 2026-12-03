@@ -6,12 +6,13 @@ import { restoreEnv, saveEnv, setTestEnv, type Db } from './helpers/secHarness';
 import { getDb } from '../server/db/firestore';
 
 /**
- * DEF-089 (SEC-9 replay) pin: the email-events callback records each (messageId, event) pair
- * exactly once. Email providers retry delivery reports; before the fix every retry appended a
- * duplicate `emailEvents` row (emailRoutes.ts logged unconditionally). A retried report now
- * answers success without writing again, a DIFFERENT event for the same message still logs, and
- * reports without a message id cannot be deduped and are still recorded (their loss is worse
- * than their duplication).
+ * DEF-089 (SEC-9 replay) pin: the email-events callback records each (messageId, event,
+ * recipient) triple exactly once. Email providers retry delivery reports; before the fix every
+ * retry appended a duplicate `emailEvents` row (emailRoutes.ts logged unconditionally). A
+ * retried report now answers success without writing again, a DIFFERENT event for the same
+ * message still logs, reports without a message id cannot be deduped and are still recorded,
+ * and one provider report carrying SEVERAL recipients keeps one row per address (so
+ * bounce/complaint suppression stays per-address).
  */
 
 const TAG = `def089_${Date.now()}`;
@@ -33,7 +34,7 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
     const snap = messageId
       ? await db.collection('emailEvents').where('messageId', '==', messageId).get()
       : await db.collection('emailEvents').where('recipient', '==', recipient).get();
-    return snap.docs.map(d => d.data() as { event: string; messageId: string | null });
+    return snap.docs.map(d => d.data() as { event: string; messageId: string | null; recipient: string });
   };
 
   before(async () => {
@@ -52,8 +53,10 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
   after(async () => {
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (db) {
-      const snap = await db.collection('emailEvents').where('recipient', '==', RECIPIENT).get();
-      for (const doc of snap.docs) await doc.ref.delete();
+      for (const recipient of [RECIPIENT, `multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`]) {
+        const snap = await db.collection('emailEvents').where('recipient', '==', recipient).get();
+        for (const doc of snap.docs) await doc.ref.delete();
+      }
     }
     restoreEnv(savedEnv);
   });
@@ -77,6 +80,22 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
     assert.equal(complaint.status, 200);
     const events = (await rowsFor(`${TAG}-sent`)).map(r => r.event).sort();
     assert.deepEqual(events, ['complaint', 'delivered']);
+
+    // One provider report carrying SEVERAL recipients (Resend `data.to` array): every address
+    // keeps its own row — the dedupe key includes the recipient (CodeRabbit #1154).
+    const multi = await post(
+      { type: 'email.bounced', data: { to: [`multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`], email_id: `${TAG}-multi` } },
+      secret);
+    assert.equal(multi.status, 200);
+    const rowA = await rowsFor(`${TAG}-multi`);
+    assert.equal(rowA.length, 2, 'both recipients of one multi-address report are logged');
+    assert.deepEqual(rowA.map(r => r.recipient).sort(), [`multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`]);
+    // Retrying that same multi-recipient report: no duplicates, so suppression stays correct.
+    const multiRetry = await post(
+      { type: 'email.bounced', data: { to: [`multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`], email_id: `${TAG}-multi` } },
+      secret);
+    assert.equal(multiRetry.status, 200);
+    assert.equal((await rowsFor(`${TAG}-multi`)).length, 2, 'a retried multi-recipient report must not append rows');
 
     // No message id: cannot be deduped — still recorded (twice), so the log never loses a report.
     const noId = await post([{ event: 'delivered', email: RECIPIENT }], secret);

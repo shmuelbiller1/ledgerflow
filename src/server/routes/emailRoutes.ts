@@ -119,12 +119,17 @@ emailWebhookRouter.post('/', async (req, res) => {
   const db = getDb();
   const reports = parseProviderReports(req.body);
   for (const r of reports) {
-    // DEF-089 (SEC-9 replay): providers retry delivery reports. A (messageId,event) pair is
-    // recorded once — a retried report answers success without writing a duplicate row. The
-    // bounced/complaint notification below keeps its own eventKey idempotency on top of this.
+    // DEF-089 (SEC-9 replay): providers retry delivery reports. A (messageId,event,recipient)
+    // triple is recorded once — a retried report answers success without writing a duplicate
+    // row. The recipient is part of the key because one provider report can carry several
+    // addresses for the same message (Resend `data.to`), and every address must keep its own
+    // log row so bounce/complaint suppression stays per-address. Reports without a message id
+    // cannot be deduped and are always recorded. The bounced/complaint notification below
+    // keeps its own eventKey idempotency on top of this.
     if (r.messageId) {
       const alreadyLogged = await db.collection('emailEvents')
-        .where('messageId', '==', r.messageId).where('event', '==', r.event).limit(1).get();
+        .where('messageId', '==', r.messageId).where('event', '==', r.event)
+        .where('recipient', '==', r.recipient).limit(1).get();
       if (!alreadyLogged.empty) continue;
     }
     // Tie the report to the workspace and document of the email it is about (our send log)
