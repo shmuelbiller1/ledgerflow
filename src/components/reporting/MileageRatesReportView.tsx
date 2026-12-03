@@ -1,3 +1,5 @@
+import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
+import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React, { useState } from 'react';
 import { US_MILEAGE_RATES, mileageRateOn } from '../../lib/tax/usMileageRates';
 import { downloadCsv } from '../../lib/csvExport';
@@ -23,7 +25,8 @@ function rowsToCsv(rows: typeof US_MILEAGE_RATES) {
 export default function MileageRatesReportView() {
   const reportText = useReportText();
   const [date, setDate] = useState(() => getLocalDateISO());
-  const active = mileageRateOn(date);
+  const stale = staleTaxTable('us-mileage', date);
+  const active = stale ? undefined : mileageRateOn(date);
   return (
     <section aria-label={reportText('r.us-mileage-rates', 'US mileage rates')} className="p-4 space-y-4 min-w-0">
       <h2>{reportText('r.us-standard-mileage-rates-business', 'US standard mileage rates (business)')}</h2>
@@ -41,6 +44,8 @@ export default function MileageRatesReportView() {
         </p>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
+
+      <StaleTaxTablesNotice family="us-mileage" date={date} />
 
       <ReportTableScroll>
         <RowTable
