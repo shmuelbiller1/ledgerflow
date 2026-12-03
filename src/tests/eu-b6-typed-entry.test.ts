@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planTypedEntry, splitTyped } from '../lib/typedEntryPlan';
+import { fitsTypedEntry, planTypedEntry, splitTyped } from '../lib/typedEntryPlan';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { expenseAccounts } from './helpers/expenseAccounts';
 import { formatCurrency } from '../lib/utils';
@@ -127,4 +127,39 @@ test('EU-B6 money side: an account name and a different kind in the text — it 
   assert.deepEqual([merchant.payee, merchant.cashAccountId], ['Amazon', undefined]);
   // agreeing name and kind still picks it
   assert.equal(plan('paid 40 gas amazon card').cashAccountId, 'amazoncard');
+});
+
+// Codex on #1137: an income account saved as 'revenue' (spreadsheet imports) is an income account, and an
+// account chosen for one direction is not used when the entry switches to the other.
+test('EU-B6: income saved as "revenue" is offered and used; a choice for the other direction is dropped', () => {
+  const books = [...accounts, makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'revenue' })];
+  const income = { ...base, accounts: books, isExpense: false, text: 'received 40 consulting', description: 'consulting' };
+  assert.equal(fitsTypedEntry(books.find(a => a.id === 'sales'), false), true);
+  assert.equal(fitsTypedEntry(books.find(a => a.id === 'office'), false), false);
+  assert.deepEqual(planTypedEntry({ ...income, chosenAccountId: 'sales' }).accountId, 'sales');
+  const switched = planTypedEntry({ ...income, chosenAccountId: 'office' });
+  assert.equal(switched.accountId, undefined, 'the expense account chosen before the switch is not credited');
+  assert.match(switched.question, /Which account is "consulting"\?/);
+});
+
+// Codex on #1137: a bank rule limited to dates is checked against the entry's date (it used an empty date, so
+// no dated rule ever matched), and when the browser holds only part of the entries, history chooses nothing.
+test("EU-B6: a dated bank rule applies on the entry's date, and only then", () => {
+  const dated = { ...gasRule, id: 'r2', condition: { descriptionContains: 'gas', dateRange: { start: '2026-01-01', end: '2026-12-31' } } } as unknown as AutoRule;
+  const inside = planTypedEntry({ ...base, text: 'paid 40 gas', description: 'gas', rules: [dated], date: '2026-06-15' });
+  assert.deepEqual([inside.accountId, inside.because], ['fuel', 'rule: Gas']);
+  const outside = planTypedEntry({ ...base, text: 'paid 40 gas', description: 'gas', rules: [dated], date: '2027-01-02' });
+  assert.equal(outside.accountId, undefined);
+});
+
+test('EU-B6: with only part of the entries loaded, the history chooses neither account, and says why', () => {
+  const history = [hosting(1), hosting(2), hosting(3)];
+  const full = planTypedEntry({ ...base, text: 'paid 40 Acme Hosting', description: 'Acme Hosting', history });
+  assert.equal(full.accountId, 'hosting');
+  const partial = planTypedEntry({ ...base, text: 'paid 40 Acme Hosting', description: 'Acme Hosting', history, historyIncomplete: true });
+  assert.equal(partial.accountId, undefined, 'three loaded entries agreeing prove nothing when others are not loaded');
+  assert.match(partial.question, /Which account is "Acme Hosting"\? No rule or history says yet\. Not every earlier entry is loaded, so their accounts are not used\./);
+  // a rule still decides: it does not depend on the history
+  const ruled = planTypedEntry({ ...base, text: 'paid 40 gas', description: 'gas', rules: [gasRule], history, historyIncomplete: true });
+  assert.equal(ruled.accountId, 'fuel');
 });

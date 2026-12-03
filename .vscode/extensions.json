@@ -1,0 +1,13 @@
+{
+  // DEF-117 (SEC-9c): the editor extensions this project trusts, reviewed by AI #1 on 3 Dec 2026.
+  // Each comes from a known publisher and matches a tool in package.json. An editor extension runs
+  // with your account's rights on this folder, so add one only in a pull request that says why.
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ms-playwright.playwright",
+    "vitest.explorer"
+  ],
+  "unwantedRecommendations": []
+}

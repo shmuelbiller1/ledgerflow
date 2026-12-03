@@ -1,0 +1,4 @@
+{
+  "about": "DEF-158: an installed package with a vulnerability on CISA's Known Exploited Vulnerabilities list fails the weekly KEV check (scripts/kev-check.mjs) unless it is listed here with a reason and an expiry date (YYYY-MM-DD). Who acts: the lead AI (AI #1) on the day the check fails. Rule: upgrade the package in a pull request; only when no fixed version exists, or the vulnerable code cannot run in production, add an entry here (expiry at most 30 days) and tell the owner in docs/FOR_YOU.md. Keep this list empty.",
+  "exceptions": []
+}

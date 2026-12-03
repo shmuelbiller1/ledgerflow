@@ -194,7 +194,6 @@
  "no-currency|src/components/ledger/JournalView.tsx|cell": 2,
  "no-currency|src/components/ledger/JournalView.tsx|JournalView": 2,
  "no-currency|src/components/ledger/Ledger.tsx|(module)": 2,
- "no-currency|src/components/ledger/MagicEntry.tsx|MagicEntry": 1,
  "no-currency|src/components/ledger/OwnerLens.tsx|OwnerLens": 3,
  "no-currency|src/components/ledger/PivotSheetView.tsx|PivotSheetView": 6,
  "no-currency|src/components/ledger/ProfitAndLossAccountRows.tsx|ProfitAndLossAccountRows": 2,
