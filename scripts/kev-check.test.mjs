@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lockfilePackages, cveIds, kevMatches, printable } from './kev-check-lib.mjs';
+import { lockfilePackages, cveIds, kevMatches, printable, vulnIdsByPackage } from './kev-check-lib.mjs';
 
 test('installed packages come from the lockfile, once per name@version', () => {
   const lock = { packages: {
@@ -51,4 +51,18 @@ test('text from outside is printed without control characters and capped', () =>
   assert.equal(printable('pkg@1.0.0\n## forged heading\r\x1b[31m'), 'pkg@1.0.0 ## forged heading  [31m');
   assert.equal(printable('x'.repeat(10), 4), 'xxxx…');
   assert.equal(printable(undefined), '');
+});
+
+test('OSV pages are followed until no token is left, and a short answer fails the scan', async () => {
+  const pkgs = [{ name: 'a', version: '1.0.0' }, { name: 'b', version: '2.0.0' }];
+  const sent = [];
+  const pages = { undefined: { a: { vulns: [{ id: 'GHSA-1' }], next_page_token: 't1' }, b: {} }, t1: { a: { vulns: [{ id: 'GHSA-2' }], next_page_token: 't2' } }, t2: { a: { vulns: [{ id: 'GHSA-3' }] } } };
+  const ids = await vulnIdsByPackage(pkgs, async queries => {
+    sent.push(queries);
+    return queries.map(q => pages[q.page_token][q.package.name]);
+  }, 1);
+  assert.deepEqual(ids.get('a@1.0.0'), ['GHSA-1', 'GHSA-2', 'GHSA-3'], 'the vulnerability on the third page is found');
+  assert.equal(ids.has('b@2.0.0'), false);
+  assert.deepEqual(sent.slice(2).map(q => q[0].page_token), ['t1', 't2']);
+  await assert.rejects(vulnIdsByPackage(pkgs, async () => [{}]), /1 results for 2 queries/);
 });

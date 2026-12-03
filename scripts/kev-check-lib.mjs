@@ -81,3 +81,32 @@ export function printable(value, max = 300) {
   const text = String(value ?? '').replace(/\p{Cc}/gu, ' ');
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
+
+/**
+ * The OSV vulnerability ids of every package, following OSV's pagination: a result with a
+ * `next_page_token` is asked again with that token until no token comes back, so a vulnerability on a
+ * later page is never missed. `queryBatch(queries)` posts to /v1/querybatch and returns its `results`.
+ * An answer of the wrong length throws: a scan that cannot account for every package is not clean.
+ */
+export async function vulnIdsByPackage(packages, queryBatch, chunkSize = 500) {
+  const ids = new Map();
+  let pending = packages.map(pkg => ({ pkg, pageToken: undefined }));
+  for (let round = 0; pending.length; round++) {
+    if (round > 50) throw new Error('OSV kept returning more pages after 50 rounds');
+    const next = [];
+    for (let i = 0; i < pending.length; i += chunkSize) {
+      const chunk = pending.slice(i, i + chunkSize);
+      const results = await queryBatch(chunk.map(({ pkg, pageToken }) => ({
+        package: { name: pkg.name, ecosystem: 'npm' }, version: pkg.version, ...(pageToken ? { page_token: pageToken } : {}),
+      })));
+      if (!Array.isArray(results) || results.length !== chunk.length) throw new Error(`OSV answered ${results?.length ?? 'nothing'} results for ${chunk.length} queries`);
+      results.forEach((result, j) => {
+        const key = `${chunk[j].pkg.name}@${chunk[j].pkg.version}`;
+        for (const v of result?.vulns ?? []) ids.set(key, [...new Set([...(ids.get(key) ?? []), v.id])]);
+        if (result?.next_page_token) next.push({ pkg: chunk[j].pkg, pageToken: result.next_page_token });
+      });
+    }
+    pending = next;
+  }
+  return ids;
+}

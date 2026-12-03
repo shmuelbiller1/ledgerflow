@@ -6,7 +6,7 @@
  *   node scripts/kev-check.mjs            (reads package-lock.json; needs api.osv.dev and www.cisa.gov)
  */
 import fs from 'node:fs';
-import { lockfilePackages, kevMatches, printable as p } from './kev-check-lib.mjs';
+import { lockfilePackages, kevMatches, vulnIdsByPackage, printable as p } from './kev-check-lib.mjs';
 
 const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const OSV = 'https://api.osv.dev/v1';
@@ -21,18 +21,12 @@ async function json(url, init) {
 }
 
 const packages = lockfilePackages(JSON.parse(fs.readFileSync('package-lock.json', 'utf8')));
-const vulnIdsByPackage = new Map();
-for (let i = 0; i < packages.length; i += 500) {
-  const chunk = packages.slice(i, i + 500);
-  const answer = await json(`${OSV}/querybatch`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ queries: chunk.map(p => ({ package: { name: p.name, ecosystem: 'npm' }, version: p.version })) }),
-  });
-  answer.results.forEach((r, j) => { if (r.vulns?.length) vulnIdsByPackage.set(`${chunk[j].name}@${chunk[j].version}`, r.vulns.map(v => v.id)); });
-}
+const vulnIds = await vulnIdsByPackage(packages, async queries => (await json(`${OSV}/querybatch`, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }),
+})).results);
 const records = new Map();
-for (const id of new Set([...vulnIdsByPackage.values()].flat())) records.set(id, await json(`${OSV}/vulns/${encodeURIComponent(id)}`));
-const vulnsByPackage = new Map([...vulnIdsByPackage].map(([pkg, ids]) => [pkg, ids.map(id => records.get(id))]));
+for (const id of new Set([...vulnIds.values()].flat())) records.set(id, await json(`${OSV}/vulns/${encodeURIComponent(id)}`));
+const vulnsByPackage = new Map([...vulnIds].map(([pkg, ids]) => [pkg, ids.map(id => records.get(id))]));
 
 const kev = await json(KEV_URL);
 const exceptions = fs.existsSync('security-kev-exceptions.json') ? JSON.parse(fs.readFileSync('security-kev-exceptions.json', 'utf8')).exceptions ?? [] : [];
@@ -41,7 +35,7 @@ const { blocking, accepted, expired } = kevMatches({ vulnsByPackage, kev, except
 
 const lines = [
   `## Actively exploited vulnerabilities (CISA KEV, ${p(kev.catalogVersion ?? 'latest', 40)})`,
-  `${packages.length} installed packages; ${vulnIdsByPackage.size} with a known vulnerability (OSV); ${blocking.length} on the KEV list without a valid exception; ${accepted.length} accepted.`,
+  `${packages.length} installed packages; ${vulnIds.size} with a known vulnerability (OSV); ${blocking.length} on the KEV list without a valid exception; ${accepted.length} accepted.`,
   ...blocking.map(r => `- **${p(r.package)}** ${p(r.cve)} (${p(r.osv)}) — exploited, CISA due ${p(r.dueDate, 40)}${r.ransomware ? ', used in ransomware' : ''}${expired.includes(r) ? ' — its exception expired or runs past 30 days' : ''}`),
   ...accepted.map(r => `- accepted until ${p(r.expires, 40)}: ${p(r.package)} ${p(r.cve)} — ${p(r.reason)}`),
 ];
