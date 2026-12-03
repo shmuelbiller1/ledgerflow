@@ -7,7 +7,7 @@
 import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { addToDateISO, calendarDateISO, getLocalDateISO, monthBoundsISO } from '../lib/utils';
-import { civilYear } from '../lib/calendarDate';
+import { civilYear, getDateInTimezoneISO } from '../lib/calendarDate';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Workspace } from '../types';
 
@@ -51,4 +51,18 @@ test('a stored date counts in its own year on every device (AF-011: the tax year
   assert.equal(civilYear('2026-01-01T00:30:00+13:00'), 2026, 'a stored timestamp keeps its written year');
   assert.equal(civilYear(''), null);
   assert.equal(civilYear(undefined), null);
+});
+
+// R-5: the system zone's name is kept for a second, but a change of TZ (tests, the server) is read at once.
+test('the system time zone follows a TZ change at once, though its name is cached', () => {
+  const before = process.env.TZ;
+  const at = new Date('2026-06-30T20:00:00Z');
+  try {
+    process.env.TZ = 'Asia/Tokyo';
+    assert.equal(getDateInTimezoneISO(at), '2026-07-01');
+    process.env.TZ = 'America/Los_Angeles';
+    assert.equal(getDateInTimezoneISO(at), '2026-06-30');
+  } finally {
+    if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+  }
 });

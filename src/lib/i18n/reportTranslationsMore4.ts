@@ -566,6 +566,8 @@ export const FIFTH_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.rov.bucket.blocked', en: 'Blocked', he: 'חסום' },
   { key: 'r.rov.bucket.undecided', en: 'Undecided', he: 'ללא הכרעה' },
   { key: 'r.rov.caption', en: 'Rule evaluation summary per entry', he: 'סיכום הערכת חוקי מס לכל רשומה' },
+  { key: 'r.rov.show-more', en: 'Show more entries ({shown} of {total})', he: 'הצגת רשומות נוספות ({shown} מתוך {total})' },
+  { key: 'r.rov.show-all', en: 'Show all {total} entries', he: 'הצגת כל {total} הרשומות' },
   { key: 'r.rov.empty.title', en: 'No entries to evaluate in this period', he: 'אין רשומות להערכה בתקופה זו' },
   { key: 'r.rov.empty.desc', en: 'Configure your tax profile in Settings → Tax profiles or record an invoice or bill in the selected period.', he: 'הגדירו פרופיל מס בהגדרות ← פרופילי מס או רשמו חשבונית או חשבון ספק בתקופה שנבחרה.' },
   { key: 'r.rov.col.entry', en: 'Entry', he: 'רשומה' },
