@@ -86,6 +86,9 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   // only real e-mail syntax is exempt, never a tag with a handler (Codex on #1144)
   refused(() => assertStorableFile(dataUrl('text/plain', 'note<body/onload=alert(1)//@x>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/plain', 'a <img src=x onerror=1 a@b.co>')), /web page or a script/);
+  // an address in the middle of a tag cannot hide it, and none can be cut out to join two halves
+  refused(() => assertStorableFile(dataUrl('text/plain', '<scr<a@b.co>ipt>alert(1)</script>')), /web page or a script/);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/plain', 'To: <a@b.co>, <c.d@e.example>')));
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);

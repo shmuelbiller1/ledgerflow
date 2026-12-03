@@ -101,7 +101,15 @@ function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'k
   // an e-mail address in angle brackets (John <john@example.com>) is not a tag to a browser
   // only real address syntax: letters, digits and . _ % + - around one @ and a dotted domain — never
   // "/", "=", "(" or spaces, so <body/onload=alert(1)//@x> stays a tag (Codex on #1144)
-  return /<[a-z!?/]/i.test(text.replace(/<[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+>/gi, ''));
+  // Each "<" is judged where it stands — nothing is cut out of the text first, so no two pieces can join
+  // into a new tag (CodeQL js/incomplete-multi-character-sanitization).
+  const tagStart = /<[a-z!?/]/gi;
+  const address = /<[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+>/iy;
+  for (let m = tagStart.exec(text); m; m = tagStart.exec(text)) {
+    address.lastIndex = m.index;
+    if (!address.test(text)) return true;
+  }
+  return false;
 }
 
 /** Mostly printable characters: a text file, not a binary one that happens to contain "<a". */
