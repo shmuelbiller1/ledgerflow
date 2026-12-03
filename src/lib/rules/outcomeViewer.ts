@@ -326,6 +326,21 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
   );
 }
 
+function pushEvaluatedLineOutcome(
+  outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }>,
+  selected: { activeRules: Array<Rule<TaxEffect>>; conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> },
+  snapshot: ComposedFacts,
+  date: string,
+): void {
+  const evaluated = evaluateRules(selected.activeRules, snapshot, { date, scope: 'line' });
+  outcomes.push({
+    scope: 'line',
+    outcome: selected.conditionalBlocked.length > 0
+      ? { ...evaluated, blocked: [...evaluated.blocked, ...selected.conditionalBlocked] }
+      : evaluated,
+  });
+}
+
 function finalizeEntry(
   id: string,
   kind: OutcomeEntryKind,
@@ -522,7 +537,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         lineSnapshots.push(lineComposed);
         const unitPriceUsdCents = resolveLineUnitPriceUsdCents(line, inv, bookCur);
         const excludeDomesticUs = isUsForeignExport(lineComposed, effectiveDestCountry);
-        const { activeRules, conditionalBlocked } = selectInvoiceLineRules(
+        const selected = selectInvoiceLineRules(
           rules,
           lineComposed,
           date,
@@ -531,13 +546,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
           unitPriceUsdCents,
           excludeDomesticUs,
         );
-        const evaluated = evaluateRules(activeRules, lineComposed, { date, scope: 'line' });
-        outcomes.push({
-          scope: 'line',
-          outcome: conditionalBlocked.length > 0
-            ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
-            : evaluated,
-        });
+        pushEvaluatedLineOutcome(outcomes, selected, lineComposed, date);
       }
       for (const docSnapshot of docCache.values()) {
         const docRules = isUsForeignExport(docSnapshot, effectiveDestCountry) ? nonHolidayNonUsRules : nonHolidayRules;
@@ -547,22 +556,8 @@ export function evaluateWorkspaceRuleOutcomes(input: {
       const docComposed = composeInvoiceForDims(documentEntityLabels(inv));
       lineSnapshots.push(docComposed);
       const excludeDomesticUs = isUsForeignExport(docComposed, effectiveDestCountry);
-      const { activeRules, conditionalBlocked } = selectInvoiceLineRules(
-        rules,
-        docComposed,
-        date,
-        undefined,
-        undefined,
-        null,
-        excludeDomesticUs,
-      );
-      const evaluated = evaluateRules(activeRules, docComposed, { date, scope: 'line' });
-      outcomes.push({
-        scope: 'line',
-        outcome: conditionalBlocked.length > 0
-          ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
-          : evaluated,
-      });
+      const selected = selectInvoiceLineRules(rules, docComposed, date, undefined, undefined, null, excludeDomesticUs);
+      pushEvaluatedLineOutcome(outcomes, selected, docComposed, date);
       const docRules = excludeDomesticUs ? nonHolidayNonUsRules : nonHolidayRules;
       outcomes.push({ scope: 'document', outcome: evaluateRules(docRules, docComposed, { date, scope: 'document' }) });
     }
@@ -626,14 +621,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         const lineComposed = mergeDocumentFacts(docForLine, lineExtra);
         lineSnapshots.push(lineComposed);
         const billCat = resolveBillLineTaxCategory(line, itemById);
-        const { activeRules, conditionalBlocked } = selectBillLineRules(rules, lineComposed, date, billCat);
-        const evaluated = evaluateRules(activeRules, lineComposed, { date, scope: 'line' });
-        outcomes.push({
-          scope: 'line',
-          outcome: conditionalBlocked.length > 0
-            ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
-            : evaluated,
-        });
+        pushEvaluatedLineOutcome(outcomes, selectBillLineRules(rules, lineComposed, date, billCat), lineComposed, date);
       }
       for (const docSnapshot of docCache.values()) {
         outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docSnapshot, { date, scope: 'document' }) });
@@ -641,14 +629,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     } else {
       const docComposed = composeBillForDims(documentEntityLabels(bill));
       lineSnapshots.push(docComposed);
-      const { activeRules, conditionalBlocked } = selectBillLineRules(rules, docComposed, date, undefined);
-      const evaluated = evaluateRules(activeRules, docComposed, { date, scope: 'line' });
-      outcomes.push({
-        scope: 'line',
-        outcome: conditionalBlocked.length > 0
-          ? { ...evaluated, blocked: [...evaluated.blocked, ...conditionalBlocked] }
-          : evaluated,
-      });
+      pushEvaluatedLineOutcome(outcomes, selectBillLineRules(rules, docComposed, date, undefined), docComposed, date);
       outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docComposed, { date, scope: 'document' }) });
     }
 

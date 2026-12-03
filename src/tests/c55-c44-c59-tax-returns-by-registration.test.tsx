@@ -28,6 +28,47 @@ afterEach(() => {
   mock.restoreAll();
 });
 
+function seedViewWorkspace(opts: {
+  currency: string;
+  taxProfiles: TaxProfiles;
+  invoices?: Array<Record<string, unknown>>;
+  isGuest?: boolean;
+  withWorldDimension?: boolean;
+}): string {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: opts.isGuest ?? true,
+    workspaces: [{
+      ...ws,
+      currency: opts.currency,
+      ...(opts.withWorldDimension ? { dimensions: [{ id: 'world', name: 'World' }] as unknown as NonNullable<typeof ws.dimensions> } : {}),
+      taxProfiles: opts.taxProfiles,
+    }],
+  });
+  useLedgerStore.setState({
+    invoices: (opts.invoices ?? []).map(inv => ({ workspaceId: ws.id, ...inv })) as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [],
+    creditNotes: [],
+    vendorCredits: [],
+    customers: [],
+    accounts: [],
+  });
+  return ws.id;
+}
+
+function captureCsvBlobs(): string[] {
+  const blobs: string[] = [];
+  mock.method(URL, 'createObjectURL', (blob: Blob) => {
+    void blob.text().then(t => blobs.push(t));
+    return 'blob:trr';
+  });
+  mock.method(URL, 'revokeObjectURL', () => {});
+  mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+  return blobs;
+}
+
 const SAMPLE_PROFILES: TaxProfiles = {
   books: {
     name: 'Acme IL Ltd',
@@ -147,24 +188,15 @@ for (const { currency, subtotal, tax, expectedCsvNet } of [
   { currency: 'KWD', subtotal: 10_000, tax: 1_800, expectedCsvNet: '1.800' },
 ]) {
   test(`C-44 & C-59: TaxReturnsByRegistrationView renders and exports CSV in ${currency}`, async () => {
-    setComponentWorkspace('accountant');
-    markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
-    const ws = useAuthStore.getState().getCurrentWorkspace()!;
-    useAuthStore.setState({
-      isGuest: true,
-      workspaces: [{
-        ...ws,
-        currency,
-        taxProfiles: {
-          books: {
-            name: 'Books Entity',
-            place: { country: 'IL' },
-            registrations: [{ kind: 'vat', number: '515000999', place: { country: 'IL' }, filing: 'monthly' }],
-          },
+    seedViewWorkspace({
+      currency,
+      taxProfiles: {
+        books: {
+          name: 'Books Entity',
+          place: { country: 'IL' },
+          registrations: [{ kind: 'vat', number: '515000999', place: { country: 'IL' }, filing: 'monthly' }],
         },
-      }],
-    });
-    useLedgerStore.setState({
+      },
       invoices: [{
         id: `inv-${currency}`,
         invoiceNumber: 'INV-1',
@@ -179,21 +211,9 @@ for (const { currency, subtotal, tax, expectedCsvNet } of [
         amountCents: subtotal + tax,
         taxTreatment: 'standard',
         items: [],
-      }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
-      bills: [],
-      creditNotes: [],
-      vendorCredits: [],
-      customers: [],
-      accounts: [],
+      }],
     });
-
-    const blobs: string[] = [];
-    mock.method(URL, 'createObjectURL', (blob: Blob) => {
-      void blob.text().then(t => blobs.push(t));
-      return 'blob:trr';
-    });
-    mock.method(URL, 'revokeObjectURL', () => {});
-    mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+    const blobs = captureCsvBlobs();
 
     render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
     await waitFor(() => assert.ok(screen.getByText(/Calculation only/)));
@@ -208,24 +228,15 @@ for (const { currency, subtotal, tax, expectedCsvNet } of [
 }
 
 test('C-44 & C-59: US sales-tax permit on JPY books formats USD output as USD and flags unconverted JPY docs', async () => {
-  setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{
-      ...ws,
-      currency: 'JPY',
-      taxProfiles: {
-        books: {
-          name: 'Tokyo US Seller',
-          place: { country: 'US', state: 'TX' },
-          registrations: [{ kind: 'sales_tax', number: 'TX-888', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
-        },
+  seedViewWorkspace({
+    currency: 'JPY',
+    taxProfiles: {
+      books: {
+        name: 'Tokyo US Seller',
+        place: { country: 'US', state: 'TX' },
+        registrations: [{ kind: 'sales_tax', number: 'TX-888', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
       },
-    }],
-  });
-  useLedgerStore.setState({
+    },
     invoices: [{
       id: 'inv-usd-on-jpy',
       number: 'INV-US-1',
@@ -241,21 +252,9 @@ test('C-44 & C-59: US sales-tax permit on JPY books formats USD output as USD an
       taxTreatment: 'standard',
       metadata: { taxPlace: { country: 'US', state: 'TX' } },
       items: [],
-    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
-    bills: [],
-    creditNotes: [],
-    vendorCredits: [],
-    customers: [],
-    accounts: [],
+    }],
   });
-
-  const blobs: string[] = [];
-  mock.method(URL, 'createObjectURL', (blob: Blob) => {
-    void blob.text().then(t => blobs.push(t));
-    return 'blob:trr-usd';
-  });
-  mock.method(URL, 'revokeObjectURL', () => {});
-  mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+  const blobs = captureCsvBlobs();
 
   render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
   await waitFor(() => assert.ok(screen.getAllByText('$41.25').length >= 1));
@@ -300,30 +299,16 @@ test('C-44 & C-59: US sales-tax permit on JPY books formats USD output as USD an
 });
 
 test('C-44 & C-59: failed filed-history disables CSV, offers retry, and succeeds on retry', async () => {
-  setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
+  seedViewWorkspace({
     isGuest: false,
-    workspaces: [{
-      ...ws,
-      currency: 'ILS',
-      taxProfiles: {
-        books: {
-          name: 'Tel Aviv Co',
-          place: { country: 'IL' },
-          registrations: [{ kind: 'vat', number: '516000111', place: { country: 'IL' }, filing: 'monthly' }],
-        },
+    currency: 'ILS',
+    taxProfiles: {
+      books: {
+        name: 'Tel Aviv Co',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '516000111', place: { country: 'IL' }, filing: 'monthly' }],
       },
-    }],
-  });
-  useLedgerStore.setState({
-    invoices: [],
-    bills: [],
-    creditNotes: [],
-    vendorCredits: [],
-    customers: [],
-    accounts: [],
+    },
   });
 
   let attempts = 0;
@@ -405,32 +390,23 @@ test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->
   assert.equal(usRow.status, 'open');
 
   // 2. Selecting the complete IL registration still keeps the summary Export CSV disabled when the US registration has unconverted docs
-  setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{
-      ...ws,
-      currency: 'JPY',
-      dimensions: [{ id: 'world', name: 'World' }] as unknown as NonNullable<typeof ws.dimensions>,
-      taxProfiles: {
-        books: {
-          name: 'Tokyo Group',
-          place: { country: 'IL' },
-          registrations: [{ kind: 'vat', number: '519000222', place: { country: 'IL' }, filing: 'monthly' }],
-        },
-        labels: {
-          'world:us': {
-            name: 'US Branch',
-            place: { country: 'US', state: 'TX' },
-            registrations: [{ kind: 'sales_tax', number: 'TX-999', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
-          },
+  seedViewWorkspace({
+    currency: 'JPY',
+    withWorldDimension: true,
+    taxProfiles: {
+      books: {
+        name: 'Tokyo Group',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '519000222', place: { country: 'IL' }, filing: 'monthly' }],
+      },
+      labels: {
+        'world:us': {
+          name: 'US Branch',
+          place: { country: 'US', state: 'TX' },
+          registrations: [{ kind: 'sales_tax', number: 'TX-999', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
         },
       },
-    }],
-  });
-  useLedgerStore.setState({
+    },
     invoices: [{
       id: 'inv-eur-on-jpy',
       invoiceNumber: 'US-EUR-1',
@@ -447,12 +423,7 @@ test('C-44 & C-59: USD invoice on JPY books keeps exact USD cents (ignores USD->
       amountCents: 5_500,
       metadata: { taxPlace: { country: 'US', state: 'TX' } },
       items: [],
-    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
-    bills: [],
-    creditNotes: [],
-    vendorCredits: [],
-    customers: [],
-    accounts: [],
+    }],
   });
 
   render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
@@ -652,27 +623,17 @@ test('C-44 & C-59: preserves parent invoice line-level seller labels on converte
 });
 
 test('C-44 & C-59: disables return-box and summary CSV exports when a US sale has no destination state recorded', async () => {
-  setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{
-      ...ws,
-      currency: 'USD',
-      taxProfiles: {
-        books: {
-          name: 'US Seller',
-          place: { country: 'US', state: 'TX' },
-          registrations: [{ kind: 'sales_tax', number: 'TX-555', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
-        },
+  seedViewWorkspace({
+    currency: 'USD',
+    taxProfiles: {
+      books: {
+        name: 'US Seller',
+        place: { country: 'US', state: 'TX' },
+        registrations: [{ kind: 'sales_tax', number: 'TX-555', place: { country: 'US', state: 'TX' }, filing: 'quarterly' }],
       },
-    }],
-  });
-  useLedgerStore.setState({
+    },
     invoices: [{
       id: 'inv-us-unplaced',
-      workspaceId: ws.id,
       invoiceNumber: 'US-UNPLACED-1',
       customerId: 'c1',
       customerName: 'Mystery US Buyer',
@@ -685,12 +646,7 @@ test('C-44 & C-59: disables return-box and summary CSV exports when a US sale ha
       amountCents: 10_800,
       metadata: { taxPlace: { country: 'US' } },
       items: [],
-    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
-    bills: [],
-    creditNotes: [],
-    vendorCredits: [],
-    customers: [],
-    accounts: [],
+    }],
   });
 
   render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);

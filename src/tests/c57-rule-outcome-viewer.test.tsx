@@ -359,7 +359,7 @@ test('C-57: multi-line invoices and bills compose profile facts per line dimensi
   };
   const items = [{ id: 'it-shirt', name: 'Shirt', productTaxCategory: 'clothing' }];
 
-  const forward = evaluateWorkspaceRuleOutcomes({
+  const runOrder = (invWorlds: string[], billWorlds: string[]) => evaluateWorkspaceRuleOutcomes({
     startDate: '2026-05-01',
     endDate: '2026-05-31',
     profiles,
@@ -369,10 +369,7 @@ test('C-57: multi-line invoices and bills compose profile facts per line dimensi
       number: 'INV-MULTI',
       status: 'sent',
       date: '2026-05-20',
-      items: [
-        { itemId: 'it-shirt', dimensions: { world: 'ny' } },
-        { itemId: 'it-shirt', dimensions: { world: 'nj' } },
-      ],
+      items: invWorlds.map(w => ({ itemId: 'it-shirt', dimensions: { world: w } })),
     }],
     bills: [{
       id: 'bill-tx-wa',
@@ -381,41 +378,12 @@ test('C-57: multi-line invoices and bills compose profile facts per line dimensi
       date: '2026-05-20',
       amountCents: 20_000,
       taxAmountCents: 0,
-      splits: [
-        { itemId: 'it-shirt', dimensions: { world: 'tx' } },
-        { itemId: 'it-shirt', dimensions: { world: 'wa' } },
-      ],
+      splits: billWorlds.map(w => ({ itemId: 'it-shirt', dimensions: { world: w } })),
     }],
   });
 
-  const reversed = evaluateWorkspaceRuleOutcomes({
-    startDate: '2026-05-01',
-    endDate: '2026-05-31',
-    profiles,
-    items,
-    invoices: [{
-      id: 'inv-ny-nj',
-      number: 'INV-MULTI',
-      status: 'sent',
-      date: '2026-05-20',
-      items: [
-        { itemId: 'it-shirt', dimensions: { world: 'nj' } },
-        { itemId: 'it-shirt', dimensions: { world: 'ny' } },
-      ],
-    }],
-    bills: [{
-      id: 'bill-tx-wa',
-      number: 'BILL-MULTI',
-      status: 'approved',
-      date: '2026-05-20',
-      amountCents: 20_000,
-      taxAmountCents: 0,
-      splits: [
-        { itemId: 'it-shirt', dimensions: { world: 'wa' } },
-        { itemId: 'it-shirt', dimensions: { world: 'tx' } },
-      ],
-    }],
-  });
+  const forward = runOrder(['ny', 'nj'], ['tx', 'wa']);
+  const reversed = runOrder(['nj', 'ny'], ['wa', 'tx']);
 
   const invFwd = forward.find(e => e.id === 'invoice:inv-ny-nj')!;
   const invRev = reversed.find(e => e.id === 'invoice:inv-ny-nj')!;
