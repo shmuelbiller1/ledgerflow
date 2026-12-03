@@ -148,4 +148,19 @@ describe('Support thread compatibility on PostgreSQL', { skip: !url && 'LF_TEST_
     assert.equal((await audits('SUPPORT_TICKET_STATUS_CHANGE')).size, statusAudits + 1);
     assert.equal((await ticket().get()).data()?.unreadForUser, true);
   });
+  test('G-15: platform support tags a ticket (sorted, de-duplicated, lower-case); members cannot; bad tags are refused', async () => {
+    const path = 'commands/support.tags';
+    const tagAudits = (await audits('SUPPORT_TICKET_TAGS_CHANGE')).size;
+    const input = { ticketId, tags: ['Invoices', 'bug', 'bug '] };
+    assert.equal((await request('POST', path, member, { input }, 'tag-1')).body.code, 'ADMIN_REQUIRED');
+    const done = await request('POST', path, admin, { input }, 'tag-1');
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.deepEqual((await ticket().get()).data()?.tags, ['bug', 'invoices']);
+    assert.equal((await audits('SUPPORT_TICKET_TAGS_CHANGE')).size, tagAudits + 1);
+    assert.equal((await request('POST', path, admin, { input: { ticketId, tags: ['<script>'] } }, 'tag-2')).status, 400);
+    assert.equal((await request('POST', path, admin, { input: { ticketId, tags: Array.from({ length: 11 }, (_, n) => `t${n}`) } }, 'tag-3')).status, 400);
+    const cleared = await request('POST', path, admin, { input: { ticketId, tags: [] } }, 'tag-4');
+    assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+    assert.deepEqual((await ticket().get()).data()?.tags, []);
+  });
 });

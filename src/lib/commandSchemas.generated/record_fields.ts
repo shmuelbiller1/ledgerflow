@@ -19,8 +19,8 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "id": COMMAND_SCHEMA_PARTS.part107,
-    "fields": COMMAND_SCHEMA_PARTS.part273,
-    "expected": COMMAND_SCHEMA_PARTS.part273
+    "fields": COMMAND_SCHEMA_PARTS.part274,
+    "expected": COMMAND_SCHEMA_PARTS.part274
   },
   "required": [
     "collection",

@@ -42,7 +42,7 @@ const TABLES: Record<string, [string, string[]]> = {
   customers: ['Customer', ['portalToken', 'portalTokenAt']],
   chartAccounts: ['ChartAccount', []],
   projects: ['Project', []],
-  supportTickets: ['SupportTicket', []],
+  supportTickets: ['SupportTicket', ['tags']],
   // credit notes and vendor credits are saved through POST /api/v1/transactions/bulk
   creditNotes: ['CreditNote', ['exchangeRate', 'tags', 'metadata', 'taxAmountCents', 'taxInclusive', 'taxVersion', 'taxTreatment', 'refundedCents', 'returnedGoods']],
   vendorCredits: ['VendorCredit', ['exchangeRate', 'tags', 'metadata', 'taxAmountCents', 'taxInclusive', 'taxVersion', 'taxTreatment', 'refundedCents', 'returnedGoods']],

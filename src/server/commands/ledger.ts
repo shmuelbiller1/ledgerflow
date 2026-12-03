@@ -59,6 +59,8 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   dated: 'transaction.date',
   capacity: 'transactions',
   operationType: 'TRANSACTION_CREATE',
+  // #1123 (S-5): a headerless retry through /api/v1/commands replays, as on POST /api/v1/transactions (ID-01)
+  implicitIdempotency: true,
   prepare: prepareJournal,
   async handler(ctx, tx) {
     const prepared = ctx.prepared as JournalPrepared;

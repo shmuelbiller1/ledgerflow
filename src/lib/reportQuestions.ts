@@ -15,6 +15,10 @@ export const REPORT_QUESTIONS: Readonly<Record<string, { en: string; he: string 
   'sales-trends': { en: 'Are sales going up?', he: 'האם המכירות עולות?' },
   'gross-profit-by-customer': { en: 'Which customers earn me the most?', he: 'אילו לקוחות מרוויחים לי הכי הרבה?' },
   compare: { en: 'How does one thing compare with another?', he: 'איך דבר אחד משתווה לאחר?' },
+  'tax-returns-by-registration': { en: 'What is open, ready, or filed for each tax registration?', he: 'מה פתוח, מוכן או הוגש לכל רישום מס?' },
+  'sales-tax-by-place': { en: 'How much taxable, exempt, and tax did I bill in each state and city?', he: 'כמה מכירות חייבות, פטורות ומס חויבו בכל מדינה ועיר?' },
+  'rule-outcomes': { en: 'Which tax rules applied, were overridden, or were blocked on each entry?', he: 'אילו חוקי מס חלו, נדחו או נחסמו בכל רשומה?' },
+  'il-allocation-numbers': { en: 'Which Israeli invoices still need a 9-digit allocation number?', he: 'באילו חשבוניות בישראל עדיין חסר מספר הקצאה בן 9 ספרות?' },
 };
 
 /** The question in this language, or "" for a report without one. */

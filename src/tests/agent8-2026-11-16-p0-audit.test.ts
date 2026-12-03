@@ -683,8 +683,17 @@ describe('Agent #8 (2026-11-16) — Live PostgreSQL P0/P1 Security & Accounting 
     }, { getDb: () => db });
     assert.equal(first.ok, true);
 
-    const dup = await executeCommand(fakeReq(owner, validJournal), fakeRes(), {
+    // #1123: the very same request again is a retry and replays the stored result (one entry)
+    const retry = await executeCommand(fakeReq(owner, validJournal), fakeRes(), {
       definition: journalCreateCommand, workspaceId: ws, input: validJournal,
+    }, { getDb: () => db });
+    assert.equal(retry.ok, true);
+    assert.equal(retry.replayed, true);
+
+    // a different entry reusing that ID is a conflict
+    const dupJournal = { transaction: { ...validJournal.transaction, description: 'Office fee (second entry, same id)' } };
+    const dup = await executeCommand(fakeReq(owner, dupJournal), fakeRes(), {
+      definition: journalCreateCommand, workspaceId: ws, input: dupJournal,
     }, { getDb: () => db });
     assert.equal(dup.ok, false);
     assert.equal(dup.status, 409, 'Duplicate transaction ID must return 409 Conflict, not 500');

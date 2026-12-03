@@ -54,7 +54,7 @@ import {
 } from '../savedLists';
 import { stageDefineCommand, stageMoveCommand } from '../stages';
 import { supportMessageCommand, supportStatusCommand, supportTicketCommand } from '../support';
-import { supportPlatformStatusCommand, supportThreadReplyCommand } from '../supportThreads';
+import { supportPlatformStatusCommand, supportThreadReplyCommand, supportTicketTagsCommand } from '../supportThreads';
 import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../tasks';
 import {
   timeInvoiceCommand,
@@ -119,6 +119,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   supportStatusCommand,
   supportThreadReplyCommand,
   supportPlatformStatusCommand,
+  supportTicketTagsCommand,
   billingRecordComputeCommand,
   inviteAcceptCommand,
   auditAppendCommand,
