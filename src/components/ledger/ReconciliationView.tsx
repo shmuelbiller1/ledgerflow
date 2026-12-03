@@ -17,6 +17,7 @@ import BankLineActionDialog from './BankLineActionDialog';
 import BankLineName from '../ui/BankLineName';
 import InlineEdit from '../ui/InlineEdit';
 import { runCommand } from '../../lib/runCommand';
+import { guestSession, writeGuestBatch } from '../../lib/db/guestDatabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
@@ -38,7 +39,10 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const canWriteNotes = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
  // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
  const saveBankLineNote = async (id: string, notes: string) => {
-   await runCommand({ path: `/api/v1/transactions/bank-lines/${encodeURIComponent(id)}`, method: 'PATCH', body: { workspaceId, notes } });
+   // the sample company has no server: its note is written to the session's own copy of the books
+   const sampleSession = guestSession();
+   if (sampleSession) writeGuestBatch([{ op: 'update', table: 'bankLines', id, data: { notes } }], sampleSession);
+   else await runCommand({ path: `/api/v1/transactions/bank-lines/${encodeURIComponent(id)}`, method: 'PATCH', body: { workspaceId, notes } });
    const { bankLines, setBankLines } = useLedgerStore.getState();
    setBankLines(bankLines.map(line => (line.id === id ? { ...line, notes } : line)));
  };

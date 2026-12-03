@@ -14,6 +14,7 @@ import { useUIStore } from '../stores/useUIStore';
 import type { BankStatementLine } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { endGuestDatabase, guestRows, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
 
 const accounts = [
   makeChartAccount({ id: 'bank', name: 'Business Checking', type: 'asset', category: 'Cash' }),
@@ -270,6 +271,24 @@ describe('Bank reconciliation screen', () => {
     const coffee = screen.getByText('Coffee shop').closest('[role="presentation"]') as HTMLElement;
     assert.ok(within(coffee).getByText('Receipt in Drive'));
     assert.equal(within(coffee).queryByTitle('Click to edit note on bank line coffee shop'), null);
+  });
+
+  test('I-22: in the sample company a bank-line note is saved in the session\'s own books, not sent to the server', async () => {
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    startGuestDatabase();
+    initializeGuestDatabase({ bankLines: { b3: { ...bankLines[2], workspaceId: 'guest' } } });
+    try {
+      render(<Reconciliation />);
+      const coffee = screen.getByText('Coffee shop').closest('[role="presentation"]') as HTMLElement;
+      await click(within(coffee).getByTitle('Click to edit note on bank line coffee shop'));
+      const input = within(coffee).getByLabelText('Note on bank line Coffee shop');
+      fireEvent.change(input, { target: { value: 'Sample note' } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+      await waitFor(() => assert.equal(guestRows('bankLines').find(r => r.id === 'b3')?.data.notes, 'Sample note'));
+      assert.equal(calls.length, 0, 'nothing goes to the server');
+    } finally {
+      endGuestDatabase();
+    }
   });
 
   test('suggested pairs: review and apply them', async () => {

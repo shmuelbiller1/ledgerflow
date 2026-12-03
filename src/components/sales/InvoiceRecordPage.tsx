@@ -325,7 +325,10 @@ export default function InvoiceRecordPage({
                 display={invoice.date ? formatDate(invoice.date) : 'Set invoice date'}
                 label={`Date of ${invLabel}`}
                 canEdit={canEdit && isDraft}
-                onSave={v => updateEntity('invoices', invoice.id, { date: String(v) }, 'Invoice date saved')}
+                onSave={async v => {
+                  // updateEntity reports a refusal by returning false; throwing keeps the typed date open for a retry
+                  if (!(await updateEntity('invoices', invoice.id, { date: String(v) }, 'Invoice date saved'))) throw new Error('The invoice date was not saved');
+                }}
                 className="font-semibold text-[var(--text)]"
               />
             </div>

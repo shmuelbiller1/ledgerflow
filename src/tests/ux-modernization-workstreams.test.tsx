@@ -228,6 +228,27 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
     assert.ok(screen.getByRole('heading', { name: 'Invoice not found' }));
   });
 
+  test('I-22: a refused invoice-date save keeps the typed date open for a retry', async () => {
+    stubFetch(500);
+    useLedgerStore.setState({
+      customers: [{ id: 'c1', uid: 'test-user', workspaceId: 'component-workspace', name: 'Acme Corp', status: 'active', balanceCents: 0 }],
+      invoices: [{
+        id: 'inv-draft', uid: 'test-user', workspaceId: 'component-workspace', customerId: 'c1',
+        customerName: 'Acme Corp', number: '1043', amountCents: 20000,
+        date: '2026-10-02', dueDate: '2026-11-01', status: 'draft', items: [],
+      }],
+    });
+    render(
+      <InvoiceRecordPage invoiceId="inv-draft" onBack={() => {}} onEdit={() => {}} onSendEmail={() => {}} onReceivePayment={() => {}}
+        onPreviewPdf={() => {}} onDownloadPdf={() => {}} onVoid={() => {}} onOpenCustomer={() => {}} />,
+    );
+    await act(async () => { fireEvent.click(screen.getByTitle('Click to edit date of invoice 1043')); });
+    const input = screen.getByLabelText('Date of Invoice 1043') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '2026-10-05' } });
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    await waitFor(() => assert.equal((screen.getByLabelText('Date of Invoice 1043') as HTMLInputElement).value, '2026-10-05'));
+  });
+
   test('Sales screen opens InvoiceRecordPage when an invoice link is clicked and returns to list', () => {
     useLedgerStore.setState({
       customers: [{ id: 'c1', uid: 'test-user', workspaceId: 'component-workspace', name: 'Acme Corp', status: 'active', balanceCents: 15000 }],
