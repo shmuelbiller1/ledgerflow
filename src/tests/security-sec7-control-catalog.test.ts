@@ -11,9 +11,11 @@ import { getDb } from '../server/db/firestore';
 /**
  * SEC-7 batches 1-2 of docs/security/control-catalog.json, assessed against the tests that pin
  * them: batch 1 the fourteen `Financial logic` controls (DEF-096…106, 153, 165 — all PASS), batch
- * 2 the `Identity & session`, `Authorization` and `Files & content` categories (30 PASS, the
- * DEF-078 Cache-Control gap FAIL → P0 with the pinned LF-04 finding as its tracking record, and
- * 3 NOT_APPLICABLE session/cookie/OAuth surfaces owned by Supabase GoTrue). The catalog carries
+ * 2 the `Identity & session`, `Authorization` and `Files & content` categories (26 PASS, 3 FAIL —
+ * DEF-078 Cache-Control on authenticated PDF bytes P0 with the pinned LF-04 finding as its
+ * tracking record; DEF-043 revoked-session tokens usable until expiry P1; DEF-079 no
+ * quarantine/AV scan of stored attachments P1 — and 5 NOT_APPLICABLE session/cookie/OAuth
+ * surfaces owned by Supabase GoTrue or absent). The catalog carries
  * the per-control evidence (status, priority re-ranked so only a FAILING control is P0, the
  * proving files); this suite keeps it honest: an assessed control's evidence tests must exist,
  * statusCounts must match the actual distribution, a PASS must never stay P0, and the unassessed
@@ -47,13 +49,13 @@ const BATCH1_IDS = ['DEF-096', 'DEF-097', 'DEF-098', 'DEF-099', 'DEF-100', 'DEF-
 
 /** Batch 2 (Identity & session, Authorization, Files & content): expected status per control. */
 const BATCH2_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
-  'DEF-040': 'PASS', 'DEF-041': 'PASS', 'DEF-042': 'NOT_APPLICABLE', 'DEF-043': 'PASS', 'DEF-044': 'NOT_APPLICABLE',
+  'DEF-040': 'PASS', 'DEF-041': 'PASS', 'DEF-042': 'NOT_APPLICABLE', 'DEF-043': 'FAIL', 'DEF-044': 'NOT_APPLICABLE',
   'DEF-045': 'NOT_APPLICABLE', 'DEF-046': 'PASS', 'DEF-047': 'PASS', 'DEF-048': 'NOT_APPLICABLE', 'DEF-049': 'PASS',
   'DEF-050': 'PASS', 'DEF-152': 'PASS', 'DEF-154': 'NOT_APPLICABLE',
   'DEF-051': 'PASS', 'DEF-052': 'PASS', 'DEF-053': 'PASS', 'DEF-054': 'PASS', 'DEF-055': 'PASS', 'DEF-056': 'PASS',
-  'DEF-057': 'PASS', 'DEF-058': 'PASS', 'DEF-059': 'NOT_APPLICABLE', 'DEF-060': 'PASS',
+  'DEF-057': 'PASS', 'DEF-058': 'PASS', 'DEF-059': 'PASS', 'DEF-060': 'PASS',
   'DEF-070': 'PASS', 'DEF-071': 'PASS', 'DEF-072': 'PASS', 'DEF-073': 'PASS', 'DEF-074': 'PASS', 'DEF-075': 'PASS',
-  'DEF-076': 'PASS', 'DEF-077': 'PASS', 'DEF-078': 'FAIL', 'DEF-079': 'PASS', 'DEF-155': 'PASS',
+  'DEF-076': 'PASS', 'DEF-077': 'PASS', 'DEF-078': 'FAIL', 'DEF-079': 'FAIL', 'DEF-155': 'PASS',
 };
 
 const evidenceFileExists = (test: string): boolean => {
@@ -99,8 +101,8 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
           assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
         }
       } else if (expected === 'FAIL') {
-        assert.equal(c.priority, 'P0', `${id}: the owner rule — only a FAILING control is P0`);
-        assert.ok(c.trackingIssue, `${id}: a FAIL carries its tracking record`);
+        assert.ok(c.priority === 'P0' || c.priority === 'P1', `${id}: a FAIL carries P0 (direct reachability) or P1 (contained blast radius) — and only a FAIL may be P0`);
+        assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
         assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
         assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
         for (const test of c.evidenceTests!) {
