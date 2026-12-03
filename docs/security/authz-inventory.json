@@ -18845,7 +18845,7 @@
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "1a40e37a40f7c7b57c340137acbf3c832dd2d8f8b2df1d7f3c9c78f2ff6bcede",
+      "fingerprint": "dc14ae151fc0451ee42514853161538e4199720977febd854f80c559958cba95",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18879,7 +18879,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "1a40e37a40f7c7b57c340137acbf3c832dd2d8f8b2df1d7f3c9c78f2ff6bcede",
+      "fingerprint": "dc14ae151fc0451ee42514853161538e4199720977febd854f80c559958cba95",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18913,7 +18913,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "1a40e37a40f7c7b57c340137acbf3c832dd2d8f8b2df1d7f3c9c78f2ff6bcede",
+      "fingerprint": "dc14ae151fc0451ee42514853161538e4199720977febd854f80c559958cba95",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19779,7 +19779,7 @@
       "operation": "inventory.categoryrename",
       "source": "src/server/commands/inventoryItems.ts",
       "line": 1,
-      "fingerprint": "fc79fa9697315a3ae01f7937b3a22851db62e198b6531c26293c5408150656f7",
+      "fingerprint": "a06e38de9899f9236784cdaa81456b88e8ada0f698ab51ea6aac2777121841c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19813,7 +19813,7 @@
       "operation": "inventoryitem.delete",
       "source": "src/server/commands/inventoryItems.ts",
       "line": 1,
-      "fingerprint": "fc79fa9697315a3ae01f7937b3a22851db62e198b6531c26293c5408150656f7",
+      "fingerprint": "a06e38de9899f9236784cdaa81456b88e8ada0f698ab51ea6aac2777121841c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19847,7 +19847,7 @@
       "operation": "inventoryitem.field",
       "source": "src/server/commands/inventoryItems.ts",
       "line": 1,
-      "fingerprint": "fc79fa9697315a3ae01f7937b3a22851db62e198b6531c26293c5408150656f7",
+      "fingerprint": "a06e38de9899f9236784cdaa81456b88e8ada0f698ab51ea6aac2777121841c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19881,7 +19881,7 @@
       "operation": "inventoryitem.save",
       "source": "src/server/commands/inventoryItems.ts",
       "line": 1,
-      "fingerprint": "fc79fa9697315a3ae01f7937b3a22851db62e198b6531c26293c5408150656f7",
+      "fingerprint": "a06e38de9899f9236784cdaa81456b88e8ada0f698ab51ea6aac2777121841c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
