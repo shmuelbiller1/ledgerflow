@@ -8,17 +8,21 @@ import path from 'node:path';
  *
  * 1. DEF-082 — browser storage holds no sensitive data: the auth session is owned by the
  *    Supabase GoTrue client (cleared by signOut) and application storage is limited to the
- *    enumerated UI-preference/checklist/demo surfaces below. Any NEW file touching
+ *    enumerated UI-preference/checklist/demo surfaces below (unsaved financial drafts under
+ *    lf_form_draft are cleared on sign-out by handleLogout). Any NEW file touching
  *    localStorage/sessionStorage fails this pin until it is reviewed and added consciously,
- *    and no token/secret-like key name may ever be persisted.
- * 2. DEF-083/084 — no service worker and no cross-window messaging may appear unreviewed
- *    (currently verified-absent surfaces).
- * 3. DEF-150 — the Playwright matrix is pinned to its actual engine set (currently chromium
+ *    and no token/secret-like word may appear in any storage key expression.
+ * 2. DEF-083 — the PWA service worker exists and is pinned to its safe caching contract:
+ *    prompt-type updates, NetworkOnly for the authenticated API and all Supabase endpoints,
+ *    NetworkFirst only for page navigations, CacheFirst only for content-hashed assets.
+ *    Loosening any of these fails this pin (and re-opens DEF-083).
+ * 3. DEF-084 — no cross-window messaging may appear unreviewed (verified-absent surface).
+ * 4. DEF-150 — the Playwright matrix is pinned to its actual engine set (currently chromium
  *    only, which is why DEF-150 is recorded FAIL): adding firefox/webkit must update this pin
  *    and re-assess the control consciously.
  */
 
-const APP_ROOTS = ['src/lib', 'src/components', 'src/app', 'src/hooks', 'src/server'];
+const SCAN_ROOTS = ['src'];
 
 /** Every file allowed to touch browser storage — each reviewed as UI state only, never secrets. */
 const ALLOWED_STORAGE_FILES = new Set([
@@ -39,10 +43,10 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/reporting/ReportViewsControls.tsx', // report view choice
   'src/hooks/useButtonOrder.ts', // toolbar button order
   'src/hooks/useChartKind.ts', // chart-kind preference
-  'src/hooks/useFormDraft.tsx', // form drafts (this device, TTL-bounded)
+  'src/hooks/useFormDraft.tsx', // unsaved financial drafts (cleared on sign-out — handleLogout)
   'src/hooks/useLedgerData.ts', // per-session login marker in sessionStorage
   'src/hooks/useReportPreferencesSync.ts', // local report preferences per person
-  'src/hooks/useSystemActions.ts', // system-actions panel state
+  'src/hooks/useSystemActions.ts', // identity key + form-draft cleanup on sign-out
   'src/hooks/useTransactionColumnLayout.ts', // per-uid transaction column layout
   'src/lib/accessReview.ts', // access-review acknowledgment timestamp
   'src/lib/columnChoice.ts', // per-user column visibility
@@ -61,6 +65,13 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/sinceLastVisit.ts', // last-visit timestamp
   'src/lib/transactionColumns.ts', // hidden-columns helper over the caller-pinned keys
   'src/lib/utils.ts', // date-format preference
+  'src/main.tsx', // PWA registration wiring (registerSW → initPWAUpdateManager)
+  'src/App.tsx', // identity-key cleanup on book switch / sign-out paths
+  'src/services/aiService.ts', // guest flag + selected-model preference reads
+  'src/stores/useAuthStore.ts', // guest flag read at store init
+  'src/stores/useRecentRecordsStore.ts', // per-person recent-records lists
+  'src/stores/useSavedViewsStore.ts', // saved views per workspace/person
+  'src/stores/useUIStore.ts', // UI panel/layout preferences
 ]);
 
 const listFiles = (dir: string): string[] => {
@@ -83,7 +94,7 @@ const STORAGE_USE = /(?:localStorage|sessionStorage)\.(?:get|set|remove)Item\(/;
 
 test('DEF-082: browser storage is limited to the enumerated UI-preference files', () => {
   const offenders: string[] = [];
-  for (const root of APP_ROOTS) {
+  for (const root of SCAN_ROOTS) {
     for (const file of listFiles(root)) {
       const src = readFileSync(file, 'utf8');
       if (!STORAGE_USE.test(src)) continue;
@@ -94,30 +105,43 @@ test('DEF-082: browser storage is limited to the enumerated UI-preference files'
   assert.deepEqual(offenders, [], `new browser-storage file(s) — review for secrets and add to ALLOWED_STORAGE_FILES consciously: ${offenders.join(' | ')}`);
 });
 
-test('DEF-082: no token- or secret-like key name is persisted in browser storage', () => {
+test('DEF-082: no token- or secret-like word appears in any storage key expression', () => {
   const bad = /(?:token|secret|password|credential|apikey|api_key|bearer|jwt)/i;
   const offenders: string[] = [];
-  for (const root of APP_ROOTS) {
+  for (const root of SCAN_ROOTS) {
     for (const file of listFiles(root)) {
       const src = readFileSync(file, 'utf8');
-      for (const m of src.matchAll(/(?:localStorage|sessionStorage)\.(?:get|set)Item\(([^)]{0,140})\)/g)) {
-        const inner = m[1].replace(/`[^`]*\$\{[^}]*\}[^`]*`/g, '`tpl`').replace(/"[^"]*"|'[^']*'/g, '"lit"');
-        if (bad.test(inner)) offenders.push(`${file.replace(/\\/g, '/')}: ${m[1].trim().slice(0, 80)}`);
+      for (const m of src.matchAll(/(?:localStorage|sessionStorage)\.(?:get|set)Item\(([^)]{0,160})\)/g)) {
+        // Inspect the RAW expression: literal key names stay visible (the interpolation content
+        // is masked only to avoid false hits on identifier names inside template placeholders).
+        const inner = m[1].replace(/\$\{[^}]*\}/g, 'ID');
+        if (bad.test(inner)) offenders.push(`${file.replace(/\\/g, '/')}: ${m[1].trim().slice(0, 90)}`);
       }
     }
   }
   assert.deepEqual(offenders, [], `token-like browser-storage key expression(s) found: ${offenders.join(' | ')}`);
 });
 
-test('DEF-083/084: no service worker registration or cross-window messaging appears unreviewed', () => {
+test('DEF-083: the service worker keeps authenticated responses out of every cache', () => {
+  const config = readFileSync('vite.config.ts', 'utf8');
+  assert.ok(config.includes("registerType: 'prompt'"), 'SW updates stay user-prompted (never force-reload unsaved financial work)');
+  const networkOnlyCount = [...config.matchAll(/handler:\s*'NetworkOnly'/g)].length;
+  assert.ok(networkOnlyCount >= 2, `the /api and Supabase NetworkOnly handlers must stay (found ${String(networkOnlyCount)})`);
+  assert.ok(config.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')"), 'the authenticated API must stay NetworkOnly');
+  assert.ok(/supabase\\./.test(config), 'Supabase auth/rest/realtime/storage/functions must stay NetworkOnly (hostname pattern present)');
+  const networkFirst = [...config.matchAll(/handler:\s*'NetworkFirst'/g)].length;
+  assert.equal(networkFirst, 1, 'NetworkFirst is allowed only for page navigations (index.html shell)');
+});
+
+test('DEF-084: no cross-window messaging appears unreviewed', () => {
   const offenders: string[] = [];
-  for (const root of APP_ROOTS) {
+  for (const root of SCAN_ROOTS) {
     for (const file of listFiles(root)) {
       const src = readFileSync(file, 'utf8');
-      if (/navigator\.serviceWorker|registerSW|addEventListener\(\s*['"]message['"]/.test(src)) offenders.push(file.replace(/\\/g, '/'));
+      if (/addEventListener\(\s*['"]message['"]/.test(src) || /window\.postMessage|\.postMessage\(/.test(src)) offenders.push(file.replace(/\\/g, '/'));
     }
   }
-  assert.deepEqual(offenders, [], `service-worker / cross-window messaging surface added — assess DEF-083/084 consciously: ${offenders.join(', ')}`);
+  assert.deepEqual(offenders, [], `cross-window messaging surface added — assess DEF-084 consciously: ${offenders.join(', ')}`);
 });
 
 test('DEF-150: the Playwright matrix is pinned to its actual engine set (currently chromium only)', () => {

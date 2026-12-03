@@ -24,7 +24,8 @@ import { getDb } from '../server/db/firestore';
  * NOT_APPLICABLE: no release/publish pipeline exists), batch 5 the `Cloud & operations` and
  * `Database & tenancy` categories (24 PASS, 0 FAIL, 1 NOT_APPLICABLE — no containers exist;
  * the RLS suite, S-19 backup gate, keyring rotation, timing-safe comparisons and
- * audit-before-effect carry the evidence), batches 6+7 the rest of the catalog — `Memory &
+ * audit-before-effect carry the evidence), batches 6+7 the rest of the catalog (after the
+ * CodeRabbit correction round: DEF-067/124/089/160 FAIL, DEF-125/083 corrected to PASS) — `Memory &
  * runtime` (no native code: 3 verified-absence N/A), `Browser & client` (storage pinned to the
  * enumerated UI-preference files; DEF-150 FAIL — the Playwright matrix runs chromium only),
  * `Integrations` (S-31 signature pins, outbox durable state), `AI & agents` (S-41..S-45, SEC-4
@@ -94,9 +95,9 @@ const BATCH4_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 /** Batch 5 (Cloud & operations, Database & tenancy): expected status per control. */
 const BATCH5_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-061': 'PASS', 'DEF-062': 'PASS', 'DEF-063': 'PASS', 'DEF-064': 'PASS', 'DEF-065': 'PASS',
-  'DEF-066': 'PASS', 'DEF-067': 'PASS', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
-  'DEF-120': 'PASS', 'DEF-121': 'PASS', 'DEF-122': 'PASS', 'DEF-123': 'PASS', 'DEF-124': 'PASS',
-  'DEF-125': 'NOT_APPLICABLE', 'DEF-126': 'PASS', 'DEF-127': 'PASS', 'DEF-128': 'PASS', 'DEF-129': 'PASS',
+  'DEF-066': 'PASS', 'DEF-067': 'FAIL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
+  'DEF-120': 'PASS', 'DEF-121': 'PASS', 'DEF-122': 'PASS', 'DEF-123': 'PASS', 'DEF-124': 'FAIL',
+  'DEF-125': 'PASS', 'DEF-126': 'PASS', 'DEF-127': 'PASS', 'DEF-128': 'PASS', 'DEF-129': 'PASS',
   'DEF-130': 'PASS', 'DEF-131': 'PASS', 'DEF-132': 'PASS', 'DEF-151': 'PASS', 'DEF-156': 'PASS', 'DEF-159': 'PASS',
 };
 
@@ -104,9 +105,9 @@ const BATCH5_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-021': 'NOT_APPLICABLE', 'DEF-022': 'NOT_APPLICABLE', 'DEF-023': 'PASS', 'DEF-024': 'NOT_APPLICABLE',
   'DEF-025': 'PASS', 'DEF-026': 'PASS', 'DEF-149': 'PASS',
-  'DEF-080': 'PASS', 'DEF-081': 'PASS', 'DEF-082': 'PASS', 'DEF-083': 'NOT_APPLICABLE', 'DEF-084': 'NOT_APPLICABLE',
+  'DEF-080': 'PASS', 'DEF-081': 'PASS', 'DEF-082': 'PASS', 'DEF-083': 'PASS', 'DEF-084': 'NOT_APPLICABLE',
   'DEF-085': 'PASS', 'DEF-086': 'PASS', 'DEF-087': 'PASS', 'DEF-150': 'FAIL',
-  'DEF-088': 'PASS', 'DEF-089': 'PASS', 'DEF-090': 'PASS', 'DEF-091': 'PASS', 'DEF-092': 'PASS',
+  'DEF-088': 'PASS', 'DEF-089': 'FAIL', 'DEF-090': 'PASS', 'DEF-091': 'PASS', 'DEF-092': 'PASS',
   'DEF-093': 'PASS', 'DEF-094': 'PASS', 'DEF-095': 'PASS',
 };
 
@@ -114,7 +115,7 @@ const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 const BATCH7_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-133': 'PASS', 'DEF-134': 'PASS', 'DEF-135': 'PASS', 'DEF-136': 'PASS', 'DEF-137': 'PASS',
   'DEF-138': 'PASS', 'DEF-139': 'PASS', 'DEF-140': 'NOT_APPLICABLE', 'DEF-141': 'PASS', 'DEF-142': 'PASS',
-  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'PASS', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
+  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'FAIL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
   'DEF-163': 'PASS', 'DEF-164': 'PASS',
   'DEF-145': 'NOT_APPLICABLE', 'DEF-146': 'NOT_APPLICABLE', 'DEF-147': 'NOT_APPLICABLE', 'DEF-148': 'PASS',
 };

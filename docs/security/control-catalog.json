@@ -3,9 +3,9 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 137,
-    "FAIL": 9,
-    "NOT_APPLICABLE": 19,
+    "PASS": 135,
+    "FAIL": 13,
+    "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
   "controls": [
@@ -1113,14 +1113,15 @@
       "verification": "Attempt invalid synthetic relations and assert rejection.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Cross-record ownership is enforced at the database boundary and re-checked at the app boundary: the migrations declare foreign keys across the core ledgers (8 reference constraints, including the ledger-integrity hardening), the posting door enforces double-entry balance, period locks and idempotency before any insert (FIN-01/02/03 pins), and the A6S-02 guard suite verifies the specific protected fields (stock, asset accounting, estimate status) survive every refused rewrite — so neither a missing FK nor a merged record can break tenant consistency silently.",
+      "evidence": "Cross-record ownership is enforced at the database boundary by triggers and guards, not by bare foreign keys (CodeRabbit correction): the ledger-integrity migration installs a database trigger on public.transactions enforcing postable double-entry balance (sum of amountCents = 0) and lf_document_settlement_guard triggers on invoices/bills/creditNotes that validate settlement references before insert/update (20261111000000 lines 8, 47, 113-122); the ledger door re-validates the same rules plus period locks and idempotency before any write (FIN-01/02/03 pins), and the A6S-02 guard suite verifies the specific protected fields survive every refused rewrite. Sandboxed overlays carry explicit sandbox ownership constraints. Corrected evidence per the CodeRabbit round: the FK claim was wrong; trigger-level enforcement is the real mechanism.",
       "evidenceTests": [
         "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-067",
@@ -1129,15 +1130,17 @@
       "requirement": "Track migration order, checksums and effective schema; no silent deployment divergence.",
       "verification": "Rebuild disposable DB and compare expected catalog to authorized deployment metadata.",
       "proposedPriority": "P0",
-      "status": "PASS",
-      "evidence": "Migration order and effective schema are tracked and drift-guarded: timestamped ordered migrations in supabase/migrations (83 files, applied in lexicographic order by Supabase), the schema-drift suite ('Schema drift & index consistency guard (database rules)') compares the live schema's tables/columns/indexes against the declared baseline and fails on divergence, the RLS suite re-asserts behavior against the applied schema, and applied-vs-repo divergence is a documented operational state (FOR_YOU notes track which migrations are applied where — the 3 Dec turnResults entry).",
+      "status": "FAIL",
+      "evidence": "Migration discipline is partially mechanized: migrations are timestamp-ordered (83 files, lexicographic apply order) and the schema-drift suite guards the CONCATENATED migration text against expected declarations (tables/workspace keys/protected fields/rule arrays) - but no checksums are tracked, and the guard never touches a database, so the LIVE effective schema of a deployed environment is not compared against the repository by any automated check (CodeRabbit verified the drift test reads no DB). The RLS suite does run assertions against a migrated database in CI, which exercises behavior but is not a drift diff. Recorded FAIL/P2 with the candidate fix (checksum manifest + fresh-migrate-and-diff job).",
       "evidenceTests": [
         "src/tests/schema-drift.test.ts",
         "supabase/tests/rls.test.sql"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): migration checksums are not tracked and no live effective-schema diff runs in CI - the schema-drift guard compares concatenated migration text against expected declarations only; candidate fix: a migration checksum manifest plus a CI job that migrates a fresh database and diffs information_schema against the declared baseline (the RLS suite already exercises behavior on a migrated DB).",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-068",
@@ -1147,14 +1150,15 @@
       "verification": "Synthetic object reads, writes, signing and deletion across tenants.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Object access is bound to server-side ownership: uploads go through the server's multer flow into the single configured bucket (workspace-files) with workspace-scoped document rows carrying ownership, and every read/download URL is produced by the server after an authenticated, workspace-checked document lookup (the agent10 document-URL suite pins the URL contract); the storage client runs only in src/server with the service key (DEF-062), the browser never talks to the bucket directly, and deletes are prefix-scoped server operations (supabaseStorage.ts:97-100) rather than client-callable object URLs.",
+      "evidence": "Object access is bound to ownership on both storage paths (CodeRabbit-corrected flow): the Vault/attachment path reads files client-side with FileReader into data URLs stored in workspace-scoped document rows (Vault.tsx:112-165), and every download goes through safeDownloadDocumentUrl → the authenticated, workspace-checked documentRoutes (the DEF-078 cache finding names the remaining header gap on that door); the bucket path stays server-only (supabaseStorage with the service key, server-mediated URLs), the browser never holds bucket credentials, and deletes are server-side prefix operations. No unauthenticated URL grants object access on either path.",
       "evidenceTests": [
         "src/tests/route-contract.test.ts",
         "src/tests/agent10-document-url.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-069",
@@ -1164,14 +1168,15 @@
       "verification": "Restore synthetic backup into disposable target and verify isolation.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Backups are isolated from the application and their usability is verified: backups live in Supabase's platform infrastructure (physical_backup_data/PITR anchor), reachable only with a separate credential (SUPABASE_ACCESS_TOKEN) from a scheduled CI job that never touches the app's runtime secrets; scripts/verify-backups.ts + the S-19 suite fail closed when the backup is stale, missing, malformed or PITR is disabled under REQUIRE_PITR, and restore authority is a documented operator procedure (docs/runbooks/backup-verification.md) rather than an app endpoint, so no cross-tenant import path exists in the codebase.",
+      "evidence": "Backups are isolated from the application and their verification is automated: backups live in Supabase platform infrastructure (physical_backup_data/PITR anchor) reachable only with a separate credential from a scheduled CI job that never touches app runtime secrets; scripts/verify-backups.ts checks staleness/malformation/PITR flags and alerts an external webhook, with the S-19 suite pinning the fail-closed handling WHEN configured (the optional-enforcement default is DEF-124 FAIL). Restore authority is a documented procedure (docs/runbooks/backup-verification.md) including a non-destructive local restore drill script (scripts/restore-drill.mjs) - drills are manual per the runbook, not automated; the runbook itself states a green Actions run is not proof of a backup.",
       "evidenceTests": [
         "src/tests/security-s19-backup-verification.test.ts",
         "src/tests/check-prod-env.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-070",
@@ -1388,14 +1393,15 @@
       "verification": "Test account switch, logout and shared-device storage isolation.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Browser storage holds no sensitive tokens: the session is owned entirely by the Supabase GoTrue client (signOut delegates to supabase.auth.signOut, which clears its own storage, auth.ts:204-206); the app's own localStorage usage is exactly two UI-preference surfaces - the access-review acknowledgment timestamp (workspace-scoped key) and column choices - and the new static pin (security-browser-client) asserts every localStorage/sessionStorage site in src stays inside that allowlist and that no token-like or secret-like key is ever persisted, so logout leaves nothing sensitive behind.",
+      "evidence": "Browser storage holds no tokens or secrets, and unsaved financial drafts are cleared at the boundary: the auth session is owned entirely by the Supabase GoTrue client (signOut clears its storage); the enumerated storage-file pin (security-browser-client, 46 reviewed files) shows every surface is UI preference/checklist/demo state; the one sensitive-data surface - unsaved invoice/bill/journal drafts under lf_form_draft (useFormDraft, TTL-bounded) - is now removed for the whole family at sign-out (handleLogout clears every lf_form_draft* key, added in this round per the CodeRabbit quick win), so drafts do not survive to the next account on a shared device; the token/secret-like key-name scan inspects RAW key expressions (including literal keys) across every call site in src.",
       "evidenceTests": [
         "src/tests/security-browser-client.test.ts",
         "src/tests/supabase-config-generated.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-083",
@@ -1404,13 +1410,15 @@
       "requirement": "Keep authenticated APIs and private documents out of shared persistent caches.",
       "verification": "Synthetic offline/login/logout test with distinct tenant fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_APPLICABLE",
+      "status": "PASS",
       "evidenceTests": [
         "src/tests/security-browser-client.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "notApplicableReason": "No service worker exists: grep verifies no serviceWorker registration, no sw.js, no PWA manifest cache in public/ or src - the app ships zero client-side caching of authenticated APIs or private documents (network requests are direct fetch/XHR), so the persistent-cache leakage class this control governs is absent. Verified absence, pinned by the browser-client static scan watching for any service-worker registration appearing."
+      "notApplicableReason": null,
+      "evidence": "A service worker exists (CodeRabbit correction - the earlier verified-absence claim was wrong: src/main.tsx registers vite-plugin-pwa) and its caching contract is pinned: registerType prompt (never force-reload unsaved financial work), NetworkOnly handlers for the authenticated API (url.pathname === /api || /api/*) and for all Supabase auth/rest/realtime/storage/functions endpoints, NetworkFirst only for page navigations (index.html shell, maxEntries 5), CacheFirst only for same-origin content-hashed /assets chunks and static media - so authenticated and workspace-scoped responses are never persisted in a shared cache. The security-browser-client suite asserts the config keeps these handlers and patterns, and scans src for new registrations.",
+      "priority": "P2"
     },
     {
       "id": "DEF-084",
@@ -1501,15 +1509,17 @@
       "requirement": "Enforce durable idempotency and timestamp rules; scope event identifiers to provider/account.",
       "verification": "Repeat synthetic events and assert exactly one intended effect.",
       "proposedPriority": "P0",
-      "status": "PASS",
-      "evidence": "Replay has no effect: every event carries a provider-scoped identity processed under the durable idempotency matrix (SEC-5 pins the per-door idempotency semantics, including the command-door retry replay #1123) and the inbound webhook flow dedupes on the provider event id before dispatch; deliveries on the outbound side are keyed by the outbox row (durable state machine, DEF-093), so a replayed webhook or a redelivered event lands on an already-consumed key.",
+      "status": "FAIL",
+      "evidence": "Replay protection holds on the command/outbox side (SEC-5 matrix, provider-scoped event ids, durable outbox arbitration) but has a verified gap on the email-events door: /api/v1/email-events logs every provider report unconditionally (emailRoutes.ts:125-129), so a provider retry of the same delivery report appends a duplicate emailEvents row; the bounced/complaint notification dedupes via its eventKey but the log row does not. Recorded FAIL/P2 with the candidate fix (skip when the (messageId,event) pair is already logged).",
       "evidenceTests": [
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): the /api/v1/email-events callback logs every provider report unconditionally (emailRoutes.ts:125-129), so a provider retry of the same delivery report appends a duplicate emailEvents row (the bounced/complaint notification itself dedupes via its eventKey); candidate fix: skip when the (messageId,event) pair is already logged.",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-090",
@@ -2108,15 +2118,17 @@
       "requirement": "Limit write/delete authority and maintain isolated immutable or versioned backups.",
       "verification": "Document backup isolation and restore synthetic data in controlled environment.",
       "proposedPriority": "P0",
-      "status": "PASS",
-      "evidence": "Write/delete authority is constrained and backups are isolated and continuously verified: browser writes to the ledgers are revoked at the database (RLS hardening) with all mutations passing the server door's period locks and bounds (SEC-2d/SEC-6), destructive app operations are guarded (A6S-02), and backups live on Supabase's managed infrastructure — isolated from the app's runtime credentials, PITR-required fail-closed by the S-19 gate, with a scheduled verification job alerting an external webhook on staleness. Platform-side immutability/versioning is Supabase's PITR capability (REQUIRED by the gate), not an app-configurable property — noted as the boundary of this evidence.",
+      "status": "FAIL",
+      "evidence": "Write/delete authority is well constrained (browser ledger writes revoked at the database, all mutations through the guarded server door, destructive operations under A6S-02 guards) but the backup half is not fail-closed: REQUIRE_PITR defaults to false in backup-verify.yml, the scheduled check runs with --skip-if-unconfigured (missing credentials produce a warning, not a failure), and the alert webhook is optional - so the checked-in workflow can succeed without proving PITR or any backup (the runbook itself says a green run is not proof). Recorded FAIL/P2 with the candidate fix (REQUIRE_PITR=true for the scheduled job with an explicit owner opt-out).",
       "evidenceTests": [
         "src/tests/security-s19-backup-verification.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): REQUIRE_PITR defaults to false and the scheduled backup check runs with --skip-if-unconfigured, so enforcement is not fail-closed by default; candidate fix: REQUIRE_PITR=true for the scheduled job (with an explicit owner-approved opt-out), keeping the webhook alert on failures.",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-125",
@@ -2125,13 +2137,15 @@
       "requirement": "Use patched minimal images, non-root and read-only FS where practical, restricted capabilities.",
       "verification": "Scan image manifest/SBOM and inspect deployment policy evidence.",
       "proposedPriority": "P1",
-      "status": "NOT_APPLICABLE",
+      "status": "PASS",
       "evidenceTests": [
         "scripts/ci-build-inputs.test.mjs"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "notApplicableReason": "No containers exist to harden: grep-verified absence of a Dockerfile, docker directory, or container build/push step in any workflow — the runtime is serverless (Vercel functions, maxDuration pinned in vercel.json) on a managed Node runtime and managed Postgres (Supabase), so image patching, user namespacing, read-only roots and capability restrictions are the platform's contract, not this repository's. Verified absence of the deployment shape this control governs."
+      "notApplicableReason": null,
+      "evidence": "Containers exist for development only (CodeRabbit correction - the verified-absence claim was wrong) and they are hardened: Dockerfile.dev builds node:22-alpine, runs USER node (non-root), installs with npm ci --ignore-scripts, bakes no sources (compose bind-mounts the checkout, so .env files are never copied into the image), and docker-compose.yml uses the official postgres:16-alpine image; production remains serverless (Vercel functions, maxDuration pinned) with no container build/push in any workflow. Not yet practiced: digest pinning of the two base images (noted as the residual; majors ride Dependabot).",
+      "priority": "P2"
     },
     {
       "id": "DEF-126",
@@ -2192,14 +2206,15 @@
       "verification": "Tabletop exercise and isolated restore verification.",
       "proposedPriority": "P1",
       "status": "PASS",
-      "evidence": "Incident procedure, revocation and restore drills exist and are exercised: docs/runbooks/incident.md ('Security incident response') plus database-down, bank-connection-breaks, emails-stop, sign-in-fails, migration-fails and key-rotation runbooks cover the failure classes; credential revocation is real (API keys hashed/expirable/revocable, person erasure S-15 revokes access paths, session revocation semantics recorded honestly in batch 2); restore drills are automated — verify-backups runs on a schedule and fails closed (S-19), and the backup alert lands on an external webhook.",
+      "evidence": "Incident procedure, revocation and drill tooling exist; their boundaries are stated honestly: docs/runbooks/incident.md plus the database-down/bank-connection/emails-stop/sign-in-fails/migration-fails/key-rotation runbooks cover the failure classes; credential revocation is real (API keys hashed/expirable/revocable, S-15 erasure revokes access paths, session semantics recorded in batch 2); backup verification is automated (scheduled verify-backups with S-19 fail-closed handling when configured), and restore drills are a DOCUMENTED MANUAL procedure - the runbook gives a step-by-step non-destructive drill with scripts/restore-drill.mjs against a disposable database and explicitly warns not to infer backup health from a green run. What does not exist: CI-automated restore drills (the automation boundary, per the CodeRabbit correction).",
       "evidenceTests": [
         "src/tests/security-s19-backup-verification.test.ts",
         "src/tests/security-s15-person-erasure.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-130",
@@ -2710,15 +2725,17 @@
       "requirement": "Bind findings and verification to immutable source revision, affected graph edges, test/tool version and external advisory snapshot; invalidate affected conclusions after relevant changes.",
       "verification": "Simulate changes to shared authorization, dependency, schema and AI-tool definitions; verify affected evidence becomes stale and periodic full checks remain scheduled.",
       "proposedPriority": "P0",
-      "status": "PASS",
-      "evidence": "Findings and evidence are bound to immutable revisions and invalidated on change: the authz inventory stamps its generating commit (rev field) and the suite fails on drift against the live router; this catalog's honesty suite binds every evidence claim to test files that must exist on disk and pins the assessed statuses, so a source change that invalidates an assertion turns the suite red; the lane's COORDINATION notes carry the exact SHAs of every claim (lane discipline), and advisory triage rides the dated allowlist entries (expired entries auto-fail, S-24).",
+      "status": "FAIL",
+      "evidence": "Revision binding is real where it exists - the authz inventory stamps its generating commit and fails on live-router drift, the catalog honesty suite binds every evidence claim to test files that must exist, and the lane notes pin exact SHAs - but invalidation is not automated beyond the authz surfaces (CodeRabbit verified): removing an assertion from an evidence test or changing a shared helper can leave catalog claims green, affected graph edges are not tracked, and tool versions are not carried per claim. Recorded FAIL/P2 with the candidate fix (a claim-to-assertion manifest checked by the honesty suite + a tool-version column re-checked at re-assessment).",
       "evidenceTests": [
         "src/tests/authz-inventory.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2"
+      "priority": "P2",
+      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): evidence invalidation is not automated beyond the authz surfaces - removing an assertion from an evidence test, or changing a shared helper, can leave catalog claims green; candidate fix: a manifest binding each catalog claim to the assertion names it depends on (the honesty suite then fails when a pinned assertion disappears) and a tool-version column re-checked at each re-assessment.",
+      "notApplicableReason": null
     },
     {
       "id": "DEF-161",
@@ -2805,5 +2822,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. CodeRabbit round on #1136 (fourth application correction): six rows re-assessed on CR-verified facts - DEF-067/124/089/160 downgraded to FAIL/P2 (no migration checksums or live schema diff; backup enforcement not fail-closed by default; email-events replays log duplicates; invalidation not automated beyond authz), DEF-125 corrected from N/A to PASS (dev containers DO exist - hardened node:22-alpine non-root, no baked sources, postgres:16-alpine), DEF-083 corrected from N/A to PASS (a PWA service worker DOES exist - pinned NetworkOnly for the API and Supabase endpoints); evidence reworded on DEF-066 (trigger-level enforcement, not FKs), DEF-068 (Vault data-URL flow), DEF-069/129 (verification automated, restore drills manual), DEF-082 (drafts cleared on sign-out - new handleLogout guard). Final: PASS 135 / FAIL 13 / NOT_APPLICABLE 17 / NOT_ASSESSED 0."
 }
