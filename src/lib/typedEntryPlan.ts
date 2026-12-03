@@ -68,7 +68,8 @@ export function planTypedEntry(input: {
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
-  const live = (a?: ChartAccount) => (a && !a.isArchived && !a.archived ? a : undefined);
+  // an archived or switched-off account is never chosen (MagicEntry kept the isActive rule; now both doors do)
+  const live = (a?: ChartAccount) => (a && !a.isArchived && !a.archived && a.isActive !== false ? a : undefined);
   const wanted = isExpense ? ['expense', 'cost_of_goods'] : ['income'];
   const fits = (a?: ChartAccount) => Boolean(a && wanted.includes(a.type));
 
