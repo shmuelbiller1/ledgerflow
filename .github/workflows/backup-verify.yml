@@ -35,8 +35,11 @@ jobs:
           MAX_BACKUP_AGE_HOURS: ${{ vars.MAX_BACKUP_AGE_HOURS || '26' }}
           REQUIRE_PITR: ${{ vars.REQUIRE_PITR || 'false' }}
           BACKUP_ALERT_WEBHOOK_URL: ${{ secrets.BACKUP_ALERT_WEBHOOK_URL }}
+        # SEC-11: an unset token fails the run instead of passing it with a warning. A green run that checked
+        # nothing told no one; a red scheduled run e-mails the owner (GitHub's failed-workflow notice), which is
+        # the alert when no backup was made in the last day or the check cannot look.
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::warning::SUPABASE_ACCESS_TOKEN secret is not configured; skipping live Supabase backup check. Set it in repository Secrets to enable S-19 enforcement."
+            echo "::error::SUPABASE_ACCESS_TOKEN secret is not configured, so no one knows whether last night's database backup was made. Add it in repository Secrets (docs/security/restore-runbook.md)."
           fi
-          npx tsx scripts/verify-backups.ts --skip-if-unconfigured
+          npx tsx scripts/verify-backups.ts
