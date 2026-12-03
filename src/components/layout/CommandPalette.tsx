@@ -27,7 +27,8 @@ import { focusOnMount } from '../../lib/focusOnMount';
 import { pageIndex, searchPages } from '../../config/pageIndex';
 import { pageKey, type PinnedPage } from '../../lib/pinnedPages';
 import { inBackground } from '../../lib/inBackground';
-import { planTypedEntry } from '../../lib/typedEntryPlan';
+import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 
 interface CommandPaletteProps {
@@ -85,6 +86,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   }
   const workspaceId = workspace?.id;
   const [rules] = useBankRules(workspaceId, isOpen);
+  const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
   const plan = useMemo(() => {
     if (parsedIntent.type !== 'transaction') return null;
     return planTypedEntry({
@@ -92,9 +94,10 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       description: parsedIntent.description || '', parsedPayee: parsedIntent.payee, accounts: ledger.accounts, rules,
       history: ledger.transactions, nodes: dimensionNodes || [], labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
       format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
+      date: parsedIntent.dateStr || getLocalDateISO(), historyIncomplete,
     });
-  }, [parsedIntent, query, ledger.accounts, ledger.transactions, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
-  const typedAccounts = ledger.accounts.filter(a => !a.isArchived && (plan?.isExpense ? ['expense', 'cost_of_goods'] : ['income']).includes(a.type));
+  }, [parsedIntent, query, ledger.accounts, ledger.transactions, historyIncomplete, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
+  const typedAccounts = ledger.accounts.filter(a => !a.isArchived && fitsTypedEntry(a, plan?.isExpense ?? true));
 
   const handleExecuteIntent = async () => {
     if (!parsedIntent || parsedIntent.type === 'unknown') return;

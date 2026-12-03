@@ -128,9 +128,15 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     }
     return found;
   };
-  const cut = EXCLUDING.exec(` ${rest} `);
-  const leftOut = cut ? nameAccounts(` ${rest} `.slice(cut.index + cut[0].length)) : [];
-  const named = nameAccounts(leftOut.length && cut ? ` ${rest} `.slice(0, cut.index) : rest);
+  // an account whose own name holds "excluding" ("Sales excluding VAT") is one name, not a cut: masked (by "#", which norm never leaves) before cutting
+  const whole = live.map(a => norm(a.name)).filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `) && ` ${rest} `.includes(` ${n} `))
+    .sort((x, y) => y.length - x.length);
+  let masked = ` ${rest} `;
+  whole.forEach((n, i) => { masked = masked.split(` ${n} `).join(` #${i}# `); });
+  const unmask = (s: string) => s.replace(/#(\d+)#/g, (_, i: string) => whole[Number(i)]);
+  const cut = EXCLUDING.exec(masked);
+  const leftOut = cut ? nameAccounts(unmask(masked.slice(cut.index + cut[0].length))) : [];
+  const named = nameAccounts(unmask(leftOut.length && cut ? masked.slice(0, cut.index) : masked));
   const sense: AskReading['sense'] = SPEND.test(q) || HE_SPEND.some(w => has(q, w)) ? 'spent' : EARN.test(q) || HE_EARN.some(w => has(q, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {

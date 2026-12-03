@@ -17,6 +17,8 @@ export const factSourcesSaveCommand: CommandDefinition<typeof body, { facts: unk
   name: 'savedlist.facts',
   input: body,
   roles: ['owner', 'accountant'],
+  // the service runs its own transaction: no outer one held while it waits for a second connection (PR-023)
+  selfCommitting: true,
   async handler(ctx, _tx, input) {
     return setFactSources(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, facts: (input as Record<string, unknown>).facts });
   },

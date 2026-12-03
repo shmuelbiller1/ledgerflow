@@ -24,7 +24,11 @@ void allAttributesListed;
 
 const EVIDENCE_KINDS: ReadonlySet<string> = new Set(['declared', 'document', 'registration', 'authority']);
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
-const LABEL_KEY = /^[A-Za-z0-9_-]{1,80}:[A-Za-z0-9_./-]{1,200}$/;
+/** A real calendar day: 2026-02-31 and 2026-13-01 have the shape but are no day, and would become a boundary. */
+const isDay = (v: string) => { if (!YMD.test(v)) return false; const t = Date.parse(`${v}T00:00:00Z`); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v; };
+/** `dimensionId:nodeId`, each an ID as the dimension commands accept it (1–120 characters, no slash, any script). */
+const ID_PART = (part: string) => part.length >= 1 && part.length <= 120 && part === part.trim() && !part.includes('/') && !/\p{Cc}/u.test(part);
+const isLabelKey = (key: string) => { const at = key.indexOf(':'); return at > 0 && ID_PART(key.slice(0, at)) && ID_PART(key.slice(at + 1)); };
 export const MAX_FACTS_PER_HOLDER = 200;
 export const MAX_FACT_LABELS = 500;
 
@@ -36,14 +40,14 @@ const text = (v: unknown, max: number) => typeof v === 'string' && v.trim().leng
 
 function factProblem(raw: unknown, where: string): string | null {
   if (!isRecord(raw)) return `${where}: each fact is an object`;
-  if (!(FACT_ATTRIBUTES as readonly string[]).includes(String(raw.attribute))) return `${where}: unknown attribute "${String(raw.attribute)}"`;
+  if (typeof raw.attribute !== 'string' || !(FACT_ATTRIBUTES as readonly string[]).includes(raw.attribute)) return `${where}: unknown attribute "${String(raw.attribute)}"`;
   if (!text(raw.value, 200)) return `${where}: ${String(raw.attribute)} needs a value (200 characters at most)`;
   for (const key of ['validFrom', 'validTo'] as const) {
-    if (raw[key] !== undefined && raw[key] !== null && !(typeof raw[key] === 'string' && YMD.test(raw[key] as string))) return `${where}: ${key} is a date (YYYY-MM-DD)`;
+    if (raw[key] !== undefined && raw[key] !== null && !(typeof raw[key] === 'string' && isDay(raw[key] as string))) return `${where}: ${key} is a date (YYYY-MM-DD)`;
   }
   if (typeof raw.validFrom === 'string' && typeof raw.validTo === 'string' && raw.validFrom > raw.validTo) return `${where}: validFrom is after validTo`;
   if (raw.evidence !== undefined && raw.evidence !== null) {
-    if (!isRecord(raw.evidence) || !EVIDENCE_KINDS.has(String(raw.evidence.kind))) return `${where}: evidence is declared, a document, a registration or an authority`;
+    if (!isRecord(raw.evidence) || typeof raw.evidence.kind !== 'string' || !EVIDENCE_KINDS.has(raw.evidence.kind)) return `${where}: evidence is declared, a document, a registration or an authority`;
     if (raw.evidence.ref !== undefined && raw.evidence.ref !== null && !text(raw.evidence.ref, 200)) return `${where}: the evidence reference is text (200 characters at most)`;
     if (raw.evidence.verify === true && raw.evidence.kind === 'declared') return `${where}: a declared fact cannot be verified; add the document, registration or authority that shows it`;
   }
@@ -62,7 +66,7 @@ export function factSourcesProblem(value: unknown): string | null {
     const keys = Object.keys(value.labels);
     if (keys.length > MAX_FACT_LABELS) return `${MAX_FACT_LABELS} label values at most`;
     for (const key of keys) {
-      if (!LABEL_KEY.test(key)) return `"${key}" is not a label value key (dimension:value)`;
+      if (!isLabelKey(key)) return `"${key}" is not a label value key (dimension:value)`;
       holders.push([key, value.labels[key]]);
     }
   }
