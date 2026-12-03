@@ -26483,6 +26483,34 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/http/securityMiddleware.ts:app.use '/api'#1",
+      "kind": "express-mount",
+      "source": "src/server/http/securityMiddleware.ts",
+      "line": 79,
+      "operation": "app.use '/api'",
+      "fingerprint": "a70cffac09dfb817f2cc1e535f03078149829c363ccdf50589c8ef26dfc5fd7b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/api'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/audit-idempotency-body-limits.test.ts",
+        "src/tests/csp-report-only.test.ts",
+        "src/tests/csp-supabase-project.test.ts",
+        "src/tests/f29-not-configured.test.tsx",
+        "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/sec-scan-1-and-api-hardening.test.ts",
+        "src/tests/security-preflight-scripts.test.ts",
+        "src/tests/server-polish-827.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
@@ -26632,7 +26660,7 @@
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#6",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
-      "line": 77,
+      "line": 84,
       "operation": "app.use (pathless middleware)",
       "fingerprint": "27b6c1a22f690e9c857faa613eef50172578a9feb61d29821c7bd06c98d5b50a",
       "policy": "route-unreviewed",
@@ -26662,7 +26690,7 @@
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#7",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
-      "line": 80,
+      "line": 87,
       "operation": "app.use (pathless middleware)",
       "fingerprint": "49291a27cde6f2d69f11513070c4449906fcb1a20793b67c1bed1d20cbee818f",
       "policy": "route-unreviewed",
@@ -26692,7 +26720,7 @@
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
-      "line": 144,
+      "line": 151,
       "operation": "app.use (pathless middleware)",
       "fingerprint": "0f164ea4523e8f905dd81271fe89fd1d2c8093dedd979d20ec7178e0560af089",
       "policy": "route-unreviewed",

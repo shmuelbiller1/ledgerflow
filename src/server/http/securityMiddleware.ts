@@ -73,6 +73,13 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
     res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
     next();
   });
+  // LF-04 / DEF-033 / DEF-078: every API answer is private and never stored — books, PDFs, zips and
+  // errors alike — so neither a shared cache nor the browser's disk keeps a copy (a shared computer).
+  // Set first, so a route that has a reason to differ (a public status ping) can still say so itself.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
   // D-21: request id + one JSON access line per /api request (replaces the morgan text line).
   app.use(requestContext());
   // F-29: a server missing a required setting answers every API call with one clear refusal naming the settings,

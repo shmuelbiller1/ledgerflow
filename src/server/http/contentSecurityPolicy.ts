@@ -121,12 +121,12 @@ function chosenRollout(env: Env): CspRollout | undefined {
 }
 
 /**
- * The stage this server is at. Unset CSP_TIGHTEN means report-only wherever a CSP is enforced at
+ * The stage this server is at. Unset CSP_TIGHTEN means enforce (owner, 3 Dec: no injected script may run) wherever a CSP is enforced at
  * all (production), and off in development, where Vite's own inline scripts and `eval` would report
  * a page full of violations that say nothing about the built app.
  */
 export function cspRollout(env: Env = process.env): CspRollout {
-  return chosenRollout(env) ?? (env.NODE_ENV === 'production' ? 'report-only' : 'off');
+  return chosenRollout(env) ?? (env.NODE_ENV === 'production' ? 'enforce' : 'off');
 }
 
 /**
@@ -135,7 +135,7 @@ export function cspRollout(env: Env = process.env): CspRollout {
  * production) as the committed file, or `npm run build` would fail its own check.
  */
 export function staticCspRollout(env: Env = process.env): CspRollout {
-  return chosenRollout(env) ?? 'report-only';
+  return chosenRollout(env) ?? 'enforce';
 }
 
 /**
