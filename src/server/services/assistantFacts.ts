@@ -5,6 +5,7 @@
  */
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
+import { staleTaxTablesOn } from '../../lib/tax/taxTableLastDays';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -46,5 +47,7 @@ export function assistantFacts(input: AssistantFactsInput): string {
     `- The financial year starts on ${MONTHS[startMonth - 1]} ${startDay}: "this year" means ${fyStart} to today unless the person says otherwise.`,
     currency ? `- The books are kept in ${currency}.` : '- The books\' currency is not set: say amounts without a currency symbol.',
     minorUnits(currency),
+    // A-295: a tax table whose last row ends before today is said, so the model does not quote its last row as current
+    ...staleTaxTablesOn(input.today).map(t => `- The ${t.family} tax table needs updating: its rows end ${t.lastDay}. Say so for a later date; never use its last row as current.`),
   ].join('\n');
 }

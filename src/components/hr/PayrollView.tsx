@@ -1,3 +1,4 @@
+import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import { useListText } from '../../lib/i18n/useListText';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
@@ -137,6 +138,9 @@ const PayrollViewContent: React.FC = () => {
     let totalTaxWithheldCents = 0;
     let totalEmployerTaxesCents = 0;
 
+    // A-295: past the last verified payroll table no figures are worked out (the last year is not reused);
+    // the run screen says the tables need updating, and the server refuses to post such a run
+    if (staleTaxTable('us-federal-payroll', runPayDate)) return { items: [] as { employee: Employee; calc: ReturnType<typeof computePeriodPayroll> }[], totalGrossCents: 0, totalNetCents: 0, totalTaxWithheldCents: 0, totalEmployerTaxesCents: 0, totalCostCents: 0 };
     const breakdownItems = [];
     // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
     const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
