@@ -55,18 +55,35 @@ function looksLikeProgram(b: Buffer): boolean {
   return [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe].includes(magic); // Mach-O / universal
 }
 
+/**
+ * The first characters of the file as a browser would read them: a byte-order mark is removed, and a
+ * UTF-16 file is decoded, so a mark in front of "<html>" cannot hide the page (Codex on #1144).
+ */
+function textHead(b: Buffer, bytes: number): string {
+  if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) return b.subarray(3, 3 + bytes).toString('utf8');
+  if (b[0] === 0xff && b[1] === 0xfe) return b.subarray(2, 2 + bytes * 2).toString('utf16le');
+  if (b[0] === 0xfe && b[1] === 0xff) {
+    const swapped = Buffer.from(b.subarray(2, 2 + bytes * 2));
+    if (swapped.length % 2) return '';
+    return swapped.swap16().toString('utf16le');
+  }
+  return b.subarray(0, bytes).toString('latin1');
+}
+
 /** Whatever it says it is, a file that opens like a page is a page (a PDF or image never starts with "<"). */
 function startsLikePage(b: Buffer): boolean {
-  const head = b.subarray(0, 512).toString('latin1').replace(/^\uFEFF/, '').trimStart();
+  const head = textHead(b, 512).trimStart();
   return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml)\b/i.test(head);
 }
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
 function looksLikePageOrScript(b: Buffer): boolean {
   // case-insensitive on purpose: <SCRIPT>, <Svg> and <!DocType HTML> are the same thing to a browser
-  const head = b.subarray(0, 2048).toString('latin1').replace(/^\uFEFF/, '').trimStart();
+  const head = textHead(b, 2048).trimStart();
   return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml[^>]*>\s*<svg)\b/i.test(head)
-    || /<script[\s>/]/i.test(head) || /<svg[\s>/]/i.test(head);
+    || /<(?:script|svg|html|iframe|object|embed)[\s>/]/i.test(head)
+    // an inline handler on any tag (<img onerror=…>, <body onload=…>) runs as soon as the page opens
+    || /<[a-z][^>]*\son[a-z]+\s*=/i.test(head);
 }
 
 /** The standard antivirus test file (EICAR): refused so a scanner test behaves like a real find. */

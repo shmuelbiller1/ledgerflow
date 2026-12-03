@@ -43,6 +43,19 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   refused(() => assertStorableFile(dataUrl('text/plain', 'note\n<SCRIPT SRC=//x.example/a.js></SCRIPT>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/plain', '<!DocType HTML><Html>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/plain', 'x<Svg/onload=alert(1)>')), /web page or a script/);
+  // a byte-order mark in front does not hide the page, in UTF-8 or UTF-16 (Codex on #1144)
+  const page = '<!doctype html><html><img src=x onerror=alert(1)></html>';
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(page)])), 'text/plain'), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(page, 'utf16le')]))), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(page, 'utf16le').swap16()]))), /web page or a script/);
+  // a page after some leading text, or a handler on any tag, is still a page
+  refused(() => assertStorableFile(dataUrl('text/plain', 'Receipt notes\n<html><body>hi</body></html>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', 'see image <img src=x onerror=alert(1)>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', 'x <iframe src=//evil.example>')), /web page or a script/);
+  // ordinary text that merely mentions a tag-like word is fine
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/plain', 'Paid < 500 USD; on hold = no')));
+  // a plain UTF-8 CSV with a mark is still fine
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
 });
 
