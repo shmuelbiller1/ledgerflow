@@ -9,6 +9,13 @@ removed from this list.
 
 Last updated: 2026-12-03.
 
+## 3 Dec — saved facts, Ask the books, the assistant in Hebrew (PRs #1142 and #1143; defaults taken)
+
+- **A migration to apply after #1142 merges:** `20261203030000_workspace_fact_sources.sql` lets the server (only) save the facts of the books and of label values (C-56, AI #2's note of 2 Dec). It is safe to run twice. Until it is applied, saving facts answers an error; nothing else is affected. Applied with the support-ticket migration below by the next session that has the Supabase connector.
+- **Bundle budget raised (#1143):** all JavaScript together, including the parts that only load when a screen opens, was 3,195 of 3,200 KB. The assistant in Hebrew adds 7.3 KB (loaded only when the assistant opens), so the total budget is now 3,300 KB. What a person downloads to open the app is unchanged (329.5 of 360 KB). Default: raised; say if you would rather we cut something instead.
+- **The assistant in Hebrew (#1143):** every screen string is Hebrew. What the model writes, and the one-line preview of each drafted step (written by the server), stay in the language they were written in. Default: left as is; translating step previews would need the server to know the reader's language.
+- **Ask the books (#1142):** "excluding / except / other than / without" (and ללא / בלי / למעט) now leaves those accounts out, and Hebrew words for expenses and income are understood.
+
 ## 3 Dec — EC Sales List and Intrastat (PR #1135) and the consignment design (defaults taken)
 
 - **Which country's file layout for the EC Sales List?** The report downloads a plain CSV (country, VAT number, kind, amount, currency), not a tax office's upload file. I didn't want to guess a format nobody has checked. *Default:* plain CSV. Name a country (e.g. Germany's ZM, France's DES) and I'll add that layout.
