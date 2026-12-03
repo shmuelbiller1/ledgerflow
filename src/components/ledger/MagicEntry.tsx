@@ -1,5 +1,5 @@
 import { useDialog } from '../../hooks/useDialog';
-import React, { useState, useEffect, useId, useRef } from 'react';
+import React, { useState, useEffect, useId, useRef, useMemo } from 'react';
 import { aiService } from '../../services/aiService';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -9,8 +9,9 @@ import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
 import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { isCashAccount } from '../../lib/txFilters';
+import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
+import { useBankRules } from '../../hooks/useBankRules';
+import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import AsyncButton from '../ui/AsyncButton';
 import { focusOnMount } from '../../lib/focusOnMount';
@@ -48,7 +49,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const formId = useId();
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [text, setText] = useState('');
-  const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; method?: string; dateStr?: string } | null>(null);
+  const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; payee?: string; method?: string; dateStr?: string } | null>(null);
   // MU-01: the amount box and the parse read and write the books' own minor units.
   const booksCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency;
   const [, setReceiptMode] = useState(false);
@@ -57,13 +58,33 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   // one id per draft: a retry after an unknown reply reuses it, so the server cannot post the entry twice
   const operationId = useRef<string | null>(null);
   // a changed sentence or edited amount, date or account is a new entry with a new id
-  useEffect(() => { operationId.current = null; }, [parsed]);
+  // EU-B6: the account comes from a bank rule or the payee's history, or the person chooses it; never the first one found
+  const [chosenAccountId, setChosenAccountId] = useState('');
+  const [chosenMoneyAccountId, setChosenMoneyAccountId] = useState('');
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const [rules] = useBankRules(workspace?.id, isOpen !== false);
+  const accounts = useLedgerStore(s => s.accounts);
+  const history = useLedgerStore(s => s.transactions);
+  const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const plan = useMemo(() => parsed ? planTypedEntry({
+    text, amountCents: Math.abs(parsed.amount || 0), isExpense: (parsed.action || 'expense') === 'expense',
+    description: parsed.description || '', parsedPayee: parsed.payee || undefined, accounts, rules, history, nodes: dimensionNodes || [],
+    labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
+    format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
+    date: parsed.dateStr || getLocalDateISO(), historyIncomplete,
+  }) : null, [parsed, text, accounts, rules, history, historyIncomplete, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
+  const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && fitsTypedEntry(a, plan?.isExpense ?? true));
+  useEffect(() => { operationId.current = null; }, [parsed, chosenAccountId, chosenMoneyAccountId]);
 
   const isModal = isOpen !== undefined;
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => onClose?.(), !!isModal && isOpen !== false);
 
   const handleParse = (val: string) => {
     setText(val);
+    // a new sentence is a new entry: an account chosen for the last one does not carry over
+    setChosenAccountId('');
+    setChosenMoneyAccountId('');
     if (val.length < 5) {
       setParsed(null);
     }
@@ -95,6 +116,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
             action: fallback.action,
             amount: fallback.amountCents || 0,
             description: fallback.description,
+            payee: fallback.payee,
             method: fallback.method,
             dateStr: fallback.dateStr
           });
@@ -105,6 +127,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           action: fallback.action,
           amount: fallback.amountCents || 0,
           description: fallback.description,
+          payee: fallback.payee,
           method: fallback.method,
           dateStr: fallback.dateStr
         });
@@ -130,18 +153,8 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     {
        // the quick-entry window used to hand only { amount } to onAdd, which the save ignores: the entry
        // reached the server with no lines and was refused ('at least 2 lines required'). Build both lines here.
-       const { accounts } = useLedgerStore.getState();
        const actionType = parsed.action || 'expense';
        const isExp = actionType === 'expense';
-       const usable = accounts.filter(a => a.isActive !== false);
-       const targetAcc = usable.find(a => resolveAccountRole(a) === (isExp ? 'expense' : 'revenue')) || usable.find(a => a.type === (isExp ? 'expense' : 'income'));
-       const cashAcc = usable.find(a => resolveAccountRole(a) === 'cash') || usable.find(a => isCashAccount(a));
-
-       // both sides on one account would post nothing; never fall back to the first account in the chart
-       if (!targetAcc || !cashAcc || targetAcc.id === cashAcc.id) {
-         toast.error(`Cannot post this entry: add ${isExp ? 'an expense' : 'an income'} account and a cash or bank account to your chart of accounts first.`);
-         return;
-       }
 
        const amt = Math.abs(parsed.amount || 0);
        if (!amt) {
@@ -160,24 +173,37 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
          toast.error(`Quick entry works with two-decimal currencies. Use the full entry form for ${booksCurrency} books.`);
          return;
        }
+       // EU-B6: post only to the accounts the plan shows; when it asks, the person answers first
+       if (!plan || !plan.moneyAccounts.length) {
+         toast.error(`Cannot post this entry: add a cash or bank account to your chart of accounts first.`);
+         return;
+       }
+       if (plan.question || !plan.accountId || !plan.cashAccountId || plan.accountId === plan.cashAccountId) {
+         toast.error(plan.question || 'Choose the account first.');
+         return;
+       }
+       const labels = Object.keys(plan.labels).length ? plan.labels : undefined;
        const savedIn = useAuthStore.getState().currentWorkspaceId;
        operationId.current ??= `qe-${crypto.randomUUID()}`;
        const saved = await handleQuickAdd({
          currency: booksCurrency,
-         description: parsed.description || 'Natural Language Entry',
+         description: plan.description || parsed.description || 'Natural Language Entry',
+         ...(plan.payee ? { payee: plan.payee } : {}),
+         ...(labels ? { dimensions: labels } : {}),
          totalAmountCents: amt,
          date: parsed.dateStr || getLocalDateISO(),
          type: actionType as import("../../types").Transaction['type'],
          lines: [
            {
-             accountId: targetAcc.id,
-             accountName: targetAcc.name,
-             description: parsed.description,
-             amountCents: isExp ? amt : -amt
+             accountId: plan.accountId,
+             accountName: plan.accountName,
+             description: plan.description,
+             amountCents: isExp ? amt : -amt,
+             ...(labels ? { dimensions: labels } : {}),
            },
            {
-             accountId: cashAcc.id,
-             accountName: cashAcc.name,
+             accountId: plan.cashAccountId,
+             accountName: plan.cashAccountName,
              amountCents: isExp ? -amt : amt
            }
          ]
@@ -221,9 +247,9 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           {isEditing ? (
             <div className="grid grid-cols-2 gap-y-4 gap-x-8">
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Amount ($)</p>
+                <p className="text-xs text-[var(--faint)] mb-1">Amount ({booksCurrency})</p>
                 <input 
-                  aria-label="Amount ($)"
+                  aria-label="Amount"
                   type="number" 
                   step={amountStep(booksCurrency)}
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
@@ -237,7 +263,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                   aria-label="Action"
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.action}
-                  onChange={(e) => setParsed({...parsed, action: e.target.value})}
+                  onChange={(e) => { setParsed({...parsed, action: e.target.value}); setChosenAccountId(''); }}
                 >
                   <option value="expense">Expense (Out)</option>
                   <option value="revenue">Revenue (In)</option>
@@ -279,7 +305,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               <div>
                 <p className="text-xs text-[var(--faint)] mb-1">Amount</p>
                 <p className={`text-xl font-bold tabular-nums ${parsed.action === 'expense' ? 'text-[var(--neg)]' : 'text-[var(--pos)]'}`}>
-                  {formatCurrency(Math.abs(parsed.amount))} {parsed.action === 'expense' ? 'Out' : 'In'}
+                  {formatCurrency(Math.abs(parsed.amount), booksCurrency)} {parsed.action === 'expense' ? 'Out' : 'In'}
                 </p>
               </div>
               <div>
@@ -296,7 +322,37 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               </div>
             </div>
           )}
-          
+          {plan && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs text-[var(--faint)]">Posts to</p>
+              <p className="text-base font-semibold text-[var(--text)]" data-testid="magic-entry-preview">{plan.preview}</p>
+              {(plan.question || plan.because || plan.unknownLabels.length > 0) && (
+                <p className={`text-xs ${plan.question ? 'text-amber-600' : 'text-[var(--muted)]'}`} role={plan.question ? 'status' : undefined}>
+                  {plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}`}
+                  {plan.unknownLabels.length > 0 ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}
+                </p>
+              )}
+              {plan.amountCents > 0 && (!plan.accountId || chosenAccountId) && (
+                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Account
+                  <select aria-label="Account for the entry" value={chosenAccountId} onChange={e => setChosenAccountId(e.target.value)}
+                    className="min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
+                    <option value="">Choose…</option>
+                    {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
+                  </select>
+                </label>
+              )}
+              {plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
+                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{plan.isExpense ? 'Paid from' : 'Paid into'}
+                  <select aria-label="Bank, cash or card account for the entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => setChosenMoneyAccountId(e.target.value)}
+                    className="min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
+                    {!plan.cashAccountId && <option value="">Choose…</option>}
+                    {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             {!isEditing ? (
               <button 
