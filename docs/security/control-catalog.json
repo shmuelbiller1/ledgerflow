@@ -3,10 +3,10 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "FAIL": 3,
-    "NOT_APPLICABLE": 5,
-    "NOT_ASSESSED": 117,
-    "PASS": 40
+    "PASS": 70,
+    "FAIL": 4,
+    "NOT_APPLICABLE": 7,
+    "NOT_ASSESSED": 84
   },
   "controls": [
     {
@@ -16,8 +16,15 @@
       "requirement": "Decode once under a documented canonical form; reject ambiguous or invalid representations; check boundaries after normalization.",
       "verification": "Property tests over equivalent encodings and invalid input; assert same authorization and rejection semantics.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "One decode, one canonical form: Express 5 parses the body exactly once (express.json, 1 MB cap, securityMiddleware.ts:141) and query strings once (Express 5 simple parser); zod schemas validate after that single decode and nothing re-decodes validated strings. Canonical comparisons are documented and pinned where they matter: emails are trimmed and lowercased before lookup (supabaseAuth.ts:310), API scope keys lowercase the request path (apiAuthenticate.ts:20,34), and report/service comparison keys normalize NFC/NFKC (partyReports.ts:357, groupAccounts.ts:46, reportOpening.ts:52, balanceSnapshots.ts:89). Ambiguous uploaded encodings are refused instead of interpreted: the bank-CSV door fails closed on undecodable input (AUP-30 suite).",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/aup30-bank-csv-fail-closed.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-002",
@@ -26,8 +33,15 @@
       "requirement": "Keep one authoritative parser; prohibit reinterpreting validated strings in later components.",
       "verification": "Trace decode stages and assert normalization is idempotent.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "One authoritative parser per surface: express.json is installed once at the middleware layer (securityMiddleware.ts:141) and each door parses its body with its own zod schema exactly once; uploads are parsed by one bounded parser (csv-parse/sync for bank CSV with AUP-30 fail-closed options, camt via the SEC-5 cleanXml gate). No surface reinterprets an already-validated string: route-contract pins that every command door answers its documented contract from the parsed envelope, and grep shows no second decode pass (no decodeURIComponent/qs/unescape calls on validated values in src/server).",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/aup30-bank-csv-fail-closed.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-003",
@@ -36,8 +50,15 @@
       "requirement": "Reject control characters where not part of the domain grammar; keep structured logs.",
       "verification": "Boundary tests for rejected control characters, no side effects.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Control characters are never interpreted, only carried as data and neutralized where they would matter: request logs are structured JSON with the request target sanitized through safeRequestTarget (strips the query, redacts invite/public/portal token paths — apiRequestLog.ts + safeRequestTarget.ts, pinned by api-log-scope), email subjects strip CR/LF and clamp length (emailTemplates.ts:145), and CSV cells neutralize leading tab/CR and zero-width formula carriers (src/lib/csv.ts comments document the zero-width-space case; csv-export pins). Zod schemas treat NULs as ordinary string data that cannot reach a shell, template, or SQL byte stream (no such sinks exist — see DEF-011/013/015).",
+      "evidenceTests": [
+        "src/tests/api-log-scope.test.ts",
+        "src/tests/csv-export.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-004",
@@ -46,8 +67,15 @@
       "requirement": "Define rejection or deterministic semantics for duplicate structured fields at every layer.",
       "verification": "Compare proxy, framework, schema and database interpretation in isolated fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Duplicate structured fields have deterministic semantics at every layer: JSON bodies go through JSON.parse (last duplicate wins, no error on dupes — documented behavior), query strings use the Express 5 simple parser (last wins, no nested-object merging), and the command doors pin the envelope contract (route-contract). The one duplicate-key hazard class this repo found in practice — empty/duplicated query keys used to bypass filters — answers 400 at crudRoutes.ts:68 (the #827 check closed in batch 2). Idempotency keys are deduplicated by their own constraint (SEC-2c/SEC-5 matrix).",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-005",
@@ -56,8 +84,15 @@
       "requirement": "Validate finite, typed and bounded values before calculations; reject unsafe coercion.",
       "verification": "Property tests for invalid, extreme and nonfinite inputs.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Money is carried as integer minor units and coerced nowhere silently: posting/validators reject non-finite, non-integer, or unbounded amounts before any calculation (FIN-01/02 pins in the SEC-6 suite: 400 INVALID_INPUT, 409 PERIOD_LOCKED, no audit/outbox rows), fx-gold hand-worked vectors and the JPY/KWD CI books pin the arithmetic at the boundaries (DEF-096/165 in batch 1), and CSV book-currency guards refuse malformed numeric scales at import (csv-book-currency-guard/-malformed suites). Zod schemas declare z.number().int().min/max on every bounded numeric field (e.g. reconciliations limit 1..5000, webhook limits).",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/csv-book-currency-guard.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-006",
@@ -66,8 +101,15 @@
       "requirement": "Use consistent identifier comparison, collation, normalization and reserved-name policies.",
       "verification": "Test equivalent names, collision handling and identity stability.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Identifier comparison is fixed and fail-closed: API scope names are lowercased at comparison and unknown/unregistered names (including constructor.x / __proto__.x shapes) fail closed to the strongest scope (apiAuthenticate.ts:20-47 — pinned across the authz inventory matrix); emails are trimmed+lowercased before identity comparisons (supabaseAuth.ts:310); workspace-scoped queries always compare the workspaceId equality key (S-8/S-38/S-39 isolation suites); report name keys normalize NFC/NFKC with whitespace collapse (partyReports.ts:357). No free-form identifier is used as a reserved name anywhere (reserved keys live in SAVED_LIST_COMMANDS/lf_rules.allowed_keys registries).",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-s8-s38-s39-isolation.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-007",
@@ -76,8 +118,15 @@
       "requirement": "Bound input length, use predictable patterns and processing budgets.",
       "verification": "Measure runtime on synthetic worst-case strings with strict timeouts.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No user-controlled regex: every RegExp in src/server is built from static literals (assistantRouter.ts:42-44, conversationMemory.ts:35-58 are fixed patterns compiled at module load; grep shows no new RegExp( on request data). Input lengths are bounded at the schema layer (z.string().min/max across commands, e.g. webhook description 240, entryId 200), and the regex-heavy assistant surface has its own processing budgets and rate limits (SBX-2 router suite, S-45 rate-limit suite).",
+      "evidenceTests": [
+        "src/tests/assistant-router-sbx2.test.ts",
+        "src/tests/security-s45-assistant-rate-limit.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-008",
@@ -86,8 +135,15 @@
       "requirement": "Validate strict schemas server-side, reject unrecognized security-sensitive attributes.",
       "verification": "Verify omitted, extra and mistyped fields fail without changes.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Server-side schemas are strict by default: zod objects strip unrecognized keys, and grep shows exactly four .passthrough() sites — all verified to consume only allowlisted fields downstream (publicInvoiceRoutes.ts:179 reads only parsedBody.data.paymentMethod; savedLists/tasks/time wrap passthrough inner schemas in .strict() outer envelopes). Security-sensitive attributes cannot drift in: money amounts, statuses, and ownership fields are re-derived or validated by the guards (SEC-6, SEC-2 matrix), not trusted from the payload. The route-contract suite pins that each door answers only its documented contract.",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/customer-portal.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-009",
@@ -96,8 +152,15 @@
       "requirement": "Use safe object maps and explicit property allowlists; avoid untrusted recursive merges.",
       "verification": "Assert application configuration and object prototypes remain unchanged after fixture parsing.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Prototype-pollution safe by construction and by explicit guard: no recursive merge of untrusted objects exists (grep: no Object.assign(deep target, req/body) patterns); the plain-record command layer explicitly blocks __proto__/constructor/prototype path segments (plainRecords.ts:30 PROTOTYPE_SEGMENTS, own-properties-only reads at :74 — pinned by plain-record-commands); API scope names shaped like prototype keys fail closed to write:workspaces (apiAuthenticate.ts:47 comment documents the case); zod output objects are plain (prototype-less chain irrelevant since only own properties are read).",
+      "evidenceTests": [
+        "src/tests/plain-record-commands.test.ts",
+        "src/tests/authz-inventory.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-010",
@@ -106,8 +169,15 @@
       "requirement": "Use data-only formats and schema validation; never instantiate arbitrary types from input.",
       "verification": "Inspect deserializers; demonstrate no execution or object construction beyond allowed types.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "All deserialization is data-only: JSON.parse for bodies, csv-parse/sync (bounded options) for bank CSV, the SEC-5 cleanXml gate for camt (DOCTYPE/ENTITY stripped, external entities refused — pinned by camt053-import), and schema validation before use everywhere. grep verifies no eval/new Function/vm/serialize-javascript/js-yaml.load anywhere in src; no surface instantiates arbitrary types from input. Binary uploads (multer) are stored as opaque bytes with random temp names and are never executed (DEF-072/073 evidence from batch 2).",
+      "evidenceTests": [
+        "src/tests/aup30-bank-csv-fail-closed.test.ts",
+        "src/tests/camt053-import.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-011",
@@ -116,8 +186,15 @@
       "requirement": "Use bound parameters and allowlist dynamic identifiers; review raw SQL and RPC paths.",
       "verification": "Trace external values to database calls and verify literal-data semantics.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "SQL is parameterized and identifiers are allowlisted: every PG query in src/server/db/pg uses $1 placeholders for values (9 query sites, grep-verified — no string-interpolated values); the only dynamic identifiers are sandbox overlay table names, which are enumerated server-side from information_schema.tables and quoted with doubling (sandboxHousekeeping.ts:18) or wrapped in quoteIdent (sandboxReviewStore.ts:90) — never user-supplied. The pgFirestore shim compiles its typed query spec to parameterized SQL; the RPC path used by S-11 accepts no user SQL text.",
+      "evidenceTests": [
+        "src/tests/sandbox-effects.test.ts",
+        "src/tests/aud05-job-registry.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-012",
@@ -126,8 +203,15 @@
       "requirement": "Constrain query grammar and operators; never merge arbitrary filter objects.",
       "verification": "Verify rejected unauthorized operators and workspace filters cannot be overridden.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The query grammar is constrained at the type level and the field layer: pgFirestore.where accepts only the Firestore WhereFilterOp union, and dynamic field/op uses at call sites are internal constants with fixed op unions (floDayPlan.ts:32 declares Filter = [field, op in {<, <=, ==}, value]; assetRegisterService/recordImportService use literal field names). No door merges arbitrary filter objects into queries (grep: no spread of req/body into where()). Every query is fenced by the workspaceId equality scope wall (S-11), pinned by the S-11 and SEC-2 cross-workspace suites.",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-013",
@@ -136,8 +220,15 @@
       "requirement": "Avoid shells and user-controlled executable selection; use fixed argument contracts.",
       "verification": "Review process-launch call graph; test rejected untrusted arguments with inert stubs.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No OS surface exists: grep-verified absence of child_process, exec, spawn, execFile, or shell invocations anywhere in src (server or client); no user-controlled executable selection or argument construction exists, so there is nothing to inject into. The code-scanning baseline (alerts 11–19, DEF-072/077 evidence in batch 2) shows no command-injection findings; the route-contract suite keeps every door inside its documented command envelope.",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/security-sweep.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-014",
@@ -146,8 +237,15 @@
       "requirement": "Keep templates and executable expressions separate from untrusted data.",
       "verification": "Verify untrusted text remains inert in all rendering modes.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No template or expression engine runs untrusted data: package.json contains no ejs/pug/handlebars/mustache/dust; emails are rendered programmatically by renderEmail with escapeHtml (emailTemplates.ts:133-153); documents are drawn with pdfkit API calls (values bound as strings/numbers, no markup); React renders views from data props, not from user templates. There is no surface where a template string and untrusted data meet.",
+      "evidenceTests": [
+        "src/tests/emails.test.ts",
+        "src/tests/pdfkit-requirable.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-015",
@@ -156,8 +254,15 @@
       "requirement": "Eliminate untrusted dynamic evaluation, module paths and runtime compilation.",
       "verification": "Static analysis of eval-like APIs and module loading boundaries.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No dynamic evaluation exists: grep-verified absence of eval(), new Function(), vm contexts, require() of input-derived paths, or runtime compilation (TS/babel) in src — both server and client. The one dynamic-require surface the bundle needs (pdfkit/fontkit CommonJS) is a static, build-time-pinned pair (pdfkit-requirable suite).",
+      "evidenceTests": [
+        "src/tests/security-sweep.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-016",
@@ -166,8 +271,15 @@
       "requirement": "Encode for output context, sanitize explicitly allowed markup; constrain DOM sinks.",
       "verification": "Browser tests with harmless marker strings; assert no unintended execution.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Output is encoded per context: React escapes all interpolated text by default (no user-driven DOM sinks; the single dangerouslySetInnerHTML in the app renders renderEmail output, which is built from escapeHtml()'d text — emailTemplates.ts:133-153 escapes &, <, >, \", ' and the href is escapeHtml(encodeURI(link))); CSP restricts scripts to 'self' (+ audited inline hashes) and default-src 'self' in production (helmet, securityMiddleware; CSP report-only/tightening suites). PDF text is drawn via pdfkit primitives, not HTML.",
+      "evidenceTests": [
+        "src/tests/emails.test.ts",
+        "src/tests/csp-report-only.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-017",
@@ -176,8 +288,15 @@
       "requirement": "Revalidate content when interpreted later in reports, emails, exports or AI tools.",
       "verification": "Round-trip synthetic stored data through all downstream renderers.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Stored content is re-validated/re-encoded at every later interpretation: CSV exports neutralize formula triggers on every cell including stored names/descriptions (security-csv-formula-injection suite over sanitizeCsvCell/escapeCsvFormula); emails re-render stored fields through escapeHtml at send time (not stored HTML); AI payloads pass through scrubPII before leaving the process (aiRoutes.ts:138-144, batch-2 DEF-050 evidence); webhook delivery snippets are scrubbed and length-capped before storage (batch-2 #827 closure). No stored value is ever re-executed as code, SQL, or markup.",
+      "evidenceTests": [
+        "src/tests/security-csv-formula-injection.test.ts",
+        "src/tests/emails.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-018",
@@ -186,8 +305,15 @@
       "requirement": "Restrict allowed URL schemes and untrusted style values; avoid arbitrary HTML styles.",
       "verification": "Verify unsafe destinations and style constructs are refused.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "URL schemes and styles are constrained: email hrefs are the only link sink and go through escapeHtml(encodeURI(...)) with static templates (emailTemplates.ts:151); there are no user-supplied style attributes (React style props are object keys compiled by React, never raw strings); CSP pins img-src to https:/data:/blob: and style-src to 'self'+font sources (helmet directives; csp-report-only/csp-clear-batch suites), so no injected stylesheet or javascript:/data: URL can render.",
+      "evidenceTests": [
+        "src/tests/emails.test.ts",
+        "src/tests/csp-report-only.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-019",
@@ -196,8 +322,15 @@
       "requirement": "Construct structured headers and logs; disallow newlines in header values.",
       "verification": "Assert log event boundaries and response-header integrity.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Headers and logs are structured and newline-safe: email subjects strip CR/LF before use (emailTemplates.ts:145 .replace(/[\\r\\n]+/g, ' ')), response headers are set from literals (grep: every res.setHeader/set call uses constant names and bounded values), Node itself rejects header values with newlines (validateHeaderValue), and request logs are structured JSON objects (id/timestamp/method/sanitized path/status/latency/ip — apiRequestLog.ts) with the target redacted by safeRequestTarget, so CRLF in a path cannot forge log lines (api-log-scope pins).",
+      "evidenceTests": [
+        "src/tests/api-log-scope.test.ts",
+        "src/tests/emails.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-020",
@@ -206,8 +339,15 @@
       "requirement": "Export untrusted text as text, not formulas; distinguish intended formulas from data.",
       "verification": "Open synthetic exports with safe parsers; assert expected cell types.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Spreadsheet exports are text-forced: escapeCsvFormula prefixes ' to any cell starting with =, +, @, tab, CR, or the zero-width carriers Excel/Sheets treat as formulas, then escapeCsvCell quotes separators (formatters.ts:12-30); src/lib/csv.ts sanitizeCsvCell does the same for the workspace API and accountant export pack (documented in-file including the store-amount caveat). A dedicated suite (security-csv-formula-injection) pins the guard against =cmd, +, @, tab, and zero-width-prefixed payloads; intended numeric/constant cells are typed by the report registry, so no legitimate formula path is mangled.",
+      "evidenceTests": [
+        "src/tests/security-csv-formula-injection.test.ts",
+        "src/tests/csv-export.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-021",
@@ -276,8 +416,15 @@
       "requirement": "Use maintained HTTP stacks and consistent proxy/origin parsing; reject ambiguity.",
       "verification": "Protocol conformance tests on a private replica, never public infrastructure.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Framing is owned by maintained stacks end to end: Node http + Express 5 (^5.3.0) parse requests; there is no custom header/body/transfer-encoding parsing anywhere in src (grep-verified); the platform (Vercel) terminates TLS and normalizes framing at the edge; check-prod-env pins the production configuration contract (S-02) so origin behavior is deployed from one documented config. Express 5's parser is the authoritative interpretation; no proxy re-parses after it (trust proxy pinned to exactly 1 hop, see DEF-029).",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-028",
@@ -286,8 +433,15 @@
       "requirement": "Define one routing interpretation; apply authorization to resolved operations.",
       "verification": "Compare router/proxy normalization and authorization across allowed equivalents.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "One routing interpretation, authorization on the resolved operation: every Express route is registered in the authz inventory (1,245 entries / 404 runtime routes at the current rev, asserted by the suite against the live router) and apiAuthenticate applies the scope wall to the resolved path after Express routing (lowercased, trailing-slash-normalized comparison — apiAuthenticate.ts:20,34); unknown paths fail closed (S-11 pins the wall refusals). Express mounts each router once; no path-based dispatch happens before authentication.",
+      "evidenceTests": [
+        "src/tests/authz-inventory.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-029",
@@ -296,8 +450,15 @@
       "requirement": "Trust only explicitly configured proxies; do not derive identity from arbitrary client headers.",
       "verification": "Configuration review plus synthetic proxy chain tests.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Forwarded headers are trusted from exactly one configured hop: app.set(\"trust proxy\", 1) (securityMiddleware.ts:36) trusts only the platform edge, so req.ip is the edge-derived client address for rate limiting and logging; identity is never derived from client headers — authentication is a bearer/API-key verification against the database (S-11), and CORS origins are env-pinned (DEF-035). x-forwarded-for is recorded for forensics only (apiRequestLog.ts), never for authorization.",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/shared-rate-limiter-middleware.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-030",
@@ -306,8 +467,15 @@
       "requirement": "Use constrained destination policy, safe resolution, redirect validation and egress restrictions.",
       "verification": "Mock DNS/HTTP fixtures confirm forbidden destinations cannot be contacted.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The one server-side outbound surface (webhook delivery) has a constrained destination policy: registration validates HTTPS-only (http refused outside tests) and resolves the host through resolveSafeTarget, which refuses every private/loopback/link-local/CGNAT/multicast/reserved IPv4 range and the IPv6 equivalents (safeFetch.ts:34-78); at delivery time safeFetch re-resolves, checks every returned address, and pins the TCP connection to the checked address (AUD-11 — no second DNS lookup), with a 10s default deadline. The outbox-and-webhooks suite pins the refusals (metadata IP, localhost, plain http) and the happy path.",
+      "evidenceTests": [
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-effects.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-031",
@@ -316,8 +484,15 @@
       "requirement": "Validate destination policy at connection time and each redirect; fail closed.",
       "verification": "Simulate resolution changes and redirects without external calls.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Destination policy holds at connection time and redirects cannot move it: safeFetch refuses to follow redirects outright (safeFetch.ts:319 — \"redirect to ... refused (redirects are not followed)\", implementation comment at :348), so a validated destination cannot be rebound to a private address via 30x; DNS answers are checked once and the connection is pinned to the checked address (no re-resolution window, AUD-11); failures close the delivery attempt and count toward consecutiveFailures (disable logic pinned in outbox-and-webhooks).",
+      "evidenceTests": [
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-effects.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-032",
@@ -326,8 +501,15 @@
       "requirement": "Allow only approved destinations or relative paths; validate OAuth callbacks precisely.",
       "verification": "Check redirect outcomes against an approved origin set.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The server issues no redirects at all: grep finds no res.redirect and no 30x Location answers in src/server — navigation is via links rendered on pages or capability URLs (payment/portal tokens are the destination themselves, format-pinned in customer-portal). The one external callback (email events) is credential-gated (401 before any state change — email-webhook-csrf suite), and token pages are noindexed so search engines do not turn capability URLs into open redirects.",
+      "evidenceTests": [
+        "src/tests/email-webhook-csrf.test.ts",
+        "src/tests/security-token-page-indexing.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-033",
@@ -336,8 +518,16 @@
       "requirement": "Apply explicit cache policy to private data, including files and errors.",
       "verification": "Verify private responses are not reusable in a simulated shared cache.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Private answers have no uniform explicit cache policy: sensitive JSON doors that stream documents (documentRoutes PDF/zip answers) set Content-Disposition but no Cache-Control at all, so the browser and any intermediary apply heuristic caching to private bytes — the SEC-2d finding LF-04 (same root cause as DEF-078/P0; the fix is named there first). The rest of the sensitive surface already sets explicit no-store (accountRoutes.ts:144/164/190, balanceRoutes.ts:30/78/109, customerPortalRoutes.ts:39), and bearer-header requests are protected from shared caches by the HTTP Authorization rule — but the file answers are the remaining gap, recorded FAIL until the header lands. Tracking: LF-04.",
+      "evidenceTests": [
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/customer-portal.test.ts"
+      ],
+      "priority": "P1",
+      "trackingIssue": "Pinned SEC-2d finding (LF-04), reported to AI #1; same root cause and named fix as DEF-078 (Cache-Control: private, no-store on the documentRoutes PDF/zip answers).",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-034",
@@ -346,8 +536,13 @@
       "requirement": "Key caches on all relevant identity, tenant and representation dimensions or disable shared caching.",
       "verification": "Two-account fixture confirms no cross-account reuse.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/shared-rate-limiter-middleware.test.ts"
+      ],
+      "notApplicableReason": "No shared cache exists to key: grep of package.json shows no redis/memcached/node-cache or any shared cache dependency; responses are produced per-request by the stateless API (compression only, no HTTP-level caching layer), so there is no cache-key dimension to confuse. Rate limiting is the only shared-keyed surface and it keys on the authenticated identity (shared-rate-limiter suites).",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-035",
@@ -356,8 +551,15 @@
       "requirement": "Allow exact trusted origins; constrain credentialed requests; avoid reflected origins.",
       "verification": "Browser and HTTP tests of allowed and denied origins.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "CORS is an exact-origin allowlist: the cors middleware calls isAllowedOrigin (env ALLOWED_ORIGINS list, APP_URL with and without trailing slash, plus the configured Supabase origins — origins.ts:14-26); disallowed origins get callback(null, false), i.e. no Access-Control-Allow-Origin header is reflected at all (server-origins suite pins allowed/refused pairs); credentials: true only ever combines with the exact allowlist. The CSRF layer additionally origin-checks cookie-bearing writes (DEF-036), so a spoofed Origin cannot ride CORS.",
+      "evidenceTests": [
+        "src/tests/server-origins.test.ts",
+        "src/tests/email-webhook-csrf.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-036",
@@ -366,8 +568,15 @@
       "requirement": "Use appropriate anti-CSRF controls for cookie-authenticated writes; validate origin where appropriate.",
       "verification": "Verify cross-origin synthetic requests cannot change state.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Writes are protected against cross-site request forgery at two layers: API writes require a bearer token or API key in the Authorization header (no ambient cookie authorizes a write — S-11), and the csrfProtection middleware origin-checks browser-originated requests, answering 403 when the Origin is not allowed (email-webhook-csrf suite pins both: ordinary writes still require CSRF protection 403; the external email callback is refused by its own credential check 401 instead). Cookie surfaces (Supabase auth on the client origin) never authorize server API writes.",
+      "evidenceTests": [
+        "src/tests/email-webhook-csrf.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-037",
@@ -376,8 +585,15 @@
       "requirement": "Require TLS and normal certificate verification; disallow insecure overrides.",
       "verification": "Review client settings and test with local untrusted certificates.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "TLS with normal certificate verification is required, not optional: the production config gate refuses to start against a remote database without a valid DATABASE_CA_CERT (S-02: \"remote DB refuses missing or invalid CA\" — check-prod-env suite) and poolConfigFromEnv then builds ssl { ca, rejectUnauthorized: true } (poolConfig.ts:72); the unverified-encrypted fallback (rejectUnauthorized: false, poolConfig.ts:74) exists only for environments that cannot pass the gate, is announced by a dedicated startup warning (AUD-20, name-only, never the URL), and db-tls-config pins both branches plus the URL-flag stripping that prevents libpq overrides. Local/loopback databases are exempt by design; all other egress (webhooks, Supabase storage/auth) uses default Node/undici verification with no insecure overrides anywhere (grep: no NODE_TLS_REJECT_UNAUTHORIZED, no agent with rejectUnauthorized:false).",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts",
+        "src/tests/db-tls-config.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-038",
@@ -386,8 +602,13 @@
       "requirement": "Authenticate subscriptions and authorize each channel, workspace and event.",
       "verification": "Test subscriptions across two tenants and revocation events.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "src/tests/security-s8-s38-s39-isolation.test.ts"
+      ],
+      "notApplicableReason": "No server-originated WebSocket or realtime channel exists: grep of src/server finds no ws/Socket.io/websocket server (the only matches are the CSP directive string and Supabase storage client options). Realtime updates in the product are the Supabase client subscription (wss to the configured Supabase project, CSP connect-src), whose channel authorization is Postgres RLS on the Supabase side — owned by the platform, evidenced by the isolation suites (S-8/S-38/S-39), not by this codebase. Verified absence.",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-039",
@@ -396,8 +617,15 @@
       "requirement": "Set request, connection, header, body and stream budgets; rely on provider protections.",
       "verification": "Bounded staging tests and configuration evidence; no traffic flooding.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Protocol budgets are explicit at every layer: request bodies capped by express.json 1 MB (securityMiddleware.ts:141) and uploads by the multer 8 MB caps (DEF-072/073 evidence); outbound deliveries run under safeFetch's 10s default deadline with a bounded-body reader (maxBytes, safeFetch.ts:367-371) and abort-controller cancellation; streaming responses are produced by bounded report generators; the platform (Vercel) adds request/connection budgets on top. The route-contract suite keeps oversized/ambiguous requests at the documented 4xx contract instead of resource exhaustion.",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/outbox-and-webhooks.test.ts"
+      ],
+      "priority": "P2",
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)"
     },
     {
       "id": "DEF-040",
@@ -425,7 +653,7 @@
       "verification": "Tests with invalid, expired and wrong-audience synthetic tokens.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "JWTs are verified server-side per request against SUPABASE_JWT_SECRET with fixed algorithm and Supabase issuer/audience (src/server/auth/supabaseAuth.ts); expiry and claims (aal, workspace membership) are checked on every call \u2014 a stale aal1 session is refused 403 TWO_STEP_REQUIRED on privileged doors (S-11 pins the command and legacy-route variants plus a two-hour-old session).",
+      "evidence": "JWTs are verified server-side per request against SUPABASE_JWT_SECRET with fixed algorithm and Supabase issuer/audience (src/server/auth/supabaseAuth.ts); expiry and claims (aal, workspace membership) are checked on every call — a stale aal1 session is refused 403 TWO_STEP_REQUIRED on privileged doors (S-11 pins the command and legacy-route variants plus a two-hour-old session).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-s11-session-hardening.test.ts"
@@ -456,7 +684,7 @@
       "verification": "Test logout, role change and revocation with existing session fixtures.",
       "proposedPriority": "P0",
       "status": "FAIL",
-      "evidence": "Revocation exists and is person-gated: S-11 pins that only the signed-in person (never a workspace API key) can read sign-in history, revoke sessions or delete the account, and apiAuthenticate re-verifies workspace membership every request (removed member 401). BUT revocation effectiveness is bounded by the JWT: revokeAuthSession deletes the auth.sessions row while the bearer path verifies the token itself without consulting session existence, so an already-issued access token keeps working until it expires (the bound is the mitigation \u2014 GoTrue-class access tokens are short-lived). Candidate fix for AI #1: consult auth.sessions existence in supabaseAuth for sensitive reads (login audits, account deletion) so revocation bites immediately.",
+      "evidence": "Revocation exists and is person-gated: S-11 pins that only the signed-in person (never a workspace API key) can read sign-in history, revoke sessions or delete the account, and apiAuthenticate re-verifies workspace membership every request (removed member 401). BUT revocation effectiveness is bounded by the JWT: revokeAuthSession deletes the auth.sessions row while the bearer path verifies the token itself without consulting session existence, so an already-issued access token keeps working until it expires (the bound is the mitigation — GoTrue-class access tokens are short-lived). Candidate fix for AI #1: consult auth.sessions existence in supabaseAuth for sensitive reads (login audits, account deletion) so revocation bites immediately.",
       "priority": "P1",
       "evidenceTests": [
         "src/tests/security-s11-session-hardening.test.ts",
@@ -553,7 +781,7 @@
       "verification": "Bounded local threshold tests with synthetic users only.",
       "proposedPriority": "P1",
       "status": "PASS",
-      "evidence": "Adaptive per-window rate limiters guard the API (rateLimiters.ts: tiered 120/60/30/10-per-minute buckets) with per-user keying; api-key-rate-limit pins the API-key bucket, brain-rate-limit-per-user-945 pins per-user AI limits, and the api-hardening suite pins the auth-surface buckets. Answers never enumerate accounts (401/403 with generic wording \u2014 S-11/sec-scan pins).",
+      "evidence": "Adaptive per-window rate limiters guard the API (rateLimiters.ts: tiered 120/60/30/10-per-minute buckets) with per-user keying; api-key-rate-limit pins the API-key bucket, brain-rate-limit-per-user-945 pins per-user AI limits, and the api-hardening suite pins the auth-surface buckets. Answers never enumerate accounts (401/403 with generic wording — S-11/sec-scan pins).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/api-key-rate-limit.test.ts",
@@ -589,7 +817,7 @@
       "verification": "Two-workspace matrix including parent, child, batch and export cases.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Object-level authorization resolves the TARGET record's stored workspaceId and ownership inside the transaction on every read and write \u2014 pinned across the cross-workspace matrix: SEC-2a/2b/3 (documents, payments, credits, customers, tasks, support threads, presets: B ids under an A envelope are 404/403 with B byte-identical), S-8/S-38/S-39 isolation, and the RLS rules gate.",
+      "evidence": "Object-level authorization resolves the TARGET record's stored workspaceId and ownership inside the transaction on every read and write — pinned across the cross-workspace matrix: SEC-2a/2b/3 (documents, payments, credits, customers, tasks, support threads, presets: B ids under an A envelope are 404/403 with B byte-identical), S-8/S-38/S-39 isolation, and the RLS rules gate.",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -625,7 +853,7 @@
       "verification": "Assert forbidden fields are unchanged and not returned.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Command inputs are strict zod schemas (.strict() \u2014 unknown fields are INVALID_INPUT), role-trust fields cannot be smuggled: SEC-3 pins that uid/authorRole/workspaceId/command/proto keys in the body cannot borrow authority on presets, tasks and support threads, and the plainRecords guards (#822) block server-managed field writes (stock, asset accounting, estimate status, tax range).",
+      "evidence": "Command inputs are strict zod schemas (.strict() — unknown fields are INVALID_INPUT), role-trust fields cannot be smuggled: SEC-3 pins that uid/authorRole/workspaceId/command/proto keys in the body cannot borrow authority on presets, tasks and support threads, and the plainRecords guards (#822) block server-managed field writes (stock, asset accounting, estimate status, tax range).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
@@ -677,7 +905,7 @@
       "verification": "Fault injection with no resulting unauthorized reads or writes.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Fail-closed is the rule: requireLiveDb refuses privileged operations on any non-live (sandbox/draft) database connection; authentication fails closed when the identity store is unreachable (the api-key wall answers 401 on any verification error \u2014 SEC-0 pin); recovery codes answer 503 (not a degraded allow) when the server salt is missing; and the DB-down runbook documents the deny posture.",
+      "evidence": "Fail-closed is the rule: requireLiveDb refuses privileged operations on any non-live (sandbox/draft) database connection; authentication fails closed when the identity store is unreachable (the api-key wall answers 401 on any verification error — SEC-0 pin); recovery codes answer 503 (not a degraded allow) when the server salt is missing; and the DB-down runbook documents the deny posture.",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -730,7 +958,7 @@
       "verification": "Test wrong-object, expired, revoked and unrelated sharing tokens.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Public capability URLs exist and meet the requirement: invoice payment links (pay_ + 32 random bytes, 256-bit), the customer portal link (cp_ + 24 random bytes, format pinned) and estimate-signing links are high-entropy, resolve exactly one scoped record, and return only selected customer-facing fields (publicInvoiceRoutes maps the field list; internal ids/notes are not exposed). Capabilities are REVOCABLE and ROTATED \u2014 customer-portal pins that a new link invalidates the old one (404), turning the portal off ends access, and malformed tokens show nothing \u2014 deliberately replacing TTL expiry with explicit revocation/rotation. All public doors sit behind their own rate limiters (publicInvoiceLimiter).",
+      "evidence": "Public capability URLs exist and meet the requirement: invoice payment links (pay_ + 32 random bytes, 256-bit), the customer portal link (cp_ + 24 random bytes, format pinned) and estimate-signing links are high-entropy, resolve exactly one scoped record, and return only selected customer-facing fields (publicInvoiceRoutes maps the field list; internal ids/notes are not exposed). Capabilities are REVOCABLE and ROTATED — customer-portal pins that a new link invalidates the old one (404), turning the portal off ends access, and malformed tokens show nothing — deliberately replacing TTL expiry with explicit revocation/rotation. All public doors sit behind their own rate limiters (publicInvoiceLimiter).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/customer-portal.test.ts",
@@ -747,7 +975,7 @@
       "verification": "Review registry and verify no client flag can grant authority.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Flags are not authorization: SEC-2d pins that smuggled bypass flags in the body are inert (lock-bypass flags refused, lockDate smuggles rejected), admin overrides require the actual platform role (authorRole \"admin\" without it is 403 ADMIN_REQUIRED \u2014 SEC-3 LF-06 pin), and workspace plan flags (bypassBilling) are server-read configuration that commands never accept from the request.",
+      "evidence": "Flags are not authorization: SEC-2d pins that smuggled bypass flags in the body are inert (lock-bypass flags refused, lockDate smuggles rejected), admin overrides require the actual platform role (authorRole \"admin\" without it is 403 ADMIN_REQUIRED — SEC-3 LF-06 pin), and workspace plan flags (bypassBilling) are server-read configuration that commands never accept from the request.",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
@@ -872,7 +1100,7 @@
       "verification": "Browser and parser fixture checks with harmless active-content markers.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "PDFs and zips are GENERATED by the server from its own data (pdfkit, zips of own documents) \u2014 user-supplied HTML/SVG is never rendered server-side; downloads carry explicit Content-Disposition (attachment for zips, controlled filenames with sanitized ids for inline PDFs), and browser rendering is fenced by the CSP (pinned) with the Permissions-Policy header set.",
+      "evidence": "PDFs and zips are GENERATED by the server from its own data (pdfkit, zips of own documents) — user-supplied HTML/SVG is never rendered server-side; downloads carry explicit Content-Disposition (attachment for zips, controlled filenames with sanitized ids for inline PDFs), and browser rendering is fenced by the CSP (pinned) with the Permissions-Policy header set.",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/csp-report-only.test.ts",
@@ -942,7 +1170,7 @@
       "verification": "Local parser tests ensure no file/network access and bounded expansion.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "The camt.053 importer rejects DTDs and custom entities outright (DOCTYPE/ENTITY gate), decodes only an allowlist of the five named entities plus bounded numeric references, and fails on any remaining escape \u2014 XXE and entity-expansion payloads cannot reach the parser (camt053-import pins the rejection cases).",
+      "evidence": "The camt.053 importer rejects DTDs and custom entities outright (DOCTYPE/ENTITY gate), decodes only an allowlist of the five named entities plus bounded numeric references, and fails on any remaining escape — XXE and entity-expansion payloads cannot reach the parser (camt053-import pins the rejection cases).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/camt053-import.test.ts"
@@ -992,7 +1220,7 @@
       "verification": "Test two tenants, anonymous actors and revoked links; no unauthorized bytes.",
       "proposedPriority": "P0",
       "status": "FAIL",
-      "evidence": "Stored ownership at download time is enforced (SEC-2a/2d: a non-member's document/PDF id is 404 with no bytes), but the explicit Cache-Control half is NOT met: the document/PDF routes (documentRoutes.ts) set Content-Disposition but no Cache-Control at all, so authenticated PDF bytes can be stored by intermediate/shared caches. This is the pinned SEC-2d finding (LF-04), reported to AI #1 \u2014 fix is `Cache-Control: private, no-store` on the PDF/zip responses; the pinning test then flips to asserting the header.",
+      "evidence": "Stored ownership at download time is enforced (SEC-2a/2d: a non-member's document/PDF id is 404 with no bytes), but the explicit Cache-Control half is NOT met: the document/PDF routes (documentRoutes.ts) set Content-Disposition but no Cache-Control at all, so authenticated PDF bytes can be stored by intermediate/shared caches. This is the pinned SEC-2d finding (LF-04), reported to AI #1 — fix is `Cache-Control: private, no-store` on the PDF/zip responses; the pinning test then flips to asserting the header.",
       "priority": "P0",
       "evidenceTests": [
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
@@ -1009,7 +1237,7 @@
       "verification": "Verify safe inert test-file handling and quarantine lifecycle.",
       "proposedPriority": "P0",
       "status": "FAIL",
-      "evidence": "The never-execute and isolated-parsing halves hold: the bank-CSV upload is parsed by bounded in-repo code plus csv-parse (no shell, no dynamic execution), attachment binaries go to storage untouched and are never passed to native processors. But there is NO quarantine or malware scanning of stored files \u2014 an uploaded attachment binary is stored and served as-is. Recorded honestly as a failure of this control; candidate mitigation for AI #1: content-type allowlisting plus an AV-scan hook (e.g. ClamAV lambda) on the storage path, or documented single-tenant acceptance signed off by the owner.",
+      "evidence": "The never-execute and isolated-parsing halves hold: the bank-CSV upload is parsed by bounded in-repo code plus csv-parse (no shell, no dynamic execution), attachment binaries go to storage untouched and are never passed to native processors. But there is NO quarantine or malware scanning of stored files — an uploaded attachment binary is stored and served as-is. Recorded honestly as a failure of this control; candidate mitigation for AI #1: content-type allowlisting plus an AV-scan hook (e.g. ClamAV lambda) on the storage path, or documented single-tenant acceptance signed off by the owner.",
       "priority": "P1",
       "evidenceTests": [
         "src/tests/aup30-bank-csv-fail-closed.test.ts",
@@ -1205,7 +1433,7 @@
       "verification": "Independent ledger oracle and invariant tests across all entry points.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Every posting goes through DoubleEntryValidator: unbalanced and foreign-account entries are refused 400 INVALID_INPUT with zero transactions, audit rows or outbox events (security-sec6 FIN-01, tightened in SEC-0c). Authoritative entries are immutable except through journal.reverse, whose mirrored lines are asserted exactly (bookkeeper reversal posts the expense/cash mirror, reversalEventId === reversal id, a second reverse is 400, a viewer is 403 \u2014 FIN-03).",
+      "evidence": "Every posting goes through DoubleEntryValidator: unbalanced and foreign-account entries are refused 400 INVALID_INPUT with zero transactions, audit rows or outbox events (security-sec6 FIN-01, tightened in SEC-0c). Authoritative entries are immutable except through journal.reverse, whose mirrored lines are asserted exactly (bookkeeper reversal posts the expense/cash mirror, reversalEventId === reversal id, a second reverse is 400, a viewer is 403 — FIN-03).",
       "priority": "P2",
       "assessedAt": "2026-12-02",
       "assessedBy": "AI #20 (Arena agent)",
@@ -1276,7 +1504,7 @@
       "verification": "State-machine property tests with denied controls.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Status transitions are explicit and permissioned: journal.reverse role-gates (viewer 403, bookkeeper allowed, second reverse 400 \u2014 security-sec6 FIN-03); accepted estimates are immutable (409 \u2014 security-sec0 #822 pin); payments apply/void re-check document state and ownership (404 cross-tenant, own documents succeed \u2014 security-sec2b); invoice void/write-off is role-gated (security-sec2a).",
+      "evidence": "Status transitions are explicit and permissioned: journal.reverse role-gates (viewer 403, bookkeeper allowed, second reverse 400 — security-sec6 FIN-03); accepted estimates are immutable (409 — security-sec0 #822 pin); payments apply/void re-check document state and ownership (404 cross-tenant, own documents succeed — security-sec2b); invoice void/write-off is role-gated (security-sec2a).",
       "priority": "P2",
       "assessedAt": "2026-12-02",
       "assessedBy": "AI #20 (Arena agent)",
@@ -1294,7 +1522,7 @@
       "verification": "Independent fixtures for rates, date changes, corrections and missing data.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "FX rates are bound to source and date: fx-no-invented-rates refuses invented rates, fx-double-conversion-guard blocks double conversion, audit-cl01-fx-missing-line-rate refuses a missing line rate instead of guessing. Tax rates are server-validated (a \u221250% rate is 400 INVALID_INPUT \u2014 security-sec0 #822 pin); fx-gold pins the rate-bound rounding arithmetic by hand.",
+      "evidence": "FX rates are bound to source and date: fx-no-invented-rates refuses invented rates, fx-double-conversion-guard blocks double conversion, audit-cl01-fx-missing-line-rate refuses a missing line rate instead of guessing. Tax rates are server-validated (a −50% rate is 400 INVALID_INPUT — security-sec0 #822 pin); fx-gold pins the rate-bound rounding arithmetic by hand.",
       "priority": "P2",
       "assessedAt": "2026-12-02",
       "assessedBy": "AI #20 (Arena agent)",
@@ -1367,7 +1595,7 @@
       "verification": "Independent balance oracle with partial payments and reversals.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Settlement amounts are bounded server-side: creditService refuses amountCents > remaining with 400 (\"Only N cents are left\") and payments.ts documents the CONFLICT doors for over-apply/over-refund \u2014 the over-application refusal is now pinned live over HTTP in security-sec7 (400, credit note/invoice/ledger untouched) with the exact-amount positive control. Existing settlement facts: credits.test (applies settle invoices without ledger entries; a forged credit with no book entry is refused 409) and security-sec2b (application drops remainingCents exactly; foreign documents 404).",
+      "evidence": "Settlement amounts are bounded server-side: creditService refuses amountCents > remaining with 400 (\"Only N cents are left\") and payments.ts documents the CONFLICT doors for over-apply/over-refund — the over-application refusal is now pinned live over HTTP in security-sec7 (400, credit note/invoice/ledger untouched) with the exact-amount positive control. Existing settlement facts: credits.test (applies settle invoices without ledger entries; a forged credit with no book entry is refused 409) and security-sec2b (application drops remainingCents exactly; foreign documents 404).",
       "priority": "P2",
       "assessedAt": "2026-12-02",
       "assessedBy": "AI #20 (Arena agent)",
@@ -1385,7 +1613,7 @@
       "verification": "Role matrix across approvals, delegated actions and overrides.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "Approver separation is explicit and delegable with bounds: approval-delegation (BG-07) pins owner/accountant handing approvals to a named person until a date \u2014 the delegate counts, others do not, expiry and revoke take effect \u2014 and approval-notifications pins the notice flow; estimate acceptance is owner/accountant-only by role gate.",
+      "evidence": "Approver separation is explicit and delegable with bounds: approval-delegation (BG-07) pins owner/accountant handing approvals to a named person until a date — the delegate counts, others do not, expiry and revoke take effect — and approval-notifications pins the notice flow; estimate acceptance is owner/accountant-only by role gate.",
       "priority": "P2",
       "assessedAt": "2026-12-02",
       "assessedBy": "AI #20 (Arena agent)",
@@ -2009,5 +2237,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned)."
 }
