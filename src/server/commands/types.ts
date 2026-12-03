@@ -163,6 +163,8 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
    * an old success would mask the guards that decide on the current state.
    */
   implicitIdempotency?: boolean;
+  /** Decides `implicitIdempotency` per request instead (#1123: journal.bulk opts in only when it posts entries and changes no other record). */
+  implicitIdempotencyFor?(input: z.output<Schema>): boolean;
 }
 
 export type AnyCommandDefinition = CommandDefinition<z.ZodType, unknown, unknown, CommandAuditResult>;

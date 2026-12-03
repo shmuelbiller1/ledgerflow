@@ -56,6 +56,9 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
       throw new CommandRefusal('Entry workspaceId must match the command workspace', 400, 'WORKSPACE_MISMATCH');
     }
   },
+  // #1123 (S-5): a headerless retry of a batch of new entries replays instead of posting twice. A batch that
+  // also updates or deletes a record keeps one execution per request (an identical update can be a fresh intention).
+  implicitIdempotencyFor: input => Boolean(input.transactions?.length) && !input.entityMutation,
   idempotencyHash(_ctx, input) {
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);

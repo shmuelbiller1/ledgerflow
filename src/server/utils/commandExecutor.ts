@@ -522,11 +522,12 @@ export async function runRegisteredCommand(
   // ID-01 (Gitar): an implicit key replays only within its retry window — the same content later is a
   // genuine second event (two identical installments the same day) and executes again
   let implicitKey = false;
-  if (operationId || command.implicitIdempotency) {
+  const implicitOptIn = command.implicitIdempotency === true || command.implicitIdempotencyFor?.(input) === true;
+  if (operationId || implicitOptIn) {
     try {
       const hashContext = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
       payloadHash = command.idempotencyHash?.(hashContext, input, undefined, req) ?? requestPayloadHash(req.body);
-      if (!operationId && command.implicitIdempotency) {
+      if (!operationId && implicitOptIn) {
         implicitKey = true;
         operationId = `implicit_${payloadHash}`;
         initialContext.operationId = operationId;
