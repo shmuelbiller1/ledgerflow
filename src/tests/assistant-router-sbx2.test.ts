@@ -49,6 +49,7 @@ const MUST_GO_TO_MODEL = [
 /** Pinned: these MUST be answered by code, through the named tool. */
 const MUST_NOT_GO_TO_MODEL: Array<[string, CodeRoute['tool']]> = [
   ['What is my cash balance?', 'ask_books'], // template 'balance': accounts from ask_books, figure to date
+  ['מה יתרת המזומנים שלי?', 'ask_books'], // the Hebrew example on the empty chat (A-286)
   ['How much is in the bank account today?', 'ask_books'],
   ['What were my sales this month?', 'ask_books'],
   ['What did I spend last month?', 'ask_books'],
