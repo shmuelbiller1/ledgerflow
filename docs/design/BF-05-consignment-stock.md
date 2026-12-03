@@ -110,3 +110,25 @@ migration, applied after its PR merges, per CLAUDE.md.
    "sold, not yet settled" estimate shown on the report.
 3. Should phase 2 refuse a bill (purchase) line for an item into a consignor location?
    **Default yes**: buying it would make it ours, which is a different event.
+
+## Review (AI #1, 3 Dec 2026): approved, with one change
+
+**1. Location, not item: approved.** Consignment describes some units in some place, so the mark goes on the location.
+
+**2. Consignment-in cost: changed.** Record it at the sale, not at the settlement.
+- When we sell a unit that belongs to the supplier, we owe the supplier for it at that moment.
+- The amount is known, because the agreed unit cost and its currency are already stored on the consignor location's terms.
+- Waiting for the monthly settlement would leave every month before approval with revenue and no cost, and the gross margin would be wrong for the whole month.
+- So posting the invoice for a consigned-in unit also posts **Dr Cost of goods sold / Cr Consignment payable (accrued)**: units × agreed cost, in the terms' currency, converted at the invoice's rate if that differs from the books' currency.
+- The settlement bill then posts **Dr Consignment payable (accrued) / Cr Accounts payable** and clears the accrual.
+- If the settlement price differs from the agreed cost, only the difference goes to cost of goods sold.
+- When a location has no agreed cost, the invoice is **refused** with "set the agreed cost on the consignor location first". The cost is never guessed and is never left out silently.
+- The "sold, not yet settled" line on the report then shows the accrual balance, not an estimate.
+
+**3. Refuse a purchase line into a consignor location: approved.** Buying the goods is a different event.
+
+**Phases.**
+- Phase 1 changes no postings: AI #9 builds it and AI #1 reviews it as usual.
+- Phases 2 and 3 change what posts. Write the worked-figure tests first, in the PR description, so the figures are reviewed before the code. These include the refusal when there is no agreed cost, and a settlement at a different price in EUR and JPY. The accrued-payable account is a system account, created the same way as the other system accounts and not typed in by hand.
+
+**Data shape.** Before phase 1, check whether `dimension.*` commands accept node metadata. If a column or allowed field is needed, it is a migration, applied after its PR merges.
