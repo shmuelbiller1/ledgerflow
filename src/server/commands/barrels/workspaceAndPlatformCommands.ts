@@ -52,6 +52,7 @@ import {
   salesRepsSaveCommand,
   taxProfilesSaveCommand,
 } from '../savedLists';
+import { factSourcesSaveCommand } from '../factSources';
 import { stageDefineCommand, stageMoveCommand } from '../stages';
 import { supportMessageCommand, supportStatusCommand, supportTicketCommand } from '../support';
 import { supportPlatformStatusCommand, supportThreadReplyCommand, supportTicketTagsCommand } from '../supportThreads';
@@ -181,6 +182,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   priceListsSaveCommand,
   salesRepsSaveCommand,
   taxProfilesSaveCommand,
+  factSourcesSaveCommand,
   roleDashboardSaveCommand,
   approvalDelegateSaveCommand,
   paymentTypesChangeCommand,

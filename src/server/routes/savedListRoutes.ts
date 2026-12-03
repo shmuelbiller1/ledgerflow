@@ -3,6 +3,7 @@ import {
   allocationRulesSaveCommand, approvalDelegateSaveCommand, customerGroupsChangeCommand, paymentTypesChangeCommand,
   priceListsSaveCommand, roleDashboardSaveCommand, salesRepsSaveCommand, taxProfilesSaveCommand,
 } from '../commands/savedLists';
+import { factSourcesSaveCommand } from '../commands/factSources';
 import type { AnyCommandDefinition, CommandExecutionOutcome } from '../commands/types';
 import { executeCommand } from '../utils/commandExecutor';
 
@@ -53,6 +54,12 @@ salesRepRouter.put('/', async (req, res) => {
 export const taxProfileRouter = express.Router({ mergeParams: true });
 taxProfileRouter.put('/', async (req, res) => {
   await executeCommand(req, res, { ...savedListInvocation(req, taxProfilesSaveCommand), formatResponse: savedListAnswer('tax profiles') });
+});
+
+// C-56: the facts of the books and of label values, PUT .../facts {facts}; the server stamps who verified and when
+export const factSourceRouter = express.Router({ mergeParams: true });
+factSourceRouter.put('/', async (req, res) => {
+  await executeCommand(req, res, { ...savedListInvocation(req, factSourcesSaveCommand), formatResponse: savedListAnswer('facts') });
 });
 
 export const roleDashboardRouter = express.Router({ mergeParams: true });

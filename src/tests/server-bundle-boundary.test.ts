@@ -97,7 +97,9 @@ describe('Server and serverless bundle boundary isolation', () => {
     // date, reconcile amount check, bank-feed cursor), ~21 KB; the browser-module and package checks still catch a UI leak.
     // 29 Nov (#1076): main (#1072 account archive + #1074 AF-010) plus the #1073 transactional outbox, domain event
     // bus, and signed webhook delivery service (~26 KB of server code) reached 3,901,767 B; 4.0 MB keeps the UI-leak guard role.
-    assert.ok(outputBytes > 0 && outputBytes < 4_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // 3 Dec (#1142): main sat just under 4.0 MB; the C-56 facts command and service (~8 KB of server code) reached
+    // 4,007,564 B. 4.1 MB keeps the UI-leak guard role; the browser-module and package checks above still catch a leak.
+    assert.ok(outputBytes > 0 && outputBytes < 4_100_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {
