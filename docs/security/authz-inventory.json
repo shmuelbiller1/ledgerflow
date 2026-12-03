@@ -6486,6 +6486,42 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_support_tags#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_support_tags",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "support.tags",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_support_ticket#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_ticket",
@@ -9643,6 +9679,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -9948,6 +9985,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -10253,6 +10291,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -10558,6 +10597,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -10863,6 +10903,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -11168,6 +11209,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -11473,6 +11515,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -11778,6 +11821,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -12083,6 +12127,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -12388,6 +12433,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -13413,6 +13459,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -13718,6 +13765,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -14023,6 +14071,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -14328,6 +14377,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -14633,6 +14683,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -14938,6 +14989,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo5-account-archive.test.ts",
+        "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
@@ -22332,6 +22384,36 @@
       "relatedTests": [
         "src/tests/sandbox-assistant.test.ts"
       ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/supportThreads.ts:support.tags#1",
+      "kind": "command",
+      "operation": "support.tags",
+      "source": "src/server/commands/supportThreads.ts",
+      "line": 1,
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33546,7 +33628,7 @@
       "id": "express-route:src/server/routes/externalDataRoutes.ts:currencyRouter.get '/:endpoint'#1",
       "kind": "express-route",
       "source": "src/server/routes/externalDataRoutes.ts",
-      "line": 57,
+      "line": 59,
       "operation": "currencyRouter.get '/:endpoint'",
       "fingerprint": "b0faa5702829cc348bdb2c731f6ab81da273b6d7c2a984ed4cb86089200bf501",
       "policy": "route-unreviewed",
@@ -33558,14 +33640,16 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo6-address-rate-route.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
       "id": "express-route:src/server/routes/externalDataRoutes.ts:taxDataRouter.get '/:endpoint'#1",
       "kind": "express-route",
       "source": "src/server/routes/externalDataRoutes.ts",
-      "line": 123,
+      "line": 151,
       "operation": "taxDataRouter.get '/:endpoint'",
       "fingerprint": "2b385088b335fd28bf2729f79d4b83520d016e91fc28055124467a6e04c04dd1",
       "policy": "route-unreviewed",
@@ -33577,16 +33661,18 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo6-address-rate-route.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
       "id": "express-route:src/server/routes/externalDataRoutes.ts:taxDataRouter.get '/address-rate'#1",
       "kind": "express-route",
       "source": "src/server/routes/externalDataRoutes.ts",
-      "line": 112,
+      "line": 114,
       "operation": "taxDataRouter.get '/address-rate'",
-      "fingerprint": "0b3db9d5b20ccd6a7f363f53d42d1e5e53fb40f45945cd75a3b266db2621b56e",
+      "fingerprint": "2d5a4ad7b0ca0ed4f02fedf8e831a9ef6c18d18303d59712553d75ece5f9ed58",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -33596,7 +33682,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo6-address-rate-route.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -42800,7 +42888,7 @@
       "id": "outbound-call-candidate:src/server/routes/externalDataRoutes.ts:safeFetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/externalDataRoutes.ts",
-      "line": 42,
+      "line": 44,
       "operation": "safeFetch",
       "fingerprint": "e4d89ee5d81f40cd410da2e74a2d6a39cff86749a8c2a65f5598379f02675ed1",
       "policy": "outbound-unreviewed",
@@ -42808,7 +42896,9 @@
         "targetExpression": "url",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo6-address-rate-route.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -45108,72 +45198,6 @@
       "details": {
         "securityDefiner": false,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
-      },
-      "relatedTests": [],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_support_tags#1",
-      "kind": "assistant-proposal-tool",
-      "operation": "propose_support_tags",
-      "source": "src/server/services/assistantToolDefinitions.ts",
-      "line": 1,
-      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
-      "policy": "assistant-proposal",
-      "details": {
-        "command": "support.tags",
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "person",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": true,
-        "dated": null,
-        "capacity": null
-      },
-      "relatedTests": [
-        "src/tests/assistant-speed-sbx2.test.ts",
-        "src/tests/commands-generated.test.ts",
-        "src/tests/flo6-customer-tax-address.test.ts",
-        "src/tests/us-tax-service.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/supportThreads.ts:support.tags#1",
-      "kind": "command",
-      "operation": "support.tags",
-      "source": "src/server/commands/supportThreads.ts",
-      "line": 1,
-      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
-      "policy": "command-person",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "person",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": true,
-        "dated": null,
-        "capacity": null
       },
       "relatedTests": [],
       "evidence": "SOURCE_PATTERN"

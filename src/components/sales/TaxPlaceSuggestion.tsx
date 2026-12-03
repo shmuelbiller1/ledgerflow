@@ -38,7 +38,7 @@ const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
  * to use it when the invoice charges something else. Shown only once tax profiles are set up.
  */
 export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCategories, currentRate, currentTreatment, salesTreatments, exempt, onUseRate }: {
-  customer?: { metadata?: unknown; address?: string } | null;
+  customer?: { id?: string; metadata?: unknown; address?: string } | null;
   date: string;
   lineLabels?: Record<string, string>;
   /** CON-1: each line's item tax category ('' for an item with none, null for a line with no item) */
@@ -53,6 +53,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
 }) {
   const profiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   if (!profiles || (!profiles.books && !profiles.labels) || !date) return null;
   const order = [...dimensions]
     .sort((a, b) => Number(Boolean(b.isWorld)) - Number(Boolean(a.isWorld)) || (a.sortOrder ?? 99) - (b.sortOrder ?? 99)).map(d => d.id);
@@ -61,7 +62,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   const tax = resolveLineTax({ seller, buyer, date, exempt, fallback: packRates });
   const who = seller.name ? `${seller.name}: ` : '';
   const us = lineCategories ? usInvoiceTax({ seller, buyer, date, lineCategories, exempt, fallback: packRates }) : undefined;
-  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} address={customer?.address} date={date} />;
+  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} customer={{ workspaceId, customerId: customer?.id, hasAddress: (customer?.address || '').trim().length >= 5 }} date={date} />;
   if (tax.conditions && tax.treatment && tax.reason !== 'export') {
     // CON-3 review: a special-area relief depends on facts the books do not hold, so it is the user's choice, never the expected tax
     const kind = TREATMENT_NAME[tax.treatment];
@@ -110,20 +111,20 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
  * CON-1: the US answer for the whole invoice — one rate when every line is taxed alike, "mixed" or "confirm"
  * otherwise — with what it leaves out: local rates when they are not loaded, and states LedgerFlow has not checked.
  */
-function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, address, date }: {
+function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, date }: {
   answer: Exclude<UsInvoiceTax, { kind: 'none' }>;
   who: string;
   currentRate: number;
   onUseRate: (rate: number, treatment?: undefined, parts?: Array<{ name: string; rate: number }>) => void;
-  /** the customer's street address, for the full local rate (OpenTaxRate) */
-  address?: string;
+  /** FLO-6: the saved customer whose address the server reads for the full local rate (OpenTaxRate) */
+  customer: { workspaceId?: string | null; customerId?: string; hasAddress: boolean };
   date?: string;
 }) {
   // only a fully taxed sale at the state's general rate, with no local rates loaded, asks for the address rate:
   // a reduced category (food, clothing) has its own rate that the address service does not know
   // Alaska has no state sales tax but its boroughs and cities charge one, so a 0% state answer there still asks
   const wantsAddress = answer.kind === 'rate' && (answer.rate > 0 || LOCAL_ONLY_STATES.has(answer.state)) && !answer.localIncluded && answer.components.every(c => c.level === 'state');
-  const addressRate = useAddressRate(wantsAddress ? answer.state : undefined, address, date);
+  const addressRate = useAddressRate(wantsAddress ? answer.state : undefined, customer, date);
   if (answer.kind === 'rate' && addressRate.ok) {
     const same = Math.abs(addressRate.rate - currentRate) < 1e-6;
     return (

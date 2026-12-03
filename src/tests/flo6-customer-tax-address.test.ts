@@ -19,6 +19,11 @@ const customers: Record<string, Record<string, unknown>> = {
   nostate: { workspaceId: 'ws1', name: 'Somewhere Inc', address: '12 Main Street, Springfield' },
   gone: { workspaceId: 'ws1', name: 'Gone LLC', address: '1 Infinite Loop, Cupertino, CA 95014', deleted: true },
   other: { workspaceId: 'ws2', name: 'Other Books Co', address: '1 Main St, Boston, MA 02108' },
+  // part 2: the customer's tax place (what the invoice's suggestion uses) gives the state
+  placed: { workspaceId: 'ws1', name: 'Placed Inc', address: '500 Congress Ave, Austin 78701', metadata: { taxPlace: { country: 'US', state: 'tx' } } },
+  legacy: { workspaceId: 'ws1', name: 'Legacy Co', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'US', region: 'TX' } } },
+  clash: { workspaceId: 'ws1', name: 'Clash LLC', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'US', state: 'CA' } } },
+  israeli: { workspaceId: 'ws1', name: 'Eilat Imports', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'IL', city: 'Eilat' } } },
 };
 const reads: string[] = [];
 const books = {
@@ -88,4 +93,37 @@ test('FLO-6: the tool door uses the books the sandbox is bound to and the tool i
   assert.ok(tax.parametersJsonSchema.properties.customerId);
   assert.equal(tax.parametersJsonSchema.required, undefined);
   assert.match(tax.description, /customerId: the server reads the customer's saved address/);
+});
+
+test('FLO-6 part 2: the tax place gives the state; an address and a tax place that disagree, or a foreign tax place, are refused', async () => {
+  asked.length = 0;
+  const placed = await customerTaxAddress(books, 'ws1', 'placed');
+  assert.deepEqual(placed.ok && [placed.state, placed.stateFrom], ['TX', 'tax place'], 'an address with no state line is used with the tax place\'s state');
+  const legacy = await customerTaxAddress(books, 'ws1', 'legacy');
+  assert.deepEqual(legacy.ok && [legacy.state, legacy.stateFrom], ['TX', 'tax place'], 'the legacy region alias');
+  const acme = await customerTaxAddress(books, 'ws1', 'acme');
+  assert.deepEqual(acme.ok && acme.stateFrom, 'address', 'no tax place: the address\'s state, as before');
+  const clash = await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'clash' }, lookup);
+  assert.deepEqual([clash.ok, (clash as { reason: string }).reason], [false, 'address-place-conflict']);
+  assert.match((clash as { message: string }).message, /Clash LLC's saved address is in TX but its tax place is CA\. Ask the person which is right.*never guess a rate/);
+  const israeli = await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'israeli' }, lookup);
+  assert.deepEqual([israeli.ok, (israeli as { reason: string }).reason], [false, 'not-us-customer']);
+  assert.match((israeli as { message: string }).message, /Eilat Imports's tax place is IL, not the United States/);
+  assert.deepEqual(asked, [], 'a refusal never reaches OpenTaxRate');
+  await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'placed', date: '2026-12-01' }, lookup);
+  assert.deepEqual(asked, [{ state: 'TX', address: '500 Congress Ave, Austin 78701', date: '2026-12-01' }]);
+});
+
+test('FLO-6 part 2: the invoice screen names the customer; the street address is no longer sent from the browser', () => {
+  const hook = readFileSync(new URL('../hooks/useAddressRate.ts', import.meta.url), 'utf8');
+  assert.match(hook, /new URLSearchParams\(\{ workspaceId, customerId,/);
+  assert.doesNotMatch(hook, /address: street|address:\s*address/, 'no street address in the query');
+  const route = readFileSync(new URL('../server/routes/externalDataRoutes.ts', import.meta.url), 'utf8');
+  assert.match(route, /await validateWorkspaceMember\(getDb\(\), workspaceId, user\);[\s\S]*?lookupUsSalesTaxForTool\(getDb\(\), workspaceId, \{ customerId/);
+});
+
+test('FLO-6 part 2: Flo is told to price an invoice\'s US sales tax by customerId, never a typed address or a guess', async () => {
+  const { ASSISTANT_SYSTEM_PROMPT } = await import('../../assistant/systemPrompt.generated');
+  assert.match(ASSISTANT_SYSTEM_PROMPT, /\*\*US sales tax on an invoice\.\*\* Call `lookup_us_sales_tax` with the invoice's `customerId`[^\n]*never guess a rate\./);
+  assert.equal(ASSISTANT_SYSTEM_PROMPT, readFileSync(new URL('../../assistant/SYSTEM_PROMPT.md', import.meta.url), 'utf8'), 'generated from the prompt file');
 });
