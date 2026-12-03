@@ -1,10 +1,11 @@
 /**
  * #945 / S-28: a person's own sign-in sessions (one per device or browser) from the auth
  * provider's `auth.sessions`, and signing out just one of them. Deleting the session row also
- * ends its refresh tokens, so that device cannot get a new access token (the one it holds lasts
- * until it expires, at most an hour).
+ * ends its refresh tokens, so that device cannot get a new access token, and (S-47) the access
+ * token it still holds is refused from then on (verifyIdToken checks the session still exists).
  */
 import type { Firestore } from '../db/firestore';
+import { forgetSignedOutSessions } from '../auth/supabaseAuth';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Columns Supabase has beyond id/user_id/created_at; older or test schemas may lack some. */
@@ -59,5 +60,6 @@ export async function revokeAuthSession(db: Firestore, uid: string, sessionId: s
   if (!UUID.test(uid) || !UUID.test(sessionId)) return false;
   const result = await db.pool.query(
     'delete from auth.sessions where id = $1::uuid and user_id = $2::uuid', [sessionId, uid]);
+  forgetSignedOutSessions(uid, sessionId);
   return (result.rowCount ?? 0) > 0;
 }

@@ -85,7 +85,20 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     message: { error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" },
   });
 
-  app.post("/api/v1/auth/password-sign-in", signInLimiter, async (req, res) => {
+  // S-22: a per-account cap as well, so one account cannot be guessed at from many addresses. Only refused
+  // attempts count (a successful sign-in is skipped); unknown emails are capped the same way, so the 429 says
+  // nothing about whether an account exists.
+  const accountSignInLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    keyGenerator: req => `email:${String((req.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase().slice(0, 254)}`,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many sign-in attempts for this account. Please wait before trying again.", code: "too-many-requests" },
+  });
+
+  app.post("/api/v1/auth/password-sign-in", signInLimiter, accountSignInLimiter, async (req, res) => {
     const parsed = PasswordBody.safeParse(req.body || {});
     if (!parsed.success) return res.status(400).json({ error: "Valid email and password are required." });
     const email = parsed.data.email.toLowerCase();
