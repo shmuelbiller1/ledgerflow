@@ -318,10 +318,36 @@ export function initPWAUpdateManager(
     onOfflineReady() {
       emitState({ offlineReady: true });
     },
+    onRegistered(registration) {
+      watchForNewVersions(registration, targetDoc);
+    },
   });
 
   applyServiceWorkerUpdate = updateSW;
   return () => requestSafePWAUpdate({ doc: targetDoc });
+}
+
+/** How often an open tab asks the server whether a new version was deployed. */
+export const UPDATE_CHECK_INTERVAL_MS = 30 * 60_000;
+
+/**
+ * Asks for a new version every 30 minutes and whenever the tab comes back into view, so the
+ * "new version" notice appears soon after a deploy, before the old tab asks for a screen file the
+ * server no longer has. Only checks; applying the update still waits for the person.
+ */
+export function watchForNewVersions(
+  registration: { update: () => Promise<unknown> } | undefined,
+  doc: Document | null = typeof document !== 'undefined' ? document : null,
+  every: (fn: () => void, ms: number) => unknown = (fn, ms) => setInterval(fn, ms),
+): void {
+  if (!registration) return;
+  const check = () => {
+    if (doc?.visibilityState === 'hidden') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void Promise.resolve().then(() => registration.update()).catch(() => { /* offline or server busy: next check */ });
+  };
+  every(check, UPDATE_CHECK_INTERVAL_MS);
+  doc?.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') check(); });
 }
 
 /** Resets module-level PWA update state and registered guards between unit tests. */
