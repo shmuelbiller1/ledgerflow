@@ -3,6 +3,7 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles } from 'lucide-react';
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
+import { useAssistantText, type AssistantString } from './assistantText';
 
 export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string }
 
@@ -18,16 +19,24 @@ const answerParts: Components = {
   a: ({ href, children }) => href
     ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>
     : <span>{children}</span>,
-  table: ({ children }) => <div className="my-2 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scrolls sideways"><table className="my-0">{children}</table></div>,
+  table: ({ children }) => <AnswerTable>{children}</AnswerTable>,
   img: ({ alt }) => <span>{alt}</span>,
 };
+function AnswerTable({ children }: { children?: React.ReactNode }) {
+  const t = useAssistantText();
+  return <div className="my-2 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={t('Table, scrolls sideways')}><table className="my-0"><caption className="sr-only">{t('A table in the answer')}</caption>{children}</table></div>;
+}
 export function AnswerMarkdown({ text }: { text: string }) {
   return <Markdown remarkPlugins={[remarkGfm]} urlTransform={answerUrl} components={answerParts}>{text}</Markdown>;
 }
 
 /** The coloured badge under each answer: green for the books, violet for AI, grey for a shortcut. */
 export function AnswerBadge({ source }: { source: AnswerSource }) {
-  const { title, detail } = sourceLabel(source);
+  const t = useAssistantText();
+  const label = sourceLabel(source);
+  // the English words are the keys of their Hebrew
+  const title = t(label.title as AssistantString);
+  const detail = t(label.detail as AssistantString);
   const tone = source.kind === 'books'
     ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100'
     : source.kind === 'ai'
@@ -43,10 +52,11 @@ export function AnswerBadge({ source }: { source: AnswerSource }) {
 /** One message: the person's on the right, the assistant's on the left with its source badge and a copy button. */
 export function AssistantMessage({ message }: { message: ChatMessage }) {
   const [copied, setCopied] = useState(false);
+  const t = useAssistantText();
   if (message.role === 'user') {
     return <div className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-ee-sm bg-indigo-600 px-4 py-2.5 text-white shadow-sm">
-        <p className="sr-only">You:</p>
+        <p className="sr-only">{t('You:')}</p>
         <p className="whitespace-pre-wrap break-words">{message.text}</p>
       </div>
     </div>;
@@ -61,14 +71,14 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)]" data-testid="answer-body"
-        {...(message.text.length > LONG_ANSWER ? { tabIndex: 0, role: 'region', 'aria-label': 'Answer, scrolls' } : {})}><AnswerMarkdown text={message.text} />
-        {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">Open {message.page} in a new tab</a>}</div>
+        {...(message.text.length > LONG_ANSWER ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
+        {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
-        <button type="button" onClick={() => void copy()} aria-label="Copy this answer" title="Copy this answer"
+        <button type="button" onClick={() => void copy()} aria-label={t('Copy this answer')} title={t('Copy this answer')}
           className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
           {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}
-          <span className="sr-only" aria-live="polite">{copied ? 'Copied' : ''}</span>
+          <span className="sr-only" aria-live="polite">{copied ? t('Copied') : ''}</span>
         </button>
       </div>
     </div>
@@ -77,17 +87,18 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
 
 /** The empty chat: who the assistant is, how answers are marked, and questions to tap. */
 export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: string) => void; canDraft: boolean }) {
-  const examples = [
+  const t = useAssistantText();
+  const examples = ([
     'What should I do today?',
     'Who owes me money?',
     'What is my cash balance?',
     'Why is my profit lower than last month?',
     ...(canDraft ? ['Create an invoice for Acme for 2 hours of consulting'] : ['Which bills are due this week?']),
-  ];
+  ] as AssistantString[]).map(example => t(example));
   return <div className="rounded-2xl border border-dashed border-[var(--line)] p-4 text-sm">
-    <p className="font-semibold text-[var(--text)]">Hi, I'm {ASSISTANT_NAME}. Ask me about your books.</p>
-    <p className="mt-1 text-[var(--muted)]">Every answer shows where it came from: <strong>From your books</strong> means calculated exactly with no AI; <strong>AI answer</strong> means an AI model wrote it, so check important figures.</p>
-    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Try asking</p>
+    <p className="font-semibold text-[var(--text)]">{t("Hi, I'm Flo. Ask me about your books.")}</p>
+    <p className="mt-1 text-[var(--muted)]">{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>
+    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t('Try asking')}</p>
     <ul className="mt-2 flex flex-wrap gap-2">
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}
         className="min-h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-start text-sm text-[var(--text)] hover:border-indigo-400 hover:bg-[var(--elevated)]">{example}</button></li>)}
@@ -97,8 +108,9 @@ export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: stri
 
 /** While an answer is coming. */
 export function AssistantThinking() {
+  const t = useAssistantText();
   return <div role="status" className="flex items-center gap-2.5 text-sm text-[var(--muted)]">
     <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100">{ASSISTANT_NAME[0]}</span>
-    <span>{ASSISTANT_NAME} is thinking<span aria-hidden="true" className="inline-flex w-5 animate-pulse">…</span></span>
+    <span>{t('Flo is thinking')}<span aria-hidden="true" className="inline-flex w-5 animate-pulse">…</span></span>
   </div>;
 }
