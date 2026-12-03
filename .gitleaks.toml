@@ -12,6 +12,12 @@ tags = ["key", "ledgerflow", "api"]
 [[rules]]
 id = "generic-api-key"
   [[rules.allowlists]]
+  description = "Public report translation dictionary IDs (r.cap.*, r.trr.*, r.stp.*, r.rov.*, r.ila.*, etc.) in reportTranslationsMore4.ts are UI string keys, never credentials."
+  condition = "AND"
+  paths = ['''^src/lib/i18n/reportTranslationsMore4\.ts$''']
+  regexTarget = "secret"
+  regexes = ['''^r\.[a-z0-9._-]+$''']
+  [[rules.allowlists]]
   description = "The four public translation IDs for stock-aging day ranges (UI-2)"
   condition = "AND"
   paths = ['''^src/lib/i18n/reportTranslationsMore5\.ts$''']

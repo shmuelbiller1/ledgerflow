@@ -470,6 +470,10 @@ export const REPORT_COMPONENTS: Record<string, ElementType> = {
   'DataQualityReportView': lazy(() => import('../components/reporting/DataQualityReportView')),
   'SampleYearBenchmarkReportView': lazy(() => import('../components/reporting/SampleYearBenchmarkReportView')),
   'AccountantQueueView': lazy(() => import('../components/ledger/AccountantQueueView')),
+  'TaxReturnsByRegistrationView': lazy(() => import('../components/reporting/TaxReturnsByRegistrationView')),
+  'SalesTaxByPlaceReportView': lazy(() => import('../components/reporting/SalesTaxByPlaceReportView')),
+  'RuleOutcomeViewerReportView': lazy(() => import('../components/reporting/RuleOutcomeViewerReportView')),
+  'IlAllocationNumbersReportView': lazy(() => import('../components/reporting/IlAllocationNumbersReportView')),
 };
 
 export const ANALYTICAL_LENSES_REGISTRY = withScreenHelp([
@@ -618,6 +622,10 @@ export const REPORT_TABS_REGISTRY = withScreenHelp([
   { id: 'work-orders', label: { en: 'Work Orders (Kit Assembly)', he: 'פקודות עבודה להרכבת ערכות' }, componentName: 'WorkOrdersView', icon: Layers },
   { id: 'il-annual-party-summary', label: { en: 'Israel: Annual Customer & Vendor Summary', he: 'ישראל: ריכוז שנתי ללקוחות וספקים' }, componentName: 'IsraeliAnnualPartySummaryView', icon: FileSpreadsheet },
   { id: 'accountant-queue', label: { en: 'Accountant Queue', he: 'תור רואה החשבון' }, componentName: 'AccountantQueueView', icon: ClipboardCheck },
+  { id: 'tax-returns-by-registration', label: { en: 'Tax Returns by Registration', he: 'דוחות מס לפי רישום' }, componentName: 'TaxReturnsByRegistrationView', icon: Receipt },
+  { id: 'sales-tax-by-place', label: { en: 'Sales Tax by Place', he: 'מס מכירות לפי מיקום' }, componentName: 'SalesTaxByPlaceReportView', icon: MapPin },
+  { id: 'rule-outcomes', label: { en: 'Rule Outcome Viewer', he: 'תוצאות חוקי מס' }, componentName: 'RuleOutcomeViewerReportView', icon: Scale },
+  { id: 'il-allocation-numbers', label: { en: 'Israel: Allocation Numbers', he: 'ישראל: מספרי הקצאה' }, componentName: 'IlAllocationNumbersReportView', icon: FileSpreadsheet },
 ], 'reports');
 
 export const SETTINGS_TABS_REGISTRY = withScreenHelp([

@@ -1,0 +1,67 @@
+import React, { useMemo } from 'react';
+import { ShieldAlert } from 'lucide-react';
+import { useUIStore } from '../../stores/useUIStore';
+import { summarizeProfileFacts, taxCapabilityFor } from '../../lib/tax/capability';
+import type { TaxProfiles } from '../../lib/tax/profile';
+import { fill, useReportText } from './useReportText';
+
+interface Props {
+  screenId: string;
+  profiles?: TaxProfiles | null;
+}
+
+/**
+ * C-55 & C-60: Displays the screen's honest capability badge (`Calculation only`, `Reviewed`, or
+ * `Filing-ready`) and warns when outcomes depend on declared tax-profile facts without verified evidence.
+ */
+export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
+  const reportText = useReportText();
+  const goToPage = useUIStore(s => s.goToPage);
+  const level = taxCapabilityFor(screenId);
+  const facts = useMemo(() => summarizeProfileFacts(profiles), [profiles]);
+
+  const badge = level === 'filing-ready'
+    ? reportText('r.cap.badge.filing', 'Filing-ready')
+    : level === 'reviewed'
+      ? reportText('r.cap.badge.reviewed', 'Reviewed by an accountant')
+      : reportText('r.cap.badge.calc', 'Calculation only');
+
+  const summary = level === 'filing-ready'
+    ? reportText('r.cap.summary.filing', 'Validated against the authority format for this period.')
+    : level === 'reviewed'
+      ? reportText('r.cap.summary.reviewed', 'Reviewed by an accountant — confirm no entries changed since review before filing.')
+      : reportText('r.cap.summary.calc', 'Check these figures with an accountant before filing with a tax authority.');
+
+  return (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <ShieldAlert aria-hidden="true" size={14} className="text-amber-500 shrink-0" />
+        <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-bold text-[var(--text)]">
+          {badge}
+        </span>
+        <span className="text-[var(--muted)]">{summary}</span>
+      </div>
+      {facts.hasUnverified && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--muted)]">
+          <span>
+            {fill(
+              reportText(
+                'r.cap.declared-facts',
+                'Outcomes depend on {declared} declared tax-profile fact(s) ({verified} verified); verify registrations and places before relying on them.',
+              ),
+              { declared: facts.declaredCount, verified: facts.verifiedCount },
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => goToPage({ tab: 'settings', sub: 'tax-profiles' })}
+            data-print-hide
+            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)]"
+          >
+            {reportText('r.cap.open-tax-profiles', 'Open Tax profiles')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
