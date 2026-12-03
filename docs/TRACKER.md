@@ -67,7 +67,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION C — PERFORMANCE & COST
 
-- [ ] C-19 `transactionsArchive` tier for closed years
+- [ ] C-19 `transactionsArchive` tier for closed years — **paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it.** Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from the year-end snapshot, and the full ledger loads only above 20,000 entries. An archive table would only shrink the main table, at the cost of changing about 70 server readers. Start it when a real workspace makes the entries table slow (perf budgets in `perf/budgets.json`); the design is step 5 of `docs/design/L-123-server-balances.md`.
 
 # SECTION D — TYPE SAFETY (420 `any` by the ratchet count, was 1,365; every named file done)
 
@@ -101,7 +101,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 - [~] L-06 Dependencies: all in-range updates applied on main 2026-10-02 (the Dependabot group PR closes itself); majors wait for a feature that needs them (Vite 8, TypeScript 7, Recharts 3, Plaid 47, Stripe 23, React Window 2…); npm audit clean. **6 Oct:** bidi-js 1.1.0 applied (its PR #39 closes itself); the major-version PRs were closed with a note (#4 Plaid 47, #40 @vitejs/plugin-react 6 (needs Vite 7+ first), #41 Recharts 3 (every chart changes), #42 @types/node 26: should be **24**, the Node we run); Dependabot no longer opens major-version PRs (`.github/dependabot.yml`), so these are planned here: @types/node → 24, then Vite + plugin-react, Recharts 3, Plaid 47
 - [~] L-38 Building blocks: `useCollection` used in AuditLogViewer, `SchemaForm` in Chart of Accounts; `defineEntity` not yet
-- [ ] L-67 Protect `main`: require both CI jobs before merging (GitHub setting — you) — would have blocked 5119ad2
+- [x] L-67 Protect `main` — **done by the owner, 3 Dec:** ruleset "protect main" (active) blocks deleting `main` and force-pushes (verified through the API: rules `deletion`, `non_fast_forward`). Requiring a PR and green checks is left off for now: every AI pushes as the owner's account, and docs go straight to `main` (owner, 23 Nov). Was: require both CI jobs before merging — would have blocked 5119ad2
 - [x] L-83 Verify the database TLS certificate (`DATABASE_CA_CERT`) — **done (AI #1, 3 Dec): set in Vercel production and verified live (the server connects with the certificate checked).** Was: the server already verifies the certificate as soon as `DATABASE_CA_CERT` is set in Vercel (`src/server/db/pgFirestore.ts`); without it the connection is encrypted but not verified
 - [ ] L-84 Custom SMTP sender for sign-up / reset emails
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*

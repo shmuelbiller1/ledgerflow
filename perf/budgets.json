@@ -3,9 +3,9 @@
   "comment": "Nightly speed budgets (F-38) and the built-bundle budgets (D-27) checked by scripts/check-perf-budgets.mjs. Exceeding any bundle budget fails CI's production-build job; the latency budgets are measured by the load-test jobs.",
   "budgets": {
     "bundle": {
-      "comment": "Gzip KB measured from dist/ after `npm run build`. Budgets carry headroom above the 2026-11-19 build on main: first load 327.0, every JS chunk 3007.8, every CSS file 34.8, largest single chunk 263.6 (the lazy Excel reader). firstLoad is the bytes dist/index.html itself references, not a stopwatch.",
+      "comment": "Gzip KB measured from dist/ after `npm run build`. Budgets carry headroom above the 2026-11-19 build on main: first load 327.0, every JS chunk 3007.8, every CSS file 34.8, largest single chunk 263.6 (the lazy Excel reader). firstLoad is the bytes dist/index.html itself references, not a stopwatch. 3 Dec 2026: totalJs 3200 → 3300 for A-286 (the assistant in Hebrew, a 7.3 KB lazy chunk) with every lazy chunk at 3201.6; first load unchanged at 329.5.",
       "firstLoadGzipKb": 360,
-      "totalJsGzipKb": 3200,
+      "totalJsGzipKb": 3300,
       "maxChunkGzipKb": 300,
       "cssGzipKb": 60
     },

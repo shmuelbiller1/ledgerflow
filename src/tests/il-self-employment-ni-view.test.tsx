@@ -9,6 +9,8 @@ describe('Israel self-employed national insurance report', () => {
   afterEach(() => cleanup());
   test('shows the dated bands, both answers for an income, and the Authority example', () => {
     render(<IlSelfEmploymentNiReportView />);
+    // a day the 2026 row covers, not today: past the table's last covered day the figures are not shown (A-295)
+    fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2026-06-15' } });
     const text = document.body.textContent || '';
     assert.match(text, /2025-02-01/);
     assert.match(text, /2026-01-01/);

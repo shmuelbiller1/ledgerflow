@@ -1,3 +1,5 @@
+import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
+import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -36,15 +38,17 @@ export default function Vendor1099ReadinessReportView() {
   const homeCurrency = workspace?.currency || 'USD';
   const validYear = YEAR.test(taxYearText) && Number(taxYearText) >= 2020 && Number(taxYearText) <= 2099;
 
+  // A-295: a year past the threshold table's last row says the tables need updating (the lookup would throw)
+  const staleTables = validYear && staleTaxTable('us-1099-thresholds', `${taxYearText}-01-01`) !== null;
   const report = useMemo(() => {
-    if (!validYear) return null;
+    if (!validYear || staleTables) return null;
     return vendor1099Readiness({
       vendors: vendors.filter(vendor => !workspaceId || vendor.workspaceId === workspaceId) as unknown as ReadinessVendor[],
       payments: payments.filter(payment => !workspaceId || payment.workspaceId === workspaceId) as unknown as Payment[],
       taxYear: Number(taxYearText),
       homeCurrency,
     });
-  }, [vendors, payments, workspaceId, homeCurrency, taxYearText, validYear]);
+  }, [vendors, payments, workspaceId, homeCurrency, taxYearText, validYear, staleTables]);
 
   const partial = Boolean(truncated.vendors || failed.vendors || truncated.payments || failed.payments);
   return <Vendor1099ReadinessPanel report={report} currency={homeCurrency} taxYearText={taxYearText} onTaxYearChange={setTaxYearText}
@@ -76,6 +80,7 @@ export function Vendor1099ReadinessPanel({ report, currency = 'USD', taxYearText
     {loading && <p role="status">{reportText('r.loading-vendors-and-payments', 'Loading vendors and payments…')}</p>}
     {partial && <p role="alert">{reportText('r.a-loaded-vendor-or-payment-list-is-capped-or-fai', 'A loaded vendor or payment list is capped or failed. Totals and the export are provisional until both lists are complete.')}</p>}
     {!validYear && <p role="alert">{reportText('r.choose-a-tax-year-between-2020-and-2099', 'Choose a tax year between 2020 and 2099.')}</p>}
+    {validYear && <StaleTaxTablesNotice family="us-1099-thresholds" date={`${taxYearText}-01-01`} />}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.tax-year', 'Tax year')}

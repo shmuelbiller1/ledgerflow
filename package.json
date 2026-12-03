@@ -101,6 +101,7 @@
     "react-virtualized-auto-sizer": "^1.0.24",
     "react-window": "^1.8.10",
     "recharts": "^2.15.1",
+    "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "stripe": "^22.2.1",
     "tailwind-merge": "^3.7.1",

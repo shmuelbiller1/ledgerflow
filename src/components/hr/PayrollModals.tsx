@@ -1,3 +1,5 @@
+import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
+import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { ChartAccount, Employee } from '../../types';
@@ -330,6 +332,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           ))}
         </div>
         {postError && <p role="alert" className="text-rose-700">{postError}</p>}
+        <StaleTaxTablesNotice family="us-federal-payroll" date={runPayDate} />
 
         {/* Calculation Summary KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--panel)] p-3 rounded-lg border border-[var(--line)]">
@@ -384,8 +387,8 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         <button
           type="button"
           onClick={onSubmit}
-          disabled={posting || !canRunPayroll || !postingOn}
-          title={!canRunPayroll ? 'Owners and accountants post pay runs' : postingOn ? undefined : 'Posting estimated pay runs is off'}
+          disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
+          title={!canRunPayroll ? 'Owners and accountants post pay runs' : staleTaxTable('us-federal-payroll', runPayDate) ? 'The payroll tax tables need updating for this date' : postingOn ? undefined : 'Posting estimated pay runs is off'}
           className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >
           <Check aria-hidden="true" className="w-3.5 h-3.5" />

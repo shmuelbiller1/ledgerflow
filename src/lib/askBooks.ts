@@ -89,6 +89,10 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
   return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
 }
 
+const EXCLUDING = /\s(?:excluding|exclude|except(?: for)?|other than|without|apart from|but not|not counting|minus|ללא|בלי|למעט)\s/;
+// Hebrew words are whole words between spaces (\b only knows Latin letters)
+const HE_SPEND = ['הוצאה', 'הוצאות', 'הוצאנו', 'שילמנו', 'עלות', 'עלויות'];
+const HE_EARN = ['הכנסה', 'הכנסות', 'הרווחנו', 'מכירות', 'מכרנו'];
 const SPEND = /\b(spend|spent|spending|cost|costs|expense|expenses|paid|pay for)\b/;
 const EARN = /\b(earn|earned|income|revenue|revenues|sales|sold|made)\b/;
 
@@ -113,26 +117,49 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     rest = ` ${q} `.replace(` ${hit.say} `, ' ').trim();
   }
 
-  // accounts named in the question, the longest names first; one inside a longer one is not counted twice
-  const named: ChartAccount[] = [];
-  let left = ` ${rest} `;
-  for (const a of [...live].sort((x, y) => norm(y.name).length - norm(x.name).length)) {
-    const n = norm(a.name);
-    if (n.length >= 3 && left.includes(` ${n} `)) { named.push(a); left = left.replace(` ${n} `, ' '); }
-  }
-  const sense: AskReading['sense'] = SPEND.test(q) ? 'spent' : EARN.test(q) ? 'earned' : 'net';
+  // accounts named in the question, the longest names first; one inside a longer one is not counted twice.
+  // Words after "excluding / except / other than / without / apart from / but not" name accounts to leave out.
+  const nameAccounts = (words: string) => {
+    const found: ChartAccount[] = [];
+    let left = ` ${words} `;
+    for (const a of [...live].sort((x, y) => norm(y.name).length - norm(x.name).length)) {
+      const n = norm(a.name);
+      if (n.length >= 3 && left.includes(` ${n} `)) { found.push(a); left = left.replace(` ${n} `, ' '); }
+    }
+    return found;
+  };
+  // an account whose own name holds "excluding" ("Sales excluding VAT") is one name, not a cut: masked (by "#", which norm never leaves) before cutting
+  const whole = live.map(a => norm(a.name)).filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `) && ` ${rest} `.includes(` ${n} `))
+    .sort((x, y) => y.length - x.length);
+  let masked = ` ${rest} `;
+  whole.forEach((n, i) => { masked = masked.split(` ${n} `).join(` #${i}# `); });
+  const unmask = (s: string) => s.replace(/#(\d+)#/g, (_, i: string) => whole[Number(i)]);
+  const cut = EXCLUDING.exec(masked);
+  const leftOut = cut ? nameAccounts(unmask(masked.slice(cut.index + cut[0].length))) : [];
+  const named = nameAccounts(unmask(leftOut.length && cut ? masked.slice(0, cut.index) : masked));
+  // the sense is read from what is asked for, not from the accounts left out ("revenue excluding shipping costs")
+  const asked = leftOut.length && cut ? unmask(masked.slice(0, cut.index)) : q;
+  const sense: AskReading['sense'] = SPEND.test(asked) || HE_SPEND.some(w => has(asked, w)) ? 'spent' : EARN.test(asked) || HE_EARN.some(w => has(asked, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {
     const type = sense === 'spent' ? ['expense', 'cost_of_goods'] : ['income'];
     chosen = live.filter(a => type.includes(String(a.type).toLowerCase()));
   }
-  // an account takes in its sub-accounts
-  const ids = new Set(chosen.map(a => a.id));
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const a of live) if (a.parentId && ids.has(a.parentId) && !ids.has(a.id)) { ids.add(a.id); grew = true; }
-  }
-  const accounts = named.length > 0 ? named.map(a => a.name) : chosen.length > 0 ? [sense === 'spent' ? 'all expense accounts' : 'all income accounts'] : [];
+  // an account takes in its sub-accounts; one left out takes its own sub-accounts out with it
+  const withSubs = (start: ChartAccount[]) => {
+    const set = new Set(start.map(a => a.id));
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const a of live) if (a.parentId && set.has(a.parentId) && !set.has(a.id)) { set.add(a.id); grew = true; }
+    }
+    return set;
+  };
+  const out = withSubs(leftOut);
+  const ids = new Set([...withSubs(chosen)].filter(id => !out.has(id)));
+  const accounts = [
+    ...(named.length > 0 ? named.map(a => a.name) : chosen.length > 0 ? [sense === 'spent' ? 'all expense accounts' : 'all income accounts'] : []),
+    ...leftOut.map(a => `not ${a.name}`),
+  ];
   const understood = { accounts, label: labelSaid, period: period.said };
   if (ids.size === 0) return { filter: null, understood, sense, problem: 'Name an account (as it is called in the chart of accounts), or ask about spending or income' };
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));
