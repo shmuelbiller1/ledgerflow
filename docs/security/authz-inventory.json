@@ -9642,7 +9642,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -9948,7 +9947,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10254,7 +10252,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10560,7 +10557,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10866,7 +10862,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11172,7 +11167,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11478,7 +11472,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11784,7 +11777,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -12090,7 +12082,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -12396,7 +12387,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -13422,7 +13412,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -13728,7 +13717,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14034,7 +14022,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14340,7 +14327,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14646,7 +14632,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14952,7 +14937,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -27060,7 +27044,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 436,
+      "line": 439,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -27079,7 +27063,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27088,7 +27071,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 435,
+      "line": 438,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -27108,7 +27091,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27132,7 +27114,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27141,7 +27122,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 423,
+      "line": 426,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -27158,7 +27139,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27186,7 +27166,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37168,7 +37147,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37197,7 +37175,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37226,7 +37203,32 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "line": 396,
+      "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
+      "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:sandboxId/assistant/turn/:turnId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(assistantTurnResultHandler(live, { readableSandbox }))"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37255,7 +37257,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37283,7 +37284,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37311,7 +37311,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37339,7 +37338,32 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "line": 395,
+      "operation": "router.get '/assistant/turn/:turnId'",
+      "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/assistant/turn/:turnId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks }))"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37368,7 +37392,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37397,7 +37420,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37426,7 +37448,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37455,7 +37476,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37464,7 +37484,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 403,
+      "line": 406,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
       "policy": "route-unreviewed",
@@ -37484,7 +37504,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37493,7 +37512,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 395,
+      "line": 398,
       "operation": "router.post '/:sandboxId/assistant/turn'",
       "fingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
       "policy": "route-unreviewed",
@@ -37514,7 +37533,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37523,7 +37541,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 407,
+      "line": 410,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
       "policy": "route-unreviewed",
@@ -37543,7 +37561,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37572,7 +37589,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37581,7 +37597,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 411,
+      "line": 414,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -37601,7 +37617,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37630,7 +37645,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37658,7 +37672,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37686,7 +37699,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37715,7 +37727,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37744,7 +37755,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -42488,6 +42498,7 @@
       },
       "relatedTests": [
         "src/tests/error-remedies-hebrew.test.tsx",
+        "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
         "src/tests/run-command.test.ts"
       ],
@@ -42507,6 +42518,7 @@
       },
       "relatedTests": [
         "src/tests/error-remedies-hebrew.test.tsx",
+        "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
         "src/tests/run-command.test.ts"
       ],
@@ -43467,7 +43479,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 221,
+      "line": 234,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -46590,6 +46602,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
     },
     {
@@ -46639,6 +46655,10 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
     },
     {
       "method": "GET",

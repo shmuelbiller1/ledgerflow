@@ -34,10 +34,15 @@ import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
-import { appendMessages, readMemorySettings, readMessages } from './conversationStore';
+import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 
-export const assistantTurnBody = z.object({ question: z.string().trim().min(1).max(2000) }).strict();
+export const assistantTurnBody = z.object({
+  question: z.string().trim().min(1).max(2000),
+  /** Chosen by the browser, so it can fetch this turn's reply if the connection drops before the answer arrives. */
+  turnId: z.string().uuid().optional(),
+}).strict();
+const turnIdParam = z.string().uuid();
 
 /** What the sandbox router hands over: its own sandbox check and read-tool runner (no second copy). */
 export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }> {
@@ -129,9 +134,17 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
   return async (req: express.Request, res: express.Response) => {
     const parsed = assistantTurnBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Ask a question of up to 2,000 characters', 400, 'INVALID_INPUT', parsed.error.issues);
-    const { question } = parsed.data;
+    const { question, turnId } = parsed.data;
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
+    // a finished reply is kept for an hour under the browser's turn id, then sent; saving never blocks the answer
+    const reply = async (body: Record<string, unknown>) => {
+      if (turnId) {
+        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, body)
+          .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
+      }
+      return res.json(body);
+    };
     // Payroll proposals can replay sensitive employee data. Keep them out of provider turns until
     // their command inputs, previews and errors have a reviewed privacy contract.
     const commands = helpers.readOnly ? [] : draftableCommands(workspace, user)
@@ -153,7 +166,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const decision = routeQuestion(question);
     // AI answers turned off in Settings: only what the books answer directly, no model and no credits
     const aiOff = workspace.aiAnswers === 'off';
-    if (aiOff && decision.path === 'model') return res.json(AI_OFF_REPLY);
+    if (aiOff && decision.path === 'model') return reply(AI_OFF_REPLY);
     if (refusal && decision.path === 'model') return res.status(402).json({ status: 'error', ...refusal });
     const client = deps.modelClient ? deps.modelClient() : routedModelClient(await geminiClient());
     if (!client && decision.path === 'model') {
@@ -234,7 +247,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });
     // a books answer that fell short would have needed the model: with AI off, say so instead
-    if (aiOff && metric.path === 'model') return res.json(AI_OFF_REPLY);
+    if (aiOff && metric.path === 'model') return reply(AI_OFF_REPLY);
     const refused = refusal ?? (refusedAtCall as NonNullable<ReturnType<typeof assistantLimitRefusal>> | null);
     if (metric.path === 'model' && refused && !reservation) return res.status(402).json({ status: 'error', ...refused });
     if (metric.path === 'model' && busy && !reservation) {
@@ -259,12 +272,30 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
-    res.json({
+    return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
       usage: after,
     });
+  };
+}
+
+/**
+ * The reply of a turn whose connection dropped, for the person who asked, in the same workspace (and
+ * draft) checks as the turn itself. 404 while the turn is still running, and after an hour.
+ */
+export function assistantTurnResultHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
+  live: Firestore, helpers: Pick<TurnHelpers<Sandbox>, 'readableSandbox'>,
+) {
+  return async (req: express.Request, res: express.Response) => {
+    const turnId = turnIdParam.safeParse(req.params.turnId);
+    if (!turnId.success) throw new CommandRefusal('Unknown assistant turn', 400, 'INVALID_INPUT');
+    const { workspaceId, user } = await helpers.readableSandbox(live, req);
+    const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
+    if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json(stored);
   };
 }

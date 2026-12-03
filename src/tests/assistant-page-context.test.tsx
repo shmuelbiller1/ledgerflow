@@ -71,7 +71,9 @@ test('page text is opt-in, editable, sent only after review, and cleared on navi
   fireEvent.change(within(panel).getByLabelText('Your question'), { target: { value: 'What is this?' } });
   fireEvent.click(within(panel).getByRole('button', { name: 'Send question' }));
   await waitFor(() => assert.equal(requests.length, 1));
-  assert.deepEqual(requests[0].body, { question: 'What is this?' });
+  const { turnId, ...asked } = (requests[0].body ?? {}) as { turnId?: string };
+  assert.match(String(turnId), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, 'each turn carries its own id');
+  assert.deepEqual(asked, { question: 'What is this?' });
   await waitFor(() => assert.equal((within(panel).getByLabelText('Your question') as HTMLTextAreaElement).value, ''));
   fireEvent.click(within(panel).getByLabelText('Share page text with the assistant'));
   fireEvent.click(within(panel).getByRole('button', { name: 'Capture page text' }));

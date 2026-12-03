@@ -116,12 +116,36 @@ export async function clearMessages(db: Runner, workspaceId: string, userId: str
 
 /** Account deletion: everything this person saved, in every workspace. */
 export async function forgetPerson(db: Runner, userId: string): Promise<void> {
+  await db.query('delete from assistant."turnResults" where user_id = $1', [userId]);
   await db.query('delete from assistant."conversationMessages" where user_id = $1', [userId]);
   await db.query('delete from assistant."memorySettings" where user_id = $1', [userId]);
 }
 
 /** Workspace purge: everyone's memory in that workspace. */
 export async function forgetWorkspace(db: Runner, workspaceId: string): Promise<void> {
+  await db.query('delete from assistant."turnResults" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);
+}
+
+/** How long a finished Flo reply waits for a person whose connection dropped. */
+export const TURN_RESULT_TTL_MINUTES = 60;
+
+/**
+ * Keeps a finished reply under the turn id the browser chose, so a browser that lost the connection
+ * (a sleeping laptop, a locked phone) can fetch it when the person comes back. Old replies go first.
+ */
+export async function saveTurnResult(db: Runner, workspaceId: string, userId: string, turnId: string, reply: Record<string, unknown>): Promise<void> {
+  await db.query(`delete from assistant."turnResults" where created_at < now() - make_interval(mins => $1)`, [TURN_RESULT_TTL_MINUTES]);
+  await db.query(`insert into assistant."turnResults" (workspace_id, user_id, turn_id, reply) values ($1, $2, $3, $4::jsonb)
+    on conflict (workspace_id, user_id, turn_id) do update set reply = excluded.reply, created_at = now()`,
+  [workspaceId, userId, turnId, JSON.stringify(reply)]);
+}
+
+/** The reply of this person's turn in this workspace, or null while it is still running (or after an hour). */
+export async function readTurnResult(db: Runner, workspaceId: string, userId: string, turnId: string): Promise<Record<string, unknown> | null> {
+  const { rows } = await db.query<{ reply: Record<string, unknown> }>(
+    `select reply from assistant."turnResults" where workspace_id = $1 and user_id = $2 and turn_id = $3
+      and created_at >= now() - make_interval(mins => $4)`, [workspaceId, userId, turnId, TURN_RESULT_TTL_MINUTES]);
+  return rows[0]?.reply ?? null;
 }
