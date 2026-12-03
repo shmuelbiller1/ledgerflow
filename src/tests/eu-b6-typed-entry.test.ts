@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planTypedEntry, splitTyped } from '../lib/typedEntryPlan';
+import { fitsTypedEntry, planTypedEntry, splitTyped } from '../lib/typedEntryPlan';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { expenseAccounts } from './helpers/expenseAccounts';
 import { formatCurrency } from '../lib/utils';
@@ -127,4 +127,17 @@ test('EU-B6 money side: an account name and a different kind in the text — it 
   assert.deepEqual([merchant.payee, merchant.cashAccountId], ['Amazon', undefined]);
   // agreeing name and kind still picks it
   assert.equal(plan('paid 40 gas amazon card').cashAccountId, 'amazoncard');
+});
+
+// Codex on #1137: an income account saved as 'revenue' (spreadsheet imports) is an income account, and an
+// account chosen for one direction is not used when the entry switches to the other.
+test('EU-B6: income saved as "revenue" is offered and used; a choice for the other direction is dropped', () => {
+  const books = [...accounts, makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'revenue' })];
+  const income = { ...base, accounts: books, isExpense: false, text: 'received 40 consulting', description: 'consulting' };
+  assert.equal(fitsTypedEntry(books.find(a => a.id === 'sales'), false), true);
+  assert.equal(fitsTypedEntry(books.find(a => a.id === 'office'), false), false);
+  assert.deepEqual(planTypedEntry({ ...income, chosenAccountId: 'sales' }).accountId, 'sales');
+  const switched = planTypedEntry({ ...income, chosenAccountId: 'office' });
+  assert.equal(switched.accountId, undefined, 'the expense account chosen before the switch is not credited');
+  assert.match(switched.question, /Which account is "consulting"\?/);
 });

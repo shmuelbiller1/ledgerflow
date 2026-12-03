@@ -12,7 +12,7 @@
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
 import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
-import { resolveAccountRole } from './accountUtils';
+import { isIncomeAccount, resolveAccountRole } from './accountUtils';
 import { isPostable } from './txFilters';
 
 export interface TypedEntryPlan {
@@ -47,6 +47,16 @@ export function splitTyped(text: string): { rest: string; tags: string[]; payee?
   return { rest, tags, payee: at?.[1] };
 }
 
+/**
+ * Whether an account can take a typed entry: an expense or cost-of-goods account for money out, an income
+ * account for money in. Income is saved as 'income' or 'revenue' (spreadsheet imports), so both count
+ * (`isIncomeAccount`, Codex on #1137). The choosers and the plan use this one rule.
+ */
+export function fitsTypedEntry(account: ChartAccount | undefined, isExpense: boolean): boolean {
+  if (!account) return false;
+  return isExpense ? ['expense', 'cost_of_goods'].includes(String(account.type).toLowerCase()) : isIncomeAccount(account);
+}
+
 export function planTypedEntry(input: {
   text: string;
   amountCents: number;
@@ -70,8 +80,7 @@ export function planTypedEntry(input: {
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
   // an archived or switched-off account is never chosen (MagicEntry kept the isActive rule; now both doors do)
   const live = (a?: ChartAccount) => (a && !a.isArchived && !a.archived && a.isActive !== false ? a : undefined);
-  const wanted = isExpense ? ['expense', 'cost_of_goods'] : ['income'];
-  const fits = (a?: ChartAccount) => Boolean(a && wanted.includes(a.type));
+  const fits = (a?: ChartAccount) => fitsTypedEntry(a, isExpense);
 
   const labels: Record<string, string> = {};
   const unknownLabels: string[] = [];
@@ -83,8 +92,9 @@ export function planTypedEntry(input: {
 
   let account: ChartAccount | undefined;
   let because: string | undefined;
+  // a choice made for the other direction (an expense account, then the entry switched to income) is not used
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
-  if (chosen) { account = chosen; because = 'chosen by you'; }
+  if (chosen && fits(chosen)) { account = chosen; because = 'chosen by you'; }
   if (!account && rules.length) {
     const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: '' }, { accounts: [...accounts] });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));

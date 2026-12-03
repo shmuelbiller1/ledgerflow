@@ -9,7 +9,7 @@ import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
 import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
-import { planTypedEntry } from '../../lib/typedEntryPlan';
+import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import AsyncButton from '../ui/AsyncButton';
@@ -48,7 +48,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const formId = useId();
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [text, setText] = useState('');
-  const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; method?: string; dateStr?: string } | null>(null);
+  const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; payee?: string; method?: string; dateStr?: string } | null>(null);
   // MU-01: the amount box and the parse read and write the books' own minor units.
   const booksCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency;
   const [, setReceiptMode] = useState(false);
@@ -67,11 +67,11 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const plan = useMemo(() => parsed ? planTypedEntry({
     text, amountCents: Math.abs(parsed.amount || 0), isExpense: (parsed.action || 'expense') === 'expense',
-    description: parsed.description || '', accounts, rules, history, nodes: dimensionNodes || [],
+    description: parsed.description || '', parsedPayee: parsed.payee || undefined, accounts, rules, history, nodes: dimensionNodes || [],
     labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
     format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
   }) : null, [parsed, text, accounts, rules, history, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
-  const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && (plan?.isExpense ? ['expense', 'cost_of_goods'] : ['income']).includes(a.type));
+  const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && fitsTypedEntry(a, plan?.isExpense ?? true));
   useEffect(() => { operationId.current = null; }, [parsed, chosenAccountId, chosenMoneyAccountId]);
 
   const isModal = isOpen !== undefined;
@@ -113,6 +113,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
             action: fallback.action,
             amount: fallback.amountCents || 0,
             description: fallback.description,
+            payee: fallback.payee,
             method: fallback.method,
             dateStr: fallback.dateStr
           });
@@ -123,6 +124,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           action: fallback.action,
           amount: fallback.amountCents || 0,
           description: fallback.description,
+          payee: fallback.payee,
           method: fallback.method,
           dateStr: fallback.dateStr
         });
@@ -258,7 +260,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                   aria-label="Action"
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.action}
-                  onChange={(e) => setParsed({...parsed, action: e.target.value})}
+                  onChange={(e) => { setParsed({...parsed, action: e.target.value}); setChosenAccountId(''); }}
                 >
                   <option value="expense">Expense (Out)</option>
                   <option value="revenue">Revenue (In)</option>

@@ -27,7 +27,7 @@ import { focusOnMount } from '../../lib/focusOnMount';
 import { pageIndex, searchPages } from '../../config/pageIndex';
 import { pageKey, type PinnedPage } from '../../lib/pinnedPages';
 import { inBackground } from '../../lib/inBackground';
-import { planTypedEntry } from '../../lib/typedEntryPlan';
+import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 
 interface CommandPaletteProps {
@@ -94,7 +94,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
     });
   }, [parsedIntent, query, ledger.accounts, ledger.transactions, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
-  const typedAccounts = ledger.accounts.filter(a => !a.isArchived && (plan?.isExpense ? ['expense', 'cost_of_goods'] : ['income']).includes(a.type));
+  const typedAccounts = ledger.accounts.filter(a => !a.isArchived && fitsTypedEntry(a, plan?.isExpense ?? true));
 
   const handleExecuteIntent = async () => {
     if (!parsedIntent || parsedIntent.type === 'unknown') return;
