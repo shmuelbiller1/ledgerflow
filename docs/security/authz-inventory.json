@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "e43224a370f0ecab73055eecd0092d470c242821",
+  "sourceRevision": "824dd2e4327a0e341810ebc4790cf00d4d14f016",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -33992,7 +33992,7 @@
       "source": "src/server/routes/emailRoutes.ts",
       "line": 116,
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "8dd7c2d366382690f9c57155b46aac9c9406e92d298a08d6a7ca7c4cd9cf3741",
+      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
