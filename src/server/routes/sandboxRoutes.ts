@@ -22,7 +22,7 @@ import { sandboxToolCache, type ToolCache } from '../services/assistantReadCache
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
-import { assistantTurnHandler, type TurnDependencies } from '../services/assistantTurnHandler';
+import { assistantTurnHandler, assistantTurnResultHandler, type TurnDependencies } from '../services/assistantTurnHandler';
 import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 
 /**
@@ -391,6 +391,9 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
       readableSandbox: readableLiveBooks, runReadTool, readOnly: true,
       draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); },
     }, options)));
+  // a turn's reply after a dropped connection (sleeping laptop, locked phone): same checks as the turn itself
+  router.get('/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks })));
+  router.get('/:sandboxId/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox })));
   // SBX-2: one assistant turn on the server (the router, read cache, area tools, model rule and plan limit)
   router.post('/:sandboxId/assistant/turn', floRouteLimiter, options.turnRateLimit ?? brainRateLimiter,
     guarded(assistantTurnHandler(live, {

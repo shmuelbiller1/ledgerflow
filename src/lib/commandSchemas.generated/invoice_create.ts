@@ -19,21 +19,21 @@ export const COMMAND_INPUT_SCHEMA = {
         "settledByRecordsCents": COMMAND_SCHEMA_PARTS.part138,
         "currency": COMMAND_SCHEMA_PARTS.part53,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part79,
-        "status": COMMAND_SCHEMA_PARTS.part226,
+        "status": COMMAND_SCHEMA_PARTS.part227,
         "date": COMMAND_SCHEMA_PARTS.part26,
         "dueDate": COMMAND_SCHEMA_PARTS.part26,
         "paymentToken": COMMAND_SCHEMA_PARTS.part26,
         "notes": COMMAND_SCHEMA_PARTS.part72,
         "taxRate": COMMAND_SCHEMA_PARTS.part87,
         "taxAmountCents": COMMAND_SCHEMA_PARTS.part138,
-        "lines": COMMAND_SCHEMA_PARTS.part189,
-        "items": COMMAND_SCHEMA_PARTS.part189,
+        "lines": COMMAND_SCHEMA_PARTS.part190,
+        "items": COMMAND_SCHEMA_PARTS.part190,
         "tags": COMMAND_SCHEMA_PARTS.part83,
         "metadata": COMMAND_SCHEMA_PARTS.part162,
         "isLocked": COMMAND_SCHEMA_PARTS.part29,
         "lockedAt": COMMAND_SCHEMA_PARTS.part26,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
-        "type": COMMAND_SCHEMA_PARTS.part198,
+        "type": COMMAND_SCHEMA_PARTS.part199,
         "recurringInterval": COMMAND_SCHEMA_PARTS.part130,
         "paymentTerms": COMMAND_SCHEMA_PARTS.part56,
         "progressPercentage": COMMAND_SCHEMA_PARTS.part87,
@@ -41,7 +41,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "paymentDate": COMMAND_SCHEMA_PARTS.part26,
         "paidAt": COMMAND_SCHEMA_PARTS.part26,
         "posted": COMMAND_SCHEMA_PARTS.part29,
-        "approval": COMMAND_SCHEMA_PARTS.part290,
+        "approval": COMMAND_SCHEMA_PARTS.part291,
         "discountCents": COMMAND_SCHEMA_PARTS.part138,
         "retainageCents": COMMAND_SCHEMA_PARTS.part138,
         "depositCents": COMMAND_SCHEMA_PARTS.part138,
@@ -52,7 +52,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part159,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part62,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part176,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part275,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part276,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part29
       },
       "required": [
@@ -60,7 +60,7 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part26,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part228
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part229
   },
   "required": [
     "invoice"

@@ -4,8 +4,9 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useAccessReview } from '../../../hooks/useAccessReview';
 import {
-  ACCESS_REVIEW_HEADERS, ACCESS_ROLE_LABELS, TWO_STEP_LABELS, accessReviewCalendarIcs, accessReviewCsvRows,
-  accessReviewReminderState, readLastAccessReviewAt, recordAccessReviewCompleted, twoStepLimitNote,
+  ACCESS_REVIEW_HEADERS, ACCESS_ROLE_LABELS, AUDITOR_ACCESS_REVIEW_HEADERS, TWO_STEP_LABELS,
+  accessReviewCalendarIcs, accessReviewCsvRows, accessReviewReminderState, auditorAccessReviewCsvRows,
+  auditorApprovalSummary, readLastAccessReviewAt, recordAccessReviewCompleted, twoStepLimitNote,
   type AccessReviewRow,
 } from '../../../lib/accessReview';
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
@@ -46,10 +47,26 @@ export default function AccessReviewPanel() {
 
 function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
   const review = useAccessReview(workspaceId);
-  const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || 'Workspace');
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const workspaceName = workspace?.name || 'Workspace';
   const [lastReviewedAt, setLastReviewedAt] = useState<string | null>(() => readLastAccessReviewAt(workspaceId));
   const reminder = useMemo(() => accessReviewReminderState(lastReviewedAt), [lastReviewedAt]);
-  const exportCsv = () => downloadCsv(`access-review-${getLocalDateISO()}.csv`, [...ACCESS_REVIEW_HEADERS], accessReviewCsvRows(review.rows));
+  const today = getLocalDateISO();
+  const auditorOptions = useMemo(() => ({
+    twoPersonRule: workspace?.twoPersonRule === true,
+    approvalDelegates: workspace?.approvalDelegates,
+    asOfDate: today,
+  }), [workspace?.twoPersonRule, workspace?.approvalDelegates, today]);
+  const approvalSummary = useMemo(
+    () => auditorApprovalSummary(review.status === 'ready' ? review.rows : [], auditorOptions),
+    [review.status, review.rows, auditorOptions],
+  );
+  const exportCsv = () => downloadCsv(`access-review-${today}.csv`, [...ACCESS_REVIEW_HEADERS], accessReviewCsvRows(review.rows));
+  const exportAuditorCsv = () => downloadCsv(
+    `auditor-access-review-${today}.csv`,
+    [...AUDITOR_ACCESS_REVIEW_HEADERS],
+    auditorAccessReviewCsvRows(review.rows, auditorOptions),
+  );
   const markReviewed = () => setLastReviewedAt(recordAccessReviewCompleted(workspaceId));
   const downloadReminderIcs = () => {
     const ics = accessReviewCalendarIcs(workspaceName, reminder.nextDueDate);
@@ -124,6 +141,10 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
             <Download aria-hidden="true" size={14} /> Export CSV
           </button>
+          <button type="button" onClick={exportAuditorCsv} disabled={review.status !== 'ready' || review.rows.length === 0}
+            className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+            <Download aria-hidden="true" size={14} /> Auditor CSV
+          </button>
           <button type="button" onClick={() => printElementById('access-review-sheet')} disabled={review.status !== 'ready'}
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
             <Printer aria-hidden="true" size={14} /> Print
@@ -197,6 +218,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       )}
 
       <div className="space-y-2 text-xs text-[var(--muted)]">
+        {review.status === 'ready' && <p>{approvalSummary.summary}</p>}
         <p>
           A sign-in is recorded when someone enters this workspace in a browser session, and role changes are recorded by the
           server; both are read from the workspace audit trail, which loads the newest 500 entries
@@ -204,7 +226,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
           audit entries” means no sign-in is among them — it does not mean the person never signed in.
         </p>
         <p>{twoStepLimitNote(review.requireTwoStep)}</p>
-        <p>The CSV holds exactly these rows, with times as ISO dates for an auditor.</p>
+        <p>The CSV holds these rows with ISO timestamps; the Auditor CSV adds the two-person rule and approval delegations.</p>
       </div>
     </section>
   );

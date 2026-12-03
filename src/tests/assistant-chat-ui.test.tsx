@@ -48,7 +48,10 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   await screen.findByText(/Check/);
   const turn = calls.find(c => c.path.endsWith('/assistant/turn'));
   assert.equal(turn?.path, '/api/v1/workspaces/component-workspace/sandboxes/draft-1/assistant/turn');
-  assert.deepEqual(turn?.body, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' });
+  // each turn carries a fresh id, so its reply can be fetched after a dropped connection
+  const { turnId, ...asked } = (turn?.body ?? {}) as { turnId?: string };
+  assert.match(String(turnId), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.deepEqual(asked, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' });
   assert.equal(calls.some(c => c.path === '/api/ai/process'), false);
   // books vs AI is shown, which model wrote it is not (owner, 29 Nov 2026)
   assert.ok(screen.getAllByText(/AI answer/).length > 0);
@@ -138,5 +141,7 @@ test('a viewer asks read-only questions without opening a sandbox', async () => 
   await screen.findByText('Live books answer');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].path, '/api/v1/workspaces/component-workspace/sandboxes/assistant/turn');
-  assert.deepEqual(calls[0].body, { question: 'Find customer Acme' });
+  const { turnId: viewerTurn, ...viewerAsked } = (calls[0].body ?? {}) as { turnId?: string };
+  assert.match(String(viewerTurn), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.deepEqual(viewerAsked, { question: 'Find customer Acme' });
 });

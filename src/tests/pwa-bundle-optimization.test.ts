@@ -395,7 +395,10 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
 
     assert.match(viteConfig, /registerType:\s*['"]prompt['"]/);
     assert.doesNotMatch(viteConfig, /registerType:\s*['"]autoUpdate['"]/);
-    assert.match(viteConfig, /navigateFallbackDenylist:\s*\[\s*\/\^\\\/api/);
+    // page loads go network-first (a reload after a deploy gets the new version), never to /api
+    assert.match(viteConfig, /navigateFallback:\s*null/);
+    assert.match(viteConfig, /request\.mode === 'navigate' && !\/\^\\\/api/);
+    assert.match(viteConfig, /cacheName:\s*['"]ledgerflow-pages['"][\s\S]{0,200}precacheFallback:\s*\{\s*fallbackURL:\s*['"]index\.html['"]/);
     assert.match(viteConfig, /entryFileNames:\s*['"]assets\/app-\[hash\]\.js['"]/);
     assert.match(viteConfig, /\(\?:react\|react-dom\|scheduler\)/);
     assert.match(viteConfig, /handler:\s*['"]NetworkOnly['"]/);
@@ -464,7 +467,11 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
       }
       assert.match(sw, /SKIP_WAITING/);
       assert.match(sw, /NetworkOnly/);
-      assert.match(sw, /denylist:\[\s*\/\^\\\/api/);
+      // page loads: network first with the precached shell as the offline fallback; never for /api, and no
+      // precache NavigationRoute that would keep serving the old index.html after a deploy
+      assert.match(sw, /"navigate"===\w+\.mode&&!\/\^\\\/api/);
+      assert.match(sw, /NetworkFirst\(\{cacheName:"ledgerflow-pages"[\s\S]{0,300}PrecacheFallbackPlugin\(\{fallbackURL:"index\.html"\}\)/);
+      assert.doesNotMatch(sw, /NavigationRoute/);
       assert.match(sw, /ledgerflow-hashed-assets-v2/);
       assert.match(sw, /text\/html/);
 

@@ -240,7 +240,7 @@
  "no-currency|src/components/sales/EstimatesView.tsx|invoiceOrderPart": 2,
  "no-currency|src/components/sales/Sales.tsx|mapRow": 1,
  "no-currency|src/components/sales/Sales.tsx|Sales": 5,
- "no-currency|src/components/sales/salesColumns.tsx|cell": 2,
+ "no-currency|src/components/sales/salesColumns.tsx|cell": 1,
  "no-currency|src/components/transactions/PivotView.tsx|PivotView": 1,
  "no-currency|src/components/transactions/SelectionBar.tsx|SelectionBar": 1,
  "no-currency|src/components/transactions/TransactionRow.tsx|(module)": 1,

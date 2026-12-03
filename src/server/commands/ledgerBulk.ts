@@ -56,6 +56,9 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
       throw new CommandRefusal('Entry workspaceId must match the command workspace', 400, 'WORKSPACE_MISMATCH');
     }
   },
+  // #1123 (S-5): a headerless retry of a batch of new entries replays instead of posting twice. A batch that
+  // also updates or deletes a record keeps one execution per request (an identical update can be a fresh intention).
+  implicitIdempotencyFor: input => Boolean(input.transactions?.length) && !input.entityMutation,
   idempotencyHash(_ctx, input) {
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);
@@ -104,6 +107,9 @@ export function ledgerBulkWithLegacyKey(idempotencyKey: string | undefined, lega
     // The legacy ledger middleware checks every workspace mentioned by the request; preflight
     // then stamps every row with the inferred workspace, as that API has always done.
     authorizeInput: undefined,
+    // its own key and statement fingerprints (prepareLedgerBulkCommit) decide a retry: duplicates are
+    // skipped before any replay, so the command door's implicit key (#1123) is not used here
+    implicitIdempotencyFor: undefined,
     prepare: (ctx, input) => prepareBulk(ctx, input, { ...legacy, idempotencyKey }),
   };
 }

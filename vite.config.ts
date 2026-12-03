@@ -72,9 +72,13 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
-        navigateFallback: 'index.html',
-        // Never intercept backend API downloads, exports, webhooks, or auth endpoints with SPA HTML.
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        // Page loads are NOT served from the precached index.html (no navigateFallback): they go to the
+        // network first (see the 'ledgerflow-pages' rule below). A reload after a deploy then always gets the
+        // new version, instead of the old index.html asking for screen files the server no longer has
+        // (the freeze, then two different reload buttons, that the owner saw on 2 Dec 2026). Offline, the
+        // precached index.html is still used. /api navigations (downloads, exports, webhooks, auth) never
+        // get SPA HTML: they match the NetworkOnly rule first.
+        navigateFallback: null,
         // Precache the exact static dependency closure of index.html + app shell + RootLayout;
         // genuinely lazy screens (import("./...")) are cached on demand via runtimeCaching.
         globPatterns: [
@@ -137,6 +141,19 @@ export default defineConfig({
             urlPattern: ({ sameOrigin, url }) =>
               sameOrigin && (url.pathname === '/api' || url.pathname.startsWith('/api/')),
             handler: 'NetworkOnly'
+          },
+          {
+            // Page loads: newest index.html from the network; the last one or the precached shell when offline.
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' && !/^\/api(?:\/|$)/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'ledgerflow-pages',
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 5 },
+              cacheableResponse: { statuses: [200] },
+              precacheFallback: { fallbackURL: 'index.html' }
+            }
           },
           {
             // Never cache Supabase Auth, PostgREST, Realtime, Storage, or Edge Function responses.

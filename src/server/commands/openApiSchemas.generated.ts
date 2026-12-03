@@ -179,6 +179,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "support.platformstatus": "CommandInput_support_platformstatus",
   "support.reply": "CommandInput_support_reply",
   "support.status": "CommandInput_support_status",
+  "support.tags": "CommandInput_support_tags",
   "support.ticket": "CommandInput_support_ticket",
   "tag.change": "CommandInput_tag_change",
   "tasks.create": "CommandInput_tasks_create",

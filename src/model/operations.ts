@@ -279,6 +279,8 @@ export interface SupportTicket {
   unreadForUser: boolean;
   unreadForAdmin: boolean;
   errorLogId?: string;
+  /** G-15: the owner's own sorting words (bug, idea, billing…), set by platform support only */
+  tags?: string[];
   errorDiagnostics?: {
     message?: string;
     stack?: string;

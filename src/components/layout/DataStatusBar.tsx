@@ -5,6 +5,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { COLLECTION_LABELS, collectionList, CORE_KEYS, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import type { LedgerKey } from '../../lib/ledgerCollections';
+import { useUIStore } from '../../stores/useUIStore';
+import { fullReportsFor } from '../../lib/fullReportFor';
+import type { AppTab } from '../../types';
 
 /**
  * One line above every screen about the workspace's data (I-01, I-02, AA-02): what is still
@@ -61,6 +64,12 @@ export default function DataStatusBar() {
       {cut.length > 0 && (
         <div role="status" className="text-[var(--brass)]">
           Only the most recent {cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${COLLECTION_LABELS[k]}`).join(' and ')} are loaded: totals on screen may be incomplete.
+          {/* F-2: the server's reports count every record */}
+          {fullReportsFor(cut).map(report => (
+            <button key={report.tab} type="button" onClick={() => useUIStore.getState().setActiveTab(report.tab as AppTab)} className="ml-2 underline font-semibold">
+              See the full {report.label}
+            </button>
+          ))}
         </div>
       )}
     </div>

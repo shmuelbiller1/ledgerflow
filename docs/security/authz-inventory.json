@@ -9642,7 +9642,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -9663,6 +9662,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -9734,6 +9734,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -9946,7 +9947,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -9967,6 +9967,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -10038,6 +10039,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10250,7 +10252,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10271,6 +10272,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -10342,6 +10344,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10554,7 +10557,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10575,6 +10577,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -10646,6 +10649,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10858,7 +10862,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -10879,6 +10882,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -10950,6 +10954,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11162,7 +11167,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11183,6 +11187,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -11254,6 +11259,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11466,7 +11472,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11487,6 +11492,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -11558,6 +11564,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11770,7 +11777,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -11791,6 +11797,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -11862,6 +11869,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12074,7 +12082,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -12095,6 +12102,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -12166,6 +12174,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12378,7 +12387,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -12399,6 +12407,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -12470,6 +12479,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -13402,7 +13412,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -13423,6 +13432,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -13494,6 +13504,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -13706,7 +13717,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -13727,6 +13737,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -13798,6 +13809,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14010,7 +14022,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14031,6 +14042,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -14102,6 +14114,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14314,7 +14327,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14335,6 +14347,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -14406,6 +14419,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14618,7 +14632,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14639,6 +14652,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -14710,6 +14724,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14922,7 +14937,6 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
         "src/tests/fx-gold.test.ts",
@@ -14943,6 +14957,7 @@
         "src/tests/invoice-viewed.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/job-schedule.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -15014,6 +15029,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -19949,7 +19965,7 @@
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
       "line": 1,
-      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
+      "fingerprint": "b12d65f113a0f723582f98c188d8d81a6d7689409bec7aa6cf836d2b10069450",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19994,7 +20010,7 @@
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
       "line": 1,
-      "fingerprint": "97541d62dd83b2e706701736ae46626594cecebd873cf3d54f1392ff327da77d",
+      "fingerprint": "a6cb14bd652a18674ffe0c7a02256df9775f09c3653e9490b2abec2b78bfb8b4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22262,7 +22278,7 @@
       "operation": "support.platformstatus",
       "source": "src/server/commands/supportThreads.ts",
       "line": 1,
-      "fingerprint": "d59af0fb1cafdd63dc13ba7347ed13c0186459ec01062bf76cbc365f82fd3aa9",
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -22292,7 +22308,7 @@
       "operation": "support.reply",
       "source": "src/server/commands/supportThreads.ts",
       "line": 1,
-      "fingerprint": "d59af0fb1cafdd63dc13ba7347ed13c0186459ec01062bf76cbc365f82fd3aa9",
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -27028,7 +27044,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 436,
+      "line": 439,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -27047,7 +27063,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27056,7 +27071,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 435,
+      "line": 438,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -27076,7 +27091,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27100,7 +27114,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27109,7 +27122,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 423,
+      "line": 426,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -27126,7 +27139,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27154,7 +27166,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -27402,6 +27413,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27492,6 +27504,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27582,6 +27595,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27672,6 +27686,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27762,6 +27777,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27852,6 +27868,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -27942,6 +27959,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28032,6 +28050,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28122,6 +28141,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28212,6 +28232,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28302,6 +28323,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28392,6 +28414,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28482,6 +28505,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28572,6 +28596,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28662,6 +28687,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28752,6 +28778,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28842,6 +28869,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -28932,6 +28960,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29022,6 +29051,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29112,6 +29142,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29202,6 +29233,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29292,6 +29324,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29382,6 +29415,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29472,6 +29506,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29562,6 +29597,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29652,6 +29688,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29742,6 +29779,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29832,6 +29870,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -29922,6 +29961,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -30012,6 +30052,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -30102,6 +30143,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -30192,6 +30234,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -30282,6 +30325,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -30372,6 +30416,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -31638,7 +31683,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.delete \"/api/v1/auth/delete-account\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 168,
+      "line": 183,
       "operation": "app.delete \"/api/v1/auth/delete-account\"",
       "fingerprint": "3f8297f1e0775c7e524675c8e4b8c74fdb667c57c858d6474e64fb716f598bec",
       "policy": "route-unreviewed",
@@ -31657,7 +31702,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31665,7 +31711,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.get \"/api/v1/auth/login-audits\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 210,
+      "line": 225,
       "operation": "app.get \"/api/v1/auth/login-audits\"",
       "fingerprint": "94b9bd0d31146bf16490be3a1e780ba883489b5419efd61e74f5c669253869ff",
       "policy": "route-unreviewed",
@@ -31682,7 +31728,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31690,7 +31737,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.get \"/api/v1/auth/sessions\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 156,
+      "line": 171,
       "operation": "app.get \"/api/v1/auth/sessions\"",
       "fingerprint": "91bc2767ed69b6bbcda89ee69344d28666518bbf1930b50c41aa392f5b605282",
       "policy": "route-unreviewed",
@@ -31710,7 +31757,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31718,7 +31766,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.get \"/api/v1/auth/workspaces/:workspaceId/member-security\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 222,
+      "line": 237,
       "operation": "app.get \"/api/v1/auth/workspaces/:workspaceId/member-security\"",
       "fingerprint": "ac0e1cc83d0e6a83369ab432fede0afd5eadf8f69d17c9b1631c441c3f06206c",
       "policy": "route-unreviewed",
@@ -31738,7 +31786,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31746,7 +31795,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/audit\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 191,
+      "line": 206,
       "operation": "app.post \"/api/v1/auth/audit\"",
       "fingerprint": "d6dcd67ce581f1623508ffdf4bc382279ee47b58e3728674022079c49e8d7ec8",
       "policy": "route-unreviewed",
@@ -31765,7 +31814,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31773,15 +31823,16 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/password-sign-in\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 88,
+      "line": 103,
       "operation": "app.post \"/api/v1/auth/password-sign-in\"",
-      "fingerprint": "461b263c86d6c1dd3ec52f244664d745c8439e6aa29dd03bffa93cbcc026e878",
+      "fingerprint": "f989203bec3ef9ef6adbe29cd5bd06cef0cd5c0601cf2012b3835c3f31a7dbd7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/auth/password-sign-in\"",
         "middleware": [
-          "signInLimiter"
+          "signInLimiter",
+          "accountSignInLimiter"
         ],
         "guardCallCandidates": [
           "String(req.headers[\"user-agent\"] || \"unknown\").slice",
@@ -31792,7 +31843,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31800,7 +31852,7 @@
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/revoke-sessions\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
-      "line": 126,
+      "line": 141,
       "operation": "app.post \"/api/v1/auth/revoke-sessions\"",
       "fingerprint": "27e0d569413f15cd7bb3a66703f0cae453284930a7ab5f01aa9e3cac6cbebe42",
       "policy": "route-unreviewed",
@@ -31823,7 +31875,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37094,7 +37147,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37123,7 +37175,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37152,7 +37203,32 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "line": 396,
+      "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
+      "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:sandboxId/assistant/turn/:turnId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(assistantTurnResultHandler(live, { readableSandbox }))"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37181,7 +37257,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37209,7 +37284,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37237,7 +37311,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37265,7 +37338,32 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "line": 395,
+      "operation": "router.get '/assistant/turn/:turnId'",
+      "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/assistant/turn/:turnId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks }))"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37294,7 +37392,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37323,7 +37420,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37352,7 +37448,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37381,7 +37476,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37390,7 +37484,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 403,
+      "line": 406,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
       "policy": "route-unreviewed",
@@ -37410,7 +37504,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37419,7 +37512,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 395,
+      "line": 398,
       "operation": "router.post '/:sandboxId/assistant/turn'",
       "fingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
       "policy": "route-unreviewed",
@@ -37440,7 +37533,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37449,7 +37541,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 407,
+      "line": 410,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
       "policy": "route-unreviewed",
@@ -37469,7 +37561,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37498,7 +37589,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37507,7 +37597,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 411,
+      "line": 414,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -37527,7 +37617,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37556,7 +37645,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37584,7 +37672,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37612,7 +37699,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37641,7 +37727,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -37670,7 +37755,6 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/flo-memory-turn.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -39489,6 +39573,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -39579,6 +39664,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -39669,6 +39755,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -39758,6 +39845,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -39847,6 +39935,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -39934,6 +40023,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40023,6 +40113,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40114,6 +40205,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40204,6 +40296,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40294,6 +40387,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40384,6 +40478,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40474,6 +40569,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40564,6 +40660,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40654,6 +40751,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40744,6 +40842,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40834,6 +40933,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -40924,6 +41024,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -41015,6 +41116,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -41105,6 +41207,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -41195,6 +41298,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -41285,6 +41389,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -41375,6 +41480,7 @@
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
+        "src/tests/j14-import-preview-counts.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
@@ -42392,6 +42498,7 @@
       },
       "relatedTests": [
         "src/tests/error-remedies-hebrew.test.tsx",
+        "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
         "src/tests/run-command.test.ts"
       ],
@@ -42411,6 +42518,7 @@
       },
       "relatedTests": [
         "src/tests/error-remedies-hebrew.test.tsx",
+        "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
         "src/tests/run-command.test.ts"
       ],
@@ -42439,7 +42547,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 143,
+      "line": 172,
       "operation": "decodeProtectedHeader",
       "fingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "policy": "outbound-unreviewed",
@@ -42458,7 +42566,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 148,
+      "line": 177,
       "operation": "jwtVerify",
       "fingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
       "policy": "outbound-unreviewed",
@@ -42477,7 +42585,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 152,
+      "line": 181,
       "operation": "jwtVerify",
       "fingerprint": "88bc65c53d43a3f93e60e31139797a4dcce829102215022e6dbf01e518896d29",
       "policy": "outbound-unreviewed",
@@ -42603,7 +42711,8 @@
       },
       "relatedTests": [
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/s22-account-sign-in-limit.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43370,7 +43479,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 221,
+      "line": 234,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -45002,6 +45111,72 @@
       },
       "relatedTests": [],
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_support_tags#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_support_tags",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "support.tags",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/supportThreads.ts:support.tags#1",
+      "kind": "command",
+      "operation": "support.tags",
+      "source": "src/server/commands/supportThreads.ts",
+      "line": 1,
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
     }
   ],
   "runtimeRoutes": [
@@ -46427,6 +46602,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
     },
     {
@@ -46476,6 +46655,10 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
     },
     {
       "method": "GET",

@@ -11,6 +11,8 @@
  *     and `POST /api/v1/transactions/intercompany/post` replay headerless retries without
  *     double-posting: the command executor derives an implicit content-scoped operation id
  *     (ID-01, audit PR #1002; was todo #942) so an identical retry finds the stored result.
+ *  4. The same through the command door: a headerless retry of `journal.create` or of a
+ *     `journal.bulk` batch of new entries replays instead of posting twice (#1123).
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -268,5 +270,25 @@ describe('S-5: money-posting idempotency matrix', { skip: !hasDb && 'needs LF_TE
     const afterTx = (await db.collection('transactions').where('workspaceId', '==', wsA).get()).docs.length;
     // one journal, one payment and one intercompany source entry; while #942 is open this is 6
     assert.equal(afterTx - beforeTx, 3);
+  });
+
+  it('S-5 #1123: a headerless retry through /api/v1/commands (journal.create, journal.bulk) does not post twice', async () => {
+    const count = async () => (await db.collection('transactions').where('workspaceId', '==', wsA).get()).docs.length;
+    const entry = (description: string) => ({
+      uid: ownerUid, workspaceId: wsA, date: '2026-11-17', description,
+      lines: [{ accountId: cashAccA, amountCents: 1234 }, { accountId: revAccA, amountCents: -1234 }],
+    });
+    const before = await count();
+    const create = { workspaceId: wsA, input: { transaction: entry('Headerless command-door journal') } };
+    const first = await api('POST', '/api/v1/commands/journal.create', create);
+    assert.equal(first.status, 200, JSON.stringify(first.json));
+    assert.equal((await api('POST', '/api/v1/commands/journal.create', create)).status, 200);
+    assert.equal(await count() - before, 1, 'journal.create posted once');
+
+    const bulk = { workspaceId: wsA, input: { workspaceId: wsA, transactions: [entry('Headerless command-door batch')] } };
+    const bulkFirst = await api('POST', '/api/v1/commands/journal.bulk', bulk);
+    assert.equal(bulkFirst.status, 200, JSON.stringify(bulkFirst.json));
+    assert.equal((await api('POST', '/api/v1/commands/journal.bulk', bulk)).status, 200);
+    assert.equal(await count() - before, 2, 'journal.bulk posted its one entry once');
   });
 });

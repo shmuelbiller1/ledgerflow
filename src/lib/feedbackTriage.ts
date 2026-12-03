@@ -54,6 +54,33 @@ export function toggleFeedbackTag(
   return next;
 }
 
+/**
+ * G-15: platform support's tags are saved on the ticket (`support.tags`, kept on the server, so they follow them to
+ * any device); everyone else keeps their own triage marks in this browser. A ticket support has not tagged yet shows
+ * this browser's marks to support too.
+ */
+export function ticketFeedbackTags(ticket: { id: string; tags?: unknown }, local: Record<string, FeedbackTag[]>, serverTags = true): FeedbackTag[] {
+  if (serverTags && Array.isArray(ticket.tags)) {
+    const saved = new Set(serverTagList(ticket.tags));
+    return FEEDBACK_TAGS.filter(tag => saved.has(tag.toLowerCase()));
+  }
+  return local[ticket.id] || [];
+}
+
+function serverTagList(tags: unknown): string[] {
+  return Array.isArray(tags) ? tags.filter((t): t is string => typeof t === 'string').map(t => t.toLowerCase()) : [];
+}
+
+/**
+ * The ticket's tags after one tag is switched on or off, in the server's form (lower case). Tags the screen has no
+ * button for (set through the API or the assistant) are kept. A ticket with no server tags yet starts from `shown`.
+ */
+export function toggledServerTags(saved: unknown, shown: readonly FeedbackTag[], tag: FeedbackTag): string[] {
+  const current = Array.isArray(saved) ? serverTagList(saved) : shown.map(t => t.toLowerCase());
+  const key = tag.toLowerCase();
+  return current.includes(key) ? current.filter(t => t !== key) : [...current, key];
+}
+
 export type NotificationGroupKey =
   | 'payment'
   | 'bank'

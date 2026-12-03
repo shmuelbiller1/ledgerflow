@@ -987,7 +987,7 @@
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.reply#1",
-      "fingerprint": "d59af0fb1cafdd63dc13ba7347ed13c0186459ec01062bf76cbc365f82fd3aa9",
+      "fingerprint": "485bc5e235529089c6ad4457eea25a30af30684cd377e07e986980ddaf76f9f9",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -1012,7 +1012,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message.",
-      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+      "reviewedAtRevision": "c8db25db0fabe93e1c8aa4c23866057b32f62489"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
@@ -1391,7 +1391,7 @@
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "e00c4524a2d88b250a17d0040a8c2f162ce1c74fb8bcbca1d48b00d4ccb834c8",
+      "fingerprint": "b12d65f113a0f723582f98c188d8d81a6d7689409bec7aa6cf836d2b10069450",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1416,7 +1416,7 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping).",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+      "reviewedAtRevision": "2b968bbe28ed3f43561f4b86c3c49cd85fe8eb4f"
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
