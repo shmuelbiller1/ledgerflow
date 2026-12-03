@@ -1,3 +1,5 @@
+import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
+import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React, { useState } from 'react';
 import {
   IL_SELF_EMPLOYMENT_NI_ROWS,
@@ -47,7 +49,9 @@ export default function IlSelfEmploymentNiReportView() {
   const reportText = useReportText();
   const [date, setDate] = useState(getLocalDateISO());
   const [income, setIncome] = useState('12000');
-  const row = ilSelfEmploymentNiRowOn(date);
+  // A-295: past the table's last covered day the figures are not shown (the open row is not reused)
+  const stale = staleTaxTable('il-self-employment-ni', date);
+  const row = stale ? undefined : ilSelfEmploymentNiRowOn(date);
   const incomeCents = shekelsToCents(income);
   const advance = row && incomeCents !== undefined ? ilSelfEmploymentNiMonthlyAdvanceCents(incomeCents, date) : undefined;
   const settlement = row && incomeCents !== undefined ? ilSelfEmploymentNiPeriodSettlementCents(incomeCents * 3, date, 3) : undefined;
@@ -75,7 +79,8 @@ export default function IlSelfEmploymentNiReportView() {
         </button>
       </div>
 
-      {row ? (
+      <StaleTaxTablesNotice family="il-self-employment-ni" date={date} />
+      {stale ? null : row ? (
         <div className="space-y-1">
           <p className="text-sm">
             {reportText('r.in-force-on', 'In force on')} {date}{reportText('r.reduced-to', ': reduced to')} <b>{money(row.reducedBandCeilingCents)}</b> {reportText('r.a-month-at', 'a month at')} {pct(row.niReducedBp + row.healthReducedBp)}{reportText('r.above-it', ', above it')} <b>{pct(row.niFullBp + row.healthFullBp)}</b> {reportText('r.up-to', 'up to')} <b>{money(row.maxMonthlyIncomeCents)}</b>{reportText('r.minimum-income-charged', '; minimum income charged')}{' '}

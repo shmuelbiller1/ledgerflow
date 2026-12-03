@@ -2,6 +2,13 @@ import { z } from 'zod';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
+/** The item a read found, when it belongs to this workspace; otherwise 404 NOT_FOUND (one check for every door here). */
+function ownItem(ctx: CommandContext, snapshot: { exists: boolean; data(): unknown }): ItemRow {
+  const existing = snapshot.data() as ItemRow | undefined;
+  if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('This item is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
+  return existing;
+}
+
 /**
  * An inventory item's own card: what it is called, what it costs and how it is sold.
  *
@@ -180,11 +187,7 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
       return { id, created: true, fields: Object.keys(patch) };
     }
     const ref = ctx.db.collection('inventory').doc(input.id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as ItemRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This item is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const existing = ownItem(ctx, await tx.get(ref));
     const costRefusal = stockedCostRefusal(existing, input.unitCostCents);
     if (costRefusal) throw costRefusal;
     const standardRefusal = stockedStandardRefusal(ctx, existing, input.standardCostCents);
@@ -195,11 +198,7 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
   },
   async preview(ctx: CommandContext, input: SaveInput) {
     if (input.id) {
-      const snapshot = await ctx.db.collection('inventory').doc(input.id).get();
-      const existing = snapshot.data() as ItemRow | undefined;
-      if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-        throw new HttpError('This item is not in the selected workspace.', 404);
-      }
+      const existing = ownItem(ctx, await ctx.db.collection('inventory').doc(input.id).get());
       return { title: `Save ${String(existing?.name || input.id)}`, lines: ['The card changes; stock and its value do not'] };
     }
     return { title: `Add ${input.name}`, lines: [input.sku ? `SKU ${input.sku}` : 'No SKU', 'Starts with no stock'] };
@@ -240,11 +239,7 @@ export const inventoryItemFieldCommand: CommandDefinition<typeof inventoryItemFi
       throw Object.assign(new HttpError(`"${input.field}" does not take that value.`, 400), { code: 'INVALID_INPUT' });
     }
     const ref = ctx.db.collection('inventory').doc(input.id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as ItemRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This item is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const existing = ownItem(ctx, await tx.get(ref));
     const costRefusal = input.field === 'unitCostCents' ? stockedCostRefusal(existing, input.value) : null;
     if (costRefusal) throw costRefusal;
     const standardRefusal = input.field === 'standardCostCents' ? stockedStandardRefusal(ctx, existing, input.value) : null;
@@ -253,11 +248,7 @@ export const inventoryItemFieldCommand: CommandDefinition<typeof inventoryItemFi
     return { id: input.id, created: false, fields: [input.field] };
   },
   async preview(ctx: CommandContext, input: FieldInput) {
-    const snapshot = await ctx.db.collection('inventory').doc(input.id).get();
-    const existing = snapshot.data() as ItemRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw new HttpError('This item is not in the selected workspace.', 404);
-    }
+    const existing = ownItem(ctx, await ctx.db.collection('inventory').doc(input.id).get());
     return { title: `Change ${input.field}`, lines: [`${String(existing?.[input.field] ?? '—')} → ${String(input.value)}`] };
   },
   audit(_input: FieldInput, result: ItemSaved) {
@@ -289,11 +280,7 @@ export const inventoryItemDeleteCommand: CommandDefinition<typeof inventoryItemD
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
     const ref = ctx.db.collection('inventory').doc(input.id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as ItemRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This item is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const existing = ownItem(ctx, await tx.get(ref));
     const onHand = Number(existing?.quantityAtHand || 0);
     if (Number.isFinite(onHand) && onHand > 0) {
       throw Object.assign(new HttpError(
@@ -305,11 +292,7 @@ export const inventoryItemDeleteCommand: CommandDefinition<typeof inventoryItemD
     return { id: input.id, name: typeof existing?.name === 'string' ? existing.name : undefined };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {
-    const snapshot = await ctx.db.collection('inventory').doc(input.id).get();
-    const existing = snapshot.data() as ItemRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw new HttpError('This item is not in the selected workspace.', 404);
-    }
+    const existing = ownItem(ctx, await ctx.db.collection('inventory').doc(input.id).get());
     return {
       title: `Remove ${String(existing?.name || input.id)}`,
       lines: ['The card is removed; nothing has stock on it, so no value moves'],

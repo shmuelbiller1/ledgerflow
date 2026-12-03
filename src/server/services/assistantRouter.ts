@@ -98,6 +98,11 @@ export function routeQuestion(raw: string): RouteDecision {
     return { path: 'code', route: { tool: 'list_records', args: { collection: 'payments', limit, orderBy: { field: 'date', direction: 'desc' } }, template: 'records' } };
   }
 
+  // the Hebrew example question on the empty chat ("what is my cash balance?") is answered as its English original:
+  // ask_books reads English account words, and the example must not need the model (Codex on #1143)
+  if (/^\s*מה יתרת המזומנים( שלי| שלנו)?\s*\??\s*$/.test(question)) {
+    return { path: 'code', route: { tool: 'ask_books', args: { question: 'What is my cash balance?' }, template: 'balance' } };
+  }
   // a balance ("what is my cash balance", "how much is in the bank"): the accounts come from ask_books,
   // the figure from the explain report with no start date, so opening balances and earlier years count
   if (/^(what('s| is)|how much)\b/.test(q) && /\b(balance|in the bank)\b/.test(q) && /\b(cash|bank)\b/.test(q)

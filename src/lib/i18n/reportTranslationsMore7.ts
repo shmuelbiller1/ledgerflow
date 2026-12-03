@@ -37,4 +37,10 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.intrastat-totals', en: 'Dispatches {dispatchValue}, {dispatchKg} kg. Arrivals {arrivalValue}, {arrivalKg} kg.', he: 'משלוחים {dispatchValue}, {dispatchKg} ק״ג. קבלות {arrivalValue}, {arrivalKg} ק״ג.' },
   { key: 'r.eu-needs-workspace', en: 'This report is made on the server from a signed-in workspace’s saved records.', he: 'הדוח מופק בשרת מהרשומות השמורות של סביבת עבודה מחוברת.' },
   { key: 'r.intrastat-incomplete', en: 'Not counted: lines to fix first', he: 'לא נספרו: שורות שיש לתקן קודם' },
+  { key: 'r.tax-tables-need-updating', en: 'These tax tables need updating: the {name} have rows up to {lastDay}, and {date} is after that. Figures for that date are not shown, rather than reusing the last row.', he: 'יש לעדכן את טבלאות המס: ב{name} יש שורות עד {lastDay}, ו-{date} מאוחר יותר. הסכומים לתאריך הזה אינם מוצגים, במקום לחזור על השורה האחרונה.' },
+  { key: 'r.table-us-federal-payroll', en: 'US federal payroll tables', he: 'טבלאות השכר הפדרליות של ארה״ב' },
+  { key: 'r.table-us-1099-thresholds', en: '1099 reporting thresholds', he: 'ספי הדיווח של 1099' },
+  { key: 'r.table-us-mileage', en: 'US standard mileage rates', he: 'תעריפי הנסועה הסטנדרטיים של ארה״ב' },
+  { key: 'r.table-uk-vat', en: 'UK VAT rates', he: 'שיעורי המע״מ בבריטניה' },
+  { key: 'r.table-il-self-employment-ni', en: 'Israel self-employed National Insurance rates', he: 'שיעורי הביטוח הלאומי לעצמאים בישראל' },
 ];

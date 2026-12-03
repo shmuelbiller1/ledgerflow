@@ -28,6 +28,9 @@ const accounts = [
 ];
 const ann = { id: 'ann', uid: 'u', workspaceId: 'component-workspace', name: 'Ann', role: 'Staff', salaryCents: 6_000_000, payFrequency: 'Monthly', status: 'Active', filingStatus: 'Single', state: 'TX', createdAt: '2026-01-01' } as Employee;
 
+/** A pay date the verified payroll tables cover (A-295: past them the run is not worked out or posted), not today. */
+const pinRunDate = () => fireEvent.change(screen.getByLabelText('Disbursement Date'), { target: { value: '2026-11-30' } });
+
 describe('Posting a pay run', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
@@ -38,6 +41,7 @@ describe('Posting a pay run', () => {
     markComponentCollectionsLoaded('employees', 'payRuns');
     render(<PayrollView />);
     fireEvent.click(screen.getByRole('button', { name: /Generate First Pay Run/ }));
+    pinRunDate();
   };
 
   test('the accounts are suggested by name and the post goes to the server', async () => {
@@ -120,6 +124,7 @@ describe('Payroll approval (U-10)', () => {
     open('accountant', []);
     assert.ok(screen.getByText(/Pay runs you prepare wait for an owner's approval/));
     fireEvent.click(screen.getByRole('button', { name: /Generate First Pay Run/ }));
+    pinRunDate();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send the pay run for approval' })); });
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns[0]?.status, 'awaiting_approval'));
     assert.equal(useLedgerStore.getState().payRuns[0].transactionId, undefined);
