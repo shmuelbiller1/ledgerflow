@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
-  classifyChangedPaths, isDocsOnlyChangedPaths, planJobs, formatPlan, isBrowserSpecPath, BUNDLE_INVARIANT_TESTS,
+  classifyChangedPaths, isDocsOnlyChangedPaths, planJobs, formatPlan, isBrowserSpecPath, isDocumentationPath, BUNDLE_INVARIANT_TESTS,
 } from './ci-change-scope.mjs';
 
 const M = path => ({ status:'M', path });
@@ -148,5 +148,37 @@ test('only the three test:bundle tests make a unit-test change run the build', (
   for (const file of BUNDLE_INVARIANT_TESTS) {
     assert.equal(classifyChangedPaths([M(file)]).build_mode, 'full', file);
     assert.equal(classifyChangedPaths([M('docs/PLAN.md'), M(file)]).build_mode, 'full', file);
+  }
+});
+
+// 3 Dec: a push to main that changes only documentation starts no CI, CodeQL or API fuzzing run
+// (they held runners the open pull requests waited for, and cancelled the code merge's main run);
+// docs-main.yml runs the tests that read a doc for it. The filters must name exactly the files the
+// classifier calls documentation, or a code push could slip past CI.
+const pushFilter = (file, key) => {
+  const text = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8');
+  const push = text.match(/^on:\n  push:\n([\s\S]*?)^  [a-z_]+:/m)?.[1] ?? '';
+  const list = push.match(new RegExp(`^    ${key}:\\n((?:      - '[^']+'\\n)+)`, 'm'))?.[1] ?? '';
+  return [...list.matchAll(/- '([^']+)'/g)].map(m => m[1]);
+};
+// GitHub's filter globs as used here: `**` matches across folders, anything else is literal.
+const globMatches = (glob, path) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '.*')}$`).test(path);
+
+test('docs-only pushes to main skip CI, CodeQL and API fuzzing, and run the doc tests instead', () => {
+  const ignored = pushFilter('ci.yml', 'paths-ignore');
+  assert.ok(ignored.length > 10, 'ci.yml push has a paths-ignore list');
+  assert.deepEqual(pushFilter('codeql.yml', 'paths-ignore'), ignored);
+  assert.deepEqual(pushFilter('api-fuzz.yml', 'paths-ignore'), ignored);
+  assert.deepEqual(pushFilter('docs-main.yml', 'paths'), ignored);
+  // the secret scan still runs on every push to main, docs included
+  assert.deepEqual(pushFilter('security-sbom.yml', 'paths-ignore'), []);
+  const samples = [
+    'README.md', 'docs/FOR_YOU.md', 'src/notes/x.md', 'docs/security/authz-inventory.json', 'docs/eval/a/b.csv',
+    'audit/x.log', 'docs/img/a.png', 'audit/probe.mjs', 'docs/tools/fix.ts', 'docs/run.sh', 'src/App.tsx',
+    'package.json', '.github/workflows/ci.yml', 'supabase/migrations/x.sql', 'e2e/a.spec.ts', 'docsx/a.json',
+    'src/docs/a.json', 'audit/sub/report.pdf', 'docs/a.yaml', 'scripts/a.mjs',
+  ];
+  for (const path of samples) {
+    assert.equal(ignored.some(g => globMatches(g, path)), isDocumentationPath(path), path);
   }
 });

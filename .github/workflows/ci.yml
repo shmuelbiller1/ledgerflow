@@ -10,6 +10,47 @@ name: CI
 on:
   push:
     branches: [main]
+    # A push that changes only documentation starts none of this (owner's "docs go straight to main",
+    # 23 Nov): the same files scripts/ci-change-scope.mjs calls documentation — Markdown anywhere, a
+    # non-code asset under docs/ or audit/. Those pushes used to start the full matrix on main, hold
+    # runners the open pull requests were waiting for, and cancel the main run of the code merge before
+    # it (3 Dec: four docs pushes in an hour). The tests that read a doc run for them in docs-main.yml.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**.mdx'
+      - 'docs/**.txt'
+      - 'docs/**.rst'
+      - 'docs/**.csv'
+      - 'docs/**.json'
+      - 'docs/**.jsonl'
+      - 'docs/**.yml'
+      - 'docs/**.yaml'
+      - 'docs/**.png'
+      - 'docs/**.jpg'
+      - 'docs/**.jpeg'
+      - 'docs/**.gif'
+      - 'docs/**.svg'
+      - 'docs/**.webp'
+      - 'docs/**.pdf'
+      - 'docs/**.patch'
+      - 'docs/**.log'
+      - 'audit/**.mdx'
+      - 'audit/**.txt'
+      - 'audit/**.rst'
+      - 'audit/**.csv'
+      - 'audit/**.json'
+      - 'audit/**.jsonl'
+      - 'audit/**.yml'
+      - 'audit/**.yaml'
+      - 'audit/**.png'
+      - 'audit/**.jpg'
+      - 'audit/**.jpeg'
+      - 'audit/**.gif'
+      - 'audit/**.svg'
+      - 'audit/**.webp'
+      - 'audit/**.pdf'
+      - 'audit/**.patch'
+      - 'audit/**.log'
   pull_request:
   workflow_dispatch:
 

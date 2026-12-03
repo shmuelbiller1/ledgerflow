@@ -1,0 +1,80 @@
+name: Docs checks on main
+
+# CI does not start for a push to main that changes only documentation (ci.yml `paths-ignore`, the
+# files scripts/ci-change-scope.mjs calls documentation). This runs, for any push to main that touches
+# one, the unit tests that read a doc: the same command as the `docs_checks` job in ci.yml, on one
+# runner, so a docs push straight to main is still checked without holding the whole test matrix.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - 'docs/**.mdx'
+      - 'docs/**.txt'
+      - 'docs/**.rst'
+      - 'docs/**.csv'
+      - 'docs/**.json'
+      - 'docs/**.jsonl'
+      - 'docs/**.yml'
+      - 'docs/**.yaml'
+      - 'docs/**.png'
+      - 'docs/**.jpg'
+      - 'docs/**.jpeg'
+      - 'docs/**.gif'
+      - 'docs/**.svg'
+      - 'docs/**.webp'
+      - 'docs/**.pdf'
+      - 'docs/**.patch'
+      - 'docs/**.log'
+      - 'audit/**.mdx'
+      - 'audit/**.txt'
+      - 'audit/**.rst'
+      - 'audit/**.csv'
+      - 'audit/**.json'
+      - 'audit/**.jsonl'
+      - 'audit/**.yml'
+      - 'audit/**.yaml'
+      - 'audit/**.png'
+      - 'audit/**.jpg'
+      - 'audit/**.jpeg'
+      - 'audit/**.gif'
+      - 'audit/**.svg'
+      - 'audit/**.webp'
+      - 'audit/**.pdf'
+      - 'audit/**.patch'
+      - 'audit/**.log'
+  workflow_dispatch:
+
+concurrency:
+  group: docs-main-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs_checks:
+    name: Docs checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        env:
+          NODE_ENV: development
+          npm_config_production: false
+          HUSKY: 0
+      - name: Tests that read a doc
+        env:
+          NODE_ENV: test
+          SYSTEM_SALT: test-ledgerflow-salt-32b-deterministic
+        run: |
+          tests="$(node scripts/ci-doc-tests.mjs)"
+          echo "$tests"
+          node_modules/.bin/tsx --test --test-force-exit $tests
