@@ -187,6 +187,8 @@ const hebrew = {
   'It is applied on its own, and only after you confirm it here.': 'הוא מבוצע לבדו, ורק אחרי שתאשרו אותו כאן.',
   'Keep in the draft': 'השארה בטיוטה',
   'Apply this step': 'ביצוע הצעד',
+  'Preview': 'תצוגה מקדימה',
+  'Close': 'סגירה',
 
   // the server's refusals, by their code
   'The assistant is busy for this workspace. Try again in a moment.': 'העוזר עסוק כרגע בסביבת העבודה הזו. נסו שוב בעוד רגע.',
