@@ -8,16 +8,42 @@
 import fs from 'node:fs';
 import { lockfilePackages, kevMatches, vulnIdsByPackage, printable as p } from './kev-check-lib.mjs';
 
-const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
+// CISA publishes the catalog on its site and, identically, in its own GitHub repository (cisagov/kev-data).
+// cisa.gov sometimes does not answer GitHub's runners at all (3 Dec: connect timeout), so the mirror is the
+// second source. Both are CISA's; nothing else is trusted.
+const KEV_URLS = [
+  'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
+  'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json',
+];
 const OSV = 'https://api.osv.dev/v1';
 
+/** Three tries, each with a time limit; a refused or silent connection is retried like an error status. */
 async function json(url, init) {
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, init);
-    if (res.ok) return res.json();
-    if (attempt >= 3) throw new Error(`${url}: ${res.status}`);
+    try {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+      if (res.ok) return await res.json();
+      if (attempt >= 3) throw new Error(`${url}: ${res.status}`);
+    } catch (err) {
+      if (attempt >= 3) throw new Error(`${url}: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    }
     await new Promise(r => setTimeout(r, 1000 * attempt));
   }
+}
+
+async function kevCatalog() {
+  const failures = [];
+  for (const url of KEV_URLS) {
+    try {
+      const catalog = await json(url);
+      if (Array.isArray(catalog?.vulnerabilities)) return catalog;
+      failures.push(`${url}: not a KEV catalog`);
+    } catch (err) {
+      failures.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  // no catalog is a failed check, never a clean one
+  throw new Error(`The CISA KEV catalog could not be read: ${failures.join('; ')}`);
 }
 
 const packages = lockfilePackages(JSON.parse(fs.readFileSync('package-lock.json', 'utf8')));
@@ -28,7 +54,7 @@ const records = new Map();
 for (const id of new Set([...vulnIds.values()].flat())) records.set(id, await json(`${OSV}/vulns/${encodeURIComponent(id)}`));
 const vulnsByPackage = new Map([...vulnIds].map(([pkg, ids]) => [pkg, ids.map(id => records.get(id))]));
 
-const kev = await json(KEV_URL);
+const kev = await kevCatalog();
 const exceptions = fs.existsSync('security-kev-exceptions.json') ? JSON.parse(fs.readFileSync('security-kev-exceptions.json', 'utf8')).exceptions ?? [] : [];
 const today = new Date().toISOString().slice(0, 10);
 const { blocking, accepted, expired } = kevMatches({ vulnsByPackage, kev, exceptions, today });
