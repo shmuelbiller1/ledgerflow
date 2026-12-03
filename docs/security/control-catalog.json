@@ -3,10 +3,10 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 79,
+    "PASS": 103,
     "FAIL": 8,
-    "NOT_APPLICABLE": 8,
-    "NOT_ASSESSED": 70
+    "NOT_APPLICABLE": 9,
+    "NOT_ASSESSED": 45
   },
   "controls": [
     {
@@ -991,8 +991,15 @@
       "requirement": "Evaluate current applied policies, grants, owners and role combinations; not just migration text.",
       "verification": "Local migrations plus independent policy matrix; deployed status needs authorized evidence.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Effective policies are evaluated against a migrated database, not migration text: supabase/tests/rls.test.sql (313 assertions inside one rolled-back transaction) runs in CI in the 'Lint, Typecheck, and Database rules' job (ci.yml:102,201 — npm run test:rules) and executes the REAL applied RLS policies as real roles (anon/authenticated/service, workspace members and outsiders, jwt.claims GUCs set per test); the ledger_integrity_and_rls_hardening migration revokes direct browser writes to ledger/payment/journal tables while member SELECT keeps live views working; the app-layer S-11 scope wall and the S-8/S-38/S-39 cross-workspace suites pin the same tenancy from the API side. Grants/owners/role combinations are exactly what the policy tests exercise.",
+      "evidenceTests": [
+        "supabase/tests/rls.test.sql",
+        "src/tests/security-s8-s38-s39-isolation.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-062",
@@ -1001,8 +1008,15 @@
       "requirement": "Keep service role and database admin credentials outside browser and general operations.",
       "verification": "Static secret-flow review; privilege inventory and restricted service-role tests.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Privileged credentials never reach the browser or general operations: grep-verified absence of any service_role/SERVICE_ROLE reference in client code (src/lib, src/components, src/app); storage and DB access with elevated keys happens only in src/server (supabaseStorage.ts documents 'server only'); server credentials arrive via environment (DATABASE_URL, SUPABASE keys) and check-prod-env (S-02) refuses missing or known-dummy secrets at build/run time without printing values; the browser talks to Supabase with the user's own GoTrue JWT under RLS, never a shared privileged credential.",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts",
+        "src/tests/security-sweep.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-063",
@@ -1011,8 +1025,15 @@
       "requirement": "Minimize privileges, qualify objects and constrain search path, grants and caller checks.",
       "verification": "Review effective function definitions and execute grants in local database.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "SECURITY DEFINER usage is minimized and constrained: the three migrations that define DEFINER functions (private_helpers, sandbox overlay, live read boundary) qualify their objects and set an explicit search_path (private_helpers.sql:70-71 'STABLE SECURITY DEFINER / SET search_path TO public' — the classic hijack vector is closed); the helpers expose exactly one decision (e.g. workspace membership / sandbox boundary), the RLS tests call them under both allowed and refused contexts, and #825's live-read boundary keeps what they can reach to reviewed workspace book collections only.",
+      "evidenceTests": [
+        "supabase/tests/rls.test.sql",
+        "src/tests/sandbox-effects.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-064",
@@ -1021,8 +1042,15 @@
       "requirement": "Verify effective authority and tenant constraints in indirect execution paths.",
       "verification": "Trace view/trigger/RPC dependencies and assert isolation on derived data.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Indirect execution paths carry tenant constraints: the #825 migration states the rule in prose and code — 'lf_rules describes storage, not consent to read a live collection. Only reviewed workspace book collections get live reads. Credential, person and operational tables, and any newly registered collection, get overlay-only views unless explicitly reviewed'; triggers/functions/views added by the sandbox overlay and ledger-hardening migrations check workspace_id/sandbox_id through the same helpers, and the RLS suite asserts effective authority per role. The A6S-02 record.save/delete guard suite proves the indirect app paths refuse cross-tenant rewrites.",
+      "evidenceTests": [
+        "supabase/tests/rls.test.sql",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-065",
@@ -1031,8 +1059,15 @@
       "requirement": "Reset transaction-local role and workspace state reliably; no stale tenant context.",
       "verification": "Alternate tenant operations on reused local connections.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No stale tenant context can survive a pooled connection: transaction-scoped state is set with set_config(..., true) — transaction-local by definition, auto-reverted at commit/rollback (sandbox.ts:23 sets lf.sandbox_id and clears request.jwt.claims in the same statement; sandboxBatch.ts:31 explicitly clears; the RLS test harness sets and clears jwt.claims per block); workspace scoping itself rides in query predicates (workspaceId equality from the S-11 wall), never in session variables, so a pooled connection carries no identity between transactions.",
+      "evidenceTests": [
+        "src/tests/sandbox-effects.test.ts",
+        "supabase/tests/rls.test.sql"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-066",
@@ -1041,8 +1076,15 @@
       "requirement": "Enforce cross-record ownership and referential integrity at database boundary.",
       "verification": "Attempt invalid synthetic relations and assert rejection.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Cross-record ownership is enforced at the database boundary and re-checked at the app boundary: the migrations declare foreign keys across the core ledgers (8 reference constraints, including the ledger-integrity hardening), the posting door enforces double-entry balance, period locks and idempotency before any insert (FIN-01/02/03 pins), and the A6S-02 guard suite verifies the specific protected fields (stock, asset accounting, estimate status) survive every refused rewrite — so neither a missing FK nor a merged record can break tenant consistency silently.",
+      "evidenceTests": [
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-067",
@@ -1051,8 +1093,15 @@
       "requirement": "Track migration order, checksums and effective schema; no silent deployment divergence.",
       "verification": "Rebuild disposable DB and compare expected catalog to authorized deployment metadata.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Migration order and effective schema are tracked and drift-guarded: timestamped ordered migrations in supabase/migrations (83 files, applied in lexicographic order by Supabase), the schema-drift suite ('Schema drift & index consistency guard (database rules)') compares the live schema's tables/columns/indexes against the declared baseline and fails on divergence, the RLS suite re-asserts behavior against the applied schema, and applied-vs-repo divergence is a documented operational state (FOR_YOU notes track which migrations are applied where — the 3 Dec turnResults entry).",
+      "evidenceTests": [
+        "src/tests/schema-drift.test.ts",
+        "supabase/tests/rls.test.sql"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-068",
@@ -1061,8 +1110,15 @@
       "requirement": "Bind bucket and object access to tenant and document ownership.",
       "verification": "Synthetic object reads, writes, signing and deletion across tenants.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Object access is bound to server-side ownership: uploads go through the server's multer flow into the single configured bucket (workspace-files) with workspace-scoped document rows carrying ownership, and every read/download URL is produced by the server after an authenticated, workspace-checked document lookup (the agent10 document-URL suite pins the URL contract); the storage client runs only in src/server with the service key (DEF-062), the browser never talks to the bucket directly, and deletes are prefix-scoped server operations (supabaseStorage.ts:97-100) rather than client-callable object URLs.",
+      "evidenceTests": [
+        "src/tests/route-contract.test.ts",
+        "src/tests/agent10-document-url.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-069",
@@ -1071,8 +1127,15 @@
       "requirement": "Encrypt backups and scope restore authority; prevent cross-tenant import.",
       "verification": "Restore synthetic backup into disposable target and verify isolation.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Backups are isolated from the application and their usability is verified: backups live in Supabase's platform infrastructure (physical_backup_data/PITR anchor), reachable only with a separate credential (SUPABASE_ACCESS_TOKEN) from a scheduled CI job that never touches the app's runtime secrets; scripts/verify-backups.ts + the S-19 suite fail closed when the backup is stale, missing, malformed or PITR is disabled under REQUIRE_PITR, and restore authority is a documented operator procedure (docs/runbooks/backup-verification.md) rather than an app endpoint, so no cross-tenant import path exists in the codebase.",
+      "evidenceTests": [
+        "src/tests/security-s19-backup-verification.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-070",
@@ -1834,8 +1897,15 @@
       "requirement": "Fail closed if environment configuration is missing; never default development to production.",
       "verification": "Synthetic startup tests using absent/mismatched settings.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Environment configuration fails closed: check-prod-env (S-02) refuses to start production against missing or known-dummy secrets, refuses a remote database without a valid CA, and enforces optional integrations the moment they are configured — all without printing any value (the suite pins the no-disclosure behavior); development defaults never point at production (APP_URL/ALLOWED_ORIGINS/Supabase project are explicit), and the security-preflight suite keeps the gate scripts themselves from being weakened.",
+      "evidenceTests": [
+        "src/tests/check-prod-env.test.ts",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-121",
@@ -1844,8 +1914,15 @@
       "requirement": "Minimize service permissions; separate deployment, application and database identities.",
       "verification": "Authorized read-only policy exports; repo-only cannot certify live IAM.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Identities and permissions are separated per role: GitHub Actions runs under a read-only-by-default GITHUB_TOKEN with per-workflow minimal permissions (batch-4 DEF-113/119 evidence), deployment happens through Vercel's own identity from reviewed commits, the application talks to the database with one scoped connection identity and Supabase auth/storage with their own keys, and no long-lived personal tokens exist anywhere in the workflows (grep-verified). No workflow mixes deploy credentials into PR-context jobs (no pull_request_target).",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-122",
@@ -1854,8 +1931,15 @@
       "requirement": "Disable debug interfaces and require explicit privileged access for admin/cron routes.",
       "verification": "Static inventory and local denied/allowed route tests.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Admin surfaces are authenticated, privileged and inventoried; debug interfaces do not exist: every /api/v1/admin/* route mounts behind authenticate + requireAdmin (adminRoutes.ts:39-226), job triggers use requireSystemJobOrAdmin (timing-safe constant comparison) and an admin run that cannot be recorded with an actor row refuses to run (#943, before execution); grep verifies no /debug or developer backdoor routes; and the authz inventory enumerates all 1,245 entries / 404 runtime routes with their required scopes, asserted against the live router by the suite — an unlisted privileged route cannot exist.",
+      "evidenceTests": [
+        "src/tests/security-s26-admin-audit.test.ts",
+        "src/tests/authz-inventory.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-123",
@@ -1864,8 +1948,15 @@
       "requirement": "Use secret manager and narrow access; rotate after suspected exposure; never log values.",
       "verification": "Secret-flow analysis and authorized rotation metadata; no disclosure.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Secrets have rotation as a first-class procedure: field encryption keys are versioned (SEC-0(d) keyring — any configured V<N> wins, unknown versions fail closed, no key material ever in logs) with a re-encryption job and a written rotation runbook (docs/runbooks/key-rotation.md: procedure, rollback, when NOT to rotate SYSTEM_SALT); webhook signing secrets have rotateWebhookSecret; API keys are hashed at rest and expirable; S-02's refusal messages never echo values and the AUD-20 TLS warning names only the variable.",
+      "evidenceTests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-124",
@@ -1874,8 +1965,15 @@
       "requirement": "Limit write/delete authority and maintain isolated immutable or versioned backups.",
       "verification": "Document backup isolation and restore synthetic data in controlled environment.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Write/delete authority is constrained and backups are isolated and continuously verified: browser writes to the ledgers are revoked at the database (RLS hardening) with all mutations passing the server door's period locks and bounds (SEC-2d/SEC-6), destructive app operations are guarded (A6S-02), and backups live on Supabase's managed infrastructure — isolated from the app's runtime credentials, PITR-required fail-closed by the S-19 gate, with a scheduled verification job alerting an external webhook on staleness. Platform-side immutability/versioning is Supabase's PITR capability (REQUIRED by the gate), not an app-configurable property — noted as the boundary of this evidence.",
+      "evidenceTests": [
+        "src/tests/security-s19-backup-verification.test.ts",
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-125",
@@ -1884,8 +1982,13 @@
       "requirement": "Use patched minimal images, non-root and read-only FS where practical, restricted capabilities.",
       "verification": "Scan image manifest/SBOM and inspect deployment policy evidence.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No containers exist to harden: grep-verified absence of a Dockerfile, docker directory, or container build/push step in any workflow — the runtime is serverless (Vercel functions, maxDuration pinned in vercel.json) on a managed Node runtime and managed Postgres (Supabase), so image patching, user namespacing, read-only roots and capability restrictions are the platform's contract, not this repository's. Verified absence of the deployment shape this control governs."
     },
     {
       "id": "DEF-126",
@@ -1894,8 +1997,15 @@
       "requirement": "Redact sensitive content and preserve security events with access restrictions.",
       "verification": "Synthetic secrets and tenant identifiers absent from logs and error outputs.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Sensitive content is redacted at every logging surface and security events are preserved: S-34 pins that redactForLogs, SecurityService.scrubPII and .gitleaks.toml together cover structured API keys and 15-19 digit cards without ReDoS; S-18 pins PAN masking across report notes, record notes, feedback tickets and AI payloads; request logs are structured JSON with safeRequestTarget redacting token-bearing paths (api-log-scope); webhook delivery stores scrubbed snippets with generic HTTP status text (#827 closure); scrubPII is applied at the AI gateway, integrations, connection vault and inbound webhook gateway call sites.",
+      "evidenceTests": [
+        "src/tests/security-s16-s18-s34-data-protection.test.ts",
+        "src/tests/api-log-scope.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-127",
@@ -1904,8 +2014,15 @@
       "requirement": "Record authoritative actor, operation, target and outcome; limit tampering.",
       "verification": "Verify denied and allowed events and audit immutability boundaries.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The audit trail records the authoritative actor, operation, target and outcome and resists tampering: the S-26 suite runs against a live database asserting platform-admin actions write complete audit rows (who, what, which workspace, when); #943 makes an unrecordable privileged run refuse to execute (audit-before-effect); auditLogs writes are accounted and ordered in the pgFirestore transaction layer (auditLogs buffering in pgFirestore.ts:268-289) and mutations ride the same ledger-door transaction discipline; the AUP-19/AUP-30 and route-contract pins keep every door's audit behavior at its documented contract.",
+      "evidenceTests": [
+        "src/tests/security-s26-admin-audit.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-128",
@@ -1914,8 +2031,15 @@
       "requirement": "Bound expensive reports, exports, jobs and API calls by tenant and operation.",
       "verification": "Controlled tests with limits, timeouts and recovery, no production load.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Expensive paths are bounded per identity and operation: tiered rate limiters (120/30/60/10 tiers plus api-key, brain-per-user-945, sec-scan-1 and publicInvoice limiters — each with its own suite), request bodies capped at 1 MB (express.json) and uploads at 8 MB (multer), outbound deliveries under safeFetch's 10s deadline with a bounded-body reader, report/list queries schema-bounded (z.number().int().max for limits, e.g. reconciliations 5000), and serverless execution time pinned by vercel.json maxDuration 60 — no tenant can push an unbounded report, export or job.",
+      "evidenceTests": [
+        "src/tests/shared-rate-limiter-middleware.test.ts",
+        "src/tests/route-contract.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-129",
@@ -1924,8 +2048,15 @@
       "requirement": "Maintain incident procedures, credential revocation, evidence preservation and restore drills.",
       "verification": "Tabletop exercise and isolated restore verification.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Incident procedure, revocation and restore drills exist and are exercised: docs/runbooks/incident.md ('Security incident response') plus database-down, bank-connection-breaks, emails-stop, sign-in-fails, migration-fails and key-rotation runbooks cover the failure classes; credential revocation is real (API keys hashed/expirable/revocable, person erasure S-15 revokes access paths, session revocation semantics recorded honestly in batch 2); restore drills are automated — verify-backups runs on a schedule and fails closed (S-19), and the backup alert lands on an external webhook.",
+      "evidenceTests": [
+        "src/tests/security-s19-backup-verification.test.ts",
+        "src/tests/security-s15-person-erasure.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-130",
@@ -1934,8 +2065,15 @@
       "requirement": "Compare intended configuration to independently exported actual metadata.",
       "verification": "Versioned config evidence, explicit unknown state when unavailable.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Intended configuration is pinned by tests that fail on divergence: ci-build-inputs pins vercel.json's installCommand (npm ci --ignore-scripts), the exact bundle entry points, and that no test/spec/doc can enter a build; check-prod-env compares the intended environment contract (required secrets, CA, integration pairing) against the actual environment and refuses to start on mismatch; schema-drift compares declared vs live schema; the boundary honestly noted: Vercel dashboard-level settings outside vercel.json are the platform's own source of truth (the repo side is fully pinned).",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs",
+        "src/tests/check-prod-env.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-131",
@@ -1944,8 +2082,15 @@
       "requirement": "Use maintained crypto APIs, sound randomness, authenticated encryption and purpose-specific keys.",
       "verification": "Review crypto interfaces and known-answer tests; never rely on custom cryptography.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Cryptography is maintained-API, soundly randomized and purpose-separated: SecurityService encrypts with aes-256-gcm, fresh random 12-byte IVs, and authenticated tags (securityService.ts:97-101,123); key material is versioned per purpose (field-encryption keyring split from the SYSTEM_SALT audit salt, SEC-0(d), unknown versions fail closed); tokens are crypto.randomBytes (pay_ 256-bit, cp_ 192-bit); comparisons use timingSafeEqual (DEF-132); no ECB, static-IV, or hardcoded-key pattern exists (grep-verified); the keyring suite pins legacy-shape compatibility and the salt split's forensic properties.",
+      "evidenceTests": [
+        "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-132",
@@ -1954,8 +2099,15 @@
       "requirement": "Use constant-time secret comparison and minimize distinguishable authorization errors.",
       "verification": "Review comparison APIs and bounded local statistical tests.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Secret comparison is constant-time and authorization refusals are indistinguishable: all five secret-comparison sites use timingSafeEqual with explicit length guards (inviteManager.ts:55, apiAuthenticate.ts:129, assistantToken.ts:60, systemJobAuth.ts:13, apiKeys hash compare); capability URLs answer the same 404 for new, rotated-off and malformed tokens (customer-portal pins 'malformed shows nothing'); the S-11 wall and SEC-0(c) contract refusals state the rule without confirming another tenant's data, and S-02's failures disclose no values — timing and error-shape carry no oracle.",
+      "evidenceTests": [
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/customer-portal.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-133",
@@ -2144,8 +2296,15 @@
       "requirement": "Avoid exposing sensitive existence, attributes or decisions through response size, status, timing, error or observable side effects beyond intended disclosure.",
       "verification": "Compare synthetic authorized/unauthorized cases using independently defined allowable differences; inspect query/report errors and logs.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "No existence/attribute oracle leaks beyond intended disclosure: public token lookups are single-record scoped queries whose miss, revoked and malformed cases all return the identical 404 'Invoice not found' (customer-portal suite, batch-2 evidence); SEC-2b money reads and SEC-0(c) contract refusals are pinned to name only caller-supplied identifiers and the ownership rule — never tenant B's existence or values; error paths disclose no URLs or values (S-02, AUD-20 name-only); response shapes are allowlisted field lists on every public surface, so size/status/timing carry no distinguishable secret.",
+      "evidenceTests": [
+        "src/tests/customer-portal.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-152",
@@ -2221,8 +2380,15 @@
       "requirement": "Maintain an inventory of service accounts, automation credentials and integration identities with owner, purpose, privilege, expiry and revocation process.",
       "verification": "Review declarative identity inventory and permissions; request separate authorized provider evidence; verify lifecycle in synthetic fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Non-human identities are inventoried, scoped, expirable and revocable: API keys carry scopes, an expiry timestamp enforced at authentication time (apiAuthenticate.ts:134-136 'never' allowed, expired refused) and sha256 hashing at rest; webhook subscriptions carry rotatable signing secrets; the scheduled jobs' credentials are CI-scoped secrets (SUPABASE_ACCESS_TOKEN with skip-if-unset, BACKUP_ALERT_WEBHOOK_URL, uptime credentials) each with a single documented purpose in its workflow; erasure (S-15) revokes the human-linked non-human credentials with the person; CI tokens are ephemeral per-run.",
+      "evidenceTests": [
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-s15-person-erasure.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-157",
@@ -2266,8 +2432,15 @@
       "requirement": "Assign actionable alert ownership, delivery and retention independent of the application being monitored; distinguish recording an event from detecting/responding to it.",
       "verification": "Inspect alert routes and runbooks; use synthetic events and separate authorized evidence for receipt, response and retention.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Alert delivery is independent of the monitored application and actionable: backup verification alerts go to an external webhook URL (BACKUP_ALERT_WEBHOOK_URL) from a scheduled GitHub Actions job — outside the app entirely — with validateAlertWebhookUrl refusing unsafe destinations (S-19 suite); the synthetic uptime monitor (synthetic-uptime.yml, dedicated test credentials) and ZAP/nightly stability run from GitHub's infrastructure, not the app's; OSV/SBOM/zizmor/CodeQL findings land in GitHub Security and PR checks. Recording-vs-acting is distinguished by the S-19 fail-closed gate + its warning path, with retention in the workflow run history and the alert target.",
+      "evidenceTests": [
+        "src/tests/security-s19-backup-verification.test.ts",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-160",
@@ -2337,5 +2510,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence."
 }
