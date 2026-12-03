@@ -107,6 +107,9 @@ export function ledgerBulkWithLegacyKey(idempotencyKey: string | undefined, lega
     // The legacy ledger middleware checks every workspace mentioned by the request; preflight
     // then stamps every row with the inferred workspace, as that API has always done.
     authorizeInput: undefined,
+    // its own key and statement fingerprints (prepareLedgerBulkCommit) decide a retry: duplicates are
+    // skipped before any replay, so the command door's implicit key (#1123) is not used here
+    implicitIdempotencyFor: undefined,
     prepare: (ctx, input) => prepareBulk(ctx, input, { ...legacy, idempotencyKey }),
   };
 }

@@ -20026,7 +20026,7 @@
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
       "line": 1,
-      "fingerprint": "ecad303bb13f3c867d696c346ac6a9e7ec06f072616c3f31f42f9113148ae462",
+      "fingerprint": "a6cb14bd652a18674ffe0c7a02256df9775f09c3653e9490b2abec2b78bfb8b4",
       "policy": "command-workspace",
       "details": {
         "roles": [
