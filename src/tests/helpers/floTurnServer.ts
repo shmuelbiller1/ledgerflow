@@ -24,7 +24,7 @@ export async function startFloTurnServer(t: TestContext, query: Query, modelClie
       where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }),
     }),
   } as unknown as Firestore;
-  const app = express(); app.use(express.json());
+  const app = express(); app.disable('x-powered-by'); app.use(express.json());
   app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => {
     Object.assign(req, { user: { uid: req.header('x-test-uid'), aal: 'aal2' } });
     next();
