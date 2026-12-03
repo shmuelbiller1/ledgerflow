@@ -15784,7 +15784,7 @@
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "b076ddc1a7b309ed0639d8b2825dad0ee5e3a398a60de6eb9bfbbb937750259c",
+      "fingerprint": "c9f57657c95e13ad5c26034c4057b04602fed72cc044ffecb622e6b941f4ba92",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15821,7 +15821,7 @@
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "b076ddc1a7b309ed0639d8b2825dad0ee5e3a398a60de6eb9bfbbb937750259c",
+      "fingerprint": "c9f57657c95e13ad5c26034c4057b04602fed72cc044ffecb622e6b941f4ba92",
       "policy": "command-workspace",
       "details": {
         "roles": [
