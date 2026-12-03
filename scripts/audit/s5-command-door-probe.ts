@@ -58,7 +58,8 @@ async function main() {
   const entry = (description: string) => ({ uid, workspaceId: ws, date: '2026-11-20', description, lines: [{ accountId: cash, amountCents: 1234 }, { accountId: rev, amountCents: -1234 }] });
   // the command door's envelope is { workspaceId, input }; the legacy route takes { workspaceId, transaction }
   const legacy = (description: string) => ({ workspaceId: ws, transaction: entry(description) });
-  const rows: string[] = [];
+  // each row is printed as soon as it is measured, so a later fixture failure keeps the rows already done
+  const row = (line: string) => { console.log(line); };
   try {
     const probe = async (label: string, send: () => Promise<{ status: number; body: unknown }>, state?: () => Promise<string>) => {
       const before = await count();
@@ -66,7 +67,7 @@ async function main() {
       const a = await send();
       const b = await send();
       const why = (r: { status: number; body: unknown }) => r.status >= 300 ? ` (${String((r.body as { message?: string; error?: string })?.message || (r.body as { error?: string })?.error || '').slice(0, 90)})` : '';
-      rows.push(`${label}\tstatuses ${a.status}/${b.status}${why(a)}${why(b)}\tnew entries ${await count() - before}${state ? `\t${was} -> ${await state()}` : ''}`);
+      row(`${label}\tstatuses ${a.status}/${b.status}${why(a)}${why(b)}\tnew entries ${await count() - before}${state ? `\t${was} -> ${await state()}` : ''}`);
     };
     // 2 Dec: #1123 (fixed by #1131 — re-checked here)
     await probe('journal.create, no key', () => command('journal.create', { transaction: entry('S5 door headerless') }));
@@ -103,7 +104,6 @@ async function main() {
     await db.pool.query('delete from auth.users where id = $1::uuid', [uid]);
     restoreEnv(prevEnv);
   }
-  console.log(rows.join('\n'));
   process.exit(0);
 }
 main().catch(error => { console.error(error); process.exit(1); });

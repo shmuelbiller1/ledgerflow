@@ -23,6 +23,7 @@ const customers: Record<string, Record<string, unknown>> = {
   placed: { workspaceId: 'ws1', name: 'Placed Inc', address: '500 Congress Ave, Austin 78701', metadata: { taxPlace: { country: 'US', state: 'tx' } } },
   legacy: { workspaceId: 'ws1', name: 'Legacy Co', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'US', region: 'TX' } } },
   clash: { workspaceId: 'ws1', name: 'Clash LLC', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'US', state: 'CA' } } },
+  typo: { workspaceId: 'ws1', name: 'Typo Traders', address: '1 Infinite Loop, Cupertino, CA 95014', metadata: { taxPlace: { country: 'US', state: 'TEX' } } },
   israeli: { workspaceId: 'ws1', name: 'Eilat Imports', address: '301 W 2nd St, Austin, TX 78701', metadata: { taxPlace: { country: 'IL', city: 'Eilat' } } },
 };
 const reads: string[] = [];
@@ -109,6 +110,9 @@ test('FLO-6 part 2: the tax place gives the state; an address and a tax place th
   const israeli = await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'israeli' }, lookup);
   assert.deepEqual([israeli.ok, (israeli as { reason: string }).reason], [false, 'not-us-customer']);
   assert.match((israeli as { message: string }).message, /Eilat Imports's tax place is IL, not the United States/);
+  const typo = await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'typo' }, lookup);
+  assert.deepEqual([typo.ok, (typo as { reason: string }).reason], [false, 'invalid-tax-place'], 'review: an unrecognised tax-place state is refused, not replaced by the address state (CA)');
+  assert.match((typo as { message: string }).message, /Typo Traders's tax place state "TEX" is not a US state code/);
   assert.deepEqual(asked, [], 'a refusal never reaches OpenTaxRate');
   await lookupUsSalesTaxForTool(books, 'ws1', { customerId: 'placed', date: '2026-12-01' }, lookup);
   assert.deepEqual(asked, [{ state: 'TX', address: '500 Congress Ave, Austin 78701', date: '2026-12-01' }]);
@@ -122,8 +126,11 @@ test('FLO-6 part 2: the invoice screen names the customer; the street address is
   assert.match(route, /await validateWorkspaceMember\(getDb\(\), workspaceId, user\);[\s\S]*?lookupUsSalesTaxForTool\(getDb\(\), workspaceId, \{ customerId/);
 });
 
-test('FLO-6 part 2: Flo is told to price an invoice\'s US sales tax by customerId, never a typed address or a guess', async () => {
+test('FLO-6 part 2: Flo is told to price an invoice\'s US sales tax by customerId and item taxability, never a typed address or a guess', async () => {
   const { ASSISTANT_SYSTEM_PROMPT } = await import('../../assistant/systemPrompt.generated');
   assert.match(ASSISTANT_SYSTEM_PROMPT, /\*\*US sales tax on an invoice\.\*\* Call `lookup_us_sales_tax` with the invoice's `customerId`[^\n]*never guess a rate\./);
+  // review: the general rate is for fully taxed goods; an item's code and taxability.rate, else ask
+  assert.match(ASSISTANT_SYSTEM_PROMPT, /The general `rate` is for fully taxed goods only\. When a line's item has a taxability code, pass it as `code` and use `taxability\.rate`\./);
+  assert.match(ASSISTANT_SYSTEM_PROMPT, /exemption certificate[^\n]*ask instead of putting a rate on the draft/);
   assert.equal(ASSISTANT_SYSTEM_PROMPT, readFileSync(new URL('../../assistant/SYSTEM_PROMPT.md', import.meta.url), 'utf8'), 'generated from the prompt file');
 });

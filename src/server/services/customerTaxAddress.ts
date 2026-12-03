@@ -18,7 +18,7 @@ import type { Firestore } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { UsTaxQuery } from './usTaxService';
 
-type Refusal = 'no-address' | 'not-us-address' | 'not-us-customer' | 'address-place-conflict';
+type Refusal = 'no-address' | 'not-us-address' | 'not-us-customer' | 'address-place-conflict' | 'invalid-tax-place';
 export type CustomerTaxAddress =
   | { ok: true; customer: { id: string; name: string }; state: string; address: string; addressKind: 'billing'; stateFrom: 'tax place' | 'address' }
   | { ok: false; reason: Refusal; customer: { id: string; name: string }; message: string };
@@ -34,8 +34,12 @@ const PROBLEM: Record<UsAddressProblem, string> = {
 };
 
 const US_COUNTRY = /^(?:US|USA|U\.S\.A?\.?|UNITED STATES(?: OF AMERICA)?)$/i;
-/** The customer's tax place: undefined when none is set, `{ us: false }` for another country, else its US state. */
-function taxPlaceState(metadata: unknown): { us: false; country: string } | { us: true; state?: string } | undefined {
+/**
+ * The customer's tax place: undefined when none is set, `{ us: false }` for another country, else its US state. A state
+ * that is filled in but is not a USPS code (the customer form takes any short text, e.g. "TEX") comes back as `invalid`:
+ * it is refused, never replaced by the address's state.
+ */
+function taxPlaceState(metadata: unknown): { us: false; country: string } | { us: true; state?: string; invalid?: string } | undefined {
   const place = (metadata as { taxPlace?: { country?: unknown; state?: unknown; region?: unknown } } | undefined)?.taxPlace;
   if (!place || typeof place !== 'object') return undefined;
   const country = typeof place.country === 'string' ? place.country.trim() : '';
@@ -43,7 +47,8 @@ function taxPlaceState(metadata: unknown): { us: false; country: string } | { us
   const raw = typeof place.state === 'string' && place.state.trim() ? place.state : typeof place.region === 'string' ? place.region : '';
   const state = raw.trim().toUpperCase();
   if (!country && !state) return undefined;
-  return { us: true, ...(Object.prototype.hasOwnProperty.call(US_POSTAL_REGIONS, state) ? { state } : {}) };
+  if (!state) return { us: true };
+  return Object.prototype.hasOwnProperty.call(US_POSTAL_REGIONS, state) ? { us: true, state } : { us: true, invalid: raw.trim() };
 }
 
 export async function customerTaxAddress(books: Firestore, workspaceId: string, customerId: string): Promise<CustomerTaxAddress> {
@@ -58,6 +63,7 @@ export async function customerTaxAddress(books: Firestore, workspaceId: string, 
   const refuse = (reason: Refusal, message: string): CustomerTaxAddress => ({ ok: false, reason, customer, message: `${message}; never guess a rate.` });
   const place = taxPlaceState(data.metadata);
   if (place && !place.us) return refuse('not-us-customer', `${label}'s tax place is ${place.country}, not the United States: US sales tax does not apply`);
+  if (place?.invalid) return refuse('invalid-tax-place', `${label}'s tax place state "${place.invalid}" is not a US state code. Ask the person to correct the customer's tax place`);
   const address = typeof data.address === 'string' ? data.address.replace(/\s+/g, ' ').trim() : '';
   if (address.length < 5) return refuse('no-address', `${label} has no saved address. Ask for the address, or save it on the customer first`);
   const parsed = parseUsStateAndZip(typeof data.address === 'string' ? data.address : '');
