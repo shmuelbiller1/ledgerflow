@@ -95,7 +95,8 @@ test('a viewer can ask about live books without starting a draft', async ({ page
   await expect(panel.getByText('Acme is a customer.')).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0].url).toContain('/viewer-books/sandboxes/assistant/turn');
-  expect(requests[0].body).toEqual({ question: 'Find customer Acme' });
+  // each turn carries its own id, so its reply can be fetched after a dropped connection
+  expect(requests[0].body).toEqual({ question: 'Find customer Acme', turnId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   expect(errors).toEqual([]);
 });
 
