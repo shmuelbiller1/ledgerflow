@@ -965,3 +965,8 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 - **How it was checked:** a preview could not test it (previews have no `SYSTEM_SALT`/`INVITE_SECRET`, so they stop before the database). So I turned it on in Production directly, ready to roll back. The new deployment (`dpl_7vteKGXVFRNrHnh7FckYhHs69HfM`) answers database pages (balances, tasks, sign-up status) with 200, and the logs show no errors or warnings.
 - **To undo:** delete `DATABASE_CA_CERT` in Vercel → Settings → Environment Variables and redeploy.
 - **Before 26 Apr 2031:** Supabase will publish a new certificate; replace the value then.
+
+## Flo keeps its answer when the connection drops (3 Dec 2026, PR #1132)
+- **What changed:** if your laptop sleeps or your phone locks while Flo is answering, Flo now shows "the connection dropped, Flo is still answering" and the answer appears when you are back online, instead of an error.
+- **Default used:** the finished answer is kept on the server for **one hour**, for the person who asked only, **even when Flo memory is off** (it is a delivery buffer, not memory). It is deleted after an hour, and with account or workspace deletion. Say if you want it kept only when memory is on.
+- **Database step:** migration `20261203010000_assistant_turn_results.sql` (one new table, `assistant."turnResults"`, server-only). **If it is not applied yet**, Flo still answers normally; only the recovery after a dropped connection is off (the server logs a warning). Status: being applied by Claude on 3 Dec; this line will say "applied" once done.
