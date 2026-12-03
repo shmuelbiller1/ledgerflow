@@ -534,3 +534,38 @@ test('C-57: gates US purchase-bill use-tax rules by dated item taxability (exemp
 
 
 
+
+// R-5: a year has thousands of entries; the table draws 200 at a time (the counts and the CSV keep every one).
+test('C-57: a long period draws the first 200 entries, the rest on request; the CSV has every entry', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ isGuest: true, workspaces: [{ ...ws, currency: 'ILS', taxProfiles: { books: {
+    name: 'Tel Aviv Studio', place: { country: 'IL', city: 'Tel Aviv' },
+    registrations: [{ kind: 'vat', number: '514888777', place: { country: 'IL' }, filing: 'monthly' }],
+  } } }] });
+  useLedgerStore.setState({
+    invoices: Array.from({ length: 250 }, (_, i) => ({
+      id: `inv-${i}`, invoiceNumber: `INV-${String(i).padStart(3, '0')}`, customerId: 'c1', customerName: 'Haifa Client', status: 'sent',
+      date: '2026-05-15', dueDate: '2026-06-15', currency: 'ILS', taxVersion: 2, taxAmountCents: 1_800, amountCents: 11_800,
+      taxTreatment: 'standard', metadata: { taxPlace: { country: 'IL', city: 'Haifa' } }, items: [],
+    })) as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    bills: [], customers: [], vendors: [], inventory: [],
+  });
+  const blobs: string[] = [];
+  mock.method(URL, 'createObjectURL', (blob: Blob) => { void blob.text().then(t => blobs.push(t)); return 'blob:rov'; });
+  mock.method(URL, 'revokeObjectURL', () => {});
+  mock.method(HTMLAnchorElement.prototype, 'click', () => {});
+
+  render(<RuleOutcomeViewerReportView startDate="2026-05-01" endDate="2026-05-31" />);
+  const drawn = () => screen.queryAllByRole('button', { name: /^INV-\d{3} · Haifa Client$/ }).length;
+  await waitFor(() => assert.ok(drawn() > 0));
+  const total = 251; // the books' own profile entry and the 250 invoices
+  assert.ok(drawn() < 250, `a first page, not every invoice (drew ${drawn()})`);
+  assert.ok(screen.getByRole('button', { name: `Show all ${total} entries` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await waitFor(() => assert.equal(blobs.length, 1));
+  assert.equal((blobs[0].match(/"INV-\d{3} · Haifa Client"/g) || []).length >= 250, true, 'the CSV has every invoice');
+  fireEvent.click(screen.getByRole('button', { name: `Show all ${total} entries` }));
+  await waitFor(() => assert.equal(drawn(), 250));
+});

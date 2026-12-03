@@ -22,6 +22,8 @@ import {
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
+import { ShowMoreRows } from '../common/ShowMoreRows';
+import { usePagedRows } from '../../hooks/usePagedRows';
 import ReportEmptyState from './ReportEmptyState';
 import ReportSchedule from './ReportSchedule';
 import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHelpers';
@@ -107,6 +109,9 @@ export default function RuleOutcomeViewerReportView({
 
   const [selectedId, setSelectedId] = useState('');
   const selected = entries.find(e => e.id === selectedId) ?? entries[0] ?? null;
+  // R-5: a year has thousands of entries (2,305 on the sample year); the table draws a page at a time, the chosen
+  // entry always. The counts above and the CSV still use every entry.
+  const paged = usePagedRows(entries, [startDate, endDate, kindFilter].join('|'), e => e.id === selectedId);
 
   const kindLabel = (kind: OutcomeViewerEntry['kind']) => {
     if (kind === 'entity') return reportText('r.rov.kind.entity', 'Entity profile');
@@ -215,7 +220,7 @@ export default function RuleOutcomeViewerReportView({
         <>
           <ReportSchedule<OutcomeViewerEntry>
             caption={reportText('r.rov.caption', 'Rule evaluation summary per entry')}
-            rows={entries}
+            rows={paged.visible}
             rowKey={e => e.id}
             empty={
               <ReportEmptyState
@@ -272,6 +277,17 @@ export default function RuleOutcomeViewerReportView({
                 cell: e => e.undecidedCount,
               },
             ]}
+          />
+          <ShowMoreRows
+            shown={paged.visible.length}
+            total={paged.total}
+            noun="entries"
+            onMore={paged.more}
+            onAll={paged.all}
+            labels={{
+              more: fill(reportText('r.rov.show-more', 'Show more entries ({shown} of {total})'), { shown: paged.visible.length, total: paged.total }),
+              all: fill(reportText('r.rov.show-all', 'Show all {total} entries'), { total: paged.total }),
+            }}
           />
 
           {selected && (
