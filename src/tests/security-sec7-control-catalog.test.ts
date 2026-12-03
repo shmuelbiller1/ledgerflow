@@ -139,63 +139,41 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
     }
   });
 
-  it('every batch-4 control matches its assessed status with the right evidence shape', () => {
-    const byId = new Map(catalog.controls.map(c => [c.id, c]));
-    for (const [id, expected] of Object.entries(BATCH4_EXPECTED)) {
-      const c = byId.get(id);
-      assert.ok(c, `${id} exists in the catalog`);
-      assert.equal(c.status, expected, `${id} is assessed ${expected} (found: ${c.status})`);
-      assert.ok(c.assessedAt && c.assessedBy, `${id} records when and by whom it was assessed`);
-      if (expected === 'PASS') {
-        assert.equal(c.priority, 'P2', `${id}: a PASS re-ranks below P0`);
-        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
-        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
-        for (const test of c.evidenceTests!) {
-          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+  for (const { label, expected: batchExpected } of [
+    { label: 'batch 2', expected: BATCH2_EXPECTED },
+    { label: 'batch 3', expected: BATCH3_EXPECTED },
+    { label: 'batch 4', expected: BATCH4_EXPECTED },
+  ]) {
+    it(`every ${label} control matches its assessed status with the right evidence shape`, () => {
+      const byId = new Map(catalog.controls.map(c => [c.id, c]));
+      for (const [id, expected] of Object.entries(batchExpected)) {
+        const c = byId.get(id);
+        assert.ok(c, `${id} exists in the catalog`);
+        assert.equal(c.status, expected, `${id} is assessed ${expected} (found: ${c.status})`);
+        assert.ok(c.assessedAt && c.assessedBy, `${id} records when and by whom it was assessed`);
+        if (expected === 'PASS') {
+          assert.equal(c.priority, 'P2', `${id}: a PASS re-ranks below P0`);
+          assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+          assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
+          for (const test of c.evidenceTests!) {
+            assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+          }
+        } else if (expected === 'FAIL') {
+          assert.ok(c.priority === 'P0' || c.priority === 'P1' || c.priority === 'P2', `${id}: a FAIL carries P0/P1/P2 — and only a FAIL may be P0`);
+          assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
+          assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+          assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
+          for (const test of c.evidenceTests!) {
+            assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+          }
+        } else {
+          assert.equal(c.evidence ?? null, null, `${id}: NOT_APPLICABLE carries no evidence`);
+          assert.ok(c.notApplicableReason && c.notApplicableReason.length > 40, `${id}: NOT_APPLICABLE states the reason`);
         }
-      } else if (expected === 'FAIL') {
-        assert.ok(c.priority === 'P0' || c.priority === 'P1' || c.priority === 'P2', `${id}: a FAIL carries P0/P1/P2 — and only a FAIL may be P0`);
-        assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
-        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
-        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
-        for (const test of c.evidenceTests!) {
-          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
-        }
-      } else {
-        assert.equal(c.evidence ?? null, null, `${id}: NOT_APPLICABLE carries no evidence`);
-        assert.ok(c.notApplicableReason && c.notApplicableReason.length > 40, `${id}: NOT_APPLICABLE states the reason`);
       }
-    }
-  });
+    });
+  }
 
-  it('every batch-3 control matches its assessed status with the right evidence shape', () => {
-    const byId = new Map(catalog.controls.map(c => [c.id, c]));
-    for (const [id, expected] of Object.entries(BATCH3_EXPECTED)) {
-      const c = byId.get(id);
-      assert.ok(c, `${id} exists in the catalog`);
-      assert.equal(c.status, expected, `${id} is assessed ${expected} (found: ${c.status})`);
-      assert.ok(c.assessedAt && c.assessedBy, `${id} records when and by whom it was assessed`);
-      if (expected === 'PASS') {
-        assert.equal(c.priority, 'P2', `${id}: a PASS re-ranks below P0`);
-        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
-        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
-        for (const test of c.evidenceTests!) {
-          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
-        }
-      } else if (expected === 'FAIL') {
-        assert.ok(c.priority === 'P0' || c.priority === 'P1', `${id}: a FAIL carries P0 or P1 — and only a FAIL may be P0`);
-        assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
-        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
-        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
-        for (const test of c.evidenceTests!) {
-          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
-        }
-      } else {
-        assert.equal(c.evidence ?? null, null, `${id}: NOT_APPLICABLE carries no evidence`);
-        assert.ok(c.notApplicableReason && c.notApplicableReason.length > 40, `${id}: NOT_APPLICABLE states the reason`);
-      }
-    }
-  });
 
   it('statusCounts matches the actual distribution of control statuses', () => {
     const actual: Record<string, number> = {};
