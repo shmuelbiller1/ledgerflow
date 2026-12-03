@@ -6,10 +6,20 @@
  */
 import { workspaceRole } from './periodLock';
 import { addDaysYMD } from './fiscalCalendar';
+import { formatTzDate } from './calendarDate';
 
 export interface ApprovalDelegate { from: string; to: string; until: string }
 
 export const MAX_DELEGATION_DAYS = 92;
+
+/**
+ * Today in the workspace's own time zone: the day a delegation's `until` is written in
+ * (approvalDelegateService saves it so). Every server check uses this one day; the UTC date was a day off
+ * around midnight in Auckland and Los Angeles (AI #2's note, 2 Dec).
+ */
+export function workspaceToday(workspace: { timezone?: unknown } | null | undefined, nowIso: string): string {
+  return formatTzDate(new Date(nowIso), typeof workspace?.timezone === 'string' && workspace.timezone ? workspace.timezone : 'UTC');
+}
 
 /** Whether this person approves today, for someone away. */
 export function approvesInPlace(workspace: { approvalDelegates?: unknown } | null | undefined, uid: string | null | undefined, today: string): ApprovalDelegate | undefined {

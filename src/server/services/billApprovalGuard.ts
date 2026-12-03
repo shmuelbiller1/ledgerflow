@@ -1,7 +1,6 @@
 import type { DocumentData } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
-import { approvesInPlace } from '../../lib/approvalDelegation';
-import { formatTzDate } from '../../lib/calendarDate';
+import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { billBookCents, billLimitCents, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';
 
@@ -21,10 +20,8 @@ export const BILL_SECOND_PERSON_REFUSAL = 'Someone else approves a bill you ente
  * Raising a held bill's amount while approving it counts as a new submission. The record lives in
  * `metadata.approval`; who and when come from the server, never from the request.
  */
-// a delegation runs to a day in the workspace's own time zone, as approvalDelegateService saves it
-const workspaceDay = (workspace: DocumentData, now: string) => formatTzDate(new Date(now), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
 const mayApproveBillFor = (workspace: DocumentData, uid: string, now: string) =>
-  ['owner', 'accountant'].includes(workspaceRole(workspace, uid)) || Boolean(approvesInPlace(workspace, uid, workspaceDay(workspace, now)));
+  ['owner', 'accountant'].includes(workspaceRole(workspace, uid)) || Boolean(approvesInPlace(workspace, uid, workspaceToday(workspace, now)));
 
 /** The record is saved by a deep merge: every field is written, so nothing from an earlier decision survives. */
 const fullRecord = (r: BillApprovalRecord): Record<string, unknown> => ({

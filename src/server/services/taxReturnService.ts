@@ -13,6 +13,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { belongsTo } from '../../lib/tax/ilVatReturn';
 import { placeState, registrationKey, type TaxProfiles } from '../../lib/tax/profile';
 import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from '../../lib/tax/usSalesTaxReturn';
+import { prepareUsSalesTaxReturn } from '../../lib/tax/returnsByRegistration';
 
 export class TaxReturnError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -117,16 +118,23 @@ export async function prepareTaxReturnFiling(db: Firestore, input: TaxReturnFili
       db.collection('customers').where('workspaceId', '==', input.workspaceId).get(),
     ]);
     const customers = customersSnap.docs.map(d => ({ ...(d.data() as DocumentData), id: d.id }));
-    stateReturn = usSalesTaxReturn({
-      registration: input.registration,
+    // the same dollars the Tax returns screen shows (prepareUsSalesTaxReturn): a sale that cannot be put in USD
+    // is refused here, never filed as if its amount were dollars (AI #2's note, 2 Dec)
+    const bookCurrency = typeof workspace.currency === 'string' ? workspace.currency.trim().toUpperCase() : '';
+    if (!bookCurrency) throw new TaxReturnError(409, "Set the books' currency before filing a sales-tax return");
+    const prepared = prepareUsSalesTaxReturn(input.registration, {
       profiles,
       order: [worldId],
-      invoices: invoices as unknown as UsSalesDocument[],
-      creditNotes: creditNotes as unknown as UsSalesDocument[],
+      usInvoices: invoices as unknown as UsSalesDocument[],
+      usCreditNotes: creditNotes as unknown as UsSalesDocument[],
       customers,
       startDate: input.startDate,
       endDate: input.endDate,
-    });
+    }, bookCurrency);
+    if (prepared.unconvertedCount > 0) {
+      throw new TaxReturnError(409, `${prepared.unconvertedCount} ${prepared.unconvertedCount === 1 ? 'sale' : 'sales'} in this return cannot be put in US dollars (books in ${bookCurrency}, no rate to USD). Fix ${prepared.unconvertedCount === 1 ? 'it' : 'them'} first: the return is filed in dollars.`);
+    }
+    stateReturn = prepared.usSales;
     computed = {
       startDate: input.startDate,
       endDate: input.endDate,
