@@ -408,7 +408,7 @@ before:
 - [ ] **A-290 Mark states as supported** (revised 29 Nov: with OpenTaxRate's address rates live, check one published address per state against the state's own lookup and add the state to `US_SUPPORTED_STATES` when it matches) — extend `US_SUPPORTED_STATES` with each SST state whose A-288/A-289 tests pass; the invoice screen then stops showing "not verified" for them. A test per state with one real address and its published combined rate.
 - [ ] **A-293 State payroll withholding, largest states first** — state income-tax withholding tables (CA, NY, IL, PA, NJ, GA, OH, MI, NC, VA) from each state's free published tables, dated rows with the source, in the same shape as `usFederalPayroll.ts`; payslip tests against the state's own published examples. No-income-tax states (TX, FL, WA, NV, TN, SD, WY, AK, NH) return zero and say why.
 - [ ] **A-294 State unemployment (SUTA) wage bases and new-employer rates** — dated rows per state with the source; the employer's own assigned rate stays a setting they type; tests.
-- [ ] **A-295 Out-of-date tax table warning** — any dated tax table (payroll, 1099 thresholds, mileage, VAT, national insurance) asked for a date past its last row shows "these tax tables need updating" on the screen and in the assistant, instead of reusing the last row; tests per table family.
+- [x] **A-295 Out-of-date tax table warning** *(AI #1, #1148, 3 Dec)* — any dated tax table (payroll, 1099 thresholds, mileage, VAT, national insurance) asked for a date past its last row shows "these tax tables need updating" on the screen and in the assistant, instead of reusing the last row; tests per table family.
 
 ## AI #4 (Codex): tasks (written by Claude, 6 Oct)
 
