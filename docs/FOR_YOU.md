@@ -9,6 +9,18 @@ removed from this list.
 
 Last updated: 2026-12-03.
 
+## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
+
+- **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
+- **"sec11 plan": the Supabase Free plan has no backups at all.**
+  - Pro keeps 7 days of nightly backups.
+  - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
+  - On Free, the check will fail every night. The only copy of the books is each owner's own backup from Settings → Backup.
+  - Default: no change. Tell me "sec11 pro" once you are on Pro, or "sec11 dump" and I'll add a nightly `pg_dump` to private storage instead.
+- **"Backup in the last 24 hours"** is checked for Supabase's database backup. The app does not make workspace backups on a schedule by itself.
+  - Default: no scheduled per-workspace export. Say "sec11 nightly export" if you want one.
+- **Migration to apply after #1152 merges:** `20261203050000_asset_guard_server_delete.sql`. Without it, deleted assets come back after a restore. Runbook: `docs/security/restore-runbook.md`.
+
 ## 3 Dec — tax tables past their last row (PR #1148, A-295; defaults taken)
 
 - **What counts as "past the table":** a row with an end date covers up to that day. A row left open ("until changed": UK VAT, Israel NI) counts only up to the end of the year it was last checked against its source. Today every table ends 2026-12-31, so from 1 Jan 2027 the screens and the assistant will say "these tax tables need updating" until someone adds the 2027 rows. *Default taken.*
