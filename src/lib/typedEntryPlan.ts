@@ -73,8 +73,18 @@ export function planTypedEntry(input: {
   chosenAccountId?: string;
   /** the bank, cash or card account the person chose when asked */
   chosenMoneyAccountId?: string;
+  /** the entry's date (YYYY-MM-DD): a bank rule limited to dates is checked against it (Codex on #1137) */
+  date?: string;
+  /**
+   * The browser holds only part of the entries (the 20,000 cap, or closed years left to the server:
+   * `truncatedCollections.transactions`). Agreement among the loaded entries proves nothing then, so the
+   * payee's history chooses neither account, and the question says why (Codex on #1137).
+   */
+  historyIncomplete?: boolean;
 }): TypedEntryPlan {
-  const { text, amountCents, isExpense, accounts, rules, history, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
+  const { text, amountCents, isExpense, accounts, rules, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
+  const history = input.historyIncomplete ? [] : input.history;
+  const partly = input.historyIncomplete ? ' Not every earlier entry is loaded, so their accounts are not used.' : '';
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
@@ -96,7 +106,7 @@ export function planTypedEntry(input: {
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
   if (chosen && fits(chosen)) { account = chosen; because = 'chosen by you'; }
   if (!account && rules.length) {
-    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: '' }, { accounts: [...accounts] });
+    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts] });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));
     if (ruled && fits(ruleAccount)) {
       account = ruleAccount;
@@ -119,8 +129,8 @@ export function planTypedEntry(input: {
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
   const question = !amountCents ? 'How much? Type an amount, e.g. $40.'
     : !money.candidates.length ? 'Add a bank or cash account first: the money has to come from somewhere.'
-      : !account ? `Which account is "${description}"? No rule or history says yet.`
-        : !cash ? money.question
+      : !account ? `Which account is "${description}"? No rule or history says yet.${partly}`
+        : !cash ? `${money.question}${money.question && partly}`
           : '';
   const preview = account
     ? [account.name, ...labelText, `${format(amountCents)} ${isExpense ? 'from' : 'into'} ${cash?.name || '(choose the account)'}`].join(' · ')

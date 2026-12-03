@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
+import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import AsyncButton from '../ui/AsyncButton';
 import { focusOnMount } from '../../lib/focusOnMount';
@@ -64,13 +65,15 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const [rules] = useBankRules(workspace?.id, isOpen !== false);
   const accounts = useLedgerStore(s => s.accounts);
   const history = useLedgerStore(s => s.transactions);
+  const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const plan = useMemo(() => parsed ? planTypedEntry({
     text, amountCents: Math.abs(parsed.amount || 0), isExpense: (parsed.action || 'expense') === 'expense',
     description: parsed.description || '', parsedPayee: parsed.payee || undefined, accounts, rules, history, nodes: dimensionNodes || [],
     labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
     format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
-  }) : null, [parsed, text, accounts, rules, history, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
+    date: parsed.dateStr || getLocalDateISO(), historyIncomplete,
+  }) : null, [parsed, text, accounts, rules, history, historyIncomplete, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
   const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && fitsTypedEntry(a, plan?.isExpense ?? true));
   useEffect(() => { operationId.current = null; }, [parsed, chosenAccountId, chosenMoneyAccountId]);
 
