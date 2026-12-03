@@ -13,6 +13,7 @@
  *   write an owner makes, so the runner's membership and role gates apply as they did on the route.
  */
 import { z } from 'zod';
+import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
 import { planFor } from '../../lib/plans';
 import { retentionFor, scheduledPurgeAt } from '../../lib/retention';
@@ -243,6 +244,12 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
           message: `In this workspace you are now ${label(input.role)} (before: ${label(previousRole)}). What you can see and change follows the new role.`,
           eventKey: `role:${targetUid}:${previousRole}:${input.role}:${Date.now()}`, actorUid: ctx.actor, onlyUids: [targetUid],
         });
+      });
+    }
+    // SEC-12: every owner hears that the circle of owners grew
+    if (input.role === 'owner' && previousRole !== 'owner') {
+      ctx.afterCommit(async () => {
+        await alertOwnerAdded(ctx.db, { workspaceId: ctx.workspaceId, email: ctx.user?.email, targetUid, previousRole });
       });
     }
     return { targetUid, role: input.role, previousRole };

@@ -5,6 +5,7 @@ import type { ReportReadScope } from '../reports/readScope';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { formatRegisteredReportCsv, type ReportOutput } from '../reports/registry';
 import { formatRegisteredReportXlsx } from '../reports/registry/xlsxWriter';
+import { alertLargeExport } from '../services/securityAlertService';
 import {
   executeRegisteredReport,
   listRegisteredReportsMetadata,
@@ -93,6 +94,8 @@ export function createRegisteredReportRouter(
       }
 
       if (fmt === 'csv' || fmt === 'xlsx') {
+        // SEC-12: a report file of more than 1,000 rows tells the owners (and is audited)
+        await alertLargeExport(scope.db, { workspaceId, uid: user.uid, email: user.email, what: `the report "${output.reportId}"`, rows: Array.isArray(output.rows) ? output.rows.length : 0, format: fmt.toUpperCase() });
         const base = `${output.reportId.replace(/[^a-z0-9-]/gi, '-')}-${output.generatedAt.slice(0, 10)}`;
         if (fmt === 'csv') {
           res.setHeader('Content-Type', 'text/csv; charset=utf-8');

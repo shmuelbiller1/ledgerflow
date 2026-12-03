@@ -9,6 +9,7 @@ import { requireWorkspaceRole } from "./workspaceRoutes";
 import express from "express";
 import { WorkspaceSchema } from "../../schemas";
 import { getDb } from "../db/firestore";
+import { alertLargeExport } from "../services/securityAlertService";
 import type { DocumentData } from "../db/firestore";
 import { exportWorkspaceBackup } from "../services/workspaceRestoreService";
 import { memberSignInFacts } from "../services/memberSignInService";
@@ -185,6 +186,8 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
           ]);
         });
         const csvContent = rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(",")).join("\r\n") + "\r\n";
+        // SEC-12: more than 1,000 entries tells the owners (and is audited)
+        await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'the transactions list', rows: transactions.length, format: 'CSV' });
         res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-transactions-${workspaceId}-${todayIso}.csv"`);
         res.setHeader("Content-Type", "text/csv; charset=utf-8");
         return res.send(csvContent);
@@ -192,6 +195,8 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
 
       // JSON backup: every collection the restore brings back (workspaceRestoreService.ts, L-07)
       const payload = await exportWorkspaceBackup(db, workspaceId, authReq.user?.uid || 'user');
+      // SEC-12: a full backup is every record: the owners are told (and it is audited)
+      await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'a full backup of the workspace', rows: 'all', format: 'JSON' });
 
       res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-backup-${workspaceId}-${todayIso}.json"`);
       res.setHeader("Content-Type", "application/json");

@@ -11,6 +11,7 @@
  * the handlers below only adapt the established request and response shapes to the command runner.
  */
 import express from 'express';
+import { alertLargeExport } from '../services/securityAlertService';
 import { getDb } from '../db/firestore';
 import { collectPersonalData } from '../services/personalDataService';
 import { ArchiveError, exportAccountArchive } from '../services/accountArchiveService';
@@ -140,6 +141,10 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
     try {
       const db = getDb();
       const archive = await exportAccountArchive(db, (db as { pool?: Runner }).pool, user.uid);
+      // SEC-12: an archive is every record of each workspace it holds: their owners are told
+      for (const ws of archive.workspaces) {
+        await alertLargeExport(db, { workspaceId: ws.id, uid: user.uid, email: user.email, what: 'an account archive (a full copy of this workspace)', rows: 'all', format: 'JSON' });
+      }
       res.setHeader('Content-Disposition', `attachment; filename="${BRAND.fileSlug}-archive-${new Date().toISOString().slice(0, 10)}.json"`);
       res.setHeader('Cache-Control', 'no-store');
       res.json(archive);
