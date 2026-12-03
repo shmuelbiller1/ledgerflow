@@ -34,6 +34,10 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   // named as harmless types, but the bytes are a page or script
   refused(() => assertStorableFile(dataUrl('text/plain', '<!DOCTYPE html><html><script>steal()</script>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/csv', 'a,b\n<script>alert(1)</script>')), /web page or a script/);
+  // upper and mixed case is the same tag to a browser (CodeQL js/bad-tag-filter)
+  refused(() => assertStorableFile(dataUrl('text/plain', 'note\n<SCRIPT SRC=//x.example/a.js></SCRIPT>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', '<!DocType HTML><Html>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', 'x<Svg/onload=alert(1)>')), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
 });
 

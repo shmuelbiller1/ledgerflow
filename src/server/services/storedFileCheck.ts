@@ -52,9 +52,10 @@ function looksLikeProgram(b: Buffer): boolean {
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
 function looksLikePageOrScript(b: Buffer): boolean {
-  const head = b.subarray(0, 2048).toString('latin1').replace(/^\uFEFF/, '').trimStart().toLowerCase();
-  return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml[^>]*>\s*<svg)\b/.test(head)
-    || /<script[\s>]/.test(head) || /<svg[\s>]/.test(head);
+  // case-insensitive on purpose: <SCRIPT>, <Svg> and <!DocType HTML> are the same thing to a browser
+  const head = b.subarray(0, 2048).toString('latin1').replace(/^\uFEFF/, '').trimStart();
+  return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml[^>]*>\s*<svg)\b/i.test(head)
+    || /<script[\s>/]/i.test(head) || /<svg[\s>/]/i.test(head);
 }
 
 /** The standard antivirus test file (EICAR): refused so a scanner test behaves like a real find. */
