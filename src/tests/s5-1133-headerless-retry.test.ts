@@ -8,6 +8,9 @@
  *  - apply 3,000 of a 10,000 payment to the invoice, twice → unapplied 7,000, invoice paid 3,000; then 1,000 → 6,000 / 4,000;
  *  - add 50,000 to an asset costing 1,000,000, twice → 1,050,000 with one addition; then 20,000 → 1,070,000, two;
  *  - +5 units to 10 on hand, twice → 15 and one entry; then +2 → 17.
+ * After the replay window (10 minutes) the same content is a new event and applies again (Codex on #1151: the
+ * payment service kept its own log under the implicit id and replayed it forever, so a second identical
+ * installment silently applied nothing): the keys are aged by 11 minutes and each request is sent once more.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,6 +62,23 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     assert.equal(second.body.replayed, true, `${name}: the retry is the first answer replayed`);
     return await entries() - before;
   };
+  /** Ages this workspace's implicit keys past the 10-minute replay window, as if the request came 11 minutes later. */
+  const elevenMinutesLater = async () => {
+    const then = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+    const keys = await db.collection('idempotencyKeys').where('workspaceId', '==', ws).get();
+    for (const doc of keys.docs) {
+      if (String(doc.id).includes('implicit_')) await doc.ref.set({ createdAt: then, updatedAt: then }, { merge: true });
+    }
+  };
+  /** The same request sent once more after the window: a new event, applied, not a replay. */
+  const later = async (name: string, input: Record<string, unknown>) => {
+    await elevenMinutesLater();
+    const before = await entries();
+    const res = await command(name, input);
+    assert.equal(res.status, 200, `${name} later: ${JSON.stringify(res.body).slice(0, 300)}`);
+    assert.notEqual(res.body.replayed, true, `${name}: after the window it is a new event, not a replay`);
+    return await entries() - before;
+  };
 
   before(async () => {
     prevEnv = useLiveApiEnv('s5-1133', { RATE_LIMIT_HIGH: '1' });
@@ -102,6 +122,9 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     assert.equal(await twice('payment.creditrefund', { kind: 'customer', creditId, amountCents: 1000, cashAccountId: cash, date: '2026-11-10' }), 1);
     credit = await read('creditNotes', creditId);
     assert.deepEqual([Number(credit.refundedCents), Number(credit.remainingCents)], [4000, 6000]);
+    assert.equal(await later('payment.creditrefund', { kind: 'customer', creditId, amountCents: 1000, cashAccountId: cash, date: '2026-11-10' }), 1);
+    credit = await read('creditNotes', creditId);
+    assert.deepEqual([Number(credit.refundedCents), Number(credit.remainingCents)], [5000, 5000], 'the second 1,000 refund 11 minutes later applies');
   });
 
   it('payment.apply: 3,000 sent twice is applied once; a 1,000 application after it still applies', async () => {
@@ -112,6 +135,9 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     await twice('payment.apply', apply(1000));
     assert.equal(Number((await read('payments', paymentId)).unappliedCents), 6000);
     assert.equal(Number((await read('invoices', invoiceId)).amountPaidCents), 4000);
+    await later('payment.apply', apply(1000));
+    assert.equal(Number((await read('payments', paymentId)).unappliedCents), 5000, 'the second 1,000 installment 11 minutes later applies');
+    assert.equal(Number((await read('invoices', invoiceId)).amountPaidCents), 5000);
   });
 
   it('asset.costaddition: 50,000 sent twice is added once; a 20,000 addition after it still applies', async () => {
@@ -123,6 +149,10 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     row = await read('assets', asset);
     assert.equal(Number(row.purchasePriceCents), 1070000);
     assert.equal((row.costAdditions as unknown[]).length, 2);
+    await later('asset.costaddition', { assetId: asset, date: '2026-11-10', amountCents: 20000, note: 'second' });
+    row = await read('assets', asset);
+    assert.equal(Number(row.purchasePriceCents), 1090000, 'the same 20,000 addition 11 minutes later applies');
+    assert.equal((row.costAdditions as unknown[]).length, 3);
   });
 
   it('inventory.adjust: +5 sent twice moves stock once with one entry; +2 after it still applies', async () => {
@@ -131,5 +161,7 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     assert.equal(Number((await read('inventory', item)).quantityAtHand), 15);
     assert.equal(await twice('inventory.adjust', adjust(2)), 1);
     assert.equal(Number((await read('inventory', item)).quantityAtHand), 17);
+    assert.equal(await later('inventory.adjust', adjust(2)), 1);
+    assert.equal(Number((await read('inventory', item)).quantityAtHand), 19, 'the same +2 eleven minutes later applies');
   });
 });

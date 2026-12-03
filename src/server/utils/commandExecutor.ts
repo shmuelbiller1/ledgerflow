@@ -530,7 +530,11 @@ export async function runRegisteredCommand(
       if (!operationId && implicitOptIn) {
         implicitKey = true;
         operationId = `implicit_${payloadHash}`;
-        initialContext.operationId = operationId;
+        // #1151 (Codex): the services keep their own operation log by this id and replay it with no age limit, so
+        // the same content after the window (a second identical installment) silently applied nothing. The
+        // executor's record already replays a retry inside the window and serializes concurrent copies, so the
+        // service gets an id of its own for this one execution.
+        initialContext.operationId = `${operationId}_${Date.now().toString(36)}`;
       }
     } catch (error) {
       return errorOutcome(error, command.name);
@@ -658,7 +662,8 @@ export async function runRegisteredCommand(
         operationType,
         payloadHash,
         db,
-        ...(command.legacyKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
+        // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
+        ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
         ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
       }, handlerInTransaction, () => {
         afterCommitCallbacks.length = 0;
