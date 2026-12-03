@@ -63,9 +63,9 @@ function textHead(b: Buffer, bytes: number): string {
   if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) return b.subarray(3, 3 + bytes).toString('utf8');
   if (b[0] === 0xff && b[1] === 0xfe) return b.subarray(2, 2 + bytes * 2).toString('utf16le');
   if (b[0] === 0xfe && b[1] === 0xff) {
-    const swapped = Buffer.from(b.subarray(2, 2 + bytes * 2));
-    if (swapped.length % 2) return '';
-    return swapped.swap16().toString('utf16le');
+    // a stray last byte is dropped, never a reason to read nothing (Codex on #1144)
+    const body = b.subarray(2, 2 + bytes * 2);
+    return Buffer.from(body.subarray(0, body.length - (body.length % 2))).swap16().toString('utf16le');
   }
   return b.subarray(0, bytes).toString('latin1');
 }

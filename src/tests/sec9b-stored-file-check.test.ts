@@ -54,6 +54,9 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   refused(() => assertStorableFile(dataUrl('text/plain', 'x <iframe src=//evil.example>')), /web page or a script/);
   // ordinary text that merely mentions a tag-like word is fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/plain', 'Paid < 500 USD; on hold = no')));
+  // an odd trailing byte does not make UTF-16 unreadable (Codex on #1144)
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(page, 'utf16le').swap16(), Buffer.from([0])]))), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(page, 'utf16le'), Buffer.from([0])]))), /web page or a script/);
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
