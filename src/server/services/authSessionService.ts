@@ -2,7 +2,7 @@
  * #945 / S-28: a person's own sign-in sessions (one per device or browser) from the auth
  * provider's `auth.sessions`, and signing out just one of them. Deleting the session row also
  * ends its refresh tokens, so that device cannot get a new access token, and (S-47) the access
- * token it still holds is refused from then on (verifyIdToken checks the session still exists).
+ * token it still holds is refused within seconds (verifyIdToken checks the session still exists).
  */
 import type { Firestore } from '../db/firestore';
 import { forgetSignedOutSessions } from '../auth/supabaseAuth';

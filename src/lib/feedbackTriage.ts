@@ -55,21 +55,30 @@ export function toggleFeedbackTag(
 }
 
 /**
- * G-15: the tags platform support saved on the ticket (`support.tags`, kept on the server, so they follow the owner to
- * any device) win; a ticket the server has no tags for falls back to this browser's own triage marks.
+ * G-15: platform support's tags are saved on the ticket (`support.tags`, kept on the server, so they follow them to
+ * any device); everyone else keeps their own triage marks in this browser. A ticket support has not tagged yet shows
+ * this browser's marks to support too.
  */
-export function ticketFeedbackTags(ticket: { id: string; tags?: unknown }, local: Record<string, FeedbackTag[]>): FeedbackTag[] {
-  if (Array.isArray(ticket.tags)) {
-    const saved = new Set(ticket.tags.filter((t): t is string => typeof t === 'string').map(t => t.toLowerCase()));
+export function ticketFeedbackTags(ticket: { id: string; tags?: unknown }, local: Record<string, FeedbackTag[]>, serverTags = true): FeedbackTag[] {
+  if (serverTags && Array.isArray(ticket.tags)) {
+    const saved = new Set(serverTagList(ticket.tags));
     return FEEDBACK_TAGS.filter(tag => saved.has(tag.toLowerCase()));
   }
   return local[ticket.id] || [];
 }
 
-/** The ticket's tags after one tag is switched on or off, in the server's form (lower case). */
-export function toggledServerTags(current: readonly FeedbackTag[], tag: FeedbackTag): string[] {
-  const next = current.includes(tag) ? current.filter(t => t !== tag) : [...current, tag];
-  return next.map(t => t.toLowerCase());
+function serverTagList(tags: unknown): string[] {
+  return Array.isArray(tags) ? tags.filter((t): t is string => typeof t === 'string').map(t => t.toLowerCase()) : [];
+}
+
+/**
+ * The ticket's tags after one tag is switched on or off, in the server's form (lower case). Tags the screen has no
+ * button for (set through the API or the assistant) are kept. A ticket with no server tags yet starts from `shown`.
+ */
+export function toggledServerTags(saved: unknown, shown: readonly FeedbackTag[], tag: FeedbackTag): string[] {
+  const current = Array.isArray(saved) ? serverTagList(saved) : shown.map(t => t.toLowerCase());
+  const key = tag.toLowerCase();
+  return current.includes(key) ? current.filter(t => t !== key) : [...current, key];
 }
 
 export type NotificationGroupKey =

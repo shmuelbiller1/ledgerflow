@@ -50,7 +50,8 @@ describe('DataStatusBar', () => {
     useUIStore.getState().setActiveTab('dashboard');
     render(<DataStatusBar />);
     const buttons = screen.getAllByRole('button', { name: /^See the full / }).map(b => b.textContent);
-    assert.deepEqual(buttons, ['See the full Customer Balance Summary', 'See the full Inventory Valuation'], 'one link per report, not per list');
+    assert.deepEqual(buttons, ['See the full Customer Balance Summary', 'See the full Vendor Balance Summary', 'See the full Inventory Valuation'],
+      'one link per report, not per list; payments include bill payments, so the vendor summary too');
     fireEvent.click(screen.getByRole('button', { name: 'See the full Inventory Valuation' }));
     assert.equal(useUIStore.getState().activeTab, 'inventory-valuation');
   });

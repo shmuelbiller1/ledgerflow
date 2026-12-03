@@ -21,6 +21,12 @@ test('after the check: the check\'s added and skipped numbers are used', () => {
 
 test('refused rows say nothing is imported until they are fixed; an empty file says nothing', () => {
   const html = renderToStaticMarkup(<ImportCountsSummary fileRows={6} passing={4} errors={errors} check={null} noun="vendors" />).replace(/<[^>]+>/g, '');
-  assert.match(html, /^6 rows in the file: 4 vendors will be added, 2 refused\. Refused rows are listed with their reason/);
+  assert.match(html, /^6 rows in the file: 4 vendors can be added once the refused rows are fixed, 2 refused\. Refused rows are listed with their reason/);
   assert.equal(renderToStaticMarkup(<ImportCountsSummary fileRows={0} passing={0} errors={[]} check={null} noun="items" />), '');
+});
+
+test('a failed server check: rows it refused are not also counted as added, so the numbers add up to the file', () => {
+  // all 5 rows passed this browser's checks; the server refused 2 of them
+  const serverIssues = [{ row: 2, field: 'name', message: 'Duplicate' }, { row: 4, field: 'email', message: 'Taken' }];
+  assert.deepEqual(importCounts({ fileRows: 5, passing: 5, errors: serverIssues, check: null }), { fileRows: 5, added: 3, skipped: null, refused: 2, checked: false });
 });

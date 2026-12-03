@@ -85,12 +85,14 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     message: { error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" },
   });
 
-  // S-22: a per-account cap as well, so one account cannot be guessed at from many addresses. Only refused
-  // attempts count (a successful sign-in is skipped); unknown emails are capped the same way, so the 429 says
-  // nothing about whether an account exists.
+  // S-22: a per-account cap as well, so one account cannot be guessed at from many addresses through this route.
+  // Only wrong passwords count (401): a success, a malformed request or the provider being down does not. Unknown
+  // emails are capped the same way, so the 429 says nothing about whether an account exists. The provider's own
+  // password endpoint (which the browser falls back to) is covered by the provider's rate limits, not by this cap.
   const accountSignInLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
+    requestWasSuccessful: (_req, res) => res.statusCode !== 401,
     skipSuccessfulRequests: true,
     keyGenerator: req => `email:${String((req.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase().slice(0, 254)}`,
     standardHeaders: true,

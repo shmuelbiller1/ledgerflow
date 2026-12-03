@@ -8,7 +8,7 @@ export default function ImportCountsSummary(props: Parameters<typeof importCount
   if (counts.fileRows === 0) return null;
   return (
     <p className="text-sm text-[var(--text)]" data-testid="import-counts">
-      {rowsWord(counts.fileRows)} in the file: <strong>{counts.added}</strong> {props.noun} will be added
+      {rowsWord(counts.fileRows)} in the file: <strong>{counts.added}</strong> {props.noun} {counts.refused > 0 ? 'can be added once the refused rows are fixed' : 'will be added'}
       {counts.skipped !== null
         ? <>, <strong>{counts.skipped}</strong> skipped because {counts.skipped === 1 ? 'it is' : 'they are'} already here</>
         : null}

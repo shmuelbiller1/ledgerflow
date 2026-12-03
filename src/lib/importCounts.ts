@@ -13,5 +13,6 @@ export function importCounts(input: {
 }) {
   const refused = new Set(input.errors.map(e => e.row)).size;
   if (input.check) return { fileRows: input.fileRows, added: input.check.created, skipped: input.check.skipped.length, refused, checked: true };
-  return { fileRows: input.fileRows, added: input.passing, skipped: null, refused, checked: false };
+  // a failed check lists refused rows that passed this browser's checks: they are not added either
+  return { fileRows: input.fileRows, added: Math.max(0, Math.min(input.passing, input.fileRows - refused)), skipped: null, refused, checked: false };
 }

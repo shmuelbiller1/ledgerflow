@@ -94,9 +94,12 @@ async function hasVerifiedAuthenticator(uid: string): Promise<boolean> {
   return has;
 }
 
-// S-47: a device signed out from Settings → Security (its auth.sessions row deleted) must stop working at once,
-// not when its access token expires. A token naming a session that no longer exists is refused; sessions
-// found alive are remembered for a minute, and signing out here forgets them straight away.
+// S-47: a device signed out from Settings → Security (its auth.sessions row deleted) must stop working within
+// seconds, not when its access token expires. A token naming a session that no longer exists is refused. Sessions
+// found alive are remembered for 5 seconds only, because each server instance has its own memory: signing out
+// forgets them at once on the instance that did it, and the others see the deleted row within those 5 seconds
+// (also when the session was ended outside this server, e.g. a sign-out everywhere in the auth provider).
+const LIVE_SESSION_TTL_MS = 5_000;
 const liveSessionCache = new Map<string, { uid: string; until: number }>();
 
 async function sessionStillSignedIn(uid: string, sessionId: string): Promise<boolean> {
@@ -108,7 +111,7 @@ async function sessionStillSignedIn(uid: string, sessionId: string): Promise<boo
   const live = result.rows[0]?.live === true;
   if (live) {
     if (liveSessionCache.size > 10_000) liveSessionCache.clear();
-    liveSessionCache.set(sessionId, { uid, until: Date.now() + 60_000 });
+    liveSessionCache.set(sessionId, { uid, until: Date.now() + LIVE_SESSION_TTL_MS });
   }
   return live;
 }

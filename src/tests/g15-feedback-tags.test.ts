@@ -14,7 +14,16 @@ test('a ticket the server has no tags for keeps this browser\'s marks', () => {
   assert.deepEqual(ticketFeedbackTags({ id: 't2' }, { t1: ['Tax'] }), []);
 });
 
+test('someone who is not platform support sees and switches their own marks, even on a ticket support tagged', () => {
+  assert.deepEqual(ticketFeedbackTags({ id: 't1', tags: ['bug'] }, { t1: ['Tax'] }, false), ['Tax']);
+});
+
 test('switching a tag gives the full new list in the server\'s lower-case form', () => {
-  assert.deepEqual(toggledServerTags(['Bug'], 'UX'), ['bug', 'ux']);
-  assert.deepEqual(toggledServerTags(['Bug', 'UX'], 'Bug'), ['ux']);
+  assert.deepEqual(toggledServerTags(undefined, ['Bug'], 'UX'), ['bug', 'ux'], 'first save starts from what is shown');
+  assert.deepEqual(toggledServerTags(['bug', 'ux'], ['Bug', 'UX'], 'Bug'), ['ux']);
+});
+
+test('switching a tag keeps tags the screen has no button for (set through the API or the assistant)', () => {
+  assert.deepEqual(toggledServerTags(['bug', 'invoices'], ['Bug'], 'Tax'), ['bug', 'invoices', 'tax']);
+  assert.deepEqual(toggledServerTags(['bug', 'invoices'], ['Bug'], 'Bug'), ['invoices']);
 });

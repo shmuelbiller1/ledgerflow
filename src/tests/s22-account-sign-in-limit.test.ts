@@ -21,6 +21,7 @@ describe('S-22 per-account sign-in limit', () => {
   before(async () => {
     setPasswordSignInProviderForTests(async (email, password) => password === 'right'
       ? { ok: true, status: 200, accessToken: 'a', refreshToken: 'r', user: { id: '00000000-0000-4000-8000-000000000001', email } }
+      : password === 'down' ? { ok: false, status: 500, errorMessage: 'provider down' }
       : { ok: false, status: 400, errorMessage: 'Invalid login credentials' });
     const app = express();
     app.set('trust proxy', 1);
@@ -53,5 +54,10 @@ describe('S-22 per-account sign-in limit', () => {
   test('an unknown email is capped exactly like a real one', async () => {
     for (let i = 0; i < 10; i++) assert.equal((await signIn('nobody@example.test', `guess-${i}`)).status, 401);
     assert.equal((await signIn('nobody@example.test', 'guess')).status, 429);
+  });
+
+  test('only wrong passwords count: the provider being down does not lock anyone out', async () => {
+    for (let i = 0; i < 12; i++) assert.equal((await signIn('outage@example.test', 'down')).status, 503);
+    assert.equal((await signIn('outage@example.test', 'right')).status, 200);
   });
 });
