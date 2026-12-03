@@ -125,8 +125,7 @@ test('the floating panel and each kind of answer in Hebrew; the model\'s own wor
     <AssistantMessage message={{ id: 4, role: 'assistant', text: 'אין תשובת AI.', source: { kind: 'ai-off' } }} />
     <AssistantMessage message={{ id: 5, role: 'assistant', text: 'פתחו את הדף.', source: { kind: 'shortcut' }, page: 'sales' }} />
   </>);
-  assert.ok(screen.getByRole('region', { name: 'טבלה, ניתנת לגלילה לצדדים' }));
-  assert.ok(screen.getByRole('region', { name: 'תשובה, ניתנת לגלילה' }));
+  assert.equal(screen.getAllByRole('region', { name: 'תשובה, ניתנת לגלילה' }).length, 1, 'the answer with a table and many lines scrolls');
   // the page's own ID is a link target, not a word to translate
   assert.ok(screen.getByRole('link', { name: 'פתיחת sales בכרטיסייה חדשה' }));
   for (const link of screen.getAllByRole('link')) link.setAttribute('lang', 'en');

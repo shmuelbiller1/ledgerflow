@@ -1,7 +1,7 @@
 /**
  * A-287: the assistant's answers render the model's Markdown cleanly and safely. Real answers from the model
  * tests (`docs/eval/runs/2026-11-26-23-16.json`): a bills table and a bold, bulleted payment question. A table
- * is a real table that scrolls sideways inside the bubble; raw HTML is never rendered; links keep only http and
+ * is a real table that scrolls sideways inside the bubble, whose answer takes the keyboard; raw HTML is never rendered; links keep only http and
  * https; a long answer scrolls inside the bubble and can take the keyboard.
  */
 import './helpers/dom';
@@ -31,9 +31,11 @@ test('a real answer with a table: a table with its rows, in a sideways-scrolling
   assert.ok(rows.length >= 3, 'a header and at least two bills');
   assert.ok(within(rows[0]).getByRole('columnheader', { name: 'Amount' }));
   assert.ok(within(table).getByRole('cell', { name: 'USD 310.00' }));
-  const scroller = screen.getByRole('region', { name: 'Table, scrolls sideways' });
-  assert.match(scroller.className, /overflow-x-auto/);
+  // the table scrolls sideways by style, and the answer around it takes the keyboard
+  const scroller = screen.getByRole('region', { name: 'Answer, scrolls' });
+  assert.match(scroller.className, /\[&_table\]:overflow-x-auto/);
   assert.equal(scroller.tabIndex, 0, 'the keyboard can scroll a wide table');
+  assert.ok(scroller.contains(table));
   assert.doesNotMatch(screen.getByTestId('answer-body').textContent || '', /\|---/);
 });
 

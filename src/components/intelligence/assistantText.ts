@@ -68,8 +68,6 @@ const hebrew = {
   'Copied': 'הועתק',
   'Open {page} in a new tab': 'פתיחת {page} בכרטיסייה חדשה',
   'Answer, scrolls': 'תשובה, ניתנת לגלילה',
-  'Table, scrolls sideways': 'טבלה, ניתנת לגלילה לצדדים',
-  'A table in the answer': 'טבלה בתשובה',
   'From your books': 'מהספרים שלכם',
   'Calculated from your records, no AI. The figures are exact.': 'חושב מהרשומות שלכם, בלי AI. המספרים מדויקים.',
   'AI is off': 'ה-AI כבוי',
