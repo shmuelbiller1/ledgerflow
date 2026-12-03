@@ -101,6 +101,8 @@ const REPORT_GROUP: Record<string, GroupId> = {
   'vendor-tax-records': 'Tax',
   'discount-mismatch': 'Tax',
   'registration-threshold-watch': 'Tax',
+  'ec-sales-list': 'Tax',
+  'intrastat': 'Tax',
   'use-tax-review': 'Tax',
   'purchases-from-abroad': 'Tax',
   'golden-tax-fixtures': 'Tax',

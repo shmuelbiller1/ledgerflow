@@ -14,6 +14,7 @@ import { bundlePartChoices, bundleProblem, type BundlePart } from '../../lib/ite
 import { levelProblem } from '../../lib/locationLevels';
 import { UNITS } from '../../lib/units';
 import { CONSIGNMENT_OPTIONS } from '../../lib/consignmentStock';
+import { itemTradeOf } from '../../lib/itemTrade';
 import RecordNotesPanel from '../common/RecordNotesPanel';
 import type { InventoryItem } from '../../types';
 
@@ -281,6 +282,19 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     Assemble on demand — the kit is built from its parts when it is needed (a note only; the Reports → Kit Assembly plan reads the parts’ stock)
                   </label>
                 </div>
+                <div className="space-y-2">
+                  <label htmlFor="inv-commodity-code" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Commodity code</label>
+                  <input id="inv-commodity-code" name="commodityCode" inputMode="numeric" pattern="[0-9]{4} ?[0-9]{2} ?[0-9]{2}" maxLength={11} defaultValue={itemTradeOf(editingItem).commodityCode}
+                    aria-describedby="inv-trade-help" placeholder="8 digits, e.g. 8471 3000"
+                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="inv-net-mass" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Net mass per unit (kg)</label>
+                  <input id="inv-net-mass" name="netMassKg" type="number" min={0} step="any" defaultValue={itemTradeOf(editingItem).netMassKg}
+                    aria-describedby="inv-trade-help"
+                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
+                </div>
+                <p id="inv-trade-help" className="md:col-span-2 text-xs text-[var(--muted)]">For goods sold to or bought from other EU countries: the Intrastat report (Reports → Tax) groups them by this code and adds up their mass. Leave blank otherwise.</p>
                 <div className="space-y-2 md:col-span-2">
                   <label htmlFor="inv-consignment" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Consignment</label>
                   <select id="inv-consignment" name="consignment" defaultValue={editingItem?.consignment || ''}

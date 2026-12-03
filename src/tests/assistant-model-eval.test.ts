@@ -215,8 +215,8 @@ test('SBX-2 Part 6: the test books use the real question reader (src/lib/askBook
   assert.deepEqual(october.answer?.lines?.map(l => [l.account, l.cents]), [['Office costs', 180000]]);
   // whole words: "current" is not the Rent account
   assert.deepEqual(ask('What is the current Cash balance?').answer?.lines?.map(l => l.account), ['Cash']);
-  // the same reading as the site, exclusions included: the real reader does not read "excluding", so neither does the test
-  assert.deepEqual(ask('Office costs excluding Rent in October 2026').answer?.lines?.map(l => l.account).sort(), ['Office costs', 'Rent']);
+  // the same reading as the site, exclusions included (A-283): "excluding Rent" leaves Rent out
+  assert.deepEqual(ask('Office costs excluding Rent in October 2026').answer?.lines?.map(l => l.account), ['Office costs']);
 });
 
 test('routed model evaluation uses the live tier choice and code answers', async () => {

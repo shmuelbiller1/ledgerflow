@@ -5,6 +5,7 @@ import { LAST_REPORT_STRINGS } from './reportTranslationsMore3';
 import { FIFTH_REPORT_STRINGS } from './reportTranslationsMore4';
 import { REPORT_STRINGS_5 } from './reportTranslationsMore5';
 import { REPORT_STRINGS_6 } from './reportTranslationsMore6';
+import { REPORT_STRINGS_7 } from './reportTranslationsMore7';
 
 
 /** R-11 (#926 tail): the empty, capped and next-step sentences the report family gained. */
@@ -629,5 +630,6 @@ export const MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   ...FIFTH_REPORT_STRINGS,
   ...REPORT_STRINGS_5,
   ...REPORT_STRINGS_6,
+  ...REPORT_STRINGS_7,
   ...R11_REPORT_STRINGS,
 ];

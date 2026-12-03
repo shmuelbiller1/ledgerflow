@@ -183,7 +183,7 @@ function resolveFiledCopyForRegistration(
 
 function countUnconvertedUsDocs(
   registration: string,
-  input: BuildRegistrationReturnsInput,
+  input: Pick<BuildRegistrationReturnsInput, 'profiles' | 'order' | 'startDate' | 'endDate' | 'usInvoices' | 'usCreditNotes' | 'customers'>,
   bookCurrency: string,
 ): number {
   const permitState = /^sales_tax:US-([A-Z0-9]{1,3})[:-]/.exec(registration)?.[1] || '';
@@ -213,6 +213,56 @@ function countUnconvertedUsDocs(
   check(input.usInvoices, false);
   check(input.usCreditNotes, true);
   return count;
+}
+
+/**
+ * A US state return in dollars, the way both the Tax returns screen and filing (`tax.file`, taxReturnService)
+ * build it: each document is put in USD (a USD document as it is, another currency only with its rate to USD
+ * on USD books), a credit note takes its invoice's place and seller, and the documents that cannot be put in
+ * USD are counted, not filed as if they were dollars (AI #2's note, 2 Dec: filing used the raw documents).
+ */
+export function prepareUsSalesTaxReturn(
+  registration: string,
+  input: Pick<BuildRegistrationReturnsInput, 'profiles' | 'order' | 'startDate' | 'endDate' | 'usInvoices' | 'usCreditNotes' | 'customers'>,
+  bookCurrency: string,
+): { usSales: UsSalesTaxReturn; unconvertedCount: number } {
+  const unconvertedCount = countUnconvertedUsDocs(registration, input, bookCurrency);
+  const rawInvoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
+  const usdInvoices = input.usInvoices
+    .map(doc => normalizeUsSalesDoc(doc, bookCurrency))
+    .filter((doc): doc is UsSalesDocument => doc !== null);
+  const usdInvoiceIds = new Set(usdInvoices.map(i => i.id));
+  const usdCreditNotes = input.usCreditNotes
+    .map(doc => {
+      const normalized = normalizeUsSalesDoc(doc, bookCurrency);
+      if (!normalized) return null;
+      if (!normalized.invoiceId || usdInvoiceIds.has(normalized.invoiceId)) return normalized;
+      const parent = rawInvoicesById.get(normalized.invoiceId);
+      if (!parent) return normalized;
+      const ownLabels = effectiveEntityLabels(normalized);
+      const inheritedLabels = ownLabels ?? effectiveEntityLabels(parent) ?? normalized.dimensions ?? parent.dimensions;
+      return {
+        ...normalized,
+        customerId: normalized.customerId ?? parent.customerId,
+        dimensions: inheritedLabels,
+        shippingAddress: normalized.shippingAddress ?? parent.shippingAddress,
+        metadata: normalized.metadata?.taxPlace || !parent.metadata?.taxPlace
+          ? normalized.metadata
+          : { ...(normalized.metadata || {}), taxPlace: parent.metadata.taxPlace },
+      };
+    })
+    .filter((doc): doc is UsSalesDocument => doc !== null);
+  const usSales = usSalesTaxReturn({
+    registration,
+    profiles: input.profiles,
+    order: input.order,
+    invoices: usdInvoices,
+    creditNotes: usdCreditNotes,
+    customers: input.customers,
+    startDate: input.startDate,
+    endDate: input.endDate,
+  });
+  return { usSales, unconvertedCount };
 }
 
 export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput): RegistrationReturnRow[] {
@@ -275,42 +325,7 @@ export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput)
     }
 
     if (registration.kind === 'sales_tax' && country === 'US' && Boolean(state)) {
-      const unconvertedCount = countUnconvertedUsDocs(key, input, bookCurrency);
-      const rawInvoicesById = new Map(input.usInvoices.filter(i => i.id).map(i => [i.id, i]));
-      const usdInvoices = input.usInvoices
-        .map(doc => normalizeUsSalesDoc(doc, bookCurrency))
-        .filter((doc): doc is UsSalesDocument => doc !== null);
-      const usdInvoiceIds = new Set(usdInvoices.map(i => i.id));
-      const usdCreditNotes = input.usCreditNotes
-        .map(doc => {
-          const normalized = normalizeUsSalesDoc(doc, bookCurrency);
-          if (!normalized) return null;
-          if (!normalized.invoiceId || usdInvoiceIds.has(normalized.invoiceId)) return normalized;
-          const parent = rawInvoicesById.get(normalized.invoiceId);
-          if (!parent) return normalized;
-          const ownLabels = effectiveEntityLabels(normalized);
-          const inheritedLabels = ownLabels ?? effectiveEntityLabels(parent) ?? normalized.dimensions ?? parent.dimensions;
-          return {
-            ...normalized,
-            customerId: normalized.customerId ?? parent.customerId,
-            dimensions: inheritedLabels,
-            shippingAddress: normalized.shippingAddress ?? parent.shippingAddress,
-            metadata: normalized.metadata?.taxPlace || !parent.metadata?.taxPlace
-              ? normalized.metadata
-              : { ...(normalized.metadata || {}), taxPlace: parent.metadata.taxPlace },
-          };
-        })
-        .filter((doc): doc is UsSalesDocument => doc !== null);
-      const usSales = usSalesTaxReturn({
-        registration: key,
-        profiles: input.profiles,
-        order: input.order,
-        invoices: usdInvoices,
-        creditNotes: usdCreditNotes,
-        customers: input.customers,
-        startDate: input.startDate,
-        endDate: input.endDate,
-      });
+      const { usSales, unconvertedCount } = prepareUsSalesTaxReturn(key, input, bookCurrency);
       const boxes = usSalesTaxReturnBoxes(usSales);
       const hasUnplaced = usSales.unplaced.documentCount > 0;
       const incomplete = Boolean(input.provisional) || unconvertedCount > 0 || hasUnplaced;

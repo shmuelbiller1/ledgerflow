@@ -19,7 +19,7 @@ import { isArchivedParty } from '../../lib/contacts';
 import { againstPreference, sendsByEmail } from '../../lib/delivery';
 import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '../../lib/invoiceApproval';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
-import { approvesInPlace } from '../../lib/approvalDelegation';
+import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 
 /**
@@ -166,7 +166,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
     // but only when the two-person rule permits it (PR-044)
-    ...(held && (approver || Boolean(approvesInPlace(workspace, input.uid, now.slice(0, 10)))) && !input.system
+    ...(held && (approver || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)))) && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
     metadata,

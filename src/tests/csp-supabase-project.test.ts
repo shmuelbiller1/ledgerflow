@@ -13,7 +13,7 @@ import express from 'express';
 import { SUPABASE_PROJECT as supabaseConfig } from '../config/supabaseProject';
 import { applySecurityMiddleware } from '../server/http/securityMiddleware';
 import {
-  clientSupabaseUrl, configuredSupabaseConnectSources, staticCspHeaderValue, supabaseConnectSources,
+  clientSupabaseUrl, configuredSupabaseConnectSources, staticCspHeaderValue, staticTightenedCspHeaderValue, supabaseConnectSources,
   vercelCspValue, withVercelCsp,
 } from '../server/http/contentSecurityPolicy';
 
@@ -92,7 +92,8 @@ describe('CSP connect-src follows the configured Supabase project (AUD-12)', () 
   test('the committed vercel.json matches the policy generated for the default project, and regenerating changes only connect-src', () => {
     const vercel = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8')) as unknown;
     const committed = vercelCspValue(vercel);
-    assert.equal(committed, staticCspHeaderValue(clientSupabaseUrl({})), 'run `npm run csp:vercel` after changing the project');
+    // the pages enforce the tightened policy (owner, 3 Dec 2026)
+    assert.equal(committed, staticTightenedCspHeaderValue(clientSupabaseUrl({})), 'run `npm run csp:vercel` after changing the project');
     assert.equal(clientSupabaseUrl({}), supabaseConfig.url);
 
     const forB = vercelCspValue(withVercelCsp(vercel, PROJECT_B))!;

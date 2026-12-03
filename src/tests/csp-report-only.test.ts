@@ -125,8 +125,9 @@ describe('S-23 the inline scripts the page ships with are named by hash', () => 
 });
 
 describe('S-23 which stage the rollout is at', () => {
-  test('production reports the tightened policy; development leaves it off', () => {
-    assert.equal(cspRollout({ NODE_ENV: 'production' }), 'report-only');
+  // owner, 3 Dec 2026: no injected script may run — the measured policy is now the enforced one
+  test('production enforces the tightened policy; development leaves it off', () => {
+    assert.equal(cspRollout({ NODE_ENV: 'production' }), 'enforce');
     assert.equal(cspRollout({ NODE_ENV: 'development' }), 'off');
     assert.equal(cspRollout({}), 'off');
   });
@@ -135,7 +136,8 @@ describe('S-23 which stage the rollout is at', () => {
     assert.equal(cspRollout({ NODE_ENV: 'development', CSP_TIGHTEN: 'report-only' }), 'report-only');
     assert.equal(cspRollout({ NODE_ENV: 'production', CSP_TIGHTEN: 'ENFORCE' }), 'enforce');
     assert.equal(cspRollout({ NODE_ENV: 'production', CSP_TIGHTEN: 'off' }), 'off');
-    assert.equal(cspRollout({ NODE_ENV: 'production', CSP_TIGHTEN: 'yes please' }), 'report-only');
+    assert.equal(cspRollout({ NODE_ENV: 'production', CSP_TIGHTEN: 'yes please' }), 'enforce');
+    assert.equal(cspRollout({ NODE_ENV: 'production', CSP_TIGHTEN: 'report-only' }), 'report-only', 'measuring stays available');
   });
 });
 
@@ -196,23 +198,31 @@ describe('S-23 the policy the statically hosted pages get (vercel.json)', () => 
   const reportOnlyOf = (config: unknown) => vercelCspValue(config, REPORT_ONLY_HEADER.toLowerCase());
 
   test('the stage of the static file does not depend on NODE_ENV, or the build would fail its own check', () => {
-    assert.equal(staticCspRollout({}), 'report-only');
-    assert.equal(staticCspRollout({ NODE_ENV: 'development' }), 'report-only');
-    assert.equal(staticCspRollout({ NODE_ENV: 'production' }), 'report-only');
+    assert.equal(staticCspRollout({}), 'enforce');
+    assert.equal(staticCspRollout({ NODE_ENV: 'development' }), 'enforce');
+    assert.equal(staticCspRollout({ NODE_ENV: 'production' }), 'enforce');
+    assert.equal(staticCspRollout({ CSP_TIGHTEN: 'report-only' }), 'report-only');
     assert.equal(staticCspRollout({ CSP_TIGHTEN: 'enforce' }), 'enforce');
     assert.equal(staticCspRollout({ CSP_TIGHTEN: 'off' }), 'off');
   });
 
-  test('the committed vercel.json reports the tightened policy — Vercel serves the pages, not Express', () => {
-    const reported = reportOnlyOf(vercel());
-    assert.ok(reported, `vercel.json has no ${REPORT_ONLY_HEADER}: run npm run csp:vercel`);
-    assert.equal(reported, staticTightenedCspHeaderValue(clientSupabaseUrl({})));
-    assert.ok(!allows(directive(reported, 'script-src'), "'unsafe-inline'"));
-    assert.deepEqual(directive(reported, 'report-uri'), [CSP_REPORT_PATH]);
+  test('the committed vercel.json enforces the tightened policy — Vercel serves the pages, not Express', () => {
+    const enforced = vercelCspValue(vercel());
+    assert.ok(enforced, 'vercel.json has no Content-Security-Policy: run npm run csp:vercel');
+    assert.equal(enforced, staticTightenedCspHeaderValue(clientSupabaseUrl({})));
+    // an injected <script> or onerror= handler does not run: no inline script, no eval
+    assert.ok(!allows(directive(enforced, 'script-src'), "'unsafe-inline'"));
+    assert.ok(!allows(directive(enforced, 'script-src'), "'unsafe-eval'"));
+    assert.deepEqual(directive(enforced, 'object-src'), ["'none'"]);
+    assert.deepEqual(directive(enforced, 'base-uri'), ["'self'"]);
+    assert.deepEqual(directive(enforced, 'report-uri'), [CSP_REPORT_PATH], 'a blocked script is still reported');
+    assert.equal(reportOnlyOf(vercel()), undefined, 'one policy, reported once');
   });
 
-  test('the enforced header is untouched while the tightened one is only being measured', () => {
-    assert.equal(vercelCspValue(vercel()), staticCspHeaderValue(clientSupabaseUrl({})));
+  test('measuring again is one setting away: report-only keeps the old enforced header beside the tight one', () => {
+    const measuring = withVercelCsp(vercel(), clientSupabaseUrl({}), 'report-only');
+    assert.equal(vercelCspValue(measuring), staticCspHeaderValue(clientSupabaseUrl({})));
+    assert.equal(reportOnlyOf(measuring), staticTightenedCspHeaderValue(clientSupabaseUrl({})));
   });
 
   test('enforcing moves the tightened policy into the enforced header and stops the duplicate', () => {
@@ -228,15 +238,15 @@ describe('S-23 the policy the statically hosted pages get (vercel.json)', () => 
   });
 
   test('regenerating is stable: the same stage twice gives the same file', () => {
-    const once = withVercelCsp(vercel(), clientSupabaseUrl({}), 'report-only');
-    assert.deepEqual(withVercelCsp(once, clientSupabaseUrl({}), 'report-only'), once);
+    const once = withVercelCsp(vercel(), clientSupabaseUrl({}), 'enforce');
+    assert.deepEqual(withVercelCsp(once, clientSupabaseUrl({}), 'enforce'), once);
     assert.deepEqual(once, vercel(), 'run `npm run csp:vercel` and commit vercel.json');
   });
 });
 
 describe('S-23 the headers the server sends', () => {
-  test('in production the enforced policy is unchanged and the tightened one is only reported', async () => {
-    await withEnv({ NODE_ENV: 'production', SUPABASE_URL: 'https://projectref.supabase.co' }, () => withServer(async origin => {
+  test('CSP_TIGHTEN=report-only measures again: the old policy is enforced and the tight one only reported', async () => {
+    await withEnv({ NODE_ENV: 'production', CSP_TIGHTEN: 'report-only', SUPABASE_URL: 'https://projectref.supabase.co' }, () => withServer(async origin => {
       const res = await fetch(`${origin}/page`);
       const enforced = res.headers.get('content-security-policy') || '';
       const reported = res.headers.get('content-security-policy-report-only') || '';
@@ -267,6 +277,15 @@ describe('S-23 the headers the server sends', () => {
         assert.deepEqual(directive(enforced, 'report-uri'), [CSP_REPORT_PATH], 'still reports after enforcing');
         assert.equal(res.headers.get('content-security-policy-report-only'), null);
       }));
+  });
+
+  test('production with no setting enforces the tight policy (owner, 3 Dec: injected scripts never run)', async () => {
+    await withEnv({ NODE_ENV: 'production', SUPABASE_URL: 'https://projectref.supabase.co' }, () => withServer(async origin => {
+      const res = await fetch(`${origin}/page`);
+      const enforced = res.headers.get('content-security-policy') || '';
+      assert.ok(!allows(directive(enforced, 'script-src'), "'unsafe-inline'"));
+      assert.equal(res.headers.get('content-security-policy-report-only'), null);
+    }));
   });
 
   test('development sends neither, exactly as before', async () => {

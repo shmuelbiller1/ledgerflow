@@ -167,6 +167,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "savedlist.allocationrules",
   "savedlist.approvaldelegate",
   "savedlist.customergroup",
+  "savedlist.facts",
   "savedlist.paymenttype",
   "savedlist.pricelists",
   "savedlist.roledashboard",

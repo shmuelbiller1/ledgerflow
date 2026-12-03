@@ -10,6 +10,47 @@ name: CI
 on:
   push:
     branches: [main]
+    # A push that changes only documentation starts none of this (owner's "docs go straight to main",
+    # 23 Nov): the same files scripts/ci-change-scope.mjs calls documentation — Markdown anywhere, a
+    # non-code asset under docs/ or audit/. Those pushes used to start the full matrix on main, hold
+    # runners the open pull requests were waiting for, and cancel the main run of the code merge before
+    # it (3 Dec: four docs pushes in an hour). The tests that read a doc run for them in docs-main.yml.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**.mdx'
+      - 'docs/**.txt'
+      - 'docs/**.rst'
+      - 'docs/**.csv'
+      - 'docs/**.json'
+      - 'docs/**.jsonl'
+      - 'docs/**.yml'
+      - 'docs/**.yaml'
+      - 'docs/**.png'
+      - 'docs/**.jpg'
+      - 'docs/**.jpeg'
+      - 'docs/**.gif'
+      - 'docs/**.svg'
+      - 'docs/**.webp'
+      - 'docs/**.pdf'
+      - 'docs/**.patch'
+      - 'docs/**.log'
+      - 'audit/**.mdx'
+      - 'audit/**.txt'
+      - 'audit/**.rst'
+      - 'audit/**.csv'
+      - 'audit/**.json'
+      - 'audit/**.jsonl'
+      - 'audit/**.yml'
+      - 'audit/**.yaml'
+      - 'audit/**.png'
+      - 'audit/**.jpg'
+      - 'audit/**.jpeg'
+      - 'audit/**.gif'
+      - 'audit/**.svg'
+      - 'audit/**.webp'
+      - 'audit/**.pdf'
+      - 'audit/**.patch'
+      - 'audit/**.log'
   pull_request:
   workflow_dispatch:
 
@@ -18,7 +59,8 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Read-only token: no job here writes to the repository or calls the GitHub API (zizmor excessive-permissions).
+# Read-only token: no job here writes to the repository (zizmor excessive-permissions). The one exception
+# is the build job, which may sign a build-provenance record on main (see its permissions).
 permissions:
   contents: read
 
@@ -163,7 +205,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs 2>&1 | tee test-shard.log
+          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -335,6 +377,13 @@ jobs:
     if: ${{ needs.changes.outputs.build_mode == 'full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # SEC-9(c) / DEF-117: on a push to main this job also signs a build-provenance record (which
+    # commit and which workflow produced these files). Signing needs a short-lived identity token
+    # (id-token) and the right to store the record (attestations); nothing here writes code.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -359,6 +408,16 @@ jobs:
           test -s build/server.cjs
           test -s build/api.cjs
           npm run test:bundle
+      # Anyone can check a file against it: `gh attestation verify <file> --repo shmuelbiller1/ledgerflow`.
+      # Pull requests do not sign (their code is not what ships).
+      - name: Sign build provenance (main only)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/index.html
+            build/server.cjs
+            build/api.cjs
       # D-27: the built client is measured against perf/budgets.json, and an exceeded budget fails
       # this job. --require-dist makes a missing build an error instead of a silent skip. Bytes, not
       # a stopwatch: see the script header for exactly what is measured.

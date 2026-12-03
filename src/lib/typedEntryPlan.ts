@@ -12,7 +12,7 @@
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
 import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
-import { resolveAccountRole } from './accountUtils';
+import { isIncomeAccount, resolveAccountRole } from './accountUtils';
 import { isPostable } from './txFilters';
 
 export interface TypedEntryPlan {
@@ -47,6 +47,16 @@ export function splitTyped(text: string): { rest: string; tags: string[]; payee?
   return { rest, tags, payee: at?.[1] };
 }
 
+/**
+ * Whether an account can take a typed entry: an expense or cost-of-goods account for money out, an income
+ * account for money in. Income is saved as 'income' or 'revenue' (spreadsheet imports), so both count
+ * (`isIncomeAccount`, Codex on #1137). The choosers and the plan use this one rule.
+ */
+export function fitsTypedEntry(account: ChartAccount | undefined, isExpense: boolean): boolean {
+  if (!account) return false;
+  return isExpense ? ['expense', 'cost_of_goods'].includes(String(account.type).toLowerCase()) : isIncomeAccount(account);
+}
+
 export function planTypedEntry(input: {
   text: string;
   amountCents: number;
@@ -63,14 +73,24 @@ export function planTypedEntry(input: {
   chosenAccountId?: string;
   /** the bank, cash or card account the person chose when asked */
   chosenMoneyAccountId?: string;
+  /** the entry's date (YYYY-MM-DD): a bank rule limited to dates is checked against it (Codex on #1137) */
+  date?: string;
+  /**
+   * The browser holds only part of the entries (the 20,000 cap, or closed years left to the server:
+   * `truncatedCollections.transactions`). Agreement among the loaded entries proves nothing then, so the
+   * payee's history chooses neither account, and the question says why (Codex on #1137).
+   */
+  historyIncomplete?: boolean;
 }): TypedEntryPlan {
-  const { text, amountCents, isExpense, accounts, rules, history, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
+  const { text, amountCents, isExpense, accounts, rules, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
+  const history = input.historyIncomplete ? [] : input.history;
+  const partly = input.historyIncomplete ? ' Not every earlier entry is loaded, so their accounts are not used.' : '';
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
-  const live = (a?: ChartAccount) => (a && !a.isArchived && !a.archived ? a : undefined);
-  const wanted = isExpense ? ['expense', 'cost_of_goods'] : ['income'];
-  const fits = (a?: ChartAccount) => Boolean(a && wanted.includes(a.type));
+  // an archived or switched-off account is never chosen (MagicEntry kept the isActive rule; now both doors do)
+  const live = (a?: ChartAccount) => (a && !a.isArchived && !a.archived && a.isActive !== false ? a : undefined);
+  const fits = (a?: ChartAccount) => fitsTypedEntry(a, isExpense);
 
   const labels: Record<string, string> = {};
   const unknownLabels: string[] = [];
@@ -82,10 +102,11 @@ export function planTypedEntry(input: {
 
   let account: ChartAccount | undefined;
   let because: string | undefined;
+  // a choice made for the other direction (an expense account, then the entry switched to income) is not used
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
-  if (chosen) { account = chosen; because = 'chosen by you'; }
+  if (chosen && fits(chosen)) { account = chosen; because = 'chosen by you'; }
   if (!account && rules.length) {
-    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: '' }, { accounts: [...accounts] });
+    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts] });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));
     if (ruled && fits(ruleAccount)) {
       account = ruleAccount;
@@ -108,8 +129,8 @@ export function planTypedEntry(input: {
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
   const question = !amountCents ? 'How much? Type an amount, e.g. $40.'
     : !money.candidates.length ? 'Add a bank or cash account first: the money has to come from somewhere.'
-      : !account ? `Which account is "${description}"? No rule or history says yet.`
-        : !cash ? money.question
+      : !account ? `Which account is "${description}"? No rule or history says yet.${partly}`
+        : !cash ? `${money.question}${money.question && partly}`
           : '';
   const preview = account
     ? [account.name, ...labelText, `${format(amountCents)} ${isExpense ? 'from' : 'into'} ${cash?.name || '(choose the account)'}`].join(' · ')

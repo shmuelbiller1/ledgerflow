@@ -46,6 +46,7 @@ import {
 } from '../commands/workspaceAdmin';
 import { emailRouter } from './emailRoutes';
 import { taxRouter } from './taxRoutes';
+import { euTradeReportRouter } from './euTradeReportRoutes';
 import { brandingProfilesRouter, brandingRouter } from './brandingRoutes';
 import { contactMergeRouter } from './contactMergeRoutes';
 import { numberingRouter } from './numberingRoutes';
@@ -54,7 +55,7 @@ import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
-import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
+import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
 import { workspaceUsage } from '../middleware/planCapacity';
 
 export const workspaceRouter = express.Router();
@@ -154,6 +155,8 @@ workspaceRouter.use('/:workspaceId/return-authorizations', requireWorkspaceRole(
 workspaceRouter.use('/:workspaceId/emails', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), emailRouter);
 // Tax returns: members see them; filing checks owner/accountant in taxReturnService.ts
 workspaceRouter.use('/:workspaceId/tax-returns', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), taxRouter);
+// T-10 / T-11: EC Sales List and Intrastat, read-only
+workspaceRouter.use('/:workspaceId/eu-reports', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), euTradeReportRouter);
 workspaceRouter.use('/:workspaceId/branding-profiles', requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter);
 workspaceRouter.use('/:workspaceId/branding', requireWorkspaceRole(['owner', 'accountant']), brandingRouter);
 // Spread an invoice's income over months (K-16); before the bad-debt mount, whose role check covers every /invoices path
@@ -234,6 +237,7 @@ workspaceRouter.use('/:workspaceId/allocation-rules', requireWorkspaceRole(LEDGE
 workspaceRouter.use('/:workspaceId/price-lists', requireWorkspaceRole(LEDGER_ADMIN_ROLES), priceListRouter);
 workspaceRouter.use('/:workspaceId/sales-reps', requireWorkspaceRole(LEDGER_ADMIN_ROLES), salesRepRouter);
 workspaceRouter.use('/:workspaceId/tax-profiles', requireWorkspaceRole(LEDGER_ADMIN_ROLES), taxProfileRouter);
+workspaceRouter.use('/:workspaceId/facts', requireWorkspaceRole(LEDGER_ADMIN_ROLES), factSourceRouter);
 workspaceRouter.use('/:workspaceId/payment-types', requireWorkspaceRole(LEDGER_ADMIN_ROLES), paymentTypeRouter); // CC-09
 workspaceRouter.use('/:workspaceId/customer-groups', requireWorkspaceRole(LEDGER_ADMIN_ROLES), customerGroupRouter); // CC-11
 workspaceRouter.use('/:workspaceId/role-dashboards', requireWorkspaceRole(['owner']), roleDashboardRouter);
