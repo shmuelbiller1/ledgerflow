@@ -1032,3 +1032,7 @@ When done, tell Claude; nothing else needs to change in the app.
 
 ## Done 3 Dec: accounts locked and `main` protected
 Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect main" is active: nobody can delete `main` or rewrite its history (AI #1 checked it through the API). Nothing else is needed from you here.
+
+## SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later
+You now get an in-app alert (the bell, top right) when an API key is created, someone is made an owner, two-step login stops being required, or someone downloads a large export (a full backup, or more than 1,000 rows). You also hear about your own actions, so a stolen login still shows up. At most one alert of each kind per hour; every event is in the audit log.
+**Not covered yet:** removing your own two-step code, wrong two-step codes, and failed sign-ins that go straight to Supabase never reach our server. Catching them needs a Supabase "auth hook". **Default: not built yet**; it is worth doing before paying customers. Nothing is needed from you now.
