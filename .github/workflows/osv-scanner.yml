@@ -27,3 +27,22 @@ jobs:
       fail-on-vuln: false
       upload-sarif: true
       runs-on: ubuntu-24.04
+
+  # DEF-158 (SEC-9c): OSV says what is known to be vulnerable; CISA's KEV catalog says what attackers
+  # are exploiting now. A KEV match fails this job until the package is upgraded or a dated, reasoned
+  # exception is written in security-kev-exceptions.json (scripts/kev-check.mjs).
+  kev:
+    name: Actively exploited (CISA KEV)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Compare installed packages with the KEV catalog
+        run: node scripts/kev-check.mjs
