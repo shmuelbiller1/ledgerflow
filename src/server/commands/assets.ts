@@ -263,6 +263,8 @@ export type AssetCostAdded = { assetId: string; purchasePriceCents: number; addi
 
 export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditionInput, AssetCostAdded> = {
   name: 'asset.costaddition', apiKeyScope: 'write:transactions',
+  // #1133: a headerless retry of the same request replays its first result instead of applying again (ID-01)
+  implicitIdempotency: true,
   input: assetCostAdditionInput,
   roles: ['owner', 'accountant'],
   async handler(ctx: CommandContext, tx, input: CostInput) {

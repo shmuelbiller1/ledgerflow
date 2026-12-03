@@ -4,6 +4,13 @@ import { getLocalDateISO } from '../../lib/calendarDate';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import type { CommandContext, CommandDefinition } from './types';
 
+/** The quote a read found, when it belongs to this workspace; otherwise 404 NOT_FOUND (one check for every door here). */
+function ownQuote(ctx: CommandContext, snapshot: { exists: boolean; data(): unknown }): EstimateRow {
+  const existing = snapshot.data() as EstimateRow | undefined;
+  if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('This quote is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
+  return existing;
+}
+
 /**
  * A quote, and the milestones that bill it — the seven writes `EstimatesView` made by hand.
  *
@@ -126,11 +133,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
       return { id, created: true, status: input.status || 'draft' };
     }
     const ref = ctx.db.collection('estimates').doc(input.id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as EstimateRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This quote is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const existing = ownQuote(ctx, await tx.get(ref));
     // the stage is `estimate.status`'s to move: a save that wrote `status` would have walked around every rule
     // that command keeps (an accepted order cannot become a quote again, a converted one cannot go back, and the
     // acceptance's date and person are stamped from the session, not from the payload)
@@ -152,11 +155,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
   },
   async preview(ctx: CommandContext, input: SaveInput) {
     if (!input.id) return { title: `Write quote ${input.number || ''}`, lines: [input.customerName || 'A new quote', `${input.status || 'draft'}, expires ${input.expiryDate || '—'}`] };
-    const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
-    const existing = snapshot.data() as EstimateRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw new HttpError('This quote is not in the selected workspace.', 404);
-    }
+    const existing = ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get());
     return {
       title: `Change quote ${String(existing?.number || input.id)}`,
       lines: [input.customerName || String(existing?.customerName || ''), `expires ${input.expiryDate || String(existing?.expiryDate || '—')}`],
@@ -191,11 +190,7 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: StatusInput) {
     const ref = ctx.db.collection('estimates').doc(input.id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as EstimateRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This quote is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const existing = ownQuote(ctx, await tx.get(ref));
     const current = String(existing.status || 'draft');
     if (current === 'converted' && input.status !== 'converted') {
       throw Object.assign(new HttpError(
@@ -218,11 +213,7 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     return { id: input.id, created: false, status: input.status };
   },
   async preview(ctx: CommandContext, input: StatusInput) {
-    const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
-    const existing = snapshot.data() as EstimateRow | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw new HttpError('This quote is not in the selected workspace.', 404);
-    }
+    const existing = ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get());
     return {
       title: `Mark quote ${String(existing?.number || input.id)} ${input.status}`,
       lines: [

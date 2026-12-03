@@ -267,6 +267,8 @@ const creditRefundInput = z.object({
 
 export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundInput, Record<string, unknown>> = {
   name: 'payment.creditrefund', apiKeyScope: 'write:transactions',
+  // #1133: a headerless retry of the same request replays its first result instead of applying again (ID-01)
+  implicitIdempotency: true,
   input: creditRefundInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
@@ -397,6 +399,8 @@ const applyInput = z.object({
 
 export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<ReturnType<typeof applyUnappliedPayment>>> = {
   name: 'payment.apply', apiKeyScope: 'write:transactions',
+  // #1133: a headerless retry of the same request replays its first result instead of applying again (ID-01)
+  implicitIdempotency: true,
   input: applyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date',
