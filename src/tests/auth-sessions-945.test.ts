@@ -1,6 +1,7 @@
 /**
  * #945 / S-28: a person lists their own sign-in sessions (one per device) and signs out just one
  * through POST /api/v1/auth/revoke-sessions { sessionId }; nobody can see or end another person's.
+ * S-47: the signed-out device's token is refused at once, while the other device keeps working.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,5 +82,18 @@ describe('S-28 per-device sessions', { skip: !hasDb && 'needs LF_TEST_DATABASE_U
     const left = await remaining();
     assert.ok(!left.includes(phone), 'the phone is signed out');
     assert.ok(left.includes(laptop) && left.includes(bobsSession), 'other sessions are untouched');
+  });
+
+  it('S-47: the signed-out device is refused at once; the device still signed in keeps working', async () => {
+    const phoneRes = await callApi(base, 'GET', '/api/v1/auth/sessions', { token: await tokenFor(alice, 'alice', phone) });
+    assert.equal(phoneRes.status, 401, 'the phone was signed out in the test before');
+    const laptopRes = await callApi(base, 'GET', '/api/v1/auth/sessions', { token: await tokenFor(alice, 'alice', laptop) });
+    assert.equal(laptopRes.status, 200);
+    assert.deepEqual((laptopRes.json as { sessions: Array<{ id: string }> }).sessions.map(s => s.id), [laptop]);
+  });
+
+  it('S-47: a token for a session that never existed is refused', async () => {
+    const res = await callApi(base, 'GET', '/api/v1/auth/sessions', { token: await tokenFor(alice, 'alice', crypto.randomUUID()) });
+    assert.equal(res.status, 401);
   });
 });

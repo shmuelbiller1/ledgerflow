@@ -185,6 +185,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'support.platformstatus',
   'support.reply',
   'support.status',
+  'support.tags',
   'support.ticket',
   'tag.change',
   'tasks.create',

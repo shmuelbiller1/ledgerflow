@@ -94,6 +94,35 @@ async function hasVerifiedAuthenticator(uid: string): Promise<boolean> {
   return has;
 }
 
+// S-47: a device signed out from Settings → Security (its auth.sessions row deleted) must stop working within
+// seconds, not when its access token expires. A token naming a session that no longer exists is refused. Sessions
+// found alive are remembered for 5 seconds only, because each server instance has its own memory: signing out
+// forgets them at once on the instance that did it, and the others see the deleted row within those 5 seconds
+// (also when the session was ended outside this server, e.g. a sign-out everywhere in the auth provider).
+const LIVE_SESSION_TTL_MS = 5_000;
+const liveSessionCache = new Map<string, { uid: string; until: number }>();
+
+async function sessionStillSignedIn(uid: string, sessionId: string): Promise<boolean> {
+  const hit = liveSessionCache.get(sessionId);
+  if (hit && hit.uid === uid && hit.until > Date.now()) return true;
+  if (!UUID.test(sessionId)) return false;
+  const result = await getDb().pool.query<{ live: boolean }>(
+    'select exists (select 1 from auth.sessions where id = $1::uuid and user_id = $2::uuid) as live', [sessionId, uid]);
+  const live = result.rows[0]?.live === true;
+  if (live) {
+    if (liveSessionCache.size > 10_000) liveSessionCache.clear();
+    liveSessionCache.set(sessionId, { uid, until: Date.now() + LIVE_SESSION_TTL_MS });
+  }
+  return live;
+}
+
+/** After one device (or every device of a person) is signed out: do not wait for the cache to expire. */
+export function forgetSignedOutSessions(uid: string, sessionId?: string): void {
+  for (const [id, entry] of liveSessionCache) {
+    if (entry.uid === uid && (!sessionId || id === sessionId)) liveSessionCache.delete(id);
+  }
+}
+
 const twoStepCache = new Map<string, { workspaces: Array<{ id: string; name: string }>; until: number }>();
 
 /**
@@ -161,6 +190,10 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
   // Anon/service keys are JWTs too; only signed-in user tokens are accepted.
   if (payload.role !== 'authenticated' || typeof payload.sub !== 'string' || !UUID.test(payload.sub)) {
     throw new AuthError('auth/invalid-id-token', 'Not a signed-in user token');
+  }
+
+  if (typeof payload.session_id === 'string' && !(await sessionStillSignedIn(payload.sub, payload.session_id))) {
+    throw new AuthError('auth/session-revoked', 'This device was signed out; sign in again');
   }
 
   const appMeta = (payload.app_metadata || {}) as Record<string, unknown>;
@@ -304,6 +337,7 @@ async function setCustomUserClaims(uid: string, claims: Record<string, unknown> 
 async function revokeRefreshTokens(uid: string): Promise<void> {
   if (!UUID.test(uid)) throw notFound(`uid ${uid}`);
   await getDb().pool.query('delete from auth.sessions where user_id = $1::uuid', [uid]);
+  forgetSignedOutSessions(uid);
 }
 
 async function deleteUser(uid: string): Promise<void> {

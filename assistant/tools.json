@@ -9357,6 +9357,34 @@
       }
     },
     {
+      "name": "propose_support_tags",
+      "description": "Propose support.tags for review; never apply it to the live books. Set the platform owner's sorting tags on a support or feedback ticket; does not reply, change its stage or mark it read.\nExample input: {\"ticketId\":\"feedback-1\",\"tags\":[\"bug\",\"invoices\"]}\nADMIN_REQUIRED: Only platform support can tag tickets. Ask the platform support team to triage the ticket.\nNOT_FOUND: The ticket no longer exists. Reload the support queue.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30,
+              "pattern": "^[\\p{L}\\p{N} _-]+$"
+            }
+          },
+          "ticketId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "tags",
+          "ticketId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_support_ticket",
       "description": "Propose support.ticket for review; never apply it to the live books. Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.\nExample input: {\"id\":\"feedback-1\",\"subject\":\"Feedback: Reports\",\"body\":\"The totals do not add up\"}\nINVALID_INPUT: There is no subject or no message, or the message is over 5000 characters. Send a subject and a message of 1–5000 characters.\nCONFLICT: That ticket id already belongs to another workspace. Let the screen mint a fresh id and try again.",
       "parametersJsonSchema": {

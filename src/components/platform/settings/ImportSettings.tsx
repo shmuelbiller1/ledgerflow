@@ -34,6 +34,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
+import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
 import ContactImportQualityReview from './ContactImportQualityReview';
@@ -689,6 +690,7 @@ return (shown); } },
               </p>
             )}
 
+            <ImportCountsSummary fileRows={rows.length} passing={prepared.records.length} errors={issues} check={check} noun={definition.label.toLowerCase()} />
             <div className="flex gap-3 flex-wrap">
               <button type="button" disabled={!ready || busy} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                 Check against existing {definition.label.toLowerCase()}

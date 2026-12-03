@@ -35,6 +35,8 @@ import {
   type FeedbackTag,
   loadFeedbackTags,
   toggleFeedbackTag,
+  ticketFeedbackTags,
+  toggledServerTags,
 } from '../../lib/feedbackTriage';
 import { toast } from 'sonner';
 import { copyText } from '../../lib/clipboard';
@@ -63,7 +65,7 @@ export default function SupportView() {
   const [adminFilter, setAdminFilter] = useState<'all' | 'open' | 'pending_support' | 'resolved'>('all');
   const [tagFilter, setTagFilter] = useState<FeedbackTag | 'all'>('all');
   const [tagRevision, setTagRevision] = useState(0);
-  const ticketTags = useMemo(
+  const localTags = useMemo(
     () => (tagRevision >= 0 ? loadFeedbackTags(currentWorkspace?.id) : {}),
     [currentWorkspace?.id, tagRevision],
   );
@@ -90,6 +92,11 @@ export default function SupportView() {
   const isAdmin = useAuthStore(s => s.isAdmin);
   const role = useCurrentRole();
   const canTriage = Boolean(isAdmin || role === 'owner');
+  // G-15: platform support's tags live on the ticket (every device); others keep this browser's marks
+  const ticketTags = useMemo(
+    () => Object.fromEntries(tickets.map(t => [t.id, ticketFeedbackTags(t, localTags, isAdmin)])),
+    [tickets, localTags, isAdmin],
+  );
 
   // Filter tickets
   const filteredTickets = tickets.filter(t => {
@@ -185,6 +192,27 @@ export default function SupportView() {
     } catch (err) {
       console.error(err);
       alert('Failed to update status');
+    }
+  };
+
+  const toggleTag = async (ticket: SupportTicket, tag: FeedbackTag) => {
+    if (!isAdmin) { toggleFeedbackTag(currentWorkspace?.id, ticket.id, tag); setTagRevision(v => v + 1); return; }
+    const tags = toggledServerTags(ticket.tags, ticketTags[ticket.id] || [], tag);
+    const key = tag.toLowerCase();
+    const added = tags.includes(key);
+    useSupportStore.setState(prev => ({ tickets: prev.tickets.map(t => (t.id === ticket.id ? { ...t, tags } : t)) }));
+    try {
+      await runNamedCommand('support.tags', { ticketId: ticket.id, tags }, { workspaceId: ticket.workspaceId });
+    } catch (err) {
+      // undo only this switch, on the tags as they are now (a later switch may have been saved meanwhile)
+      useSupportStore.setState(prev => ({
+        tickets: prev.tickets.map(t => {
+          if (t.id !== ticket.id) return t;
+          const now = (t.tags || []).filter(x => x !== key);
+          return { ...t, tags: added ? now : [...now, key] };
+        }),
+      }));
+      toast.error(`The tags were not saved: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -472,10 +500,7 @@ export default function SupportView() {
                         key={tag}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => {
-                          toggleFeedbackTag(currentWorkspace?.id, selectedTicket.id, tag);
-                          setTagRevision(v => v + 1);
-                        }}
+                        onClick={() => void toggleTag(selectedTicket, tag)}
                         className={cn(
                           "px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium border transition-colors",
                           active
