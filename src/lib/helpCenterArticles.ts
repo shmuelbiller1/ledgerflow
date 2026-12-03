@@ -85,6 +85,8 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'vendor-tax-records',
     'discount-mismatch',
     'registration-threshold-watch',
+    'ec-sales-list',
+    'intrastat',
     'use-tax-review',
     'purchases-from-abroad',
     'expense-policy-check',

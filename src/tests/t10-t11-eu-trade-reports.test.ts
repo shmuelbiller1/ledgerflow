@@ -1,10 +1,10 @@
 /**
  * T-10 EC Sales List and T-11 Intrastat, with worked figures (all in euro cents, books in DE).
  */
-import test, { describe } from 'node:test';
+import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildEcSalesList, buildIntrastat, euReportPeriod, splitMinorUnits, itemTradeFacts,
+  buildEcSalesList, buildIntrastat, euReportPeriod, splitMinorUnits, itemTradeFacts, ecSalesListCsvRows, intrastatCsvRows,
   type EuSaleDocument, type EuSaleCredit, type EuPurchaseDocument, type EuReportItem, type EuReportParty,
 } from '../lib/tax/euTradeReports';
 
@@ -61,6 +61,10 @@ describe('T-10 EC Sales List', () => {
       totalCents: 13520,
     }]);
     assert.deepEqual(r.totals, { goodsCents: 6020, servicesCents: 3600, triangularCents: 2999, unclassifiedCents: 901, totalCents: 13520 });
+    assert.deepEqual(ecSalesListCsvRows(r), [
+      ['FR', 'FR40303265045', 'goods', 60.2, 'EUR'], ['FR', 'FR40303265045', 'triangular', 29.99, 'EUR'],
+      ['FR', 'FR40303265045', 'services', 36, 'EUR'], ['FR', 'FR40303265045', 'not classified', 9.01, 'EUR'],
+    ]);
     assert.deepEqual(r.missingVatNumber, [
       { customerId: 'gr', customerName: 'Athens SA', country: 'EL', problem: 'format', totalCents: 2500 },
       { customerId: 'nl', customerName: 'Delft BV', country: 'NL', problem: 'empty', totalCents: 5000 },
@@ -115,6 +119,7 @@ describe('T-11 Intrastat', () => {
       { flow: 'dispatch', commodityCode: '84713000', partnerCountry: 'FR', valueCents: 6000 + 2999, netMassGrams: 4500, quantity: 3 },
     ]);
     assert.deepEqual(r.totals, { dispatch: { valueCents: 8999, netMassGrams: 4500 }, arrival: { valueCents: 8000, netMassGrams: 6000 } });
+    assert.deepEqual(intrastatCsvRows(r)[1], ['dispatch', '84713000', 'FR', 89.99, 'EUR', 4.5, 3]);
     assert.deepEqual(r.incomplete.map(l => [l.flow, l.documentNumber, l.problem, l.itemName, l.valueCents]), [
       ['dispatch', 's1', 'no-commodity-code', 'Cable', 1000],
       ['arrival', 'B-1', 'no-item', 'Freight', 2000],
@@ -138,5 +143,59 @@ describe('shared helpers', () => {
     assert.deepEqual(splitMinorUnits(100, [1, 1, 1]), [34, 33, 33]);
     assert.deepEqual(splitMinorUnits(-100, [1, 1, 1]), [-34, -33, -33]);
     assert.deepEqual(splitMinorUnits(100, [0, -5]), [0, 0]);
+  });
+});
+
+describe('item trade form fields', async () => {
+  const { itemTradeFromForm, itemTradeOf } = await import('../lib/itemTrade');
+  test('kilograms in, grams stored; blanks and bad codes are left out', () => {
+    assert.deepEqual(itemTradeFromForm('8471 3000', '1,5'), { commodityCode: '84713000', netMassGrams: 1500 });
+    assert.deepEqual(itemTradeFromForm('', '0.0125'), { netMassGrams: 12.5 });
+    assert.equal(itemTradeFromForm('123', ''), null);
+    assert.deepEqual(itemTradeOf({ metadata: { trade: { commodityCode: '84713000', netMassGrams: 1500 } } }), { commodityCode: '84713000', netMassKg: '1.5' });
+  });
+});
+
+const url = process.env.LF_TEST_DATABASE_URL;
+
+describe('T-10 / T-11 from the database', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const ws = `ws_eutrade_${Math.random().toString(16).slice(2, 10)}`;
+  let db: import('../server/db/pgFirestore').Firestore;
+  let svc: typeof import('../server/services/euTradeReportService');
+  const tables = ['invoices', 'bills', 'customers', 'vendors', 'inventory', 'workspaces'];
+
+  before(async () => {
+    process.env.DATABASE_URL = url;
+    svc = await import('../server/services/euTradeReportService');
+    db = (await import('../server/db/firestore')).getDb();
+    await db.collection('workspaces').doc(ws).set({ uid: 'o', name: 'Berlin Trade', currency: 'EUR', members: ['o'], taxProfiles: { books: { place: { country: 'DE' } } } });
+    const put = (table: string, id: string, fields: Record<string, unknown>) => db.collection(table).doc(`${ws}_${id}`).set({ workspaceId: ws, ...fields });
+    await put('customers', 'fr', { name: 'Atelier Lyon', metadata: { taxPlace: { country: 'FR' }, vatNumber: 'FR40303265045' } });
+    await put('vendors', 'it', { name: 'Milano Srl', metadata: { taxPlace: { country: 'IT' } } });
+    await put('inventory', 'laptop', { name: 'Laptop', metadata: { trade: { commodityCode: '84713000', netMassGrams: 1500 } } });
+    // 2 laptops for 120.00, reverse charge, in August
+    await put('invoices', 'i1', { customerId: `${ws}_fr`, status: 'sent', date: '2026-08-10', dueDate: '2026-09-10', currency: 'EUR', taxTreatment: 'reverse_charge', amountCents: 12000,
+      items: [{ id: 'l1', itemId: `${ws}_laptop`, quantity: 2, amountCents: 12000 }] });
+    await put('bills', 'b1', { vendorId: `${ws}_it`, status: 'unpaid', date: '2026-08-03', dueDate: '2026-09-03', currency: 'EUR', amountCents: 8000,
+      splits: [{ itemId: `${ws}_laptop`, quantity: 4, amountCents: 8000 }] });
+  });
+
+  after(async () => {
+    for (const table of tables) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    await db.terminate();
+  });
+
+  test('the EC Sales List for the quarter and Intrastat for the month, from saved records', async () => {
+    const esl = await svc.ecSalesListFor(db, ws, '2026-Q3');
+    assert.equal(esl.status, 'ok');
+    if (esl.status === 'ok') assert.deepEqual(esl.rows.map(r => [r.vatNumber, r.goodsCents, r.totalCents]), [['FR40303265045', 12000, 12000]]);
+    const intrastat = await svc.intrastatFor(db, ws, '2026-08');
+    assert.equal(intrastat.status, 'ok');
+    if (intrastat.status === 'ok') assert.deepEqual(intrastat.rows.map(r => [r.flow, r.partnerCountry, r.valueCents, r.netMassGrams]), [['arrival', 'IT', 8000, 6000], ['dispatch', 'FR', 12000, 3000]]);
+  });
+
+  test('a malformed period is refused, and a quarter is not an Intrastat month', async () => {
+    await assert.rejects(svc.ecSalesListFor(db, ws, '2026-Q9'), /Choose a quarter/);
+    await assert.rejects(svc.intrastatFor(db, ws, '2026-Q3'), /Choose a month/);
   });
 });

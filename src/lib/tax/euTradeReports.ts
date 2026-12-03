@@ -15,11 +15,12 @@
  * net mass (quantity × the item's net mass).
  */
 import { calculateDocumentNet } from '../documentMath';
-import { convertMinorUnits } from '../currencyMinorUnits';
+import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
 import { COUNTED_PURCHASES, COUNTED_SALES } from '../taxCodes';
 import type { TaxableDocument } from '../taxReturnDocs';
 import { checkVatNumber } from './vatNumberFormat';
 import { EU_MEMBER_STATE_CODES } from '../rules/packs/euReverseChargePack';
+import type { ItemTrade } from '../itemTrade';
 
 export interface EuReportParty {
   id: string;
@@ -114,7 +115,8 @@ export function euReportPeriod(text: string): { startDate: string; endDate: stri
   const year = Number((quarter || month)![1]);
   const first = quarter ? (Number(quarter[2]) - 1) * 3 + 1 : Number(month![2]);
   const last = quarter ? first + 2 : first;
-  const lastDay = new Date(Date.UTC(year, last, 0)).getUTCDate();
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const lastDay = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][last - 1];
   const pad = (n: number) => String(n).padStart(2, '0');
   return { startDate: `${year}-${pad(first)}-01`, endDate: `${year}-${pad(last)}-${pad(lastDay)}` };
 }
@@ -264,16 +266,8 @@ export function buildEcSalesList(input: {
 
 export type IntrastatFlow = 'dispatch' | 'arrival';
 
-/** The item's trade facts (InventoryItem.metadata.trade), saved from the item form. */
-export interface ItemTradeFacts {
-  /** Combined Nomenclature code, 8 digits */
-  commodityCode?: string;
-  /** Net mass of one unit, in grams */
-  netMassGrams?: number;
-}
-
 export function itemTradeFacts(item: EuReportItem | undefined): { commodityCode: string | null; netMassGrams: number | null } {
-  const trade = (item?.metadata?.trade || {}) as ItemTradeFacts;
+  const trade = (item?.metadata?.trade || {}) as ItemTrade;
   const code = typeof trade.commodityCode === 'string' ? trade.commodityCode.replace(/\s/g, '') : '';
   const mass = Number(trade.netMassGrams);
   return {
@@ -379,4 +373,26 @@ export function buildIntrastat(input: {
     totals[r.flow].netMassGrams += r.netMassGrams;
   }
   return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows: list, incomplete, totals };
+}
+
+// ---------------------------------------------------------------- CSV
+
+export const EC_SALES_LIST_CSV_HEADERS = ['Country', 'VAT number', 'Kind', 'Amount', 'Currency'];
+
+/**
+ * One line per customer and kind (goods, triangular, services, not classified), amounts in major
+ * units of the books' currency with the currency beside them. A plain layout, not an authority's
+ * upload format.
+ */
+export function ecSalesListCsvRows(report: Extract<EcSalesListResult, { status: 'ok' }>): Array<Array<string | number>> {
+  const kinds: Array<[keyof EcSalesListRow, string]> = [['goodsCents', 'goods'], ['triangularCents', 'triangular'], ['servicesCents', 'services'], ['unclassifiedCents', 'not classified']];
+  return report.rows.flatMap(row => kinds
+    .filter(([key]) => row[key] !== 0)
+    .map(([key, kind]) => [row.country, row.vatNumber, kind, minorToMajor(row[key] as number, report.booksCurrency), report.booksCurrency]));
+}
+
+export const INTRASTAT_CSV_HEADERS = ['Flow', 'Commodity code', 'Partner country', 'Value', 'Currency', 'Net mass (kg)', 'Quantity'];
+
+export function intrastatCsvRows(report: Extract<IntrastatResult, { status: 'ok' }>): Array<Array<string | number>> {
+  return report.rows.map(row => [row.flow, row.commodityCode, row.partnerCountry, minorToMajor(row.valueCents, report.booksCurrency), report.booksCurrency, row.netMassGrams / 1000, row.quantity]);
 }
