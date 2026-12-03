@@ -34,7 +34,12 @@ const EXECUTABLE_TYPES = new Set([
 
 /** How each recognised format starts (the file's own signature). */
 const SIGNATURES: Record<string, (b: Buffer) => boolean> = {
-  'application/pdf': b => b.subarray(0, 1024).includes(Buffer.from('%PDF-')),
+  // the header may follow a few junk bytes (the PDF spec allows up to 1,024), but never markup: a page
+  // with "%PDF-" in a comment is still a page (Codex on #1144)
+  'application/pdf': b => {
+    const at = b.subarray(0, 1024).indexOf(Buffer.from('%PDF-'));
+    return at >= 0 && !b.subarray(0, at).includes(0x3c);
+  },
   'image/png': b => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
   'image/jpeg': b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   'image/jpg': b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
@@ -48,6 +53,12 @@ function looksLikeProgram(b: Buffer): boolean {
   if (b.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) return true; // ELF
   const magic = b.length >= 4 ? b.readUInt32BE(0) : 0;
   return [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe].includes(magic); // Mach-O / universal
+}
+
+/** Whatever it says it is, a file that opens like a page is a page (a PDF or image never starts with "<"). */
+function startsLikePage(b: Buffer): boolean {
+  const head = b.subarray(0, 512).toString('latin1').replace(/^\uFEFF/, '').trimStart();
+  return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml)\b/i.test(head);
 }
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
@@ -102,7 +113,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   // a real PDF, image or Office/zip file is identified by its own signature; anything else (text, CSV,
   // an unknown type) is read as text, and a page or script hidden in it is refused
   const knownBinary = Boolean(signature) || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
-  if (!knownBinary && looksLikePageOrScript(bytes)) {
+  if (startsLikePage(bytes) || (!knownBinary && looksLikePageOrScript(bytes))) {
     throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');
   }
 }

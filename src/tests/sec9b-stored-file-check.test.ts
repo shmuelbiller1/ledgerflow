@@ -25,6 +25,11 @@ test('a file that lies about being a PDF or an image is refused', () => {
   refused(() => assertStorableFile(dataUrl('application/pdf', 'just text')), /says it is PDF/);
   refused(() => assertStorableFile(dataUrl('image/png', JPEG)), /says it is PNG/);
   refused(() => assertStorableFile(dataUrl('image/jpeg', PNG)), /says it is JPEG/);
+  // a page hiding "%PDF-" in a comment is still a page (Codex on #1144)
+  refused(() => assertStorableFile(dataUrl('application/pdf', '<!doctype html><html><script>alert(1)</script></html><!--%PDF-1.7-->')), /PDF|web page/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', '<svg/onload=alert(1)>%PDF-1.4')), /PDF|web page/);
+  // a real PDF may still have a few plain bytes before its header
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([Buffer.from([0, 0, 0]), PDF]))));
 });
 
 test('pages, SVG and scripts are refused whatever they are called', () => {
