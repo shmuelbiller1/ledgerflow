@@ -90,6 +90,9 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
 }
 
 const EXCLUDING = /\s(?:excluding|exclude|except(?: for)?|other than|without|apart from|but not|not counting|minus|ללא|בלי|למעט)\s/;
+// Hebrew words are whole words between spaces (\b only knows Latin letters)
+const HE_SPEND = ['הוצאה', 'הוצאות', 'הוצאנו', 'שילמנו', 'עלות', 'עלויות'];
+const HE_EARN = ['הכנסה', 'הכנסות', 'הרווחנו', 'מכירות', 'מכרנו'];
 const SPEND = /\b(spend|spent|spending|cost|costs|expense|expenses|paid|pay for)\b/;
 const EARN = /\b(earn|earned|income|revenue|revenues|sales|sold|made)\b/;
 
@@ -128,7 +131,7 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const cut = EXCLUDING.exec(` ${rest} `);
   const leftOut = cut ? nameAccounts(` ${rest} `.slice(cut.index + cut[0].length)) : [];
   const named = nameAccounts(leftOut.length && cut ? ` ${rest} `.slice(0, cut.index) : rest);
-  const sense: AskReading['sense'] = SPEND.test(q) ? 'spent' : EARN.test(q) ? 'earned' : 'net';
+  const sense: AskReading['sense'] = SPEND.test(q) || HE_SPEND.some(w => has(q, w)) ? 'spent' : EARN.test(q) || HE_EARN.some(w => has(q, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {
     const type = sense === 'spent' ? ['expense', 'cost_of_goods'] : ['income'];

@@ -76,6 +76,9 @@ describe('Reading the question', () => {
     assert.deepEqual(spent.understood.accounts, ['all expense accounts', 'not Utilities']);
     assert.deepEqual(readQuestion('costs except for rent and electricity', ctx).filter?.accountIds.sort(), ['util', 'water']);
     assert.deepEqual(readQuestion('utilities ללא water', ctx).filter?.accountIds.sort(), ['elec', 'util'], 'Hebrew "without"');
+    const he = readQuestion('הוצאות ללא rent', ctx);
+    assert.deepEqual([he.sense, he.filter?.accountIds.sort()], ['spent', ['elec', 'util', 'water']], 'Hebrew "expenses without Rent"');
+    assert.equal(readQuestion('הכנסות ב-2026', ctx).sense, 'earned');
     // "without" followed by no account is not an exclusion: the accounts after it still count
     assert.deepEqual(readQuestion('rent without receipts', ctx).filter?.accountIds, ['rent']);
     assert.deepEqual(readQuestion('electricity spending without water', ctx).filter?.accountIds, ['elec']);
