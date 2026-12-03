@@ -87,6 +87,8 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     { label: 'Vendor withholding', componentName: 'VendorWithholdingView' },
     { label: 'Discount Mismatch Review', componentName: 'DiscountMismatchView' },
     { label: 'Registration Threshold Watch', componentName: 'RegistrationThresholdWatchReportView' },
+    { label: 'EC Sales List', componentName: 'EcSalesListReportView' },
+    { label: 'Intrastat', componentName: 'IntrastatReportView' },
     { label: 'Budget vs Actual', componentName: 'BudgetActualReportView' },
     { label: 'Sales by Item', componentName: 'SalesByItemReportView' },
     { label: 'Purchase Trends by Vendor', componentName: 'PurchaseTrendsView' },

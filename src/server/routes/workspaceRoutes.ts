@@ -46,6 +46,7 @@ import {
 } from '../commands/workspaceAdmin';
 import { emailRouter } from './emailRoutes';
 import { taxRouter } from './taxRoutes';
+import { euTradeReportRouter } from './euTradeReportRoutes';
 import { brandingProfilesRouter, brandingRouter } from './brandingRoutes';
 import { contactMergeRouter } from './contactMergeRoutes';
 import { numberingRouter } from './numberingRoutes';
@@ -154,6 +155,8 @@ workspaceRouter.use('/:workspaceId/return-authorizations', requireWorkspaceRole(
 workspaceRouter.use('/:workspaceId/emails', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), emailRouter);
 // Tax returns: members see them; filing checks owner/accountant in taxReturnService.ts
 workspaceRouter.use('/:workspaceId/tax-returns', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), taxRouter);
+// T-10 / T-11: EC Sales List and Intrastat, read-only
+workspaceRouter.use('/:workspaceId/eu-reports', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), euTradeReportRouter);
 workspaceRouter.use('/:workspaceId/branding-profiles', requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter);
 workspaceRouter.use('/:workspaceId/branding', requireWorkspaceRole(['owner', 'accountant']), brandingRouter);
 // Spread an invoice's income over months (K-16); before the bad-debt mount, whose role check covers every /invoices path

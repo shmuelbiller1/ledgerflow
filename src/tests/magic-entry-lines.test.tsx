@@ -30,7 +30,18 @@ async function openAndParse(sentence = SENTENCE) {
   fireEvent.change(screen.getByLabelText('Describe the transaction'), { target: { value: sentence } });
   await act(async () => { await new Promise(r => setTimeout(r, 900)); }); // the window parses after 800 ms
 }
-const save = () => act(async () => { fireEvent.click(screen.getByText(/Looks Right - Save It/)); });
+// EU-B6: with no rule or history the window asks for the account (and here the money account: the text says
+// "card" and these books have none), so the person picks Office supplies and Checking before saving
+const chooseAccounts = (account = 'office', money = 'cash') => act(async () => {
+  const pick = screen.queryByLabelText('Account for the entry');
+  if (pick) fireEvent.change(pick, { target: { value: account } });
+  const from = screen.queryByLabelText('Bank, cash or card account for the entry');
+  if (from) fireEvent.change(from, { target: { value: money } });
+});
+const save = async () => {
+  await chooseAccounts();
+  await act(async () => { fireEvent.click(screen.getByText(/Looks Right - Save It/)); });
+};
 
 describeSaveFailures({
   name: 'quick entry (MagicEntry)',
@@ -65,6 +76,42 @@ describe('quick entry: what it sends', () => {
     const lines = (sent[0].body as { transaction: { lines: { accountId: string; amountCents: number }[] } }).transaction.lines;
     assert.deepEqual(lines.map(l => [l.accountId, l.amountCents]), [['office', 8000], ['cash', -8000]]);
     assert.ok(toasts.of('success').some(t => /Transaction added/.test(t)));
+  });
+
+  test('EU-B6: nothing known — the window asks for the account, shows where it posts, and sends nothing until chosen', async () => {
+    const toasts = captureToasts();
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    await openAndParse('paid $80 lunch yesterday');
+    assert.match(screen.getByTestId('magic-entry-preview').textContent || '', /choose the account/);
+    assert.ok(screen.getByText(/Which account is/), 'it asks instead of guessing');
+    await act(async () => { fireEvent.click(screen.getByText(/Looks Right - Save It/)); });
+    await settle();
+    assert.equal(server.saves().length, 0, 'nothing posted before the person chose');
+    assert.ok(toasts.of('error').some(t => /Which account is/.test(t)));
+    await act(async () => { fireEvent.change(screen.getByLabelText('Account for the entry'), { target: { value: 'office' } }); });
+    // the only bank account is used, and the preview says so before saving
+    assert.match(screen.getByTestId('magic-entry-preview').textContent || '', /^Office supplies · .*80\.00 from Checking$/);
+    await act(async () => { fireEvent.click(screen.getByText(/Looks Right - Save It/)); });
+    await settle();
+    const lines = (server.saves()[0].body as { transaction: { lines: { accountId: string; amountCents: number }[] } }).transaction.lines;
+    assert.deepEqual(lines.map(l => [l.accountId, l.amountCents]), [['office', 8000], ['cash', -8000]]);
+  });
+
+  test("EU-B6: the payee's history chooses the account, never the first expense account in the chart", async () => {
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    const { makeTransaction, makeChartAccount } = await import('./fixtures');
+    const hosting = makeChartAccount({ workspaceId: 'component-workspace', id: 'hosting', code: '6100', name: 'Hosting', type: 'expense', category: 'Expense' });
+    const earlier = (n: number) => makeTransaction({ id: `h${n}`, workspaceId: 'component-workspace', description: 'Acme Hosting', payee: 'Acme Hosting', status: 'completed', totalAmountCents: 4000,
+      lines: [{ accountId: 'hosting', accountName: 'Hosting', amountCents: 4000 }, { accountId: 'cash', amountCents: -4000 }] });
+    await openAndParse('paid $40 @Acme Hosting');
+    act(() => { useLedgerStore.setState({ accounts: [...standardChart(), hosting], transactions: [earlier(1), earlier(2), earlier(3)] }); });
+    assert.match(screen.getByTestId('magic-entry-preview').textContent || '', /^Hosting · /);
+    assert.equal(screen.queryByLabelText('Account for the entry'), null, 'nothing to ask');
+    await act(async () => { fireEvent.click(screen.getByText(/Looks Right - Save It/)); });
+    await settle();
+    const tx = (server.saves()[0].body as { transaction: { payee?: string; lines: { accountId: string }[] } }).transaction;
+    assert.deepEqual(tx.lines.map(l => l.accountId), ['hosting', 'cash']);
+    assert.equal(tx.payee, 'Acme Hosting');
   });
 
   test('a sentence with no amount is not sent; the user is told to enter one', async () => {
@@ -117,6 +164,21 @@ describe('quick entry: what it sends', () => {
     await settle();
     assert.equal(server.saves().length, 0);
     assert.ok(toasts.of('error').some(t => /in EUR but your books are in USD/.test(t)));
+  });
+
+  // Codex on #1137: the local parser reads "Amazon" as the payee. Before, it was dropped, so the plan took the
+  // merchant's name for the Amazon card and paid from it without asking; now it asks, and the payee is saved.
+  test('EU-B6: the payee the local parser reads is the merchant, never the money account', async () => {
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    await openAndParse('paid Amazon 40 hosting');
+    await act(async () => {
+      useLedgerStore.setState({ accounts: [...standardChart(), { ...standardChart().find(a => a.id === 'cash')!, id: 'amazoncard', code: '2110', name: 'Amazon Credit Card', type: 'liability', category: 'Credit Card' }] });
+    });
+    assert.ok(screen.queryByLabelText('Bank, cash or card account for the entry'), 'it asks which account paid, never the Amazon card by name');
+    await save();
+    await settle();
+    const tx = (server.saves()[0].body as { transaction: { payee?: string; lines: { accountId: string }[] } }).transaction;
+    assert.deepEqual([tx.payee, tx.lines.map(l => l.accountId)], ['Amazon', ['office', 'cash']]);
   });
 
   test('an inactive account is never chosen for the entry', async () => {

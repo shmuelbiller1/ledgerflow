@@ -73,6 +73,11 @@ const cardFields = {
     .refine(levels => Object.keys(levels).length <= 200, 'At most 200 locations').optional(),
   /** the defaults a sale of this item starts with; `null` takes them away, absent leaves them as they were */
   documentDefaults: z.record(z.string(), z.unknown()).nullable().optional(),
+  /** T-11: the item's trade facts for Intrastat (`metadata.trade`); `null` takes them away, absent leaves them */
+  trade: z.object({
+    commodityCode: z.string().trim().regex(/^\d{8}$/, 'A commodity code is 8 digits').optional(),
+    netMassGrams: z.number().positive().max(100_000_000).optional(),
+  }).strict().nullable().optional(),
   tags: z.array(text(40)).max(40).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 };
@@ -130,13 +135,18 @@ function stockedStandardRefusal(ctx: CommandContext, existing: ItemRow | undefin
 }
 
 function cardPatch(input: SaveInput, existing?: ItemRow): Record<string, unknown> {
-  const { id: _id, documentDefaults, ...rest } = input;
+  const { id: _id, documentDefaults, trade, ...rest } = input;
   const patch: Record<string, unknown> = { ...rest };
-  if (documentDefaults !== undefined) {
-    const { documentDefaults: _previous, ...metadata } = existing?.metadata || {};
+  if (documentDefaults !== undefined || trade !== undefined) {
     // merged here rather than with a dotted key: the whole metadata object is written, so a key this command does
     // not know about is kept instead of being dropped by the patch
-    patch.metadata = documentDefaults === null ? metadata : { ...metadata, documentDefaults };
+    const metadata: Record<string, unknown> = { ...(existing?.metadata || {}) };
+    for (const [key, value] of [['documentDefaults', documentDefaults], ['trade', trade]] as const) {
+      if (value === undefined) continue;
+      if (value === null || (key === 'trade' && Object.keys(value).length === 0)) delete metadata[key];
+      else metadata[key] = value;
+    }
+    patch.metadata = metadata;
   }
   return patch;
 }

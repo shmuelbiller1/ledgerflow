@@ -9,6 +9,13 @@ removed from this list.
 
 Last updated: 2026-12-03.
 
+## 3 Dec — saved facts, Ask the books, the assistant in Hebrew (PRs #1142 and #1143; defaults taken)
+
+- **A migration to apply after #1142 merges:** `20261203030000_workspace_fact_sources.sql` lets the server (only) save the facts of the books and of label values (C-56, AI #2's note of 2 Dec). It is safe to run twice. Until it is applied, saving facts answers an error; nothing else is affected. Applied with the support-ticket migration below by the next session that has the Supabase connector.
+- **Bundle budget raised (#1143):** all JavaScript together, including the parts that only load when a screen opens, was 3,195 of 3,200 KB. The assistant in Hebrew adds 7.3 KB (loaded only when the assistant opens), so the total budget is now 3,300 KB. What a person downloads to open the app is unchanged (329.5 of 360 KB). Default: raised; say if you would rather we cut something instead.
+- **The assistant in Hebrew (#1143):** every screen string is Hebrew. What the model writes, and the one-line preview of each drafted step (written by the server), stay in the language they were written in. Default: left as is; translating step previews would need the server to know the reader's language.
+- **Ask the books (#1142):** "excluding / except / other than / without" (and ללא / בלי / למעט) now leaves those accounts out, and Hebrew words for expenses and income are understood.
+
 ## 3 Dec — EC Sales List and Intrastat (PR #1135) and the consignment design (defaults taken)
 
 - **Which country's file layout for the EC Sales List?** The report downloads a plain CSV (country, VAT number, kind, amount, currency), not a tax office's upload file. I didn't want to guess a format nobody has checked. *Default:* plain CSV. Name a country (e.g. Germany's ZM, France's DES) and I'll add that layout.
@@ -978,3 +985,16 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 - **What changed:** if your laptop sleeps or your phone locks while Flo is answering, Flo now shows "the connection dropped, Flo is still answering" and the answer appears when you are back online, instead of an error.
 - **Default used:** the finished answer is kept on the server for **one hour**, for the person who asked only, **even when Flo memory is off** (it is a delivery buffer, not memory). It is deleted after an hour, and with account or workspace deletion. Say if you want it kept only when memory is on.
 - **Database step:** migration `20261203010000_assistant_turn_results.sql` (one new table, `assistant."turnResults"`, server-only). **If it is not applied yet**, Flo still answers normally; only the recovery after a dropped connection is off (the server logs a warning). **Applied to Supabase on 3 Dec 2026 (01:40 UTC) by Claude.**
+
+## Lock your own accounts (3 Dec 2026, about 20 minutes) — the biggest security step left, and only you can do it
+Most real break-ins come from a stolen owner password, not from the code. Use an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar) — not SMS — and save each site's recovery codes somewhere safe (a password manager, or printed).
+
+1. **Your email account first** (it can reset every other password): Google → Manage your Google Account → Security → 2-Step Verification → turn on; add an authenticator app.
+2. **GitHub:** Settings → Password and authentication → Two-factor authentication → Enable. Then protect `main`: the repository → Settings → Branches (or Rules → Rulesets) → add a rule for `main`: require a pull request before merging and block force pushes. *Default meanwhile:* the AIs already work this way; the rule just enforces it.
+3. **Vercel:** Account Settings → Authentication → Two-Factor Authentication → Enable.
+4. **Supabase:** Account → Security (or Account preferences → Multi-factor authentication) → Add an authenticator app.
+5. **Stripe:** Settings → Personal details → Two-step authentication → Add an authenticator app.
+6. **Plaid and the AI provider** (the account whose key is in Vercel): turn on two-step the same way.
+7. **Passwords:** a different long password for each of these, kept in a password manager.
+
+When done, tell Claude; nothing else needs to change in the app.

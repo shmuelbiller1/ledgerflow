@@ -107,6 +107,8 @@ export async function saveInventoryItem(workspaceId: string, row: Record<string,
   for (const key of SERVER_OWNED_ITEM_KEYS) delete input[key];
   // the card's sale defaults live in `metadata.documentDefaults`; the command takes them as one field
   if (metadata && 'documentDefaults' in metadata) input.documentDefaults = metadata.documentDefaults ?? null;
+  // T-11: commodity code and net mass for Intrastat, also one field
+  if (metadata && 'trade' in metadata) input.trade = metadata.trade ?? null;
   return runNamedCommand<{ id: string }>('inventoryitem.save', input, { workspaceId });
 }
 

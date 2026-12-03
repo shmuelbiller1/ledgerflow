@@ -156,12 +156,21 @@ export function monthBoundsISO(ymd: string): { start: string; end: string } {
   return { start, end: addToDateISO(addToDateISO(start, { months: 1 }), { days: -1 }) };
 }
 
+// R-5: building an Intl.DateTimeFormat only to read the zone's name cost about 0.15 ms a date, and the review
+// signals parse every date of the year (Inbox: 800 of 1,400 ms on 4,880 entries). The name is kept within one
+// clock second and while TZ is unchanged where there is a process (tests and the server change it at run time),
+// so a browser that moves to another zone (a laptop that travels) reads the new one a second later at most.
+let systemZone: { tz: string; key: string } | undefined;
 function resolvedSystemTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
+  const key = `${typeof process === 'undefined' ? '' : process.env.TZ}${Math.floor(Date.now() / 1000)}`;
+  if (systemZone?.key !== key) {
+    let tz = 'UTC';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
+    } catch { /* the zone stays UTC */ }
+    systemZone = { tz, key };
   }
+  return systemZone.tz;
 }
 
 /**
