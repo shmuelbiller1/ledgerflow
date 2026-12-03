@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertStorableFile, StoredFileRefused } from '../server/services/storedFileCheck';
+import { assertStorableFile, assertStorableName, StoredFileRefused } from '../server/services/storedFileCheck';
 
 const dataUrl = (type: string, bytes: Buffer | string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -74,12 +74,18 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   refused(() => assertStorableFile(dataUrl('text/plain', zipPage)), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('application/zip', zipPage)), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('image/png', Buffer.concat([PNG, Buffer.from('<script>x()</script>')]))), /web page or a script/);
-  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, Buffer.from('<iframe src=//evil>')]))), /web page or a script/);
+  // (a "PDF" without its end marker is not a real PDF: still scanned)
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from('<iframe src=//evil>')]))), /web page or a script/);
   // a text-declared file is read as text whatever its first bytes are
   refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('<a href=x>pay</a>')]))), /web page or a script/);
   // e-mail addresses in angle brackets are fine; a tag next to one is not
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', 'name,email\nJohn,John <john@example.com>\n')));
   refused(() => assertStorableFile(dataUrl('text/csv', 'John <john@example.com><img src=x onerror=1>')), /web page or a script/);
+  // a real PDF that quotes markup in its text is kept (Codex on #1144)
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', '%PDF-1.4\n1 0 obj\nBT (Example <script> tag) Tj ET\nendobj\ntrailer\n%%EOF\n')));
+  // only real e-mail syntax is exempt, never a tag with a handler (Codex on #1144)
+  refused(() => assertStorableFile(dataUrl('text/plain', 'note<body/onload=alert(1)//@x>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', 'a <img src=x onerror=1 a@b.co>')), /web page or a script/);
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
@@ -99,4 +105,13 @@ test('only base64 data addresses and https links are accepted', () => {
     assert.throws(() => assertStorableFile(bad), StoredFileRefused, bad);
   }
   refused(() => assertStorableFile('data:application/pdf;base64,'), /empty/);
+});
+
+test('names that would run when opened are refused, whatever the content', () => {
+  for (const name of ['invoice.html', 'receipt.pdf.htm', 'logo.SVG', 'data.xml', 'pay.js', 'setup.exe', 'run.bat', 'go.ps1', 'x.hta', 'trailing.html. ']) {
+    assert.throws(() => assertStorableName(name), StoredFileRefused, name);
+  }
+  for (const name of ['receipt.pdf', 'scan.jpeg', 'books.xlsx', 'statement.csv', 'notes.txt', 'no extension', 'html']) {
+    assert.doesNotThrow(() => assertStorableName(name), name);
+  }
 });

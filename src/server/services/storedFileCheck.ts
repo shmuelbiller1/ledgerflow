@@ -81,9 +81,12 @@ function startsLikePage(b: Buffer): boolean {
 /** An unmistakable page or script anywhere in the bytes: refused in every file, whatever its format. */
 const UNMISTAKABLE_PAGE = /<(?:!doctype\s+html|html|script|svg|iframe)[\s>/]/i;
 
-function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'known-binary'): boolean {
+function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'known-binary' | 'real-pdf'): boolean {
   // The whole file is read, never only a prefix: padding cannot push markup out of view (Codex on #1144).
   // NUL bytes are dropped, so a UTF-16 page without a mark still reads as a page.
+  // A real PDF (its header first, its end marker last) shows text that may quote "<script>" on a page; that
+  // is ink, not markup (Codex on #1144). Its download name is checked separately.
+  if (mode === 'real-pdf') return false;
   const text = textHead(b, b.length).replace(/\0/g, '');
   // No format earns a pass: a real PDF, image or compressed Office file never carries these tags in the
   // clear, and a fake one (a page behind "PK\x03\x04" or "%PDF-") is refused here (Codex on #1144).
@@ -96,7 +99,9 @@ function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'k
   if (mode === 'known-binary') return false;
   if (mode === 'unknown' && !readsAsText(text.slice(0, 2048))) return false;
   // an e-mail address in angle brackets (John <john@example.com>) is not a tag to a browser
-  return /<[a-z!?/]/i.test(text.replace(/<[^<>\s@]+@[^<>\s@]+>/g, ''));
+  // only real address syntax: letters, digits and . _ % + - around one @ and a dotted domain — never
+  // "/", "=", "(" or spaces, so <body/onload=alert(1)//@x> stays a tag (Codex on #1144)
+  return /<[a-z!?/]/i.test(text.replace(/<[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+>/gi, ''));
 }
 
 /** Mostly printable characters: a text file, not a binary one that happens to contain "<a". */
@@ -117,6 +122,24 @@ const EICAR_MARK = ['EICAR', 'STANDARD', 'ANTIVIRUS', 'TEST', 'FILE'].join('-');
  * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns quietly
  * when it may. `declaredType` is the `mimeType` the caller sent alongside, checked the same way.
  */
+/**
+ * File names a browser or the operating system would run rather than show. Refused whatever the
+ * content is, so a download can never open as a page or a program even if a file slipped past the
+ * content checks.
+ */
+const EXECUTABLE_EXTENSIONS = new Set([
+  'html', 'htm', 'xhtml', 'shtml', 'mht', 'mhtml', 'svg', 'svgz', 'xml', 'xsl', 'xslt', 'js', 'mjs', 'cjs',
+  'hta', 'exe', 'dll', 'com', 'scr', 'msi', 'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'wsf', 'jar', 'sh', 'app', 'lnk',
+]);
+
+/** Throws when the file name ends in an extension that would run (`invoice.pdf.html` included). */
+export function assertStorableName(name: string): void {
+  const ext = name.trim().toLowerCase().replace(/[\s.]+$/, '').split('.').pop() ?? '';
+  if (name.includes('.') && EXECUTABLE_EXTENSIONS.has(ext)) {
+    throw new StoredFileRefused(`Files ending in .${ext} cannot be kept, because they could run when opened. Save it as a PDF or an image instead.`);
+  }
+}
+
 export function assertStorableFile(fileUrl: string, declaredType?: string | null): void {
   const value = fileUrl.trim();
   const declared = (declaredType || '').trim().toLowerCase().split(';')[0];
@@ -158,7 +181,9 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
     || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) // zip: xlsx, docx, odt
     || bytes.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])); // old xls, doc
   const declaredText = type.startsWith('text/') || declared.startsWith('text/');
-  const mode = declaredText ? 'declared-text' : knownBinary ? 'known-binary' : 'unknown';
+  const realPdf = type === 'application/pdf' && Boolean(signature)
+    && bytes.subarray(Math.max(0, bytes.length - 2048)).includes(Buffer.from('%%EOF'));
+  const mode = declaredText ? 'declared-text' : realPdf ? 'real-pdf' : knownBinary ? 'known-binary' : 'unknown';
   if (startsLikePage(bytes) || looksLikePageOrScript(bytes, mode)) {
     throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');
   }
