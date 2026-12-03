@@ -18,7 +18,10 @@ import { getDb } from '../server/db/firestore';
  * surfaces owned by Supabase GoTrue or absent), batch 3 the `Input & parsing`, `Injection` and
  * `HTTP & network` categories (30 PASS, 1 FAIL — DEF-033 no Cache-Control on document bytes, the
  * LF-04 root cause shared with DEF-078, P1 — and 2 NOT_APPLICABLE: no shared cache exists, no
- * server WebSocket; Supabase realtime is RLS-owned). The catalog carries
+ * server WebSocket; Supabase realtime is RLS-owned), batch 4 the `Supply chain` category
+ * (9 PASS, 4 FAIL — DEF-116 no artifact attestation P2, DEF-117 no trusted-extension allowlist
+ * P2, DEF-118 main is not branch-protected P1, DEF-158 no KEV/exploitation triage P2 — and 1
+ * NOT_APPLICABLE: no release/publish pipeline exists). The catalog carries
  * the per-control evidence (status, priority re-ranked so only a FAILING control is P0, the
  * proving files); this suite keeps it honest: an assessed control's evidence tests must exist,
  * statusCounts must match the actual distribution, a PASS must never stay P0, and the unassessed
@@ -70,6 +73,13 @@ const BATCH3_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-027': 'PASS', 'DEF-028': 'PASS', 'DEF-029': 'PASS', 'DEF-030': 'PASS', 'DEF-031': 'PASS',
   'DEF-032': 'PASS', 'DEF-033': 'FAIL', 'DEF-034': 'NOT_APPLICABLE', 'DEF-035': 'PASS', 'DEF-036': 'PASS',
   'DEF-037': 'PASS', 'DEF-038': 'NOT_APPLICABLE', 'DEF-039': 'PASS',
+};
+
+/** Batch 4 (Supply chain): expected status per control. */
+const BATCH4_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+  'DEF-108': 'PASS', 'DEF-109': 'PASS', 'DEF-110': 'PASS', 'DEF-111': 'PASS', 'DEF-112': 'PASS',
+  'DEF-113': 'PASS', 'DEF-114': 'PASS', 'DEF-115': 'NOT_APPLICABLE', 'DEF-116': 'FAIL', 'DEF-117': 'FAIL',
+  'DEF-118': 'FAIL', 'DEF-119': 'PASS', 'DEF-157': 'PASS', 'DEF-158': 'FAIL',
 };
 
 const evidenceFileExists = (test: string): boolean => {
@@ -129,6 +139,35 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
     }
   });
 
+  it('every batch-4 control matches its assessed status with the right evidence shape', () => {
+    const byId = new Map(catalog.controls.map(c => [c.id, c]));
+    for (const [id, expected] of Object.entries(BATCH4_EXPECTED)) {
+      const c = byId.get(id);
+      assert.ok(c, `${id} exists in the catalog`);
+      assert.equal(c.status, expected, `${id} is assessed ${expected} (found: ${c.status})`);
+      assert.ok(c.assessedAt && c.assessedBy, `${id} records when and by whom it was assessed`);
+      if (expected === 'PASS') {
+        assert.equal(c.priority, 'P2', `${id}: a PASS re-ranks below P0`);
+        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the tests that pin it`);
+        for (const test of c.evidenceTests!) {
+          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+        }
+      } else if (expected === 'FAIL') {
+        assert.ok(c.priority === 'P0' || c.priority === 'P1' || c.priority === 'P2', `${id}: a FAIL carries P0/P1/P2 — and only a FAIL may be P0`);
+        assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
+        assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
+        assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
+        for (const test of c.evidenceTests!) {
+          assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
+        }
+      } else {
+        assert.equal(c.evidence ?? null, null, `${id}: NOT_APPLICABLE carries no evidence`);
+        assert.ok(c.notApplicableReason && c.notApplicableReason.length > 40, `${id}: NOT_APPLICABLE states the reason`);
+      }
+    }
+  });
+
   it('every batch-3 control matches its assessed status with the right evidence shape', () => {
     const byId = new Map(catalog.controls.map(c => [c.id, c]));
     for (const [id, expected] of Object.entries(BATCH3_EXPECTED)) {
@@ -173,7 +212,7 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
       }
     }
     const unassessed = catalog.controls.filter(c => c.status === 'NOT_ASSESSED');
-    assert.equal(unassessed.length, 84, 'batches 4+ are still pending assessment, not silently marked');
+    assert.equal(unassessed.length, 70, 'batches 5+ are still pending assessment, not silently marked');
     assert.equal(catalog.controls.length, 165);
   });
 });

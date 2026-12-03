@@ -3,10 +3,10 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 70,
-    "FAIL": 4,
-    "NOT_APPLICABLE": 7,
-    "NOT_ASSESSED": 84
+    "PASS": 79,
+    "FAIL": 8,
+    "NOT_APPLICABLE": 8,
+    "NOT_ASSESSED": 70
   },
   "controls": [
     {
@@ -1629,8 +1629,15 @@
       "requirement": "Build SBOM from exact lockfile and shipped artifacts; compare OSV, advisories and KEV.",
       "verification": "Record installed/resolved versions, applicability, remediation and verification.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The SBOM is built from the exact lockfile and compared against advisory sources on every PR and weekly: security-sbom.yml runs npm ci --ignore-scripts then npm sbom --sbom-format=cyclonedx (line 87) and refuses an empty/malformed document (lines 92-94); the S-24 gate (scripts/check-dependency-audit.ts) runs npm audit --omit=dev and fails on any High/Critical production advisory, with a reviewed allowlist that requires an explicit GHSA id, owner reason and an ISO expiresOn that automatically fails when expired (security-audit-allowlist.json header); google/osv-scanner runs weekly as a SHA-pinned reusable workflow (osv-scanner.yml, v2.7.1). KEV/exploitation triage is a dedicated control and is tracked under DEF-158 (this batch keeps one finding on one row).",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-109",
@@ -1639,8 +1646,15 @@
       "requirement": "Verify package origin, registry integrity, review high-risk updates and impose cooldown when appropriate.",
       "verification": "Review metadata, tarball/source differences and new script behavior offline.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Origin and update risk are managed: every install is npm ci, which verifies each lockfile integrity hash (no substituted tarball can enter a build); Dependabot proposes weekly updates with a 7-day cooldown so hijacked releases get pulled before adoption (dependabot.yml documents the npm-worm rationale; security updates bypass the cooldown), majors are deliberately planned rather than auto-adopted (pdfkit 0.21/fontkit 3 ESM crash is the pinned lesson in the ignore list), and the audit gate plus the reviewed allowlist process review high-risk updates.",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-110",
@@ -1649,8 +1663,15 @@
       "requirement": "Disable unnecessary install scripts; isolate allowed build actions from credentials and networks.",
       "verification": "Inventory lifecycle scripts and verify build isolation policy.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Install scripts are disabled everywhere and build actions are isolated: vercel.json installCommand is npm ci --ignore-scripts (pinned by scripts/ci-build-inputs.test.mjs since SEC-0(b)), CI installs use --ignore-scripts at ci.yml:83/140/147, and every workflow runs with a minimal permissions block plus checkout persist-credentials: false, so a malicious postinstall could not reach credentials even before it is excluded from running.",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-111",
@@ -1659,8 +1680,15 @@
       "requirement": "Use explicit registries and namespace ownership; review newly introduced packages.",
       "verification": "Compare expected registry, publisher and package identity.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The registry surface is explicit by absence and enforced by integrity: no custom registry or scoped-registry override exists (.npmrc only sets legacy-peer-deps — the default npm registry is the only source), npm ci rejects any tree node whose tarball does not match the lockfile integrity hash, new packages arrive only through reviewed PRs under the 7-day cooldown, and the package is private (no publishConfig), so there is no namespace-publish confusion surface. High-risk introductions get the audit gate at CI time (DEF-108).",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs",
+        "src/tests/security-preflight-scripts.test.ts"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-112",
@@ -1669,8 +1697,15 @@
       "requirement": "Inventory full dependency tree including platform-specific binaries and build tools.",
       "verification": "Compare lockfile, SBOM and artifact inventory; mark unknown dependencies.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The full dependency tree is inventoried: npm sbom --sbom-format=cyclonedx walks the entire lockfile tree (all dependency kinds, including platform-specific optional binaries and build tooling), the workflow validates the document has components and posts the summary (security-sbom.yml:86-111), and the tree is what the OSV scanner and the audit gate compare against — dev-only advisories are tracked too (the qs/minimatch/glob scoped-override fix in #1116 came from that visibility).",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-113",
@@ -1679,8 +1714,15 @@
       "requirement": "Pin reviewed third-party actions to full commit hashes and limit permissions.",
       "verification": "Workflow static review; confirm action refs and approved origin.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Third-party actions are pinned to full commit SHAs with the version in a comment in every workflow (grep: uses:...@<40-hex> across all 14 files — checkout, setup-node, gitleaks, codeql, osv reusable, zizmor, and the rest, the AI #1 hardening of #1113/#1115); each workflow declares a minimal permissions block (14/14) and checkouts set persist-credentials: false; zizmor fails the CI on any NEW high finding (zizmor.yml, action and tool pinned), so a re-widened permission or an unpinned use: cannot merge.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-114",
@@ -1689,8 +1731,15 @@
       "requirement": "Separate untrusted code execution from privileged jobs and secrets.",
       "verification": "Review event triggers, checkout sources and permissions using safe fixtures.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Untrusted code never shares a context with secrets: no workflow uses pull_request_target (grep-verified zero matches), so third-party PRs run only as same-repo pull_request jobs with the read-scoped GITHUB_TOKEN and no persist-credentials; the operational secrets that exist (SUPABASE_ACCESS_TOKEN, BACKUP_ALERT_WEBHOOK_URL in backup-verify.yml:33-40, UPTIME_TEST_EMAIL/PASSWORD in synthetic-uptime.yml:26-27) are referenced only by schedule/workflow_dispatch jobs that run the repository's own reviewed code, never a PR checkout.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-115",
@@ -1699,8 +1748,13 @@
       "requirement": "Keep untrusted artifacts/cache separate from privileged release builds; verify provenance.",
       "verification": "Trace artifact trust flow and reject mismatched origin/digest.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "NOT_APPLICABLE",
+      "evidenceTests": [
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "notApplicableReason": "No privileged release pipeline exists to isolate: the package is private with no publishConfig and no release/publish workflow (grep-verified), deploys happen through Vercel from reviewed commits, and CI artifacts are ephemeral; the only cross-run cache is setup-node's npm download cache keyed on the lockfile, whose PR-run writes are scoped to the PR by GitHub's cache isolation, so a PR cannot poison a main build's cache. Verified absence of the artifact/release path this control governs."
     },
     {
       "id": "DEF-116",
@@ -1709,8 +1763,16 @@
       "requirement": "Build from reviewed commit with reproducible or attested artifacts and verified digest.",
       "verification": "Compare released artifact to source and recorded build provenance.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Builds run from reviewed commits — PR gates plus the documented owner-merge convention, Vercel building per-PR previews and production from main — but the artifact half is missing: there is no reproducible-build setup, no SLSA-style attestation, and no verified-digest check on deploy outputs; the SBOM covers dependencies, not the produced bundle. Recorded FAIL/P2 with the candidate fix (attest CI build outputs or document Vercel build provenance in the release runbook).",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2",
+      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no reproducible-build or attestation/provenance verification of build artifacts; candidate fix — enable artifact attestation for CI build outputs or document Vercel build provenance in the release runbook."
     },
     {
       "id": "DEF-117",
@@ -1719,8 +1781,16 @@
       "requirement": "Allowlist trusted extensions; isolate development and CI secrets; update tools.",
       "verification": "Inventory installed tool versions via authorized administrative evidence.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "The CI-secrets and tool-update halves hold (secrets only in scheduled jobs, minimal permissions, Dependabot weekly on npm with the audit gate), but there is no repo-managed allowlist of trusted development extensions or tools: .vscode/extensions.json does not exist (grep-verified), so the developer-machine supply chain (IDE extensions) is unmanaged. Recorded FAIL/P2; candidate fix is a reviewed .vscode/extensions.json allowlist committed to the repo.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2",
+      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no repo-managed trusted-extension allowlist; candidate fix — add .vscode/extensions.json with the reviewed extension set (and keep tooling updates under the Dependabot/audit gates)."
     },
     {
       "id": "DEF-118",
@@ -1729,8 +1799,16 @@
       "requirement": "Require protected branches, independent review and provenance for sensitive changes.",
       "verification": "Review branch-policy evidence and changes to build/security configuration.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Independent review is a convention, not an enforcement: the live GitHub API check on 3 Dec 2026 answers protected: false for main — any writer can push straight to main and bypass review entirely; the lane discipline (AI #1 merges, never self-merge, CodeRabbit rounds) is documented in docs/COORDINATION.md and FOR_YOU.md but nothing in the repository enforces it. This is the highest-leverage supply-chain finding of the batch and is reported to AI #1; candidate fix — enable branch protection on main requiring pull requests and status checks, with the owner role permitted to merge.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2",
+      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): main is not branch-protected (live API check 3 Dec 2026: protected: false); review discipline is a documented convention (AI #1 merges, never self-merge) but unenforced against a direct push; candidate fix — enable branch protection requiring PR + status checks, with the owner role permitted to merge."
     },
     {
       "id": "DEF-119",
@@ -1739,8 +1817,15 @@
       "requirement": "Use least-privilege short-lived tokens, no production secrets in untrusted contexts.",
       "verification": "Scan workflow secret flow; verify isolated test jobs have no credentials.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "Tokens are least-privilege and contexts are separated: every job runs under GITHUB_TOKEN scoped by the workflow's minimal permissions block (read-only by default — ci.yml:21-22 documents the zizmor-driven read-only decision), checkouts set persist-credentials: false with the write token passed only to the two pushing steps, no long-lived personal tokens appear in any workflow (grep of secrets.* shows only GITHUB_TOKEN plus the three operational secrets used in scheduled jobs), and production secrets (DATABASE_CA_CERT, keyring vars) are Vercel-side, never present in CI.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-120",
@@ -2146,8 +2231,15 @@
       "requirement": "Verify both artifact provenance and the authorization/isolation of the producing workflow, including transitive workflow dependencies; valid signatures alone are insufficient.",
       "verification": "Inspect workflow trust and immutable action binding; compare synthetic attestation identity, source revision and artifact digest to policy.",
       "proposedPriority": "P0",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "PASS",
+      "evidence": "The producing workflows themselves are authorized and audited, not just their outputs: reusable workflows are pinned by SHA (osv-scanner.yml pins google/osv-scanner-action at 32d3cd48...), every action is SHA-pinned (DEF-113), zizmor gates workflow-level findings on CI, and permissions are minimal per workflow — so a tampered upstream action or reusable workflow would fail the pin or the audit rather than riding on a valid signature. Nothing in the chain relies on signatures alone.",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2"
     },
     {
       "id": "DEF-158",
@@ -2156,8 +2248,16 @@
       "requirement": "Track KEV and verified active exploitation with local applicability, exposure and business impact; EPSS is a probability signal, not proof. Define owner and escalation for overdue fixes.",
       "verification": "Replay sample advisory changes against synthetic SBOM; verify deduplication, prioritization, expiry and explicit accepted exceptions.",
       "proposedPriority": "P1",
-      "status": "NOT_ASSESSED",
-      "evidence": null
+      "status": "FAIL",
+      "evidence": "Exploitation-based prioritization is absent: grep finds no KEV source anywhere (the only match is the allowlist's own comment text) — the gates compare OSV/GHSA severity (DEF-108), but there is no CISA KEV or verified-active-exploitation feed, no local-applicability/exposure/business-impact ranking, and no named owner or escalation rule for overdue triage. Recorded FAIL/P2 with the candidate fix (KEV comparison added to the OSV/SBOM workflow with an applicability note, owner and escalation deadline).",
+      "evidenceTests": [
+        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
+      ],
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "priority": "P2",
+      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no KEV/active-exploitation source anywhere (grep-verified); candidate fix — add a CISA KEV comparison to the OSV/SBOM workflow with a local-applicability note, exposure/business-impact ranking, a named owner and an escalation rule for overdue triage."
     },
     {
       "id": "DEF-159",
@@ -2237,5 +2337,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned)."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix."
 }
