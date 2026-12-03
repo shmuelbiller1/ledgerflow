@@ -84,6 +84,15 @@ describe('Reading the question', () => {
     assert.deepEqual(readQuestion('electricity spending without water', ctx).filter?.accountIds, ['elec']);
     // leaving out the only account named leaves nothing, said rather than guessed
     assert.match(String(readQuestion('rent excluding rent', ctx).problem), /Name an account/);
+    // an account whose own name says "excluding" is one name, not a cut (Codex on #1142)
+    const vat: ChartAccount[] = [
+      makeChartAccount({ id: 'sxv', name: 'Sales excluding VAT', type: 'income' }),
+      makeChartAccount({ id: 'svc', name: 'Services', type: 'income' }),
+      makeChartAccount({ id: 'vat', name: 'VAT', type: 'liability' }),
+    ];
+    const own = readQuestion('"Sales excluding VAT" in 2026', { ...ctx, accounts: vat });
+    assert.deepEqual([own.filter?.accountIds, own.understood.accounts], [['sxv'], ['Sales excluding VAT']]);
+    assert.deepEqual(readQuestion('income excluding sales excluding vat in 2026', { ...ctx, accounts: vat }).filter?.accountIds, ['svc']);
   });
 
   test('periods, in the fiscal year when it starts later; none named is this year so far, and said', () => {

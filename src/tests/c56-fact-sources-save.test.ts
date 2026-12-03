@@ -27,10 +27,18 @@ describe('C-56: the check', () => {
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'shoeSize', value: '9' }] })), /unknown attribute "shoeSize"/);
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'legalForm', value: ' ' }] })), /legalForm needs a value/);
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'state', value: 'TX', validFrom: '1/1/2026' }] })), /validFrom is a date/);
+    for (const day of ['2026-02-31', '2026-13-01', '2025-02-29']) assert.match(String(factSourcesProblem({ books: [{ attribute: 'state', value: 'TX', validTo: day }] })), /validTo is a date/, `${day} is no day`);
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'state', value: 'TX', validFrom: '2026-02-01', validTo: '2026-01-01' }] })), /validFrom is after validTo/);
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'legalForm', value: 'llc', evidence: { kind: 'declared', verify: true } }] })), /a declared fact cannot be verified/);
     assert.match(String(factSourcesProblem({ books: [{ attribute: 'legalForm', value: 'llc', evidence: { kind: 'rumour' } }] })), /evidence is declared, a document/);
     assert.match(String(factSourcesProblem({ labels: { 'no colon': [] } })), /not a label value key/);
+    // label IDs as the dimension commands accept them: any script, up to 120 characters each (Codex on #1142)
+    assert.equal(factSourcesProblem({ labels: { 'world:חברה': [{ attribute: 'country', value: 'IL' }], [`${'d'.repeat(120)}:x`]: [] } }), null);
+    assert.match(String(factSourcesProblem({ labels: { [`${'d'.repeat(121)}:x`]: [] } })), /not a label value key/);
+    assert.match(String(factSourcesProblem({ labels: { 'world:a/b': [] } })), /not a label value key/);
+    // a list where a word belongs is refused, never read as the word (Codex on #1142)
+    assert.match(String(factSourcesProblem({ books: [{ attribute: 'legalForm', value: 'llc', evidence: { kind: ['declared'], verify: true } }] })), /evidence is declared, a document/);
+    assert.match(String(factSourcesProblem({ books: [{ attribute: ['registration'], value: 'x' }] })), /unknown attribute/);
   });
 
   test("the stamp is the server's: asked for, kept while unchanged, dropped when edited, never taken from the browser", () => {
