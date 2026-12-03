@@ -11,14 +11,14 @@ const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04, 20, 0, 0, 0]); // xlsx / docx
 const refused = (fn: () => void, pattern: RegExp) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message));
 
 test('real PDFs, images, Office files, CSV and https links are kept', () => {
-  assertStorableFile(dataUrl('application/pdf', PDF), 'application/pdf');
-  assertStorableFile(dataUrl('image/png', PNG));
-  assertStorableFile(dataUrl('image/jpeg', JPEG), 'image/jpeg');
-  assertStorableFile(dataUrl('image/webp', WEBP));
-  assertStorableFile(dataUrl('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ZIP));
-  assertStorableFile(dataUrl('text/csv', 'date,amount\n2026-12-01,120.00\n'));
-  assertStorableFile(dataUrl('application/octet-stream', Buffer.from([1, 2, 3, 4])));
-  assertStorableFile('https://files.example.com/receipt.pdf', 'application/pdf');
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', PDF), 'application/pdf'));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('image/png', PNG)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('image/jpeg', JPEG), 'image/jpeg'));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('image/webp', WEBP)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ZIP)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', 'date,amount\n2026-12-01,120.00\n')));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', Buffer.from([1, 2, 3, 4]))));
+  assert.doesNotThrow(() => assertStorableFile('https://files.example.com/receipt.pdf', 'application/pdf'));
 });
 
 test('a file that lies about being a PDF or an image is refused', () => {
