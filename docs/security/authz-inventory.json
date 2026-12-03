@@ -9327,6 +9327,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
         "src/tests/accountant-queue.test.tsx",
@@ -18114,6 +18115,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -42749,6 +42751,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
         "src/tests/accountant-queue.test.tsx",
