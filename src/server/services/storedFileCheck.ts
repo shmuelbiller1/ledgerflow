@@ -78,12 +78,24 @@ function startsLikePage(b: Buffer): boolean {
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
 function looksLikePageOrScript(b: Buffer): boolean {
-  // case-insensitive on purpose: <SCRIPT>, <Svg> and <!DocType HTML> are the same thing to a browser
-  const head = textHead(b, 2048).trimStart();
-  return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml[^>]*>\s*<svg)\b/i.test(head)
-    || /<(?:script|svg|html|iframe|object|embed)[\s>/]/i.test(head)
-    // an inline handler on any tag (<img onerror=…>, <body onload=…>) runs as soon as the page opens
-    || /<[a-z][^>]*\son[a-z]+\s*=/i.test(head);
+  // NUL bytes are dropped (a UTF-16 page without a mark still reads as a page)
+  const head = textHead(b, 2048).replace(/\0/g, '');
+  if (!readsAsText(head)) return false;
+  // Any markup at all in a text file is refused: "<" followed by a letter, "!", "?" or "/". A blocklist of
+  // tags kept being bypassed (Codex on #1144); a receipt note, a CSV or a statement never needs a tag, and
+  // "< 500" or "<5 items" are still fine.
+  return /<[a-z!?/]/i.test(head);
+}
+
+/** Mostly printable characters: a text file, not a binary one that happens to contain "<a". */
+function readsAsText(head: string): boolean {
+  if (!head) return false;
+  let control = 0;
+  for (const ch of head) {
+    const code = ch.charCodeAt(0);
+    if (code < 0x20 && ch !== '\t' && ch !== '\n' && ch !== '\r' && ch !== '\f') control++;
+  }
+  return control / head.length < 0.05;
 }
 
 /** The standard antivirus test file (EICAR): refused so a scanner test behaves like a real find. */
@@ -129,7 +141,9 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   }
   // a real PDF, image or Office/zip file is identified by its own signature; anything else (text, CSV,
   // an unknown type) is read as text, and a page or script hidden in it is refused
-  const knownBinary = Boolean(signature) || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  const knownBinary = Boolean(signature)
+    || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) // zip: xlsx, docx, odt
+    || bytes.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])); // old xls, doc
   if (startsLikePage(bytes) || (!knownBinary && looksLikePageOrScript(bytes))) {
     throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');
   }

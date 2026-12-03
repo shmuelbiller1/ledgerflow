@@ -57,6 +57,14 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   // an odd trailing byte does not make UTF-16 unreadable (Codex on #1144)
   refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(page, 'utf16le').swap16(), Buffer.from([0])]))), /web page or a script/);
   refused(() => assertStorableFile(dataUrl('text/plain', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(page, 'utf16le'), Buffer.from([0])]))), /web page or a script/);
+  // any markup in a text file is refused — a blocklist of tags kept being bypassed
+  refused(() => assertStorableFile(dataUrl('text/plain', 'note: <math><mtext><table><mglyph><style><img src=x onerror=1>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', '<a href="javascript:alert(1)">pay</a>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/plain', Buffer.from('<html><body>x</body></html>', 'utf16le'))), /web page or a script/);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('text/plain', 'Paid <5 items, total < 500.00 USD')));
+  // a binary file that happens to contain "<a" is not text (old Office files are recognised outright)
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/vnd.ms-excel', Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from('<a')]))));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', Buffer.concat([Buffer.alloc(200, 1), Buffer.from('<a')]))));
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
