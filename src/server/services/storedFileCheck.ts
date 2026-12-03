@@ -127,10 +127,6 @@ function readsAsText(head: string): boolean {
 const EICAR_MARK = ['EICAR', 'STANDARD', 'ANTIVIRUS', 'TEST', 'FILE'].join('-');
 
 /**
- * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns quietly
- * when it may. `declaredType` is the `mimeType` the caller sent alongside, checked the same way.
- */
-/**
  * File names a browser or the operating system would run rather than show. Refused whatever the
  * content is, so a download can never open as a page or a program even if a file slipped past the
  * content checks.
@@ -142,12 +138,20 @@ const EXECUTABLE_EXTENSIONS = new Set([
 
 /** Throws when the file name ends in an extension that would run (`invoice.pdf.html` included). */
 export function assertStorableName(name: string): void {
-  const ext = name.trim().toLowerCase().replace(/[\s.]+$/, '').split('.').pop() ?? '';
+  // trailing dots and spaces are dropped by Windows ("x.html. " opens as x.html); a loop, not a regex,
+  // so a long run of them costs linear time (Sonar S8786)
+  let end = name.length;
+  while (end > 0 && (name[end - 1] === '.' || /\s/.test(name[end - 1]))) end--;
+  const ext = name.slice(0, end).toLowerCase().split('.').pop() ?? '';
   if (name.includes('.') && EXECUTABLE_EXTENSIONS.has(ext)) {
     throw new StoredFileRefused(`Files ending in .${ext} cannot be kept, because they could run when opened. Save it as a PDF or an image instead.`);
   }
 }
 
+/**
+ * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns quietly
+ * when it may. `declaredType` is the `mimeType` the caller sent alongside, checked the same way.
+ */
 export function assertStorableFile(fileUrl: string, declaredType?: string | null): void {
   const value = fileUrl.trim();
   const declared = (declaredType || '').trim().toLowerCase().split(';')[0];
