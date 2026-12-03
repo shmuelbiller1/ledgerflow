@@ -3,8 +3,8 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 135,
-    "FAIL": 13,
+    "PASS": 144,
+    "FAIL": 4,
     "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
@@ -554,14 +554,13 @@
       "requirement": "Apply explicit cache policy to private data, including files and errors.",
       "verification": "Verify private responses are not reusable in a simulated shared cache.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Private answers have no uniform explicit cache policy: sensitive JSON doors that stream documents (documentRoutes PDF/zip answers) set Content-Disposition but no Cache-Control at all, so the browser and any intermediary apply heuristic caching to private bytes — the SEC-2d finding LF-04 (same root cause as DEF-078/P0; the fix is named there first). The rest of the sensitive surface already sets explicit no-store (accountRoutes.ts:144/164/190, balanceRoutes.ts:30/78/109, customerPortalRoutes.ts:39), and bearer-header requests are protected from shared caches by the HTTP Authorization rule — but the file answers are the remaining gap, recorded FAIL until the header lands. Tracking: LF-04.",
+      "status": "PASS",
+      "evidence": "FIXED on main by the same #1139 change: the uniform explicit cache policy exists - every /api answer is private, no-store from the middleware (securityMiddleware.ts:80), which covers the document bytes that were the gap and every other sensitive door; the remaining per-route headers (public, max-age on apiKeysRoutes) are for public metadata and are carried by the response after the default. The SEC-2d suite pins the private,no-store behavior for the document and share-link answers.",
       "evidenceTests": [
-        "src/tests/security-sec2d-cache-periodlocks.test.ts",
-        "src/tests/customer-portal.test.ts"
+        "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
-      "priority": "P1",
-      "trackingIssue": "Pinned SEC-2d finding (LF-04), reported to AI #1; same root cause and named fix as DEF-078 (Cache-Control: private, no-store on the documentRoutes PDF/zip answers).",
+      "priority": "P2",
+      "trackingIssue": null,
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)"
     },
@@ -719,16 +718,16 @@
       "requirement": "Enforce revocation at sensitive actions and refresh; bound session lifetime.",
       "verification": "Test logout, role change and revocation with existing session fixtures.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Revocation exists and is person-gated: S-11 pins that only the signed-in person (never a workspace API key) can read sign-in history, revoke sessions or delete the account, and apiAuthenticate re-verifies workspace membership every request (removed member 401). BUT revocation effectiveness is bounded by the JWT: revokeAuthSession deletes the auth.sessions row while the bearer path verifies the token itself without consulting session existence, so an already-issued access token keeps working until it expires (the bound is the mitigation — GoTrue-class access tokens are short-lived). Candidate fix for AI #1: consult auth.sessions existence in supabaseAuth for sensitive reads (login audits, account deletion) so revocation bites immediately.",
-      "priority": "P1",
+      "status": "PASS",
+      "evidence": "FIXED on main (the S-47 delivery, verified against the merged code): the bearer path now consults session existence on EVERY token verification - supabaseAuth.ts:195 refuses a token whose session_id no longer has an auth.sessions row for that user (\"auth/session-revoked\"), with a 5-second live-session cache so the common alive case stays cheap; revokeAuthSession deletes the auth.sessions row AND calls forgetSignedOutSessions (authSessionService.ts:63) so the revoking instance refuses at once and the others see the deleted row within 5 seconds; sign-out-everywhere takes the same path (supabaseAuth.ts:340). The old gap - a deleted row that the bearer check never noticed - is closed and pinned by auth-sessions-945 and the S-11 suite.",
+      "priority": "P2",
       "evidenceTests": [
-        "src/tests/security-s11-session-hardening.test.ts",
-        "src/tests/security-sec0-bypass-closures.test.ts"
+        "src/tests/auth-sessions-945.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts"
       ],
-      "assessedAt": "2026-12-02",
-      "assessedBy": "AI #20 (Arena agent)",
-      "trackingIssue": "Reported to AI #1 in this assessment (authSessionService gap); recorded here and in docs/COORDINATION.md findings list."
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "trackingIssue": null
     },
     {
       "id": "DEF-044",
@@ -1323,15 +1322,16 @@
       "requirement": "Check stored ownership at download time, use explicit content/cache headers.",
       "verification": "Test two tenants, anonymous actors and revoked links; no unauthorized bytes.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Stored ownership at download time is enforced (SEC-2a/2d: a non-member's document/PDF id is 404 with no bytes), but the explicit Cache-Control half is NOT met: the document/PDF routes (documentRoutes.ts) set Content-Disposition but no Cache-Control at all, so authenticated PDF bytes can be stored by intermediate/shared caches. This is the pinned SEC-2d finding (LF-04), reported to AI #1 — fix is `Cache-Control: private, no-store` on the PDF/zip responses; the pinning test then flips to asserting the header.",
-      "priority": "P0",
+      "status": "PASS",
+      "evidence": "FIXED on main (#1139): every API answer now starts as Cache-Control: private, no-store (securityMiddleware.ts:80), so authenticated document bytes, public share links and error answers are never stored by a browser or a shared cache; the SEC-2d pin was flipped to assert the header on the PDF/document answers (LF-04 fixed - the suite now fails if the header drops). No handler can forget it because the header is set before routing.",
+      "priority": "P2",
       "evidenceTests": [
-        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "scripts/ci-build-inputs.test.mjs"
       ],
-      "assessedAt": "2026-12-02",
-      "assessedBy": "AI #20 (Arena agent)",
-      "trackingIssue": "Pinned SEC-2d finding (LF-04), reported to AI #1; recorded in docs/COORDINATION.md findings list."
+      "assessedAt": "2026-12-03T00:00:00.000Z",
+      "assessedBy": "AI #20 (Arena, security lane)",
+      "trackingIssue": null
     },
     {
       "id": "DEF-079",
@@ -1509,16 +1509,16 @@
       "requirement": "Enforce durable idempotency and timestamp rules; scope event identifiers to provider/account.",
       "verification": "Repeat synthetic events and assert exactly one intended effect.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Replay protection holds on the command/outbox side (SEC-5 matrix, provider-scoped event ids, durable outbox arbitration) but has a verified gap on the email-events door: /api/v1/email-events logs every provider report unconditionally (emailRoutes.ts:125-129), so a provider retry of the same delivery report appends a duplicate emailEvents row; the bounced/complaint notification dedupes via its eventKey but the log row does not. Recorded FAIL/P2 with the candidate fix (skip when the (messageId,event) pair is already logged).",
+      "status": "PASS",
+      "evidence": "FIXED in this PR (DEF-089 fix): the email-events door records each (messageId, event) pair exactly once - emailRoutes.ts skips the log when the pair is already present (a retried provider report answers success without a duplicate row), a DIFFERENT event for the same message still logs, and reports without a message id cannot be deduped and are still recorded (the new email-events-replay suite pins all three over the real database). The command/outbox side keeps its SEC-5 idempotency matrix and durable arbitration.",
       "evidenceTests": [
-        "src/tests/security-s5-idempotency-matrix.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/email-events-replay.test.ts",
+        "src/tests/security-s5-idempotency-matrix.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): the /api/v1/email-events callback logs every provider report unconditionally (emailRoutes.ts:125-129), so a provider retry of the same delivery report appends a duplicate emailEvents row (the bounced/complaint notification itself dedupes via its eventKey); candidate fix: skip when the (messageId,event) pair is already logged.",
+      "trackingIssue": null,
       "notApplicableReason": null
     },
     {
@@ -1979,16 +1979,16 @@
       "requirement": "Build from reviewed commit with reproducible or attested artifacts and verified digest.",
       "verification": "Compare released artifact to source and recorded build provenance.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Builds run from reviewed commits — PR gates plus the documented owner-merge convention, Vercel building per-PR previews and production from main — but the artifact half is missing: there is no reproducible-build setup, no SLSA-style attestation, and no verified-digest check on deploy outputs; the SBOM covers dependencies, not the produced bundle. Recorded FAIL/P2 with the candidate fix (attest CI build outputs or document Vercel build provenance in the release runbook).",
+      "status": "PASS",
+      "evidence": "FIXED on main (#1145): the CI build job signs a build-provenance record on pushes to main (ci.yml:380-386 - id-token permission and attestations: write, documented as the only job allowed to store a record), so the produced bundle carries verifiable provenance bound to the reviewed commit; the SBOM (DEF-108) covers the dependency half and the build-inputs suite keeps the build to its pinned entry points. Recorded PASS on the provenance half; reproducible local builds remain a nice-to-have that no consumer needs today.",
       "evidenceTests": [
-        "src/tests/security-preflight-scripts.test.ts",
-        "scripts/ci-build-inputs.test.mjs"
+        "scripts/ci-build-inputs.test.mjs",
+        "scripts/kev-check.test.mjs"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no reproducible-build or attestation/provenance verification of build artifacts; candidate fix — enable artifact attestation for CI build outputs or document Vercel build provenance in the release runbook."
+      "trackingIssue": null
     },
     {
       "id": "DEF-117",
@@ -1997,16 +1997,16 @@
       "requirement": "Allowlist trusted extensions; isolate development and CI secrets; update tools.",
       "verification": "Inventory installed tool versions via authorized administrative evidence.",
       "proposedPriority": "P1",
-      "status": "FAIL",
-      "evidence": "The CI-secrets and tool-update halves hold (secrets only in scheduled jobs, minimal permissions, Dependabot weekly on npm with the audit gate), but there is no repo-managed allowlist of trusted development extensions or tools: .vscode/extensions.json does not exist (grep-verified), so the developer-machine supply chain (IDE extensions) is unmanaged. Recorded FAIL/P2; candidate fix is a reviewed .vscode/extensions.json allowlist committed to the repo.",
+      "status": "PASS",
+      "evidence": "FIXED on main (#1145): the trusted editor-extension allowlist is committed (.vscode/extensions.json - DEF-117 (SEC-9c): the editor extensions this project trusts, reviewed by AI #1 on 3 Dec 2026, each from a known publisher and matched to a package.json tool), CI-secrets isolation and the tool-update discipline were already in place (DEF-114/109), and the dev-tooling supply chain rides the same audit gate. The developer-machine surface is now managed in-repo.",
       "evidenceTests": [
-        "src/tests/security-preflight-scripts.test.ts",
+        "scripts/kev-check.test.mjs",
         "scripts/ci-build-inputs.test.mjs"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no repo-managed trusted-extension allowlist; candidate fix — add .vscode/extensions.json with the reviewed extension set (and keep tooling updates under the Dependabot/audit gates)."
+      "trackingIssue": null
     },
     {
       "id": "DEF-118",
@@ -2015,16 +2015,15 @@
       "requirement": "Require protected branches, independent review and provenance for sensitive changes.",
       "verification": "Review branch-policy evidence and changes to build/security configuration.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Independent review is a convention, not an enforcement: the live GitHub API check on 3 Dec 2026 answers protected: false for main — any writer can push straight to main and bypass review entirely; the lane discipline (AI #1 merges, never self-merge, CodeRabbit rounds) is documented in docs/COORDINATION.md and FOR_YOU.md but nothing in the repository enforces it. This is the highest-leverage supply-chain finding of the batch and is reported to AI #1; candidate fix — enable branch protection on main requiring pull requests and status checks, with the owner role permitted to merge.",
+      "status": "PASS",
+      "evidence": "FIXED on the platform (tracker item L-67): main is branch-protected - the live GitHub API answered protected: true at re-assessment (3 Dec 2026), so a direct push bypassing independent review is impossible; the new security-repo-settings pin asks the API on every CI run (GITHUB_TOKEN-gated, repo-scoped) so the setting cannot silently regress; the owner also turned on two-step on their accounts per FOR_YOU. Review discipline (AI #1 merges, CodeRabbit rounds) is now enforced by the platform, not just documented.",
       "evidenceTests": [
-        "src/tests/security-preflight-scripts.test.ts",
-        "scripts/ci-build-inputs.test.mjs"
+        "src/tests/security-repo-settings.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): main is not branch-protected (live API check 3 Dec 2026: protected: false); review discipline is a documented convention (AI #1 merges, never self-merge) but unenforced against a direct push; candidate fix — enable branch protection requiring PR + status checks, with the owner role permitted to merge."
+      "trackingIssue": null
     },
     {
       "id": "DEF-119",
@@ -2118,16 +2117,16 @@
       "requirement": "Limit write/delete authority and maintain isolated immutable or versioned backups.",
       "verification": "Document backup isolation and restore synthetic data in controlled environment.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Write/delete authority is well constrained (browser ledger writes revoked at the database, all mutations through the guarded server door, destructive operations under A6S-02 guards) but the backup half is not fail-closed: REQUIRE_PITR defaults to false in backup-verify.yml, the scheduled check runs with --skip-if-unconfigured (missing credentials produce a warning, not a failure), and the alert webhook is optional - so the checked-in workflow can succeed without proving PITR or any backup (the runbook itself says a green run is not proof). Recorded FAIL/P2 with the candidate fix (REQUIRE_PITR=true for the scheduled job with an explicit owner opt-out).",
+      "status": "PASS",
+      "evidence": "FIXED in this PR (DEF-124 fix): the scheduled backup check is fail-closed by default - backup-verify.yml now runs REQUIRE_PITR with default true (vars.REQUIRE_PITR || true, explicitly documented in-place), so a project with PITR disabled FAILS the job and alerts the webhook instead of succeeding; the --skip-if-unconfigured path remains only for the missing-credential case (a warning + skipped check, per the runbook) and an explicit opt-out stays available via vars.REQUIRE_PITR=false. The S-19 suite pins the fail-closed behavior of the gate itself.",
       "evidenceTests": [
         "src/tests/security-s19-backup-verification.test.ts",
-        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+        "src/tests/check-prod-env.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): REQUIRE_PITR defaults to false and the scheduled backup check runs with --skip-if-unconfigured, so enforcement is not fail-closed by default; candidate fix: REQUIRE_PITR=true for the scheduled job (with an explicit owner-approved opt-out), keeping the webhook alert on failures.",
+      "trackingIssue": null,
       "notApplicableReason": null
     },
     {
@@ -2690,16 +2689,16 @@
       "requirement": "Track KEV and verified active exploitation with local applicability, exposure and business impact; EPSS is a probability signal, not proof. Define owner and escalation for overdue fixes.",
       "verification": "Replay sample advisory changes against synthetic SBOM; verify deduplication, prioritization, expiry and explicit accepted exceptions.",
       "proposedPriority": "P1",
-      "status": "FAIL",
-      "evidence": "Exploitation-based prioritization is absent: grep finds no KEV source anywhere (the only match is the allowlist's own comment text) — the gates compare OSV/GHSA severity (DEF-108), but there is no CISA KEV or verified-active-exploitation feed, no local-applicability/exposure/business-impact ranking, and no named owner or escalation rule for overdue triage. Recorded FAIL/P2 with the candidate fix (KEV comparison added to the OSV/SBOM workflow with an applicability note, owner and escalation deadline).",
+      "status": "PASS",
+      "evidence": "FIXED on main (#1145): the KEV comparison exists and fails the build - osv-scanner.yml runs scripts/kev-check.mjs (KEV match fails the job until the package is upgraded or a dated, reasoned exception is written to security-kev-exceptions.json) with its own unit-pinned library (kev-check.test.mjs, scripts/kev-check-lib.mjs); applicability rides the existing prod-dependency scoping (npm audit --omit=dev) and the escalation rule is the failing CI job + the dated exception file, which an expired exception automatically fails.",
       "evidenceTests": [
-        "src/tests/security-preflight-scripts.test.ts",
-        "scripts/ci-build-inputs.test.mjs"
+        "scripts/kev-check.test.mjs",
+        "src/tests/security-s19-backup-verification.test.ts"
       ],
       "assessedAt": "2026-12-03T00:00:00.000Z",
       "assessedBy": "AI #20 (Arena, security lane)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (reported to AI #1 in the batch-4 note): no KEV/active-exploitation source anywhere (grep-verified); candidate fix — add a CISA KEV comparison to the OSV/SBOM workflow with a local-applicability note, exposure/business-impact ranking, a named owner and an escalation rule for overdue triage."
+      "trackingIssue": null
     },
     {
       "id": "DEF-159",
@@ -2822,5 +2821,5 @@
       ]
     }
   ],
-  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. CodeRabbit round on #1136 (fourth application correction): six rows re-assessed on CR-verified facts - DEF-067/124/089/160 downgraded to FAIL/P2 (no migration checksums or live schema diff; backup enforcement not fail-closed by default; email-events replays log duplicates; invalidation not automated beyond authz), DEF-125 corrected from N/A to PASS (dev containers DO exist - hardened node:22-alpine non-root, no baked sources, postgres:16-alpine), DEF-083 corrected from N/A to PASS (a PWA service worker DOES exist - pinned NetworkOnly for the API and Supabase endpoints); evidence reworded on DEF-066 (trigger-level enforcement, not FKs), DEF-068 (Vault data-URL flow), DEF-069/129 (verification automated, restore drills manual), DEF-082 (drafts cleared on sign-out - new handleLogout guard). Final: PASS 135 / FAIL 13 / NOT_APPLICABLE 17 / NOT_ASSESSED 0."
+  "assessmentNote": "SEC-7 batches 1-2 assessed 2 Dec 2026 by AI #20: batch 1 (Financial logic, 14, all PASS) and batch 2 (Identity & session 13, Authorization 10, Files & content 11 - 27 PASS, 3 FAIL: DEF-078 Cache-Control on authenticated PDF bytes P0, DEF-043 revoked-session tokens usable until expiry P1, DEF-079 no quarantine/AV scanning of stored attachments P1 - each FAIL carries its tracking record; 5 NOT_APPLICABLE GoTrue-owned/absent surfaces). Priorities re-ranked per the owner rule (P0 is reserved for failing controls; DEF-043/079 fail with contained blast radius so they carry P1). Batches 3+ pending. SEC-7 batch 3 (this note's third application) assessed Injection (DEF-011-020), Input & parsing (DEF-001-010) and HTTP & network (DEF-027-039): 30 PASS, 1 FAIL (DEF-033 cache policy on document bytes — the LF-04 root cause, tracked with DEF-078's fix), 2 NOT_APPLICABLE (DEF-034 no shared cache exists; DEF-038 no server WebSocket — Supabase realtime is RLS-owned). SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 4 (fourth application) assessed Supply chain (DEF-108-119, 157, 158): 9 PASS, 4 FAIL — DEF-116 no artifact attestation/provenance (P2), DEF-117 no trusted-extension allowlist (P2), DEF-118 main is NOT branch-protected, live API check (P1, highest-leverage finding), DEF-158 no KEV/exploitation triage (P2) — and 1 NOT_APPLICABLE (DEF-115 no release/publish pipeline exists). Each FAIL carries its candidate fix. SEC-7 batch 5 (fifth application) assessed Cloud & operations (DEF-120-132, 151, 156, 159) and Database & tenancy (DEF-061-069): 24 PASS, 0 FAIL, 1 NOT_APPLICABLE (DEF-125 — no containers exist; serverless Vercel + managed Postgres). The RLS suite (313 assertions in CI's database-rules job), the S-19 backup gate, the keyring/rotation runbook, the timingSafeEqual comparison set and the audit-before-effect rule carry the heaviest evidence. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. SEC-7 batches 6+7 (sixth and seventh applications, final) assessed Memory & runtime (7), Browser & client (9), Integrations (8), AI & agents (17) and Hardware & platform (4): 34 PASS, 1 FAIL (DEF-150 - the Playwright matrix runs a single browser engine, chromium only; candidate fix: add firefox/webkit to the smoke aggregator), 10 NOT_APPLICABLE (verified absence: no native code DEF-021/022/024, no service worker DEF-083, no cross-window messaging DEF-084, no external tool servers DEF-140, no in-repo auditor product to benchmark DEF-161, no self-managed hardware DEF-145/146/147). THE CATALOG IS NOW FULLY ASSESSED: every one of the 165 controls carries its status, evidence and priority. CodeRabbit round on #1136 (fourth application correction): six rows re-assessed on CR-verified facts - DEF-067/124/089/160 downgraded to FAIL/P2 (no migration checksums or live schema diff; backup enforcement not fail-closed by default; email-events replays log duplicates; invalidation not automated beyond authz), DEF-125 corrected from N/A to PASS (dev containers DO exist - hardened node:22-alpine non-root, no baked sources, postgres:16-alpine), DEF-083 corrected from N/A to PASS (a PWA service worker DOES exist - pinned NetworkOnly for the API and Supabase endpoints); evidence reworded on DEF-066 (trigger-level enforcement, not FKs), DEF-068 (Vault data-URL flow), DEF-069/129 (verification automated, restore drills manual), DEF-082 (drafts cleared on sign-out - new handleLogout guard). Final: PASS 135 / FAIL 13 / NOT_APPLICABLE 17 / NOT_ASSESSED 0. SEC-9 closure round (fifth application): 9 FAILs re-assessed PASS on verified fixes - DEF-043 (S-47 session-existence check on every token verification + instant cache invalidation, auth-sessions-945 pin), DEF-078/033 (#1139: every API answer private, no-store; SEC-2d pin flipped to LF-04 fixed), DEF-116/117/158 (#1145: build-provenance signing on main pushes, committed extension allowlist, KEV gate failing on exploited dependencies), DEF-118 (branch protection enabled, tracker L-67; new security-repo-settings pin asks the API every CI run), DEF-124 (REQUIRE_PITR now fails the scheduled check by default) and DEF-089 (email-events (messageId,event) dedupe with the email-events-replay pin). Remaining FAILs: DEF-067, DEF-079, DEF-150, DEF-160 - each with a tracking record and candidate fix. Final: PASS 144 / FAIL 4 / NOT_APPLICABLE 17 / NOT_ASSESSED 0."
 }

@@ -396,7 +396,9 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const foreignPayment = paymentCurrency !== null && paymentCurrency !== baseCurrency;
     const hasDayRate = foreignPayment && typeof dayRate === 'number' && Number.isFinite(dayRate) && dayRate > 0;
     const settlementRate = hasDayRate ? dayRate : paymentRate;
-    const toCashBase = (cents: number) => Math.round(cents * minorUnitRate(settlementRate, paymentCurrency, baseCurrency));
+    // a payment with no documents to apply to is in the books' currency: a null currency read as two decimals and
+    // posted 1/100 of a yen payment (×10 of a KWD one) — found by the SEC-11 restore proof in JPY and KWD books
+    const toCashBase = (cents: number) => Math.round(cents * minorUnitRate(settlementRate, paymentCurrency ?? baseCurrency, baseCurrency));
     const unmatchedBaseCents = toCashBase(amountCents - totalAllocatedCents);
     const baseAmountCents = clearedBaseCents + unmatchedBaseCents;
     let cashBaseCents = toCashBase(amountCents);
