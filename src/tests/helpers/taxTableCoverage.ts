@@ -8,12 +8,12 @@
  * one has looked whether the authority published new figures, so the figures are not known to be current.
  * Pure: no screen, no I/O.
  */
-import { US_FICA_FUTA_HISTORY, US_FEDERAL_WITHHOLDING_ANNUAL } from './usFederalPayroll';
-import { US_1099_THRESHOLDS } from './us1099Thresholds';
-import { US_MILEAGE_RATES } from './usMileageRates';
-import { UK_VAT_RATES } from './ukVat';
-import { IL_SELF_EMPLOYMENT_NI_ROWS } from './ilSelfEmploymentNationalInsurance';
-import type { TaxTableFamily } from './taxTableLastDays';
+import { US_FICA_FUTA_HISTORY, US_FEDERAL_WITHHOLDING_ANNUAL } from '../../lib/tax/usFederalPayroll';
+import { US_1099_THRESHOLDS } from '../../lib/tax/us1099Thresholds';
+import { US_MILEAGE_RATES } from '../../lib/tax/usMileageRates';
+import { UK_VAT_RATES } from '../../lib/tax/ukVat';
+import { IL_SELF_EMPLOYMENT_NI_ROWS } from '../../lib/tax/ilSelfEmploymentNationalInsurance';
+import type { TaxTableFamily } from '../../lib/tax/taxTableLastDays';
 
 interface DatedRow { validFrom: string; validTo?: string; checked?: string; source?: unknown }
 

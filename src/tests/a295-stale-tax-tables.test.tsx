@@ -12,7 +12,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { lastCoveredDay, taxTableLastDay } from '../lib/tax/taxTableCoverage';
+import { lastCoveredDay, taxTableLastDay } from './helpers/taxTableCoverage';
 import { staleTaxTable, staleTaxTablesOn, TAX_TABLES, type TaxTableFamily } from '../lib/tax/taxTableLastDays';
 import { assistantFacts } from '../server/services/assistantFacts';
 import MileageRatesReportView from '../components/reporting/MileageRatesReportView';

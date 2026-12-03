@@ -1,7 +1,7 @@
 /**
  * A-295: the last day each dated tax table covers, and the warning when a date is past it. Kept apart from the
  * tables themselves so the server (the assistant's facts for a turn) does not carry every table's text. The days
- * are worked out from the rows in `taxTableCoverage.ts`; a test there fails when a table gains or loses a row
+ * are worked out from the rows by `src/tests/helpers/taxTableCoverage.ts`; the A-295 test fails when a table gains or loses a row
  * and this list was not updated with it.
  */
 export type TaxTableFamily = 'us-federal-payroll' | 'us-1099-thresholds' | 'us-mileage' | 'uk-vat' | 'il-self-employment-ni';
