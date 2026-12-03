@@ -164,6 +164,8 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
     name,
     input: inputSchema,
     roles: STOCK_ROLES,
+    // #1133: a headerless retry of the same stock change replays its first result instead of moving stock again
+    implicitIdempotency: true,
     dated: 'date',
     async prepare(ctx, input) {
       return prepareAdjustStock(ctx.db, stockChange(ctx, input));
