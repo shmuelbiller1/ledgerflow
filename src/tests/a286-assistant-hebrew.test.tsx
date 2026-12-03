@@ -3,7 +3,7 @@
  * chat, page sharing, memory settings, the changes Flo drafted), the floating panel, one answer of each
  * source, the drafts review screen and the server's refusals (allowance used, model unavailable, busy) show no
  * English left: every visible word, label, placeholder and tooltip is checked. Only the name "Flo", "AI",
- * "PDF", IDs and command names, what the server or the model wrote (given here in Hebrew), and text marked
+ * "PDF", IDs, currency codes and command names, what the server or the model wrote (given here in Hebrew), and text marked
  * `lang="en"` (the English page shortcuts) may be Latin. English stays the default.
  */
 import './helpers/dom';
@@ -22,6 +22,8 @@ import { getSupabase } from '../lib/db/client';
 
 const DRAFT = '11111111-1111-4111-8111-111111111111';
 const ALLOWED = new Set(['Flo', 'AI', 'PDF', 'Acme']);
+/** ISO currency codes (KWD, JPY…) are codes, as IDs are: the books' currency is shown next to amounts in every language. */
+const CURRENCY_CODES = new Set(Intl.supportedValuesOf('currency'));
 
 afterEach(async () => {
   cleanup();
@@ -47,7 +49,7 @@ function englishLeft(root: ParentNode = document.body): string[] {
   return said.flatMap(text => text.split(/\s+/))
     .filter(word => !/[\d_.]/.test(word)) // IDs, dates, amounts and command names
     .map(word => word.replace(/[^A-Za-z]/g, ''))
-    .filter(word => word.length > 1 && !ALLOWED.has(word));
+    .filter(word => word.length > 1 && !ALLOWED.has(word) && !CURRENCY_CODES.has(word));
 }
 const noEnglish = (where: string) => assert.deepEqual([...new Set(englishLeft())], [], `English left on ${where}`);
 
