@@ -9,10 +9,8 @@ on:
     - cron: '23 4 * * 2'
   workflow_dispatch:
 
-permissions:
-  actions: read
-  contents: read
-  security-events: write
+# No workflow-wide rights; each job names its own (Sonar S8233).
+permissions: {}
 
 concurrency:
   group: osv-scanner
@@ -20,6 +18,11 @@ concurrency:
 
 jobs:
   scan:
+    # The reusable OSV workflow reads the run and uploads its findings to Security → Code scanning.
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
       scan-args: |-

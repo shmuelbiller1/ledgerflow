@@ -71,3 +71,13 @@ export function kevMatches({ vulnsByPackage, kev, exceptions = [], today }) {
   const order = (a, b) => `${a.package} ${a.cve}`.localeCompare(`${b.package} ${b.cve}`);
   return { blocking: blocking.sort(order), accepted: accepted.sort(order), expired: expired.sort(order) };
 }
+
+/**
+ * Text from OSV, CISA or the exceptions file, made safe to print in the log and the job summary:
+ * control characters (a newline could forge a log line or a summary heading) become spaces, and the
+ * length is capped.
+ */
+export function printable(value, max = 300) {
+  const text = String(value ?? '').replace(/\p{Cc}/gu, ' ');
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}

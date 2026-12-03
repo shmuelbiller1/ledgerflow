@@ -6,7 +6,7 @@
  *   node scripts/kev-check.mjs            (reads package-lock.json; needs api.osv.dev and www.cisa.gov)
  */
 import fs from 'node:fs';
-import { lockfilePackages, kevMatches } from './kev-check-lib.mjs';
+import { lockfilePackages, kevMatches, printable as p } from './kev-check-lib.mjs';
 
 const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const OSV = 'https://api.osv.dev/v1';
@@ -40,10 +40,10 @@ const today = new Date().toISOString().slice(0, 10);
 const { blocking, accepted, expired } = kevMatches({ vulnsByPackage, kev, exceptions, today });
 
 const lines = [
-  `## Actively exploited vulnerabilities (CISA KEV, ${kev.catalogVersion ?? 'latest'})`,
+  `## Actively exploited vulnerabilities (CISA KEV, ${p(kev.catalogVersion ?? 'latest', 40)})`,
   `${packages.length} installed packages; ${vulnIdsByPackage.size} with a known vulnerability (OSV); ${blocking.length} on the KEV list without a valid exception; ${accepted.length} accepted.`,
-  ...blocking.map(r => `- **${r.package}** ${r.cve} (${r.osv}) — exploited, CISA due ${r.dueDate}${r.ransomware ? ', used in ransomware' : ''}${expired.includes(r) ? ' — exception expired' : ''}`),
-  ...accepted.map(r => `- accepted until ${r.expires}: ${r.package} ${r.cve} — ${r.reason}`),
+  ...blocking.map(r => `- **${p(r.package)}** ${p(r.cve)} (${p(r.osv)}) — exploited, CISA due ${p(r.dueDate, 40)}${r.ransomware ? ', used in ransomware' : ''}${expired.includes(r) ? ' — its exception expired or runs past 30 days' : ''}`),
+  ...accepted.map(r => `- accepted until ${p(r.expires, 40)}: ${p(r.package)} ${p(r.cve)} — ${p(r.reason)}`),
 ];
 console.log(lines.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');

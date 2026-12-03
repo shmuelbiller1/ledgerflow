@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lockfilePackages, cveIds, kevMatches } from './kev-check-lib.mjs';
+import { lockfilePackages, cveIds, kevMatches, printable } from './kev-check-lib.mjs';
 
 test('installed packages come from the lockfile, once per name@version', () => {
   const lock = { packages: {
@@ -45,4 +45,10 @@ test('a KEV match blocks unless an unexpired, reasoned exception covers that pac
 
   const edge = kevMatches({ vulnsByPackage, kev, today: '2026-12-03', exceptions: [{ cve: 'CVE-2026-1111', package: 'a@1.0.0', expires: '2027-01-02', reason: 'upgrade blocked upstream' }] });
   assert.equal(edge.accepted.length, 1, 'exactly 30 days is allowed');
+});
+
+test('text from outside is printed without control characters and capped', () => {
+  assert.equal(printable('pkg@1.0.0\n## forged heading\r\x1b[31m'), 'pkg@1.0.0 ## forged heading  [31m');
+  assert.equal(printable('x'.repeat(10), 4), 'xxxx…');
+  assert.equal(printable(undefined), '');
 });
