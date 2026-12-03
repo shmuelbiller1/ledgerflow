@@ -66,6 +66,23 @@ describe('Reading the question', () => {
     assert.match(String(readQuestion('rent per property', ctx).problem), /none of its values/);
   });
 
+  test('A-283: "excluding / except / other than / without X" leaves X (and its sub-accounts) out, and says so', () => {
+    const r = readQuestion('Utilities and rent excluding water in 2026', ctx);
+    assert.deepEqual(r.filter?.accountIds.sort(), ['elec', 'rent', 'util']);
+    assert.deepEqual(r.understood.accounts, ['Utilities', 'Rent', 'not Water']);
+    // spending without an account named: every expense account but the one left out, with its sub-accounts
+    const spent = readQuestion('what did we spend in March 2026 other than utilities', ctx);
+    assert.deepEqual(spent.filter?.accountIds, ['rent']);
+    assert.deepEqual(spent.understood.accounts, ['all expense accounts', 'not Utilities']);
+    assert.deepEqual(readQuestion('costs except for rent and electricity', ctx).filter?.accountIds.sort(), ['util', 'water']);
+    assert.deepEqual(readQuestion('utilities ללא water', ctx).filter?.accountIds.sort(), ['elec', 'util'], 'Hebrew "without"');
+    // "without" followed by no account is not an exclusion: the accounts after it still count
+    assert.deepEqual(readQuestion('rent without receipts', ctx).filter?.accountIds, ['rent']);
+    assert.deepEqual(readQuestion('electricity spending without water', ctx).filter?.accountIds, ['elec']);
+    // leaving out the only account named leaves nothing, said rather than guessed
+    assert.match(String(readQuestion('rent excluding rent', ctx).problem), /Name an account/);
+  });
+
   test('periods, in the fiscal year when it starts later; none named is this year so far, and said', () => {
     assert.deepEqual(readPeriod('last month', '2027-01-15'), { startDate: '2026-12-01', endDate: '2026-12-31', said: 'last month (2026-12-01 to 2026-12-31)' });
     assert.equal(readPeriod('this month', '2027-02-10').startDate, '2027-02-01');
