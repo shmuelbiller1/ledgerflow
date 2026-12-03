@@ -1030,3 +1030,5 @@ When done, tell Claude; nothing else needs to change in the app.
 - **The question:** should new workspaces start with it **on**? Safer (a stolen password alone can no longer open the books), but every new owner — your first testers too — would have to set up an authenticator app at their first sign-in.
 - **Default used:** **off** for now, so testers are not stopped at the door. **Recommendation:** turn it on for your own workspace today, and make it on-by-default before the first paying customer. Say "turn it on by default" and an agent will change it.
 
+## Done 3 Dec: accounts locked and `main` protected
+Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect main" is active: nobody can delete `main` or rewrite its history (AI #1 checked it through the API). Nothing else is needed from you here.
