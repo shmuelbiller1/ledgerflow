@@ -1,0 +1,382 @@
+/**
+ * T-10 EC Sales List and T-11 Intrastat: two read-only EU reports built from posted documents.
+ * Nothing here posts, changes a document or guesses a missing fact: a sale or line that cannot be
+ * placed (no VAT number, no commodity code, no net mass, no item) is listed for the user to fix.
+ *
+ * Amounts are minor units of the books' currency. Each document's net (documentMath, the same net
+ * the tax return uses) is converted with its own exchange rate and then split over its lines by
+ * the lines' amounts, largest remainder first, so the parts add up to the document's net exactly.
+ *
+ * EC Sales List (Directive 2006/112/EC Art. 262): supplies to a customer registered for VAT in
+ * another member state, with no VAT charged (reverse charge or zero-rated), per customer VAT
+ * number, split into goods, services and triangular goods (an invoice tagged "triangular").
+ * Intrastat (Regulation (EU) 2019/2152): goods (stock-item lines) sent to or bought from a
+ * business in another member state, per commodity code, partner country and flow, with value and
+ * net mass (quantity × the item's net mass).
+ */
+import { calculateDocumentNet } from '../documentMath';
+import { convertMinorUnits } from '../currencyMinorUnits';
+import { COUNTED_PURCHASES, COUNTED_SALES } from '../taxCodes';
+import type { TaxableDocument } from '../taxReturnDocs';
+import { checkVatNumber } from './vatNumberFormat';
+import { EU_MEMBER_STATE_CODES } from '../rules/packs/euReverseChargePack';
+
+export interface EuReportParty {
+  id: string;
+  name?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface EuReportItem {
+  id: string;
+  name?: string;
+  sku?: string;
+  /** none = stock (InventoryItem.itemType) */
+  itemType?: 'stock' | 'service';
+  metadata?: Record<string, unknown>;
+}
+
+export interface EuReportLine {
+  id?: string;
+  itemId?: string;
+  description?: string;
+  quantity?: number;
+  amountCents: number;
+}
+
+export interface EuSaleDocument extends TaxableDocument {
+  customerId: string;
+  number?: string;
+  tags?: string[];
+  items?: EuReportLine[];
+}
+
+export interface EuSaleCredit extends TaxableDocument {
+  customerId: string;
+  number?: string;
+  invoiceId?: string;
+}
+
+export interface EuPurchaseDocument extends TaxableDocument {
+  vendorId: string;
+  number?: string;
+  splits?: EuReportLine[];
+}
+
+export type EuBooksProblem = 'no-books-country' | 'books-not-in-eu';
+
+/** Greece is EL in VAT; GR is accepted as the same country. */
+export function euCountry(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const code = value.trim().toUpperCase();
+  const canonical = code === 'GR' ? 'EL' : code;
+  return EU_MEMBER_STATE_CODES.includes(canonical) ? canonical : null;
+}
+
+function partyCountry(party: EuReportParty | undefined): string | null {
+  const place = party?.metadata?.taxPlace as { country?: unknown } | undefined;
+  return euCountry(place?.country);
+}
+
+function booksProblem(booksCountry: unknown): EuBooksProblem | null {
+  if (typeof booksCountry !== 'string' || !booksCountry.trim()) return 'no-books-country';
+  return euCountry(booksCountry) ? null : 'books-not-in-eu';
+}
+
+/** Splits `total` over `weights` in whole minor units, largest remainder first; the parts add up to `total`. */
+export function splitMinorUnits(total: number, weights: number[]): number[] {
+  const clean = weights.map(w => (Number.isFinite(w) && w > 0 ? w : 0));
+  const sum = clean.reduce((a, b) => a + b, 0);
+  if (sum === 0) return clean.map(() => 0);
+  const raw = clean.map(w => (total * w) / sum);
+  const out = raw.map(r => Math.trunc(r));
+  let rest = total - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => ({ i, frac: Math.abs(r - Math.trunc(r)) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; rest !== 0 && k < order.length; k++, rest -= Math.sign(rest)) out[order[k].i] += Math.sign(rest);
+  return out;
+}
+
+function inPeriod(doc: TaxableDocument, counted: Set<string>, startDate: string, endDate: string): boolean {
+  const day = String(doc.date || doc.issueDate || '').slice(0, 10);
+  return counted.has(String(doc.status)) && day >= startDate && day <= endDate;
+}
+
+/** The document's net in the books' currency (a document without a currency is in the books' currency). */
+function netInBooks(doc: TaxableDocument, booksCurrency: string): number {
+  return convertMinorUnits(calculateDocumentNet(doc), doc.exchangeRate || 1, doc.currency || booksCurrency, booksCurrency);
+}
+
+/** Period bounds for "YYYY-Qn" or "YYYY-MM"; null when the text is neither. */
+export function euReportPeriod(text: string): { startDate: string; endDate: string } | null {
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(text);
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(text);
+  if (!quarter && !month) return null;
+  const year = Number((quarter || month)![1]);
+  const first = quarter ? (Number(quarter[2]) - 1) * 3 + 1 : Number(month![2]);
+  const last = quarter ? first + 2 : first;
+  const lastDay = new Date(Date.UTC(year, last, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { startDate: `${year}-${pad(first)}-01`, endDate: `${year}-${pad(last)}-${pad(lastDay)}` };
+}
+
+// ---------------------------------------------------------------- T-10 EC Sales List
+
+export type EslKind = 'goods' | 'services' | 'triangular' | 'unclassified';
+
+export interface EcSalesListRow {
+  customerId: string;
+  customerName: string;
+  country: string;
+  vatNumber: string;
+  goodsCents: number;
+  servicesCents: number;
+  triangularCents: number;
+  /** Lines with no item (or an item that no longer exists): goods or services is not known. */
+  unclassifiedCents: number;
+  totalCents: number;
+}
+
+export interface EcSalesListMissingVat {
+  customerId: string;
+  customerName: string;
+  country: string;
+  problem: 'empty' | 'format';
+  totalCents: number;
+}
+
+export type EcSalesListResult =
+  | { status: 'refused'; problem: EuBooksProblem }
+  | {
+      status: 'ok';
+      startDate: string;
+      endDate: string;
+      booksCountry: string;
+      booksCurrency: string;
+      rows: EcSalesListRow[];
+      /** Sales that belong on the list but whose customer has no usable VAT number. */
+      missingVatNumber: EcSalesListMissingVat[];
+      totals: { goodsCents: number; servicesCents: number; triangularCents: number; unclassifiedCents: number; totalCents: number };
+    };
+
+const NO_VAT_CHARGED = new Set(['reverse_charge', 'zero_rated']);
+
+function lineKind(line: EuReportLine, items: Map<string, EuReportItem>): 'goods' | 'services' | 'unclassified' {
+  const item = line.itemId ? items.get(line.itemId) : undefined;
+  if (!item) return 'unclassified';
+  return item.itemType === 'service' ? 'services' : 'goods';
+}
+
+/** The invoice's net split into goods / services / triangular / unclassified (books' currency). */
+function invoiceShares(invoice: EuSaleDocument, items: Map<string, EuReportItem>, booksCurrency: string): Record<EslKind, number> {
+  const net = netInBooks(invoice, booksCurrency);
+  const triangular = (invoice.tags || []).some(t => String(t).trim().toLowerCase() === 'triangular');
+  const kinds: EslKind[] = ['goods', 'services', 'triangular', 'unclassified'];
+  const weights: Record<EslKind, number> = { goods: 0, services: 0, triangular: 0, unclassified: 0 };
+  for (const line of invoice.items || []) {
+    const kind = lineKind(line, items);
+    weights[kind === 'goods' && triangular ? 'triangular' : kind] += Number(line.amountCents) || 0;
+  }
+  if (kinds.every(k => weights[k] <= 0)) weights.unclassified = 1;
+  const parts = splitMinorUnits(net, kinds.map(k => weights[k]));
+  return { goods: parts[0], services: parts[1], triangular: parts[2], unclassified: parts[3] };
+}
+
+export function buildEcSalesList(input: {
+  startDate: string;
+  endDate: string;
+  booksCountry: unknown;
+  booksCurrency: string;
+  invoices: EuSaleDocument[];
+  creditNotes?: EuSaleCredit[];
+  customers: EuReportParty[];
+  items: EuReportItem[];
+}): EcSalesListResult {
+  const problem = booksProblem(input.booksCountry);
+  if (problem) return { status: 'refused', problem };
+  const booksCountry = euCountry(input.booksCountry)!;
+  const customers = new Map(input.customers.map(c => [c.id, c]));
+  const items = new Map(input.items.map(i => [i.id, i]));
+  const invoicesById = new Map(input.invoices.map(i => [i.id, i]));
+
+  const byCustomer = new Map<string, Record<EslKind, number>>();
+  const add = (customerId: string, shares: Record<EslKind, number>, sign: 1 | -1) => {
+    const sum = byCustomer.get(customerId) || { goods: 0, services: 0, triangular: 0, unclassified: 0 };
+    for (const k of Object.keys(sum) as EslKind[]) sum[k] += sign * shares[k];
+    byCustomer.set(customerId, sum);
+  };
+  const qualifies = (customerId: string, treatment: unknown) => {
+    const country = partyCountry(customers.get(customerId));
+    return Boolean(country && country !== booksCountry && NO_VAT_CHARGED.has(String(treatment)));
+  };
+
+  for (const invoice of input.invoices) {
+    if (!inPeriod(invoice, COUNTED_SALES, input.startDate, input.endDate)) continue;
+    if (!qualifies(invoice.customerId, invoice.taxTreatment)) continue;
+    add(invoice.customerId, invoiceShares(invoice, items, input.booksCurrency), 1);
+  }
+  for (const credit of input.creditNotes || []) {
+    if (!inPeriod(credit, COUNTED_SALES, input.startDate, input.endDate)) continue;
+    const invoice = credit.invoiceId ? invoicesById.get(credit.invoiceId) : undefined;
+    if (!qualifies(credit.customerId, credit.taxTreatment || invoice?.taxTreatment)) continue;
+    const net = netInBooks(credit, input.booksCurrency);
+    // A credit is split like the invoice it credits; with no invoice, goods or services is not known.
+    const shares: Record<EslKind, number> = { goods: 0, services: 0, triangular: 0, unclassified: net };
+    if (invoice) {
+      const of = invoiceShares(invoice, items, input.booksCurrency);
+      const kinds: EslKind[] = ['goods', 'services', 'triangular', 'unclassified'];
+      const parts = splitMinorUnits(net, kinds.map(k => Math.abs(of[k])));
+      if (parts.some(p => p !== 0)) kinds.forEach((k, i) => { shares[k] = parts[i]; });
+    }
+    add(credit.customerId, shares, -1);
+  }
+
+  const rows: EcSalesListRow[] = [];
+  const missingVatNumber: EcSalesListMissingVat[] = [];
+  for (const [customerId, s] of byCustomer) {
+    const totalCents = s.goods + s.services + s.triangular + s.unclassified;
+    if (s.goods === 0 && s.services === 0 && s.triangular === 0 && s.unclassified === 0) continue;
+    const customer = customers.get(customerId);
+    const country = partyCountry(customer)!;
+    const customerName = customer?.name || customerId;
+    const raw = customer?.metadata?.vatNumber;
+    const check = checkVatNumber(raw, country);
+    if (check.status !== 'valid-format') {
+      missingVatNumber.push({ customerId, customerName, country, problem: check.status === 'empty' ? 'empty' : 'format', totalCents });
+      continue;
+    }
+    const compact = String(raw).toUpperCase().replace(/[ .-]/g, '');
+    const vatNumber = compact.startsWith(country) ? compact : country + compact;
+    rows.push({ customerId, customerName, country, vatNumber, goodsCents: s.goods, servicesCents: s.services, triangularCents: s.triangular, unclassifiedCents: s.unclassified, totalCents });
+  }
+  rows.sort((a, b) => a.country.localeCompare(b.country) || a.vatNumber.localeCompare(b.vatNumber));
+  missingVatNumber.sort((a, b) => a.customerName.localeCompare(b.customerName));
+  const totals = rows.reduce((t, r) => ({
+    goodsCents: t.goodsCents + r.goodsCents,
+    servicesCents: t.servicesCents + r.servicesCents,
+    triangularCents: t.triangularCents + r.triangularCents,
+    unclassifiedCents: t.unclassifiedCents + r.unclassifiedCents,
+    totalCents: t.totalCents + r.totalCents,
+  }), { goodsCents: 0, servicesCents: 0, triangularCents: 0, unclassifiedCents: 0, totalCents: 0 });
+  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows, missingVatNumber, totals };
+}
+
+// ---------------------------------------------------------------- T-11 Intrastat
+
+export type IntrastatFlow = 'dispatch' | 'arrival';
+
+/** The item's trade facts (InventoryItem.metadata.trade), saved from the item form. */
+export interface ItemTradeFacts {
+  /** Combined Nomenclature code, 8 digits */
+  commodityCode?: string;
+  /** Net mass of one unit, in grams */
+  netMassGrams?: number;
+}
+
+export function itemTradeFacts(item: EuReportItem | undefined): { commodityCode: string | null; netMassGrams: number | null } {
+  const trade = (item?.metadata?.trade || {}) as ItemTradeFacts;
+  const code = typeof trade.commodityCode === 'string' ? trade.commodityCode.replace(/\s/g, '') : '';
+  const mass = Number(trade.netMassGrams);
+  return {
+    commodityCode: /^\d{8}$/.test(code) ? code : null,
+    netMassGrams: Number.isFinite(mass) && mass > 0 ? mass : null,
+  };
+}
+
+export interface IntrastatRow {
+  flow: IntrastatFlow;
+  commodityCode: string;
+  partnerCountry: string;
+  valueCents: number;
+  /** Total net mass in grams (quantity × the item's net mass per unit). */
+  netMassGrams: number;
+  quantity: number;
+}
+
+export interface IntrastatIncompleteLine {
+  flow: IntrastatFlow;
+  documentId: string;
+  documentNumber: string;
+  partnerCountry: string;
+  itemId: string | null;
+  itemName: string;
+  problem: 'no-item' | 'no-commodity-code' | 'no-net-mass';
+  valueCents: number;
+}
+
+export type IntrastatResult =
+  | { status: 'refused'; problem: EuBooksProblem }
+  | {
+      status: 'ok';
+      startDate: string;
+      endDate: string;
+      booksCountry: string;
+      booksCurrency: string;
+      rows: IntrastatRow[];
+      /** Goods-to-be lines that could not be placed; not counted in the rows. */
+      incomplete: IntrastatIncompleteLine[];
+      totals: Record<IntrastatFlow, { valueCents: number; netMassGrams: number }>;
+    };
+
+export function buildIntrastat(input: {
+  startDate: string;
+  endDate: string;
+  booksCountry: unknown;
+  booksCurrency: string;
+  invoices: EuSaleDocument[];
+  bills: EuPurchaseDocument[];
+  customers: EuReportParty[];
+  vendors: EuReportParty[];
+  items: EuReportItem[];
+}): IntrastatResult {
+  const problem = booksProblem(input.booksCountry);
+  if (problem) return { status: 'refused', problem };
+  const booksCountry = euCountry(input.booksCountry)!;
+  const items = new Map(input.items.map(i => [i.id, i]));
+  const rows = new Map<string, IntrastatRow>();
+  const incomplete: IntrastatIncompleteLine[] = [];
+
+  const take = (flow: IntrastatFlow, doc: TaxableDocument & { number?: string }, partner: EuReportParty | undefined, lines: EuReportLine[]) => {
+    const partnerCountry = partyCountry(partner);
+    if (!partnerCountry || partnerCountry === booksCountry || lines.length === 0) return;
+    const values = splitMinorUnits(netInBooks(doc, input.booksCurrency), lines.map(l => Number(l.amountCents) || 0));
+    lines.forEach((line, i) => {
+      const item = line.itemId ? items.get(line.itemId) : undefined;
+      if (item?.itemType === 'service') return;
+      const facts = itemTradeFacts(item);
+      const quantity = Number(line.quantity) || 0;
+      const fault = !item ? 'no-item' : !facts.commodityCode ? 'no-commodity-code' : !facts.netMassGrams ? 'no-net-mass' : null;
+      if (fault) {
+        incomplete.push({ flow, documentId: doc.id, documentNumber: doc.number || doc.id, partnerCountry, itemId: item?.id || line.itemId || null, itemName: item?.name || line.description || '', problem: fault, valueCents: values[i] });
+        return;
+      }
+      const key = `${flow}|${facts.commodityCode}|${partnerCountry}`;
+      const row = rows.get(key) || { flow, commodityCode: facts.commodityCode!, partnerCountry, valueCents: 0, netMassGrams: 0, quantity: 0 };
+      row.valueCents += values[i];
+      row.netMassGrams += Math.round(quantity * facts.netMassGrams! * 1000) / 1000;
+      row.quantity += quantity;
+      rows.set(key, row);
+    });
+  };
+
+  const customers = new Map(input.customers.map(c => [c.id, c]));
+  const vendors = new Map(input.vendors.map(v => [v.id, v]));
+  for (const invoice of input.invoices) {
+    if (inPeriod(invoice, COUNTED_SALES, input.startDate, input.endDate)) take('dispatch', invoice, customers.get(invoice.customerId), invoice.items || []);
+  }
+  for (const bill of input.bills) {
+    if (inPeriod(bill, COUNTED_PURCHASES, input.startDate, input.endDate)) take('arrival', bill, vendors.get(bill.vendorId), bill.splits || []);
+  }
+
+  const list = [...rows.values()]
+    .filter(r => r.valueCents !== 0 || r.netMassGrams !== 0)
+    .sort((a, b) => a.flow.localeCompare(b.flow) || a.commodityCode.localeCompare(b.commodityCode) || a.partnerCountry.localeCompare(b.partnerCountry));
+  const totals: Record<IntrastatFlow, { valueCents: number; netMassGrams: number }> = {
+    dispatch: { valueCents: 0, netMassGrams: 0 },
+    arrival: { valueCents: 0, netMassGrams: 0 },
+  };
+  for (const r of list) {
+    totals[r.flow].valueCents += r.valueCents;
+    totals[r.flow].netMassGrams += r.netMassGrams;
+  }
+  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows: list, incomplete, totals };
+}
