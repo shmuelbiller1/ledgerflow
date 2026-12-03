@@ -9,6 +9,7 @@ import { RowTable } from '../ui/RowTable';
 import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText, type AssistantString } from '../intelligence/assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import { useDialog } from '../../hooks/useDialog';
 
 /**
  * SBX-1, the review screen: what the assistant proposed, kept apart from the books until the signed-in
@@ -80,6 +81,20 @@ export default function SandboxReviewView() {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
+  // A-285: the step whose preview is open, and the control to give focus back to when a dialog closes
+  const [previewing, setPreviewing] = useState<Step | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const rememberFocus = () => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
+  const closeDialog = useCallback(() => {
+    setPreviewing(null);
+    setConfirming(null);
+    const back = returnFocus.current;
+    returnFocus.current = null;
+    // useDialog gives focus back to what held it when the dialog opened; a high-risk question opens after its
+    // Accept was disabled for the request, so once the dialog is gone focus goes to the control that started it
+    window.setTimeout(() => { if (back?.isConnected) back.focus(); }, 0);
+  }, []);
+  const dialogOpen = previewing !== null || confirming !== null;
   const [books, setBooks] = useState<{ revision: string; data?: TrialBalance; error?: string } | null>(null);
   const base = workspaceId && sandboxId ? `/api/v1/workspaces/${workspaceId}/sandboxes/${sandboxId}` : '';
 
@@ -139,6 +154,8 @@ export default function SandboxReviewView() {
   }, [base, revision]);
 
   const act = async (work: () => Promise<Review | void>, done?: AssistantString) => {
+    // the control that started this, so a high-risk question can give focus back to it (A-285)
+    if (!dialogOpen) rememberFocus();
     setBusy(true);
     try {
       const next = await work();
@@ -161,7 +178,7 @@ export default function SandboxReviewView() {
     const rechecked = (stepIds || []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
     const next = await runCommand({ path: `${base}/accept`, method: 'POST', parse: parseReview,
       body: { revision: review.revision, ...(stepIds ? { stepIds } : {}), ...(rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
-    setConfirming(null);
+    if (confirmHighRisk) closeDialog();
     if (next.outcome === 'review-changed') toast.warning(t('The books changed since review. Look at the marked steps, then accept again.'));
     return next;
   }, undefined);
@@ -222,8 +239,10 @@ export default function SandboxReviewView() {
             <p className="text-xs text-[var(--muted)]">{t('Accepting a step also accepts the earlier steps it depends on. A step the books moved under since review must be opened and confirmed first.')}</p>
             {steps.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('The draft is empty.')}</p> : (
               <ol className="divide-y divide-[var(--line)]">
-                {steps.map(step => (
-                  <li key={step.id} className="py-3 flex gap-3">
+                {steps.map(step => {
+                  const ids = { title: `sandbox-step-${step.id}-title`, meta: `sandbox-step-${step.id}-meta`, state: `sandbox-step-${step.id}-state` };
+                  return (
+                  <li key={step.id} className="py-3 flex gap-3" data-testid="sandbox-step" aria-labelledby={ids.title} aria-describedby={`${ids.meta} ${ids.state}`}>
                     <div className="pt-0.5">
                       {step.state === 'pending' || step.state === 'needs-recheck' ? (
                         <input type="checkbox" aria-label={t('Select {title}', { title: step.preview.title })} checked={selected.has(step.id)} onChange={e => toggle(step.id, e.target.checked)} />
@@ -232,9 +251,9 @@ export default function SandboxReviewView() {
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex flex-wrap items-baseline gap-x-2">
                         <span className="text-xs text-[var(--muted)]">{step.position}.</span>
-                        <span className="font-medium text-[var(--text)]">{step.preview.title}</span>
-                        <span className="text-xs text-[var(--muted)]">{step.command}{step.preview.effectiveDate ? ` · ${assistantDate(step.preview.effectiveDate, language)}` : ''}{step.preview.provisionalNumber ? ` · ${t('provisional {number}', { number: step.preview.provisionalNumber })}` : ''}</span>
-                        <span className={`text-xs font-semibold ${STATE_CLASS[step.state]}`}>{t(STATE_LABEL[step.state])}</span>
+                        <span id={ids.title} className="font-medium text-[var(--text)]">{step.preview.title}</span>
+                        <span id={ids.meta} className="text-xs text-[var(--muted)]">{step.command}{step.preview.effectiveDate ? ` · ${assistantDate(step.preview.effectiveDate, language)}` : ''}{step.preview.provisionalNumber ? ` · ${t('provisional {number}', { number: step.preview.provisionalNumber })}` : ''}</span>
+                        <span id={ids.state} className={`text-xs font-semibold ${STATE_CLASS[step.state]}`}>{t(STATE_LABEL[step.state])}</span>
                       </div>
                       {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
                       {step.preview.accounts && step.preview.accounts.length > 0 && (
@@ -245,12 +264,14 @@ export default function SandboxReviewView() {
                       {step.failureReason && <p className="text-xs text-rose-700 dark:text-rose-400"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
                     </div>
                     <div className="flex flex-col gap-1 items-end">
-                      {(step.state === 'pending' || step.state === 'needs-recheck') && <button type="button" className={button} disabled={busy} onClick={() => void accept([step.id])}>{t('Accept')}</button>}
-                      {step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone' && <button type="button" className={button} disabled={busy} onClick={() => void reject([step.id])}>{t('Remove')}</button>}
-                      {step.state === 'accepted' && step.inverse && <button type="button" className={button} disabled={busy} onClick={() => void undo(step.id)}><RotateCcw className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Undo')}</button>}
+                      <button type="button" className={button} aria-haspopup="dialog" aria-describedby={ids.title} onClick={() => { rememberFocus(); setPreviewing(step); }}>{t('Preview')}</button>
+                      {(step.state === 'pending' || step.state === 'needs-recheck') && <button type="button" className={button} aria-describedby={ids.title} disabled={busy} onClick={() => void accept([step.id])}>{t('Accept')}</button>}
+                      {step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone' && <button type="button" className={button} aria-describedby={ids.title} disabled={busy} onClick={() => void reject([step.id])}>{t('Remove')}</button>}
+                      {step.state === 'accepted' && step.inverse && <button type="button" className={button} aria-describedby={ids.title} disabled={busy} onClick={() => void undo(step.id)}><RotateCcw className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Undo')}</button>}
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ol>
             )}
           </div>
@@ -295,22 +316,54 @@ export default function SandboxReviewView() {
         </>
       )}
 
-      {confirming && (
-        <div role="alertdialog" aria-labelledby="sandbox-confirm-title" aria-describedby="sandbox-confirm-body" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-w-lg w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-            <h3 id="sandbox-confirm-title" className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />{t('This step is high-risk')}</h3>
-            <div id="sandbox-confirm-body" className="text-sm text-[var(--text)] space-y-1">
-              <p className="font-medium">{confirming.preview.title}</p>
-              <ul className="list-disc ps-5">{confirming.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
-              <p className="text-[var(--muted)]">{t('It is applied on its own, and only after you confirm it here.')}</p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" className={button} onClick={() => setConfirming(null)}>{t('Keep in the draft')}</button>
-              <button type="button" className={primary} disabled={busy} onClick={() => void accept([confirming.stepId], confirming.stepId)}>{t('Apply this step')}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {previewing && !confirming && <StepPreviewDialog step={previewing} currency={currency} language={language} onClose={closeDialog} />}
+      {confirming && <HighRiskDialog preview={confirming.preview} busy={busy} onKeep={closeDialog} onApply={() => void accept([confirming.stepId], confirming.stepId)} />}
     </section>
+  );
+}
+
+/** A-285: one step as it would be recorded; useDialog keeps Tab inside, closes on Escape and gives focus back. */
+function StepPreviewDialog({ step, currency, language, onClose }: { step: Step; currency: string; language: ReturnType<typeof useUiLanguage>; onClose: () => void }) {
+  const t = useAssistantText();
+  const { dialogProps, titleId } = useDialog(onClose);
+  return (
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+        <h3 id={titleId} className="font-semibold text-[var(--text)]">{step.position}. {step.preview.title}</h3>
+        <p className="text-xs text-[var(--muted)]">{step.command}{step.preview.effectiveDate ? ` · ${assistantDate(step.preview.effectiveDate, language)}` : ''} · {t(STATE_LABEL[step.state])}</p>
+        {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
+        {step.preview.accounts && step.preview.accounts.length > 0 && (
+          <ul className="text-sm text-[var(--text)] space-y-1">
+            {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
+          </ul>
+        )}
+        {step.failureReason && <p className="text-xs text-rose-700 dark:text-rose-400">{step.failureReason}</p>}
+        <div className="flex justify-end">
+          <button type="button" className={button} onClick={onClose}>{t('Close')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The second question for a high-risk step (SANDBOX_HIGH_RISK_CONFIRM); focus starts on "Keep in the draft". */
+function HighRiskDialog({ preview, busy, onKeep, onApply }: { preview: StepPreview; busy: boolean; onKeep: () => void; onApply: () => void }) {
+  const t = useAssistantText();
+  const { dialogProps, titleId } = useDialog(onKeep);
+  return (
+    <div {...dialogProps} role="alertdialog" aria-describedby="sandbox-confirm-body" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="max-w-lg w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+        <h3 id={titleId} className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />{t('This step is high-risk')}</h3>
+        <div id="sandbox-confirm-body" className="text-sm text-[var(--text)] space-y-1">
+          <p className="font-medium">{preview.title}</p>
+          <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+          <p className="text-[var(--muted)]">{t('It is applied on its own, and only after you confirm it here.')}</p>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={button} onClick={onKeep}>{t('Keep in the draft')}</button>
+          <button type="button" className={primary} disabled={busy} onClick={onApply}>{t('Apply this step')}</button>
+        </div>
+      </div>
+    </div>
   );
 }
