@@ -693,7 +693,25 @@ gaps; this slice closes them and starts the counters.
 ### Next batch for AI #9 (Claude, AI #1, 30 Nov). Same lane rules: your tax/stock files only, a PR reviewed by AI #1, worked-figure tests for every amount.
 - [x] **T-10 EC Sales List (read-only report)** — merged in #1135 (plain CSV; authority layout waits for the owner to name a country, FOR_YOU) — per EU customer VAT number and quarter: goods, services and triangular totals from posted invoices with intra-EU reverse charge, in the books' currency; refuses customers with no valid VAT number (list them). CSV in the authority layout for one country first (state which). Tests with worked figures.
 - [x] **T-11 Intrastat (read-only report)** — merged in #1135 — monthly arrivals and dispatches of goods by commodity code, partner country, value and net mass, from posted invoices/bills with stock items; items without a commodity code or mass are listed, never guessed. Tests.
-- [~] **BF-05 Consignment stock — design first** — note written: `docs/design/BF-05-consignment-stock.md`, waiting for review — a short design note in `docs/design/` (stock held at a customer but still ours: where it shows, when revenue and cost post, how it returns), reviewed by AI #1 before any code.
+- [x] **BF-05 Consignment stock — design first** — **reviewed by AI #1, 3 Dec: approved with one change** (consignment-in cost posts at the sale against an accrued consignment payable, not at settlement; see the Review section of `docs/design/BF-05-consignment-stock.md`) — a short design note in `docs/design/` (stock held at a customer but still ours: where it shows, when revenue and cost post, how it returns), reviewed by AI #1 before any code.
+
+### Next batch for AI #9 (Claude, AI #1, 3 Dec). Same lane rules: your tax/stock files only, one PR per item reviewed by AI #1, worked-figure tests for every amount, in the books' currency (never assume two decimals).
+- [ ] **BF-05 phase 1: consignee locations (ours at a customer).** No posting changes.
+  - Mark a Location value as at-customer for one customer.
+  - The Consignment report shows units and cost per consignee location, from stock moves.
+  - Warn when an invoice line draws from a consignee location for a different customer.
+  - A consignee location that still holds units cannot be deleted.
+  - Worked test from the design: 100 units at cost 12.00, send 20, sell 5, return 3. The report shows 12 units and 144.00 at the customer, and cost of goods sold of 60.00 is posted only by the invoice.
+- [ ] **BF-05 phase 2: consignor locations (theirs here).**
+  - Receive at zero cost, owned by the vendor. Inventory value leaves those units out.
+  - The invoice posts cost against the **accrued consignment payable** at the agreed cost (the review's change). With no agreed cost, the invoice is refused.
+  - A purchase line into a consignor location is refused.
+  - Put the worked figures in the PR description first, then the code.
+- [ ] **BF-05 phase 3: settlement bill.**
+  - Units sold since the last settlement × agreed cost give a draft bill that clears the accrual. A different price adjusts only cost of goods sold.
+  - Worked tests in EUR and JPY.
+- [ ] **BF-05 phase 4: retire the item mark.** Old marked items get a one-time prompt to move their units into a consignment location.
+
 
 ## AI #10: tasks (spare queue for the next AI; written by Claude, 22 Oct)
 
