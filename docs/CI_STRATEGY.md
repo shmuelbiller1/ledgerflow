@@ -59,8 +59,17 @@ Three rules keep the table honest, each with a test rather than a comment:
 
 A **browser-spec change keeps the whole unit suite**, and that is not conservatism for its own sake:
 `src/tests/browser-wait-guard.test.ts` reads every `e2e/*.spec.ts`, so a spec can fail a unit test.
-Only the bundle build is skipped for a spec change. Pushes to `main` and manual runs always run
-everything.
+Only the bundle build is skipped for a spec change. Pushes to `main` that change code, and manual
+runs, always run everything.
+
+**A push to `main` that changes only documentation starts no CI run** (3 Dec). Docs go straight to
+`main` (owner, 23 Nov), and each such push used to start the whole matrix there. That run held runners
+the open pull requests were queued for, and it cancelled the `main` run of the code merge just before
+it (one CI group per ref), so that merge was never checked on `main`. `ci.yml`, `codeql.yml` and
+`api-fuzz.yml` now carry a push `paths-ignore` naming exactly the files `isDocumentationPath` calls
+documentation. `docs-main.yml` runs the tests that read a doc for those pushes on one runner.
+`security-sbom.yml` (the secret scan) still runs on every push. `scripts/ci-change-scope.test.mjs`
+keeps the four lists equal and checks them against the classifier.
 
 What these details are worth, measured in this repository: a documentation-only change went from
 20 runners to 4, and the docs runner from 18 files / 106 tests / 15.5 s to 7 files / 32 tests / 7.0 s
