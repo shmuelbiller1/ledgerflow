@@ -5283,6 +5283,28 @@
               }
             ]
           },
+          "trade": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "commodityCode": {
+                    "type": "string",
+                    "pattern": "^\\d{8}$"
+                  },
+                  "netMassGrams": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tags": {
             "maxItems": 40,
             "type": "array",

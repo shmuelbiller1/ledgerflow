@@ -49,6 +49,18 @@ test('the sale defaults live in the metadata and a change keeps the keys it was 
   assert.deepEqual(db.read('inventory/item_1')!.metadata, { note: 'kept' }, 'null takes the defaults away, the rest stays');
 });
 
+test('T-11: the trade facts live in metadata.trade beside the sale defaults, and null takes them away', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db);
+  db.seed('inventory/item_1', { id: 'item_1', workspaceId, name: 'Chair', metadata: { note: 'kept', documentDefaults: { taxCodeId: 'tax_sales' } } });
+  await runSave(inventoryItemSaveInput.parse({ ...card, id: 'item_1', trade: { commodityCode: '94013000', netMassGrams: 12500 } }), db);
+  assert.deepEqual(db.read('inventory/item_1')!.metadata, { note: 'kept', documentDefaults: { taxCodeId: 'tax_sales' }, trade: { commodityCode: '94013000', netMassGrams: 12500 } });
+  await runSave(inventoryItemSaveInput.parse({ ...card, id: 'item_1', trade: null }), db);
+  assert.deepEqual(db.read('inventory/item_1')!.metadata, { note: 'kept', documentDefaults: { taxCodeId: 'tax_sales' } });
+  assert.equal(inventoryItemSaveInput.safeParse({ ...card, trade: { commodityCode: '9401' } }).success, false, 'a code is 8 digits');
+  assert.equal(inventoryItemSaveInput.safeParse({ ...card, trade: { netMassGrams: 0 } }).success, false, 'a mass is above zero');
+});
+
 test('one cell changes one field, and only the fields a list corrects', async () => {
   const db = new MemoryDb();
   seedWorkspace(db);
