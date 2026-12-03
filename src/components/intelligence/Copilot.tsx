@@ -3,6 +3,7 @@ import { Check, ChevronDown, Paperclip, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { runCommand } from '../../lib/runCommand';
+import { sendFloTurn } from '../../lib/floTurn';
 import { maskCardNumbers } from '../../lib/cardNumberMask';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { capturePageText, captureSelectedPageText, PAGE_TEXT_LIMIT } from './assistantPageText';
@@ -134,9 +135,11 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
         if ((sandboxes?.length ?? 0) >= 3) throw new Error('You have three open drafts. Review or close one before asking for more changes.');
         draft = await openDraft();
       }
-      const result = await runCommand<{ status: string; answer?: string; path?: string }>({
-        path: canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, method: 'POST', body: { question: requestText },
-      });
+      // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string }>(
+        canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
+        { onReconnecting: () => setError('The connection dropped. Flo is still answering; the answer will appear here when you are back online.') });
+      setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error('The assistant could not finish this answer.');
       const reply: Message = { id: nextMessageId.current++, role: 'assistant', text: result.answer, source: answerSource(result) };
       setMessages(previous => [...previous, reply]);

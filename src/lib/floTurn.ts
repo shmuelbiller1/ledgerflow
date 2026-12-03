@@ -1,0 +1,60 @@
+import { runCommand, ServerCommandError, type CommandRequest } from './runCommand';
+
+/**
+ * One Flo turn that survives a dropped connection.
+ *
+ * A laptop that sleeps or a phone that locks while Flo is answering loses the connection, but the server
+ * still finishes the turn and keeps the reply for an hour under the turn id chosen here. So when the
+ * connection drops, this waits until the tab is in view and online again and fetches that reply, instead
+ * of showing an error for an answer that was in fact given (and whose drafted changes were saved).
+ */
+export interface FloTurnDeps {
+  run?: <T>(request: CommandRequest<T>) => Promise<T>;
+  /** Waits between tries; a hidden tab's timers are slowed by the browser, which is fine here. */
+  wait?: (ms: number) => Promise<void>;
+  /** True when the tab is in view and the browser thinks it is online. */
+  active?: () => boolean;
+  newId?: () => string;
+  /** Called once when the connection dropped and the reply is being fetched. */
+  onReconnecting?: () => void;
+}
+
+/** How often, and how many times while the tab is active, the reply is asked for (about four minutes). */
+export const RECOVERY_INTERVAL_MS = 4_000;
+export const RECOVERY_ATTEMPTS = 60;
+
+/** The connection dropped before the answer arrived: no answer at all, or an answer cut off mid-way. */
+export function isDroppedConnection(error: unknown): boolean {
+  if (error instanceof ServerCommandError) return error.accepted;
+  return error instanceof TypeError; // what fetch throws when the network goes away
+}
+
+const browserActive = () =>
+  (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+  && (typeof navigator === 'undefined' || navigator.onLine !== false);
+
+export async function sendFloTurn<T>(path: string, question: string, deps: FloTurnDeps = {}): Promise<T> {
+  const run = deps.run ?? runCommand;
+  const wait = deps.wait ?? ((ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); }));
+  const active = deps.active ?? browserActive;
+  const turnId = (deps.newId ?? (() => crypto.randomUUID()))();
+  try {
+    return await run<T>({ path, method: 'POST', body: { question, turnId } });
+  } catch (error) {
+    if (!isDroppedConnection(error)) throw error;
+    deps.onReconnecting?.();
+    let attempts = 0;
+    while (attempts < RECOVERY_ATTEMPTS) {
+      await wait(RECOVERY_INTERVAL_MS);
+      if (!active()) continue; // asleep, hidden or offline: try again once the person is back
+      attempts++;
+      try {
+        return await run<T>({ path: `${path}/${encodeURIComponent(turnId)}` });
+      } catch (retryError) {
+        const notReady = retryError instanceof ServerCommandError && retryError.status === 404;
+        if (!notReady && !isDroppedConnection(retryError)) throw retryError;
+      }
+    }
+    throw error;
+  }
+}

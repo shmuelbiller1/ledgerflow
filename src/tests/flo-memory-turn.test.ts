@@ -1,13 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import express from 'express';
-import type { AddressInfo } from 'node:net';
-import type { Firestore } from '../server/db/firestore';
-import { createSandboxPersonRouter } from '../server/routes/sandboxRoutes';
+import { startFloTurnServer } from './helpers/floTurnServer';
 
 // Memory ON for the viewer in workspace w only. The stored history holds an injection attempt.
 test('Flo turn: memory OFF sends no history and saves nothing; ON sends fenced history and saves the turn', async t => {
-  const workspace: Record<string, unknown> = { uid: 'owner', members: ['owner', 'viewer'], roles: { viewer: 'viewer' }, currency: 'USD', bypassBilling: true };
   const inserts: unknown[][] = [];
   const query = async (sql: string, values: unknown[] = []) => {
     if (sql.startsWith('select now()')) return { rows: [{ t: new Date() }] };
@@ -23,28 +19,9 @@ test('Flo turn: memory OFF sends no history and saves nothing; ON sends fenced h
     if (sql.includes('"conversationMessages"') && sql.startsWith('insert')) { inserts.push(values); return { rows: [], rowCount: 1 }; }
     return { rows: [], rowCount: 0 };
   };
-  const db = {
-    tableSource: (table: string) => `"${table}"`,
-    pool: { query, connect: async () => ({ query, release: () => {} }) },
-    collection: (collection: string) => ({
-      doc: (id: string) => ({
-        get: async () => ({ exists: id === 'w', data: () => collection === 'workspaces' && id === 'w' ? workspace : undefined }),
-        set: async () => {},
-      }),
-      where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }),
-    }),
-  } as unknown as Firestore;
   const calls: Array<Record<string, unknown>> = [];
-  const app = express(); app.use(express.json());
-  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => {
-    Object.assign(req, { user: { uid: req.header('x-test-uid'), aal: 'aal2' } });
-    next();
-  }, createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(),
-    modelClient: () => ({ models: { generateContent: async request => { calls.push(request); return { text: 'Continuing with INV-1042.' }; } } }) }));
-  const server = app.listen(0, '127.0.0.1');
-  await new Promise<void>(resolve => server.once('listening', resolve));
-  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/w/sandboxes`;
+  const base = await startFloTurnServer(t, query,
+    () => ({ models: { generateContent: async request => { calls.push(request); return { text: 'Continuing with INV-1042.' }; } } }));
   const send = async (uid: string) => {
     const r = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': uid }, body: JSON.stringify({ question: 'Continue what we were doing yesterday, please explain it' }) });
     return { status: r.status, body: await r.json() as Record<string, unknown> };
