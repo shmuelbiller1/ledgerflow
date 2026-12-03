@@ -1,9 +1,29 @@
 import React, { useState } from 'react';
-import Markdown from 'react-markdown';
+import Markdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles } from 'lucide-react';
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
 
 export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string }
+
+/**
+ * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
+ * without `rehype-raw`), links keep only http and https addresses and open in a new tab, and a table scrolls
+ * sideways inside the bubble instead of widening the page.
+ */
+/** An answer longer than this may not fit the bubble's height, so its scrolling area can take the keyboard. */
+const LONG_ANSWER = 1200;
+const answerUrl = (url: string) => /^https?:\/\//i.test(url.trim()) ? url : '';
+const answerParts: Components = {
+  a: ({ href, children }) => href
+    ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>
+    : <span>{children}</span>,
+  table: ({ children }) => <div className="my-2 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scrolls sideways"><table className="my-0">{children}</table></div>,
+  img: ({ alt }) => <span>{alt}</span>,
+};
+export function AnswerMarkdown({ text }: { text: string }) {
+  return <Markdown remarkPlugins={[remarkGfm]} urlTransform={answerUrl} components={answerParts}>{text}</Markdown>;
+}
 
 /** The coloured badge under each answer: green for the books, violet for AI, grey for a shortcut. */
 export function AnswerBadge({ source }: { source: AnswerSource }) {
@@ -40,7 +60,8 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
     <span aria-hidden="true" className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100">{ASSISTANT_NAME[0]}</span>
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
-      <div className="prose prose-sm max-w-none text-[var(--text)]"><Markdown>{message.text}</Markdown>
+      <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)]" data-testid="answer-body"
+        {...(message.text.length > LONG_ANSWER ? { tabIndex: 0, role: 'region', 'aria-label': 'Answer, scrolls' } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">Open {message.page} in a new tab</a>}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
