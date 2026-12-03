@@ -3,6 +3,7 @@ import { mayRemoveAttachment } from '../../lib/attachments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
+import { assertStorableFile, StoredFileRefused } from '../services/storedFileCheck';
 
 /**
  * A file kept with the books: the Vault's uploads, the receipt a person snapped, the invoice a record was attached to.
@@ -62,6 +63,16 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
     const { id, ...fields } = input;
+    // SEC-9(b) / DEF-079: the real bytes are checked before they are kept — no page, script or program
+    if (fields.fileUrl !== undefined || fields.mimeType !== undefined) {
+      try {
+        if (fields.fileUrl !== undefined) assertStorableFile(fields.fileUrl, fields.mimeType);
+        else assertStorableFile('https://placeholder.invalid/', fields.mimeType);
+      } catch (err) {
+        if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
+        throw err;
+      }
+    }
     // #912: evidence can only point at a real entry of these books
     const linkTarget = typeof fields.linkedTransactionId === 'string' ? fields.linkedTransactionId.trim() : '';
     if (linkTarget) {

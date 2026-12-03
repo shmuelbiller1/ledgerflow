@@ -1,0 +1,107 @@
+/**
+ * SEC-9(b) / DEF-079: what a stored file may be.
+ *
+ * A file reaches the books as `document.save`'s `fileUrl`: the bytes themselves as a base64 `data:`
+ * address (what every upload path writes), or an `https:` link to a file kept elsewhere. Screens
+ * already refuse to render anything dangerous (`src/lib/documentUrl.ts`), but the row is shared by the
+ * whole workspace and read by exports, e-mail and the API too, so the server checks the real bytes
+ * before keeping them:
+ *
+ * - only a base64 `data:` address or an `https:` link (never `javascript:`, `http:`, `blob:`, `file:`);
+ * - never a page or a script — HTML, XHTML, SVG, JavaScript — whatever the name or declared type says;
+ * - never a program (Windows `MZ`, Linux ELF, macOS Mach-O) and never the standard antivirus test file;
+ * - a file that says it is a PDF, PNG, JPEG, WebP or GIF must start the way that format starts.
+ *
+ * Everything else (spreadsheets, documents, CSV, zip archives) is kept as it is, never run, and only
+ * ever offered as a download. This is a content check, not a virus scanner: see FOR_YOU for what a
+ * scanning service would add.
+ */
+
+export class StoredFileRefused extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StoredFileRefused';
+  }
+}
+
+const DATA_URL = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)((?:;[a-z0-9=.+-]+)*);base64,([A-Za-z0-9+/=\s]*)$/i;
+
+/** Declared types a browser would run rather than show. */
+const EXECUTABLE_TYPES = new Set([
+  'text/html', 'application/xhtml+xml', 'image/svg+xml', 'application/javascript', 'text/javascript',
+  'application/ecmascript', 'text/ecmascript', 'application/x-javascript', 'application/xml', 'text/xml',
+]);
+
+/** How each recognised format starts (the file's own signature). */
+const SIGNATURES: Record<string, (b: Buffer) => boolean> = {
+  'application/pdf': b => b.subarray(0, 1024).includes(Buffer.from('%PDF-')),
+  'image/png': b => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  'image/jpeg': b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/jpg': b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/webp': b => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+  'image/gif': b => ['GIF87a', 'GIF89a'].includes(b.subarray(0, 6).toString('latin1')),
+};
+
+/** The start of a program, whatever it is called. */
+function looksLikeProgram(b: Buffer): boolean {
+  if (b[0] === 0x4d && b[1] === 0x5a) return true; // MZ: Windows .exe/.dll
+  if (b.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) return true; // ELF
+  const magic = b.length >= 4 ? b.readUInt32BE(0) : 0;
+  return [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe].includes(magic); // Mach-O / universal
+}
+
+/** A page or a script a browser would run, sniffed from the first bytes as text. */
+function looksLikePageOrScript(b: Buffer): boolean {
+  const head = b.subarray(0, 2048).toString('latin1').replace(/^\uFEFF/, '').trimStart().toLowerCase();
+  return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml[^>]*>\s*<svg)\b/.test(head)
+    || /<script[\s>]/.test(head) || /<svg[\s>]/.test(head);
+}
+
+/** The standard antivirus test file (EICAR): refused so a scanner test behaves like a real find. */
+const EICAR_MARK = ['EICAR', 'STANDARD', 'ANTIVIRUS', 'TEST', 'FILE'].join('-');
+
+/**
+ * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns quietly
+ * when it may. `declaredType` is the `mimeType` the caller sent alongside, checked the same way.
+ */
+export function assertStorableFile(fileUrl: string, declaredType?: string | null): void {
+  const value = fileUrl.trim();
+  const declared = (declaredType || '').trim().toLowerCase().split(';')[0];
+  if (declared && EXECUTABLE_TYPES.has(declared)) {
+    throw new StoredFileRefused('Web pages, SVG images and scripts cannot be kept as files. Save it as a PDF or an image instead.');
+  }
+  if (/^https:\/\//i.test(value)) {
+    try {
+      new URL(value);
+    } catch {
+      throw new StoredFileRefused('The file link is not a valid web address.');
+    }
+    return;
+  }
+  const match = DATA_URL.exec(value);
+  if (!match) {
+    throw new StoredFileRefused('The file must be uploaded from this app, or be an https:// link.');
+  }
+  const type = match[1].toLowerCase();
+  if (EXECUTABLE_TYPES.has(type)) {
+    throw new StoredFileRefused('Web pages, SVG images and scripts cannot be kept as files. Save it as a PDF or an image instead.');
+  }
+  const bytes = Buffer.from(match[3].replace(/\s+/g, ''), 'base64');
+  if (bytes.length === 0) throw new StoredFileRefused('The file is empty.');
+  if (looksLikeProgram(bytes)) {
+    throw new StoredFileRefused('Programs cannot be kept as files.');
+  }
+  if (bytes.subarray(0, 4096).toString('latin1').includes(EICAR_MARK)) {
+    throw new StoredFileRefused('This file was refused because it matches a known virus test signature.');
+  }
+  const signature = SIGNATURES[type];
+  if (signature && !signature(bytes)) {
+    throw new StoredFileRefused(`The file says it is ${type.split('/')[1].toUpperCase()} but its contents are not. Export it again and re-attach it.`);
+  }
+  // a real PDF, image or Office/zip file is identified by its own signature; anything else (text, CSV,
+  // an unknown type) is read as text, and a page or script hidden in it is refused
+  const knownBinary = Boolean(signature) || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  if (!knownBinary && looksLikePageOrScript(bytes)) {
+    throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');
+  }
+}
