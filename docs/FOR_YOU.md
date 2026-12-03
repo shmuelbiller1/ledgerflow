@@ -1003,3 +1003,8 @@ When done, tell Claude; nothing else needs to change in the app.
 - **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.
 - **Not done (your choice, costs money):** a real virus scan of every file. The check above blocks the ways a file could attack this site or a person opening it from here; a virus *inside* an ordinary Office or PDF file would still need a scanning service (a ClamAV server, or a cloud scanning API, roughly $10–50/month at small volume). *Default used:* no scanning service until there are real customers; say if you want it sooner.
 
+## Two-step sign-in: on by default or not? (3 Dec 2026) — your decision
+- **Already there:** an owner can require two-step sign-in (an authenticator app code) for everyone in their workspace: Settings → Security → "Require two-step login". The server then refuses a password-only sign-in on every screen and route until that person sets up an authenticator app.
+- **The question:** should new workspaces start with it **on**? Safer (a stolen password alone can no longer open the books), but every new owner — your first testers too — would have to set up an authenticator app at their first sign-in.
+- **Default used:** **off** for now, so testers are not stopped at the door. **Recommendation:** turn it on for your own workspace today, and make it on-by-default before the first paying customer. Say "turn it on by default" and an agent will change it.
+
