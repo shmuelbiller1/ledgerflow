@@ -72,19 +72,24 @@ function textHead(b: Buffer, bytes: number): string {
 
 /** Whatever it says it is, a file that opens like a page is a page (a PDF or image never starts with "<"). */
 function startsLikePage(b: Buffer): boolean {
-  const head = textHead(b, 512).trimStart();
+  // the whole file: leading padding (2,048 spaces, say) cannot push the page out of view (Codex on #1144)
+  const head = textHead(b, b.length).trimStart().slice(0, 512);
   return /^<(?:!doctype\s+html|html|head|body|script|svg|iframe|\?xml)\b/i.test(head);
 }
 
 /** A page or a script a browser would run, sniffed from the first bytes as text. */
 function looksLikePageOrScript(b: Buffer): boolean {
-  // NUL bytes are dropped (a UTF-16 page without a mark still reads as a page)
-  const head = textHead(b, 2048).replace(/\0/g, '');
-  if (!readsAsText(head)) return false;
-  // Any markup at all in a text file is refused: "<" followed by a letter, "!", "?" or "/". A blocklist of
-  // tags kept being bypassed (Codex on #1144); a receipt note, a CSV or a statement never needs a tag, and
-  // "< 500" or "<5 items" are still fine.
-  return /<[a-z!?/]/i.test(head);
+  // The whole file is read, never only a prefix: padding cannot push markup out of view (Codex on #1144).
+  // NUL bytes are dropped, so a UTF-16 page without a mark still reads as a page.
+  const text = textHead(b, b.length).replace(/\0/g, '');
+  if (readsAsText(text.slice(0, 2048))) {
+    // Any markup at all in a text file is refused: "<" followed by a letter, "!", "?" or "/". A blocklist
+    // of tags kept being bypassed; a receipt note, a CSV or a statement never needs a tag, and "< 500" or
+    // "<5 items" are still fine.
+    return /<[a-z!?/]/i.test(text);
+  }
+  // a binary file of no known format: refused only for an unmistakable page or script anywhere in it
+  return /<(?:!doctype\s+html|html|script|svg|iframe)[\s>/]/i.test(text);
 }
 
 /** Mostly printable characters: a text file, not a binary one that happens to contain "<a". */

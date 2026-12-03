@@ -65,6 +65,10 @@ test('pages, SVG and scripts are refused whatever they are called', () => {
   // a binary file that happens to contain "<a" is not text (old Office files are recognised outright)
   assert.doesNotThrow(() => assertStorableFile(dataUrl('application/vnd.ms-excel', Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from('<a')]))));
   assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', Buffer.concat([Buffer.alloc(200, 1), Buffer.from('<a')]))));
+  // padding before the page does not push it out of view (Codex on #1144)
+  refused(() => assertStorableFile(dataUrl('text/plain', ' '.repeat(2048) + '<!doctype html><html><img src=x onerror=alert(1)></html>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('text/csv', 'a,b\n'.repeat(5000) + '<script>steal()</script>')), /web page or a script/);
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', Buffer.concat([Buffer.alloc(5000, 1), Buffer.from('<html><script>x()</script>')]))), /web page or a script/);
   // a plain UTF-8 CSV with a mark is still fine
   assert.doesNotThrow(() => assertStorableFile(dataUrl('text/csv', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('date,amount\n')]))));
   refused(() => assertStorableFile(dataUrl('application/octet-stream', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')), /web page or a script/);
