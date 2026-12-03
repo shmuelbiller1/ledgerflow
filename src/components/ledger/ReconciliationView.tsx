@@ -19,6 +19,7 @@ import InlineEdit from '../ui/InlineEdit';
 import { runCommand } from '../../lib/runCommand';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
 import { useUIStore } from '../../stores/useUIStore';
 
@@ -33,6 +34,8 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const [bankOrder, setBankOrder] = useState<'needs-you' | 'age'>('needs-you');
  const today = getLocalDateISO();
  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+ // the server's bank-line update is for ledger writers (owner, accountant, bookkeeper); a viewer sees the note as text
+ const canWriteNotes = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
  // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
  const saveBankLineNote = async (id: string, notes: string) => {
    await runCommand({ path: `/api/v1/transactions/bank-lines/${encodeURIComponent(id)}`, method: 'PATCH', body: { workspaceId, notes } });
@@ -251,6 +254,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         value={btx.notes || ''}
                         placeholder="Add note"
                         label={`Note on bank line ${btx.description}`}
+                        canEdit={canWriteNotes}
                         validate={v => (String(v).length > 1000 ? 'A note can be at most 1000 characters' : null)}
                         onSave={v => saveBankLineNote(btx.id, String(v))}
                         className="ps-1 text-xs text-[var(--muted)]"

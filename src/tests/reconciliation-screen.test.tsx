@@ -262,6 +262,16 @@ describe('Bank reconciliation screen', () => {
     assert.equal(screen.queryByText('Select a ledger entry to match, or create an entry from this bank line'), null);
   });
 
+  test('I-22: a viewer sees a bank line\'s note as text and cannot open the editor', () => {
+    stubFetchWithBodies(200, {});
+    setComponentWorkspace('viewer');
+    useLedgerStore.setState({ bankLines: bankLines.map(l => (l.id === 'b3' ? { ...l, notes: 'Receipt in Drive' } : l)) });
+    render(<Reconciliation />);
+    const coffee = screen.getByText('Coffee shop').closest('[role="presentation"]') as HTMLElement;
+    assert.ok(within(coffee).getByText('Receipt in Drive'));
+    assert.equal(within(coffee).queryByTitle('Click to edit note on bank line coffee shop'), null);
+  });
+
   test('suggested pairs: review and apply them', async () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     render(<Reconciliation />);
