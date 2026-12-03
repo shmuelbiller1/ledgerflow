@@ -9,9 +9,17 @@ removed from this list.
 
 Last updated: 2026-12-03.
 
+## 3 Dec — EC Sales List and Intrastat (PR #1135) and the consignment design (defaults taken)
+
+- **Which country's file layout for the EC Sales List?** The report downloads a plain CSV (country, VAT number, kind, amount, currency), not a tax office's upload file. I didn't want to guess a format nobody has checked. *Default:* plain CSV. Name a country (e.g. Germany's ZM, France's DES) and I'll add that layout.
+- **Triangular sales** are marked by tagging the invoice `triangular`. *Default taken.*
+- **Goods or services** is decided by each line's item: a service item is a service, any other item is goods. A line with no item shows as "not classified". *Default taken.*
+- **Intrastat** takes the commodity code and net mass from two new item fields. The mass is typed in kg and stored in grams. Credit notes and returns are not counted as movements yet. *Default taken.*
+- **Consignment stock (BF-05):** the design note is `docs/design/BF-05-consignment-stock.md`. Its main choice: consignment belongs to a **location** (some units at a customer's), not to the whole item. Revenue posts only when the customer sells; stock you hold for a supplier is never your asset. *Default:* this design, waiting for review before any code.
+
 ## 3 Dec — Lane A batch (`claude/lane-a-batch2`): one small migration and two sign-in changes (defaults taken)
 
-- **Migration not yet applied (PR #1131 merged 3 Dec):** `20261203010000_support_ticket_tags.sql` adds `tags` to the support-ticket rules (allowed, not changeable by users). It is safe to run twice. This session had no Supabase connector, so it is still waiting: the next session with the connector applies it, or you can run the file's two `update` statements in the Supabase SQL editor. Nothing breaks until then: the browser cannot write support tickets anyway.
+- **Migration not yet applied (PR #1131 merged 3 Dec):** `20261203020000_support_ticket_tags.sql` (renumbered in PR #1135: its first number, 20261203010000, was also used by the Flo turn-results migration) adds `tags` to the support-ticket rules (allowed, not changeable by users). It is safe to run twice. This session had no Supabase connector, so it is still waiting: the next session with the connector applies it, or you can run the file's two `update` statements in the Supabase SQL editor. Nothing breaks until then: the browser cannot write support tickets anyway.
 - **Signing out a device now takes effect within seconds** (S-47). Before, that device kept working for up to an hour. *Default taken:* refuse within 5 seconds on every server. A token that names a signed-out session gets "please sign in again".
 - **Password sign-in is also limited per account** (S-22): 10 wrong passwords in 15 minutes closes that account's sign-in for the rest of the 15 minutes, from any address. Correct sign-ins and provider outages don't count. The trade-off: someone who knows your email can lock you out for 15 minutes by typing wrong passwords. *Default taken:* 10 per 15 minutes; tell me if you want it looser or stricter.
 
