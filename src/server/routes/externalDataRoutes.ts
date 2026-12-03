@@ -1,11 +1,13 @@
 import express from 'express';
 import crypto from 'crypto';
-import { getDb } from '../db/firestore';
+import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { retryWithBackoff, type RetryOptions } from '../utils/retryWithBackoff';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { addressQuery } from '../services/openTaxRate';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
+import { lookupUsSalesTaxForTool } from '../services/customerTaxAddress';
+import { CommandRefusal } from '../utils/commandExecutor';
 import { FREE_FX_HOSTS, freeCurrencyAnswer, freeFxUrls, ratesFromFile } from '../services/freeFxRates';
 
 /**
@@ -110,6 +112,9 @@ async function freeDayRates(date: string, base: string): Promise<Record<string, 
 // US sales tax for a street address (issue #1067): cache, then OpenTaxRate's free tier, then the paid key within
 // its budget. Refusals are never cached and never become a rate; the answer says which route answered.
 taxDataRouter.get('/address-rate', async (req, res) => {
+  // FLO-6: the invoice screen names the customer and the server reads its saved address in these books (the same
+  // resolver as Flo's lookup_us_sales_tax), so the street address never comes from the browser
+  if (req.query.customerId !== undefined) return customerAddressRate(req, res);
   const q = addressQuery(req.query as Record<string, unknown>);
   if (typeof q === 'string') return sendError(res, q, 400);
   try {
@@ -119,6 +124,29 @@ taxDataRouter.get('/address-rate', async (req, res) => {
     sendError(res, 'Failed to look up the address rate', 500, errorMessage(error));
   }
 });
+
+/** GET /address-rate?workspaceId=…&customerId=…[&date=YYYY-MM-DD]: the rate for the customer's saved address. */
+async function customerAddressRate(req: express.Request, res: express.Response) {
+  const one = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const workspaceId = one(req.query.workspaceId);
+  const customerId = one(req.query.customerId);
+  const date = one(req.query.date);
+  if (!workspaceId || !customerId || customerId.length > 120 || customerId.includes('/')) return sendError(res, 'workspaceId and customerId are required', 400);
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return sendError(res, 'date must be YYYY-MM-DD', 400);
+  const user = requestUser(req);
+  try {
+    await validateWorkspaceMember(getDb(), workspaceId, user);
+  } catch (err) {
+    return /not found/i.test(errorMessage(err)) ? sendError(res, 'Workspace not found', 404) : sendError(res, 'Forbidden', 403);
+  }
+  try {
+    res.json(await lookupUsSalesTaxForTool(getDb(), workspaceId, { customerId, ...(date ? { date } : {}) }, q => lookupUsSalesTaxFor(q, user.uid)));
+  } catch (error) {
+    if (error instanceof CommandRefusal) return sendError(res, error.message, error.status);
+    console.error('[Tax] customer address rate error:', error);
+    sendError(res, 'Failed to look up the address rate', 500, errorMessage(error));
+  }
+}
 
 taxDataRouter.get('/:endpoint', async (req, res) => {
   try {
