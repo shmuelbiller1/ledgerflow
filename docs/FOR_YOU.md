@@ -978,3 +978,16 @@ Built already: sign-in-history rate limits, AI limits checked after sign-in, the
 - **What changed:** if your laptop sleeps or your phone locks while Flo is answering, Flo now shows "the connection dropped, Flo is still answering" and the answer appears when you are back online, instead of an error.
 - **Default used:** the finished answer is kept on the server for **one hour**, for the person who asked only, **even when Flo memory is off** (it is a delivery buffer, not memory). It is deleted after an hour, and with account or workspace deletion. Say if you want it kept only when memory is on.
 - **Database step:** migration `20261203010000_assistant_turn_results.sql` (one new table, `assistant."turnResults"`, server-only). **If it is not applied yet**, Flo still answers normally; only the recovery after a dropped connection is off (the server logs a warning). **Applied to Supabase on 3 Dec 2026 (01:40 UTC) by Claude.**
+
+## Lock your own accounts (3 Dec 2026, about 20 minutes) — the biggest security step left, and only you can do it
+Most real break-ins come from a stolen owner password, not from the code. Use an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar) — not SMS — and save each site's recovery codes somewhere safe (a password manager, or printed).
+
+1. **Your email account first** (it can reset every other password): Google → Manage your Google Account → Security → 2-Step Verification → turn on; add an authenticator app.
+2. **GitHub:** Settings → Password and authentication → Two-factor authentication → Enable. Then protect `main`: the repository → Settings → Branches (or Rules → Rulesets) → add a rule for `main`: require a pull request before merging and block force pushes. *Default meanwhile:* the AIs already work this way; the rule just enforces it.
+3. **Vercel:** Account Settings → Authentication → Two-Factor Authentication → Enable.
+4. **Supabase:** Account → Security (or Account preferences → Multi-factor authentication) → Add an authenticator app.
+5. **Stripe:** Settings → Personal details → Two-step authentication → Add an authenticator app.
+6. **Plaid and the AI provider** (the account whose key is in Vercel): turn on two-step the same way.
+7. **Passwords:** a different long password for each of these, kept in a password manager.
+
+When done, tell Claude; nothing else needs to change in the app.
