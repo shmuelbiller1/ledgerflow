@@ -87,7 +87,7 @@ Checked on a disposable Postgres 17 database:
 3. #1119 also edits `docs/security/authz-reviewed-coverage.json` and `authz-inventory.json`. Whichever merges second needs the inventory regenerated (the command is in `docs/security/authz-inventory.md`).
 4. `src/server/` was touched for CUR-4 (`workspaceRestoreService`), A-231 (`periods`, `billingCompute`, `formatTzDate`), F-27 (FX, external data, AI gateway) and FLO-6 (`sandboxRoutes`, new `customerTaxAddress`), as lane B allowed. Each is small and in its own commit.
 
-## Follow-ups, 3 Dec (PR after #1122)
+## Follow-ups, 3 Dec (PR #1134)
 
 The owner wrote no new lane B batch, so the person running agent #b chose these lane B follow-ups: one branch (`arena/3114858d-ledgerflow`, reset to main `140a0e6`) and one PR.
 
