@@ -93,6 +93,10 @@ describe('Reading the question', () => {
     const own = readQuestion('"Sales excluding VAT" in 2026', { ...ctx, accounts: vat });
     assert.deepEqual([own.filter?.accountIds, own.understood.accounts], [['sxv'], ['Sales excluding VAT']]);
     assert.deepEqual(readQuestion('income excluding sales excluding vat in 2026', { ...ctx, accounts: vat }).filter?.accountIds, ['svc']);
+    // the accounts left out do not set the sense: "revenue excluding shipping costs" is still income (Codex on #1142)
+    const mixed = [...vat, makeChartAccount({ id: 'ship', name: 'Shipping costs', type: 'expense' }), makeChartAccount({ id: 'rent2', name: 'Rent', type: 'expense' })];
+    const rev = readQuestion('Revenue excluding Shipping costs in 2026', { ...ctx, accounts: mixed });
+    assert.deepEqual([rev.sense, rev.filter?.accountIds.sort()], ['earned', ['svc', 'sxv']]);
   });
 
   test('periods, in the fiscal year when it starts later; none named is this year so far, and said', () => {
