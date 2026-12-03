@@ -153,3 +153,25 @@ test('S-19: freshness decisions use precise age, and impossible physical timesta
   assert.equal(evaluateSupabaseBackups(completedAtAge(-3600001), { nowMs: NOW_MS }).ok, false);
   assert.equal(evaluateSupabaseBackups({ pitr_enabled: true, physical_backup_data: { latest_physical_backup_date_unix: 9e15 } }, { nowMs: NOW_MS, requirePitr: true }).ok, false);
 });
+
+test('SEC-11: the nightly check fails (and so alerts the owner) when it cannot look, instead of passing with a warning', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync('.github/workflows/backup-verify.yml', 'utf8');
+  assert.match(workflow, /cron: '\d+ \d+ \* \* \*'/, 'it runs every day');
+  assert.match(workflow, /npx tsx scripts\/verify-backups\.ts\s*$/m, 'the check runs without --skip-if-unconfigured');
+  assert.doesNotMatch(workflow, /--skip-if-unconfigured/);
+  const { runBackupVerificationCli } = await import('../../scripts/verify-backups');
+  const saved = { token: process.env.SUPABASE_ACCESS_TOKEN, ref: process.env.SUPABASE_PROJECT_REF };
+  delete process.env.SUPABASE_ACCESS_TOKEN;
+  const errors: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => { errors.push(args.join(' ')); };
+  try {
+    assert.equal(await runBackupVerificationCli([]), 1, 'no token: the run fails');
+  } finally {
+    console.error = original;
+    if (saved.token !== undefined) process.env.SUPABASE_ACCESS_TOKEN = saved.token;
+    if (saved.ref !== undefined) process.env.SUPABASE_PROJECT_REF = saved.ref;
+  }
+  assert.match(errors.join('\n'), /SUPABASE_ACCESS_TOKEN/);
+});
