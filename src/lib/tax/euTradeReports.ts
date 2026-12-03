@@ -18,7 +18,7 @@ import { calculateDocumentNet } from '../documentMath';
 import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
 import { COUNTED_PURCHASES, COUNTED_SALES } from '../taxCodes';
 import type { TaxableDocument } from '../taxReturnDocs';
-import { checkVatNumber } from './vatNumberFormat';
+import { checkVatNumber, VAT_COUNTRY_FORMATS, type VatCountry } from './vatNumberFormat';
 import { EU_MEMBER_STATE_CODES } from '../rules/packs/euReverseChargePack';
 import type { ItemTrade } from '../itemTrade';
 
@@ -126,7 +126,8 @@ export function euReportPeriod(text: string): { startDate: string; endDate: stri
 export type EslKind = 'goods' | 'services' | 'triangular' | 'unclassified';
 
 export interface EcSalesListRow {
-  customerId: string;
+  /** Every customer card carrying this VAT number (two cards for one business are one row). */
+  customerIds: string[];
   customerName: string;
   country: string;
   vatNumber: string;
@@ -161,6 +162,16 @@ export type EcSalesListResult =
     };
 
 const NO_VAT_CHARGED = new Set(['reverse_charge', 'zero_rated']);
+
+/**
+ * The national part of a VAT number that checkVatNumber accepted, decided the way the validator
+ * decided it: a number that already fits the country's own format keeps its leading letters
+ * (France's two-character key can be "FR" itself); otherwise the leading letters are the prefix.
+ */
+function nationalVatPart(value: string, country: VatCountry): string {
+  const compact = value.toUpperCase().replace(/[ .-]/g, '');
+  return VAT_COUNTRY_FORMATS[country].pattern.test(compact) ? compact : compact.slice(2);
+}
 
 function lineKind(line: EuReportLine, items: Map<string, EuReportItem>): 'goods' | 'services' | 'unclassified' {
   const item = line.itemId ? items.get(line.itemId) : undefined;
@@ -232,24 +243,32 @@ export function buildEcSalesList(input: {
     add(credit.customerId, shares, -1);
   }
 
-  const rows: EcSalesListRow[] = [];
+  const byVat = new Map<string, EcSalesListRow>();
   const missingVatNumber: EcSalesListMissingVat[] = [];
   for (const [customerId, s] of byCustomer) {
     const totalCents = s.goods + s.services + s.triangular + s.unclassified;
-    if (s.goods === 0 && s.services === 0 && s.triangular === 0 && s.unclassified === 0) continue;
     const customer = customers.get(customerId);
     const country = partyCountry(customer)!;
     const customerName = customer?.name || customerId;
     const raw = customer?.metadata?.vatNumber;
     const check = checkVatNumber(raw, country);
     if (check.status !== 'valid-format') {
+      if (s.goods === 0 && s.services === 0 && s.triangular === 0 && s.unclassified === 0) continue;
       missingVatNumber.push({ customerId, customerName, country, problem: check.status === 'empty' ? 'empty' : 'format', totalCents });
       continue;
     }
-    const compact = String(raw).toUpperCase().replace(/[ .-]/g, '');
-    const vatNumber = compact.startsWith(country) ? compact : country + compact;
-    rows.push({ customerId, customerName, country, vatNumber, goodsCents: s.goods, servicesCents: s.services, triangularCents: s.triangular, unclassifiedCents: s.unclassified, totalCents });
+    const vatNumber = check.country + nationalVatPart(String(raw), check.country);
+    const row = byVat.get(vatNumber);
+    if (!row) {
+      byVat.set(vatNumber, { customerIds: [customerId], customerName, country, vatNumber, goodsCents: s.goods, servicesCents: s.services, triangularCents: s.triangular, unclassifiedCents: s.unclassified, totalCents });
+      continue;
+    }
+    row.customerIds.push(customerId);
+    row.customerName = [row.customerName, customerName].filter((n, i, all) => all.indexOf(n) === i).join(', ');
+    row.goodsCents += s.goods; row.servicesCents += s.services; row.triangularCents += s.triangular;
+    row.unclassifiedCents += s.unclassified; row.totalCents += totalCents;
   }
+  const rows = [...byVat.values()].filter(r => r.goodsCents !== 0 || r.servicesCents !== 0 || r.triangularCents !== 0 || r.unclassifiedCents !== 0);
   rows.sort((a, b) => a.country.localeCompare(b.country) || a.vatNumber.localeCompare(b.vatNumber));
   missingVatNumber.sort((a, b) => a.customerName.localeCompare(b.customerName));
   const totals = rows.reduce((t, r) => ({

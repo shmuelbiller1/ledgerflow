@@ -290,7 +290,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="inv-net-mass" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Net mass per unit (kg)</label>
-                  <input id="inv-net-mass" name="netMassKg" type="number" min={0} step="0.001" defaultValue={itemTradeOf(editingItem).netMassKg}
+                  <input id="inv-net-mass" name="netMassKg" type="number" min={0} step="any" defaultValue={itemTradeOf(editingItem).netMassKg}
                     aria-describedby="inv-trade-help"
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
                 </div>

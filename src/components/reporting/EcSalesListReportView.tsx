@@ -63,7 +63,7 @@ export default function EcSalesListReportView() {
         rowClassName="border-t border-[var(--line)] align-top"
         caption={fill(reportText('r.esl-caption', 'EC Sales List, {start} to {end}'), { start: report.startDate, end: report.endDate })}
         rows={report.rows}
-        rowKey={row => row.customerId}
+        rowKey={row => row.vatNumber}
         tableClassName="w-full text-sm"
         emptyRow={<td colSpan={7} className="py-2 text-[var(--muted)]">{reportText('r.esl-empty', 'No sales to EU customers in other countries in this period.')}</td>}
         columns={[

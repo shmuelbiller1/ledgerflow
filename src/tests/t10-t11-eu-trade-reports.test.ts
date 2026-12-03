@@ -56,7 +56,7 @@ describe('T-10 EC Sales List', () => {
     assert.equal(r.status, 'ok');
     if (r.status !== 'ok') return;
     assert.deepEqual(r.rows, [{
-      customerId: 'fr', customerName: 'Atelier Lyon', country: 'FR', vatNumber: 'FR40303265045',
+      customerIds: ['fr'], customerName: 'Atelier Lyon', country: 'FR', vatNumber: 'FR40303265045',
       goodsCents: 6000 - 600 + 620, servicesCents: 4000 - 400, triangularCents: 2999, unclassifiedCents: 901,
       totalCents: 13520,
     }]);
@@ -79,6 +79,24 @@ describe('T-10 EC Sales List', () => {
     });
     assert.equal(r.status, 'ok');
     if (r.status === 'ok') assert.deepEqual(r.rows.map(x => [x.servicesCents, x.unclassifiedCents]), [[500, -500]]);
+  });
+
+  test('two cards with one VAT number are one row, and a French key that reads FR keeps the prefix', () => {
+    const cards: EuReportParty[] = [
+      { id: 'a', name: 'Lyon SA', metadata: { taxPlace: { country: 'FR' }, vatNumber: 'FR 40 303265045' } },
+      { id: 'b', name: 'Lyon SA (Paris shop)', metadata: { taxPlace: { country: 'FR' }, vatNumber: '40303265045' } },
+      { id: 'k', name: 'Key FR', metadata: { taxPlace: { country: 'FR' }, vatNumber: 'FR123456789' } },
+    ];
+    const r = buildEcSalesList({
+      ...Q, booksCountry: 'DE', booksCurrency: 'EUR', customers: cards, items,
+      invoices: [inv('x', 'a', { amountCents: 1000 }), inv('y', 'b', { amountCents: 500 }), inv('z', 'k', { amountCents: 700 })],
+      creditNotes: [{ id: 'c', customerId: 'b', amountCents: 200, status: 'open', date: '2026-08-12', taxTreatment: 'reverse_charge' }],
+    });
+    assert.equal(r.status, 'ok');
+    if (r.status === 'ok') assert.deepEqual(r.rows.map(x => [x.vatNumber, x.customerIds, x.customerName, x.totalCents]), [
+      ['FR40303265045', ['a', 'b'], 'Lyon SA, Lyon SA (Paris shop)', 1300],
+      ['FRFR123456789', ['k'], 'Key FR', 700],
+    ]);
   });
 
   test('books outside the EU, or with no country, are refused', () => {
