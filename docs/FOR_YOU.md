@@ -13,7 +13,10 @@ Last updated: 2026-12-03.
 
 - **What counts as "past the table":** a row with an end date covers up to that day. A row left open ("until changed": UK VAT, Israel NI) counts only up to the end of the year it was last checked against its source. Today every table ends 2026-12-31, so from 1 Jan 2027 the screens and the assistant will say "these tax tables need updating" until someone adds the 2027 rows. *Default taken.*
 - **What the screens do then:** they show the notice and no figures for that date. The pay run shows zero totals and Post is disabled. Nothing reuses the 2026 row. The underlying lookups are unchanged, so code that asks for a 2027 rate directly still gets the last row; only the screens and the assistant check. *Default taken.*
-- **Server size:** the serverless bundle sits at 7,899,977 of its 7,900,000-byte limit after this PR (main was about 400 bytes under before it). The next server change of any size will hit that limit. *Default:* not raised here. Say whether to raise it or to trim server code as its own PR.
+- **Server size:** the serverless bundle sits at 7,899,977 of its 7,900,000-byte limit after this PR (main was about 400 bytes under before it). The next server change of any size will hit that limit, so A-293 and A-294 (state payroll tables, server side) wait on this. Two ways out:
+  1. Raise the limit (to 8.0 MB, say). This is the same kind of call as the 4.1 MB one above.
+  2. Leave out code that never runs. About 121 KB of the bundle is a browser-streams fallback (`web-streams-polyfill`, pulled in by `fetch-blob`). It only loads when Node has no built-in streams, and Node 24 always has them. Dropping it means one alias in the `build` script and the same one in the size test.
+  *Default:* neither yet. Answer **"size 1"** or **"size 2"**.
 
 ## 3 Dec — saved facts, Ask the books, the assistant in Hebrew (PRs #1142 and #1143; defaults taken)
 
