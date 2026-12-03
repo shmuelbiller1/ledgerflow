@@ -4,7 +4,7 @@ import { mountJourney } from './support/journeyFixture';
 /**
  * A-285: the assistant's drafts screen by keyboard and screen reader. Tab reaches every step's Preview,
  * Accept and Remove (and Undo once accepted); Enter on Preview opens the step's preview, Escape closes it
- * and focus returns to the step's Preview button; each step is named by its title and described by its
+ * and focus returns to the step's Preview button, and Tab stays inside the preview while it is open; each step is named by its title and described by its
  * command and state; the high-risk question closes on Escape and gives focus back to the step's Accept.
  */
 const SANDBOX = 'draft-keys';
@@ -64,6 +64,11 @@ test('drafts screen: every step by keyboard, preview opens with Enter and closes
   await expect(dialog).toContainText('customers.create');
   await expect(dialog).toContainText('Accounts receivable');
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  // Tab and Shift+Tab stay inside the open dialog (useDialog)
+  for (const key of ['Tab', 'Shift+Tab', 'Tab']) {
+    await page.keyboard.press(key);
+    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(preview).toBeFocused();
