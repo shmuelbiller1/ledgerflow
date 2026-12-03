@@ -11,7 +11,8 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { cleanup, render, screen } from '@testing-library/react';
-import { approvesInPlace, delegationProblem } from '../lib/approvalDelegation';
+import { approvesInPlace, delegationProblem, workspaceToday } from '../lib/approvalDelegation';
+import { readFileSync } from 'node:fs';
 import { ApprovalRefused, serverApproval } from '../server/services/invoiceApprovalGuard';
 import { InvoiceApprovalFlag } from '../components/sales/InvoiceApprovalFlag';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -41,6 +42,32 @@ describe('The rules', () => {
     assert.equal(serverApproval(waiting, decision, handed, 'book', '2026-10-15T09:00:00.000Z').approval?.decidedBy, 'book');
     assert.throws(() => serverApproval(waiting, decision, handed, 'book', '2026-10-21T09:00:00.000Z'), ApprovalRefused);
     assert.throws(() => serverApproval(waiting, decision, ws, 'book', '2026-10-15T09:00:00.000Z'), ApprovalRefused);
+  });
+
+  // AI #2's note (2 Dec): the invoice guard and the invoice email read the UTC date, while the delegation's last
+  // day is in the workspace's own time zone (as bills already did). Around midnight that was a day off.
+  test("on the server: the last day is the workspace's own day, not the UTC date", () => {
+    const decision = { approval: { state: 'approved', thresholdCents: 100000 } };
+    const until = { approvalDelegates: [{ from: 'owner', to: 'book', until: '2026-10-20' }] };
+    // 12:00 UTC on the 20th is already the 21st in Auckland: the delegation is over there
+    const auckland = { ...ws, ...until, timezone: 'Pacific/Auckland' };
+    assert.equal(workspaceToday(auckland, '2026-10-20T12:00:00.000Z'), '2026-10-21');
+    assert.throws(() => serverApproval(waiting, decision, auckland, 'book', '2026-10-20T12:00:00.000Z'), ApprovalRefused);
+    // 03:00 UTC on the 21st is still the evening of the 20th in Los Angeles: the last day still counts
+    const losAngeles = { ...ws, ...until, timezone: 'America/Los_Angeles' };
+    assert.equal(workspaceToday(losAngeles, '2026-10-21T03:00:00.000Z'), '2026-10-20');
+    assert.equal(serverApproval(waiting, decision, losAngeles, 'book', '2026-10-21T03:00:00.000Z').approval?.decidedBy, 'book');
+    // no time zone saved: the UTC day
+    assert.equal(workspaceToday({}, '2026-10-21T03:00:00.000Z'), '2026-10-21');
+  });
+
+  test('every server check reads the delegation against the workspace day', () => {
+    for (const file of ['invoiceApprovalGuard', 'billApprovalGuard', 'documentEmailService']) {
+      const source = readFileSync(`src/server/services/${file}.ts`, 'utf8');
+      const calls = [...source.matchAll(/approvesInPlace\(([^;]*?)\)\)/g)].map(m => m[1]);
+      assert.ok(calls.length, `${file} checks delegations`);
+      for (const call of calls) assert.match(call, /workspaceToday\(workspace, now$/, `${file}: ${call}`);
+    }
   });
 });
 

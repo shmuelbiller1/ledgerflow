@@ -92,6 +92,8 @@ export interface Workspace {
   twoPersonRule?: boolean;
   /** PLAN §6: tax profiles of the books and of label values (src/lib/tax/profile.ts; set through the server, coming). */
   taxProfiles?: import('../lib/tax/profile').TaxProfiles;
+  /** C-56 / PLAN §10: facts of the books and of label values, declared or verified (set through the server: `savedlist.facts` stamps who verified and when). */
+  factSources?: import('../lib/rules/facts').FactSources;
   /** A-77: branding overrides per label value, inherited down the label tree; set through the server (src/lib/entityBranding.ts). */
   brandingProfiles?: import('../lib/entityBranding').BrandingProfiles;
   /** BC-02: each role's starting dashboard layout (src/lib/dashboardOverview.ts; set by owners, through the server). */

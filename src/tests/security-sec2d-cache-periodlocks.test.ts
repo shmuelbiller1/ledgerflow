@@ -8,9 +8,8 @@
  * LF-04: authenticated document bytes (invoice/cheque PDFs, zips) and token-addressed public
  * invoice pages must never be cacheable by shared caches: `cache-control` may never say
  * `public` or `immutable`. The companion's rule is stronger — authenticated bytes should carry
- * `private, no-store` — and today NO handler on the PDF/public routes sets any Cache-Control
- * (verified 2026-12-01/02). That absence is pinned below as FINDING for AI #1 (product lane),
- * stated in the assertion message, exactly like the SEC-2b masked-500 finding.
+ * `private, no-store`. Until 3 Dec 2026 no handler on the PDF/public routes set any Cache-Control;
+ * since then every /api answer starts as `private, no-store` (securityMiddleware.ts), pinned below.
  *
  * LF-01: closing a month must actually stop postings into it for everyone (hard) or for every
  * non-owner/accountant role (soft); a client cannot smuggle a bypass flag past the strict
@@ -120,7 +119,7 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
     restoreEnv(savedEnv);
   });
 
-  it('LF-04: document bytes and public share links are never cacheable as public/immutable; authenticated PDFs carry no cache header at all (finding)', async () => {
+  it('LF-04: document bytes and public share links are never cacheable as public/immutable; every answer is private, no-store (LF-04 fixed)', async () => {
     await withServer(createApp!, async fresh => {
       const raw = async (path: string, auth?: string) => {
         const res = await fetch(`${fresh}${path}`, {
@@ -137,26 +136,28 @@ describe('SEC-2d: cache headers (LF-04) and period-lock integrity (LF-01 remaind
       assert.equal(member.status, 200, `owner downloading the invoice PDF should succeed, got ${member.status} (${member.text.slice(0, 160)})`);
       assert.ok(!member.contentType.includes('text/html'), 'the answer must be document bytes, not an HTML error page');
       neverPublic(member.cacheControl, 'member PDF');
-      assert.equal(member.cacheControl, null,
-        'FINDING (LF-04, AI #1): authenticated PDF bytes are served with NO Cache-Control; the companion rule wants "private, no-store". Update this pin when the header lands.');
+      // LF-04 fixed (3 Dec 2026): every /api answer is private and never stored, PDFs and zips included
+      assert.equal(member.cacheControl, 'private, no-store', 'authenticated PDF bytes are never stored by a browser or a shared cache');
 
       // Member with smuggled query params: none of them unlocks a stronger (public) cache posture.
       const memberParams = await raw(`${pdfPath}&token=zzz&access_token=zzz&download=1`, tokOwnerA);
       assert.equal(memberParams.status, 200, `owner download with bogus params should still succeed, got ${memberParams.status}`);
       neverPublic(memberParams.cacheControl, 'member PDF with bogus params');
-      assert.equal(memberParams.cacheControl, null, 'bogus cache-busting params must not mint a cache header of their own');
+      assert.equal(memberParams.cacheControl, 'private, no-store', 'bogus cache-busting params must not change the cache header');
 
       // Anonymous: refused before any bytes; the refusal itself is never cached as public/immutable.
       const anon = await raw(pdfPath);
       assert.ok([401, 403].includes(anon.status), `anonymous PDF fetch must be 401/403, got ${anon.status}`);
       assert.ok(!anon.contentType.includes('application/pdf'), 'an anonymous caller must not receive PDF bytes');
       neverPublic(anon.cacheControl, 'anonymous PDF refusal');
+      assert.equal(anon.cacheControl, 'private, no-store', 'a refusal is not stored either');
 
       // Valid public share link: token-addressed invoice data, never public/immutable.
       const share = await raw(`/api/v1/invoices/public/${shareToken}`);
       assert.equal(share.status, 200, `the valid share link should answer 200, got ${share.status} (${share.text.slice(0, 160)})`);
       assert.ok(share.text.includes('INV-SEC2D'), 'the share link shows its own invoice');
       neverPublic(share.cacheControl, 'public share link');
+      assert.equal(share.cacheControl, 'private, no-store', 'a share link\'s invoice is not kept by a shared cache');
 
       // A malformed token is refused by the token schema; a well-formed unknown one by lookup.
       // Neither surfaces invoice data.

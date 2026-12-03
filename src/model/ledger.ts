@@ -445,6 +445,8 @@ export interface BankStatementLine {
   currency?: string;
   /** AF-001: where the line came from ('plaid' for the bank feed) */
   source?: string;
+  /** I-22: the bookkeeper's own note on the line (BankLineUpdateSchema `notes`, at most 1000 characters) */
+  notes?: string;
 }
 
 export interface FilterCriteria {

@@ -1,5 +1,6 @@
 import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
+import { itemTradeFromForm } from '../../lib/itemTrade';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
 import { csvMoneyForBook } from '../../lib/csvExport';
@@ -150,6 +151,7 @@ export default function Inventory() {
         id: editingItem.id,
         ...updates,
         documentDefaults: Object.keys(defaults).length ? defaults : null,
+        trade: itemTradeFromForm(formData.get('commodityCode'), formData.get('netMassKg')),
         defaultTaxCodeId: String(formData.get('defaultTaxCodeId') || '') || null });
       setEditingItem(null);
       toast.success('Inventory item updated');
@@ -179,7 +181,11 @@ export default function Inventory() {
     const formData = new FormData(e.currentTarget);
 
     const newItem: Omit<InventoryItem, 'id'> = {
-      metadata: defaultsMetadata(undefined, cleanDocumentDefaults(JSON.parse(String(formData.get('documentDefaults') || '{}')))),
+      metadata: (() => {
+        const metadata = defaultsMetadata(undefined, cleanDocumentDefaults(JSON.parse(String(formData.get('documentDefaults') || '{}'))));
+        const trade = itemTradeFromForm(formData.get('commodityCode'), formData.get('netMassKg'));
+        return trade ? { ...metadata, trade } : metadata;
+      })(),
       uid: uid || '',
       workspaceId: workspaceId || '',
       name: formData.get('name') as string,

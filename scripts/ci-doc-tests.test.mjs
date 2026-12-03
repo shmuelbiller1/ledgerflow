@@ -17,10 +17,12 @@ test('the selection is the unit tests that name a document, not the ones that me
   // Pinned: a documentation change must start these. Adding a doc-reading test updates this list
   // (and only this list), so a silently dropped test cannot hide behind a green run.
   assert.deepEqual(selected, [
+    'src/tests/a287-assistant-answer-markdown.test.tsx',
     'src/tests/ai8-onboarding-help.test.tsx',
     'src/tests/assistant-model-eval.test.ts',
     'src/tests/authz-inventory.test.ts',
     'src/tests/capabilities-guard.test.ts',
+    'src/tests/flo6-customer-tax-address.test.ts',
     'src/tests/help-pages-coverage.test.ts',
     'src/tests/release-gate-table.test.ts',
     'src/tests/rule-pack-diff.test.ts',

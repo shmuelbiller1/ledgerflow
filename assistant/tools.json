@@ -5283,6 +5283,28 @@
               }
             ]
           },
+          "trade": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "commodityCode": {
+                    "type": "string",
+                    "pattern": "^\\d{8}$"
+                  },
+                  "netMassGrams": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000000
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tags": {
             "maxItems": 40,
             "type": "array",
@@ -9084,6 +9106,21 @@
     {
       "name": "propose_savedlist_customergroup",
       "description": "Propose savedlist.customergroup for review; never apply it to the live books. Add, rename, re-price or remove one of the workspace's customer groups; do not use it to move a customer to another group.\nExample input: {\"op\":\"add\",\"name\":\"Wholesale\",\"paymentTerms\":30}\nINVALID_INPUT: The operation is unknown or a required field is missing. Send add, rename, setTerms or remove with the fields it needs.\nCONFLICT: The name is already a group, or the group still has customers. Choose another name, or move its customers first.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": {}
+      }
+    },
+    {
+      "name": "propose_savedlist_facts",
+      "description": "Propose savedlist.facts for review; never apply it to the live books. Replace the facts kept on the books and on label values (legal form, places, registrations…), each declared or verified with evidence; do not use it to change tax rates or tax profiles.\nExample input: {\"facts\":{\"books\":[{\"attribute\":\"legalForm\",\"value\":\"llc\",\"evidence\":{\"kind\":\"document\",\"ref\":\"Certificate of formation\",\"verify\":true}}]}}\nINVALID_INPUT: A fact has an unknown attribute, no value, a bad date, or asks to verify a declared fact. Fix the named fact.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {

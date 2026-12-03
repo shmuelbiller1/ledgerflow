@@ -77,6 +77,26 @@ export const COMMAND_INPUT_SCHEMA = {
         COMMAND_SCHEMA_PARTS.part20
       ]
     },
+    "trade": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "commodityCode": {
+              "type": "string",
+              "pattern": "^\\d{8}$"
+            },
+            "netMassGrams": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000000
+            }
+          },
+          "additionalProperties": false
+        },
+        COMMAND_SCHEMA_PARTS.part20
+      ]
+    },
     "tags": {
       "maxItems": 40,
       "type": "array",

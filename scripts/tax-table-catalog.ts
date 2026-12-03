@@ -370,6 +370,7 @@ export const TAX_TABLES: readonly TableSpec[] = [
 export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
   "capability.ts": "C-55 / C-60: UI capability-status vocabulary and declared-vs-verified profile fact counter; no embedded dated source table.",
   "gsaPerDiemImport.ts": "A-107: parses the GSA fiscal-year per diem file the person imports and converts it to dated PerDiemRows at runtime (every produced row carries the GSA source and the import day); no embedded dated source table.",
+  "euTradeReports.ts": "T-10 / T-11: builds the EC Sales List and Intrastat from saved documents, parties and items; the EU member list comes from euVat.ts (already a table); no embedded dated source table.",
   "certificateReminder.ts": "C-83: drafts the reminder letter for a customer\u2019s saved tax certificate from the record itself; no embedded dated source table.",
   "entityFilings.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "filedReturns.ts": "Picks a saved filed tax return for a period; no embedded dated source table.",
