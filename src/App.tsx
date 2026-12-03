@@ -1,4 +1,5 @@
 import TestEnvironmentBanner from './components/support/TestEnvironmentBanner';
+import { runCommand, ServerCommandError } from './lib/runCommand';
 import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
@@ -25,7 +26,6 @@ import { applyUiLanguage } from './lib/i18n/uiLanguage';
 // Core Architectural Imports
 import { AuthScreen } from './core/auth/AuthScreen';
 import { InitializationScreen } from './core/auth/InitializationScreen';
-import { SecondFactorScreen } from './core/auth/SecondFactorScreen';
 import { redeemRecoveryCode } from './core/auth/recoveryCode';
 import { useTwoStepSetup } from './core/auth/twoStepSetup';
 import { FallbackBoundary } from './components/FallbackBoundary';
@@ -131,9 +131,13 @@ const PublicInvoicePage = lazy(() => import('./components/sales/PublicInvoicePag
 const PublicEstimatePage = lazy(() => import('./components/sales/PublicEstimatePage'));
 const CustomerPortalPage = lazy(() => import('./components/sales/CustomerPortalPage'));
 const StatusPage = lazy(() => import('./components/system/StatusPage'));
+const NotConfiguredPage = lazy(() => import('./components/system/NotConfiguredPage'));
 const FreeInvoiceMaker = lazy(() => import('./components/public/FreeInvoiceMaker'));
 const TwoStepSetupScreen = lazy(() => import('./core/auth/TwoStepSetupScreen'));
 const NewPasswordScreen = lazy(() => import('./core/auth/NewPasswordScreen'));
+const SecondFactorScreen = lazy(() =>
+  import('./core/auth/SecondFactorScreen').then(m => ({ default: m.SecondFactorScreen })),
+);
 const LegalModal = createRetryableLazy(() => import('./components/legal/LegalModal'));
 
 
@@ -143,6 +147,17 @@ export default function App() {
   usePerformanceTrace("App");
 
   const [isInitializing, setIsInitializing] = useState(true);
+  // F-29: a server started without a required setting says so once, here, instead of every screen failing
+  const [missingSettings, setMissingSettings] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    // a public route: no sign-in token; a 503 carries the names of the missing settings
+    runCommand({ path: '/api/health', token: null }).catch((error: unknown) => {
+      const missing = error instanceof ServerCommandError && error.status === 503 ? (error.body as { missing?: unknown } | undefined)?.missing : undefined;
+      if (!cancelled && Array.isArray(missing)) setMissingSettings(missing.filter((m): m is string => typeof m === 'string'));
+    });
+    return () => { cancelled = true; };
+  }, []);
   const [pendingSecondFactor, setPendingSecondFactor] = useState<string | null>(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('privacy');
@@ -481,6 +496,10 @@ const shortcutMap = useMemo(() => {
 
 
   
+  if (missingSettings.length) {
+    return <Suspense fallback={null}><NotConfiguredPage missing={missingSettings} /></Suspense>;
+  }
+
   // the public status page (L-17): no sign-in
   if (window.location.pathname === '/status') {
     return (
@@ -547,11 +566,13 @@ const shortcutMap = useMemo(() => {
 
   if (pendingSecondFactor) {
     return (
-      <SecondFactorScreen
-        onVerify={(code) => verifySecondFactor(auth, code)}
-        onCancel={() => { void signOut(auth); }}
-        onRecover={redeemRecoveryCode}
-      />
+      <Suspense fallback={<InitializationScreen language={language} />}>
+        <SecondFactorScreen
+          onVerify={(code) => verifySecondFactor(auth, code)}
+          onCancel={() => { void signOut(auth); }}
+          onRecover={redeemRecoveryCode}
+        />
+      </Suspense>
     );
   }
 

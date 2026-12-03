@@ -9,6 +9,7 @@
  * Years: the seven entries are in Y, plus one entry E8 dated 2021-06-30: the server's years are Y and 2021.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -144,11 +145,11 @@ describe('L-123 step 5c: query and years (no database)', () => {
   });
 
   test('QueryView: a minimum too large to hold exactly is refused visibly and the last good minimum stays (CodeRabbit on #516)', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('transactions');
     useLedgerStore.setState({ accounts: chart(ws), transactions: loaded, truncatedCollections: {} } as never);
     render(<QueryView />);
-    const min = screen.getByLabelText('Min Amount ($)') as HTMLInputElement;
+    const min = screen.getByLabelText('Min Amount (USD)') as HTMLInputElement;
     fireEvent.change(min, { target: { value: '5' } });
     assert.equal(screen.queryByTestId('query-min-refused'), null);
     fireEvent.change(min, { target: { value: '45035996273704.9600001' } });
@@ -199,3 +200,20 @@ describe('L-123 step 5c: GET /api/v1/balances/entry-query and /entry-years', { s
     assert.equal((await db.get('entry-years', {})).status, 400);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input } of currencyBookCases) {
+  test(`${currency} query minimum uses its currency's input precision`, () => {
+    setComponentWorkspace('owner', currency); markComponentCollectionsLoaded('transactions');
+    useLedgerStore.setState({ transactions: [], accounts: [], truncatedCollections: {} });
+    try {
+      render(<QueryView />);
+      const minimum = screen.getByLabelText(`Min Amount (${currency})`) as HTMLInputElement;
+      fireEvent.change(minimum, { target: { value: input } });
+      assert.equal(minimum.value, input);
+      assert.equal(minimum.getAttribute('aria-invalid'), 'false');
+      assert.equal(typedAmountCents(input, currency), 12345);
+    } finally { cleanup(); }
+  });
+}

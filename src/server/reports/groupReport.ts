@@ -244,6 +244,8 @@ const otherCompany = (tx: Transaction) => String(tx.metadata?.targetWorkspaceId 
 
 async function memberFigures(db: Firestore, workspaceId: string, startDate: string, endDate: string, group: Set<string>, boughtOn?: string, joinedOn: Record<string, string> = {}): Promise<ReadMember> {
   const ws = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
+  // CUR-1b: the member's own books' currency, for lines without a stored home amount
+  const home = String(ws.currency || 'USD');
   const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const transactions = (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<=', endDate).get()).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction);
@@ -257,15 +259,15 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   const excluded = Boolean(acquiredOn) && acquiredOn! > endDate;
   // excluded: the acquisition is after the period end — no profit of that company is the group's
   const plStart = excluded ? addDaysYMD(endDate, 1) : (Boolean(acquiredOn) && acquiredOn! >= startDate ? addDaysYMD(acquiredOn!, 1) : startDate);
-  const pl = computeProfitAndLoss(accounts, transactions, plStart, endDate);
+  const pl = computeProfitAndLoss(accounts, transactions, plStart, endDate, home);
   const emptyBs = { totalAssets: 0, totalLiabilities: 0, totalEquity: 0, netIncome: 0, isBalanced: true, assets: {} as Record<string, number>, liabilities: {} as Record<string, number>, equity: {} as Record<string, number> };
-  const bs = excluded ? emptyBs : computeBalanceSheet(accounts, transactions, endDate);
+  const bs = excluded ? emptyBs : computeBalanceSheet(accounts, transactions, endDate, undefined, home);
   const intercompany = transactions.filter(tx => tx.metadata?.isIntercompany === true);
   // Z-16: its equity at the end of the day the parent bought it (its book value then)
-  const then = boughtOn && boughtOn <= endDate ? computeBalanceSheet(accounts, transactions, boughtOn) : null;
+  const then = boughtOn && boughtOn <= endDate ? computeBalanceSheet(accounts, transactions, boughtOn, undefined, home) : null;
   // the period's profit after that day (the part an associate's owner takes in)
   const from = boughtOn && boughtOn >= startDate ? addDaysYMD(boughtOn, 1) : startDate;
-  const profitSinceBought = !then ? 0 : from === startDate ? pl.netIncome : from <= endDate ? computeProfitAndLoss(accounts, transactions, from, endDate).netIncome : 0;
+  const profitSinceBought = !then ? 0 : from === startDate ? pl.netIncome : from <= endDate ? computeProfitAndLoss(accounts, transactions, from, endDate, home).netIncome : 0;
   // GC-01 (both sides): an entry with another company is a dealing within the group only once both
   // companies are in it — after this company's acquisition and after the other company's. Before
   // that, the other company was an outside party, and nothing is eliminated.
@@ -277,7 +279,7 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   };
   const groupDealings = intercompany.filter(tx => inForce(tx) && group.has(otherCompany(tx)) && inGroupOn(tx));
   // CB-26: the income and costs of its dealings in force with the other companies of the group
-  const within = computeProfitAndLoss(accounts, groupDealings, plStart, endDate);
+  const within = computeProfitAndLoss(accounts, groupDealings, plStart, endDate, home);
   // GC-03: the profit on the inventory this company sold to the other companies of the group, sale by
   // sale and buyer by buyer, so the part the buyers still hold (unrealized profit, IFRS 10 B86(c)) is
   // found per buyer, not from the whole group's inventory.
@@ -286,7 +288,7 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   const isInventoryAccount = (acc: ChartAccount) => resolveAccountRole(acc) === 'inventory';
   const accountOf = new Map(accounts.map(a => [a.id, a]));
   const sumWhere = (tx: Transaction, pick: (acc: ChartAccount) => boolean) =>
-    (tx.lines || []).reduce((sum, l) => { const acc = accountOf.get(l.accountId); return acc && pick(acc) ? sum + lineAmount(l, tx) : sum; }, 0);
+    (tx.lines || []).reduce((sum, l) => { const acc = accountOf.get(l.accountId); return acc && pick(acc) ? sum + lineAmount(l, tx, home) : sum; }, 0);
   // the seller's own cost of goods on a sale is a separate entry: linked to it explicitly
   // (metadata.intercompanyTxId, or the cost of goods of the invoice the sale carries), or else a plain
   // cost-of-goods journal of the same day (only cost of goods against inventory, tied to no document of
@@ -317,12 +319,12 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
     .filter(x => x.inventoryCents !== 0);
   const inventoryOnHand = accounts.filter(isInventoryAccount).reduce((sum, a) => sum + (bs.assets[a.id] || 0), 0);
   // its inventory the day before the report starts, for the unrealized profit already in the opening books
-  const openingBs = excluded ? emptyBs : computeBalanceSheet(accounts, transactions, addDaysYMD(startDate, -1));
+  const openingBs = excluded ? emptyBs : computeBalanceSheet(accounts, transactions, addDaysYMD(startDate, -1), undefined, home);
   const inventoryOpening = accounts.filter(isInventoryAccount).reduce((sum, a) => sum + (openingBs.assets[a.id] || 0), 0);
   return {
     workspaceId,
     name: String(ws.name || workspaceId),
-    currency: String(ws.currency || 'USD'),
+    currency: home,
     income: pl.income.total,
     cogs: pl.cogs.total,
     grossProfit: pl.grossProfit,

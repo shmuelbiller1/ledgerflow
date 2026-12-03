@@ -19,9 +19,12 @@ export interface Form856Payment {
   contactName?: string;
   /** the vendor's tax id as recorded, when the workspace has it */
   contactTaxId?: string;
+  /** the gross payment, VAT included — the base withholding applies to (record 60 field 11) */
   amountCents: number;
-  /** VAT inside the payment, when the workspace knows it (the withholding base is payment − VAT) */
+  /** VAT inside the payment, when the workspace knows it (shown for review; not taken off the base) */
   vatCents?: number;
+  /** a voided payment was never made: it leaves the report (IL-01) */
+  status?: string;
   withheldCents?: number;
   withholdingRatePercent?: number;
   withholdingCertificate?: string;
@@ -34,7 +37,7 @@ export interface Form856Row {
   payments: number;
   /** everything paid to this vendor in the year */
   paidCents: number;
-  /** payment − VAT, the base the rate applied to */
+  /** the VAT-inclusive gross the rate applied to (IL-02: VAT is not taken off) */
   baseCents: number;
   withheldCents: number;
   /** the effective rate over the year: withheld ÷ base, two decimals */
@@ -62,9 +65,14 @@ export function form856Year(date: string): string {
   return YMD.test(String(date).slice(0, 10)) ? String(date).slice(0, 4) : '';
 }
 
-/** A payment the report includes: money out to a vendor with tax withheld on it. */
+/**
+ * A payment the report includes: money out to a vendor, not voided, with tax withheld on it or made
+ * under a recorded 0% exemption certificate — covered payments are reported even at 0% (IL-02).
+ * A voided payment's cash and withholding lines were reversed, so it was never paid (IL-01).
+ */
 export function isForm856Payment(payment: Form856Payment): boolean {
-  return payment.direction !== 'received' && Number(payment.withheldCents) > 0;
+  if (payment.direction === 'received' || payment.status === 'void') return false;
+  return Number(payment.withheldCents) > 0 || payment.withholdingRatePercent === 0;
 }
 
 /** The report rows for one year (default: the year of `onDate`), by vendor name. */
@@ -72,7 +80,7 @@ export function form856Rows(payments: Form856Payment[], year: string): Form856Ro
   const rows = new Map<string, Form856Row>();
   for (const payment of payments) {
     if (!isForm856Payment(payment) || form856Year(payment.date) !== year) continue;
-    const base = Math.max(0, payment.amountCents - Math.max(0, payment.vatCents || 0));
+    const base = Math.max(0, payment.amountCents);
     const row = rows.get(payment.contactId) || {
       contactId: payment.contactId, name: payment.contactName || payment.contactId, taxId: payment.contactTaxId || '',
       payments: 0, paidCents: 0, baseCents: 0, withheldCents: 0, effectiveRatePercent: 0, certificates: [], months: [], missingCertificates: 0,

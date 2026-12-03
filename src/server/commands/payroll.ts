@@ -10,7 +10,7 @@
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
 import { z } from 'zod';
-import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, undoPayRun } from '../services/payRunService';
+import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
 import { ledgerWrite } from '../services/ledgerDoor';
@@ -54,13 +54,13 @@ export const payRunPostInput = z.object({
 type PayRunPostInput = z.output<typeof payRunPostInput>;
 
 export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record<string, unknown>> = {
-  name: 'payroll.run',
+  name: 'payroll.run', apiKeyScope: 'write:workspaces',
   input: payRunPostInput,
   roles: [...RUNNERS],
-  async handler(ctx, _tx, input: PayRunPostInput) {
+  async handler(ctx, tx, input: PayRunPostInput) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the pay date and the four accounts'), { status: 400 });
-    return postPayRun(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+    return postPayRun(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -98,11 +98,11 @@ export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record
 export const payRunUndoInput = z.object({ workspaceId: workspaceField, payRunId }).strict();
 
 export const payRunUndoCommand: CommandDefinition<typeof payRunUndoInput, Record<string, unknown>> = {
-  name: 'payroll.undo',
+  name: 'payroll.undo', apiKeyScope: 'write:workspaces',
   input: payRunUndoInput,
   roles: [...RUNNERS],
-  async handler(ctx, _tx, input) {
-    return undoPayRun(ctx.db, { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return undoPayRun(ctx.db, { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Undo the pay run', lines: ['Its entry is voided while the date is open, or a run still waiting is withdrawn'] };
@@ -120,16 +120,49 @@ export const payRunUndoCommand: CommandDefinition<typeof payRunUndoInput, Record
   },
 };
 
+// --------------------------------------------------------------------------- estimated posting setting
+
+export const payrollPostingInput = z.object({ workspaceId: workspaceField, enabled: z.boolean() }).strict();
+
+/** PY-01 (audit #1002): estimated pay runs are posted only once an owner turns this on. */
+export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput, Record<string, unknown>> = {
+  name: 'payroll.posting', apiKeyScope: 'write:workspaces',
+  input: payrollPostingInput,
+  roles: [...OWNERS],
+  async handler(ctx, tx, input) {
+    return setPayrollPosting(ctx.db, { enabled: input.enabled, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
+  },
+  async preview(_ctx, input) {
+    return {
+      title: input.enabled ? 'Post estimated pay runs to the ledger' : 'Stop posting estimated pay runs',
+      lines: [input.enabled
+        ? 'The figures are estimates (flat state and local rates); check them with a payroll provider before paying'
+        : 'Pay runs go into the books through the payroll provider import instead'],
+    };
+  },
+  audit() { return null; },
+  inverse(input) { return { command: 'payroll.posting', input: { enabled: !input.enabled } }; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Turn posting of estimated pay runs on or off for the workspace; do not use it to post a run — that is payroll.run.',
+    example: { enabled: true },
+    refusals: [
+      { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask a workspace owner to change it.' },
+      { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' },
+    ],
+  },
+};
+
 // --------------------------------------------------------------------------- approval setting
 
 export const payRunApprovalInput = z.object({ workspaceId: workspaceField, required: z.boolean() }).strict();
 
 export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput, Record<string, unknown>> = {
-  name: 'payroll.approval',
+  name: 'payroll.approval', apiKeyScope: 'write:workspaces',
   input: payRunApprovalInput,
   roles: [...OWNERS],
-  async handler(ctx, _tx, input) {
-    return setPayrollApproval(ctx.db, { required: input.required, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) as Promise<Record<string, unknown>>;
+  async handler(ctx, tx, input) {
+    return setPayrollApproval(ctx.db, { required: input.required, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -155,13 +188,13 @@ export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput
 export const payRunApproveInput = z.object({ workspaceId: workspaceField, payRunId, again: z.boolean().optional() }).strict();
 
 export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, Record<string, unknown>> = {
-  name: 'payroll.approve',
+  name: 'payroll.approve', apiKeyScope: 'write:workspaces',
   input: payRunApproveInput,
   roles: [...DECIDERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return approvePayRun(ctx.db, {
       payRunId: input.payRunId, again: input.again, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
-    }) as Promise<Record<string, unknown>>;
+    }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview() {
     return { title: 'Approve the pay run', lines: ['It posts now, with the entry and the payslips the run prepared'] };
@@ -182,13 +215,13 @@ export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, 
 export const payRunRejectInput = z.object({ workspaceId: workspaceField, payRunId, note: z.string().max(500).optional() }).strict();
 
 export const payRunRejectCommand: CommandDefinition<typeof payRunRejectInput, Record<string, unknown>> = {
-  name: 'payroll.reject',
+  name: 'payroll.reject', apiKeyScope: 'write:workspaces',
   input: payRunRejectInput,
   roles: [...DECIDERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return rejectPayRun(ctx.db, {
       payRunId: input.payRunId, note: input.note, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
-    }) as Promise<Record<string, unknown>>;
+    }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return { title: 'Send the pay run back', lines: [`On ${input.payRunId}`, input.note ? `With a note: ${input.note}` : 'With no note', 'Nothing posts, and the time it held is free again'] };
@@ -233,7 +266,7 @@ function payrollFigures(totals: PayrollTotals, currency: string) {
 }
 
 export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, PayrollImportResult, PreparedPayrollImport, CommandAuditSummary[]> = {
-  name: 'payroll.import',
+  name: 'payroll.import', apiKeyScope: 'write:workspaces',
   input: payrollImportInput,
   roles: RUNNERS,
   peopleOnly: true,
@@ -302,5 +335,5 @@ export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, 
 };
 
 export const PAYROLL_COMMANDS: AnyCommandDefinition[] = [
-  payRunPostCommand, payRunUndoCommand, payRunApprovalCommand, payRunApproveCommand, payRunRejectCommand, payrollImportCommand,
+  payRunPostCommand, payRunUndoCommand, payRunApprovalCommand, payrollPostingCommand, payRunApproveCommand, payRunRejectCommand, payrollImportCommand,
 ];

@@ -104,6 +104,10 @@ describe('US sales-tax holiday calendar (A-109)', () => {
     assert.ok(!months.find(m => m.month === '2026-08')?.rows.some(r => r.id === 'fl-back-to-school-2026'), 'Florida listed once, in its start month');
     // and 2027 is mostly not dated yet, which the table says rather than leaving blank
     assert.equal(holidayCalendarRowsForYear(2027).length, 2);
+    // a window that started in 2026 but runs into 2027 is labelled under a 2027 month, never '2026-10'
+    const y2027 = holidayCalendarMonthsForYear(2027);
+    assert.ok(!y2027.some(m => m.month === '2026-10'), 'no 2026 month label appears in the 2027 view');
+    assert.ok(y2027.find(m => m.month === '2027-01')?.rows.some(r => r.id === 'ak-skagway-seasonal-2026-27'), 'Skagway is listed under the first 2027 month it is active in');
     assert.match(holidayCalendarCsvRows().join('|'), /Saturday after Thanksgiving/u);
   });
 

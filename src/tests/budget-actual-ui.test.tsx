@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -18,12 +19,12 @@ test('budget actual report opens the actual account impact, changes months, and 
  const view = render(<BudgetActualReportView startDate="2026-01-01" endDate="2026-01-31" />);
  assert.match(screen.getByRole('status').textContent || '', /Provisional/);
  await act(async () => fireEvent.click(screen.getByRole('button', {name:/: entries for Rent שכירות, Total$/})));
- assert.ok(screen.getByRole('dialog')); assert.ok(screen.getByText('Office rent')); assert.ok(screen.getByText('+$50.00'));
+ assert.ok(screen.getByRole('dialog')); assert.ok(screen.getByText('Office rent')); assert.ok(screen.getByText(moneyMatcher(("+" + expectedMoney(5000)))));
  await act(async () => fireEvent.click(screen.getByRole('button',{name:'Close Report'})));
  fireEvent.change(screen.getByLabelText('Columns'),{target:{value:'months'}});
  assert.ok(screen.getByRole('button',{name:/: entries for Rent שכירות, Jan 2026$/}));
  view.rerender(<BudgetActualReportView startDate="2026-02-01" endDate="2026-02-28" />);
- assert.equal(screen.queryByRole('dialog'),null); assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Feb 2026$/}).textContent,'$0.00');
+ assert.equal(screen.queryByRole('dialog'),null); assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Feb 2026$/}).textContent,expectedMoney(0));
 });
 test('full-history load replaces capped cache; failed refresh retains figures and explains refusal', async () => {
  setup(); let refused = false;
@@ -33,11 +34,11 @@ test('full-history load replaces capped cache; failed refresh retains figures an
  return new Response(JSON.stringify(rows.map(row=>({id:row.id,data:row}))),{headers:{'Content-Type':'application/json'}}); };
  render(<BudgetActualReportView startDate="2026-01-01" endDate="2026-01-31" />);
  await act(async () => fireEvent.click(screen.getByRole('button',{name:'Load / refresh full history'})));
- assert.equal(screen.queryByRole('status'),null); assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Total$/}).textContent,'$75.00');
+ assert.equal(screen.queryByRole('status'),null); assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Total$/}).textContent,expectedMoney(7500));
  assert.ok(reads.some(url=>url.includes('workspace_id=eq.component-workspace')));
  refused=true; await act(async () => fireEvent.click(screen.getByRole('button',{name:'Load / refresh full history'})));
  assert.match(screen.getByRole('alert').textContent || '', /Retry/);
- assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Total$/}).textContent,'$75.00');
+ assert.equal(screen.getByRole('button',{name:/: entries for Rent שכירות, Total$/}).textContent,expectedMoney(7500));
  act(()=>useAuthStore.setState({currentWorkspaceId:'other'}));
  assert.ok(screen.getByRole('status')); assert.equal(screen.queryByRole('alert'),null);
 });

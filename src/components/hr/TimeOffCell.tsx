@@ -92,8 +92,8 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
   return (
     <>
       <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">not set</span>}</div>
-      {hasPto && <div className="text-[10px] text-[var(--muted)]">worth {formatCurrency(pto.valueCents)}</div>}
-      <button type="button" onClick={start} className="mt-1 text-[11px] font-semibold text-[var(--text)] hover:underline">
+      {hasPto && <div className="text-xs text-[var(--muted)]">worth {formatCurrency(pto.valueCents)}</div>}
+      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         Time off<span className="sr-only"> of {employee.name}</span>
       </button>
       {open && (

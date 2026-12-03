@@ -10,7 +10,7 @@
  * its own words.
  */
 import { z } from 'zod';
-import { askQuery, closeQuery, replyToQuery } from '../services/clientQueryService';
+import { askQueryInTransaction, closeQueryInTransaction, replyToQueryInTransaction } from '../services/clientQueryService';
 import { MAX_QUESTION, MAX_REPLY } from '../../lib/clientQueries';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
@@ -24,12 +24,19 @@ export const queryAskInput = z.object({
 }).strict();
 
 export const queryAskCommand: CommandDefinition<typeof queryAskInput, Record<string, unknown>> = {
-  name: 'query.ask',
+  name: 'query.ask', apiKeyScope: 'write:workspaces',
   input: queryAskInput,
   roles: [...MEMBERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return { query: await askQuery(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) };
+    const { query, sendPostCommitNotifications } = await askQueryInTransaction(ctx.db, tx, {
+      ...rest,
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+    });
+    ctx.afterCommit(async () => { await sendPostCommitNotifications(); });
+    return { query };
   },
   async preview(_ctx, input) {
     return {
@@ -58,12 +65,19 @@ export const queryReplyInput = z.object({
 }).strict();
 
 export const queryReplyCommand: CommandDefinition<typeof queryReplyInput, Record<string, unknown>> = {
-  name: 'query.reply',
+  name: 'query.reply', apiKeyScope: 'write:workspaces',
   input: queryReplyInput,
   roles: [...MEMBERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return { query: await replyToQuery(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }) };
+    const { query, sendPostCommitNotifications } = await replyToQueryInTransaction(ctx.db, tx, {
+      ...rest,
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+    });
+    ctx.afterCommit(async () => { await sendPostCommitNotifications(); });
+    return { query };
   },
   async preview(_ctx, input) {
     return { title: 'Answer the question', lines: [`On ${input.queryId}`, 'The asker is told; a follow-up from the asker puts it back to waiting'] };
@@ -88,11 +102,11 @@ export const queryCloseInput = z.object({
 }).strict();
 
 export const queryCloseCommand: CommandDefinition<typeof queryCloseInput, Record<string, unknown>> = {
-  name: 'query.close',
+  name: 'query.close', apiKeyScope: 'write:workspaces',
   input: queryCloseInput,
   roles: [...MEMBERS],
-  async handler(ctx, _tx, input) {
-    await closeQuery(ctx.db, { queryId: input.queryId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+  async handler(ctx, tx, input) {
+    await closeQueryInTransaction(ctx.db, tx, { queryId: input.queryId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
     return {};
   },
   async preview(_ctx, input) {

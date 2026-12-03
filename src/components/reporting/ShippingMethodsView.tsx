@@ -57,12 +57,12 @@ export default function ShippingMethodsView() {
   );
 
   // null while the subtotal is not an amount: no fee is shown for an amount that was never read
-  const calcSubtotalCents = readAmountCents(calcSubtotalInput);
+  const calcSubtotalCents = readAmountCents(calcSubtotalInput, { currency: calcCurrency });
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    const rateCents = readAmountCents(rateInput);
-    const freeAboveCents = freeAboveInput.trim() === '' ? null : readAmountCents(freeAboveInput);
+    const rateCents = readAmountCents(rateInput, { currency });
+    const freeAboveCents = freeAboveInput.trim() === '' ? null : readAmountCents(freeAboveInput, { currency });
     setAmountError(null);
     if (rateCents === null) {
       const message = 'Enter the rate as an amount, for example 12.50';
@@ -277,7 +277,7 @@ export default function ShippingMethodsView() {
                       <>
                         {formatCurrency(quote.chargeCents, r.currency)}
                         {quote.freeApplied && (
-                          <span className="ml-1.5 inline-block px-1.5 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                          <span className="ml-1.5 inline-block px-1.5 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                             {reportText('r.free-threshold-met', 'Free threshold met')}
                           </span>
                         )}

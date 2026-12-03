@@ -22,7 +22,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
              </div>
              <div>
                 <h2 className="text-sm font-bold text-[var(--text)] uppercase tracking-tight leading-none">Compare</h2>
-                <p className="text-[9.5px] text-[var(--muted)] font-mono tracking-tight mt-1">Any label against any other, by month or payee</p>
+                <p className="text-xs text-[var(--muted)] font-mono tracking-tight mt-1">Any label against any other, by month or payee</p>
              </div>
              <CompareLayouts layouts={layouts} onSave={saveCurrentLayout} onApply={applyLayout} onRemove={removeLayout} />
           </div>
@@ -35,7 +35,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                    aria-label="Filter period"
                    value={period}
                    onChange={(e) => setPeriod(e.target.value as PeriodFilter)}
-                   className="bg-transparent text-[9.5px] font-bold uppercase tracking-wider text-[var(--text)] outline-none cursor-pointer"
+                   className="bg-transparent text-xs font-bold uppercase tracking-wider text-[var(--text)] outline-none cursor-pointer"
                  >
                    <option value="all">All Dates</option>
                    <option value="this_year">This Year</option>
@@ -51,15 +51,15 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                        aria-label="Start date"
                        value={customStartDate}
                        onChange={(e) => setCustomStartDate(e.target.value)}
-                       className="bg-[var(--surface)] border border-[var(--line)] rounded px-1.5 py-0.5 text-[9px] font-mono outline-none"
+                       className="bg-[var(--surface)] border border-[var(--line)] rounded px-1.5 py-0.5 text-xs font-mono outline-none"
                      />
-                     <span className="text-[9px] text-[var(--muted)]">to</span>
+                     <span className="text-xs text-[var(--muted)]">to</span>
                      <input
                        type="date"
                        aria-label="End date"
                        value={customEndDate}
                        onChange={(e) => setCustomEndDate(e.target.value)}
-                       className="bg-[var(--surface)] border border-[var(--line)] rounded px-1.5 py-0.5 text-[9px] font-mono outline-none"
+                       className="bg-[var(--surface)] border border-[var(--line)] rounded px-1.5 py-0.5 text-xs font-mono outline-none"
                      />
                    </div>
                  )}
@@ -71,7 +71,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                    type="button"
                    onClick={() => setPivotMode('flat')}
                    className={cn(
-                     "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9.5px] font-bold uppercase tracking-wider transition-all cursor-pointer",
+                     "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                      pivotMode === 'flat' ? "bg-[var(--brass)] text-[var(--ink)] shadow-3xs" : "text-[var(--muted)] hover:text-[var(--text)]"
                    )}
                  >
@@ -82,7 +82,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                    type="button"
                    onClick={() => setPivotMode('matrix')}
                    className={cn(
-                     "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9.5px] font-bold uppercase tracking-wider transition-all cursor-pointer",
+                     "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                      pivotMode === 'matrix' ? "bg-[var(--brass)] text-[var(--ink)] shadow-3xs" : "text-[var(--muted)] hover:text-[var(--text)]"
                    )}
                  >
@@ -108,7 +108,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                       return lines.map(l => [t.date, t.id, t.description, t.payee || '', resolveAccountName(accounts, l.accountId, l.accountName), csvMoney(lineAmount(l, t) || 0)]);
                     }));
                 }}
-                className="h-9 px-3 border border-[var(--line)] hover:border-slate-350 bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"
+                className="h-9 px-3 border border-[var(--line)] hover:border-slate-350 bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"
               >
                 <Download aria-hidden="true" size={12} />
                 <span>CSV</span>
@@ -121,7 +121,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
           <div className="flex flex-wrap items-center gap-4 text-left">
             {pivotMode === 'flat' ? (
               <div className="flex items-center gap-2">
-                 <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Group Rows:</span>
+                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Group Rows:</span>
                  <div className="flex flex-wrap gap-1">
                     {activeDimensions.map(dim => (
                       <button
@@ -129,7 +129,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                         type="button"
                         onClick={() => setGroupBy(dim.id)}
                         className={cn(
-                          "px-3 py-1 bg-[var(--surface)] border rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer",
+                          "px-3 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                           groupBy === dim.id 
                             ? "border-indigo-600 bg-indigo-50/50 text-indigo-750 font-bold" 
                             : "border-[var(--line)] hover:border-slate-350 text-slate-600"
@@ -143,7 +143,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
             ) : (
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2">
-                   <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Rows (R):</span>
+                   <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Rows (R):</span>
                    <div className="flex flex-wrap gap-1">
                       {activeDimensions.map(dim => (
                         <button
@@ -151,7 +151,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                           type="button"
                           onClick={() => setRowDim(dim.id)}
                           className={cn(
-                            "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer",
+                            "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                             rowDim === dim.id 
                               ? "border-indigo-600 bg-indigo-50/50 text-indigo-750 font-bold" 
                               : "border-[var(--line)] hover:border-slate-300 text-[var(--muted)]"
@@ -164,7 +164,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                 </div>
 
                 <div className="flex items-center gap-2">
-                   <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">Columns (C):</span>
+                   <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Columns (C):</span>
                    <div className="flex flex-wrap gap-1">
                       {activeDimensions.map(dim => (
                         <button
@@ -173,7 +173,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                           disabled={rowDim === dim.id}
                           onClick={() => setColDim(dim.id)}
                           className={cn(
-                            "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer",
+                            "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                             colDim === dim.id 
                               ? "border-indigo-600 bg-indigo-50/50 text-indigo-750 font-bold" 
                               : "border-[var(--line)] hover:border-slate-300 text-[var(--muted)] disabled:opacity-40"
@@ -194,7 +194,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                value={searchTerm}
                onChange={(e) => setSearchTerm(e.target.value)}
                placeholder="Search spreadsheet cells ..." 
-               className="h-9 w-full sm:w-64 pl-9 pr-3 bg-[var(--surface)] border border-[var(--line)] hover:border-slate-300 rounded-xl text-[10.5px] font-medium outline-none focus:border-indigo-600 transition-all shadow-3xs"
+               className="h-9 w-full sm:w-64 pl-9 pr-3 bg-[var(--surface)] border border-[var(--line)] hover:border-slate-300 rounded-xl text-xs font-medium outline-none focus:border-indigo-600 transition-all shadow-3xs"
              />
           </div>
         </div>
@@ -208,11 +208,11 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
             <caption className="sr-only">Pivot: totals by group</caption>
              <thead className="sticky top-0 z-20 bg-slate-55/90 backdrop-blur-md border-b border-[var(--line)] shadow-3xs">
                 <tr className="text-left bg-[var(--ink)]">
-                   <th scope="col" className="px-6 py-3.5 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest w-12 text-center">Collapse</th>
-                   <th scope="col" className="px-4 py-3.5 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest min-w-[320px]">Dimension Name / Nodes</th>
-                   <th scope="col" className="px-4 py-3.5 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest text-center">Count</th>
-                   <th scope="col" className="px-4 py-3.5 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest">Type Category</th>
-                   <th scope="col" className="px-6 py-3.5 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest text-right">Sum value</th>
+                   <th scope="col" className="px-6 py-3.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest w-12 text-center">Collapse</th>
+                   <th scope="col" className="px-4 py-3.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest min-w-[320px]">Dimension Name / Nodes</th>
+                   <th scope="col" className="px-4 py-3.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest text-center">Count</th>
+                   <th scope="col" className="px-4 py-3.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Type Category</th>
+                   <th scope="col" className="px-6 py-3.5 text-xs font-bold text-[var(--muted)] uppercase tracking-widest text-right">Sum value</th>
                 </tr>
              </thead>
              <tbody>
@@ -229,7 +229,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                         </td>
                         <td className="px-4 py-3.5">
                            <div className="flex items-center gap-3">
-                              <span className="text-[10px] font-mono font-bold text-[var(--muted)] w-5">{(gIdx + 1).toString().padStart(2, '0')}</span>
+                              <span className="text-xs font-mono font-bold text-[var(--muted)] w-5">{(gIdx + 1).toString().padStart(2, '0')}</span>
                               <span className="text-xs font-bold text-slate-850 uppercase tracking-tight">{groupName}</span>
                            </div>
                         </td>
@@ -243,14 +243,14 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                                });
                              }}
                              title="Drill down into transactions"
-                             className="text-[9.5px] font-bold text-slate-600 hover:text-indigo-600 px-2.5 py-0.5 bg-slate-100 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer"
+                             className="text-xs font-bold text-slate-600 hover:text-indigo-600 px-2.5 py-0.5 bg-slate-100 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer"
                            >
                              <span>{data.items.length} lines</span>
                              <ExternalLink aria-hidden="true" size={9} />
                            </button>
                         </td>
                         <td className="px-4 py-3.5">
-                           <span className="text-[9px] font-mono font-bold text-[var(--muted)] uppercase">
+                           <span className="text-xs font-mono font-bold text-[var(--muted)] uppercase">
                              Aggregate Row Node
                            </span>
                         </td>
@@ -267,20 +267,20 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                          key={t.id}
                          className="border-b border-[var(--line)] bg-[var(--ink)]/25 hover:bg-[var(--ink)]/50 transition-colors text-left"
                        >
-                          <td className="px-6 py-2.5 text-[8.5px] font-mono text-slate-300 text-center">{gIdx + 1}.{tIdx + 1}</td>
+                          <td className="px-6 py-2.5 text-xs font-mono text-slate-300 text-center">{gIdx + 1}.{tIdx + 1}</td>
                           <td className="px-4 py-2.5">
                              <div className="flex flex-col">
-                                <span className="text-[11.5px] font-medium text-[var(--text)]">{t.description}</span>
-                                <span className="text-[8.5px] font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{t.payee || 'Direct Ledger Entry'}</span>
+                                <span className="text-xs font-medium text-[var(--text)]">{t.description}</span>
+                                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{t.payee || 'Direct Ledger Entry'}</span>
                              </div>
                           </td>
                           <td className="px-4 py-2.5" />
                           <td className="px-4 py-2.5">
-                             <span className="px-2 py-0.5 bg-[var(--surface)] border border-[var(--line)] rounded text-[8.5px] font-bold uppercase text-[var(--muted)]">
+                             <span className="px-2 py-0.5 bg-[var(--surface)] border border-[var(--line)] rounded text-xs font-bold uppercase text-[var(--muted)]">
                                 {resolveAccountName(accounts, t.lines[0]?.accountId, t.lines[0]?.accountName)}
                              </span>
                           </td>
-                          <td className="px-6 py-2.5 text-right font-mono text-[11px] font-medium">
+                          <td className="px-6 py-2.5 text-right font-mono text-xs font-medium">
                              <span className={((t.type as string) === 'income' || (t.type as string) === 'revenue') ? "text-emerald-500" : "text-rose-500"}>
                                 {formatSignedAmount(t.totalAmountCents, ((t.type as string) === 'income' || (t.type as string) === 'revenue') ? 'in' : 'out')}
                              </span>
@@ -298,15 +298,15 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
               <caption className="sr-only">Pivot: cross-tab</caption>
               <thead>
                 <tr className="bg-[var(--ink)] border-b border-[var(--line)]">
-                  <th scope="col" className="sticky left-0 z-30 bg-[var(--ink)] text-left px-6 py-4 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest border-r border-[var(--line)] min-w-[200px]">
+                  <th scope="col" className="sticky left-0 z-30 bg-[var(--ink)] text-left px-6 py-4 text-xs font-bold text-[var(--muted)] uppercase tracking-widest border-r border-[var(--line)] min-w-[200px]">
                     Row Dim / Column Dim
                   </th>
                   {matrixData.cols.map(cKey => (
-                    <th scope="col" key={cKey} className="px-4 py-4 text-[9.5px] font-bold text-[var(--muted)] uppercase tracking-widest text-right font-mono border-r border-slate-150">
+                    <th scope="col" key={cKey} className="px-4 py-4 text-xs font-bold text-[var(--muted)] uppercase tracking-widest text-right font-mono border-r border-slate-150">
                       {formatDimensionDisplay(colDim, cKey)}
                     </th>
                   ))}
-                  <th scope="col" className="px-6 py-4 text-[9.5px] font-bold text-slate-700 uppercase tracking-widest text-right bg-slate-100/70">
+                  <th scope="col" className="px-6 py-4 text-xs font-bold text-slate-700 uppercase tracking-widest text-right bg-slate-100/70">
                     Row Total
                   </th>
                 </tr>
@@ -319,7 +319,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                       {/* Row Header - Sticky */}
                       <td className="sticky left-0 z-10 bg-[var(--surface)] group-hover:bg-[var(--ink)]/50 px-6 py-3 text-xs font-bold text-slate-850 uppercase tracking-tight border-r border-[var(--line)]">
                         <div className="flex items-center gap-2">
-                           <span className="text-[8.5px] font-mono text-[var(--muted)]">R{(rIdx + 1).toString().padStart(2, '0')}</span>
+                           <span className="text-xs font-mono text-[var(--muted)]">R{(rIdx + 1).toString().padStart(2, '0')}</span>
                            <span className="truncate max-w-[170px]">{formatDimensionDisplay(rowDim, rKey)}</span>
                         </div>
                       </td>
@@ -341,7 +341,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
                             }}
                             title={cellItems.length > 0 ? `Click to inspect ${cellItems.length} transactions` : undefined}
                             className={cn(
-                              "px-4 py-3 text-right font-mono text-[11px] border-r border-[var(--line)] font-medium transition-colors",
+                              "px-4 py-3 text-right font-mono text-xs border-r border-[var(--line)] font-medium transition-colors",
                               cellItems.length > 0 ? "cursor-pointer hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40 group/cell" : "cursor-default"
                             )}
                           >
@@ -385,7 +385,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
 
                 {/* Columns Totals Aggregated Footer */}
                 <tr className="bg-slate-100/60 border-t border-slate-250 text-left font-black">
-                  <td className="sticky left-0 z-10 bg-slate-150/70 px-6 py-4 text-[9.5px] font-bold text-[var(--text)] uppercase tracking-widest border-r border-[var(--line)]">
+                  <td className="sticky left-0 z-10 bg-slate-150/70 px-6 py-4 text-xs font-bold text-[var(--text)] uppercase tracking-widest border-r border-[var(--line)]">
                     Grand Totals (C)
                   </td>
                   {matrixData.cols.map(cKey => {
@@ -447,7 +447,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
       </div>
 
       {/* Spreadsheet Status Footer */}
-      <div className="h-11 bg-slate-900 border-t border-slate-800 px-6 sm:px-8 flex items-center justify-between text-slate-400 font-mono text-[9px] shrink-0">
+      <div className="h-11 bg-slate-900 border-t border-slate-800 px-6 sm:px-8 flex items-center justify-between text-slate-400 font-mono text-xs shrink-0">
          <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />

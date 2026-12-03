@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../services/cogsRecognitionService';
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../services/stockAdjustmentService';
@@ -45,7 +46,7 @@ const cogsFor = (ctx: { workspaceId: string; actor: string; email?: string; user
 });
 
 export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, CogsResult, CogsAccounts> = {
-  name: 'inventory.cogs',
+  name: 'inventory.cogs', apiKeyScope: 'write:transactions',
   input: inventoryCogsInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -196,6 +197,7 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
       };
     },
     inverse() { return null; },
+    apiKeyScope: 'write:transactions',
     risk: 'normal',
     describe: {
       sentence,
@@ -255,7 +257,7 @@ const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record
 });
 
 export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueInput, StockRevaluationResult, StockRevaluationSetup> = {
-  name: 'inventory.revalue',
+  name: 'inventory.revalue', apiKeyScope: 'write:transactions',
   input: inventoryRevalueInput,
   roles: ['owner', 'accountant'],
   dated: 'date',
@@ -267,7 +269,12 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
   },
   async preview(ctx, input: InventoryRevalueInput) {
     await prepareRevalueStock(ctx.db, revalueFor(ctx, input));
-    const item = (await ctx.db.collection('inventory').doc(input.itemId).get()).data() || {};
+    const itemSnap = await ctx.db.collection('inventory').doc(input.itemId).get();
+    // PR-027: a preview must not read (and reveal) a foreign workspace's item name and cost
+    if (!itemSnap.exists || (itemSnap.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This item is not in the selected workspace.', 404);
+    }
+    const item = itemSnap.data() || {};
     const quantity = Number(item.quantityAtHand) || 0;
     const oldCost = Math.round(Number(item.unitCostCents) || 0);
     return {

@@ -7,6 +7,7 @@ import { errorMessage } from '../auth/requestUser';
 import { requireLiveDb, type Firestore } from '../db/firestore';
 import { formatTzDate } from '../http/serverKit';
 import { toBaseCents } from '../reports/partyReports';
+import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { incrementShardedCounter } from './shardedCounterService';
 
 /** On-demand only: one simulated wait after the request's job row commits, not a scheduled job. */
@@ -30,6 +31,8 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
     const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
     const wsData = wsDoc.data() || {};
     const baseCurrency = String(wsData.currency || 'USD');
+    // PR-038: format minor-unit figures in the workspace currency, not a hard-coded $ and 2 decimals.
+    const money = (cents: number) => `${minorToMajor(cents, baseCurrency).toLocaleString('en-US', { minimumFractionDigits: currencyDigits(baseCurrency), maximumFractionDigits: currencyDigits(baseCurrency) })}`;
 
     const nowMs = Date.now();
     let totalRevenue = 0;
@@ -43,14 +46,21 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
       });
     });
 
+    // PR-038: ChartAccountType allows both 'income' and 'revenue' (the chart templates use 'income');
+    // COGS accounts are expenses too. Classify by role, as calculateNetIncome does, or revenue reads 0.
+    const isIncomeAccountType = (a: ChartAccount) => a.type === 'revenue' || a.type === 'income';
+    const isExpenseAccountType = (a: ChartAccount) => a.type === 'expense' || a.type === 'cost_of_goods';
     accounts.forEach(a => {
       const bal = balances[a.id] || 0;
-      if (a.type === 'revenue') totalRevenue -= bal;
-      if (a.type === 'expense') totalExpense += bal;
+      if (isIncomeAccountType(a)) totalRevenue -= bal;
+      if (isExpenseAccountType(a)) totalExpense += bal;
     });
 
     // 1. Receivables Velocity & DSO WACC Bleed
-    const arBleedLogs = invoices.filter(inv => inv.status !== 'paid').map(inv => {
+    // PR-038: only posted, open invoices are receivables. Draft, void, credit and cancelled invoices
+    // are not owed money and should not accrue a cost-of-capital charge.
+    const openInvoiceStatuses = new Set(['sent', 'partial', 'overdue', 'awaiting-approval', 'approved']);
+    const arBleedLogs = invoices.filter(inv => openInvoiceStatuses.has(String(inv.status))).map(inv => {
        const invDateStr = inv.dueDate || inv.date || new Date().toISOString();
        const txDateMs = new Date(invDateStr).getTime();
        const daysOutstanding = Math.max(0, Math.floor((nowMs - txDateMs) / (1000 * 60 * 60 * 24)));
@@ -75,7 +85,7 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
       let revVal = 0;
       t.lines?.forEach((l) => {
          const a = accounts.find(x => x.id === l.accountId);
-         if (a?.type === 'revenue') revVal -= lineAmount(l, t);
+         if (a && (a.type === 'revenue' || a.type === 'income')) revVal -= lineAmount(l, t);
       });
       if (revVal > 0) {
          const payeeName = t.payee?.trim() || "Independent Channel";
@@ -125,9 +135,9 @@ Report generated chronologically for workspace **${wsData.name || `${BRAND_NAME}
 
 #### 1. VELOCITY RECEIVABLES ANALYSIS (DSO & WACC DRAG)
 * Outstanding accounts receivable function effectively as 0% interest lines of credit to clients.
-* Calculated **Velocity Bleed** drag sum against an **8.0% institutional Weighted Average Cost of Capital (WACC)**: **-$${(totalArBleedCents / 100).toFixed(2)}**.
+* Calculated **Velocity Bleed** drag sum against an **8.0% institutional Weighted Average Cost of Capital (WACC)**: **-${money(totalArBleedCents)}**.
 * **Aging Accounts Log**:
-${arBleedLogs.slice(0, 5).map(l => `  - **${l.customerName}** (Inv #${l.invoiceId.substring(0,6)}): Aging **${l.daysOutstanding} days**, Implied Capital Loss Drag: **-$${(l.impliedCostOfCapitalCents / 100).toFixed(2)}**`).join("\n") || "  - No immediate velocity bleed detected. High speed receivables."}
+${arBleedLogs.slice(0, 5).map(l => `  - **${l.customerName}** (Inv #${l.invoiceId.substring(0,6)}): Aging **${l.daysOutstanding} days**, Implied Capital Loss Drag: **-${money(l.impliedCostOfCapitalCents)}**`).join("\n") || "  - No immediate velocity bleed detected. High speed receivables."}
 
 #### 2. REVENUE GRAPHS & CLIENT OVERCONCENTRATION RISK
 * **Max Client Revenue contribution ratio**: **${(concentrationRatio * 100).toFixed(2)}%** (${customerIncomes[0]?.name || 'N/A'}).
@@ -140,8 +150,8 @@ ${arBleedLogs.slice(0, 5).map(l => `  - **${l.customerName}** (Inv #${l.invoiceI
 ${inventoryMismatches.slice(0, 4).map(m => `  - **${m.name}** (${m.sku}): Margin: **${m.calculatedMarginPercentage}%** - *${m.recommendation}*`).join("\n") || "  - Catalog empty. Skipped physical arbitrage scan."}
 
 #### 4. VALUATION ALGORITHMIC MATRIX
-* **Base Valuation expectations**: $${(impliedValuationBase / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-* **Adjusted Corporate Valuation (including DSO bleed & overconcentration haircut)**: **$${(actualAjustedValuation / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}**`;
+* **Base Valuation expectations**: ${money(impliedValuationBase)}
+* **Adjusted Corporate Valuation (including DSO bleed & overconcentration haircut)**: **${money(actualAjustedValuation)}**`;
 
     const finalAuditReport = {
       velocityArBleed: {

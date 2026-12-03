@@ -1,6 +1,8 @@
 import { ApiHubNavigation } from './ApiHubNavigation';
 import { ApiHubArchitecture } from './ApiHubArchitecture';
 import { ApiHubKeys } from './ApiHubKeys';
+import { ApiHubWebhooks } from './ApiHubWebhooks';
+import { ApiHubIntegrations } from './ApiHubIntegrations';
 import { ApiHubSandbox } from './ApiHubSandbox';
 import { ApiHubLogs } from './ApiHubLogs';
 import { ApiHubBilling } from './ApiHubBilling';
@@ -16,7 +18,7 @@ import { cn } from '../../lib/utils';
 
 import type { useApiHubModel } from './useApiHubModel';
 export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
- const { currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, activeTab, activeDoc, docLang, setDocLang } = model;
+ const { currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, activeTab, keysSubTab, setKeysSubTab, activeDoc, docLang, setDocLang } = model;
  return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pt-4 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[var(--line)]">
@@ -32,7 +34,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
 
         {/* Workspace Quick-Picker */}
         <div className="flex items-center gap-2.5 self-start md:self-auto bg-[var(--ink)] border border-[var(--line)] px-3.5 py-1.5 rounded-lg shadow-3xs">
-          <span className="text-[10px] font-black text-[var(--muted)] uppercase tracking-wider">Workspace:</span>
+          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-wider">Workspace:</span>
           <select
             aria-label="Workspace"
             value={currentWorkspaceId || ''}
@@ -55,7 +57,53 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
       )}
 
       {activeTab === 'keys' && (
-        <ApiHubKeys model={model} />
+        <div className="space-y-4">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--ink)] border border-[var(--line)]">
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('keys')}
+              className={cn(
+                'px-3 py-1 text-xs font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'keys'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              API Keys
+            </button>
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('webhooks')}
+              className={cn(
+                'px-3 py-1 text-xs font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'webhooks'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              Outbound Webhooks
+            </button>
+            <button
+              type="button"
+              onClick={() => setKeysSubTab('integrations')}
+              className={cn(
+                'px-3 py-1 text-xs font-black uppercase tracking-wider rounded-md transition-all cursor-pointer',
+                keysSubTab === 'integrations'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              Integrations &amp; Quarantine
+            </button>
+          </div>
+          {keysSubTab === 'keys' ? (
+            <ApiHubKeys model={model} />
+          ) : keysSubTab === 'webhooks' ? (
+            <ApiHubWebhooks key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
+          ) : (
+            <ApiHubIntegrations key={currentWorkspaceId ?? 'none'} workspaceId={currentWorkspaceId} />
+          )}
+        </div>
       )}
 
       {activeTab === 'docs' && (
@@ -94,7 +142,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
                     <p className="text-[var(--muted)]">Retrieves the entire structural Chart of Accounts mapped to the workspace.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -123,7 +171,7 @@ fetch("https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.i
                     <p className="text-[var(--muted)]">Retrieves chronological immutable transaction records with their double-entry structures intact.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -146,12 +194,12 @@ fetch("https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorksp
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Delete Transaction
-                       <span className="text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">DELETE</span>
+                       <span className="text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">DELETE</span>
                     </h2>
                     <p className="text-[var(--muted)]">Permanently removes a transaction record from the database. Note: Enforces lock period verification automatically.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X DELETE "https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -177,7 +225,7 @@ fetch("https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspa
                     <p className="text-[var(--muted)]">Obtain the deep API access telemetry, monitoring recent requests and latencies processed against your workspace.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -232,14 +280,15 @@ fetch("https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id 
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Economic Order Quantity (EOQ) Engine
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Determine the optimal order quantity to minimize inventory costs.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/inventory/eoq" \\
   -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
   -d '{
     "annualDemand": 10000,
     "costPerOrderCents": 50000,
@@ -277,7 +326,7 @@ const { eoq } = await response.json();`}
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        List Managed Workspaces
-                       <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
+                       <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
                     </h2>
                     <p className="text-[var(--muted)]">
                        Queries and returns all workspace accounts owned or co-managed by this profile context. You can use this to select which workspace to perform financial API calls upon.
@@ -285,7 +334,7 @@ const { eoq } = await response.json();`}
                  </div>
 
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/workspaces" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -310,7 +359,7 @@ fetch("https://api.ledgerflow.io/api/v1/workspaces", {
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        List Workspace Projects
-                       <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
+                       <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
                     </h2>
                     <p className="text-[var(--muted)]">
                        Retrieves the list of active business projects configured inside your workspace under ledger parameters.
@@ -318,7 +367,7 @@ fetch("https://api.ledgerflow.io/api/v1/workspaces", {
                  </div>
 
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests

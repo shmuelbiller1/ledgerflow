@@ -150,7 +150,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
             <option value="">Choose…</option>
             {holdChoices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
           </select>
-          {!foundHold && <span className="text-[11px] text-[var(--muted)]">{side.missing}</span>}
+          {!foundHold && <span className="text-xs text-[var(--muted)]">{side.missing}</span>}
         </label>
         <div className="grid grid-cols-3 gap-3">
           <label className="block text-sm">

@@ -5,6 +5,7 @@
  * gives every order line its share, so once everything is invoiced each line was invoiced exactly.
  */
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -130,7 +131,7 @@ describe('On the estimates screen', () => {
   });
 
   test('a quote becomes an order with the customer\'s reference', async () => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ estimates: [order({ orderedAt: undefined, status: 'sent' })], invoices: [], payments: [], customers: [] });
     const calls = stubServer();
     render(<EstimatesView />);
@@ -144,7 +145,7 @@ describe('On the estimates screen', () => {
   });
 
   test('an order shows what is invoiced and left; a part becomes a draft invoice', async () => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ estimates: [order({ customerReference: 'PO-77' })], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
     const calls = stubServer('INV-2');
     render(<EstimatesView />);
@@ -166,7 +167,7 @@ describe('On the estimates screen', () => {
   });
 
   test('invoicing the rest finishes the order', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
     const calls = stubServer('INV-3');
     render(<EstimatesView />);
@@ -177,7 +178,7 @@ describe('On the estimates screen', () => {
   });
 
   test('leaving the order invoice with a part chosen asks first (I-07)', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [], payments: [], customers: [] });
     stubServer();
     render(<EstimatesView />);
@@ -229,3 +230,22 @@ describe('On the estimates screen', () => {
     assert.match(document.body.textContent || '', /#EST-13/);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} order totals and remaining balance use the books precision`, () => {
+    setComponentWorkspace('owner', currency);
+    markComponentCollectionsLoaded('estimates', 'customers', 'payments', 'invoices');
+    const matrixOrder = { ...order({ amountCents: 13345 }), currency };
+    useLedgerStore.setState({ estimates: [matrixOrder],
+      invoices: [invoice('matrix-inv', 1000, { currency })], payments: [], customers: [] });
+    const realFetch = globalThis.fetch; globalThis.fetch = async () => Response.json([]);
+    try {
+      render(<EstimatesView />);
+      assert.ok(document.body.textContent?.includes(`${money} left to invoice`));
+      fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+      assert.ok(screen.getByRole('button', { name: `Create ${money} invoice` }));
+    } finally { cleanup(); globalThis.fetch = realFetch; }
+  });
+}

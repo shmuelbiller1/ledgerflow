@@ -5,6 +5,7 @@
  * on (U-10), an accountant sends the run for approval and an owner approves it or sends it back.
  */
 import './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -15,6 +16,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import { makeChartAccount } from './fixtures';
 import type { Employee, PayRun } from '../types';
+import { computePeriodPayroll } from '../lib/payroll-engine';
+import { formatCurrency } from '../lib/utils';
 import { useAuthStore } from '../stores/useAuthStore';
 
 const accounts = [
@@ -28,8 +31,9 @@ const ann = { id: 'ann', uid: 'u', workspaceId: 'component-workspace', name: 'An
 describe('Posting a pay run', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
-  const open = (role: 'accountant' | 'bookkeeper') => {
-    setComponentWorkspace(role);
+  const open = (role: 'accountant' | 'bookkeeper', posting = true) => {
+    const ws = setComponentWorkspace(role);
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: posting }] });
     useLedgerStore.setState({ employees: [ann], payRuns: [], accounts } as never);
     markComponentCollectionsLoaded('employees', 'payRuns');
     render(<PayrollView />);
@@ -55,9 +59,35 @@ describe('Posting a pay run', () => {
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
   });
 
+  test('PY-01: with posting estimated pay runs off, the run is shown but cannot be posted, and says why', () => {
+    open('accountant', false);
+    assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+    assert.ok(screen.getByText(/These figures are estimates, so posting pay runs is off/));
+  });
+
   test('a bookkeeper sees the run but cannot post it', () => {
     open('bookkeeper');
     assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+  });
+
+  test('PY-01 (Codex #1062): the preview withholds on the year to date the server posts on', () => {
+    // $240,000 a year, already at the 2026 Social Security wage base ($184,500) by the October run
+    const big = { ...ann, id: 'big', name: 'Big', salaryCents: 24_000_000 } as Employee;
+    const october = { id: 'oct', uid: 'u', workspaceId: 'component-workspace', date: '2026-10-01', status: 'processed', totalAmountCents: 1, employeeCount: 1, createdAt: '2026-10-01',
+      employees: [{ employeeId: 'big', name: 'Big', grossCents: 18_450_000, ficaWagesCents: 18_450_000, deductionsCents: 0, withheldCents: 0, employerTaxCents: 0, netCents: 0 }] } as unknown as PayRun;
+    const ws = setComponentWorkspace('accountant');
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: true }] });
+    useLedgerStore.setState({ employees: [big], payRuns: [october], accounts } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    fireEvent.click(screen.getByRole('button', { name: /Generate Pay Run/ }));
+    fireEvent.change(screen.getByLabelText('Disbursement Date'), { target: { value: '2026-11-30' } });
+    const shown = screen.getByText('Employee Withholdings').nextElementSibling?.textContent;
+    const atCap = computePeriodPayroll(big, 2026, 18_450_000).totalWithholdingCents;
+    const fromZero = computePeriodPayroll(big, 2026, 0).totalWithholdingCents;
+    // $1,240 less Social Security above the wage base, $40.50 more Additional Medicare (0.9% of the $4,500 over $200,000)
+    assert.equal(fromZero - atCap, 124_000 - 4_050);
+    assert.equal(shown, formatCurrency(atCap));
   });
 });
 
@@ -79,7 +109,7 @@ describe('Payroll approval (U-10)', () => {
   };
   const open = (role: 'owner' | 'accountant', payRuns: PayRun[], approval = true) => {
     const ws = setComponentWorkspace(role);
-    useAuthStore.setState({ workspaces: [{ ...ws, payrollApproval: approval }] });
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollApproval: approval, payrollPosting: true }] });
     useLedgerStore.setState({ employees: [ann], payRuns, accounts } as never);
     markComponentCollectionsLoaded('employees', 'payRuns');
     render(<PayrollView />);
@@ -104,7 +134,7 @@ describe('Payroll approval (U-10)', () => {
     open('owner', [waiting]);
     const list = screen.getByRole('list', { name: 'Pay runs waiting for approval' });
     assert.match(list.textContent || '', /prepared by acct@example\.test/);
-    assert.match(list.textContent || '', /costs \$5,382\.50/);
+    assert.match(list.textContent || '', new RegExp(String.raw`costs ${moneyPattern(538250)}`));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Approve and post the pay run of/ })); });
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns[0].status, 'processed'));
     assert.match(calls[0].url, /\/pay-runs\/pr9\/approve$/);
@@ -136,5 +166,16 @@ describe('Payroll approval (U-10)', () => {
     assert.match(calls[0].url, /\/pay-runs\/approval$/);
     fireEvent.click(screen.getByRole('button', { name: /Generate First Pay Run/ }));
     assert.ok(screen.getByRole('button', { name: 'Post the pay run to the ledger' }));
+  });
+
+  test('PY-01: an owner turns off posting estimated pay runs', async () => {
+    answer(() => ({ enabled: false }));
+    open('owner', [], false);
+    const box = screen.getByRole('checkbox', { name: /Post estimated pay runs to the ledger/ }) as HTMLInputElement;
+    assert.equal(box.checked, true);
+    await act(async () => { fireEvent.click(box); });
+    await waitFor(() => assert.equal(useAuthStore.getState().workspaces[0].payrollPosting, false));
+    assert.deepEqual([calls[0].method, calls[0].body], ['PUT', { enabled: false }]);
+    assert.match(calls[0].url, /\/pay-runs\/posting$/);
   });
 });

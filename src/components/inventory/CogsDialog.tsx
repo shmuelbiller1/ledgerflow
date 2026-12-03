@@ -84,7 +84,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
               <span className="font-bold text-emerald-600 font-mono tabular-nums">{formatCurrency(quantity * unitCost, currency)}</span>
             </div>
           </div>
-          <Labelled labelClassName="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest" label="Units Sold / Dispatched">
+          <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase tracking-widest" label="Units Sold / Dispatched">
             <input
               type="number" min="1" max={item.quantityAtHand} value={quantity} required
               onChange={(e) => setQuantity(Math.max(1, Number.parseInt(e.target.value, 10) || 1))}

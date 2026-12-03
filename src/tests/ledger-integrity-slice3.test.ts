@@ -64,27 +64,39 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     }
 
     const ops = read('src/hooks/useEntityOperations.ts');
+    const transportSources = [
+      ops,
+      read('src/lib/runCommand.ts'),
+      read('src/lib/commandTransport.ts'),
+      read('src/services/commandTransportService.ts'),
+    ].join('\n');
     for (const command of [
       'invoice.create', 'invoice.update', 'invoice.delete',
       'bill.create', 'bill.update', 'bill.delete',
       'creditnote.create', 'creditnote.update', 'creditnote.delete',
       'vendorcredit.create', 'vendorcredit.update', 'vendorcredit.delete',
-    ]) assert.ok(ops.includes(`runDocumentCommand('${command}'`), `Expected browser UI to invoke ${command}`);
-    assert.match(ops, /sampleSession \|\| currentWorkspaceId === SAMPLE_WORKSPACE_ID/);
-    assert.match(ops, /withSamplePosting/);
-    assert.match(ops, /replaceAll\('-', ''\)/, 'generated command idempotency keys must pass the server validator');
+    ]) assert.ok(ops.includes(`'${command}'`), `Expected browser UI to invoke ${command}`);
+    assert.match(transportSources, /Boolean\(sampleSession\) \|\| workspaceId === SAMPLE_WORKSPACE_ID/);
+    assert.match(transportSources, /withSamplePosting/);
+    assert.match(transportSources, /replaceAll\('-', ''\)/, 'generated command idempotency keys must pass the server validator');
   });
 
   test('AF-13: customer and vendor create/update paths use profile commands outside guest/sample workspaces', () => {
     const ops = read('src/hooks/useEntityOperations.ts');
+    const transportSources = [
+      ops,
+      read('src/lib/runCommand.ts'),
+      read('src/lib/commandTransport.ts'),
+      read('src/services/commandTransportService.ts'),
+    ].join('\n');
     for (const command of ['customer.create', 'vendor.create']) {
-      assert.ok(ops.includes(`runDocumentCommand('${command}'`), `Expected party UI to invoke ${command}`);
+      assert.ok(ops.includes(`'${command}'`), `Expected party UI to invoke ${command}`);
     }
     assert.ok(ops.includes("'customer.update'"), 'Expected customer updates to use customer.update');
     assert.ok(ops.includes("'vendor.update'"), 'Expected vendor updates to use vendor.update');
     assert.match(ops, /path === 'customers'/);
     assert.match(ops, /path === 'vendors'/);
-    assert.match(ops, /sampleSession \|\| currentWorkspaceId === SAMPLE_WORKSPACE_ID/);
+    assert.match(transportSources, /Boolean\(sampleSession\) \|\| workspaceId === SAMPLE_WORKSPACE_ID/);
     // the generic door is a command now; the sample company's own copy is the local store
     assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, docId, finalData, \{ create: true \}\)/, 'an ordinary record is created by naming record.save');
     assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, id, localData\)/, 'an ordinary record is saved by naming record.save');
@@ -107,7 +119,7 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     const rls = read('supabase/tests/rls.test.sql');
     assert.ok(rls.includes('a bookkeeper writes a warranty record from the browser'), 'RLS suite must cover browser warranty writes');
     assert.ok(rls.includes('and cannot change its warranty date'), 'RLS suite must cover browser edits to saved warranty history');
-    assert.ok(/warranty: 'write:customers'/.test(read('src/server/auth/apiAuthenticate.ts')), 'Warranty commands use the customer API-key scope');
+    assert.ok(/name:\s*'warranty\.update',\s*apiKeyScope:\s*'write:customers'/.test(command), 'Warranty commands declare explicit write:customers API-key scope');
   });
 
   test('AF-15: automation-rule persistence uses registered commands and RLS closes browser DML', () => {

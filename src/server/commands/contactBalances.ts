@@ -98,6 +98,7 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
       };
     },
     inverse() { return null; },
+    apiKeyScope: spec.documents === 'bills' ? 'write:vendors' : 'write:customers',
     risk: 'normal',
     describe: {
       sentence: `Recompute the stored balance of ${spec.meaning} from the open documents the workspace holds, so a cached total cannot disagree with the records; do not use it to post, pay or settle anything.`,

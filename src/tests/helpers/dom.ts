@@ -7,8 +7,14 @@
  * there is no document — while `render` goes on working, which makes it look like something else.
  */
 import 'global-jsdom/register';
+import './domAssert';
 import { GoTrueClient } from '@supabase/auth-js';
 import { RealtimeClient } from '@supabase/realtime-js';
+import { TEST_CURRENCY } from './testCurrency';
+
+// the books' currency before any workspace loads (read by useLedgerStore and formatCurrency); USD
+// unless this is the yen/KWD run (see testCurrency.ts)
+(window as unknown as { __ledgerBaseCurrency?: string }).__ledgerBaseCurrency = TEST_CURRENCY;
 
 // jsdom has no layout; motion and some widgets ask for these
 if (!window.matchMedia) {

@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
 import { inlineEditText, parseInlineValue, sameInlineValue, type InlineKind } from '../../lib/inlineEdit';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 export interface InlineEditProps {
   /** The stored value (money in cents). */
@@ -27,6 +28,8 @@ export interface InlineEditProps {
   inputClassName?: string;
   /** False when the caller shows its own retry after a failed save (the box then just closes). */
   reopenOnFailure?: boolean;
+  /** MU-01: money is read and shown in this currency's minor units; the books' currency when not given. */
+  currency?: string | null;
 }
 
 /**
@@ -35,9 +38,11 @@ export interface InlineEditProps {
  * Suggestions from the workspace's own data appear while typing (I-23).
  */
 export default function InlineEdit({
-  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, display, validate, className, inputClassName, reopenOnFailure = true,
+  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, display, validate, className, inputClassName, reopenOnFailure = true, currency,
 }: InlineEditProps) {
   const listId = useId();
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const moneyCurrency = currency || bookCurrency || undefined;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,7 +55,7 @@ export default function InlineEdit({
   const start = () => {
     if (saving) return; // the last value is still being saved
     done.current = false;
-    setDraft(inlineEditText(kind, value));
+    setDraft(inlineEditText(kind, value, moneyCurrency));
     setError('');
     setEditing(true);
   };
@@ -58,7 +63,7 @@ export default function InlineEdit({
   const finish = async (save: boolean) => {
     if (done.current) return;
     if (!save) { done.current = true; setEditing(false); return; }
-    const parsed = parseInlineValue(kind, draft);
+    const parsed = parseInlineValue(kind, draft, moneyCurrency);
     if (parsed === null) { setError(kind === 'email' ? 'Enter an email address' : kind === 'date' ? 'Enter a date' : 'Enter a number'); return; }
     if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); return; }
     const refused = validate?.(parsed);
@@ -115,7 +120,7 @@ export default function InlineEdit({
             onChange={e => { setDraft(e.target.value); setError(''); }} />
         )}
         {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
-        {error && <span role="alert" className="text-[11px] text-[var(--neg)]">{error}</span>}
+        {error && <span role="alert" className="text-xs text-[var(--neg)]">{error}</span>}
       </span>
     );
   }

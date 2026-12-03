@@ -89,7 +89,7 @@ export default function CustomerCreditLimitReportView() {
       columns={[
         { header: reportText('r.customer', 'Customer'), cell: row => <bdi>{row.name}</bdi> },
         { header: reportText('r.state', 'State'), cell: row => stateLabelsFor(reportText)[row.state] },
-        { header: reportText('r.limit', 'Limit'), align: 'right', cell: row => { const customer = customers.find(c => c.id === row.customerId); return <InlineEdit kind="money" value={creditLimitOf({ id: row.customerId, name: row.name, metadata: customer?.metadata })}
+        { header: reportText('r.limit', 'Limit'), align: 'right', cell: row => { const customer = customers.find(c => c.id === row.customerId); return <InlineEdit kind="money" currency={home} value={creditLimitOf({ id: row.customerId, name: row.name, metadata: customer?.metadata })}
                   display={row.limitCents === undefined ? reportText('r.set-a-limit', 'Set a limit') : formatCurrency(row.limitCents, home)}
                   label={fill(reportText('r.credit-limit-of-0', 'Credit limit of {0}'), { 0: row.name })} canEdit={canEdit && Boolean(customer)}
                   validate={next => typeof next === 'number' && next >= 0 ? null : reportText('r.limit-not-negative', 'The limit cannot be negative.')}

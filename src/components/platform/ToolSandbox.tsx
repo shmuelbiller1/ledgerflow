@@ -170,11 +170,11 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
              <div>
                 <div className="flex items-center gap-2">
                    <h2 id={titleId} className="text-xl font-black uppercase italic text-[var(--text)] dark:text-white tracking-tight leading-none">{algorithm.name}</h2>
-                   <span className="hidden sm:inline-block px-2 py-0.5 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-[8px] font-medium uppercase tracking-wider rounded">
+                   <span className="hidden sm:inline-block px-2 py-0.5 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-xs font-medium uppercase tracking-wider rounded">
                      Real-Time Data Connected
                    </span>
                 </div>
-                <p className="text-[10px] uppercase font-bold tracking-widest text-[#8a8a8f] dark:text-neutral-400 mt-1">
+                <p className="text-xs uppercase font-bold tracking-widest text-[#8a8a8f] dark:text-neutral-400 mt-1">
                    {algorithmPurpose(algorithm)}
                 </p>
              </div>
@@ -190,7 +190,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                     <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)] dark:text-white flex items-center gap-2">
                        <Play aria-hidden="true" size={14} className="text-indigo-600" /> Analysis Parameters
                     </h3>
-                    <p className="text-[10px] text-[var(--muted)] uppercase tracking-wider mt-1 opacity-60">Tune computational vectors</p>
+                    <p className="text-xs text-[var(--muted)] uppercase tracking-wider mt-1 opacity-60">Tune computational vectors</p>
                  </div>
                  <button
                     type="button"
@@ -201,7 +201,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                       setParams(init);
                       setParameterReset(version => version + 1);
                     }}
-                    className="p-1.5 rounded-lg border border-[var(--line)] hover:bg-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider"
+                    className="p-1.5 rounded-lg border border-[var(--line)] hover:bg-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
                  >
                     <RotateCcw aria-hidden="true" size={12} /> Reset
                  </button>
@@ -213,7 +213,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                     return (
                       <div key={inp.key} className="space-y-3">
                          <div className="flex justify-between items-center text-xs font-bold font-mono">
-                            <span className="text-[10px] text-[#8a8a8f] uppercase tracking-wider font-sans">{inp.label}</span>
+                            <span className="text-xs text-[#8a8a8f] uppercase tracking-wider font-sans">{inp.label}</span>
                             {kind === 'number' && (
                               <span className="text-[var(--text)] dark:text-white">{params[inp.key] as number}</span>
                             )}
@@ -263,13 +263,13 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                                type="date"
                                value={(params[inp.key] as DateRangeValue | undefined)?.start || ''}
                                onChange={e => setParams({...params, [inp.key]: { ...(params[inp.key] as DateRangeValue), start: e.target.value }})}
-                               className="w-full p-1.5 border border-[var(--line)] rounded-md bg-[var(--panel)] text-[var(--text)] text-[10px]"
+                               className="w-full p-1.5 border border-[var(--line)] rounded-md bg-[var(--panel)] text-[var(--text)] text-xs"
                              />
                              <input aria-label={`${inp.label} end date`}
                                type="date"
                                value={(params[inp.key] as DateRangeValue | undefined)?.end || ''}
                                onChange={e => setParams({...params, [inp.key]: { ...(params[inp.key] as DateRangeValue), end: e.target.value }})}
-                               className="w-full p-1.5 border border-[var(--line)] rounded-md bg-[var(--panel)] text-[var(--text)] text-[10px]"
+                               className="w-full p-1.5 border border-[var(--line)] rounded-md bg-[var(--panel)] text-[var(--text)] text-xs"
                              />
                            </div>
                          )}
@@ -293,8 +293,8 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                  })}
                  
                  <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
-                    <span className="text-[9px] uppercase tracking-wider font-black text-[var(--muted)] block mb-2">Ingestion Status</span>
-                    <div className="space-y-1 font-mono text-[10px] font-bold text-[var(--text)] dark:text-white">
+                    <span className="text-xs uppercase tracking-wider font-black text-[var(--muted)] block mb-2">Ingestion Status</span>
+                    <div className="space-y-1 font-mono text-xs font-bold text-[var(--text)] dark:text-white">
                        <div className="flex justify-between"><span>Transactions:</span> <span className="text-emerald-500">{transactions.length}</span></div>
                        <div className="flex justify-between"><span>Active Accounts:</span> <span className="text-emerald-500">{accounts.length}</span></div>
                     </div>
@@ -309,11 +309,11 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {withStableKeys(results.metrics, m => m.label).map(({ item: m, key }) => (
                      <div key={key} className="p-6 bg-[var(--surface)] dark:bg-[#1b1c1d] border border-[var(--line)] rounded-[32px] shadow-sm">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)] block mb-1">{m.label}</span>
+                        <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] block mb-1">{m.label}</span>
                         <h4 className="text-3xl font-black text-[var(--text)] dark:text-white tracking-tighter italic">
                            {m.value}
                         </h4>
-                        {m.trend && <p className="text-[10px] uppercase font-bold text-emerald-500 tracking-wider mt-2">{m.trend}</p>}
+                        {m.trend && <p className="text-xs uppercase font-bold text-emerald-500 tracking-wider mt-2">{m.trend}</p>}
                      </div>
                   ))}
                </div>
@@ -389,7 +389,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
 caption={"Tool results"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs text-slate-300"}
-headRowClassName={"border-b border-white/10 text-[10px] uppercase font-bold text-[var(--muted)]"}
+headRowClassName={"border-b border-white/10 text-xs uppercase font-bold text-[var(--muted)]"}
 bodyClassName={"divide-y divide-white/5 font-mono"}
 rows={withStableKeys(results.rows, row => JSON.stringify(
                            row.id != null ? ['id', row.id] : tableColumns.map(col => [col.key, String(row[col.key] ?? '')])

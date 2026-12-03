@@ -11,7 +11,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../lib/depreciationEngine';
-import { formatCurrency, formatDate, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import DisposeAssetDialog from './DisposeAssetDialog';
@@ -98,7 +98,7 @@ export const FixedAssetsView: React.FC = () => {
   const pickBillLine = (key: string) => {
     const c = fromBills.find(x => `${x.billId}#${x.line}` === key);
     if (!c) { setForm(f => ({ ...f, source: '' })); return; }
-    setForm(f => ({ ...f, source: key, name: c.name, cost: (c.costCents / 100).toFixed(2), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
+    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || 'USD'), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
   };
 
   const totals = useMemo(() => {
@@ -155,8 +155,9 @@ export const FixedAssetsView: React.FC = () => {
   const saveAsset = async () => {
     if (!isAmountText(form.cost, { complete: true })) return toast.error('Enter the asset name and its cost');
     if (form.salvage.trim() && !isAmountText(form.salvage, { complete: true })) return toast.error('The salvage value must be between 0 and the cost');
-    const cost = parseAmountToCents(form.cost);
-    const salvage = parseAmountToCents(form.salvage);
+    // MU-01: typed in the workspace currency, so its own minor units (¥ whole, KWD three decimals)
+    const cost = parseAmountToCents(form.cost, { currency: workspace?.currency || 'USD' });
+    const salvage = parseAmountToCents(form.salvage, { currency: workspace?.currency || 'USD' });
     const years = Number(form.years);
     if (!form.name.trim() || cost <= 0) return toast.error('Enter the asset name and its cost');
     if (salvage < 0 || salvage > cost) return toast.error('The salvage value must be between 0 and the cost');
@@ -236,7 +237,7 @@ export const FixedAssetsView: React.FC = () => {
           <div key={card.label} className="p-4 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
             <div className="text-xs font-semibold text-[var(--muted)] uppercase">{card.label}</div>
             <div className="text-xl font-mono font-bold text-[var(--text)] mt-1.5">{formatCurrency(card.value)}</div>
-            <div className="text-[11px] text-[var(--muted)] mt-1">{card.note}</div>
+            <div className="text-xs text-[var(--muted)] mt-1">{card.note}</div>
           </div>
         ))}
       </div>
@@ -276,21 +277,21 @@ columnScope="fixed-assets"
 columnLabel={"Fixed assets"}
 rowHeaderColumn="asset"
 hidePaginationOnSinglePage
-renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} />))}
+renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || 'USD'} />))}
 columns={[
 { id: 'asset', header: "Asset", accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
-                    <div className="text-[11px] text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>
-                    {asset.placedInService && <div className="text-[11px] text-[var(--muted)] font-normal">In service since {formatDate(asset.placedInService.date)} (building started {formatDate(asset.placedInService.startedOn)})</div>}
+                    <div className="text-xs text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>
+                    {asset.placedInService && <div className="text-xs text-[var(--muted)] font-normal">In service since {formatDate(asset.placedInService.date)} (building started {formatDate(asset.placedInService.startedOn)})</div>}
                     {(asset.transfers || []).slice(-1).map(m => (
-                      <div key={`${m.date}-${m.description}`} className="text-[11px] text-[var(--muted)] font-normal">{m.description} on {formatDate(m.date)}</div>
+                      <div key={`${m.date}-${m.description}`} className="text-xs text-[var(--muted)] font-normal">{m.description} on {formatDate(m.date)}</div>
                     ))}
                     {(asset.partialDisposals || []).map(p => (
-                      <div key={p.transactionId} className="text-[11px] text-[var(--muted)] font-normal">
+                      <div key={p.transactionId} className="text-xs text-[var(--muted)] font-normal">
                         {p.percent}% {p.proceedsCents > 0 ? 'sold' : 'scrapped'} {formatDate(p.date)}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
-                      className="mt-1 text-[11px] font-semibold text-[var(--brass)] hover:underline">
+                      className="mt-1 text-xs font-semibold text-[var(--brass)] hover:underline">
                       {scheduleOf === asset.id ? 'Hide schedule' : 'Schedule'}<span className="sr-only"> of {asset.name}</span>
                     </button></>) },
 { id: 'bought', header: "Bought", accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
@@ -403,7 +404,7 @@ columns={[
                   </select>
                 </div>
               ))}
-              <p className="text-[11px] text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
+              <p className="text-xs text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">Cancel</button>
                 <button type="button" onClick={saveAsset} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] inline-flex items-center gap-1.5">

@@ -15,6 +15,7 @@ import { useTimeout } from '../hooks/useTimeout';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { usePageSyncedState } from '../hooks/usePageSyncedState';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { useScenarioStore } from '../lib/scenarioStore';
 import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import { calculateFilteredTotals } from '../lib/txFilters';
@@ -61,9 +62,13 @@ const ledger = [sale, rentEur, paymentIn, paymentOut, transfer, unflaggedTransfe
 
 afterEach(() => cleanup());
 
+// These ledgers are dollar books with a euro entry (€80 at 1.5 = $120.00), pinned to USD even in the
+// yen/KWD runs: on yen books the same entry is ¥120, which is right too, but not what is asserted.
+const BOOKS = 'USD';
+
 describe('ledger totals bar (calculateFilteredTotals)', () => {
   test('a customer payment is money in, a supplier payment money out, transfers neither', () => {
-    const totals = calculateFilteredTotals(ledger, accounts);
+    const totals = calculateFilteredTotals(ledger, accounts, BOOKS);
     // in: the sale 100.00 + the payment received 60.00; out: rent €80 at 1.5 = 120.00 + the payment made 25.00
     assert.equal(totals.inflowCents, 10000 + 6000);
     assert.equal(totals.outflowCents, 12000 + 2500);
@@ -71,15 +76,24 @@ describe('ledger totals bar (calculateFilteredTotals)', () => {
   });
 
   test('the search total is in the base currency', () => {
-    const totals = calculateFilteredTotals([rentEur], accounts);
+    const totals = calculateFilteredTotals([rentEur], accounts, BOOKS);
     assert.equal(totals.totalExposure, 12000); // not 8000 (the euro figure)
-    const noLines = makeTransaction({ id: 'x', totalAmountCents: -2000, exchangeRate: 1.25, type: 'expense' });
-    assert.equal(calculateFilteredTotals([noLines]).totalExposure, 2500);
+    const noLines = makeTransaction({ id: 'x', totalAmountCents: -2000, currency: 'EUR', exchangeRate: 1.25, type: 'expense' });
+    assert.equal(calculateFilteredTotals([noLines], undefined, BOOKS).totalExposure, 2500);
+  });
+
+  test('CUR-1: a foreign entry converts into the books\' own minor units (yen: none, dinars: three)', () => {
+    // €80.00 at 150 yen and at 0.33 dinars: ¥12,000 and KWD 26.400, not 100× / 10× off as when USD was assumed
+    const eur = makeTransaction({ id: 'e', totalAmountCents: -8000, currency: 'EUR', exchangeRate: 150, type: 'expense' });
+    assert.equal(calculateFilteredTotals([eur], undefined, 'JPY').totalExposure, 12000);
+    assert.equal(calculateFilteredTotals([{ ...eur, exchangeRate: 0.33 }], undefined, 'KWD').totalExposure, 26400);
   });
 });
 
 describe('useLedgerComputation', () => {
   beforeEach(() => {
+    useLedgerStore.setState({ baseCurrency: BOOKS }); // dollar books with a euro entry, as above
+    useAuthStore.setState({ workspaces: useAuthStore.getState().workspaces.map(w => ({ ...w, currency: BOOKS })) });
     useScenarioStore.setState({ scenarios: [], activeScenarioId: null });
     useSavedViewsStore.setState({ activeViewId: null }); // no saved view narrowing the list
   });

@@ -4,6 +4,7 @@
  * It then shows in aging, statements and the contact's balance, and is paid like any other.
  */
 import type { Bill, Invoice } from '../types';
+import { currencyDigits } from './currencyMinorUnits';
 
 export const OPENING_DOCUMENT_TYPE = 'opening-balance';
 
@@ -68,10 +69,14 @@ function cells(line: string): string[] {
   return out;
 }
 
-const amountCents = (text: string): number => {
+// MU-01: in the currency's own minor units (whole yen, three-decimal dinars); cents when none is given
+const amountCents = (text: string, currency?: string): number => {
   const clean = text.replace(/[^0-9.-]/g, '');
-  if (!/^-?\d+(\.\d{1,2})?$/.test(clean)) return Number.NaN;
-  return Math.round(Number(clean) * 100);
+  const digits = currencyDigits(currency);
+  if (!new RegExp(digits ? `^-?\\d+(\\.\\d{1,${digits}})?$` : '^-?\\d+$').test(clean)) return Number.NaN;
+  const [whole, frac = ''] = clean.replace(/^-/, '').split('.');
+  const minor = Number(whole) * 10 ** digits + (digits ? Number(frac.padEnd(digits, '0')) : 0);
+  return clean.startsWith('-') ? -minor : minor;
 };
 
 const csvCell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -95,7 +100,7 @@ export function openingRowsCsv(text: string): { csv: string; lines: number[] } {
   return { csv: pasted.length ? out.join('\n') : '', lines: pasted.map(p => p.i) };
 }
 
-export function parseOpeningRows(text: string, startDate?: string): OpeningRow[] {
+export function parseOpeningRows(text: string, startDate?: string, currency?: string): OpeningRow[] {
   const lines = text.split(/\r?\n/).map((l, i) => ({ l, i: i + 1 })).filter(({ l }) => l.trim());
   if (lines.length && /amount|customer|vendor|number|date/i.test(lines[0].l) && !/\d{4}-\d{2}-\d{2}/.test(lines[0].l)) lines.shift();
   const seen = new Set<string>();
@@ -104,7 +109,7 @@ export function parseOpeningRows(text: string, startDate?: string): OpeningRow[]
     // the due date is optional: four columns are contact, number, date, amount
     const hasDue = fifth !== '';
     const dueDate = hasDue ? fourth : date;
-    const cents = amountCents(hasDue ? fifth : fourth);
+    const cents = amountCents(hasDue ? fifth : fourth, currency);
     let problem: string | null = null;
     if (!partyName) problem = 'Who owes it? The first column is the contact';
     else if (!number) problem = 'The invoice or bill number is missing';

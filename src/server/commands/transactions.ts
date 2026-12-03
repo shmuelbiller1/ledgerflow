@@ -32,13 +32,13 @@ export const transactionsRecategorizeInput = z.object({
 }).strict();
 
 export const transactionsRecategorizeCommand: CommandDefinition<typeof transactionsRecategorizeInput, Record<string, unknown>> = {
-  name: 'journal.recategorize',
+  name: 'journal.recategorize', apiKeyScope: 'write:transactions',
   input: transactionsRecategorizeInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return recategorize(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, changes: input.changes,
-    }) as Promise<Record<string, unknown>>;
+    }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     const accounts = [...new Set(input.changes.map(change => change.toAccountId))];
@@ -84,20 +84,20 @@ export const transactionsBatchInput = z.object({
 }).loose();
 
 export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatchInput, { updated: number }> = {
-  name: 'journal.batchupdate',
+  name: 'journal.batchupdate', apiKeyScope: 'write:transactions',
   input: transactionsBatchInput,
   roles: [...WRITERS],
   // the old /batch handler let a platform admin through without a writer role (`!user.admin && …`);
   // `batchWrites` still honours `actor.admin` for certified, void and reconciled entries
   allowPlatformAdmin: true,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     // `batchProblem` is the handler's own check, in its own words, and it narrows the list as it goes
     const problem = batchProblem(input.updates);
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
-    // read and checked one by one, then written in one transaction by the service
+    // read and checked one by one, then written in the caller's command transaction
     return batchWrites(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, admin: Boolean(ctx.user.admin),
-    }, input.updates as BatchUpdate[]);
+    }, input.updates as BatchUpdate[], tx);
   },
   async preview(_ctx, input) {
     return {

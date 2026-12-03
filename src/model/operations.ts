@@ -172,6 +172,8 @@ export interface Employee {
   status: 'Active' | 'On Leave' | 'Terminated';
   department?: string;
   state?: string;
+  /** PY-01: the city whose income tax applies to this employee (residency or work location), e.g. 'NYC'; none when unset */
+  localTaxCode?: string;
   filingStatus?: 'Single' | 'Married' | 'Head of Household';
   preTaxDeductionsCents?: number;
   allowances?: number;
@@ -227,6 +229,8 @@ export interface PayRun {
   rejectedAt?: string;
   rejectionNote?: string;
   withdrawnAt?: string;
+  /** PY-01: each employee's year-to-date FICA wages the waiting run was calculated on; approval re-checks them */
+  ytdBasis?: Record<string, number>;
 }
 
 export interface CloudDocument {

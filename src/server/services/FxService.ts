@@ -1,5 +1,6 @@
 import { guardEffect } from './sandboxEffects';
 import { safeFetch } from '../utils/safeFetch';
+import { retryWithBackoff, type RetryOptions } from '../utils/retryWithBackoff';
 
 const RATE_HOST = 'api.exchangerate-api.com';
 /** The whole call (connect, answer and body) must finish in this time: a stalled rate service is "not available". */
@@ -40,9 +41,18 @@ export class FxService {
   /** Tests replace these; production uses the checked fetch and a 10-second deadline. */
   static transport: RateTransport = fetchRates;
   static timeoutMs = RATE_TIMEOUT_MS;
+  /** F-27: tests replace the clock; production waits for real. */
+  static retry: RetryOptions = {};
 
+  /**
+   * F-27: a dropped connection, a timeout, a 429 or a 5xx is asked again with backoff (reading a rate is safe to
+   * repeat), within twice the one-call deadline so a stalled service still answers "not available" in time.
+   * A refusal (4xx) or an unusable answer is final.
+   */
   private static async latest(base: string): Promise<Record<string, number> | null> {
-    return ratesOf(await withDeadline(this.transport(`https://${RATE_HOST}/v4/latest/${base}`, this.timeoutMs), this.timeoutMs));
+    const url = `https://${RATE_HOST}/v4/latest/${base}`;
+    return ratesOf(await retryWithBackoff(() => withDeadline(this.transport(url, this.timeoutMs), this.timeoutMs),
+      { attempts: 3, baseDelayMs: 250, maxDelayMs: 2_000, budgetMs: this.timeoutMs * 2, ...this.retry }));
   }
 
   private static normalizeCurrencyCode(input: string, fieldName: string): string {

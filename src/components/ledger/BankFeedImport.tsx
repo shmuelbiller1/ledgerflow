@@ -44,6 +44,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   const [rawTransactions, setRawTransactions] = useState<BankFeedRow[]>([]);
   const [mappedTransactions, setMappedTransactions] = useState<BankFeedRow[]>([]);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
+  const [checkedStatement, setCheckedStatement] = useState(false);
   // AF-001: the statement's own bank account takes the other side of each row; it was a placeholder id
   // that is in no chart of accounts, so every imported entry pointed at an account that does not exist
   // the same open-account test as the category mapping below (CodeRabbit on #457)
@@ -71,6 +72,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   const handleUpload = async () => {
     if (!file || !user) return;
     setIsUploading(true);
+    setCheckedStatement(false);
     
     const formData = new FormData();
     formData.append('file', file);
@@ -256,7 +258,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   };
 
   const handleConfirm = () => {
-    if (!user) return;
+    if (!user || !checkedStatement) return;
     const bankAccount = bankAccounts.find(a => a.id === bankAccountId);
     if (!bankAccount) {
       toast.error('Choose the bank account this statement belongs to.');
@@ -317,7 +319,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/30">
           <div>
             <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">Import bank feed</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">CSV import with rule-based categorization</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">CSV import with rule-based categorization</p>
           </div>
           <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-slate-200 rounded-[32px] flex items-center justify-center text-[var(--muted)] transition-all" aria-label="Close">
             <AlertCircle aria-hidden="true" className="rotate-45" size={20} />
@@ -325,6 +327,15 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-8 bg-[var(--ink)]">
+          <p role="note" className="mb-4 text-sm text-[var(--text)]">
+            A file with any row whose date or amount cannot be read is refused as a whole, and the message names each row, so nothing is skipped or re-dated. Still check the preview against your statement before importing.
+          </p>
+          {rawTransactions.length > 0 && (
+            <label className="mb-4 flex items-start gap-2 text-sm text-[var(--text)]">
+              <input type="checkbox" checked={checkedStatement} onChange={e => setCheckedStatement(e.target.checked)} />
+              I compared the preview with the original statement, including row count, amounts, and dates.
+            </label>
+          )}
           {!rawTransactions.length ? (
             <div 
               {...getRootProps()} 
@@ -340,7 +351,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               {file ? (
                 <div className="text-center">
                   <p className="text-lg font-black text-[var(--text)] italic uppercase tracking-tight">{file.name}</p>
-                  <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} KB file</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} KB file</p>
                   <button 
                     onClick={(e) => { e.stopPropagation(); void handleUpload(); }}
                     disabled={isUploading}
@@ -353,14 +364,14 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               ) : (
                 <div className="text-center flex flex-col items-center">
                   <p className="text-lg font-black text-[var(--text)] uppercase italic tracking-tighter">Upload bank statement</p>
-                  <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-2 opacity-40 mb-8">Drop a CSV file here, or click to browse</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-2 opacity-40 mb-8">Drop a CSV file here, or click to browse</p>
                   
                   <div role="presentation" className="flex gap-4 items-center mt-4" onClick={(e) => e.stopPropagation()}>
                     <PlaidConnectButton />
                     <button 
                       onClick={(e) => { e.stopPropagation(); void fetchFromPlaid(); }}
                       disabled={isUploading}
-                      className="h-12 px-6 bg-slate-900 hover:bg-black text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                      className="h-12 px-6 bg-slate-900 hover:bg-black text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
                     >
                       {isUploading ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <ArrowRight aria-hidden="true" size={14} />}
                       Sync from Plaid
@@ -374,14 +385,14 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
-                   <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em]">
+                   <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">
                     {isMapping ? "Categorizing with rules..." : `${mappedTransactions.length} rows ready`}
                   </p>
                 </div>
                 {!isMapping && (
                   <button 
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
-                    className="text-[10px] text-indigo-600 font-black uppercase tracking-[0.2em] hover:underline"
+                    className="text-xs text-indigo-600 font-black uppercase tracking-[0.2em] hover:underline"
                   >
                     Select all
                   </button>
@@ -415,27 +426,27 @@ columns={[
                           >
                             {selectedIndices.has(idx) && <Check aria-hidden="true" size={14} />}
                           </button>) },
-{ header: "Date", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-[9px]", className: "px-4 py-4 text-[11px] font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
-{ header: "Description", rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-[9px]", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
-{ header: "Amount", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-[9px]", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents)) },
-{ header: "Suggested category", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-[9px]", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (
+{ header: "Date", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
+{ header: "Description", rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
+{ header: "Amount", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents)) },
+{ header: "Suggested category", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (
                             <div className="h-2 w-24 bg-[var(--ink)] animate-pulse rounded-full" />
                           ) : (
                             <div className="flex flex-col gap-0.5">
                               <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 bg-indigo-600/10 text-indigo-600 border border-indigo-600/20 rounded-lg text-[9px] font-medium uppercase tracking-wider">
+                                <span className="px-3 py-1 bg-indigo-600/10 text-indigo-600 border border-indigo-600/20 rounded-lg text-xs font-medium uppercase tracking-wider">
                                   {tx.category || 'PENDING'}
                                 </span>
                                 <CategoryWhyPopover 
                                   description={tx.description}
                                   accountName={tx.category}
                                 />
-                                <span className="text-[9px] font-mono text-slate-500/40 font-bold uppercase tracking-tighter">
+                                <span className="text-xs font-mono text-slate-500/40 font-bold uppercase tracking-tighter">
                                   {Math.round((tx.confidence || 0) * 100)}% Match
                                 </span>
                               </div>
                               {tx.matchSource && (
-                                <span className="text-[8px] text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-black italic mt-0.5">
+                                <span className="text-xs text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-black italic mt-0.5">
                                   {tx.matchSource}
                                 </span>
                               )}
@@ -450,7 +461,7 @@ columns={[
 
         <div className="p-4 md:p-8 border-t border-[var(--line)] flex items-center justify-end gap-5 bg-[var(--ink)]/20">
           {rawTransactions.length > 0 && (
-            <label className="mr-auto flex items-center gap-2 text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em]">
+            <label className="mr-auto flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">
               Bank account
               <select
                 value={bankAccountId}
@@ -462,12 +473,12 @@ columns={[
               </select>
             </label>
           )}
-          <button onClick={onClose} className="px-8 py-3 text-[10px] font-black text-[var(--muted)] uppercase tracking-[0.2em] hover:text-[var(--text)] transition-all" aria-label="Cancel">
+          <button onClick={onClose} className="px-8 py-3 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] hover:text-[var(--text)] transition-all" aria-label="Cancel">
             Cancel
           </button>
           <button 
             onClick={handleConfirm}
-            disabled={!selectedIndices.size || isMapping || !bankAccountId}
+            disabled={!selectedIndices.size || isMapping || !bankAccountId || !checkedStatement}
             className="px-10 py-3 btn-tonal rounded-[32px] font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 disabled:opacity-30 disabled:grayscale transition-all shadow-xl shadow-ledger-accent/20"
            aria-label="Import selected rows">
             Import {selectedIndices.size} rows

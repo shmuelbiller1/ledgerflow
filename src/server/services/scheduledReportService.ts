@@ -72,8 +72,8 @@ export async function buildReport(db: Firestore, workspaceId: string, schedule: 
     workspaceRows<ChartAccount>(db, 'chartAccounts', workspaceId),
     workspaceRows<Transaction>(db, 'transactions', workspaceId, dayAfter),
   ]);
-  if (schedule.report === 'profit-and-loss') return profitAndLossTable(computeProfitAndLoss(accounts, entries, period.startDate, period.endDate), period);
-  return balanceSheetTable(computeBalanceSheet(accounts, entries, period.endDate), accounts, period);
+  if (schedule.report === 'profit-and-loss') return profitAndLossTable(computeProfitAndLoss(accounts, entries, period.startDate, period.endDate, baseCurrency), period);
+  return balanceSheetTable(computeBalanceSheet(accounts, entries, period.endDate, undefined, baseCurrency), accounts, period);
 }
 
 export interface ReportSendResult { sent: number; failed: string[]; delivered: string[]; errors: Record<string, string> }

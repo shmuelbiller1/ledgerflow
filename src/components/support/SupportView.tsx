@@ -285,7 +285,7 @@ export default function SupportView() {
                     {ticket.subject}
                   </span>
                   <span className={cn(
-                    "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
+                    "px-2 py-0.5 rounded text-xs font-bold uppercase",
                     ticket.status === 'open' && "bg-emerald-100 text-emerald-700",
                     ticket.status === 'pending_support' && "bg-amber-100 text-amber-700",
                     ticket.status === 'pending_user' && "bg-blue-100 text-blue-700",
@@ -298,7 +298,7 @@ export default function SupportView() {
                   <Clock aria-hidden="true" className="w-3 h-3" />
                   {format(new Date(ticket.lastMessageAt), 'MMM d, HH:mm')}
                   {ticket.errorDiagnostics && (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-rose-600 font-medium bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                    <span className="inline-flex items-center gap-1 text-xs text-rose-600 font-medium bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
                       <Bug aria-hidden="true" className="w-2.5 h-2.5" /> Stack
                     </span>
                   )}
@@ -500,7 +500,7 @@ export default function SupportView() {
                       <span className="truncate max-w-md text-slate-300">{selectedTicket.errorDiagnostics.message}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono text-[10px]">
+                      <span className="bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono text-xs">
                         {selectedTicket.errorDiagnostics.release || 'v1.0.0'}
                       </span>
                       <button 
@@ -525,13 +525,13 @@ export default function SupportView() {
                             <span className="text-[var(--muted)]">Stack trace:</span>
                             <button 
                               onClick={copyDiagnostics}
-                              className="text-[10px] text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                              className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
                             >
                               {copiedTrace ? <Check aria-hidden="true" className="w-3 h-3 text-emerald-400" /> : <Copy aria-hidden="true" className="w-3 h-3" />}
                               {copiedTrace ? 'Copied' : 'Copy'}
                             </button>
                           </div>
-                          <pre className="p-2.5 bg-black/60 rounded text-[11px] text-rose-200 overflow-x-auto max-h-40 whitespace-pre-wrap">
+                          <pre className="p-2.5 bg-black/60 rounded text-xs text-rose-200 overflow-x-auto max-h-40 whitespace-pre-wrap">
                             {selectedTicket.errorDiagnostics.stack}
                           </pre>
                         </div>
@@ -558,14 +558,14 @@ export default function SupportView() {
                         isOwn ? "bg-blue-600 text-white rounded-tr-none" : "bg-white border text-slate-800 rounded-tl-none"
                       )}>
                         {!isOwn && (
-                          <div className="flex items-center gap-1.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                          <div className="flex items-center gap-1.5 mb-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
                             <User aria-hidden="true" className="w-3 h-3" />
                             {msg.authorRole === 'admin' ? 'Support Agent' : 'User'}
                           </div>
                         )}
                         <p className="text-sm whitespace-pre-wrap break-words">{msg.body}</p>
                         <div className={cn(
-                          "text-[10px] mt-2 opacity-60",
+                          "text-xs mt-2 opacity-60",
                           isOwn ? "text-right" : "text-left"
                         )}>
                           {format(new Date(msg.createdAt), 'HH:mm')}

@@ -5,10 +5,11 @@ export function ApiHubDocShiftingMetrics({ model }: { model: ReturnType<typeof u
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Shifting Telemetry & Metric Audits</h2>
-                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">This call allows external systems to query the state of a business workspace without fetching thousands of raw lines. It dynamically outputs targeted vectors shifting based on workspace type (e.g., ARR for SaaS, Cap Rate/NOI for Real Estate, COGS margin for Retail, or run-rate burn modeling for personal portfolios).</p>
+                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">This call returns business-type telemetry based on ledger data.</p>
+                   <p role="note" className="mt-2 text-sm text-amber-700">Every figure is computed from posted entries in your book currency; a figure the books cannot support (churn, lifetime value, a ratio without its inputs, runway with no spending) is null rather than estimated. netIncomeCents is revenue minus expenses; netOperatingCashFlowCents repeats it for older integrations and is not a cash-flow statement.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -33,6 +34,7 @@ fetch("https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.
   "coreMetrics": {
     "grossRevenueCents": 12500000,
     "operatingExpenseCents": 6400000,
+    "netIncomeCents": 6100000,
     "netOperatingCashFlowCents": 6100000,
     "totalLiquidAssetsCents": 32000000,
     "totalLiabilitiesCents": 8000000,
@@ -43,8 +45,8 @@ fetch("https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.
     "metrics": {
       "arrCents": 150000000,
       "mrrCents": 12500000,
-      "ltvCents": 250000000,
-      "churnPercentage": 5.0,
+      "ltvCents": null,
+      "churnPercentage": null,
       "grossMarginPercentage": 48.8
     }
   },
@@ -62,7 +64,7 @@ export function ApiHubDocDeepAudit({ model }: { model: ReturnType<typeof useApiH
                    <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">This high-margin endpoint launches a deep strategic simulation job examining: Velocity AR Bleed (WACC Capital Drag on outstanding invoices), Customer Overconcentration Risks, and Physical/Procurement bulk margin arbitrage. It follows an asynchronous job pattern to avoid HTTP client timeouts.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/audit/deep" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
@@ -114,7 +116,7 @@ export function ApiHubDocPollAudit({ model }: { model: ReturnType<typeof useApiH
                    <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">Polls the status of an asynchronous deep audit job. Once the compute is completed, returns granular analytical matrices on EBITDA values, cost-of-capital receivables bleeds, multiple haircuts, and an automated Markdown Executive report.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
@@ -170,7 +172,7 @@ export function ApiHubDocPutTransaction({ model }: { model: ReturnType<typeof us
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Update Transaction Record
-                       <span className="text-[10px] bg-yellow-500 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">PUT</span>
+                       <span className="text-xs bg-yellow-500 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">PUT</span>
                     </h2>
                     <p className="text-[var(--muted)]">
                        Allows modifying an existing transaction by ID. Enforces double-entry balances, updates audit logs, and validates target period locking locks.
@@ -178,7 +180,7 @@ export function ApiHubDocPutTransaction({ model }: { model: ReturnType<typeof us
                  </div>
 
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X PUT "https://api.ledgerflow.io/api/v1/transactions/<TRANSACTION_ID>" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
@@ -230,14 +232,15 @@ export function ApiHubDocMathDepreciation({ model }: { model: ReturnType<typeof 
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Depreciation Math Engine
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Calculate straight-line or declining balance asset depreciation using the core engine.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/depreciation" \\
   -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
   -d '{
     "type": "double_declining_balance",
     "costCents": 5000000,
@@ -272,14 +275,15 @@ export function ApiHubDocMathInventory({ model }: { model: ReturnType<typeof use
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Inventory Costing Engine
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Determine Weighted Average Cost (WAC) dynamically for inventory valuations.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/inventory/wac" \\
   -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
   -d '{
     "currentQty": 100,
     "currentValueCents": 500000,
@@ -312,14 +316,15 @@ export function ApiHubDocMathAmortization({ model }: { model: ReturnType<typeof 
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Amortization Math Engine
-                       <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Equivalent to the PMT function. Calculates constant periodic loan amortizations.</p>
                  </div>
                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
-<pre className="font-mono text-[13px] leading-relaxed">
+<pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/amortization" \\
   -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
   -d '{
     "principalCents": 10000000,
     "annualInterestRate": 0.05,

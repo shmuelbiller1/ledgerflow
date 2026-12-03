@@ -19,10 +19,13 @@ test('the selection is the unit tests that name a document, not the ones that me
   assert.deepEqual(selected, [
     'src/tests/ai8-onboarding-help.test.tsx',
     'src/tests/assistant-model-eval.test.ts',
+    'src/tests/authz-inventory.test.ts',
     'src/tests/capabilities-guard.test.ts',
     'src/tests/help-pages-coverage.test.ts',
     'src/tests/release-gate-table.test.ts',
     'src/tests/rule-pack-diff.test.ts',
+    'src/tests/security-sec5-keys-stepup-outbound.test.ts',
+    'src/tests/security-sec7-control-catalog.test.ts',
     'src/tests/stage6-footprint-optimization.test.ts',
     'src/tests/vercel-ignore-boundary.test.ts',
   ]);

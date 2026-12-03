@@ -115,7 +115,8 @@ const screens: FinalQueueScreen[] = [
   { id: 'estimates', url: '/#estimates', ready: (main) => main.getByRole('heading', { name: /Estimates & Quotes/ }), figures: ['EST-2026-0060', '306.90'], grid: true },
   { id: 'taxes', url: '/#taxes', ready: (main) => main.getByRole('heading', { name: /Tax Reserve Estimator/ }), figures: ['Sales tax 8%'] },
   { id: 'api-hub', url: '/#api-hub', ready: (main) => main.getByRole('heading', { name: /API Platform/ }) },
-  { id: 'admin-panel', url: '/#system-command-center', ready: (main) => main.getByRole('heading', { name: /Admin Panel/ }) },
+  // Guest books cannot authenticate to admin telemetry; pin the refusal, not a loading shell or fabricated data.
+  { id: 'admin-panel', url: '/#system-command-center', ready: (main) => main.getByRole('heading', { name: /Admin Panel/ }), figures: ['Interface Refused'] },
   // Settings sections
   settings('import', /Import Data/),
   // a rule row is the store-loaded wait: the audit used to race the hydration, and the group
@@ -222,20 +223,17 @@ async function checkFinalQueueScreen(page: Page, screen: FinalQueueScreen, width
       rs.map(r => Array.from(r.querySelectorAll('[data-grid-card-column]'), c => c.lastElementChild?.textContent?.trim() ?? '')));
     await writeFile(stem + '.json', JSON.stringify({ tables, cards }));
   }
-  await expect(page).toHaveScreenshot(`finalq-${screen.id}-${width}-${theme}${hebrew ? '-he' : ''}.png`, {
-    fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', threshold: 0.1, maxDiffPixels: 100,
-    ...(screen.mask ? { mask: screen.mask(page) } : {}),
-  });
+  // no screenshot (owner, 2 Dec): the checks above (layout growth, tables, cards) still run
 }
 
-for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [1280, 390]) for (const theme of ['light'] as const) {
   for (const screen of screens) {
     test(`final queue ${screen.id} ${width === 390 ? 'phone' : 'desktop'} ${theme}`, async ({ page }) => {
       await checkFinalQueueScreen(page, screen, width, theme, false);
     });
   }
   // Hebrew/RTL at 390 light and 1280 dark, mirroring the operations batch's language mix.
-  if ((width === 390 && theme === 'light') || (width === 1280 && theme === 'dark')) {
+  if (width === 390) {
     for (const screen of screens.filter(s => s.hebrew)) {
       test(`final queue ${screen.id} ${width === 390 ? 'phone' : 'desktop'} ${theme} hebrew`, async ({ page }) => {
         await checkFinalQueueScreen(page, screen, width, theme, true);

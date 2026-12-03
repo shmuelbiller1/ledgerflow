@@ -43,10 +43,10 @@ const LoadedReport: React.FC<Props> = ({
     { id: 'date', accessorFn: row => row.date, header: reportText('r.date-2', 'Date'), cell: info => <span className="font-mono whitespace-nowrap">{formatDate(String(info.getValue()))}</span> },
     { id: 'description', accessorFn: row => `${row.description} ${row.payee ?? ''}`.trim(), header: reportText('r.description-payee', 'Description & Payee'), cell: info => {
       const row = info.row.original as (typeof activeItems)[number];
-      return <span className="font-medium"><bdi>{row.description}</bdi>{row.payee ? <span className="block text-[11px] text-[var(--muted)] mt-0.5"><bdi>{row.payee}</bdi></span> : null}</span>;
+      return <span className="font-medium"><bdi>{row.description}</bdi>{row.payee ? <span className="block text-xs text-[var(--muted)] mt-0.5"><bdi>{row.payee}</bdi></span> : null}</span>;
     } },
     { id: 'account', accessorFn: row => row.accountName, header: reportText('r.account-category', 'Account / Category'), cell: info => (
-      <span className="bg-[var(--elevated)] px-2 py-0.5 rounded-sm border border-[var(--line)] text-[11px]"><bdi>{String(info.getValue())}</bdi></span>
+      <span className="bg-[var(--elevated)] px-2 py-0.5 rounded-sm border border-[var(--line)] text-xs"><bdi>{String(info.getValue())}</bdi></span>
     ) },
     { id: 'amount', accessorFn: row => row.amountCents, header: reportText('r.amount', 'Amount'), cell: info => (
       <span className={`font-mono font-bold ${activeTab === 'expenses' ? 'text-rose-600' : 'text-emerald-600'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>

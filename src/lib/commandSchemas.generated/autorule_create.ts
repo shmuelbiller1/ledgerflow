@@ -7,17 +7,17 @@ export const COMMAND_INPUT_SCHEMA = {
     "rule": {
       "type": "object",
       "properties": {
-        "id": COMMAND_SCHEMA_PARTS.part104,
-        "name": COMMAND_SCHEMA_PARTS.part60,
-        "groupName": COMMAND_SCHEMA_PARTS.part101,
-        "groupIsActive": COMMAND_SCHEMA_PARTS.part27,
-        "condition": COMMAND_SCHEMA_PARTS.part283,
-        "action": COMMAND_SCHEMA_PARTS.part286,
-        "confidence": COMMAND_SCHEMA_PARTS.part80,
-        "isHardened": COMMAND_SCHEMA_PARTS.part27,
-        "priority": COMMAND_SCHEMA_PARTS.part155,
-        "isActive": COMMAND_SCHEMA_PARTS.part27,
-        "stopProcessingOnMatch": COMMAND_SCHEMA_PARTS.part27
+        "id": COMMAND_SCHEMA_PARTS.part106,
+        "name": COMMAND_SCHEMA_PARTS.part62,
+        "groupName": COMMAND_SCHEMA_PARTS.part103,
+        "groupIsActive": COMMAND_SCHEMA_PARTS.part29,
+        "condition": COMMAND_SCHEMA_PARTS.part295,
+        "action": COMMAND_SCHEMA_PARTS.part301,
+        "confidence": COMMAND_SCHEMA_PARTS.part82,
+        "isHardened": COMMAND_SCHEMA_PARTS.part29,
+        "priority": COMMAND_SCHEMA_PARTS.part159,
+        "isActive": COMMAND_SCHEMA_PARTS.part29,
+        "stopProcessingOnMatch": COMMAND_SCHEMA_PARTS.part29
       },
       "required": [
         "condition",

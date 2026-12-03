@@ -31,7 +31,10 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   const { sourceWorkspaceId, targetWorkspaceId, amountCents, description, date, sourceAccountId, targetAccountId, targetAmountCents: givenTargetCents } = input;
   const user = ctx.user; const db = ctx.db;
   if (sourceWorkspaceId !== ctx.workspaceId) throw new HttpError('Workspace mismatch', 403);
-  if (!amountCents) throw new HttpError('Missing required intercompany parameters (source, target, amount)', 400);
+  // PR-024: a negative amount flips the direction of only one side across currencies, creating cash on
+  // both books and breaking the Due From/Due To elimination. The amount must be a positive integer; the
+  // caller expresses direction by choosing which company is the source.
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) throw new HttpError('The intercompany amount must be a positive integer of minor units', 400);
   if (sourceWorkspaceId === targetWorkspaceId) throw new HttpError('Intercompany transfer requires two distinct workspaces; use an internal bank transfer within the same workspace.', 400);
   // Source access was checked by the runner. Target access is checked before replay, again during
   // preparation and once more in the commit transaction.
@@ -180,7 +183,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
 }
 
 export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyInput, IntercompanyResult, IntercompanyPrepared> = {
-  name: 'journal.intercompany', input: intercompanyInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
   // ID-01 (audit PR #1002): a headerless retry of the same transfer replays instead of posting twice
   implicitIdempotency: true,
   async authorizeInput(ctx, input) {

@@ -16,7 +16,7 @@ function checkBank(workspaceId: string, bank: BankRow | undefined) {
 }
 
 export const bankReconnectCommand: CommandDefinition<typeof bankReconnectInput, { bankId: string; institutionName: string }> = {
-  name: 'bank.reconnect',
+  name: 'bank.reconnect', apiKeyScope: 'write:workspaces',
   input: bankReconnectInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   peopleOnly: true,

@@ -1,5 +1,23 @@
 # Project Architecture and Modification Guide
 
+## You were told "You are agent #N" — do this
+
+1. **Find your row** in the table in [`CURRENT_WORK.md`](CURRENT_WORK.md) §1. It gives your lane, your branch
+   prefix and the name of your queue. Your queue is the section with your number in
+   [`docs/COORDINATION.md`](docs/COORDINATION.md) (AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
+   No row for your number? Take the first spare queue (#13, #15, #16 or #17), and say so under "Messages".
+2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
+3. **Keep your queue true:** tick `[x]` every item that is already done, with the PR or commit.
+4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
+   money, database and security changes in their own PR), from the latest `main`, into `shmuelbiller1/ledgerflow`
+   `main`. Before pushing, run the fast checks only (type check, ESLint and tests for what you changed); GitHub CI
+   runs the full suite. Do not stop after one task; do not take items from another AI's queue.
+5. **After each task,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
+   When fewer than two items are left, say so there; AI #1 refills the queue.
+
+Never: change how money is calculated or posted, or edit `src/server/` (AI #1's; report problems as an issue);
+merge your own PR (AI #1 merges); skip, disable or quarantine a test.
+
 > **Working from the fork `Chaim-Richard/ledgerflow` (AI #6, #7, #8)?** Branch from `upstream/main` (shmuelbiller1), push to the fork, and open the PR into `shmuelbiller1/ledgerflow` `main` with maintainer edits allowed — steps in [`CURRENT_WORK.md`](CURRENT_WORK.md) "Start of every session", step 0.
 >
 > **Every AI, start here:** read [`CURRENT_WORK.md`](CURRENT_WORK.md) — your next tasks, your open PRs, the rules —
@@ -44,6 +62,12 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 - **Help while typing.** Text fields offer suggestions from the workspace's own data (`suggestions` on `InlineEdit`, or a `datalist`).
 - **Pinned pages.** Every page can be pinned; pinned pages show as buttons on every page with keyboard shortcuts (global Header pin control and `PinnedPagesBar`, Alt+P and Alt+1–9). Reuse those controls and registered navigation.
 
+### Money and currency (owner, 22 Nov)
+- **Never format or convert money without its currency.** Every amount is minor units of a known currency: pass the books' currency (or the document's own) to `formatCurrency` / `<Money>`, `lineAmount`, the report functions (`computeProfitAndLoss`, `computeBalanceSheet`, … take `homeCurrency`) and CSV (`csvMoneyIn(currency)` / `csvMoneyForBook`, not bare `csvMoney`). Yen has no decimals and KWD has three, so no fixed `* 100` / `/ 100`, no `toFixed(2)` on money, no `|| 'USD'` fallback and no conversion that does not say which currency it converts to.
+- **The count only goes down.** `npm run currency:scan` counts the risky spots by folder and kind (`currency-baseline.json`, test `currency-patterns.test.ts`); CI fails if the count rises. After a fix, run `npx tsx scripts/currency-patterns.ts --write-baseline` and commit the lower count. A figure that is fixed to one currency by law (an IRS form in USD, an Israeli form in ILS) gets a `// currency-fixed: USD (IRS form)` comment on that line instead.
+- **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`, CI job "Unit tests on … books"). The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
+- **Lanes:** server posting and money maths (`src/server`, `src/lib`, `src/kernel`, `src/modules`, `server.ts`) go to the owner for review; screens (`src/components`, hooks) are fixed in folder-sized PRs that lower the count and shorten the list.
+
 ## 4. Modifying Types & Schemas
 - Import public domain types from `src/types.ts`; it re-exports the definitions in `src/model/` (ledger, documents, workspace and operations). Extend the owning model module rather than duplicating interfaces in a screen.
 
@@ -52,7 +76,7 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 - All core ledger collections (`transactions`, `recurring`, `chartAccounts`, `projects`, `bankLines`, `auditLogs`) are **top-level collections** scoped by a `workspaceId` field.
 - Do NOT write transactions or recurring rules to nested subcollections like `workspaces/{id}/transactions` — nested paths are not supported and security rules expect top-level paths.
 - A new collection needs a table, an `lf_rules` row and policies in a new migration, following the existing migrations, plus tests in `supabase/tests/rls.test.sql`.
-- Base ledger currency defaults to the workspace currency (or USD if unspecified). Always preserve multi-currency properties (`currency`, `exchangeRate`) when generating entries.
+- Base ledger currency is the workspace currency (USD only for an old workspace with none set; read it once, never default deeper down). Always preserve multi-currency properties (`currency`, `exchangeRate`) when generating entries. See "Money and currency" above.
 
 ## 6. Core Data Model Invariants & Rules
 - **Top-Level Collections Only**: All Firestore collections (`transactions`, `invoices`, `bills`, `chartAccounts`, `projects`, etc.) are TOP-LEVEL collections scoped by a `workspaceId` field. There are NO nested subcollections (e.g. do not use `workspaces/{id}/invoices/{id}`).

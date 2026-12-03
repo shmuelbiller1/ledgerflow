@@ -8,6 +8,7 @@ export type EffectIntent = (
   | { kind: 'email'; action: 'send' | 'invoice' | 'statement' | 'payment-receipt' | 'remittance' }
   | { kind: 'exchange-rate'; action: 'fetch' }
   | { kind: 'bank'; action: 'sync' | 'verify-webhook' | 'register-webhook' }
+  | { kind: 'integration'; action: 'stripe.connect.onboard' | 'stripe.connect.refresh' }
   | { kind: 'storage'; action: 'delete-prefix' }
 ) & { target?: string };
 
@@ -47,6 +48,10 @@ function record(intents: readonly EffectIntent[], db?: Scope): boolean {
     capture.intents.push({ kind, action, ...(target ? { target: target.slice(0, 254) } : {}) } as EffectIntent);
   }
   return true;
+}
+
+export function recordEffectIntents(db: Scope, intents: readonly EffectIntent[]): void {
+  record(intents, db);
 }
 
 export function deferEffects<T>(db: Scope, intents: readonly EffectIntent[], afterCommit: (job: () => T) => void, send: () => T): void {

@@ -1,7 +1,7 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Activity, BarChart, Zap, Calendar, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
-import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -80,16 +80,16 @@ export default function CashFlowPredictor() {
     () =>
       evaluateHiringAffordability({
         runway: thirteenWeek,
-        annualBaseSalaryCents: Math.max(0, Math.round(hireSalaryDollars * 100)),
+        annualBaseSalaryCents: Math.max(0, readAmountCents(String(hireSalaryDollars), { currency: workspace?.currency }) ?? 0),
         payrollBurdenBps: 1800,
         startWeekNumber: hireStartWeek,
       }),
-    [thirteenWeek, hireSalaryDollars, hireStartWeek],
+    [thirteenWeek, hireSalaryDollars, hireStartWeek, workspace?.currency],
   );
   
   const forecastData = useMemo(() => {
-    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts);
-  }, [transactions, accounts]);
+    return StrategicEngine.getForecast(transactions.filter(isPostable), accounts, startingCashCents, workspace?.currency);
+  }, [transactions, accounts, startingCashCents, workspace?.currency]);
 
   // L-123 step 3e: when the loaded entries are capped, the oldest loaded month may be cut part-way: its bar is the server's
   const [cutFrom, cutTo] = monthRange(useMemo(() => openingCutoff(transactions), [transactions]));
@@ -180,7 +180,7 @@ export default function CashFlowPredictor() {
                     Liquidity Projections (Deterministic & Statistical)
                  </h2>
               </div>
-              <div className="grid grid-cols-12 p-4 bg-[var(--ink)] border-b border-[var(--line)] text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider">
+              <div className="grid grid-cols-12 p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
                 <div className="col-span-3">Future Period</div>
                 <div className="col-span-3 text-right">Inflow</div>
                 <div className="col-span-3 text-right">Outflow</div>
@@ -221,11 +221,11 @@ export default function CashFlowPredictor() {
                            "w-full rounded-t-sm transition-colors relative",
                            d.value >= 0 ? "bg-emerald-200 hover:bg-emerald-300" : "bg-rose-200 hover:bg-rose-300"
                          )} style={{ height: `${height}%` }}>
-                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap pointer-events-none z-10 tabular-nums">
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-xs py-1 px-2 rounded whitespace-nowrap pointer-events-none z-10 tabular-nums">
                                {formatCurrency(d.value * 100)}
                             </div>
                          </div>
-                         <div className="text-[10px] font-bold text-[var(--muted)] uppercase">{d.month.split('-')[1]}</div>
+                         <div className="text-xs font-bold text-[var(--muted)] uppercase">{d.month.split('-')[1]}</div>
                       </div>
                    )
                 })}

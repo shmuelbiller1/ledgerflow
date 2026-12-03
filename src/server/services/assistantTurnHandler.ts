@@ -16,6 +16,7 @@
  * (`propose_…` → the same `add` intent the assistant token uses). Nothing here accepts a step or
  * writes to the real books. The stored metric holds no question, answer, amounts or names.
  */
+import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
@@ -23,6 +24,7 @@ import { z } from 'zod';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
+import { creditsForCostCents, markupFor, settleCredits } from '../../lib/aiCredits';
 import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
@@ -31,6 +33,8 @@ import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { planContext, renderHistory } from './conversationMemory';
+import { appendMessages, readMemorySettings, readMessages } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 
 export const assistantTurnBody = z.object({ question: z.string().trim().min(1).max(2000) }).strict();
@@ -60,15 +64,20 @@ async function geminiClient(): Promise<ModelClient | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   const { GoogleGenAI } = await import('@google/genai');
-  return new GoogleGenAI({ apiKey }) as unknown as ModelClient;
+  return new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai } }) as unknown as ModelClient;
 }
 
 class ModelNotAllowed extends Error {}
+/** The reply when a question needs AI and the workspace turned AI answers off. Nothing is charged. */
+export const AI_OFF_REPLY = {
+  status: 'success', path: 'ai-off',
+  answer: 'AI answers are turned off for this workspace, so I can only answer questions your books answer directly, such as a balance, an invoice\'s status or who owes you money. An owner or accountant can turn AI answers back on in Settings → AI assistant.',
+} as const;
 const blockedClient: ModelClient = { models: { generateContent: async () => { throw new ModelNotAllowed('no model for this turn'); } } };
 /** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
-const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books']);
+const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day']);
 // Member-readable collections only; this must be reviewed when adding a new collection.
 const LIVE_COLLECTIONS = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
@@ -128,9 +137,23 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const commands = helpers.readOnly ? [] : draftableCommands(workspace, user)
       .filter(command => !/^(employee|payroll)\./.test(command.name));
 
+    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
+    // never stops the turn; the turn simply runs without history.
+    const memory = await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
+    // the database's own clock, the same one the settings and delete times are written with
+    const turnStartedAt = memory?.enabled
+      ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
+      : undefined;
+    const history = memory?.enabled
+      ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
+      : null;
+    const historyText = history ? renderHistory(history) : '';
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
+    // AI answers turned off in Settings: only what the books answer directly, no model and no credits
+    const aiOff = workspace.aiAnswers === 'off';
+    if (aiOff && decision.path === 'model') return res.json(AI_OFF_REPLY);
     if (refusal && decision.path === 'model') return res.status(402).json({ status: 'error', ...refusal });
     const client = deps.modelClient ? deps.modelClient() : routedModelClient(await geminiClient());
     if (!client && decision.path === 'model') {
@@ -199,17 +222,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     } } } : null;
 
     const { answer, metric } = await answerTurn({
-      client: metered ?? blockedClient,
+      client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
       tools, question, callTool, discover,
-      facts: assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
+      facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
-        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null }),
+        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
       cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });
+    // a books answer that fell short would have needed the model: with AI off, say so instead
+    if (aiOff && metric.path === 'model') return res.json(AI_OFF_REPLY);
     const refused = refusal ?? (refusedAtCall as NonNullable<ReturnType<typeof assistantLimitRefusal>> | null);
     if (metric.path === 'model' && refused && !reservation) return res.status(402).json({ status: 'error', ...refused });
     if (metric.path === 'model' && busy && !reservation) {
@@ -218,7 +243,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (metric.path === 'model' && !client) {
       return res.status(503).json({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' });
     }
-    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id);
+    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace));
     const after = usage && {
       ...usage,
       turns: usage.turns + 1,
@@ -227,11 +252,18 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       outputTokens: usage.outputTokens + metric.outputTokens,
       costCents: usage.costCents + (metric.costCents ?? 0),
       unpricedTurns: usage.unpricedTurns + (metric.modelCalls > 0 && metric.costCents === null ? 1 : 0),
+      // the balance after this turn: a successful turn's settled credits are used; a failed one is free
+      ...(usage.credits ? { credits: settleCredits(usage.credits, metric.ok ? creditsForCostCents(metric.costCents ?? 0, markupFor(workspace)) : 0) } : {}),
     };
+    if (memory?.enabled && metric.ok && turnStartedAt) {
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
+        .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
+    }
     res.json({
       status: metric.ok ? 'success' : 'error', answer,
-      path: metric.path, ...(metric.model ? { model: metric.model } : {}),
-      ...(metric.modelTier ? { modelTier: metric.modelTier, modelReason: metric.modelReason } : {}),
+      ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
+      // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
+      path: metric.path,
       usage: after,
     });
   };

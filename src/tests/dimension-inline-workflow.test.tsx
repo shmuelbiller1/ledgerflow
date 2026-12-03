@@ -6,6 +6,7 @@
  * - Immediate persistence in Settings → Dimensions (add node, archive/unarchive, aliases, add axis)
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -474,6 +475,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
   test('TransactionEditModal saves new inline labels on open entries and hides write actions when locked', async () => {
     const tx = makeTransaction({
       id: 'tx-edit',
+      workspaceId: 'component-workspace',
       date: '2026-06-15',
       description: 'Cleaning service',
       totalAmountCents: 8000,
@@ -530,6 +532,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
   test('TransactionEditModal only inherits the header project for lines without project labels', async () => {
     useLedgerStore.setState({ projects: [{ id: 'proj_alpha', name: 'Alpha' }] as ReturnType<typeof useLedgerStore.getState>['projects'] });
     const tx = makeTransaction({
+      workspaceId: 'component-workspace',
       project: 'Alpha',
       lines: [
         { accountId: 'util', amountCents: 100, project: 'Custom label' },
@@ -768,7 +771,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
       fireEvent.click(screen.getByRole('button', { name: /Save “Pending Villa” as Property label/ }));
     });
     // Change amount to 200 while the save is still in flight
-    fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '200' } });
+    fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: inputMoney(20_000) } });
 
     // Resolve the pending insert and verify amount stays 200 and Property becomes P6
     await act(async () => {
@@ -778,7 +781,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     await waitFor(() => {
       assert.equal((screen.getByLabelText('Property for line 1') as HTMLInputElement).value, 'P6');
     });
-    assert.equal((screen.getByLabelText(/^Amount \(/) as HTMLInputElement).value, '200');
+    assert.equal((screen.getByLabelText(/^Amount \(/) as HTMLInputElement).value, inputMoney(20000));
 
     await act(async () => {
       fireEvent.click(screen.getByText('Save & Close'));

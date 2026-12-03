@@ -202,7 +202,7 @@ describe('Repair Board Verification: Phase 2-4 Accounting, Security & Algorithms
       ]
     }));
 
-    const result = calculateSafeToSpend(transactions, mockAccounts, 'c_corp');
+    const result = calculateSafeToSpend(transactions, mockAccounts, { entityType: 'c_corp' });
     // Total expenses = $36,000 across 6 months => average monthly expense = $6,000 => recommended reserve (2 months) = $12,000
     assert.strictEqual(result.expensesCents, 3600000, 'Total expenses should be $36,000');
     assert.strictEqual(result.recommendedReserveCents, 1200000, 'Recommended reserve should be $12,000 (2 months * $6,000/mo, not hardcoded 3 months)');

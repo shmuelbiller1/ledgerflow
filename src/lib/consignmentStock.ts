@@ -11,6 +11,8 @@
 
 export type ConsignmentKind = 'from-supplier' | 'at-customer';
 
+import { minorToMajor } from './currencyMinorUnits';
+
 export interface ConsignmentItem {
   id: string;
   name: string;
@@ -102,10 +104,11 @@ export function consignmentSummary(items: ConsignmentItem[]): ConsignmentSummary
   };
 }
 
-/** The report as CSV rows: the same columns the screen shows. */
-export function consignmentCsvRows(items: ConsignmentItem[]): Array<Array<string | number>> {
+/** The report as CSV rows: the same columns the screen shows. `currency` is the workspace currency
+ * the costs are written in, so the amounts use its own minor units. */
+export function consignmentCsvRows(items: ConsignmentItem[], currency?: string): Array<Array<string | number>> {
   return consignmentRows(items).map(r => [
-    r.name, r.sku, r.directionLabel, r.quantity, r.measurementUnit || '', r.unitCostCents / 100, r.valueCents / 100,
+    r.name, r.sku, r.directionLabel, r.quantity, r.measurementUnit || '', minorToMajor(r.unitCostCents, currency), minorToMajor(r.valueCents, currency),
   ]);
 }
 

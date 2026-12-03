@@ -8,7 +8,7 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
 import { ruleRateTable } from '../lib/tax/ruleRateTable';
 import { isSupportedUsState, lineTaxCategory, usInvoiceTax, US_SUPPORTED_STATES } from '../lib/tax/usInvoiceTax';
@@ -127,6 +127,29 @@ describe('CON-1 on the invoice screen', () => {
     assert.doesNotMatch(text, /Not verified/);
     fireEvent.click(screen.getByRole('button', { name: 'Use 6.25%' }));
     assert.deepEqual(used, [0.0625]);
+  });
+
+  test('with the customer\'s address, the full rate for that address is offered (OpenTaxRate)', async () => {
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return new Response(JSON.stringify({ ok: true, rate: 0.0825, components: [
+        { level: 'state', name: 'Texas', rate: 0.0625 }, { level: 'city', name: 'Austin', rate: 0.01 }, { level: 'district', name: 'Austin MTA', rate: 0.01 }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      const { useAuthStore } = await import('../stores/useAuthStore');
+      const ws = setComponentWorkspace('owner');
+      useAuthStore.setState({ workspaces: [{ ...ws, taxProfiles: profiles }] });
+      const used: unknown[] = [];
+      render(<TaxExemptionNotice customer={{ metadata: { taxPlace: austin }, address: '301 W 2nd St, Austin TX 78701' }} date={DATE} charging={false} onNoTax={() => {}} lineCategories={['general']} currentRate={0} onUseRate={(r, _t, parts) => { used.push(r, parts); }} />);
+      await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /expected sales tax 8\.25% for the customer's address \(Texas 6\.25% \+ Austin 1% \+ Austin MTA 1%\)/));
+      assert.match(asked[0], /\/api\/v1\/tax\/address-rate\?state=TX&address=301\+W\+2nd\+St%2C\+Austin\+TX\+78701&date=2026-08-10/);
+      fireEvent.click(screen.getByRole('button', { name: 'Use 8.25%' }));
+      // the parts go with the rate, in percent, so the saved breakdown keeps each jurisdiction
+      assert.deepEqual(used, [0.0825, [{ name: 'Texas', rate: 6.25 }, { name: 'Austin', rate: 1 }, { name: 'Austin MTA', rate: 1 }]]);
+    } finally { globalThis.fetch = realFetch; }
   });
 
   test('mixed lines: no single rate is offered', async () => {

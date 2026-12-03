@@ -49,15 +49,15 @@ describe('Contractors (U-08)', () => {
     assert.equal(payRunLines(totals, accounts).reduce((s, l) => s + l.amountCents, 0), 0);
   });
 
-  test('1099-NEC: contractors paid 600.00 or more in the year, most paid first; employees and undone runs left out', () => {
+  test('1099-NEC: contractors paid the year\'s threshold or more ($600 in 2025), most paid first; employees and undone runs left out', () => {
     const c = (employeeId: string, grossCents: number) => ({ employeeId, name: employeeId, contractor: true, grossCents, deductionsCents: 0, withheldCents: 0, employerTaxCents: 0, netCents: grossCents });
     const e = { employeeId: 'ann', name: 'ann', grossCents: 900_000, deductionsCents: 0, withheldCents: 1, employerTaxCents: 1, netCents: 1 };
     const list = contractorsToReport([
-      { date: '2026-03-31', status: 'processed', employees: [c('dev', 40_000), c('kim', 59_999), e] },
-      { date: '2026-04-30', status: 'processed', employees: [c('dev', 40_000)] },
-      { date: '2026-05-31', status: 'undone', employees: [c('kim', 50_000)] },
-      { date: '2025-12-31', status: 'processed', employees: [c('kim', 90_000)] },
-    ], '2026');
+      { date: '2025-03-31', status: 'processed', employees: [c('dev', 40_000), c('kim', 59_999), e] },
+      { date: '2025-04-30', status: 'processed', employees: [c('dev', 40_000)] },
+      { date: '2025-05-31', status: 'undone', employees: [c('kim', 50_000)] },
+      { date: '2024-12-31', status: 'processed', employees: [c('kim', 90_000)] },
+    ], '2025');
     assert.deepEqual(list, [{ employeeId: 'dev', name: 'dev', paidCents: 80_000 }]);
   });
 });
@@ -114,7 +114,7 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Payroll Co', currency: 'USD', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Payroll Co', currency: 'USD', payrollPosting: true, members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
     const acc = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(id(n)).set({ workspaceId: ws, uid: 'owner-1', balanceCents: 0, isActive: true, ...fields });
     await acc('bank', { code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
     await acc('wages', { code: '6000', name: 'Wages', type: 'expense' });
@@ -136,6 +136,20 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     server?.close();
     for (const table of ['transactions', 'payRuns', 'employees', 'chartAccounts', 'auditLogs', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
+  });
+
+  test('PY-01: with posting estimated pay runs off nothing is posted; only an owner turns it on', async () => {
+    await db.collection('workspaces').doc(ws).update({ payrollPosting: false });
+    const off = await call('acct-1', 'POST', '', body());
+    assert.equal(off.status, 409);
+    assert.match(String(off.body.message), /estimates/);
+    assert.equal((await db.collection('payRuns').where('workspaceId', '==', ws).get()).size, 0);
+    assert.equal((await call('acct-1', 'PUT', '/posting', { enabled: true })).status, 403);
+    assert.equal((await call('owner-1', 'PUT', '/posting', { enabled: true })).status, 200);
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.payrollPosting, true);
+    // a year without verified federal tables is refused, not extrapolated
+    const y2027 = await call('acct-1', 'POST', '', { ...body(), date: '2027-01-15' });
+    assert.ok([400, 409].includes(y2027.status));
   });
 
   test('refused: a bookkeeper, a wrong kind of account', async () => {
@@ -171,10 +185,14 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
 
   test('a second run on the same date needs saying so; undo voids the entry but not in a closed period', async () => {
     assert.equal((await call('acct-1', 'POST', '', body())).status, 409);
-    assert.equal((await call('acct-1', 'POST', '', { ...body(), again: true })).status, 200);
+    const bonus = await call('acct-1', 'POST', '', { ...body(), again: true });
+    assert.equal(bonus.status, 200);
     await db.collection('workspaces').doc(ws).update({ lockDate: '2026-10-31' });
-    assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 409);
+    assert.equal((await call('acct-1', 'DELETE', `/${String(bonus.body.payRunId)}`)).status, 409);
     await db.collection('workspaces').doc(ws).update({ lockDate: null });
+    // review #1062: the bonus run was worked out on the first run's wages, so it is undone first
+    assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 409);
+    assert.equal((await call('acct-1', 'DELETE', `/${String(bonus.body.payRunId)}`)).status, 200);
     assert.equal((await call('acct-1', 'DELETE', `/${runId}`)).status, 200);
     const run = (await db.collection('payRuns').doc(runId).get()).data()!;
     assert.equal(run.status, 'undone');
@@ -266,5 +284,42 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.equal((await call('owner-1', 'POST', `/${theirs}/approve`, {})).status, 200);
     assert.equal((await setRule('owner-1', false)).status, 200);
     assert.equal(typeof (await call('owner-1', 'POST', '', monthly('2026-10-29'))).body.transactionId, 'string', 'off: an owner posts straight away again');
+  });
+
+  test('Codex #1062: a run whose deductions and taxes exceed someone\'s pay is refused, nothing is posted', async () => {
+    // the single legacy pre-tax amount is taken whole: $4,000 a month deferred in full still owes FICA on it
+    await db.collection('employees').doc(id('cy')).set({ ...employee('Cy', 4_800_000, { preTaxDeductionsCents: 400_000 }), id: undefined, workspaceId: ws, payFrequency: 'Weekly' });
+    try {
+      const before = (await db.collection('transactions').where('workspaceId', '==', ws).get()).size;
+      const res = await call('owner-1', 'POST', '', { ...body(), date: '2026-10-09', schedule: 'Weekly' });
+      assert.equal(res.status, 400);
+      assert.match(JSON.stringify(res.body), /more than the pay of Cy/);
+      assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).size, before);
+    } finally {
+      await db.collection('employees').doc(id('cy')).delete();
+    }
+  });
+
+  test('PY-01 (Codex #1062): a waiting run is not approved on a year to date that changed after it was prepared', async () => {
+    const monthly = (date: string) => ({ ...body(), date, schedule: 'Monthly' });
+    assert.equal((await call('owner-1', 'PUT', '/approval', { required: true })).status, 200);
+    try {
+      // two runs prepared together: each was worked out on the year to date without the other
+      const first = String((await call('acct-1', 'POST', '', monthly('2026-10-30'))).body.payRunId);
+      const second = String((await call('acct-1', 'POST', '', monthly('2026-10-31'))).body.payRunId);
+      const basis = (await db.collection('payRuns').doc(second).get()).data()?.ytdBasis as Record<string, number>;
+      assert.ok(basis[id('ann')] > 0, 'the basis the run was calculated on is kept with it');
+      assert.equal((await call('owner-1', 'POST', `/${first}/approve`, {})).status, 200);
+      const stale = await call('owner-1', 'POST', `/${second}/approve`, {});
+      assert.equal(stale.status, 409);
+      assert.match(String(stale.body.error ?? stale.body.message ?? JSON.stringify(stale.body)), /prepare it again/);
+      assert.equal((await db.collection('payRuns').doc(second).get()).data()?.status, 'awaiting_approval', 'nothing was posted');
+      // sent back and prepared again on today's year to date, it is approved
+      assert.equal((await call('owner-1', 'POST', `/${second}/reject`, { note: 'Recalculate' })).status, 200);
+      const redone = String((await call('acct-1', 'POST', '', monthly('2026-10-31'))).body.payRunId);
+      assert.equal((await call('owner-1', 'POST', `/${redone}/approve`, {})).status, 200);
+    } finally {
+      await call('owner-1', 'PUT', '/approval', { required: false });
+    }
   });
 });

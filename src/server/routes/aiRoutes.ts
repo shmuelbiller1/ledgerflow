@@ -155,6 +155,12 @@ aiRouter.post("/process", requireAiUser, brainRateLimiter, async (req: express.R
     // 7. Process task
     const traces: AiCallTrace[] = [];
     const result = await AIBackendService.processTask(task, payload, traces);
+    // PR-042: a degraded answer (no model, no data) is a canned result, not work done; refund the charge.
+    if (wsData && wsData.bypassBilling !== true && result && (result as { degraded?: boolean }).degraded === true) {
+      await incrementShardedCounter(db, workspaceId, 'computeCreditBalance', weight).catch((refundErr) => {
+        console.error('[AI Route] Degraded-answer credit refund failed:', errorMessage(refundErr));
+      });
+    }
     await recordAiTraces(db, workspaceId, String(decodedToken?.uid || ''), task, traces, result);
     return res.json(result);
   } catch (err) {

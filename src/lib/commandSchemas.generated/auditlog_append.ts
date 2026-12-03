@@ -8,18 +8,18 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
     },
-    "entityType": COMMAND_SCHEMA_PARTS.part97,
-    "entityId": COMMAND_SCHEMA_PARTS.part63,
-    "description": COMMAND_SCHEMA_PARTS.part64,
+    "entityType": COMMAND_SCHEMA_PARTS.part99,
+    "entityId": COMMAND_SCHEMA_PARTS.part65,
+    "description": COMMAND_SCHEMA_PARTS.part66,
     "details": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part24,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part26,
       "additionalProperties": {
         "anyOf": [
-          COMMAND_SCHEMA_PARTS.part64,
-          COMMAND_SCHEMA_PARTS.part23,
-          COMMAND_SCHEMA_PARTS.part27,
-          COMMAND_SCHEMA_PARTS.part19
+          COMMAND_SCHEMA_PARTS.part66,
+          COMMAND_SCHEMA_PARTS.part25,
+          COMMAND_SCHEMA_PARTS.part29,
+          COMMAND_SCHEMA_PARTS.part20
         ]
       }
     }

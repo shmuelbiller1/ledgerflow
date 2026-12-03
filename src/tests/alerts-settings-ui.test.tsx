@@ -4,6 +4,8 @@
  * but cannot change them.
  */
 import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -30,7 +32,7 @@ describe('Settings → Alerts', () => {
     assert.equal((screen.getByLabelText('Day of the month for the close reminder') as HTMLSelectElement).value, '5');
     fireEvent.change(screen.getByLabelText('Day of the month for the close reminder'), { target: { value: '3' } });
     fireEvent.click(screen.getByLabelText('Tell us when cash runs low'));
-    fireEvent.change(screen.getByLabelText('Low cash amount (USD)'), { target: { value: '5,000' } });
+    fireEvent.change(screen.getByLabelText(`Low cash amount (${TEST_CURRENCY})`), { target: { value: inputMoney(500000) } });
     fireEvent.click(screen.getByLabelText('Tell us when an account goes over its budget'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save alerts' })); });
     await waitFor(() => assert.equal(calls.length, 1));

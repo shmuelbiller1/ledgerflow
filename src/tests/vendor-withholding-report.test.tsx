@@ -1,4 +1,6 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test,{afterEach,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -14,7 +16,7 @@ import type {Payment} from '../types';
 const realFetch=globalThis.fetch;
 const payment=(id:string,extra:Partial<Payment>={}):Payment=>({id,uid:'test-user',workspaceId:'component-workspace',direction:'made',contactId:'ספק-א',contactName:'ספק Old',date:'2024-02-29',amountCents:10000,currency:'USD',exchangeRate:1,method:'bank_transfer',depositAccountId:'bank',allocations:[],unappliedCents:0,status:'posted',createdAt:'2024-02-29T12:00:00Z',...extra});
 const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
-beforeEach(()=>{setComponentWorkspace();markComponentCollectionsLoaded('payments');useLedgerStore.setState({payments:[]});globalThis.fetch=async()=>response([]);});
+beforeEach(()=>{setComponentWorkspace('owner', 'USD');markComponentCollectionsLoaded('payments');useLedgerStore.setState({payments:[]});globalThis.fetch=async()=>response([]);});
 afterEach(async()=>{cleanup();globalThis.fetch=realFetch;getSupabase().realtime.disconnect();await getSupabase().auth.dispose();});
 
 test('saved payments give exact gross, vendor-paid and retained amounts without mixing currencies or replacing historic names/references',()=>{
@@ -49,3 +51,18 @@ test('old-workspace reads cannot populate the next workspace or disclose the pre
   act(()=>{useLedgerStore.setState({payments:[payment('private',{contactName:'Private vendor'})]});useAuthStore.setState({currentWorkspaceId:'next-workspace'});});
   await act(async()=>finish(response([{id:'private',data:payment('private',{contactName:'Private vendor'})}])));assert.equal(screen.queryByText('Private vendor'),null);assert.equal((screen.getByRole('button',{name:'Export CSV'}) as HTMLButtonElement).disabled,true);
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} withholding screen uses the workspace minor-unit precision`, async () => {
+    setComponentWorkspace('owner', currency);
+    markComponentCollectionsLoaded('payments');
+    useLedgerStore.setState({ payments: [payment('matrix', { currency, amountCents: 12345, withheldCents: 0, date: '2024-02-01' })] });
+    try {
+      render(<VendorWithholdingView />);
+      fireEvent.change(screen.getByLabelText('Payment month'), { target: { value: '2024-02' } });
+      assert.ok(document.body.textContent?.includes(money));
+    } finally { cleanup(); }
+  });
+}

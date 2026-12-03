@@ -20,9 +20,9 @@ type SavedRates = { mileageRate?: string; unit?: DistanceUnit; dailyRate?: strin
 function savedRates(): SavedRates {
   try { return JSON.parse(localStorage.getItem(RATES_KEY) || '{}') as SavedRates; } catch { return {}; }
 }
-function saveRates(lines: DraftLine[]) {
+function saveRates(lines: DraftLine[], currency: string) {
   const mileage = lines.find(l => l.kind === 'mileage' && rateInThousandths(l.rate) > 0);
-  const perDiem = lines.find(l => l.kind === 'perDiem' && (readAmountCents(l.rate) ?? 0) > 0);
+  const perDiem = lines.find(l => l.kind === 'perDiem' && (readAmountCents(l.rate, { currency }) ?? 0) > 0);
   if (!mileage && !perDiem) return;
   try {
     localStorage.setItem(RATES_KEY, JSON.stringify({ ...savedRates(), ...(mileage ? { mileageRate: mileage.rate, unit: mileage.unit } : {}), ...(perDiem ? { dailyRate: perDiem.rate } : {}) }));
@@ -37,10 +37,12 @@ function toClaimLine(l: DraftLine, currency: string): { line: ClaimLine; problem
     return { line: mileageLine({ purpose: l.description, from: l.from, to: l.to, unit: l.unit, accountId: l.accountId, currency, ...input }), problem: workedLineProblem('mileage', input) };
   }
   if (l.kind === 'perDiem') {
-    const input = { days: decimalNumber(l.days), dailyRateCents: readAmountCents(l.rate) ?? 0 };
+    // MU-01: typed amounts are in the claim's currency, so its minor units (¥ whole, KWD three decimals)
+    const input = { days: decimalNumber(l.days), dailyRateCents: readAmountCents(l.rate, { currency }) ?? 0 };
     return { line: perDiemLine({ purpose: l.description, accountId: l.accountId, currency, ...input }), problem: workedLineProblem('perDiem', input) };
   }
-  return { line: { description: l.description, accountId: l.accountId, amountCents: readAmountCents(l.amount) ?? 0 }, problem: l.amount.trim() !== '' && readAmountCents(l.amount) === null ? 'Enter the amount as a number' : null };
+  const amountCents = readAmountCents(l.amount, { currency });
+  return { line: { description: l.description, accountId: l.accountId, amountCents: amountCents ?? 0 }, problem: l.amount.trim() !== '' && amountCents === null ? 'Enter the amount as a number' : null };
 }
 
 interface Props {
@@ -94,11 +96,11 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
                 <span className="flex-1 min-w-0">
                   <span className="font-semibold text-[var(--text)]">{b.vendorName}</span>
                   <span className="text-[var(--muted)]"> · {String(b.date || '').slice(0, 10)} · {(b.splits || []).map(s => s.description).filter(Boolean).join(', ')}</span>
-                  {claim.submittedByName && <span className="block text-[11px] text-[var(--muted)]">Submitted by {claim.submittedByName}</span>}
+                  {claim.submittedByName && <span className="block text-xs text-[var(--muted)]">Submitted by {claim.submittedByName}</span>}
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
                 {problem ? (
-                  <span className="text-[11px] text-[var(--muted)]">{problem === 'Only owners and accountants approve expense claims' ? 'Waiting for approval' : problem}</span>
+                  <span className="text-xs text-[var(--muted)]">{problem === 'Only owners and accountants approve expense claims' ? 'Waiting for approval' : problem}</span>
                 ) : rejecting === b.id ? (
                   <span className="flex items-center gap-2">
                     <label htmlFor={`reject-${b.id}`} className="sr-only">Why is it rejected?</label>
@@ -269,7 +271,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
     setSaving(true);
     try {
       await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
-      saveRates(lines);
+      saveRates(lines, currency);
     } finally {
       setSaving(false);
     }
@@ -351,7 +353,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
                         <datalist id="claim-gsa-localities">{gsa.read.localities.map(loc => <option key={`${loc.state}-${loc.destination}-${loc.county}`} value={gsaLocalityLabel(loc)} />)}</datalist>
                       </>
                     )}
-                    <p className="text-[11px] text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
+                    <p className="text-xs text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
                       {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality)
                         ? `"${l.locality.trim()}" is not a locality in the imported FY${gsa.read.fiscalYear} file — pick one from the list; until then the standard rate is suggested.`
                         : suggestionFor(l)
@@ -374,13 +376,13 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
                 onChange={e => void onCardStatementFile(e.target.files?.[0])} />
             </label>
             {cardImport ? (
-              <p className="text-[11px] text-[var(--muted)]" role="status">
+              <p className="text-xs text-[var(--muted)]" role="status">
                 Imported {cardImport.result.charges.length} charge{cardImport.result.charges.length === 1 ? '' : 's'} from {cardImport.fileName}
                 {cardImport.result.skippedCreditsCount > 0 ? ` (${cardImport.result.skippedCreditsCount} card payment/refund row(s) skipped)` : ''}
                 {cardImport.result.duplicateCount > 0 ? ` · ${cardImport.result.duplicateCount} possible duplicate(s) already on a claim: ${cardImport.result.charges.filter(c => c.duplicateOf).map(c => `${c.description} [${c.duplicateOf}]`).join('; ')}` : ''}. Review categories before submitting.
               </p>
             ) : (
-              <p className="text-[11px] text-[var(--muted)]">Load card statement rows (Date, Merchant/Description, Amount in {currency}) into editable lines above; nothing posts until approved.</p>
+              <p className="text-xs text-[var(--muted)]">Load card statement rows (Date, Merchant/Description, Amount in {currency}) into editable lines above; nothing posts until approved.</p>
             )}
             {cardProblem && <p role="alert" className="text-xs text-rose-600">{cardProblem}</p>}
           </div>
@@ -392,10 +394,10 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
                   onChange={e => void onGsaFile(e.target.files?.[0])} />
               </label>
               {gsa
-                ? <p className="text-[11px] text-[var(--muted)]" role="status">
+                ? <p className="text-xs text-[var(--muted)]" role="status">
                   {gsa.read.localities.length} FY{gsa.read.fiscalYear} localities read from {gsa.fileName}. Pick the locality on a US per-diem line to suggest its rate; the file is used for this claim only and is not saved.
                 </p>
-                : <p className="text-[11px] text-[var(--muted)]">For a listed US locality (not the standard rate): save the GSA fiscal-year per diem workbook&apos;s rates sheet as CSV and read it here, or browse it under Reports → US Per Diem Rates (GSA).</p>}
+                : <p className="text-xs text-[var(--muted)]">For a listed US locality (not the standard rate): save the GSA fiscal-year per diem workbook&apos;s rates sheet as CSV and read it here, or browse it under Reports → US Per Diem Rates (GSA).</p>}
               {gsaProblem && <p role="alert" className="text-xs text-rose-600">{gsaProblem}</p>}
             </div>
           )}

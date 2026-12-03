@@ -5,7 +5,7 @@
 ## Assignment and authority
 
 - Suggested identity: **AI #9 — Independent Audit & Beta Readiness** (confirm the number with the lead before starting; the agent has no authority to take the money lane).
-- This agent is independent of implementation. Read `AGENTS.md`, `docs/COORDINATION.md`, `docs/LEAD_RUNBOOK.md`, `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/CAPABILITIES.md`, `docs/TODO_2.md`, and `docs/CODE_ATLAS.md`.
+- This agent is independent of implementation. Read `AGENTS.md`, `docs/COORDINATION.md`, `docs/LEAD_RUNBOOK.md`, `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/CAPABILITIES.md`, `docs/TODO_2.md`, and `docs/archive/CODE_ATLAS.md`.
 - Inspect and report on any file, but **do not directly edit financial posting, migrations, live data, production secrets, or `main`**. Submit evidence-backed issues and focused reproduction tests on isolated branches. Financial fixes go to the lead after review.
 - **Do not reassign established agents' work.** Before opening an issue, check the tracker, existing issues, and active PRs. Each verified finding gets one owner and one reproduction.
 - Every conclusion is pinned to a full commit SHA and source Git blob. When code changes, affected review evidence becomes stale until rechecked.
@@ -15,7 +15,7 @@
 
 The existing **Code Intelligence Atlas** is the canonical **per-file** map. Its 16 October input snapshot indexed **2,141 files**, including **1,967 code-related paths**, but only **54 targeted-source-inspected entries** and **126 reviewer-annotated entries**. It also records **82 unresolved module/glob links** and **259 computed HTTP call sites**. These counts describe that *pinned snapshot* only; regenerate them for the current HEAD.
 
-**Do not build a second per-file atlas.** Use `scripts/code-atlas.mjs` as the file inventory, dependency map, symbol starting point, and change-impact aid. Extend its canonical review/evidence model for **function-level results** when needed rather than maintaining an incompatible parallel per-file truth. Purely automatic extraction is inventory, not review.
+**The committed atlas was retired on 29 Nov 2026** (it was frozen at 16 Oct); generate one for the current code with `node scripts/code-atlas.mjs generate --revision HEAD` (not committed). The October reviewer notes are in `docs/archive/CODE_ATLAS_NOTES_2026-10-16.jsonl`. **Do not build a second per-file atlas.** Use `scripts/code-atlas.mjs` as the file inventory, dependency map, symbol starting point, and change-impact aid. Extend its canonical review/evidence model for **function-level results** when needed rather than maintaining an incompatible parallel per-file truth. Purely automatic extraction is inventory, not review.
 
 ## Two independent audit passes
 

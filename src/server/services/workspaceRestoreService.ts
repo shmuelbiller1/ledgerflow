@@ -1,7 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { transactionRunner } from '../db/pg/commandStage';
+import { rebuildAndSumWorkspaceTransactionLinesSql, type SqlQueryPool } from '../db/pg/transactionLinesProjection';
+import { extensionRecordDocId } from '../../extensions/runtime';
 import { BRAND_NAME } from '../../config/brand';
+import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
@@ -14,7 +17,7 @@ const DERIVED_RESTORE_TABLES = [
   'stockClosings',
 ] as const;
 
-function backupHmacSecret(): string {
+export function backupHmacSecret(): string {
   return process.env.SYSTEM_SALT || 'ledgerflow-backup-hmac';
 }
 
@@ -103,6 +106,7 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'taxReturns', coll: 'taxReturns', onlyIfInBackup: true },
   { key: 'fixedAssets', coll: 'fixedAssets', onlyIfInBackup: true },
   { key: 'clientQueries', coll: 'clientQueries', onlyIfInBackup: true },
+  { key: 'extensionRecords', coll: 'extensionRecords', onlyIfInBackup: true },
   { key: 'documentRecords', coll: 'documents', onlyIfInBackup: true, holds: data => !isStoredFile(data) },
 ];
 
@@ -123,6 +127,15 @@ export const NOT_IN_BACKUP: Record<string, string> = {
   workspaceShards: 'system counters', billingLedgerTraces: 'billing system records',
   idempotencyKeys: 'system state', rateLimitEntries: 'system state', presence: 'system state',
   deepAuditJobs: 'system jobs', errorLogs: 'system log',
+  webhookSubscriptions: 'webhook addresses carry signing secrets; add them again after a restore',
+  webhookDeliveries: 'delivery log of webhook calls already attempted',
+  outboxEvents: 'system queue of outgoing updates',
+  integrationConnections: 'connected tools carry provider credentials; reconnect them after a restore',
+  externalEntityLinks: 'rebuilt when outside services reconnect',
+  integrationSyncRuns: 'run history of connected tools',
+  syncExceptions: 'items set aside from connected tools',
+  integrationInboxEvents: 'received notices from connected tools',
+  transaction_lines: 'derived ledger-line projection, rebuilt automatically from transactions',
 };
 
 /** The attachment list a backup carries: each stored file's details and SHA-256, never its bytes. */
@@ -139,6 +152,7 @@ export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'stripeCustomerId', 'stripeSubscriptionId', 'bypassBilling', 'status', 'lockedUntilDate',
   'billingLedgerChain', 'allowedWorldPaths', 'analyticalTopology', 'computeHardnessScore', 'roles',
   'admins', 'members', 'adminCount', 'deletedAt', 'scheduledPurgeAt', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'totalQueriesThisMonth',
+  'aiUnlimited', 'aiCreditsGranted', 'aiCreditsGrantedMonth', 'aiCreditsPlanOverride', 'aiCreditMarkup', 'maxAssistantCents', 'maxAssistantModelTurns',
 ]);
 
 const VALID_ID = /^[^\s/]{1,127}$/;
@@ -165,7 +179,10 @@ function latestDate(a: unknown, b: unknown): string {
 
 export interface RestoreActor { uid: string; email?: string }
 
-export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction): Promise<RestoreResult> {
+/** `files` and `trusted`: only for a server-signed account archive whose signature and file checksums were verified (accountArchiveService). */
+export interface RestoreOptions { files?: boolean; trusted?: boolean }
+
+export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction, options: RestoreOptions = {}): Promise<RestoreResult> {
   if (!isRecord(backup)) throw new RestoreError(400, 'Invalid backup payload');
   const backupWorkspace = backup.workspace;
   if (backupWorkspace !== undefined && (!isRecord(backupWorkspace) || backupWorkspace.id !== workspaceId)) {
@@ -183,12 +200,25 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (!Array.isArray(items)) throw new RestoreError(400, `Backup field "${key}" must be a list`);
     for (const item of items) {
       if (!isRecord(item)) throw new RestoreError(400, `Backup field "${key}" contains an invalid record`);
-      const { id: rawId, ...data } = item;
-      const id = rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId;
+      // a trusted archive may name the row key separately (`__rowId`) when the record's own `id` is a logical code
+      // that readers use, such as a dimension node's (accountArchiveService)
+      const { id: rawId, __rowId: rowKey, ...fields } = item;
+      const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
+      const extCanonicalId = coll === 'extensionRecords'
+        && typeof fields.extensionId === 'string'
+        && fields.extensionId.trim() !== ''
+        && typeof fields.key === 'string'
+        && fields.key.trim() !== ''
+        ? extensionRecordDocId(workspaceId, fields.extensionId, fields.key)
+        : undefined;
+      const data = extCanonicalId
+        ? { ...fields, id: extCanonicalId }
+        : ownRowKey ? { ...fields, id: rawId } : fields;
+      const id = extCanonicalId ?? ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
       if (typeof id !== 'string' || !VALID_ID.test(id)) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
-      if (coll === 'documents' && isStoredFile(data)) {
+      if (coll === 'documents' && isStoredFile(data) && !options.files) {
         throw new RestoreError(400, `Backup field "${key}" carries a file (${id}); files are not restored from a backup`);
       }
       records.set(`${coll}/${id}`, { coll, id, data: { ...data, workspaceId } });
@@ -221,7 +251,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
 
   // A8-017: verify backup checksum and server HMAC lockSignature when present so a modified export
   // cannot forge workspace.lockDate to overwrite closed periods.
-  let hasVerifiedLockSignature = false;
+  let hasVerifiedLockSignature = options.trusted === true;
   if (isRecord(backup.metadata)) {
     const rawChecksum = typeof backup.metadata.checksum === 'string' ? backup.metadata.checksum : '';
     const rawSig = typeof backup.metadata.lockSignature === 'string' ? backup.metadata.lockSignature : '';
@@ -306,7 +336,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
         if (foreign) {
           throw new RestoreError(409, `Backup record ${coll}/${foreign.id} belongs to another workspace; nothing was restored`);
         }
-        const file = coll === 'documents' && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
+        const file = coll === 'documents' && !options.files && snaps.find(s => s.exists && isStoredFile(s.data() || {}));
         if (file) {
           throw new RestoreError(409, `Backup record documents/${file.id} would replace a stored file; nothing was restored`);
         }
@@ -320,7 +350,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     const existing = [];
     for (const coll of colls) {
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
-      const holds = tables.find(c => c.coll === coll)?.holds;
+      // a signed account archive carries its files, so its restore replaces the stored files too (Codex #1072)
+      const holds = options.files && coll === 'documents' ? undefined : tables.find(c => c.coll === coll)?.holds;
       const docs = holds ? snap.docs.filter(doc => holds(doc.data() || {})) : snap.docs;
       existing.push(docs);
     }
@@ -392,13 +423,97 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
   };
   if (transaction) await restore(transaction);
-  else await db.runTransaction(restore);
+  else {
+    await db.runTransaction(restore);
+    await verifyAndRebuildWorkspaceTransactionLines(db, workspaceId);
+  }
 
   return {
     restoredCollections: Array.from(new Set(RESTORE_COLLECTIONS.filter(c => backup[c.key] != null).map(c => c.key))),
     counts,
     ...(attachments ? { attachments } : {}),
   };
+}
+
+export interface TransactionLinesProjectionCheck {
+  rebuilt: boolean;
+  projectedLines: number;
+  postableNetBaseCents: number;
+}
+
+/**
+ * DB-1 (#1073): Rebuilds and verifies `public.transaction_lines` projection consistency for a
+ * workspace after backup restore (and verifies zero net base-currency drift on postable entries).
+ */
+export async function verifyAndRebuildWorkspaceTransactionLines(
+  db: Firestore,
+  workspaceId: string,
+): Promise<TransactionLinesProjectionCheck> {
+  const pool = (db as unknown as { pool?: SqlQueryPool }).pool;
+  if (pool?.query) {
+    try {
+      const { projectedLines, postableNetBaseCents } = await rebuildAndSumWorkspaceTransactionLinesSql(
+        pool,
+        workspaceId,
+      );
+      if (postableNetBaseCents !== 0) {
+        throw new RestoreError(
+          400,
+          `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+        );
+      }
+      return { rebuilt: true, projectedLines, postableNetBaseCents };
+    } catch (error) {
+      if (error instanceof RestoreError) throw error;
+      const code = (error as { code?: unknown } | null)?.code;
+      // Older database schemas before the DB-1 migration simply skip SQL projection rebuild.
+      if (code !== '42883' && code !== '42P01') throw error;
+    }
+  }
+
+  const txSnap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
+  // CUR-4: the books' currency, read once (USD for an old workspace with none set, as the SQL projection does)
+  const workspaceSnap = await db.collection('workspaces').doc(workspaceId).get();
+  const workspaceCurrency = workspaceSnap.exists ? workspaceSnap.data()?.currency : undefined;
+  const booksCurrency = typeof workspaceCurrency === 'string' && workspaceCurrency.trim() ? workspaceCurrency.trim() : 'USD';
+  let projectedLines = 0;
+  let postableNetBaseCents = 0;
+  for (const doc of txSnap.docs) {
+    const data = doc.data() || {};
+    const lines = Array.isArray(data.lines) ? data.lines : [];
+    projectedLines += lines.length;
+    const status = String(data.status ?? 'completed').trim().toLowerCase() || 'completed';
+    const deletedAt = data.deletedAt;
+    const metadata = isRecord(data.metadata) ? data.metadata : {};
+    const postable = !['draft', 'void', 'failed', 'deleted'].includes(status)
+      && !(deletedAt !== undefined && deletedAt !== null && String(deletedAt) !== '')
+      && metadata.isYearEndClose !== true
+      && metadata.isGhost !== true
+      && data.type !== 'forecast'
+      && !doc.id.startsWith('ghost-')
+      && workspaceId !== 'simulation'
+      && workspaceId !== 'ghost-workspace';
+    if (!postable) continue;
+    const entryCurrency = typeof data.currency === 'string' && data.currency.trim() ? data.currency.trim() : '';
+    for (const rawLine of lines) {
+      if (!isRecord(rawLine)) continue;
+      // CUR-4: the same rule as lf_extract_transaction_lines_in and settleHomeCurrency — a foreign rate converts
+      // across minor-unit exponents (EUR cents at 150 into yen is × 1.5, not × 150); rate-1 lines are already home
+      const rate = Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1);
+      const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, booksCurrency) : rate;
+      const base = typeof rawLine.baseAmountCents === 'number'
+        ? rawLine.baseAmountCents
+        : Math.round(Number(rawLine.amountCents || 0) * factor);
+      postableNetBaseCents += base;
+    }
+  }
+  if (postableNetBaseCents !== 0) {
+    throw new RestoreError(
+      400,
+      `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+    );
+  }
+  return { rebuilt: false, projectedLines, postableNetBaseCents };
 }
 
 /** Collections a backup holds: one entry per table (old backups used "recurringRules" too). */

@@ -95,7 +95,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
       // cash in the posting itself (a document marked paid) counts on its own date
       // the lines are now in the books' cents at rate 1, so the accrual's own baseAmountCents is dropped:
       // `lineAmount` prefers it, and a share of these lines would then be read at the whole document's value
-      const lines = (tx.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, tx), baseAmountCents: undefined, exchangeRate: 1 }));
+      const lines = (tx.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, tx, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
       const cash = lines.filter(isCash).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
       const owed = owedOn(lines, kind);
       // its cash lines stay (the balance sheet's bank balance), with the paid share of the rest
@@ -179,7 +179,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
       // and the disjoint monthly figures add up to their union.
       const paidDate = String(p.paymentDate || p.date || '').slice(0, 10);
       const settledDate = applicationDateOf.get(allocationIndex) ?? paidDate;
-      const lines = (accrual.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, accrual), baseAmountCents: undefined, exchangeRate: 1 }));
+      const lines = (accrual.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, accrual, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
       const owed = owedOn(lines, a.documentType);
       if (owed === 0) continue;
       // BM-04 (#651): both sides of this share must be in the books' cents. The allocation is in the
@@ -226,12 +226,12 @@ export function tradeAccountIds(accounts: ChartAccount[]): Set<string> {
  * are shown as they are, without that line.
  */
 export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], endDate?: string, baseCurrency = 'USD') {
-  const accrual = computeBalanceSheet(accounts, transactions, endDate);
+  const accrual = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
   const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency);
   const trade = tradeAccountIds(accounts);
   const kept = accounts.filter(a => !trade.has(a.id));
   const without = entries.map(t => ({ ...t, lines: (t.lines || []).filter(l => !trade.has(l.accountId)) }));
-  const bs = computeBalanceSheet(kept, without, endDate);
+  const bs = computeBalanceSheet(kept, without, endDate, undefined, baseCurrency);
   const notApplied = accrual.isBalanced ? bs.totalAssets - bs.totalClaims : 0;
   return {
     ...bs, orphanedLines: [], basis: 'cash' as const, leftOut, notApplied,

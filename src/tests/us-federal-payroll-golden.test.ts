@@ -56,13 +56,10 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
     });
 
     it('Example 2: Married Filing Jointly, Step 2 not checked, biweekly wage $3,846.15 ($100,000/yr)', () => {
-      // Annual wage: $100,000 (10,000,000 cents)
-      // Worksheet 1A Step 2 unchecked MFJ standard deduction adjustment: -$12,900 -> Adjusted annual wage = $87,100 (8,710,000 cents)
-      // Table 1(a) MFJ bracket over $39,700: base tax $2,480.00 ($248,000 cents) + 12% over $39,700
-      // Excess over $39,700 = $47,400 ($4,740,000 cents)
-      // 12% of $47,400 = $5,688.00 ($568,800 cents)
-      // Total annual tax = $2,480 + $5,688 = $8,168.00 ($816,800 cents)
-      // Biweekly tax = $8,168 / 26 = $314.1538... -> $314.15 (31415 cents)
+      // PY-02 (audit #1002), worked from the IRS 2026 Pub 15-T automated table (MFJ STANDARD):
+      // annual wage $3,846.15 × 26 = $99,999.90; Worksheet 1A line 1g −$12,900 → adjusted $87,099.90
+      // row $44,100–$120,100: $2,480.00 + 12% × ($87,099.90 − $44,100) = $2,480.00 + $5,159.99 = $7,639.99
+      // biweekly = $7,639.99 / 26 = $293.846… → $293.85 (29385 cents)
       const biweeklyWageCents = 384615; // ~$3,846.15
       const withholdingCents = calculateFederalIncomeTaxWithholding(
         biweeklyWageCents,
@@ -71,17 +68,13 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
         'biweekly',
         '2026-03-01',
       );
-      assert.equal(withholdingCents, 31415, 'Biweekly withholding should be $314.15 (31415 cents)');
+      assert.equal(withholdingCents, 29385, 'Biweekly withholding should be $293.85 (29385 cents)');
     });
 
     it('Example 3: Head of Household, Step 2 not checked, monthly wage $5,000 ($60,000/yr)', () => {
-      // Annual wage: $60,000 (6,000,000 cents)
-      // Worksheet 1A Step 2 unchecked HoH standard deduction adjustment: -$8,600 -> Adjusted annual wage = $51,400 (5,140,000 cents)
-      // Table 1(a) HoH bracket over $33,250: base tax $2,055.00 ($205,500 cents) + 12% over $33,250
-      // Excess over $33,250 = $18,150 ($1,815,000 cents)
-      // 12% of $18,150 = $2,178.00 ($217,800 cents)
-      // Total annual tax = $2,055 + $2,178 = $4,233.00 ($423,300 cents)
-      // Monthly tax = $4,233 / 12 = $352.75 (35275 cents)
+      // PY-02 (audit #1002), worked from the IRS 2026 Pub 15-T automated table (HOH STANDARD):
+      // $60,000 − $8,600 = $51,400 adjusted; row $33,250–$83,000: $1,770.00 + 12% × $18,150 = $3,948.00
+      // monthly = $3,948 / 12 = $329.00 (32900 cents)
       const monthlyWageCents = 500000; // $5,000.00
       const withholdingCents = calculateFederalIncomeTaxWithholding(
         monthlyWageCents,
@@ -90,17 +83,15 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
         'monthly',
         '2026-04-15',
       );
-      assert.equal(withholdingCents, 35275, 'Monthly withholding should be $352.75 (35275 cents)');
+      assert.equal(withholdingCents, 32900, 'Monthly withholding should be $329.00 (32900 cents)');
     });
 
     it('Example 4: Single employee, Step 2 CHECKED (two jobs / higher rate), weekly wage $1,000 ($52,000/yr)', () => {
-      // Step 2 checked: Worksheet 1A Step 1f applies $0 reduction; Table 1(b) carries half of full $16,100 std deduction ($8,050 0% threshold)
-      // Annual wage: $52,000 (5,200,000 cents)
-      // Table 1(b) Single Step 2 checked: Over $36,450 (($64,300 + $8,600) / 2) base tax $3,284.00 ($328,400 cents) + 22% over $36,450
-      // Excess over $36,450 = $15,550 ($1,555,000 cents)
-      // 22% of $15,550 = $3,421.00 ($342,100 cents)
-      // Total annual tax = $3,284 + $3,421 = $6,705.00 ($670,500 cents) [2 jobs * $6,705 = $13,410 == Single Std on $104,000]
-      // Weekly tax = $6,705 / 52 = $128.9423... -> $128.94 (12894 cents)
+      // PY-02 (audit #1002), worked from the IRS 2026 Pub 15-T "Form W-4, Step 2, Checkbox" schedule (Single):
+      // Step 2 checked: line 1g is $0, so the adjusted annual wage is $52,000
+      // row $33,250–$60,900: $2,900.00 + 22% × ($52,000 − $33,250) = $2,900 + $4,125 = $7,025.00
+      // [2 jobs × $7,025 = $14,050 == Single STANDARD on $104,000: $5,800 + 22% × ($95,400 − $57,900)]
+      // weekly = $7,025 / 52 = $135.096… → $135.10 (13510 cents)
       const weeklyWageCents = 100000;
       const withholdingCents = calculateFederalIncomeTaxWithholding(
         weeklyWageCents,
@@ -109,7 +100,7 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
         'weekly',
         '2026-05-01',
       );
-      assert.equal(withholdingCents, 12894, 'Weekly Step-2-checked withholding should be $128.94 (12894 cents)');
+      assert.equal(withholdingCents, 13510, 'Weekly Step-2-checked withholding should be $135.10 (13510 cents)');
       assert.equal(
         2 * calculateFederalIncomeTaxWithholding(5200000, 'single', true, 'annually', '2026-05-01'),
         calculateFederalIncomeTaxWithholding(10400000, 'single', false, 'annually', '2026-05-01'),
@@ -117,23 +108,26 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
       );
     });
 
-    it('derives every Step 2 table from the standard table and preserves the two-job identity', () => {
+    it('the published Step 2 schedules are half the standard ones, within the IRS rounding (a transcription check)', () => {
       const statuses = ['single', 'married_filing_jointly', 'head_of_household'] as const;
       const adjustment: Record<(typeof statuses)[number], number> = {
         single: 860000,
         married_filing_jointly: 1290000,
         head_of_household: 860000,
       };
-      for (const status of statuses) {
-        const standard = getFederalWithholdingTable(status, false, '2026-06-01');
-        const step2 = getFederalWithholdingTable(status, true, '2026-06-01');
+      // PY-02: both schedules are transcribed separately from the IRS; the IRS rounds Step 2 thresholds to the
+      // whole dollar and base amounts to the cent, so the halves agree to within 50 cents / 1 cent
+      for (const date of ['2025-06-01', '2026-06-01']) for (const status of statuses) {
+        const standard = getFederalWithholdingTable(status, false, date);
+        const step2 = getFederalWithholdingTable(status, true, date);
         assert.ok(standard && step2);
         assert.equal(step2.standardDeductionAdjustmentCents, 0);
         assert.equal(step2.brackets.length, standard.brackets.length);
         for (let index = 1; index < standard.brackets.length; index += 1) {
-          assert.equal(step2.brackets[index].overCents, Math.round((standard.brackets[index].overCents + adjustment[status]) / 2));
-          assert.equal(step2.brackets[index].baseTaxCents, Math.round(standard.brackets[index].baseTaxCents / 2));
-          assert.equal(step2.brackets[index].rate, standard.brackets[index].rate);
+          const label = `${date} ${status} row ${index}`;
+          assert.ok(Math.abs(step2.brackets[index].overCents - (standard.brackets[index].overCents + adjustment[status]) / 2) <= 50, label);
+          assert.ok(Math.abs(step2.brackets[index].baseTaxCents - standard.brackets[index].baseTaxCents / 2) <= 1, label);
+          assert.equal(step2.brackets[index].rate, standard.brackets[index].rate, label);
         }
       }
     });

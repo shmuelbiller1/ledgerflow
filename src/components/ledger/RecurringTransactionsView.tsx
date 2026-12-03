@@ -166,7 +166,7 @@ caption={"Recurring Transactions"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse"}
 headRowClassName={''}
-headerRowClassName={"bg-[var(--bg)]/50 text-[10px] uppercase font-bold text-zinc-500 tracking-widest border-b border-[var(--line)]"}
+headerRowClassName={"bg-[var(--bg)]/50 text-xs uppercase font-bold text-zinc-500 tracking-widest border-b border-[var(--line)]"}
 bodyClassName={"divide-y divide-[var(--line)]"}
 rows={filteredRecurring}
 rowKey={rule => rule.id}
@@ -219,13 +219,13 @@ columns={[
                       {formatCurrency(rule.amountCents || 0)}
                     </p>) },
 { header: "Status", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
-                      "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                      "px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border",
                       getStatusColor(rule.isActive ? 'active' : 'paused')
                     )}>
                       {rule.isActive ? 'active' : 'paused'}
                     </span>
                     {rule.lastErrorCode && (
-                      <p className="mt-1 max-w-[220px] text-[11px] text-[var(--neg)]" title={rule.lastErrorAt || ''}>
+                      <p className="mt-1 max-w-[220px] text-xs text-[var(--neg)]" title={rule.lastErrorAt || ''}>
                         <AlertCircle size={11} className="inline mr-1" aria-hidden="true" />{rule.lastErrorCode}
                       </p>
                     )}</>) },

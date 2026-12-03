@@ -5,7 +5,7 @@
  * details on their page (account name, account number or IBAN, routing / sort code / BIC).
  */
 import { calculateAmountDue } from './documentMath';
-import { csvMoney, toCsv } from './csvExport';
+import { csvMoneyForCurrency, toCsv } from './csvExport';
 import type { PlannedPayment } from './bulkDocuments';
 
 export interface VendorBankDetails {
@@ -75,13 +75,16 @@ const BANK_FILE_HEADERS = ['Payee', 'Account name', 'Account number / IBAN', 'Ro
 
 /** The bank file's lines: one per vendor payment (CSV, which online banking imports). */
 export function bankFileRows(payments: PlannedPayment[], bank: (vendorId: string) => VendorBankDetails | undefined, options: { date: string; currency: string }): { headers: string[]; rows: string[][] } {
+  // The amount is in the workspace currency's minor units, so write it with that currency's own
+  // scale (whole yen, three-decimal dinars) rather than the fixed two-decimal csvMoney.
+  const money = csvMoneyForCurrency(options.currency);
   return {
     headers: BANK_FILE_HEADERS,
     rows: payments.map(p => {
       const b = bank(p.partyId) || {};
       return [
         p.partyName, b.accountName || p.partyName, normalizeAccountNumber(b.accountNumber || ''), normalizeAccountNumber(b.routingCode || ''),
-        csvMoney(p.amountCents), options.currency, options.date,
+        money(p.amountCents), options.currency, options.date,
         // what the vendor sees on their statement: the bills it pays (banks cut long references)
         p.allocations.map(a => a.label).join(', ').slice(0, 140),
       ];

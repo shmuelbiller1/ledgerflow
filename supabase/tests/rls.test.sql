@@ -1413,6 +1413,185 @@ begin
   end if;
 end $cmd1$;
 
+do $evt1$
+declare
+  t text;
+  role_name text;
+  empty_deleted_rejected boolean := false;
+  unbalanced_home_rejected boolean := false;
+  jpy_base bigint;
+begin
+  foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
+    'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions',
+    'integrationInboxEvents', 'extensionRecords', 'transaction_lines'] loop
+    if not exists (
+      select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
+    ) then
+      raise exception 'FAIL EVT-1: public.% missing or RLS disabled', t;
+    end if;
+    foreach role_name in array array['anon', 'authenticated', 'lf_sandbox'] loop
+      if has_any_column_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE')
+        or has_table_privilege(role_name, format('public.%I', t), 'SELECT, INSERT, UPDATE, DELETE') then
+        raise exception 'FAIL EVT-1: % has direct table privilege on public.%', role_name, t;
+      end if;
+    end loop;
+  end loop;
+
+  -- #1073 §1A: postable row with deletedAt:"" cannot bypass lf_enforce_balanced_ledger, and CUR-1
+  -- minor-unit scaling settles foreign JPY (0 digits) into USD (2 digits) accurately.
+  perform set_config('request.jwt.claims', '', true);
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-empty-deletedat-bypass',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","deletedAt":"","lines":[{"accountId":"a2","amountCents":500},{"accountId":"a-fx","amountCents":-400}]}'::jsonb
+    );
+  exception when others then
+    empty_deleted_rejected := true;
+  end;
+  if not empty_deleted_rejected then
+    raise exception 'FAIL #1073 1A: deletedAt empty string bypassed balanced-entry trigger';
+  end if;
+
+  begin
+    insert into public."transactions" (id, data) values (
+      '1073-unbalanced-home',
+      '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","lines":[{"accountId":"a2","amountCents":500,"baseAmountCents":500},{"accountId":"a-fx","amountCents":-500,"baseAmountCents":-499}]}'::jsonb
+    );
+  exception when others then
+    unbalanced_home_rejected := true;
+  end;
+  if not unbalanced_home_rejected then
+    raise exception 'FAIL #1073 1A: unbalanced baseAmountCents accepted on public.transactions';
+  end if;
+
+  insert into public."transactions" (id, data) values (
+    '1073-cur1-jpy-usd',
+    '{"workspaceId":"ws1","date":"2026-03-10","status":"completed","currency":"JPY","exchangeRate":0.0067,"customerId":"cust-proj-1","dimensions":{"dept":"ops"},"lines":[{"accountId":"a2","amountCents":1000000,"dimensions":{"region":"il"}},{"accountId":"a-fx","amountCents":-1000000}]}'::jsonb
+  );
+  select ((data->'lines'->0->>'baseAmountCents')::bigint) into jpy_base
+    from public."transactions" where id = '1073-cur1-jpy-usd';
+  if jpy_base is distinct from 670000 then
+    raise exception 'FAIL #1073 1A CUR-1: expected JPY->USD settled baseAmountCents 670000, got %', jpy_base;
+  end if;
+
+  -- #1073 §4 DB-1: generated scalar columns and trigger-maintained transaction_lines projection.
+  if not exists (
+    select 1 from public."transactions"
+     where id = '1073-cur1-jpy-usd'
+       and book_date = '2026-03-10'
+       and status = 'completed'
+       and party_id = 'cust-proj-1'
+  ) then
+    raise exception 'FAIL #1073 DB-1: transactions generated scalar columns mismatch';
+  end if;
+
+  if not exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1'
+       and transaction_id = '1073-cur1-jpy-usd'
+       and line_idx = 0
+       and is_postable = true
+       and book_date = '2026-03-10'
+       and account_id = 'a2'
+       and amount_cents = 1000000
+       and base_amount_cents = 670000
+       and party_id = 'cust-proj-1'
+       and dimensions @> '{"dept":"ops","region":"il"}'::jsonb
+  ) then
+    raise exception 'FAIL #1073 DB-1: transaction_lines insert projection mismatch';
+  end if;
+
+  update public."transactions"
+     set data = jsonb_set(data, '{status}', '"void"'::jsonb, true)
+   where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd' and is_postable = true
+  ) then
+    raise exception 'FAIL #1073 DB-1: voided entry remained is_postable in transaction_lines';
+  end if;
+
+  delete from public."transactions" where id = '1073-cur1-jpy-usd';
+  if exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1' and transaction_id = '1073-cur1-jpy-usd'
+  ) then
+    raise exception 'FAIL #1073 DB-1: deleted entry remained in transaction_lines';
+  end if;
+
+  -- Ordinary transaction with no metadata flags must project is_postable = true cleanly (never SQL NULL).
+  insert into public."transactions" (id, data) values (
+    '1073-db1-ordinary-no-metadata',
+    '{"workspaceId":"ws1","date":"2026-03-11","lines":[{"accountId":"a2","amountCents":250},{"accountId":"a-fx","amountCents":-250}]}'::jsonb
+  );
+  if not exists (
+    select 1 from public.transaction_lines
+     where workspace_id = 'ws1'
+       and transaction_id = '1073-db1-ordinary-no-metadata'
+       and line_idx = 0
+       and id = '1073-db1-ordinary-no-metadata:0'
+       and is_postable = true
+       and amount_cents = 250
+       and base_amount_cents = 250
+  ) then
+    raise exception 'FAIL #1073 DB-1: ordinary entry without metadata failed projection';
+  end if;
+  delete from public."transactions" where id = '1073-db1-ordinary-no-metadata';
+end $evt1$;
+
+-- CUR-4: the transaction_lines projection converts a line with no baseAmountCents across minor-unit exponents
+-- (rate × 10^(books digits − entry digits)), the CUR-1 rule of lf_enforce_balanced_ledger(). Worked figures, drafts
+-- so that the balance trigger leaves baseAmountCents unset and the projection does the conversion itself:
+--   EUR 10.00 = 1000 cents at 150 JPY/EUR in yen books   → 1000 × 150 × 10^(0−2) = 1500 yen (bare rate gave 150000);
+--   EUR 10.00 = 1000 cents at 1.08 USD/EUR in USD books  → 1000 × 1.08            = 1080 cents (unchanged);
+--   EUR 10.00 = 1000 cents at 0.33 KWD/EUR in KWD books  → 1000 × 0.33 × 10^(3−2) = 3300 fils (bare rate gave 330);
+--   a rate-1 line in yen books stays as written (it is already in the books' currency): 700 → 700.
+do $cur4$
+declare
+  got bigint;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.workspaces (id, data) values
+    ('ws-cur4-jpy', '{"uid":"u-cur4","name":"CUR-4 yen","currency":"JPY"}'::jsonb),
+    ('ws-cur4-usd', '{"uid":"u-cur4","name":"CUR-4 dollars","currency":"USD"}'::jsonb),
+    ('ws-cur4-kwd', '{"uid":"u-cur4","name":"CUR-4 dinars","currency":"KWD"}'::jsonb);
+  insert into public."transactions" (id, data) values
+    ('cur4-eur-in-jpy', '{"workspaceId":"ws-cur4-jpy","date":"2026-12-01","status":"draft","currency":"EUR","exchangeRate":150,"lines":[{"accountId":"a-exp","amountCents":1000},{"accountId":"a-bank","amountCents":-1000}]}'::jsonb),
+    ('cur4-eur-in-usd', '{"workspaceId":"ws-cur4-usd","date":"2026-12-01","status":"draft","currency":"EUR","exchangeRate":1.08,"lines":[{"accountId":"a-exp","amountCents":1000},{"accountId":"a-bank","amountCents":-1000}]}'::jsonb),
+    ('cur4-eur-in-kwd', '{"workspaceId":"ws-cur4-kwd","date":"2026-12-01","status":"draft","currency":"EUR","exchangeRate":0.33,"lines":[{"accountId":"a-exp","amountCents":1000},{"accountId":"a-bank","amountCents":-1000}]}'::jsonb),
+    ('cur4-line-rate-in-jpy', '{"workspaceId":"ws-cur4-jpy","date":"2026-12-01","status":"draft","currency":"EUR","exchangeRate":150,"lines":[{"accountId":"a-exp","amountCents":1000,"exchangeRate":160},{"accountId":"a-diff","amountCents":700,"exchangeRate":1},{"accountId":"a-bank","amountCents":-1700}]}'::jsonb);
+
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-jpy' and line_idx = 0;
+  if got is distinct from 1500 then raise exception 'FAIL CUR-4: EUR 10.00 at 150 in yen books should project 1500 yen, got %', got; end if;
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-jpy' and line_idx = 1;
+  if got is distinct from -1500 then raise exception 'FAIL CUR-4: the yen counter line should project -1500, got %', got; end if;
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-usd' and line_idx = 0;
+  if got is distinct from 1080 then raise exception 'FAIL CUR-4: EUR 10.00 at 1.08 in USD books should stay 1080 cents, got %', got; end if;
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-kwd' and line_idx = 0;
+  if got is distinct from 3300 then raise exception 'FAIL CUR-4: EUR 10.00 at 0.33 in KWD books should project 3300 fils, got %', got; end if;
+  -- a line's own rate overrides the entry's: 1000 × 160 × 10^-2 = 1600; the rate-1 line is not shifted
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-line-rate-in-jpy' and line_idx = 0;
+  if got is distinct from 1600 then raise exception 'FAIL CUR-4: a line rate of 160 in yen books should project 1600, got %', got; end if;
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-line-rate-in-jpy' and line_idx = 1;
+  if got is distinct from 700 then raise exception 'FAIL CUR-4: a rate-1 line is already in yen and must stay 700, got %', got; end if;
+
+  -- The rebuild (restore check) reads the same books currency and gives the same figures.
+  perform public.lf_rebuild_workspace_transaction_lines('ws-cur4-jpy');
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-jpy' and line_idx = 0;
+  if got is distinct from 1500 then raise exception 'FAIL CUR-4: workspace rebuild should project 1500 yen, got %', got; end if;
+  perform public.lf_rebuild_workspace_transaction_lines(null);
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-eur-in-kwd' and line_idx = 0;
+  if got is distinct from 3300 then raise exception 'FAIL CUR-4: full rebuild should project 3300 fils, got %', got; end if;
+
+  -- A posted entry keeps the settled amounts the balance trigger wrote (same rule, so the same figure).
+  insert into public."transactions" (id, data) values
+    ('cur4-posted-eur-in-jpy', '{"workspaceId":"ws-cur4-jpy","date":"2026-12-01","status":"completed","currency":"EUR","exchangeRate":150,"lines":[{"accountId":"a-exp","amountCents":1000},{"accountId":"a-bank","amountCents":-1000}]}'::jsonb);
+  select base_amount_cents into got from public.transaction_lines where transaction_id = 'cur4-posted-eur-in-jpy' and line_idx = 0 and is_postable;
+  if got is distinct from 1500 then raise exception 'FAIL CUR-4: a posted EUR entry in yen books should project 1500, got %', got; end if;
+  select sum(base_amount_cents) into got from public.transaction_lines where workspace_id = 'ws-cur4-jpy' and is_postable;
+  if got is distinct from 0 then raise exception 'FAIL CUR-4: posted yen lines must net to 0, got %', got; end if;
+end $cur4$;
+
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

@@ -63,8 +63,11 @@ describe('Deductions in the pay period', () => {
     assert.equal(p.netPayCents, 0);
     assert.deepEqual(p.deductionLines.map(l => l.name), ['Child support', 'Union dues']);
     const tooBig = computePeriodPayroll(ann({ deductions: [ded({ name: 'Health', kind: 'pre_tax', percent: 100 }), ded({ name: 'HSA', kind: 'pre_tax', amountCents: 5_000 })] }));
-    assert.deepEqual(tooBig.deductionLines.map(l => l.cents), [500_000, 0], 'the second pre-tax deduction has nothing left to take');
-    assert.equal(tooBig.taxableGrossCents, 0);
+    // Codex #1062: the deduction is not a section 125 one, so FICA stays on the whole $5,000 ($382.50) and is
+    // kept back first; taking all $5,000 used to leave net pay at -$382.50
+    assert.deepEqual(tooBig.deductionLines.map(l => l.cents), [461_750, 0], 'the second pre-tax deduction has nothing left to take');
+    assert.equal(tooBig.taxableGrossCents, 38_250);
+    assert.equal(tooBig.netPayCents, 0);
   });
 
   test('the pay run still balances; every deduction goes to payroll liabilities; the payslip lists each by name', () => {
@@ -116,6 +119,25 @@ describe('Deductions on the Payroll screen', () => {
     assert.equal(body.workspaceId, 'component-workspace');
     assert.deepEqual(body.input.deductions.map(d => [d.name, d.kind, d.percent, d.maxPercent]), [['Levy', 'garnishment', 50, 25]]);
     await waitFor(() => assert.match(screen.getByRole('list', { name: 'Deductions of Ann' }).textContent || '', /This period takes .* of .*: the limit or the pay left allows no more/));
+  });
+
+  test('review #1062: an amount is read in the books\' currency (whole yen), not multiplied by 100', async () => {
+    const calls = stubFetchWithBodies(200, null);
+    const workspace = setComponentWorkspace('owner');
+    const { useAuthStore } = await import('../stores/useAuthStore');
+    useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'JPY' }] });
+    useLedgerStore.setState({ employees: [ann()], payRuns: [], accounts: [] } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    fireEvent.click(screen.getByRole('button', { name: /Employee Directory/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deductions of Ann' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Dues' } });
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'post_tax' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add' })); });
+    await waitFor(() => assert.equal(calls.filter(c => c.url.includes('/commands/employee.update')).length, 1));
+    const body = calls.find(c => c.url.includes('/commands/employee.update'))!.body as { input: { deductions: EmployeeDeduction[] } };
+    assert.equal(body.input.deductions[0].amountCents, 5000, '¥5,000 is 5,000 minor units (it was saved as 500,000)');
   });
 
   test('a bad entry is refused before anything is saved', () => {

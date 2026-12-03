@@ -59,7 +59,7 @@ export default function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
               size={22}
               strokeWidth={tab === activeTab ? 2.5 : 2}
             />
-            <span className="text-[11px]">{label}</span>
+            <span className="text-xs">{label}</span>
           </button>
         </React.Fragment>
       ))}

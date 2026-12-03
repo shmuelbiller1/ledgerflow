@@ -56,7 +56,7 @@ export const apiKeyProvisionInput = z.object({
 }).strict();
 
 export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInput, { key: Omit<ProvisionedApiKey, 'secret'> }> = {
-  name: 'apikey.provision',
+  name: 'apikey.provision', apiKeyScope: 'write:workspaces',
   input: apiKeyProvisionInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -150,7 +150,7 @@ export const apiKeyRevokeInput = z.object({
 }).strict();
 
 export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { keyId: string; name: string }> = {
-  name: 'apikey.revoke',
+  name: 'apikey.revoke', apiKeyScope: 'write:workspaces',
   input: apiKeyRevokeInput,
   roles: ['owner'],
   // a platform admin may revoke a workspace key without being a member of it (AUD-09 step 3)
@@ -208,7 +208,7 @@ export const userAiKeySetInput = z.object({
 }).strict();
 
 export const userAiKeySetCommand: CommandDefinition<typeof userAiKeySetInput, { hasCustomApiKey: true; apiKeySuffix: string }> = {
-  name: 'user.aikeyset',
+  name: 'user.aikeyset', apiKeyScope: 'write:workspaces',
   input: userAiKeySetInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -253,7 +253,7 @@ export const userAiKeySetCommand: CommandDefinition<typeof userAiKeySetInput, { 
 export const userAiKeyRemoveInput = z.object({}).strict();
 
 export const userAiKeyRemoveCommand: CommandDefinition<typeof userAiKeyRemoveInput, { hasCustomApiKey: false }> = {
-  name: 'user.aikeyremove',
+  name: 'user.aikeyremove', apiKeyScope: 'write:workspaces',
   input: userAiKeyRemoveInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -302,7 +302,7 @@ export const apiKeyRevokePersonalInput = z.object({
 }).strict();
 
 export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokePersonalInput, { keyId: string; name: string }> = {
-  name: 'apikey.revokepersonal',
+  name: 'apikey.revokepersonal', apiKeyScope: 'write:workspaces',
   input: apiKeyRevokePersonalInput,
   roles: COMMAND_ROLES,
   scope: 'person',

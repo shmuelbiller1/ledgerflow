@@ -27,7 +27,7 @@ export default function ConsignmentStockPanel({ items, currency }: { items: Cons
           </p>
         </div>
         <button type="button"
-          onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items))}
+          onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items, currency))}
           className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]">
           Download CSV
         </button>
@@ -46,11 +46,11 @@ export default function ConsignmentStockPanel({ items, currency }: { items: Cons
               <td className="px-4 py-3 text-sm text-right tabular-nums font-black">{money(summary.totalCents)}</td>
             </tr>}
           columns={[
-            { header: "Item", className: "px-4 py-3 text-sm font-semibold text-[var(--text)]", headClassName: "px-4 py-3 text-[10px] font-black text-zinc-400 uppercase tracking-widest", cell: (row) => (<>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</>) },
-            { header: "Direction", className: "px-4 py-3 text-xs font-semibold text-[var(--muted)]", headClassName: "px-4 py-3 text-[10px] font-black text-zinc-400 uppercase tracking-widest", cell: (row) => row.directionLabel },
-            { header: "Quantity", align: 'right', className: "px-4 py-3 text-sm tabular-nums", headClassName: "px-4 py-3 text-[10px] font-black text-zinc-400 uppercase tracking-widest", cell: (row) => (<>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</>) },
-            { header: "Unit cost", align: 'right', className: "px-4 py-3 text-sm tabular-nums", headClassName: "px-4 py-3 text-[10px] font-black text-zinc-400 uppercase tracking-widest", cell: (row) => money(row.unitCostCents) },
-            { header: "Value at cost", align: 'right', className: "px-4 py-3 text-sm tabular-nums font-bold", headClassName: "px-4 py-3 text-[10px] font-black text-zinc-400 uppercase tracking-widest", cell: (row) => money(row.valueCents) },
+            { header: "Item", className: "px-4 py-3 text-sm font-semibold text-[var(--text)]", headClassName: "px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest", cell: (row) => (<>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</>) },
+            { header: "Direction", className: "px-4 py-3 text-xs font-semibold text-[var(--muted)]", headClassName: "px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest", cell: (row) => row.directionLabel },
+            { header: "Quantity", align: 'right', className: "px-4 py-3 text-sm tabular-nums", headClassName: "px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest", cell: (row) => (<>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</>) },
+            { header: "Unit cost", align: 'right', className: "px-4 py-3 text-sm tabular-nums", headClassName: "px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest", cell: (row) => money(row.unitCostCents) },
+            { header: "Value at cost", align: 'right', className: "px-4 py-3 text-sm tabular-nums font-bold", headClassName: "px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest", cell: (row) => money(row.valueCents) },
           ]}
         />
       </div>

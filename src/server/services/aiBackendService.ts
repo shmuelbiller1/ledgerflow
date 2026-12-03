@@ -1,9 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { SecurityService } from "../../services/securityService";
 import { AutoRuleSchema } from "../../schemas";
-import { tracedClient, type AiCallTrace } from "./aiGateway";
+import { tracedClient, withModelRetry, type AiCallTrace } from "./aiGateway";
 import { legacyCents, readDocumentDraft } from "./receiptOcr";
 import { routedModelClient } from "./assistantModels";
+import { EXTERNAL_TIMEOUT_MS } from "../utils/externalTimeouts";
 import type { ModelClient } from "./assistantTurn";
 
 export class AIBackendService {
@@ -13,6 +14,7 @@ export class AIBackendService {
     return new GoogleGenAI({
       apiKey,
       httpOptions: {
+        timeout: EXTERNAL_TIMEOUT_MS.ai,
         headers: {
           'User-Agent': 'aistudio-build'
         }
@@ -22,7 +24,8 @@ export class AIBackendService {
 
   /** `traces` collects each model call (src/server/services/aiGateway.ts); the route stores them. */
   static async processTask(task: string, payload: Record<string, unknown>, traces: AiCallTrace[] = []): Promise<unknown> {
-    const ai = tracedClient(this.getAiClient(), traces);
+    // F-27: each call is traced, and a passing provider failure is asked again with backoff
+    const ai = withModelRetry(tracedClient(this.getAiClient(), traces));
 
     switch (task) {
       case 'strategic-analysis': {
@@ -71,11 +74,15 @@ export class AIBackendService {
         const txs = (payload.transactions as Array<{ date?: string; totalAmountCents?: number }>) || [];
         const horizon = (payload.horizon as number) || 3;
         if (!ai || txs.length === 0) {
-          const points = txs.map((t) => ({ date: t.date, value: (t.totalAmountCents || 0) / 100 }));
+          // PR-042: do not present the historical totals as a forecast with a fake confidence, and do not
+          // charge for a canned answer. Report it as degraded with no figures.
           return {
-            points,
-            confidence: points.length > 5 ? 88 : 60,
-            anomalies: []
+            points: [],
+            confidence: null,
+            anomalies: [],
+            degraded: true,
+            source: 'unavailable',
+            message: 'AI forecast is unavailable; no forecast was generated.',
           };
         }
         try {
@@ -154,10 +161,14 @@ export class AIBackendService {
       case 'analyze-trends': {
         const txs = (payload.transactions as unknown[]) || [];
         if (!ai) {
+          // PR-042: a fixed sentence is not an analysis; report it as degraded with no figures.
           return {
-            trends: ["Expense velocity consistent with operations."],
+            trends: [],
             anomalies: [],
-            strategicAdvice: ["AI trend analysis complete."]
+            strategicAdvice: [],
+            degraded: true,
+            source: 'unavailable',
+            message: 'AI trend analysis is unavailable; no analysis was generated.',
           };
         }
         try {

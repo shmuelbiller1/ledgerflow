@@ -28,6 +28,8 @@ import CrashReportPreference from '../../legal/CrashReportPreference';
 import { BRAND_NAME, BRAND } from '../../../config/brand';
 type AuthenticatorFactor = Awaited<ReturnType<ReturnType<typeof multiFactor>['getFactors']>>[number];
 
+const ActiveSessionsSection = React.lazy(() => import('./ActiveSessionsSection'));
+
 interface LoginAuditEntry {
   id: string;
   event?: string;
@@ -36,47 +38,53 @@ interface LoginAuditEntry {
   timestamp?: string;
 }
 
-function RecentSignInsSection() {
-  const user = useAuthStore(s => s.user);
-  const isGuest = useAuthStore(s => s.isGuest);
-  const [audits, setAudits] = useState<LoginAuditEntry[] | null>(null);
+export function RecentSignInsSection() {
+  const uid = useAuthStore(s => s.user?.uid);
+  const available = useAuthStore(s => Boolean(s.user && !s.user.isAnonymous && !s.isGuest));
+  const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify([uid, available, attempt]);
+  const [result, setResult] = useState<{ key: string; audits?: LoginAuditEntry[]; error?: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    if (!user || user.isAnonymous || isGuest || typeof fetch !== 'function') return;
+    if (!uid || !available) return;
     void (async () => {
       try {
-        if (cancelled) return;
         const body = await runCommand<{ loginAudits?: unknown; data?: { audits?: unknown } }>({ path: '/api/v1/auth/login-audits' });
-        if (cancelled) return;
         const list = body?.loginAudits || body?.data?.audits;
-        if (!cancelled && Array.isArray(list)) setAudits(list);
-      } catch {
-        // optional: offline or unconfigured auth audit endpoint
+        if (!Array.isArray(list) || list.some(entry => !entry || typeof entry.id !== 'string')) throw new Error('The server returned an invalid activity list.');
+        if (!cancelled) setResult({ key, audits: list });
+      } catch (err) {
+        if (!cancelled) setResult({ key, error: err instanceof Error ? err.message : 'Activity could not be loaded.' });
       }
     })();
     return () => { cancelled = true; };
-  }, [user, isGuest]);
+  }, [uid, available, key]);
+  const current = result?.key === key ? result : null;
+  const audits = current?.audits;
+  const eventLabel = (event?: string) => event === 'login' ? 'Signed in' : event === 'logout' ? 'Signed out' : event === 'token_refresh' ? 'Session refreshed' : event === 'login_failed' || event === 'failed_login' ? 'Failed sign-in' : 'Authentication event';
 
   return (
     <div className="p-6 bg-[var(--ink)]/50 border border-[var(--line)] rounded-xl space-y-3">
       <div className="space-y-1">
         <h3 className="text-base font-black text-[var(--text)] uppercase tracking-tight">Recent Sign-In Activity</h3>
         <p className="text-xs font-medium text-[var(--muted)] leading-relaxed">
-          Server-recorded sign-in attempts for your account.
+          Up to eight recent server-recorded authentication and failed sign-in events for your account.
         </p>
       </div>
-      {audits && audits.length > 0 ? (
+      {!available ? <p className="text-xs text-[var(--muted)]">Sign in to view account activity.</p> : current?.error ? (
+        <p role="alert" className="text-xs text-rose-600">Could not load sign-in activity: {current.error} <button type="button" className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry loading activity</button></p>
+      ) : !audits ? <p role="status" className="text-xs text-[var(--muted)]">Loading account activity…</p> : audits.length > 0 ? (
         <ul className="divide-y divide-[var(--line)] text-xs">
           {audits.slice(0, 8).map(entry => (
             <li key={entry.id} className="py-2 flex items-center justify-between gap-4">
-              <span className="font-semibold text-[var(--text)]">{entry.event === 'login_failed' ? 'Failed sign-in' : 'Signed in'}{entry.provider ? ` (${entry.provider})` : ''}</span>
+              <span className="font-semibold text-[var(--text)]">{eventLabel(entry.event)}{entry.provider ? ` (${entry.provider})` : ''}</span>
               <span className="text-[var(--muted)] tabular-nums">{entry.ip ? `${entry.ip} · ` : ''}{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-[var(--muted)]">No recent sign-in records yet.</p>
+        <p className="text-xs text-[var(--muted)]">No recent authentication events returned.</p>
       )}
     </div>
   );
@@ -201,6 +209,13 @@ export default function SecuritySettings() {
   const lockDate = useLedgerStore(s => s.lockDate);
   const [isResetting, setIsResetting] = useState(false);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const sessionBoundaryKey = useAuthStore(state =>
+    JSON.stringify([
+      state.user?.uid ?? null,
+      state.currentWorkspaceId ?? null,
+      Boolean(state.user && !state.user.isAnonymous && !state.isGuest),
+    ]),
+  );
   const txActions = useTransactionActions();
 
   const handleLockDateChange = async (dateStr: string | null) => {
@@ -244,14 +259,14 @@ export default function SecuritySettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">Fiscal Period Locking</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">Immutable Ledger Storage Compliance</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Immutable Ledger Storage Compliance</p>
           </div>
         </div>
 
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-6 p-6 bg-[var(--ink)]/50 rounded-xl border border-[var(--line)]">
           <div className="flex-1 space-y-1">
             <p className="text-sm font-bold text-[var(--text)] uppercase tracking-tight">Closed Period Lock Date</p>
-            <p className="text-[10px] text-[var(--muted)] leading-relaxed font-bold uppercase tracking-widest">
+            <p className="text-xs text-[var(--muted)] leading-relaxed font-bold uppercase tracking-widest">
               Transactions on or before this date cannot be modified without administrative override.
             </p>
           </div>
@@ -271,7 +286,7 @@ export default function SecuritySettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">High-Integrity Firewall</h2>
-            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mt-1">Zero-Trust Modal Configuration</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Zero-Trust Modal Configuration</p>
           </div>
         </div>
 
@@ -285,9 +300,9 @@ export default function SecuritySettings() {
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-[10px] font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
+                  <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
                   <span className={cn(
-                    "px-2.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border",
+                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
                   )}>
                     {item.status}
@@ -302,30 +317,11 @@ export default function SecuritySettings() {
             <TwoStepLoginSettings />
             <PasskeySettings />
 
-            <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="space-y-1">
-                  <h3 className="text-base font-black text-[var(--text)] uppercase tracking-tight">Active Sessions</h3>
-                  <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
-                    Revoke all existing sessions and refresh tokens globally. You will be signed out on all devices.
-                  </p>
-                </div>
-                <button 
-                  onClick={async () => {
-                    try {
-                      await runCommand({ path: '/api/v1/auth/revoke-sessions', method: 'POST' });
-                      toast.success('Sessions revoked. You will be signed out.');
-                    } catch (err) {
-                      toast.error('Failed to revoke sessions: ' + (err as Error).message);
-                    }
-                  }}
-                  className="px-6 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                >
-                  <AlertCircle aria-hidden="true" size={14} />
-                  REVOKE ALL SESSIONS
-                </button>
-            </div>
+            <React.Suspense fallback={<div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs text-[var(--muted)]">Loading active sessions…</div>}>
+              <ActiveSessionsSection key={sessionBoundaryKey} />
+            </React.Suspense>
 
-            <RecentSignInsSection />
+            <RecentSignInsSection key={sessionBoundaryKey} />
 
             <div className="p-6 bg-[var(--ink)]/50 border border-[var(--line)] rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
@@ -351,7 +347,7 @@ export default function SecuritySettings() {
                       toast.error(described.title, { description: described.remedy });
                     }
                   }}
-                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0"
+                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0"
                 >
                   Download my data
                 </button>
@@ -387,7 +383,7 @@ export default function SecuritySettings() {
                       }
                     }
                   }}
-                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                   DELETE ACCOUNT
@@ -406,7 +402,7 @@ export default function SecuritySettings() {
                   <button 
                     onClick={handleSystemPurge}
                     disabled={isResetting}
-                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
+                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     {isResetting ? <RefreshCw aria-hidden="true" size={14} className="animate-spin" /> : <AlertCircle aria-hidden="true" size={14} />}
                     {isResetting ? 'Deleting…' : 'Delete workspace'}

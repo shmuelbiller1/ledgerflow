@@ -31,11 +31,30 @@ import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/r
 import { serverProvenance, type ReportProvenance } from '../../lib/reportProvenance';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
+import { createRegisteredReportRouter } from './registeredReportRoutes';
+import type { ReportOutput } from '../reports/registry';
 import { reportReadScope } from '../reports/readScope';
+import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 
 /** a P&L or balance sheet worked out in the last minute, with the moment it was (`at`) */
-const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number }>();
+const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number; workspaceId?: string }>();
 const CACHE_TTL_MS = 60000; // 60 seconds
+
+/** #1073 §2 (EVT-1): evict cached server reports for a workspace immediately when any domain event commits. */
+export function invalidateWorkspaceReportCache(workspaceId: string): number {
+  let evicted = 0;
+  for (const [key, entry] of REPORT_CACHE) {
+    if (entry.workspaceId === workspaceId) {
+      REPORT_CACHE.delete(key);
+      evicted++;
+    }
+  }
+  return evicted;
+}
+
+registerReportCacheInvalidator((workspaceId) => {
+  invalidateWorkspaceReportCache(workspaceId);
+});
 
 /** AUD-10: every report answer says where it comes from (reportProvenance.ts); a cached one says when */
 function withProvenance<T extends object>(data: T, cachedAt?: number): T & { provenance: ReportProvenance } {
@@ -49,15 +68,15 @@ function withProvenance<T extends object>(data: T, cachedAt?: number): T & { pro
  */
 export const REPORT_CACHE_LIMIT = 500;
 
-export function rememberReport(key: string, data: object, now = Date.now()) {
+export function rememberReport(key: string, data: object, now = Date.now(), workspaceId?: string) {
   if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) {
     for (const [k, v] of REPORT_CACHE) if (v.expiry <= now) REPORT_CACHE.delete(k);
     if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) REPORT_CACHE.clear();
   }
-  REPORT_CACHE.set(key, { data, expiry: now + CACHE_TTL_MS, at: now });
+  REPORT_CACHE.set(key, { data, expiry: now + CACHE_TTL_MS, at: now, ...(workspaceId ? { workspaceId } : {}) });
 }
-const remember = (key: string | null, data: object) => {
-  if (key !== null) rememberReport(key, data);
+const remember = (key: string | null, data: object, workspaceId?: string) => {
+  if (key !== null) rememberReport(key, data, Date.now(), workspaceId);
 };
 
 /** The number of cached report answers (for the #645 test). */
@@ -133,13 +152,32 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   });
   const operationalReportRouter = createOperationalReportRouter(scope);
   reportRouter.use(operationalReportRouter);
+  const registeredReportRouter = createRegisteredReportRouter(scope, {
+    async read(req, workspaceId, reportId, params) {
+      if (db.sandboxId) return { key: null };
+      const snapPart =
+        reportId === 'balance-sheet' && params.basis !== 'cash'
+          ? await openingKey(db, workspaceId, typeof params.endDate === 'string' ? params.endDate : undefined)
+          : 'none';
+      const key = getCacheKey(req, `reg:${reportId}:${snapPart}`, { workspaceId, reportId, ...params });
+      const cached = REPORT_CACHE.get(key);
+      if (cached && cached.expiry > Date.now()) {
+        return { key, hit: { data: cached.data as ReportOutput, at: cached.at } };
+      }
+      return { key };
+    },
+    write(key, workspaceId, output) {
+      remember(key, output, workspaceId);
+    },
+  });
+  reportRouter.use(registeredReportRouter);
 
   async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId: string) {
     return scope.authorize(workspaceId, req.user);
   }
 
   async function getReportContext(req: AuthenticatedRequest, workspaceId: string, startDate?: string, endDate?: string) {
-    await authorizeWorkspace(req, workspaceId);
+    const { data: ws } = await authorizeWorkspace(req, workspaceId);
     const accountsSnap = await db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get();
 
     let txQuery: Query = db.collection("transactions").where("workspaceId", "==", workspaceId);
@@ -163,7 +201,10 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
     return {
       accounts: accountsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as ChartAccount),
-      transactions
+      transactions,
+      // CUR-1b: every report converts lines without a stored home amount into the books' own minor units
+      // (¥ none, KWD three); without it the helpers assumed USD
+      baseCurrency: String((ws as { currency?: string } | undefined)?.currency || 'USD'),
     };
   }
 
@@ -174,25 +215,25 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const { workspaceId, startDate, endDate } = result.data;
     try {
       // AF-015: membership first, so someone removed from the workspace is not served its cached figures
-      const { data: plWsData } = await authorizeWorkspace(authReq, workspaceId);
+      await authorizeWorkspace(authReq, workspaceId);
       const cacheKey = db.sandboxId ? null : getCacheKey(req, 'none', { workspaceId, startDate, endDate, basis: req.query.basis === 'cash' ? 'cash' : 'accrual' });
       const cached = cacheKey === null ? undefined : REPORT_CACHE.get(cacheKey);
       if (cached && cached.expiry > Date.now()) return res.json(withProvenance(cached.data, cached.at));
       // N-08: on cash basis, invoices and bills count when paid (cashBasis.ts): their postings may be
       // older than the period, so the whole history up to the end is read, with the payments
       if (req.query.basis === 'cash') {
-        const { accounts, transactions } = await getReportContext(authReq, workspaceId, undefined, endDate || undefined);
+        const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, endDate || undefined);
         const payments = await loadCashBasisPayments(db, workspaceId);
         // BM-04 (#651): the books' currency, so a payment in ¥ (no decimals) or KWD (three) is converted with
         // the minor-unit shift; the same rate-only conversion made cash-basis revenue 100x too small.
-        const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, String((plWsData as { currency?: string } | undefined)?.currency || 'USD'), endDate);
-        const pl = { ...computeProfitAndLoss(accounts, entries, startDate, endDate), basis: 'cash', leftOut };
-        remember(cacheKey, pl);
+        const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
+        const pl = { ...computeProfitAndLoss(accounts, entries, startDate, endDate, baseCurrency), basis: 'cash', leftOut };
+        remember(cacheKey, pl, workspaceId);
         return res.json(withProvenance(pl));
       }
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId, startDate, endDate);
-      const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate);
-      remember(cacheKey, pl);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);
+      const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate, baseCurrency);
+      remember(cacheKey, pl, workspaceId);
       res.json(withProvenance(pl));
     } catch (error) {
       reportError(res, error);
@@ -207,29 +248,29 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     try {
       const cash = req.query.basis === 'cash';
       // L-123: the cache key carries the snapshot read, checked only once the person may see the workspace
-      const { data: bsWsData } = await authorizeWorkspace(authReq, workspaceId);
+      await authorizeWorkspace(authReq, workspaceId);
       const cacheKey = db.sandboxId ? null : getCacheKey(req, cash ? 'none' : await openingKey(db, workspaceId, endDate), { workspaceId, endDate, basis: cash ? 'cash' : 'accrual' });
       const cached = cacheKey === null ? undefined : REPORT_CACHE.get(cacheKey);
       if (cached && cached.expiry > Date.now()) return res.json(withProvenance(cached.data, cached.at));
       if (!cash && endDate) {
-        const { accounts, transactions } = await getReportContext(authReq, workspaceId, endDate, endDate);
+        const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, endDate, endDate);
         const opening = await openingBefore(db, workspaceId, accounts, endDate, { gross: true });
         if (opening) {
-          const bs = computeBalanceSheet(accounts, transactions, endDate, opening.accounts);
-          remember(cacheKey, bs);
+          const bs = computeBalanceSheet(accounts, transactions, endDate, opening.accounts, baseCurrency);
+          remember(cacheKey, bs, workspaceId);
           return res.json(withProvenance(bs));
         }
       }
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId, undefined, endDate);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, endDate);
       // N-08: on cash basis, without trade receivables and payables (cashBasis.ts)
       if (cash) {
         const payments = await loadCashBasisPayments(db, workspaceId);
-        const cashBs = cashBasisBalanceSheet(accounts, transactions, payments, endDate || undefined, String((bsWsData as { currency?: string } | undefined)?.currency || 'USD'));
-        remember(cacheKey, cashBs);
+        const cashBs = cashBasisBalanceSheet(accounts, transactions, payments, endDate || undefined, baseCurrency);
+        remember(cacheKey, cashBs, workspaceId);
         return res.json(withProvenance(cashBs));
       }
-      const bs = computeBalanceSheet(accounts, transactions, endDate);
-      remember(cacheKey, bs);
+      const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
+      remember(cacheKey, bs, workspaceId);
       res.json(withProvenance(bs));
     } catch (error) {
       reportError(res, error);
@@ -333,8 +374,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
   async function sendExplanation(authReq: AuthenticatedRequest, res: express.Response, q: ExplainQuery) {
     try {
-      const { accounts, transactions } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
       const explanation = explainFigure(accounts, transactions, {
+        homeCurrency: baseCurrency,
         accountIds: q.accountIds, ...(q.startDate ? { startDate: q.startDate } : {}), ...(q.endDate ? { endDate: q.endDate } : {}),
         ...(q.labelDimension && q.labelValue ? { label: { dimensionId: q.labelDimension, value: q.labelValue } } : {}),
       });
@@ -377,8 +419,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     if (!parsed.success || parsed.data.startDate > parsed.data.endDate) return sendError(res, "Choose a label and the period (from before to)", 400);
     const q = parsed.data;
     try {
-      const { accounts, transactions } = await getReportContext(authReq, q.workspaceId, q.startDate, q.endDate);
-      res.json(profitByLabel(accounts, transactions, q.dimensionId, q.startDate, q.endDate));
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, q.startDate, q.endDate);
+      res.json(profitByLabel(accounts, transactions, q.dimensionId, q.startDate, q.endDate, baseCurrency));
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
       if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
@@ -396,9 +438,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       // L-123: the opening by label from balancesAsOf, then the entries of the day
       const day = await getReportContext(authReq, q.workspaceId, q.endDate, q.endDate);
       const opening = await openingBefore(db, q.workspaceId, day.accounts, q.endDate, { byLabel: true, gross: true });
-      if (opening) return res.json(balanceSheetByLabel(day.accounts, day.transactions, q.dimensionId, q.value, q.endDate, labelOpeningOf(opening, q.dimensionId, q.value)));
-      const { accounts, transactions } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
-      res.json(balanceSheetByLabel(accounts, transactions, q.dimensionId, q.value, q.endDate));
+      if (opening) return res.json(balanceSheetByLabel(day.accounts, day.transactions, q.dimensionId, q.value, q.endDate, labelOpeningOf(opening, q.dimensionId, q.value), day.baseCurrency));
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
+      res.json(balanceSheetByLabel(accounts, transactions, q.dimensionId, q.value, q.endDate, undefined, baseCurrency));
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
       if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
@@ -454,10 +496,10 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       if (asOfDate) {
         const day = await getReportContext(authReq, workspaceId, asOfDate, asOfDate);
         const opening = await openingBefore(db, workspaceId, day.accounts, asOfDate, { gross: true });
-        if (opening) return res.json(withProvenance(computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening))));
+        if (opening) return res.json(withProvenance(computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening), day.baseCurrency)));
       }
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
-      const tb = computeTrialBalance(accounts, transactions, asOfDate);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
+      const tb = computeTrialBalance(accounts, transactions, asOfDate, undefined, baseCurrency);
       res.json(withProvenance(tb));
     } catch (error) {
       reportError(res, error, 'Trial Balance Failure');
@@ -471,8 +513,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const { workspaceId, startDate, endDate } = result.data;
 
     try {
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId, startDate, endDate);
-      const cf = computeCashFlow(accounts, transactions, startDate, endDate);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);
+      const cf = computeCashFlow(accounts, transactions, startDate, endDate, baseCurrency);
       // L-123: the cash at the start (the accounts' opening balances and every entry before the period, from
       // balancesAsOf) and at the end (the start plus the net change)
       const before = startDate ? (await openingBefore(db, workspaceId, accounts, startDate))?.accounts || {} : {};
@@ -542,6 +584,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const accounts = accountsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as ChartAccount);
 
       transactions = transactions.filter(tx => tx.date && tx.date.startsWith(targetMonth));
+      const bookCurrency = typeof wsData?.currency === 'string' && wsData.currency ? wsData.currency : undefined; // CUR-1b
 
       const report = budgets.map((b) => {
         const target = b.targetId || b.accountId || '';
@@ -553,7 +596,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
           if (!isPostable(tx)) return;
           tx.lines?.forEach((line) => {
             if (line.accountId === target || (account && line.accountId === account.id)) {
-              actual += Math.max(0, lineAmount(line, tx));
+              actual += Math.max(0, lineAmount(line, tx, bookCurrency));
             }
           });
         });
@@ -586,10 +629,10 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       if (startDate) {
         const period = await getReportContext(authReq, workspaceId, startDate, endDate);
         const opening = await openingBefore(db, workspaceId, period.accounts, startDate);
-        if (opening) return res.json(withProvenance(computeGeneralLedger(period.accounts, period.transactions, startDate, endDate, accountId, opening.accounts)));
+        if (opening) return res.json(withProvenance(computeGeneralLedger(period.accounts, period.transactions, startDate, endDate, accountId, opening.accounts, period.baseCurrency)));
       }
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId, undefined, endDate);
-      const gl = computeGeneralLedger(accounts, transactions, startDate, endDate, accountId);
+      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, endDate);
+      const gl = computeGeneralLedger(accounts, transactions, startDate, endDate, accountId, undefined, baseCurrency);
       res.json(withProvenance(gl));
     } catch (error) {
       reportError(res, error, 'Failed to generate General Ledger report');

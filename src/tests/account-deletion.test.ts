@@ -67,4 +67,18 @@ describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     assert.equal((await db.collection('users').doc(me).get()).exists, false);
     assert.equal((await db.collection('notifications').doc(`n_${s}`).get()).exists, false);
   });
+
+  test('if clearing Flo memory fails, the sign-in is not deleted, so the deletion can be retried (Codex #1071)', async () => {
+    const other = `user2_${s}`;
+    await db.collection('users').doc(other).set({ uid: other });
+    const pool = (db as unknown as { pool: { query: (sql: string, values?: unknown[]) => Promise<unknown> } }).pool;
+    const failing = Object.create(db) as Firestore & { pool: unknown };
+    Object.defineProperty(failing, 'pool', { value: { query: async (sql: string, values?: unknown[]) => {
+      if (sql.includes('conversationMessages')) throw new Error('statement timeout');
+      return pool.query(sql, values);
+    } } });
+    const deleted: string[] = [];
+    await assert.rejects(deleteAccount(failing, { uid: other }, async uid => { deleted.push(uid); }), /statement timeout/);
+    assert.deepEqual(deleted, [], 'the sign-in stays until the memory is gone');
+  });
 });

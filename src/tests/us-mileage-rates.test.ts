@@ -4,7 +4,7 @@ import { US_MILEAGE_RATES, mileageRateOn, usMileageRateProblems } from '../lib/t
 
 test('US mileage rates are dated, sourced and correctly answer known dates', () => {
   assert.deepEqual(usMileageRateProblems(), []);
-  assert.equal(US_MILEAGE_RATES.length, 8, '8 rows: 2020,2021,2022x2,2023,2024,2025,2026 provisional');
+  assert.equal(US_MILEAGE_RATES.length, 8, '8 rows: 2020,2021,2022x2,2023,2024,2025,2026');
   assert.equal(mileageRateOn('2020-06-15')?.rateCentsPerMile, 5750);
   assert.equal(mileageRateOn('2021-06-15')?.rateCentsPerMile, 5600);
   assert.equal(mileageRateOn('2022-03-01')?.rateCentsPerMile, 5850, '2022 H1');
@@ -12,7 +12,8 @@ test('US mileage rates are dated, sourced and correctly answer known dates', () 
   assert.equal(mileageRateOn('2023-06-15')?.rateCentsPerMile, 6550);
   assert.equal(mileageRateOn('2024-06-15')?.rateCentsPerMile, 6700);
   assert.equal(mileageRateOn('2025-06-15')?.rateCentsPerMile, 7000);
-  assert.equal(mileageRateOn('2026-06-15')?.rateCentsPerMile, 7000, '2026 provisional');
+  assert.equal(mileageRateOn('2026-06-15')?.rateCentsPerMile, 7250, '2026: 72.5¢ (Notice 2026-10)');
+  assert.equal(mileageRateOn('2027-01-01'), undefined, 'AR-01: no year is carried forward before the IRS publishes it');
   assert.equal(mileageRateOn('2019-12-31'), undefined);
   // each row source is https
   for (const row of US_MILEAGE_RATES) assert.match(row.source.url, /^https:\/\//);

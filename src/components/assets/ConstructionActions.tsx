@@ -5,7 +5,7 @@ import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { addAssetCost } from '../../lib/recordWrites';
 import { useDialog } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, formatDate, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { formatCurrency, formatDate, isAmountText, minorToMajor, parseAmountToCents } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
 
 /**
@@ -25,14 +25,14 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   const [date, setDate] = useState(today);
   const [accountId, setAccountId] = useState('');
   const [years, setYears] = useState(String(asset.usefulLifeYears || 5));
-  const [salvage, setSalvage] = useState(String((asset.salvageValueCents || 0) / 100));
+  const [salvage, setSalvage] = useState(String(minorToMajor(asset.salvageValueCents || 0, currency)));
   const [busy, setBusy] = useState(false);
   const assetAccounts = accounts.filter(a => !a.isArchived && String(a.type).toLowerCase() === 'asset' && a.id !== asset.assetAccountId && !/accumulated/i.test(a.name));
 
   const open = (next: 'cost' | 'service') => { setAmount(''); setNote(''); setDate(today); setMode(next); };
 
   const addCost = async () => {
-    const cents = isAmountText(amount, { complete: true }) ? parseAmountToCents(amount) : 0;
+    const cents = isAmountText(amount, { complete: true }) ? parseAmountToCents(amount, { currency }) : 0;
     if (!(cents > 0)) { toast.error('Enter what it cost'); return; }
     setBusy(true);
     try {
@@ -65,7 +65,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     if (salvage.trim() && !isAmountText(salvage, { complete: true })) { toast.error('Enter the salvage value as an amount'); return; }
     setBusy(true);
     try {
-      const data = await call('POST', { date, assetAccountId: accountId, usefulLifeYears: Number(years), salvageValueCents: parseAmountToCents(salvage) || 0 });
+      const data = await call('POST', { date, assetAccountId: accountId, usefulLifeYears: Number(years), salvageValueCents: parseAmountToCents(salvage, { currency }) || 0 });
       toast.success(data.description || `${asset.name} is in service`);
       setMode('');
     } catch (err) {

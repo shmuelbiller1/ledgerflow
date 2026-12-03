@@ -35,7 +35,11 @@ export async function afterPaymentRecorded(db: Firestore, payment: DocumentData,
   }
   if (payment.direction !== 'received' || !payment.workspaceId) return;
   try {
-    await thankForPayment(db, { workspaceId: String(payment.workspaceId), allocations: Array.isArray(payment.allocations) ? payment.allocations : [] });
+    await thankForPayment(db, {
+      ...(typeof payment.id === 'string' && payment.id ? { id: payment.id } : {}),
+      workspaceId: String(payment.workspaceId),
+      allocations: Array.isArray(payment.allocations) ? payment.allocations : [],
+    });
   } catch (err) {
     logger.warn('thank-you email not sent', { workspaceId: payment.workspaceId, paymentId: payment.id, error: err instanceof Error ? err.message : String(err) });
   }

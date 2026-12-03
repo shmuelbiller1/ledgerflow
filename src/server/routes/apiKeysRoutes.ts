@@ -6,6 +6,11 @@ import { getDb } from "../db/firestore";
 import { openApiDocument } from "../openapi";
 import { executeCommand } from "../utils/commandExecutor";
 import { apiKeyProvisionCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";
+import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatcher";
+import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
+import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
+import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
+import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -118,6 +123,70 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
         status: "success",
         hasCustomApiKey,
         apiKeySuffix
+      });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // EVT-1 (#1073): masked outbound webhook subscriptions, recent delivery attempts, and outbox queue health.
+  app.get("/api/v1/webhooks", authenticate, requireWorkspaceRole(['owner']), async (req: express.Request, res: express.Response) => {
+    try {
+      const workspaceId = String(req.query.workspaceId || '').trim();
+      const subscriptionId = req.query.subscriptionId ? String(req.query.subscriptionId).trim() : undefined;
+      const db = getDb();
+
+      maybeScheduleOpportunisticOutboxSweep(db, { workspaceId });
+
+      const [subscriptions, deliveries, pendingCountSnap, retryCountSnap, deadLetterCountSnap] = await Promise.all([
+        listWebhookSubscriptions(db, workspaceId),
+        listWebhookDeliveries(db, workspaceId, subscriptionId, 50),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'pending').count().get(),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'retry').count().get(),
+        db.collection('outboxEvents').where('workspaceId', '==', workspaceId).where('status', '==', 'dead_letter').count().get(),
+      ]);
+
+      res.json({
+        status: 'success',
+        subscriptions,
+        deliveries,
+        outboxCounts: {
+          pending: pendingCountSnap.data().count,
+          retry: retryCountSnap.data().count,
+          deadLetter: deadLetterCountSnap.data().count,
+        },
+      });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // INT-1 (#1073): redacted workspace integration connections, open quarantine queue, and canonical ID lookup.
+  app.get("/api/v1/integrations", authenticate, requireWorkspaceRole(['owner', 'accountant']), async (req: express.Request, res: express.Response) => {
+    try {
+      const workspaceId = String(req.query.workspaceId || '').trim();
+      const db = getDb();
+      const [connections, openExceptions, recentRuns] = await Promise.all([
+        listIntegrationConnections(db, workspaceId),
+        listSyncExceptions(db, workspaceId, { status: 'open' }),
+        listIntegrationSyncRuns(db, workspaceId, 20),
+      ]);
+
+      const provider = req.query.provider ? String(req.query.provider).trim() as IntegrationProvider : undefined;
+      const connectionId = req.query.connectionId ? String(req.query.connectionId).trim() as string : undefined;
+      const entityType = req.query.entityType ? String(req.query.entityType).trim() as ExternalLinkEntityType : undefined;
+      const externalId = req.query.externalId ? String(req.query.externalId).trim() : undefined;
+
+      const resolvedLink = provider && connectionId && entityType && externalId
+        ? await resolveInternalIdForExternalEntity(db, { workspaceId, provider, connectionId, entityType, externalId })
+        : null;
+
+      res.json({
+        status: 'success',
+        connections,
+        openExceptions: openExceptions.slice(0, 100).map(redactSyncExceptionForClient),
+        recentRuns,
+        ...(resolvedLink ? { resolvedLink } : {}),
       });
     } catch (err) {
       handleApiError(res, err);

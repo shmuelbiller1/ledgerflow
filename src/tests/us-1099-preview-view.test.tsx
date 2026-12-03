@@ -71,3 +71,26 @@ test('C-121 clearing the tax year falls back to the current year, not a fixed on
   fireEvent.change(year, { target: { value: '2025' } });
   assert.equal((screen.getByLabelText('Tax year') as HTMLInputElement).value, '2025');
 });
+
+test('review #1062: typed totals belong to their year and workspace, and a non-USD book compares nothing', async () => {
+  const { act } = await import('@testing-library/react');
+  render(<Us1099PreviewReportView/>);
+  fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add vendor total' }));
+  fireEvent.change(screen.getByLabelText('Paid cents'), { target: { value: '300000' } });
+  assert.match(document.body.textContent || '', /1 form\(s\) at or above/, 'the typed $3,000 is a 2026 form');
+
+  // another year shows that year's own payments (none), not the 2026 figures typed above
+  fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } });
+  assert.match(document.body.textContent || '', /0 form\(s\) at or above/);
+  assert.equal(screen.queryByLabelText('Paid cents'), null, 'the typed row is not carried into 2025');
+
+  // another workspace in euros: no typed totals and no editor; the thresholds are US-dollar amounts
+  fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2026' } });
+  await act(async () => {
+    useAuthStore.setState({ currentWorkspaceId: 'ws2', workspaces: [{ id: 'ws2', uid: 'u1', name: 'EU books', currency: 'EUR' } as never] });
+  });
+  assert.match(document.body.textContent || '', /These books are kept in EUR/);
+  assert.match(document.body.textContent || '', /0 form\(s\) at or above/, 'nothing typed for ws1 shows in ws2');
+  assert.equal(screen.queryByRole('button', { name: 'Add vendor total' }), null, 'no manual totals in a book not kept in USD');
+});

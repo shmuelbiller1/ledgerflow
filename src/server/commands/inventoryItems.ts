@@ -142,7 +142,7 @@ function cardPatch(input: SaveInput, existing?: ItemRow): Record<string, unknown
 }
 
 export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSaveInput, ItemSaved> = {
-  name: 'inventoryitem.save',
+  name: 'inventoryitem.save', apiKeyScope: 'write:transactions',
   input: inventoryItemSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
@@ -222,7 +222,7 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
 };
 
 export const inventoryItemFieldCommand: CommandDefinition<typeof inventoryItemFieldInput, ItemSaved> = {
-  name: 'inventoryitem.field',
+  name: 'inventoryitem.field', apiKeyScope: 'write:transactions',
   input: inventoryItemFieldInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: FieldInput) {
@@ -274,7 +274,7 @@ export const inventoryItemFieldCommand: CommandDefinition<typeof inventoryItemFi
 };
 
 export const inventoryItemDeleteCommand: CommandDefinition<typeof inventoryItemDeleteInput, { id: string; name?: string }> = {
-  name: 'inventoryitem.delete',
+  name: 'inventoryitem.delete', apiKeyScope: 'write:transactions',
   input: inventoryItemDeleteInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
@@ -348,7 +348,7 @@ type RenameInput = z.output<typeof inventoryCategoryRenameInput>;
 export type CategoryRenamed = { renamed: number; from: string; to: string };
 
 export const inventoryCategoryRenameCommand: CommandDefinition<typeof inventoryCategoryRenameInput, CategoryRenamed> = {
-  name: 'inventory.categoryrename',
+  name: 'inventory.categoryrename', apiKeyScope: 'write:transactions',
   input: inventoryCategoryRenameInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: RenameInput) {

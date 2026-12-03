@@ -79,6 +79,9 @@ export class TruthEngine {
     let s = String(amountString).trim();
     if (!s) throw new Error('Integrity Violation: Amount cannot be empty');
 
+    // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
+    // thousands separators as '.' and ','
+    s = s.replace(/[\u0660-\u0669\u066B\u066C\u06F0-\u06F9]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]);
     // Handle unicode minus, currency symbols, commas, and whitespace
     s = s.replace(/\u2212/g, '-').replace(/[$€£¥]/g, '').replace(/,/g, '').trim();
 

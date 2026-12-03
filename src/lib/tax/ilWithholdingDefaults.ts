@@ -185,13 +185,14 @@ export function suggestedWithholdingRate(input: IlWithholdingSuggestionInput): I
   }
   const row = ilWithholdingDefault(input.paymentType, input.residence, input.payeeKind);
   if (!row) return undefined;
+  // Before the table's own start there is no default to suggest: returning the row's rate with a
+  // reason saying "no default is asserted" would still pre-fill that rate on a screen that reads it.
+  if (input.date < row.validFrom) return undefined;
   return {
     ratePercent: row.ratePercent, basis: 'default',
     ...(certificate ? { certificateState: 'expired' as const } : {}),
     row, source: row.source,
-    reason: input.date < row.validFrom
-      ? `No default is asserted for this date (the table starts ${row.validFrom})`
-      : `${row.ratePercent}% is the default at source${certificate ? ' (the vendor’s approval has expired)' : ' (the vendor has no approval on file)'}`,
+    reason: `${row.ratePercent}% is the default at source${certificate ? ' (the vendor’s approval has expired)' : ' (the vendor has no approval on file)'}`,
     caveats: [
       row.note,
       'A person confirms the classification and the rate before the payment goes out; this is a suggestion, not a decision.',

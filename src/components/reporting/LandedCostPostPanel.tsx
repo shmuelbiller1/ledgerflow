@@ -48,7 +48,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
   const [postedId, setPostedId] = useState<string | null>(null);
   const request = useRef(0);
 
-  const manualCents = TruthEngine.parseAmountToCents(amount || '0');
+  const manualCents = TruthEngine.parseAmountToCents(amount || '0', currency);
   const charge = chargeKey === MANUAL
     ? { kind: 'manual', amountCents: manualCents, accountId: offsetId, allocationId }
     : (() => { const c = charges.find(x => x.value === chargeKey); return c ? { kind: 'bill', billId: c.billId, line: c.line } : null; })();

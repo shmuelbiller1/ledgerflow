@@ -2,6 +2,13 @@ import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
 import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { daysInMonth } from '../../lib/calendarDate';
+import { externalEntityLinkDocId, type ExternalEntityKey } from '../integrations/externalLinks';
+import {
+  deleteExternalEntityLinksByDocIdsInTx,
+  readExistingExternalLinksInTx,
+  writeExternalEntityLinkInTx,
+} from '../integrations/importerLinks';
 
 /** One row of Plaid's /transactions/sync `added` or `modified` list, as far as a bank line needs it. */
 interface PlaidRow {
@@ -53,6 +60,37 @@ export function plaidAccountFor(connection: PlaidConnection, rows: unknown[]): s
   return seen.size === 1 ? [...seen][0] : undefined;
 }
 
+/** The sync log's error when Plaid sent a posted row that cannot become a bank line. */
+export const PLAID_MALFORMED_ROWS = 'MALFORMED_BANK_ROWS';
+
+/** Review #1062: a real calendar day, not only the YYYY-MM-DD shape (2026-02-30 is not a date). */
+export function plaidCalendarDate(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return '';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= daysInMonth(y, mo) ? value : '';
+}
+
+/**
+ * Audit #1002 (bank feed): posted rows plaidRowsAsBankLines could not store — no transaction id, no real
+ * calendar date, no finite amount, or (review #1062) no Plaid account id: without it the row cannot be told
+ * apart from another account of the same bank login, and it used to be taken as this connection's own.
+ * Pending authorisations are left out on purpose and are not counted. A sync with any of these fails before
+ * anything is written and does not move the cursor, or the row would be skipped for good.
+ */
+export function unusablePostedPlaidRows(rows: unknown[]): number {
+  return rows.filter(raw => {
+    const row = (raw || {}) as PlaidRow;
+    if (row.pending === true) return false;
+    const hasId = typeof row.transaction_id === 'string' && row.transaction_id !== '';
+    const hasDate = plaidCalendarDate(row.date) !== '';
+    const hasAmount = typeof row.amount === 'number' && Number.isFinite(row.amount);
+    const hasAccount = typeof row.account_id === 'string' && row.account_id !== '';
+    return !(hasId && hasDate && hasAmount && hasAccount);
+  }).length;
+}
+
 /**
  * AF-001: Plaid's posted rows as pending bank lines. A pending card authorisation is left out: Plaid
  * removes it and adds the posted row later, so storing it would leave a line for money that never moved.
@@ -67,21 +105,22 @@ export function plaidRowsAsBankLines(rows: unknown[], connection: PlaidConnectio
     const row = (raw || {}) as PlaidRow;
     if (row.pending === true) continue;
     const txId = typeof row.transaction_id === 'string' ? row.transaction_id : '';
-    const date = typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : '';
+    const date = plaidCalendarDate(row.date);
     const amount = typeof row.amount === 'number' && Number.isFinite(row.amount) ? row.amount : Number.NaN;
-    if (!txId || !date || Number.isNaN(amount)) continue;
+    const rowAccount = typeof row.account_id === 'string' && row.account_id ? row.account_id : undefined;
+    if (!txId || !date || Number.isNaN(amount) || !rowAccount) continue;
     const currency = String((typeof row.iso_currency_code === 'string' && row.iso_currency_code) || (typeof row.unofficial_currency_code === 'string' && row.unofficial_currency_code) || homeCurrency).toUpperCase().slice(0, 12);
     // Plaid: a positive amount is money out of the account; a bank line is signed as the account moves
     const amountCents = Math.round(-amount * 10 ** currencyDigits(currency)) || 0;
     const description = String((typeof row.name === 'string' && row.name) || (typeof row.merchant_name === 'string' && row.merchant_name) || 'Bank transaction').slice(0, 1000);
-    const rowAccount = typeof row.account_id === 'string' && row.account_id ? row.account_id : undefined;
-    const ownAccount = rowAccount === undefined || rowAccount === plaidAccountId;
+    // review #1062: the connection's own account only by its identity, never by a missing one
+    const ownAccount = plaidAccountId !== undefined && rowAccount === plaidAccountId;
     const ledgerAccount = ownAccount && currency === homeCurrency && typeof connection.accountId === 'string' && connection.accountId ? connection.accountId.slice(0, 200) : undefined;
     lines.push({
       id: `plaid_${crypto.createHash('sha256').update(`${workspaceId}:${txId}`).digest('hex').slice(0, 40)}`,
       date, description, amountCents, currency, status: 'pending', matchedTransactionId: null,
       ...(ledgerAccount ? { accountId: ledgerAccount } : {}),
-      ...(rowAccount ? { plaidAccountId: rowAccount.slice(0, 200) } : {}),
+      plaidAccountId: rowAccount.slice(0, 200),
       importIdentity: plaidIdentity(txId),
       bankId: connection.id,
       source: 'plaid',
@@ -160,7 +199,22 @@ async function storePlaidChunk(db: Firestore, input: {
     });
     const refs = fresh.map(line => db.collection('bankLines').doc(line.id));
     const taken = refs.length > 0 ? new Set((await t.getAll(...refs)).filter(s => s.exists).map(s => s.id)) : new Set<string>();
-    const write = fresh.filter((_, i) => !taken.has(refs[i].id));
+    const plaidKeyFor = (importIdentity: string): ExternalEntityKey => ({
+      workspaceId: input.workspaceId,
+      provider: 'plaid',
+      connectionId: input.bankRef.id,
+      entityType: 'bankLine',
+      externalId: importIdentity,
+    });
+    const candidateFresh = fresh.filter((_, i) => !taken.has(refs[i].id));
+    const existingLinks = await readExistingExternalLinksInTx(
+      db,
+      t,
+      candidateFresh.map(l => plaidKeyFor(l.importIdentity)),
+    );
+    const write = candidateFresh.filter(
+      l => !existingLinks.has(externalEntityLinkDocId(plaidKeyFor(l.importIdentity))),
+    );
     const changes = [
       ...(input.modified || []).map(line => ({ kind: 'modified' as const, line, id: line.id })),
       ...(input.removed || []).map(txId => ({ kind: 'removed' as const, line: undefined, id: `plaid_${crypto.createHash('sha256').update(`${input.workspaceId}:${txId}`).digest('hex').slice(0, 40)}` })),
@@ -179,8 +233,15 @@ async function storePlaidChunk(db: Firestore, input: {
     const now = new Date().toISOString();
     for (const line of write) {
       t.create(db.collection('bankLines').doc(line.id), { ...line, ...rules.fieldsFor(line), workspaceId: input.workspaceId, uid: input.uid, createdAt: now });
+      writeExternalEntityLinkInTx(db, t, {
+        ...plaidKeyFor(line.importIdentity),
+        internalId: line.id,
+        payloadForHash: { date: line.date, amountCents: line.amountCents, currency: line.currency, description: line.description },
+        nowIso: now,
+      });
     }
     rules.apply();
+    const removedLinkDocIds: string[] = [];
     changes.forEach((change, i) => {
       const snap = changeSnaps[i];
       const current = snap?.exists ? snap.data() || {} : undefined;
@@ -193,6 +254,9 @@ async function storePlaidChunk(db: Firestore, input: {
         result.flagged += 1;
       } else if (change.kind === 'removed') {
         t.delete(ref);
+        if (typeof current.importIdentity === 'string' && current.importIdentity) {
+          removedLinkDocIds.push(externalEntityLinkDocId(plaidKeyFor(current.importIdentity)));
+        }
         result.removed += 1;
       } else if (change.line) {
         // (Codex on #439) the rule suggestion was made for the old text and amount: it is dropped, not offered
@@ -200,6 +264,7 @@ async function storePlaidChunk(db: Firestore, input: {
         result.corrected += 1;
       }
     });
+    deleteExternalEntityLinksByDocIdsInTx(db, t, removedLinkDocIds);
     if (input.bankUpdate) t.update(db.collection('banks').doc(input.bankRef.id), input.bankUpdate);
     result.stored = write.length;
   });

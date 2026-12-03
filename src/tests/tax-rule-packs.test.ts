@@ -13,9 +13,9 @@ import {
 } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+import { US_STATE_SALES_TAX_DATED } from '../lib/tax/usStateSalesTax';
 import { IL_VAT_STANDARD } from '../lib/tax/ilVatRates';
-import { US_PRODUCT_TAXABILITY } from '../lib/tax/usProductTaxability';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../lib/tax/usProductTaxability';
 import { US_NEXUS_THRESHOLDS } from '../lib/tax/usNexus';
 
 const DATE = '2026-10-11';
@@ -32,14 +32,15 @@ test('every pack holds to its own promises', () => {
 });
 
 test('the packs carry the tables row for row', () => {
-  assert.equal(usSalesTaxPack().rules.length, US_STATE_SALES_TAX.length);
+  assert.equal(usSalesTaxPack().rules.length, US_STATE_SALES_TAX_DATED.length, 'current and dated history rows (UT-02)');
   assert.equal(usNexusPack().rules.length, US_NEXUS_THRESHOLDS.length);
   assert.equal(ilVatPack().rules.length, IL_VAT_STANDARD.length + 4, 'the standard rows plus the four zero areas');
-  assert.equal(canadaVatPack().rules.length, 24, '13 GST rows + 11 provincial/HST rows');
+  assert.equal(canadaVatPack().rules.length, 26, '13 GST rows + 13 provincial/HST rows (NB and NL carry their 13% era, CA-01)');
   assert.equal(ukVatPack().id, 'uk-vat');
   assert.ok(ukVatPack().rules.length >= 4, 'the standard-rate history plus the reduced rows whose words name a category');
 
-  assert.equal(productTaxabilityPack().rules.length, US_PRODUCT_TAXABILITY.filter(r => r.treatment === 'exempt' || r.treatment === 'reduced').length);
+  // UT-01: the dated history rows price their own dates too
+  assert.equal(productTaxabilityPack().rules.length, [...US_PRODUCT_TAXABILITY, ...US_PRODUCT_TAXABILITY_HISTORY].filter(r => r.treatment === 'exempt' || r.treatment === 'reduced').length);
 });
 
 test('only exemptions and reduced rates become product rules; unclear rows are reported', () => {

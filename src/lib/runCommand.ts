@@ -14,6 +14,8 @@
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
+import { describeRefusalCode, refusalCodeOf, refusalEntry } from './refusalCodes';
+
 export class ServerCommandError extends Error {
   /**
    * True when the server accepted the request (a 2xx) and the failure was reading the answer.
@@ -22,7 +24,14 @@ export class ServerCommandError extends Error {
    * person submit it again with a fresh id, recording it twice. A caller that can live without the
    * answer (it already knows the id it generated) should treat this as success.
    */
-  constructor(readonly status: number, message: string, readonly body?: unknown, readonly accepted = false) {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body?: unknown,
+    readonly accepted = false,
+    readonly retryAfter?: string | null,
+    readonly requestId?: string,
+  ) {
     super(message);
     this.name = 'ServerCommandError';
   }
@@ -84,6 +93,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   // `token: null` is the explicit "no session yet" a public page passes. `??` would treat it as
   // missing and attach the signed-in person's credentials to a request that must not have them.
   const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
   const res = await fetch(path, {
     method,
     ...(signal ? { signal } : {}),
@@ -92,16 +102,15 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
-    ...(form ? { body: form }
-      : rawBody !== undefined ? { body: rawBody }
-        : body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(payload === undefined ? {} : { body: payload }),
   });
   if (!res.ok) {
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
-    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal);
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res));
   }
+  const cutOff = 'The answer from the server was cut off. Try again.';
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
   // the hand-typed calls these replaced read those with `res.json().catch(() => ({}))` — so treating
@@ -111,7 +120,7 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
   try {
     text = await res.text();
   } catch {
-    throw new ServerCommandError(res.status, 'The answer from the server was cut off. Try again.', undefined);
+    throw new ServerCommandError(res.status, cutOff, undefined, false, undefined, requestIdOf(res));
   }
   if (text.trim() === '') raw = null;
   else {
@@ -121,10 +130,34 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
       // 200 headers, a body, and a connection cut in the middle of it. `accepted` says the server took
       // the request: an export must not read this as an empty archive, and a journal must not tell the
       // person to submit it again — both are marked here rather than guessed at by each caller.
-      throw new ServerCommandError(res.status, 'The answer from the server was cut off. Try again.', undefined, true);
+      throw new ServerCommandError(res.status, cutOff, undefined, true, undefined, requestIdOf(res));
     }
   }
   return parse ? parse(raw) : raw as T;
+}
+
+/**
+ * Run an authenticated binary download (such as `.xlsx` or PDF export) through the shared API transport.
+ */
+export async function runBlobCommand(request: Omit<CommandRequest<Blob>, 'parse'>): Promise<Blob> {
+  const { path, method = 'GET', body, rawBody, form, signal, headers } = request;
+  const token = request.token === null ? null : request.token ?? await getIdToken();
+  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
+  const res = await fetch(path, {
+    method,
+    ...(signal ? { signal } : {}),
+    headers: {
+      ...(body === undefined && rawBody === undefined || form ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    ...(payload === undefined ? {} : { body: payload }),
+  });
+  if (!res.ok) {
+    const refusal = await res.json().catch(() => ({}));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'));
+  }
+  return res.blob();
 }
 
 /**
@@ -151,6 +184,20 @@ export async function runWrite<T = CommandBody>(request: CommandRequest<Record<s
   } catch (error) {
     if (writeWasAccepted(error)) return {};
     throw error;
+  }
+}
+
+/**
+ * F-22: the server already gives every answer an `x-request-id` (`requestContext`). Keep it on the
+ * error so the person can quote it to support and the log line can be found; a response with no
+ * readable headers (a test stub, a cut connection) simply carries nothing.
+ */
+function requestIdOf(res: Response): string | undefined {
+  try {
+    const headers = (res as { headers?: { get?: (name: string) => string | null } }).headers;
+    return headers?.get?.('x-request-id') || undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -226,10 +273,17 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
     if (error.status === 403) {
+      // an API key's refusals are not about the person's role: say what the key needs instead
+      const keyCode = refusalCodeOf(error);
+      const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
+      if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
       const known = AUTH_REFUSALS.get(error.message);
       if (known) return known[language];
       return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;
     }
+    // N-3: a coded refusal says what happened and what to do
+    const coded = describeRefusalCode(refusalCodeOf(error), error.message, language);
+    if (coded) return refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`;
     return error.message || words.didNotWork;
   }
   if (error instanceof Error) return error.message || words.didNotWork;

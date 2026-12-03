@@ -4,10 +4,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": COMMAND_SCHEMA_PARTS.part59,
-    "businessType": COMMAND_SCHEMA_PARTS.part53,
-    "currency": COMMAND_SCHEMA_PARTS.part91,
-    "timezone": COMMAND_SCHEMA_PARTS.part56,
+    "name": COMMAND_SCHEMA_PARTS.part61,
+    "businessType": COMMAND_SCHEMA_PARTS.part55,
+    "currency": COMMAND_SCHEMA_PARTS.part93,
+    "timezone": COMMAND_SCHEMA_PARTS.part58,
     "fiscalYearStartMonth": {
       "type": "integer",
       "minimum": 1,
@@ -26,7 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "down"
       ]
     },
-    "moneyDisplay": COMMAND_SCHEMA_PARTS.part158,
+    "moneyDisplay": COMMAND_SCHEMA_PARTS.part162,
     "paymentTermDays": {
       "type": "integer",
       "minimum": 0,
@@ -37,24 +37,31 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part158,
+    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part162,
     "scheduledReports": {
       "maxItems": 50,
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "matchingThreshold": COMMAND_SCHEMA_PARTS.part80,
-    "aiModel": COMMAND_SCHEMA_PARTS.part56,
-    "emailTemplates": COMMAND_SCHEMA_PARTS.part158,
-    "reminderSettings": COMMAND_SCHEMA_PARTS.part158,
-    "invoiceApproval": COMMAND_SCHEMA_PARTS.part158,
+    "matchingThreshold": COMMAND_SCHEMA_PARTS.part82,
+    "aiAnswers": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ]
+    },
+    "aiModel": COMMAND_SCHEMA_PARTS.part58,
+    "emailTemplates": COMMAND_SCHEMA_PARTS.part162,
+    "reminderSettings": COMMAND_SCHEMA_PARTS.part162,
+    "invoiceApproval": COMMAND_SCHEMA_PARTS.part162,
     "reportNotes": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part24,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part26,
       "additionalProperties": {
         "anyOf": [
-          COMMAND_SCHEMA_PARTS.part70,
-          COMMAND_SCHEMA_PARTS.part19
+          COMMAND_SCHEMA_PARTS.part72,
+          COMMAND_SCHEMA_PARTS.part20
         ]
       }
     }

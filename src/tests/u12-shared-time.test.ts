@@ -65,7 +65,7 @@ describe('A pay run refuses shared time (database)', { skip: !url && 'LF_TEST_DA
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Shared Time Co', currency: 'USD', members: ['owner-1', 'member-h', 'member-u'], roles: { 'member-h': 'bookkeeper', 'member-u': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Shared Time Co', currency: 'USD', payrollPosting: true, members: ['owner-1', 'member-h', 'member-u'], roles: { 'member-h': 'bookkeeper', 'member-u': 'bookkeeper' } });
     const acc = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(id(n)).set({ workspaceId: ws, uid: 'owner-1', balanceCents: 0, isActive: true, ...fields });
     await acc('bank', { code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
     await acc('wages', { code: '6000', name: 'Wages', type: 'expense' });

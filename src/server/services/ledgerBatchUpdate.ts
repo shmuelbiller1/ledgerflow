@@ -11,7 +11,7 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import type { Transaction } from '../../types';
 import { assertPostingOpen } from '../../lib/periodLock';
@@ -101,10 +101,11 @@ export class BatchVersionConflict extends Error {
  * Read and check every entry, then write them all — or none. Answers the number of entries written.
  * A version conflict throws `BatchVersionConflict` with the entry as it is now.
  */
-export async function batchWrites(db: Firestore, actor: BatchActor, updates: readonly BatchUpdate[]): Promise<{ updated: number }> {
+export async function batchWrites(db: Firestore, actor: BatchActor, updates: readonly BatchUpdate[], outerTx?: DbTransaction): Promise<{ updated: number }> {
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
-  return db.runTransaction(async t => {
+  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
+  return run(async t => {
     // AUD-08: the workspace (closing date, role) as it is at commit, not as it was read before
     const workspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
     // the route answered 403 only for the membership refusal it made before opening the transaction;

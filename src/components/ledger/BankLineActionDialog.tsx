@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDecimal } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
@@ -47,7 +47,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   }, [invoices, bills, isDeposit]);
   const categoryAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) !== 'cash'), [accounts]);
 
-  const cents = (text: string) => TruthEngine.parseAmountToCents(text || '0') || 0;
+  const cents = (text: string) => TruthEngine.parseAmountToCents(text || '0', line.currency || 'USD') || 0;
   const chosen = Object.entries(amounts).map(([documentId, text]) => ({ documentId, amountCents: cents(text) })).filter(a => a.amountCents > 0);
   const chosenParties = new Set(chosen.map(a => documents.find(d => d.id === a.documentId)?.party));
   const total = mode === 'pay' ? chosen.reduce((s, a) => s + a.amountCents, 0) : splits.reduce((s, x) => s + cents(x.amount), 0);
@@ -55,7 +55,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const toggle = (docId: string, due: number) => setAmounts(prev => {
     const next = { ...prev };
     if (next[docId] !== undefined) delete next[docId];
-    else next[docId] = (Math.min(due, Math.max(0, lineCents - total)) / 100).toFixed(2);
+    else next[docId] = formatDecimal(Math.min(due, Math.max(0, lineCents - total)), line.currency || 'USD');
     return next;
   });
 
@@ -64,7 +64,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     if (!bankAccountId) return toast.error('Choose the bank account');
     if (mode === 'pay' && chosen.length === 0) return toast.error(`Choose the ${isDeposit ? 'invoices' : 'bills'} this pays`);
     if (mode === 'pay' && chosenParties.size > 1) return toast.error(`Choose ${isDeposit ? 'invoices of one customer' : 'bills of one vendor'}`);
-    if (mode === 'split' && total !== lineCents) return toast.error(`The lines must add up to ${formatCurrency(lineCents)}`);
+    if (mode === 'split' && total !== lineCents) return toast.error(`The lines must add up to ${formatCurrency(lineCents, line.currency)}`);
     setBusy(true);
     try {
       const body = mode === 'pay'
@@ -139,7 +139,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         )}
 
         <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
-          {formatCurrency(total)} of {formatCurrency(lineCents)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
+          {formatCurrency(total)} of {formatCurrency(lineCents, line.currency)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>

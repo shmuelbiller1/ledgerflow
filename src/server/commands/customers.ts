@@ -104,7 +104,7 @@ async function assertNameAvailable(
 }
 
 export const customerCreateCommand: CommandDefinition<typeof customerCreateInput, CustomerResult> = {
-  name: 'customer.create',
+  name: 'customer.create', apiKeyScope: 'write:customers',
   input: customerCreateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: CustomerCreateInput) {
@@ -151,7 +151,7 @@ export const customerCreateCommand: CommandDefinition<typeof customerCreateInput
 };
 
 export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput, CustomerResult> = {
-  name: 'customer.update',
+  name: 'customer.update', apiKeyScope: 'write:customers',
   input: customerUpdateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: CustomerUpdateInput) {
@@ -270,7 +270,7 @@ const warrantyExample = {
 };
 
 export const warrantyUpdateCommand: CommandDefinition<typeof warrantyUpdateInput, WarrantyUpdateResult> = {
-  name: 'warranty.update',
+  name: 'warranty.update', apiKeyScope: 'write:customers',
   input: warrantyUpdateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: WarrantyUpdateInput) {

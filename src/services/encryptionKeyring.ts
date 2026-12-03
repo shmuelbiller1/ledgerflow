@@ -1,0 +1,129 @@
+/**
+ * Field-encryption keyring (SEC-0d): versioned AES-256-GCM keys for
+ * `SecurityService.encryptSensitiveField` / `decryptSensitiveField`.
+ *
+ * Why: the historical code derived THE encryption key from `SYSTEM_SALT` — the same secret
+ * that stamps forensic/audit hashes and pseudonymises deleted people. Rotating SYSTEM_SALT
+ * silently made every stored ciphertext undecryptable, and audit secrets were one and the
+ * same as the bank-token key (no key separation). The keyring splits the two purposes:
+ *
+ *   v1 (legacy, implicit): `enc:<iv>:<tag>:<payload>` blobs, keyed sha256(SYSTEM_SALT) or
+ *      sha256(ENCRYPTION_SECRET) — exactly what the old code produced. Kept decrypt-only
+ *      unless no versioned key exists at all, so existing deployments keep working.
+ *   v2: `enc:v2:<iv>:<tag>:<payload>`, keyed sha256(FIELD_ENCRYPTION_KEY).
+ *   vN (N >= 3): `enc:vN:<iv>:<tag>:<payload>`, keyed sha256(FIELD_ENCRYPTION_KEY_VN).
+ *
+ * The current encrypt version is the highest configured version (v2 and up). Rotation =
+ * set the next variable, deploy, run `scripts/reencrypt-fields.ts` (dry-run, then apply),
+ * and only then retire the old variable (docs/runbooks/key-rotation.md). SYSTEM_SALT
+ * remains purely the forensic/audit salt and plays no part once a versioned key exists.
+ */
+import crypto from 'crypto';
+
+export const LEGACY_KEY_VERSION = 1;
+/** Smallest version the keyring will ever pick for new ciphertexts. */
+export const FIRST_VERSIONED_KEY = 2;
+/** Historical test fallback: the old code generated this key in tests with no env set. */
+const LEGACY_TEST_FALLBACK = 'test-ledgerflow-secure-key-32b';
+/** Versioned secrets must be at least this long; weak secrets fail closed instead of silently deriving. */
+export const MIN_VERSIONED_SECRET_LENGTH = 32;
+
+const deriveKey = (secret: string): Buffer => crypto.createHash('sha256').update(secret).digest();
+
+function versionSecret(version: number): string | undefined {
+  if (version === FIRST_VERSIONED_KEY) return process.env.FIELD_ENCRYPTION_KEY;
+  return process.env[`FIELD_ENCRYPTION_KEY_V${version}`];
+}
+
+function versionKey(version: number): Buffer | undefined {
+  const secret = versionSecret(version);
+  if (!secret) return undefined;
+  if (secret.length < MIN_VERSIONED_SECRET_LENGTH) {
+    throw new Error(
+      `FIELD_ENCRYPTION_KEY${version === FIRST_VERSIONED_KEY ? '' : `_V${version}`} must be at least ` +
+      `${MIN_VERSIONED_SECRET_LENGTH} characters; refusing to derive a field-encryption key from a short secret.`,
+    );
+  }
+  return deriveKey(secret);
+}
+
+/** Highest configured version (FIRST_VERSIONED_KEY and up), or LEGACY_KEY_VERSION when none is set. */
+export function currentKeyVersion(): number {
+  // Gaps are normal: the runbook retires the previous version's variable once its blobs are
+  // migrated, so version discovery must skip retired numbers instead of stopping at the first
+  // miss (a stop would silently fall back to the legacy SYSTEM_SALT-derived key). Versions are
+  // discovered from the environment's own names, so any V<N> is honoured, not a fixed ceiling.
+  let highest = LEGACY_KEY_VERSION;
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value === undefined || value === '') continue;
+    if (name === 'FIELD_ENCRYPTION_KEY') highest = Math.max(highest, FIRST_VERSIONED_KEY);
+    else if (name.startsWith('FIELD_ENCRYPTION_KEY_V')) {
+      const n = Number.parseInt(name.slice('FIELD_ENCRYPTION_KEY_V'.length), 10);
+      if (Number.isFinite(n) && n >= FIRST_VERSIONED_KEY) highest = Math.max(highest, n);
+    }
+  }
+  return highest;
+}
+
+/**
+ * The key new ciphertexts are encrypted with: the current version's key, or — on a deployment
+ * that has not adopted the keyring yet — the first legacy candidate (the historical behavior,
+ * byte for byte).
+ */
+export function currentEncryptKey(): { version: number; key: Buffer } {
+  const version = currentKeyVersion();
+  if (version >= FIRST_VERSIONED_KEY) return { version, key: versionKey(version)! };
+  return { version: LEGACY_KEY_VERSION, key: legacyDecryptCandidates()[0] };
+}
+
+/**
+ * Legacy (unversioned) blobs carry no key id, so decryption tries the historical candidates in
+ * order; AES-GCM's auth tag proves which one is right. Order matches the old
+ * `SYSTEM_SALT || ENCRYPTION_SECRET` preference, plus the historical test-only fallback last.
+ */
+export function legacyDecryptCandidates(): Buffer[] {
+  const candidates: Buffer[] = [];
+  if (process.env.SYSTEM_SALT) candidates.push(deriveKey(process.env.SYSTEM_SALT));
+  if (process.env.ENCRYPTION_SECRET && process.env.ENCRYPTION_SECRET !== process.env.SYSTEM_SALT) {
+    candidates.push(deriveKey(process.env.ENCRYPTION_SECRET));
+  }
+  if (process.env.NODE_ENV === 'test' && candidates.length === 0) {
+    candidates.push(deriveKey(LEGACY_TEST_FALLBACK));
+  }
+  if (candidates.length === 0) {
+    throw new Error(
+      'No decryption key is configured for legacy encrypted fields: set SYSTEM_SALT (legacy) or ' +
+      'FIELD_ENCRYPTION_KEY (versioned). Refusing to guess.',
+    );
+  }
+  return candidates;
+}
+
+/** The single key for a versioned blob. A configured-but-absent key fails closed with a safe message. */
+export function keyForVersion(version: number): Buffer {
+  if (version === LEGACY_KEY_VERSION) return legacyDecryptCandidates()[0];
+  const key = versionKey(version);
+  if (!key) {
+    throw new Error(
+      `Encrypted field uses key version v${version}, which is not configured on this deployment ` +
+      `(set FIELD_ENCRYPTION_KEY${version === FIRST_VERSIONED_KEY ? '' : `_V${version}`}).`,
+    );
+  }
+  return key;
+}
+
+/** `1` for the legacy `enc:iv:tag:payload` shape, N for `enc:vN:iv:tag:payload`, else null. */
+export function parseBlobVersion(cipherText: string): number | null {
+  const parts = cipherText.split(':');
+  if (parts.length === 4 && parts[0] === 'enc') return LEGACY_KEY_VERSION;
+  if (parts.length === 5 && parts[0] === 'enc' && /^v\d+$/.test(parts[1])) {
+    return Number.parseInt(parts[1].slice(1), 10);
+  }
+  return null;
+}
+
+/** True when the blob is already encrypted under the version new writes use. */
+export function isBlobCurrent(cipherText: string): boolean {
+  const version = parseBlobVersion(cipherText);
+  return version !== null && version === currentKeyVersion();
+}

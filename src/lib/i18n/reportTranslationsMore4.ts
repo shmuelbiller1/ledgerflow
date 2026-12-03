@@ -6,6 +6,7 @@ export const FIFTH_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.no-certificates-appear-in-the-loaded-preview-ref', en: 'No certificates appear in the loaded preview. Refresh the complete customer list before concluding that none are recorded.', he: 'לא מופיעים אישורים בתצוגה המקדימה. רעננו את רשימת הלקוחות המלאה לפני שתסיקו שלא נרשמו.' },
   { key: 'r.us-sales-tax-exemption-certificate-types-multist', en: 'US sales-tax exemption certificate types & multistate forms (reference)', he: 'סוגי אישורי פטור ממס מכירה בארה״ב וטפסים רב-מדינתיים (לעיון)' },
   { key: 'r.streamlined-sales-tax-sst-full-member-states', en: 'Streamlined Sales Tax (SST) full member states (', he: 'מדינות חברות מלאות ב-Streamlined Sales Tax (SST) (' },
+  { key: 'r.associate-member', en: 'associate member', he: 'חברה ונספחת' },
   { key: 'r.each-state-s-own-instructions-govern-which-certi', en: '. Each state’s own instructions govern which certificates it accepts.', he: '. ההנחיות של כל מדינה קובעות אילו אישורים היא מקבלת.' },
   { key: 'r.source-3', en: '— Source:', he: '— מקור:' },
   { key: 'r.the-0-th', en: 'the {0}th', he: 'ה-{0} בחודש' },

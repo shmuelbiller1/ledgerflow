@@ -9,6 +9,7 @@
  * at the top of `src/tests/cash-movement-ui.test.tsx`.
  */
 import './helpers/dom';
+import { moneyMatcher, moneyPattern, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -76,13 +77,13 @@ describe('Loans screen', () => {
     const urls = stubFetch(404, {});
     render(<LoansView />);
     assert.ok(screen.getByRole('heading', { name: /Northwind Bank/ }));
-    assert.ok(screen.getByText(/\$1,200\.00 from Northwind Bank at 12% a year, 3 monthly payments\. \$1,200\.00 still owed\./));
+    assert.ok(screen.getByText(new RegExp(String.raw`${moneyPattern(120000)} from Northwind Bank at 12% a year, 3 monthly payments\. ${moneyPattern(120000)} still owed\.`)));
     // the three payments, split: interest first, principal second, balance after
-    for (const amount of ['$408.03', '$12.00', '$396.03', '$803.97', '$8.04', '$399.99', '$403.98', '$408.02', '$4.04']) {
-      assert.ok(screen.getAllByText(amount).length > 0, `the schedule shows ${amount}`);
+    for (const amount of [expectedMoney(40803), expectedMoney(1200), expectedMoney(39603), expectedMoney(80397), expectedMoney(804), expectedMoney(39999), expectedMoney(40398), expectedMoney(40802), expectedMoney(404)]) {
+      assert.ok(screen.getAllByText(moneyMatcher(amount)).length > 0, `the schedule shows ${amount}`);
     }
-    assert.ok(screen.getByText(/\$1,224\.08/), 'the total paid over the term');
-    assert.ok(screen.getByText(/\$24\.08/), 'the total interest over the term');
+    assert.ok(screen.getByText(new RegExp(moneyPattern(122408))), 'the total paid over the term');
+    assert.ok(screen.getByText(new RegExp(moneyPattern(2408))), 'the total interest over the term');
     assert.ok(screen.getByText('Nothing from this loan is in the ledger yet; the schedule above is what will be posted.'));
     assert.equal(urls.length, 0, 'looking at the schedule never fetches or writes');
   });
@@ -101,13 +102,13 @@ describe('Loans screen', () => {
     assert.deepEqual(saved.lines.map(l => [l.accountId, l.amountCents]), [
       ['loan', 39_603], ['interest', 1_200], ['bank', -40_803],
     ]);
-    assert.ok(await screen.findByText('Payment 1 of 3 recorded: $396.03 off the loan, $12.00 interest.'));
+    assert.ok(await screen.findByText(moneyMatcher(("Payment 1 of 3 recorded: " + expectedMoney(39603) + " off the loan, " + expectedMoney(1200) + " interest."))));
   });
 
   test('the money arriving is posted once, and only until it is in the books', async () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     render(<LoansView />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Record the \$1,200\.00 arriving/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: new RegExp(String.raw`Record the ${moneyPattern(120000)} arriving`) })); });
     await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions' && c.method === 'POST')));
     const saved = posted(calls);
     assert.equal(saved.date, '2026-01-31', 'the day the money arrived');

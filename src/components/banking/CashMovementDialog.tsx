@@ -67,7 +67,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   // names the workspace already holds, for who paid / who was paid; the entry keeps the name in its
   // description rather than a link, so a renamed contact does not leave this entry pointing at nothing
   const names = useMemo(() => [...new Set([...customers, ...vendors].map(p => (p.name || '').trim()).filter(Boolean))].sort(byCodeUnit).slice(0, 200), [customers, vendors]);
-  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount) : 0), [amount]);
+  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0), [amount, getCurrentWorkspace]);
   const cashAccount = accounts.find(a => a.id === cashAccountId);
   const counterAccount = accounts.find(a => a.id === counterAccountId);
   // only say it once there is something to say it about: an empty form is not an error
@@ -79,7 +79,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   if (!isOpen) return null;
 
   const submit = async () => {
-    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount) : 0;
+    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0;
     const why = cashMovementProblem({ direction, amountCents: cents, date, cashAccountId, counterAccountId }, accounts);
     if (why || !cashAccount || !counterAccount || !user) {
       setRefused(why || 'This needs you to be signed in.');
@@ -170,23 +170,23 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
           </datalist>
 
           {direction === 'in' && (
-            <p className="text-[11px] leading-snug text-neutral-500">
+            <p className="text-xs leading-snug text-neutral-500">
               {bankText('cash.depositNote', 'Money someone paid before their invoice exists goes to the customer deposits account — the invoice draws it back out, so it is counted once.')}
             </p>
           )}
 
           {problem && !posted && (
-            <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] leading-snug text-amber-900">{problem}</p>
+            <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-snug text-amber-900">{problem}</p>
           )}
           {refused && !posted && (
-            <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] leading-snug text-rose-900">{refused}</p>
+            <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs leading-snug text-rose-900">{refused}</p>
           )}
           {posted && (
-            <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-[11px] leading-snug text-emerald-900">{posted}</p>
+            <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-xs leading-snug text-emerald-900">{posted}</p>
           )}
 
           {!canPost ? (
-            <p className="text-[11px] leading-snug text-neutral-500">
+            <p className="text-xs leading-snug text-neutral-500">
               {bankText('cash.viewOnly', 'You can look, not post. Someone who keeps the books records money in and out.')}
             </p>
           ) : (

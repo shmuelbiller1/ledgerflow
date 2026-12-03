@@ -1,9 +1,11 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 /**
  * Deposits from estimates on the screen (BE-05): "Deposit" on an open estimate records a payment linked
  * to it (applied to nothing); the estimate shows what was received; the issued invoice made from it
  * offers "Apply deposit", which applies the waiting deposits up to what is due.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -26,7 +28,7 @@ const deposit = { id: 'p1', direction: 'received', contactId: 'c1', customerId: 
 
 describe('The deposit dialog', () => {
   beforeEach(() => {
-    setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper', 'USD');
     useLedgerStore.setState({ accounts });
   });
   afterEach(() => cleanup());
@@ -58,7 +60,7 @@ describe('Estimates and the invoice made from one', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('the estimate shows the deposit received and offers Deposit while open', () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, estimates: [estimate, { ...estimate, id: 'e2', number: 'E-2', status: 'converted' }] as never, payments: [deposit] as never, customers: [] as never });
     render(<EstimatesView />);
@@ -68,7 +70,7 @@ describe('Estimates and the invoice made from one', () => {
   });
 
   test('the issued invoice applies the waiting deposit up to what is due; a draft does not offer it', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     const calls = stubFetchWithBodies(200, { status: 'success', data: {} });
     const invoice = { id: 'i1', uid: 'u', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Acme', number: 'INV-1', amountCents: 20000, status: 'sent', date: '2026-09-20', dueDate: '2026-10-20', currency: 'USD', metadata: { convertedFromEstimateId: 'e1' } } as Invoice;
     useLedgerStore.setState({ accounts, invoices: [invoice, { ...invoice, id: 'i2', number: 'INV-2', status: 'draft' }], payments: [deposit] as never, customers: [{ id: 'c1', name: 'Acme' }] as never });
@@ -82,3 +84,25 @@ describe('Estimates and the invoice made from one', () => {
     assert.deepEqual((applied[0].body as { allocations: unknown[] }).allocations, [{ documentId: 'i1', documentType: 'invoice', amountCents: 20000 }]);
   });
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, input, money } of currencyBookCases) {
+  test(`${currency} deposit input saves exact minor units and currency`, async () => {
+    setComponentWorkspace('bookkeeper', currency); useLedgerStore.setState({ accounts });
+    const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'matrix-payment' } });
+    try {
+      render(<EstimateDepositDialog estimate={{ ...estimate, currency }} onClose={() => {}} />);
+      const amount = screen.getByLabelText(`Deposit (${currency})`) as HTMLInputElement;
+      assert.equal(amount.inputMode, 'decimal');
+      fireEvent.change(amount, { target: { value: input } });
+      const button = screen.getByRole('button', { name: `Record ${money} deposit` });
+      await act(async () => { fireEvent.click(button); });
+      const posted = calls.filter(c => c.url === '/api/v1/payments');
+      assert.equal(posted.length, 1);
+      assert.equal((posted[0].body as Record<string, unknown>).amountCents, 12345);
+      assert.equal((posted[0].body as Record<string, unknown>).workspaceId, 'component-workspace');
+      assert.equal((posted[0].body as Record<string, unknown>).estimateId, 'e1');
+    } finally { cleanup(); }
+  });
+}

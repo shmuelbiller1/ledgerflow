@@ -1,6 +1,9 @@
 import dotenv from "dotenv";
 import { z } from "zod";
-import { assertStartupConfig } from "./assertStartupConfig";
+import { assertStartupConfig, missingStartupSettings, setStartupProblems } from "./assertStartupConfig";
+
+/** Set by the serverless bundle (build/api.cjs), as in server.ts */
+declare const __SERVERLESS_BUILD__: boolean | undefined;
 import { errorMessage } from "../auth/requestUser";
 
 /**
@@ -20,7 +23,7 @@ export function loadServerEnv(): void {
   if (process.env.NODE_ENV !== "production") {
     process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_dev_dummy_stripe_key_12345";
     process.env.SESSION_SECRET = process.env.SESSION_SECRET || "dev_session_secret_32bytes_long_123456789";
-    process.env.CURRENCY_API_KEY = process.env.CURRENCY_API_KEY || "dev_currency_api_key_12345";
+    // no CURRENCY_API_KEY default: without a key the currency routes use the free public rates (freeFxRates.ts)
     process.env.TAX_API_KEY = process.env.TAX_API_KEY || "dev_tax_api_key_12345";
     process.env.SYSTEM_SALT = process.env.SYSTEM_SALT || "dev_system_salt_12345";
     process.env.INVITE_SECRET = process.env.INVITE_SECRET || "dev_invite_secret_12345";
@@ -39,8 +42,16 @@ export function loadServerEnv(): void {
   });
 
   const envResult = EnvSchema.safeParse(process.env);
+  const serverless = Boolean(process.env.VERCEL) || typeof __SERVERLESS_BUILD__ !== "undefined";
   if (!envResult.success) {
     console.error("❌ Invalid environment variables:", envResult.error.format());
+    // F-29 (Codex on #1125): on Vercel a stopped process is only a crashed function; record the settings by name
+    // (the schema's failing keys plus the startup check's list) so every API call and the app's page can say so
+    if (serverless) {
+      const failing = envResult.error.issues.map(issue => String(issue.path[0] ?? '')).filter(Boolean);
+      setStartupProblems([...new Set([...failing, ...missingStartupSettings()])]);
+      return;
+    }
     process.exit(1);
   }
 
@@ -49,10 +60,12 @@ export function loadServerEnv(): void {
 
   try {
     assertStartupConfig();
+    setStartupProblems([]);
   } catch (err) {
     console.error("❌ Startup config assertion failed:", errorMessage(err));
-    if (process.env.NODE_ENV !== "test") {
-      process.exit(1);
-    }
+    // F-29: on Vercel a stopped process is only a crashed function to the person using the app; keep serving and
+    // let every API call (and the app's page) say which settings are missing. A local server still stops.
+    if (serverless) setStartupProblems(missingStartupSettings());
+    else if (process.env.NODE_ENV !== "test") process.exit(1);
   }
 }

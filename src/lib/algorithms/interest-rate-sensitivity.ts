@@ -1,4 +1,5 @@
 import { resolveAccountRole } from '../accountUtils';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
 
 export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
@@ -56,8 +57,8 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Net Interest Gap', value: `$${(gap / 100).toLocaleString()}` },
-        { label: 'Net Income Impact (Annualized)', value: `$${(nmiImpact / 100).toLocaleString()}`, color: impactColor, trend: impactTrend }
+        { label: 'Net Interest Gap', value: `${formatCurrency(gap, ctx.reportingCurrency)}` },
+        { label: 'Net Income Impact (Annualized)', value: `${formatCurrency(nmiImpact, ctx.reportingCurrency)}`, color: impactColor, trend: impactTrend }
       ],
       charts: [
         {
@@ -69,8 +70,8 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `The entity has a Net Interest Gap of $${(gap / 100).toLocaleString()}, meaning it is ${gap > 0 ? 'asset-sensitive' : 'liability-sensitive'}.`,
-        `A ${inputs.rateShockBps} bps (${rateShock * 100}%) parallel shift in interest rates would impact annualized Net Interest Income by $${(nmiImpact / 100).toLocaleString()}.`,
+        `The entity has a Net Interest Gap of ${formatCurrency(gap, ctx.reportingCurrency)}, meaning it is ${gap > 0 ? 'asset-sensitive' : 'liability-sensitive'}.`,
+        `A ${inputs.rateShockBps} bps (${rateShock * 100}%) parallel shift in interest rates would impact annualized Net Interest Income by ${formatCurrency(nmiImpact, ctx.reportingCurrency)}.`,
         nmiImpact < 0 ? 'Consider entering interest rate swaps or caps to hedge against rising rates on variable debt.' : 'Entity is positioned to benefit from this rate movement.'
       ]
     };

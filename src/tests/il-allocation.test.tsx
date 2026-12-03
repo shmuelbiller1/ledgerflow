@@ -32,7 +32,12 @@ test('the invoice asks for it when needed; the PDF prints it', () => {
   assert.deepEqual(typed, ['123456789'], 'digits only');
   cleanup();
   render(<AllocationNumberField customer={{}} date="2026-10-11" netCents={600000} taxCents={108000} currency="ILS" value="" onChange={() => {}} />);
-  assert.equal(screen.queryByLabelText(/Allocation number/), null, 'not for a private buyer');
+  // AR-02 (audit #1002): no VAT number recorded is an open question above the threshold, not "not needed"
+  assert.ok(screen.getByLabelText(/Allocation number/));
+  assert.match(screen.getByRole('status').textContent || '', /no VAT \(dealer\) number recorded/);
+  cleanup();
+  render(<AllocationNumberField customer={{}} date="2026-10-11" netCents={400000} taxCents={72000} currency="ILS" value="" onChange={() => {}} />);
+  assert.equal(screen.queryByLabelText(/Allocation number/), null, 'under the threshold, not needed whoever the buyer is');
   const layout = layoutDocumentPdf('invoice', { number: 'INV-9', date: '2026-10-11', status: 'sent', amountCents: 708000, items: [], metadata: { ilAllocationNumber: '123456789' } }, { name: 'Acme' }, { language: 'he' });
   assert.ok(layout.meta.some(([label, value]) => label === 'מספר הקצאה' && value === '123456789'));
 });

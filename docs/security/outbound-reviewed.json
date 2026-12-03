@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "709d8c3ad81293f703eac35d4d74d874474b6260",
+  "evidence": "SOURCE_PATTERN",
+  "note": "Every src/server file that touches a network client must import src/server/utils/safeFetch or be reviewed here with a fingerprint stamp. The SEC-5 suite fails this record on drift.",
+  "boundaryFile": "src/server/utils/safeFetch.ts",
+  "entries": [
+    {
+      "id": "src/server/services/openAiCompatibleClient.ts",
+      "fingerprint": "f23422a851ff9ddef7224f908476541edd61be912ff08072a0e6d3c43d83384a",
+      "reviewedAtRevision": "55ef958fd28752bc1fdd82355cbbd1ec5ac5021e",
+      "note": "F-26 (AI #1, 2 Dec 2026): re-reviewed after adding AbortSignal.timeout to the one fetch; same configured endpoint, same request, no new destination."
+    }
+  ],
+  "scannedFiles": 426,
+  "sinkFiles": 2,
+  "safeFetchFiles": 1
+}

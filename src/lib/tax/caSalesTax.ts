@@ -31,6 +31,8 @@ export interface CaSalesTaxRow {
 const CHECKED = '2026-10-11';
 const CRA = 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html';
 const CA = 'https://www.canada.ca/en/revenue-agency.html';
+const CRA_RATES = 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html';
+const CHECKED_CA01 = '2026-11-22';
 
 const GST_5 = (province: string, provinceName: string, note?: string): CaSalesTaxRow =>
   ({ province, provinceName, kind: 'GST', rate: 0.05, validFrom: '2008-01-01', source: CRA, checked: CHECKED, note });
@@ -53,8 +55,11 @@ export const CA_SALES_TAX: CaSalesTaxRow[] = [
 
   // HST provinces: one combined tax, the federal part included
   { province: 'ON', provinceName: 'Ontario', kind: 'HST', rate: 0.13, validFrom: '2010-07-01', source: CRA, checked: CHECKED, note: '8% provincial part on top of the 5% federal part' },
-  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016 (13% from 2010 to 2016-06-30)' },
-  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016 (13% before)' },
+  // CA-01 (audit #1002): the 13% era, from the CRA rate history (which starts at 1 Apr 2013; earlier is unknown here)
+  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, note: '13% until 30 Jun 2016' },
+  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016' },
+  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, note: '13% until 30 Jun 2016' },
+  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016' },
   { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.14, validFrom: '2013-04-01', validTo: '2016-09-30', source: CRA, checked: CHECKED, note: '14% from 1 Apr 2013' },
   { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.15, validFrom: '2016-10-01', source: CRA, checked: CHECKED, note: '15% from 1 Oct 2016' },
   { province: 'NS', provinceName: 'Nova Scotia', kind: 'HST', rate: 0.15, validFrom: '2010-07-01', validTo: '2025-03-31', source: CRA, checked: CHECKED },
@@ -74,6 +79,15 @@ export const CA_HST_PROVINCES = ['ON', 'NB', 'NL', 'NS', 'PE'];
 
 const inForce = (r: CaSalesTaxRow, date: string) => r.validFrom <= date && (!r.validTo || date <= r.validTo);
 
+/**
+ * CA-01 (audit #1002): the provinces that charge a provincial tax (HST, PST, RST or QST). On a date where
+ * none of that province's provincial rows is in force, its rate history is not in this table: the answer is
+ * unknown, never the 5% GST alone (a 2015 New Brunswick sale is 13% HST, not 5%).
+ */
+const hasProvincialTax = (rows: CaSalesTaxRow[], province: string) => rows.some(r => r.province === province && r.kind !== 'GST');
+const knownOn = (all: CaSalesTaxRow[], inForceRows: CaSalesTaxRow[], province: string) =>
+  inForceRows.length > 0 && (!hasProvincialTax(all, province) || inForceRows.some(r => r.kind !== 'GST'));
+
 /** The rows for a province/territory in force on a date. */
 export function caSalesTaxRows(province: string, date: string): CaSalesTaxRow[] {
   const code = province.toUpperCase();
@@ -84,6 +98,7 @@ export function caSalesTaxRows(province: string, date: string): CaSalesTaxRow[] 
 export function canadaVatComponents(province: string, date: string): TaxComponent[] {
   const code = province.toUpperCase();
   const rows = caSalesTaxRows(code, date);
+  if (!knownOn(CA_SALES_TAX, rows, code)) return [];
   const hst = rows.find(r => r.kind === 'HST');
   if (hst) return [{ level: 'country', name: `HST ${hst.provinceName}`, rate: hst.rate }];
   const components: TaxComponent[] = [];
@@ -109,7 +124,7 @@ export function canadaSalesTaxRateTable(rows: CaSalesTaxRow[] = CA_SALES_TAX): R
     const province = placeState(place);
     if (!province) return undefined;
     const inForceRows = rows.filter(r => r.province === province && r.validFrom <= date && (!r.validTo || date <= r.validTo));
-    if (!inForceRows.length) return undefined;
+    if (!knownOn(rows, inForceRows, province)) return undefined;
     const hst = inForceRows.find(r => r.kind === 'HST');
     if (hst) return [{ level: 'country', name: `HST ${hst.provinceName}`, rate: hst.rate }];
     const components: TaxComponent[] = [];

@@ -1,5 +1,6 @@
 /** Editable rows keep their DOM identity while users edit, append, or remove legacy lines. */
 import './helpers/dom';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 import test, { afterEach, beforeEach, describe, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -36,7 +37,7 @@ function legacyLines(): TransactionLine[] {
 }
 
 function splitTransaction(lines = legacyLines()) {
-  return makeTransaction({
+  return makeTransaction({ currency: 'USD',
     description: 'Office purchase',
     totalAmountCents: lines.reduce((sum, line) => sum + line.amountCents, 0),
     lines,
@@ -66,8 +67,8 @@ function captureDuplicateKeyErrors(context: TestContext): string[] {
 
 describe('Stable editable transaction rows', () => {
   beforeEach(() => {
+    setComponentWorkspace('owner', 'USD');
     useAuthStore.setState({
-      user: null,
       currentWorkspaceId: 'ws-1',
       workspaces: [workspace],
     });
@@ -156,7 +157,7 @@ describe('Stable editable transaction rows', () => {
   test('duplicate legacy lines in the transaction dialog retain identity while their content changes', context => {
     const errors = captureDuplicateKeyErrors(context);
     const duplicate = { accountId: expense.id, accountName: expense.name, amountCents: 1500, description: 'Office supplies' };
-    const transaction = makeTransaction({
+    const transaction = makeTransaction({ currency: 'USD',
       description: 'Office purchase',
       totalAmountCents: 3000,
       lines: [{ ...duplicate }, { ...duplicate }, { accountId: bank.id, accountName: bank.name, amountCents: -3000, description: 'Bank payment' }],
@@ -183,7 +184,7 @@ describe('Stable editable transaction rows', () => {
       { accountId: expense.id, accountName: expense.name, amountCents: 1500, description: 'Office supplies' },
       { accountId: bank.id, accountName: bank.name, amountCents: -3000, description: 'Bank payment' },
     ];
-    const transaction = makeTransaction({ description: 'Office purchase', totalAmountCents: 3000, lines });
+    const transaction = makeTransaction({ currency: 'USD', description: 'Office purchase', totalAmountCents: 3000, lines });
     let saved: { id: string; updates: Partial<Transaction> } | undefined;
     render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}} onUpdate={(id, updates) => { saved = { id, updates }; }} />);
     fireEvent.change(descriptionInputs(modalDescription)[1], { target: { value: 'Edited supplies line' } });

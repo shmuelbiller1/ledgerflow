@@ -61,7 +61,7 @@ export default function BillRetentionReportView() {
       toast.error('Choose an issued bill first.');
       return;
     }
-    const heldCents = readAmountCents(heldInput);
+    const heldCents = readAmountCents(heldInput, { currency: targetBill.currency || workspaceCurrency });
     if (heldCents === null) {
       toast.error('Enter the amount held back, for example 500.00');
       return;

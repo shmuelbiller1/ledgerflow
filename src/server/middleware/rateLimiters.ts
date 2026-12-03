@@ -11,6 +11,18 @@ export const authRateLimiter = sharedRateLimitMiddleware(
 );
 
 /**
+ * Flo's turn and memory routes (issue #1067): a per-IP burst cap in front of the shared assistant limiter,
+ * so the memory reads and turns are always limited, whichever turn limiter a test or deployment chooses.
+ */
+export const floRouteLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { status: 'error', code: 'RATE_LIMIT_EXCEEDED', message: 'Too many assistant requests. Please slow down.' },
+});
+
+/**
  * Rate limiter for public invoice views.
  * 30 views per minute per IP.
  */

@@ -48,6 +48,7 @@ import { CASH_CONVERSION_CYCLE_ALGO } from './cash-conversion-cycle';
 import { SAAS_UNIT_ECONOMICS_ALGO } from './saas-unit-economics';
 import { PROFITABILITY_HEATMAP_ALGO } from './profitability-heatmap';
 import { INTEREST_RATE_SENSITIVITY_ALGO } from './interest-rate-sensitivity';
+import { BUILT_IN_EXTENSION_MANIFESTS } from '../../extensions/manifestRegistry';
 import { CUSTOMER_CHURN_ALGO } from './customer-churn';
 import { WORKING_CAPITAL_AGING_ALGO } from './working-capital-aging';
 import { GL_DETAIL_ALGO } from './gl-detail';
@@ -137,4 +138,7 @@ export const FINANCIAL_ALGORITHMS: Record<string, AlgorithmDefinition> = {
   '1099_totals': COMPLIANCE_1099_ALGO,
   'payroll-summary': PAYROLL_SUMMARY_ALGO,
   'sales-tax-liability': SALES_TAX_LIABILITY_ALGO,
+  ...Object.fromEntries(
+    BUILT_IN_EXTENSION_MANIFESTS.flatMap(m => (m.algorithms || []).map(algo => [algo.id, algo] as const)),
+  ),
 };

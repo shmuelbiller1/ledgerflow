@@ -3,7 +3,7 @@ import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
-import { formatTzDate } from '../../lib/calendarDate';
+import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
 import { periodClosingsReady, readClosings, writeClosing } from '../services/periodClosingService';
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
@@ -40,12 +40,18 @@ const fiscalYearCloseDate = z.string().regex(ISO_DATE).refine((date) => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }, 'Closing date must be a real calendar date');
 
-/** The day after the same date one year earlier: the first day of the year ending on `closingDate`. */
+/**
+ * The first day of the fiscal year ending on `closingDate`: the day after the year before it ended.
+ * A fiscal year closes on a month end, so the year before ended on the last day of the same month one
+ * year earlier (end-of-month aware). This keeps a Feb 28 close in a year after a leap February from
+ * starting on Feb 29, which would count that day in both year-close P&Ls.
+ */
 export function fiscalYearStart(closingDate: string): string {
-  const [y, md] = [Number(closingDate.slice(0, 4)), closingDate.slice(5)];
-  const yearBefore = Date.parse(`${y - 1}-${md}T00:00:00Z`);
-  const base = Number.isNaN(yearBefore) || new Date(yearBefore).toISOString().slice(5, 10) !== md ? Date.parse(`${y - 1}-02-28T00:00:00Z`) : yearBefore;
-  return new Date(base + 86400000).toISOString().slice(0, 10);
+  const y = Number(closingDate.slice(0, 4));
+  const m = Number(closingDate.slice(5, 7));
+  // A-231: plain calendar maths, no time zone involved (the last day of the same month a year earlier, plus one day)
+  const prevYearEnd = `${y - 1}-${String(m).padStart(2, '0')}-${String(daysInMonth(y - 1, m)).padStart(2, '0')}`;
+  return addDaysYMD(prevYearEnd, 1);
 }
 
 function assertYearCloseable(closingDate: string, workspace: Record<string, unknown>): void {
@@ -84,7 +90,7 @@ type PeriodYearCloseResult = {
 };
 
 export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInput, PeriodYearCloseResult> = {
-  name: 'period.yearclose',
+  name: 'period.yearclose', apiKeyScope: 'write:workspaces',
   input: periodYearCloseInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -93,7 +99,9 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate);
     const transactions = entries as Transaction[];
-    const year = calculateNetIncome(transactions, accounts, yearStart, input.closingDate);
+    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    // CUR-1b: entries without a stored home amount convert into the books' currency, not USD
+    const year = calculateNetIncome(transactions, accounts, yearStart, input.closingDate, currency);
     const lockPeriod = Boolean(input.lockPeriod);
     let closingVersion: number | null = null;
 
@@ -112,7 +120,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       const stored = withClosing ? await readClosings(ctx.db, tx, ctx.workspaceId) : [];
       const now = new Date().toISOString();
       tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { lockDate: input.closingDate, updatedAt: now });
-      const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor);
+      const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor, currency);
       if (withSnapshot) writeSnapshot(ctx.db, tx, snapshot);
       if (withClosing) {
         closingVersion = writeClosing(ctx.db, tx, stored, {
@@ -122,15 +130,14 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       }
     }
 
-    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
     return { workspaceId: ctx.workspaceId, yearStart, closingDate: input.closingDate, lockPeriod, year, closingVersion, currency };
   },
   async preview(ctx, input) {
     assertYearCloseable(input.closingDate, ctx.workspace);
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await ctx.db.runTransaction(tx => readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate));
-    const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate);
     const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate, currency);
     const fmt = (cents: number) => minorToMajor(cents, currency).toFixed(currencyDigits(currency));
     const trapped = input.lockPeriod ? trappedDrafts(entries, ctx.workspace, input.closingDate) : 0;
     return {
@@ -175,7 +182,7 @@ export const periodBalancesRebuildInput = z.object({}).strict();
 type PeriodBalancesRebuildResult = Awaited<ReturnType<typeof rebuildSnapshotsInTransaction>> & { workspaceId: string };
 
 export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalancesRebuildInput, PeriodBalancesRebuildResult> = {
-  name: 'period.balancesrebuild',
+  name: 'period.balancesrebuild', apiKeyScope: 'write:workspaces',
   input: periodBalancesRebuildInput,
   roles: ['owner'],
   allowPlatformAdmin: true,
@@ -219,7 +226,7 @@ type PeriodFxRevaluationInput = z.output<typeof periodFxRevaluationInput>;
 type PeriodFxRevaluationResult = Awaited<ReturnType<typeof revaluateForeignBalances>>;
 
 export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevaluationInput, PeriodFxRevaluationResult> = {
-  name: 'period.fxrevaluation',
+  name: 'period.fxrevaluation', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
@@ -266,7 +273,7 @@ type PeriodFxRevaluationUndoInput = z.output<typeof periodFxRevaluationUndoInput
 type PeriodFxRevaluationUndoResult = Awaited<ReturnType<typeof undoRevaluation>>;
 
 export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRevaluationUndoInput, PeriodFxRevaluationUndoResult> = {
-  name: 'period.fxrevaluationundo',
+  name: 'period.fxrevaluationundo', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationUndoInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
@@ -309,7 +316,7 @@ type PeriodCloseInput = z.output<typeof periodCloseInput>;
 type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
 
 export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, PeriodCloseResult> = {
-  name: 'period.close',
+  name: 'period.close', apiKeyScope: 'write:workspaces',
   input: periodCloseInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodCloseInput) {
@@ -356,7 +363,7 @@ type PeriodReopenInput = z.output<typeof periodReopenInput>;
 type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
 
 export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, PeriodReopenResult> = {
-  name: 'period.reopen',
+  name: 'period.reopen', apiKeyScope: 'write:workspaces',
   input: periodReopenInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodReopenInput) {
@@ -390,7 +397,7 @@ type PeriodUnlockInput = z.output<typeof periodUnlockInput>;
 type PeriodUnlockResult = Awaited<ReturnType<typeof partialUnlock>>;
 
 export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, PeriodUnlockResult> = {
-  name: 'period.unlock',
+  name: 'period.unlock', apiKeyScope: 'write:workspaces',
   input: periodUnlockInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodUnlockInput) {
@@ -420,7 +427,7 @@ export const periodRelockInput = z.object({}).strict();
 type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
-  name: 'period.relock',
+  name: 'period.relock', apiKeyScope: 'write:workspaces',
   input: periodRelockInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx) {
@@ -464,7 +471,7 @@ type PeriodSignOffInput = z.output<typeof periodSignOffInput>;
 type PeriodSignOffResult = Awaited<ReturnType<typeof signOff>>;
 
 export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, PeriodSignOffResult> = {
-  name: 'period.signoff',
+  name: 'period.signoff', apiKeyScope: 'write:workspaces',
   input: periodSignOffInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: PeriodSignOffInput) {
@@ -507,7 +514,7 @@ type PeriodCloseStepsInput = z.output<typeof periodCloseStepsInput>;
 type PeriodCloseStepsResult = Awaited<ReturnType<typeof saveCloseSteps>>;
 
 export const periodCloseStepsCommand: CommandDefinition<typeof periodCloseStepsInput, PeriodCloseStepsResult> = {
-  name: 'period.closesteps',
+  name: 'period.closesteps', apiKeyScope: 'write:workspaces',
   input: periodCloseStepsInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: PeriodCloseStepsInput) {
@@ -556,7 +563,7 @@ type PeriodDepreciationInput = z.output<typeof periodDepreciationInput>;
 type PeriodDepreciationResult = Awaited<ReturnType<typeof runDepreciation>>;
 
 export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciationInput, PeriodDepreciationResult> = {
-  name: 'period.depreciation',
+  name: 'period.depreciation', apiKeyScope: 'write:workspaces',
   input: periodDepreciationInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: PeriodDepreciationInput) {

@@ -13,6 +13,7 @@ import {
 import { motion } from 'motion/react';
 import { aiService } from '../../services/aiService';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -55,7 +56,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
         queryText, 
         businessContext, 
         accounts.map(a => a.name), 
-        uniqueProjects
+        uniqueProjects,
+        useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       const criteria = resolved || {};
       
@@ -128,7 +130,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  />
                  <div className="flex items-center gap-3 mt-3">
                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.8)]" />
-                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
+                   <span className="text-xs font-black text-white/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
                  </div>
                </div>
             </div>
@@ -137,7 +139,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
               <button 
                 type="submit"
                 disabled={!query.trim() || isProcessing}
-                className="px-8 h-14 bg-indigo-600 text-white rounded-[32px] text-[10px] font-black uppercase tracking-widest hover:bg-indigo-500 transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
+                className="px-8 h-14 bg-indigo-600 text-white rounded-[32px] text-xs font-black uppercase tracking-widest hover:bg-indigo-500 transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
                aria-label="Zap action">
                 {isProcessing ? "Processing..." : "Run Analysis"}
                 <Zap aria-hidden="true" size={14} />
@@ -147,7 +149,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Compare current period vs prior period")}
-                   className="text-[10px] font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Compare Period"
                  >
                    Compare Period
@@ -155,7 +157,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Scan transactions for anomalies and outliers")}
-                   className="text-[10px] font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Anomaly Sweep"
                  >
                    Anomaly Sweep
@@ -166,7 +168,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
 
           <div className="grid grid-cols-2 gap-10 relative z-10">
             <div className="space-y-6">
-              <h2 className="text-[10px] font-black text-white/20 uppercase tracking-widest truncate">Command History</h2>
+              <h2 className="text-xs font-black text-white/20 uppercase tracking-widest truncate">Command History</h2>
               <div className="space-y-3">
                 {history.length > 0 ? history.map(h => (
                   <button 
@@ -178,13 +180,13 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                     <History aria-hidden="true" size={14} className="text-white/20" />
                   </button>
                 )) : (
-                  <p className="text-[11px] font-bold text-white/20 italic">No previous executions detected.</p>
+                  <p className="text-xs font-bold text-white/20 italic">No previous executions detected.</p>
                 )}
               </div>
             </div>
 
             <div className="space-y-6">
-               <h2 className="text-[10px] font-black text-white/20 uppercase tracking-widest truncate">System Shortcuts</h2>
+               <h2 className="text-xs font-black text-white/20 uppercase tracking-widest truncate">System Shortcuts</h2>
                <div className="grid grid-cols-1 gap-3">
                  {[
                    { label: "Analyze High-Value Outflow", icon: AlertCircle, color: 'text-rose-400' },
@@ -199,7 +201,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                    >
                      <div className="flex items-center gap-4">
                        <item.icon size={16} className={item.color} />
-                       <span className="text-[10px] font-black text-white/80 uppercase tracking-widest">{item.label}</span>
+                       <span className="text-xs font-black text-white/80 uppercase tracking-widest">{item.label}</span>
                      </div>
                      <ArrowRight aria-hidden="true" size={14} className="text-white/20 group-hover:text-indigo-400 transition-colors" />
                    </button>

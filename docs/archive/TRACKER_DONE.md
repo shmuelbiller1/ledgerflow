@@ -1242,3 +1242,52 @@
   from the caller when it's known (`formatTzDate(d, workspace.timezone)`).
 - Done when: `grep -rn "getLocalDateIso" src` → nothing; all tests pass.
 
+
+## Finished items, moved 29 Nov 2026 by AI #1 (nothing deleted; grouped by section)
+
+
+### From: SECTION C — PERFORMANCE & COST
+- [x] C-15 Date windows not needed at launch sizes: documents load once asked (caps 10,000 with the banner) and changes are fetched incrementally; true date windows come with server-side balances (L-123) — ✅ 17 Nov cleanup (Claude): commit `9f464ad2` Codex: C-14 and C-15 ticked; next tasks C-16…C-23 (about a day of work
+
+### From: SECTION L — OPERATIONS & TRUST
+- [x] L-123 Later: balances and reports need every entry in the browser. Move them to the server (opening balances per closed year) so the browser can load only open years (with C-19) — ✅ 29 Nov check (AI #1): steps merged through PR #602 (browser loads only open years)
+
+### From: SECTION M — ENTITIES
+- [x] M-21 Standard costing — step 1 (8 Nov): an item can carry a standard cost (Inventory list, edit in place) and shows how far its actual average cost is from it (`src/lib/standardCost.ts`, `standard-cost.test.ts`); nothing posts differently. **Step 2 built 22 Nov:** a workspace setting turns standard-cost posting on (`workspace.standardcosting`, with the purchase-price variance account, off by default per FOR_YOU #54); a bill's Inventory line then posts the units at qty × standard and the difference (actual − standard) to the variance account (`planStandardReceipt` in `src/lib/billStock.ts`, wired into `billPosting.ts`), the stock comes in at the standard (`metadata.stockIn` carries the standard values), the sale relieves at the standard (`planInvoiceCogs` with `postAtStandard`), and the inventory report values the stock at the standard (`computeInventoryValuation`). Tests: `m21-step2-standard-posting.test.ts` (hand-worked figures, parity with the setting off, the setting command) and a database test in `m21-step2-standard-post-db.test.ts`. **Review (22 Nov, PR #1009):** the on-transition refuses while stock is on hand off-standard; each labelled inventory line posts its own standard value; a vendor return credits Inventory at standard and reverses the variance; the actual cost is kept beside the standard; a zero standard is not a standard.
+
+### From: SECTION T — TAX DEPTH
+- [x] T-08 Late changes: changes after filing are shown box by box with the difference to report; carrying them into the next return automatically is later — built: the filed copy's boxes (kept by `tax.file` since CON-4b) are compared with the same boxes recomputed now on the Tax return screen (`TaxLiabilityView`) and on the US quarter and Israel month journeys (`Since filed` column, box by box with the delta; a partial data run claims nothing). Tests: `t08-late-changes.test.ts` (hand-worked figures), the two journey view tests, and a database test in `con4b-il-return-registration.test.tsx`. The "carry into the next return automatically" half remains later, as the row says.
+
+### From: SECTION W — INVENTORY DEPTH
+- [x] W-08 Backorder + drop-ship — **backorders done 10 Oct**: Reports → Backorders: sales orders' item lines still to deliver, oldest order first, against stock on hand (what each takes from stock and what it is short), and each short item in all with what is on order from vendors and what is still to buy; read-only (`src/lib/backorders.ts`, `BackordersReportView.tsx`; tests `backorders.test.tsx`). **Drop-ship built 22 Nov**: a sales order line marked drop-ship (`dropShip` on the estimate line) is bought from a vendor and shipped straight to the customer — `estimate.dropship` places one vendor purchase order from the order's drop-ship lines (`src/server/commands/estimates.ts`, numbering via `nextPoNumber`, PO items carry no item, the order records `metadata.dropShipPoId`); the bill made from the PO and the invoice made from the order post as today and move no stock, because those lines carry no item (`orderPartInvoice`/`convertEstimateToInvoice` drop the item on drop-ship lines; `billLinesFromOrder` emits no `itemId`). Tests: `w08-dropship.test.ts` (command through the router with worked figures, refusals, and the no-stock-move assertions). **Review (22 Nov, PR #1009):** the PO keeps the quote's currency; drop-ship lines are excluded from the delivery path; the PO's server-written `metadata` is allowlisted + immutable.
+
+### From: SECTION BF — ITEMS · PRICING · STOCK
+- [x] BF-03 Item bundles *(model A-19; picking a bundle on an invoice line adds its parts — AI #9, PR #660, 11 Nov)*
+- [x] BF-04 Landed cost on receipt *(done as EG-6: `landedCostService.ts`, posted and undone from Reports → Landed cost; ticked by AI #9, 11 Nov)*
+
+### From: SECTION BH–BP — CURRENCY · COMPLIANCE · OPS
+- [x] BP-06 Load tests — ✅ 17 Nov code check (Claude): `load-test.ts` / `load/`
+
+### From: SECTION CA–CG — FROM 12 OPEN-SOURCE PRODUCTS
+- [x] CA-16 Item tax template — ✅ 17 Nov cleanup (Claude): commit `57fcbd6a` A-7 CA-16 item default tax code: an item fills its tax code on an invo
+- [x] CC-16 System log — ✅ 17 Nov code check (Claude): `admin/AuditLogViewer.tsx`
+- [x] CF-01 Timesheet entity — ✅ 17 Nov code check (Claude): `collaboration/TimeView.tsx`
+- [x] CF-07 Comments on customer / project — ✅ 17 Nov code check (Claude): `noteLog` on the party page (`PartyProfilePanel.tsx`)
+- [x] CG-02 Unit of measure — ✅ 17 Nov code check (Claude): `measurementUnit` on items (Inventory)
+- [x] CG-03 Payment method entity — ✅ 17 Nov code check (Claude): `settings/PaymentTypesSettings.tsx`
+
+### From: Issues and connections (18 Oct)
+- [x] ISS-130 *(AI #9, merged #259; DB change applied by the owner 21 Oct; issue closed 10 Nov)* Inventory unit-cost edits change stock value without a ledger posting (issue #130): cost changes on stock in hand go through a balanced revaluation entry, or are refused.
+- [x] CON-2 *(AI #9; merged with review #241; ticked 11 Nov)* US nexus watch (138) on a screen from posted invoices, for the supported states.
+- [x] DIM-2 *(→ AI #9 from 20 Oct)* Stock moves keep where an item came from (vendor/bill/receipt line) and where it went (customer, project, label) — with issue #132 / P2-36. — ✅ 29 Nov check (AI #1): phases 1–4 merged in PRs #276, #277
+
+### From: Integrity follow-up of 18 Oct (owner's request; independent AI examination at 507d3cc)
+- [x] INT-6 *(merged #284; ticked 11 Nov) (AI #9, PR open, ai9/INT-6: the pay link keys on invoice + amount due, the subscription checkout on workspace + plan + price + current subscription; test `int6-checkout-idempotency.test.ts` with a mocked Stripe)* Stripe Checkout session creation (publicInvoiceRoutes, billingRoutes) sends an idempotency key per invoice + amount, so a double click cannot open two payable sessions.
+- [x] INT-7 *(merged #286; ticked 11 Nov) (AI #9, PR #286: the rest above what is due is the customer's credit in Customer Deposits, flagged `refundReview`, with a notice; A/R never negative; test `int7-online-overpayment.test.ts`)* An online payment arriving for an invoice already paid in full is recorded as an overpayment (customer credit) and flagged for refund review — never silently applied twice. (From the owner's "exactly-once impossibility" exam, 18 Oct: we rely on Stripe Checkout + webhook event ids, which already avoids the impossible case.)
+
+### From: AI #2 launch-readiness batch — 26 Oct 2026
+- [x] **C-86** report scheduling: weekly/monthly schedules are stored and sent; the day is chosen (weekly Monday–Sunday, monthly 1st–28th; AI #9, PR #665).
+
+### From: Flo agent-first (issue #1067, 29 Nov)
+- [x] FLO-1 Shared US tax service: cache → free OpenTaxRate (no key) → paid key as a budgeted backup; typed parser, taxability review, single-flight, Retry-After (PR #1069).
+- [x] FLO-2 Flo read-only `lookup_us_sales_tax` tool on the same service and limits (PR #1069).

@@ -86,4 +86,22 @@ describe('A-189 Israeli annual summary per customer & vendor', () => {
     assert.equal(screen.queryByText('515987654'), null, 'Full TIN must never render unmasked');
     assert.ok(screen.getByText('1 missing of 1'));
   });
+
+  test('Codex #1062: a customer with a required case and a mixed-tax case to review shows both', () => {
+    const customers = [{ id: 'c1', uid: 'u1', workspaceId: 'ws1', name: 'Carmel Tech Ltd', email: '', phone: '', status: 'active' as const, balanceCents: 0, createdAt: '2026-01-01', metadata: { vatNumber: '515987654' } }];
+    const invoice = (id: string, amountCents: number, taxAmountCents: number) => ({
+      id, uid: 'u1', workspaceId: 'ws1', customerId: 'c1', customerName: 'Carmel Tech Ltd', number: id, date: '2026-07-15', dueDate: '2026-08-15',
+      amountCents, taxAmountCents, currency: 'ILS', status: 'sent' as const, items: [], createdAt: '2026-07-15',
+    });
+    // ₪10,000 net at 18%: required (no number recorded); ₪6,000 net with ₪180 VAT: part zero-rated, to review
+    const invoices = [invoice('INV-1', 1_180_000, 180_000), invoice('INV-2', 618_000, 18_000)];
+    const out = computeIsraeliAnnualSummary({ year: 2026, baseCurrency: 'ILS', customers, vendors: [], invoices, creditNotes: [], bills: [], vendorCredits: [], payments: [] });
+    assert.equal(out.customers[0].allocationMissingCount, 1);
+    assert.equal(out.customers[0].allocationOpenCount, 1);
+    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: null } as never);
+    useLedgerStore.setState({ customers, vendors: [], invoices, creditNotes: [], bills: [], vendorCredits: [], payments: [] } as never);
+    render(<IsraeliAnnualPartySummaryView />);
+    assert.ok(screen.getByText('1 missing of 1'));
+    assert.ok(screen.getByText(/1 to check \(a fact is missing or the invoice is part zero-rated\)/), 'the review case is not hidden by the required one');
+  });
 });

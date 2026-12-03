@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { currencyDigits } from './currencyMinorUnits';
+import { currencyDigits, openBooksCurrency } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 
@@ -41,14 +41,9 @@ export const MONEY_LOCALES = [
 ] as const;
 
 /** The decimals amounts in this currency are stored and shown with (BM-04: src/lib/currencyMinorUnits.ts). */
-export function getCurrencyFractionDigits(currency?: string): number {
-  return currencyDigits(currency);
-}
+export const getCurrencyFractionDigits: (currency?: string) => number = currencyDigits;
 
-export function getCurrencyDivisor(currency?: string): number {
-  const digits = getCurrencyFractionDigits(currency);
-  return Math.pow(10, digits);
-}
+export const getCurrencyDivisor = (currency?: string): number => 10 ** currencyDigits(currency);
 
 /**
  * Pure explicit-context currency formatter for backend and pure domain callers.
@@ -63,14 +58,7 @@ export function formatMoney(
   return moneyText(cents, targetCurrency, getCurrencyFractionDigits(targetCurrency), moneyDisplay);
 }
 
-function readWindowBaseCurrency(): string {
-  try {
-    const win = typeof window !== 'undefined' ? (window as Window & { __ledgerBaseCurrency?: string }) : undefined;
-    return win?.__ledgerBaseCurrency || 'USD';
-  } catch {
-    return 'USD';
-  }
-}
+const readWindowBaseCurrency = openBooksCurrency;
 
 /** Numeric chart value in the same major units as formatCurrency; never parse display text. */
 export function currencyChartValue(cents: number, currency?: string): number {
@@ -97,8 +85,9 @@ export function formatDollars(
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const safeDollars = (dollars === undefined || dollars === null || Number.isNaN(dollars)) ? 0 : dollars;
-  const divisor = getCurrencyDivisor(currency);
-  return formatCurrency(safeDollars * divisor, currency, moneyDisplay);
+  const targetCurrency = currency || readWindowBaseCurrency();
+  const divisor = getCurrencyDivisor(targetCurrency);
+  return formatCurrency(safeDollars * divisor, targetCurrency, moneyDisplay);
 }
 
 /**
@@ -116,21 +105,28 @@ export function formatSignedAmount(
 }
 
 /**
- * Accurately formats a cents value into a string representing decimal dollars without binary float issues.
- * Used for CSV exports. Example: 1005 -> "10.05"
+ * Accurately formats minor units as a plain decimal string without binary float issues, for CSV exports
+ * and amount inputs. Example: 1005 -> "10.05". MU-01: with a currency, its own minor-unit exponent is
+ * used (JPY 1005 -> "1005", KWD 1005 -> "1.005"); without one, cents. NaN, null and -0 read as 0;
+ * Infinity is refused (AF-010-F6): it is never a real amount, and writing it out would put a wrong figure
+ * in an export.
  */
-export function formatDecimal(cents: number): string {
-  if (cents === null || cents === undefined || Number.isNaN(cents)) return '0.00';
-  const isNegative = cents < 0;
-  const absCents = Math.abs(Math.round(cents));
-  const dollars = Math.floor(absCents / 100);
-  const remainder = absCents % 100;
-  return `${isNegative && absCents > 0 ? '-' : ''}${dollars}.${remainder.toString().padStart(2, '0')}`;
+export function formatDecimal(cents: number, currency?: string | null): string {
+  const digits = currencyDigits(currency); // 2 when no currency is given
+  // NaN, null and -0 read as 0; BigInt throws a RangeError for Infinity and never writes exponent form.
+  const n = BigInt(Math.round(cents) || 0);
+  const text = `${n < 0 ? -n : n}`.padStart(digits + 1, '0');
+  return (n < 0 ? '-' : '') + (digits ? text.slice(0, -digits) + '.' + text.slice(-digits) : text);
 }
 
-/** Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made plain. */
+/**
+ * Amount text as typed or pasted: direction marks dropped (he-IL money text carries them), no-break spaces made
+ * plain, and Arabic-Indic / Persian digits read as the digits they are (AF-010-F4: '١٢٣٫٤٥' is 123.45, never 0),
+ * with the Arabic decimal and thousands separators as '.' and ','.
+ */
 function plainAmountText(val: string): string {
-  return String(val).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\u2019/g, "'").trim();
+  return String(val).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\u2019/g, "'")
+    .replace(/[٠-٬۰-۹]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]).trim(); // U+0660–U+066C, U+06F0–U+06F9
 }
 
 /** Whether the books' money locale (or the browser's) writes the decimal with a comma, as de-DE and fr-FR do. */
@@ -197,11 +193,12 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
  * `opts.currency` scales by the currency's minor-unit exponent (MU-01); without it, cents.
  */
 export function readAmountCents(val: string | null | undefined, opts: { locale?: string; currency?: string } = {}): number | null {
-  if (val == null || !String(val).trim() || !isAmountText(String(val), { complete: true, locale: opts.locale })) return null;
-  const letters = plainAmountText(String(val)).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
+  const text = val == null ? '' : String(val);
+  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale })) return null;
+  const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
   if (letters.some(w => w.length !== 3)) return null;
   try {
-    return parseAmountToCents(String(val), opts);
+    return parseAmountToCents(text, opts);
   } catch {
     return null;
   }

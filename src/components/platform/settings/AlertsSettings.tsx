@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { alertSettingsProblem, DEFAULT_CLOSE_REMINDER_DAY, type AlertSettings } from '../../../lib/bookAlerts';
-import { formatCurrency, readAmountCents } from '../../../lib/utils';
+import { formatCurrency, minorToMajor, readAmountCents } from '../../../lib/utils';
 
 /**
  * Settings → Alerts (S-08, S-10, S-11): what the nightly check tells owners and accountants about
@@ -29,7 +29,7 @@ export default function AlertsSettings() {
   const [remind, setRemind] = useState(savedDay !== null);
   const [day, setDay] = useState(String(savedDay ?? DEFAULT_CLOSE_REMINDER_DAY));
   const [cashOn, setCashOn] = useState(saved.cashLowCents !== undefined && saved.cashLowCents !== null);
-  const [cash, setCash] = useState(saved.cashLowCents ? String(saved.cashLowCents / 100) : '');
+  const [cash, setCash] = useState(saved.cashLowCents ? String(minorToMajor(saved.cashLowCents, currency)) : '');
   const [budgets, setBudgets] = useState(saved.budgetAlerts !== false);
   const [busy, setBusy] = useState(false);
 
@@ -37,10 +37,10 @@ export default function AlertsSettings() {
     if (!workspace?.id) return;
     const alerts: AlertSettings = {
       closeReminderDay: remind ? Number(day) : null,
-      cashLowCents: cashOn ? readAmountCents(cash) ?? Number.NaN : null,
+      cashLowCents: cashOn ? readAmountCents(cash, { currency }) ?? Number.NaN : null,
       budgetAlerts: budgets,
     };
-    if (cashOn && (!cash.trim() || readAmountCents(cash) === null)) { toast.error('Enter the cash amount to be told about'); return; }
+    if (cashOn && (!cash.trim() || readAmountCents(cash, { currency }) === null)) { toast.error('Enter the cash amount to be told about'); return; }
     const problem = alertSettingsProblem(alerts);
     if (problem) { toast.error(problem); return; }
     setBusy(true);

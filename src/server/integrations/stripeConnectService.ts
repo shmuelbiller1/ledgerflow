@@ -1,0 +1,638 @@
+/**
+ * Stripe Connect business onboarding & payout/charge sync adapter (`#1073 §3 INT-1`).
+ */
+import type { Firestore } from '../db/firestore';
+import { guardEffect } from '../services/sandboxEffects';
+import { getStripe, type Stripe } from '../services/stripeService';
+import { ingestExternalRecordViaCommand } from './commandIngestion';
+import {
+  disconnectIntegrationConnection,
+  getIntegrationCredentials,
+  listIntegrationConnections,
+  markConnectionReauthRequired,
+  upsertIntegrationConnection,
+  type PublicIntegrationConnection,
+} from './connectionVault';
+import { findExternalEntityLink } from './externalLinks';
+import {
+  registerInboundWebhookProcessor,
+  type InboundWebhookContext,
+  type InboundWebhookProcessor,
+} from './inboundWebhookGateway';
+import {
+  hasIntegrationSyncAdapter,
+  registerIntegrationSyncAdapter,
+  type ExternalSyncItem,
+  type IntegrationSyncAdapter,
+} from './syncEngine';
+import { quarantineSyncException } from './syncQuarantine';
+
+export interface StripeConnectClientLike {
+  accounts: {
+    create(params: Stripe.AccountCreateParams): Promise<{
+      id: string;
+      charges_enabled?: boolean;
+      payouts_enabled?: boolean;
+      details_submitted?: boolean;
+      default_currency?: string | null;
+      business_profile?: { name?: string | null } | null;
+    }>;
+    retrieve(accountId: string): Promise<{
+      id: string;
+      charges_enabled?: boolean;
+      payouts_enabled?: boolean;
+      details_submitted?: boolean;
+      default_currency?: string | null;
+      requirements?: { disabled_reason?: string | null } | null;
+      business_profile?: { name?: string | null } | null;
+    }>;
+  };
+  accountLinks: {
+    create(params: Stripe.AccountLinkCreateParams): Promise<{ url: string; expires_at: number }>;
+  };
+  balanceTransactions?: {
+    list(
+      params: { limit: number; starting_after?: string },
+      options?: { stripeAccount?: string },
+    ): Promise<{
+      data: Array<{
+        id: string;
+        amount: number;
+        fee: number;
+        net: number;
+        currency: string;
+        created: number;
+        type: string;
+        status?: string;
+        description?: string | null;
+      }>;
+      has_more: boolean;
+    }>;
+  };
+}
+
+let stripeConnectClientOverride: StripeConnectClientLike | null = null;
+
+export function setStripeConnectClientForTests(client: StripeConnectClientLike | null): void {
+  stripeConnectClientOverride = client;
+}
+
+function resolveStripeClient(explicit?: StripeConnectClientLike): StripeConnectClientLike {
+  return explicit ?? stripeConnectClientOverride ?? (getStripe() as unknown as StripeConnectClientLike);
+}
+
+function httpErr(message: string, status: number, code: string, cause?: unknown): Error {
+  return Object.assign(new Error(message), { status, code, ...(cause !== undefined ? { cause } : {}) });
+}
+
+function asObj(v: unknown): Record<string, unknown> {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+function assertSafeRedirectUrl(rawUrl: string, fieldName: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (err) {
+    throw httpErr(`${fieldName} must be a valid URL`, 400, 'INVALID_INPUT', err);
+  }
+  const localHttp = parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+  if (parsed.protocol !== 'https:' && !localHttp) {
+    throw httpErr(`${fieldName} must use HTTPS`, 400, 'INVALID_INPUT');
+  }
+  return parsed.toString();
+}
+
+function summarizeAccount(acct: {
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
+  default_currency?: string | null;
+  business_profile?: { name?: string | null } | null;
+}) {
+  return {
+    chargesEnabled: Boolean(acct.charges_enabled),
+    payoutsEnabled: Boolean(acct.payouts_enabled),
+    detailsSubmitted: Boolean(acct.details_submitted),
+    defaultCurrency: acct.default_currency ? acct.default_currency.toUpperCase() : null,
+    businessName: acct.business_profile?.name ?? null,
+  };
+}
+
+async function loadSavedCredentials(db: Firestore, workspaceId: string, connectionId?: string) {
+  if (!connectionId) return undefined;
+  return getIntegrationCredentials(db, workspaceId, connectionId)
+    .then(r => r.credentials)
+    .catch(() => undefined);
+}
+
+async function resolveOwnerUid(db: Firestore, connection: { workspaceId: string; createdBy?: string }): Promise<string> {
+  const wsSnap = await db.collection('workspaces').doc(connection.workspaceId).get();
+  const uid = wsSnap.data()?.uid;
+  return typeof uid === 'string' && uid ? uid : connection.createdBy || 'system:stripe-webhook';
+}
+
+function buildPayoutSyncItem(opts: {
+  workspaceId: string;
+  payoutId: string;
+  amountCents: number;
+  currency: string;
+  dateIso: string;
+  description: string;
+  clearingAccountId: string;
+  payoutBankAccountId: string;
+}): ExternalSyncItem {
+  const { workspaceId, payoutId, amountCents, currency, dateIso, description, clearingAccountId, payoutBankAccountId } = opts;
+  return {
+    entityType: 'transaction',
+    externalId: payoutId,
+    externalVersion: 'paid',
+    commandName: 'journal.create',
+    input: {
+      transaction: {
+        workspaceId,
+        date: dateIso,
+        description,
+        currency,
+        totalAmountCents: amountCents,
+        status: 'completed',
+        type: 'actual',
+        lines: [
+          { accountId: payoutBankAccountId, amountCents, description },
+          { accountId: clearingAccountId, amountCents: -amountCents, description },
+        ],
+      },
+    },
+    diagnosticPayload: {
+      kind: 'stripe_payout',
+      payoutId,
+      amountCents,
+      amount: amountCents,
+      currency,
+      date: dateIso,
+      description,
+    },
+  };
+}
+
+export interface StartStripeConnectOnboardingInput {
+  workspaceId: string;
+  actorUid: string;
+  returnUrl: string;
+  refreshUrl: string;
+  country?: string;
+  businessEmail?: string;
+  displayName?: string;
+  cashAccountId?: string;
+  revenueAccountId?: string;
+  feeAccountId?: string;
+  now?: () => Date;
+}
+
+export interface StartStripeConnectOnboardingResult {
+  connection: PublicIntegrationConnection;
+  onboardingUrl: string;
+  expiresAt: string;
+}
+
+export async function startStripeConnectOnboarding(
+  db: Firestore,
+  input: StartStripeConnectOnboardingInput,
+  deps: { stripe?: StripeConnectClientLike } = {},
+): Promise<StartStripeConnectOnboardingResult> {
+  const returnUrl = assertSafeRedirectUrl(input.returnUrl, 'returnUrl');
+  const refreshUrl = assertSafeRedirectUrl(input.refreshUrl, 'refreshUrl');
+  const country = (input.country ?? 'US').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) throw httpErr('country must be a 2-letter ISO code', 400, 'INVALID_INPUT');
+
+  guardEffect({ kind: 'integration', action: 'stripe.connect.onboard', target: input.workspaceId }, db);
+
+  const stripe = resolveStripeClient(deps.stripe);
+  const existingStripe = (await listIntegrationConnections(db, input.workspaceId)).find(
+    c => c.provider === 'stripe' && c.status !== 'disconnected' && c.externalAccountId,
+  );
+
+  const acct = existingStripe?.externalAccountId
+    ? await stripe.accounts.retrieve(existingStripe.externalAccountId)
+    : await stripe.accounts.create({
+        type: 'express',
+        country,
+        ...(input.businessEmail ? { email: input.businessEmail } : {}),
+        capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+        metadata: { workspaceId: input.workspaceId },
+      });
+  const connectedAccountId = acct.id;
+  const summary = summarizeAccount(acct);
+  const link = await stripe.accountLinks.create({
+    account: connectedAccountId,
+    refresh_url: refreshUrl,
+    return_url: returnUrl,
+    type: 'account_onboarding',
+  });
+
+  const existingCredentials = await loadSavedCredentials(db, input.workspaceId, existingStripe?.id);
+  const connection = await upsertIntegrationConnection(db, {
+    workspaceId: input.workspaceId,
+    connectionId: existingStripe?.id,
+    provider: 'stripe',
+    displayName: input.displayName?.trim() || existingStripe?.displayName || summary.businessName || `Stripe (${connectedAccountId})`,
+    externalAccountId: connectedAccountId,
+    status: summary.chargesEnabled && summary.detailsSubmitted ? 'connected' : 'pending_auth',
+    scopes: ['stripe.connect.express', 'read_balance_transactions'],
+    credentials: { ...existingCredentials, extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId } },
+    metadata: {
+      ...((existingStripe?.metadata ?? {}) as Record<string, string | number | boolean | null>),
+      connectType: 'express',
+      country,
+      chargesEnabled: summary.chargesEnabled,
+      payoutsEnabled: summary.payoutsEnabled,
+      detailsSubmitted: summary.detailsSubmitted,
+      defaultCurrency: summary.defaultCurrency,
+      ...(input.cashAccountId ? { cashAccountId: input.cashAccountId } : {}),
+      ...(input.revenueAccountId ? { revenueAccountId: input.revenueAccountId } : {}),
+      ...(input.feeAccountId ? { feeAccountId: input.feeAccountId } : {}),
+    },
+    actorUid: input.actorUid,
+    now: input.now,
+  });
+
+  return { connection, onboardingUrl: link.url, expiresAt: new Date(link.expires_at * 1000).toISOString() };
+}
+
+export async function refreshStripeConnectStatus(
+  db: Firestore,
+  input: { workspaceId: string; connectionId: string; actorUid: string; now?: () => Date },
+  deps: { stripe?: StripeConnectClientLike } = {},
+): Promise<{ connection: PublicIntegrationConnection }> {
+  guardEffect({ kind: 'integration', action: 'stripe.connect.refresh', target: input.connectionId }, db);
+
+  const current = (await listIntegrationConnections(db, input.workspaceId)).find(
+    c => c.id === input.connectionId && c.provider === 'stripe',
+  );
+  if (!current?.externalAccountId) {
+    throw httpErr('Stripe Connect connection not found in this workspace', 404, 'NOT_FOUND');
+  }
+
+  const retrieved = await resolveStripeClient(deps.stripe).accounts.retrieve(current.externalAccountId);
+  const summary = summarizeAccount(retrieved);
+  const disabledReason = retrieved.requirements?.disabled_reason ?? null;
+  const existingCredentials = await loadSavedCredentials(db, input.workspaceId, current.id);
+
+  const connection = await upsertIntegrationConnection(db, {
+    workspaceId: input.workspaceId,
+    connectionId: current.id,
+    provider: 'stripe',
+    displayName: current.displayName,
+    externalAccountId: current.externalAccountId,
+    status: disabledReason ? 'reauth_required' : summary.chargesEnabled && summary.detailsSubmitted ? 'connected' : 'pending_auth',
+    scopes: current.scopes,
+    credentials: {
+      ...existingCredentials,
+      extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId: current.externalAccountId },
+    },
+    metadata: {
+      ...current.metadata,
+      chargesEnabled: summary.chargesEnabled,
+      payoutsEnabled: summary.payoutsEnabled,
+      detailsSubmitted: summary.detailsSubmitted,
+      defaultCurrency: summary.defaultCurrency,
+      disabledReason,
+    },
+    actorUid: input.actorUid,
+    now: input.now,
+  });
+
+  return { connection };
+}
+
+export function createStripeConnectSyncAdapter(
+  deps: { stripe?: StripeConnectClientLike } = {},
+): IntegrationSyncAdapter {
+  return {
+    async pullPage({ connection, cursor, pageSize }) {
+      const stripe = resolveStripeClient(deps.stripe);
+      const connectedAccountId = connection.externalAccountId;
+      if (!stripe.balanceTransactions || !connectedAccountId) {
+        return { records: [], nextCursor: cursor, hasMore: false };
+      }
+      const meta = connection.metadata ?? {};
+      const cashAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId : '';
+      const revenueAccountId = typeof meta.revenueAccountId === 'string' ? meta.revenueAccountId : '';
+      const feeAccountId = typeof meta.feeAccountId === 'string' ? meta.feeAccountId : '';
+      if (!cashAccountId || !revenueAccountId) {
+        throw httpErr(
+          'Configure cashAccountId and revenueAccountId on the Stripe connection before syncing',
+          400,
+          'MISSING_STRIPE_ACCOUNT_MAPPING',
+        );
+      }
+
+      const page = await stripe.balanceTransactions.list(
+        { limit: pageSize, ...(cursor ? { starting_after: cursor } : {}) },
+        { stripeAccount: connectedAccountId },
+      );
+
+      const records: ExternalSyncItem[] = [];
+      for (const btxn of page.data) {
+        if ((btxn.type !== 'charge' && btxn.type !== 'payment') || btxn.amount === 0) continue;
+        const dateIso = new Date(btxn.created * 1000).toISOString().slice(0, 10);
+        const currency = btxn.currency.toUpperCase();
+        const description = btxn.description?.trim() || `Stripe ${btxn.type} ${btxn.id}`;
+        const lines =
+          btxn.fee !== 0 && feeAccountId
+            ? [
+                { accountId: cashAccountId, amountCents: btxn.net, description },
+                { accountId: feeAccountId, amountCents: btxn.fee, description: `Stripe fee (${btxn.id})` },
+                { accountId: revenueAccountId, amountCents: -btxn.amount, description },
+              ]
+            : [
+                { accountId: cashAccountId, amountCents: btxn.net, description },
+                { accountId: revenueAccountId, amountCents: -btxn.net, description },
+              ];
+
+        records.push({
+          entityType: 'transaction',
+          externalId: btxn.id,
+          externalVersion: btxn.status ?? 'available',
+          commandName: 'journal.create',
+          input: {
+            transaction: {
+              workspaceId: connection.workspaceId,
+              date: dateIso,
+              description,
+              currency,
+              totalAmountCents: Math.abs(btxn.amount),
+              status: 'completed',
+              type: 'actual',
+              lines,
+            },
+          },
+          diagnosticPayload: { id: btxn.id, type: btxn.type, currency, amount: btxn.amount, fee: btxn.fee, net: btxn.net },
+        });
+      }
+
+      return { records, nextCursor: page.data.at(-1)?.id ?? cursor, hasMore: page.has_more };
+    },
+    async fetchEntity({ connection, entityType, externalId, exception }) {
+      if (entityType !== 'transaction') return null;
+      const saved = asObj(exception?.sanitizedPayload);
+      if (saved.kind !== 'stripe_payout' && !(typeof saved.payoutId === 'string' && saved.payoutId.trim())) {
+        return null;
+      }
+      const meta = asObj(connection.metadata);
+      const clearingAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId.trim() : '';
+      const payoutBankAccountId = typeof meta.payoutBankAccountId === 'string' ? meta.payoutBankAccountId.trim() : '';
+      if (!clearingAccountId || !payoutBankAccountId) {
+        throw httpErr(
+          'Configure cashAccountId and payoutBankAccountId on the Stripe connection before retrying.',
+          422,
+          'UNMAPPED_ACCOUNT',
+        );
+      }
+      const payoutId = typeof saved.payoutId === 'string' && saved.payoutId.trim() ? saved.payoutId.trim() : externalId;
+      const rawAmount =
+        typeof saved.amountCents === 'number' && Number.isFinite(saved.amountCents)
+          ? Math.round(saved.amountCents)
+          : typeof saved.amount === 'number' && Number.isFinite(saved.amount)
+            ? Math.round(saved.amount)
+            : 0;
+      if (!payoutId || rawAmount <= 0) return null;
+
+      return buildPayoutSyncItem({
+        workspaceId: connection.workspaceId,
+        payoutId,
+        amountCents: rawAmount,
+        currency: typeof saved.currency === 'string' && saved.currency.trim() ? saved.currency.trim().toUpperCase() : 'USD',
+        dateIso: typeof saved.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.date) ? saved.date : new Date().toISOString().slice(0, 10),
+        description: typeof saved.description === 'string' && saved.description.trim() ? saved.description.trim() : `Stripe payout ${payoutId}`,
+        clearingAccountId,
+        payoutBankAccountId,
+      });
+    },
+  };
+}
+
+export function registerStripeConnectSyncAdapter(
+  deps: { stripe?: StripeConnectClientLike } = {},
+): () => void {
+  return registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter(deps));
+}
+
+function eventDateIso(obj: Record<string, unknown>): string {
+  const sec =
+    typeof obj.arrival_date === 'number' && Number.isFinite(obj.arrival_date)
+      ? obj.arrival_date
+      : typeof obj.created === 'number' && Number.isFinite(obj.created)
+        ? obj.created
+        : Math.floor(Date.now() / 1000);
+  return new Date(sec * 1000).toISOString().slice(0, 10);
+}
+
+export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
+  return async (ctx: InboundWebhookContext): Promise<void> => {
+    const { db, connection, eventType, payload } = ctx;
+    const obj = asObj(asObj(payload.data).object);
+    const connMeta = asObj(connection.metadata);
+    const expectedLivemode =
+      typeof connMeta.livemode === 'boolean'
+        ? connMeta.livemode
+        : !/^[sr]k_test_/i.test(process.env.STRIPE_SECRET_KEY ?? '');
+    if (typeof payload.livemode !== 'boolean' || payload.livemode !== expectedLivemode) {
+      throw httpErr(
+        `Stripe webhook livemode mismatch: expected livemode=${String(expectedLivemode)}, received ${String(payload.livemode)}`,
+        422,
+        'STRIPE_LIVEMODE_MISMATCH',
+      );
+    }
+
+    const expectedAccountId = typeof connection.externalAccountId === 'string' ? connection.externalAccountId.trim() : '';
+    const payloadAccountId = typeof payload.account === 'string' ? payload.account.trim() : '';
+    if (!expectedAccountId || payloadAccountId !== expectedAccountId) {
+      throw httpErr('Stripe webhook account does not match the workspace connected account', 422, 'STRIPE_ACCOUNT_MISMATCH');
+    }
+    if (eventType === 'account.updated' && (typeof obj.id !== 'string' || obj.id.trim() !== expectedAccountId)) {
+      throw httpErr('Stripe account.updated object id does not match the workspace connected account', 422, 'STRIPE_ACCOUNT_MISMATCH');
+    }
+
+    if (eventType === 'account.application.deauthorized') {
+      await disconnectIntegrationConnection(db, connection.workspaceId, connection.id);
+      return;
+    }
+
+    if (eventType === 'account.updated') {
+      if (connection.status === 'disconnected') return;
+      const chargesEnabled = Boolean(obj.charges_enabled);
+      const payoutsEnabled = Boolean(obj.payouts_enabled);
+      const detailsSubmitted = Boolean(obj.details_submitted);
+      const reqs = asObj(obj.requirements);
+      const disabledReason = typeof reqs.disabled_reason === 'string' && reqs.disabled_reason.trim() ? reqs.disabled_reason.trim() : null;
+      const needsReauth =
+        disabledReason !== null && (disabledReason.startsWith('requirements.past_due') || disabledReason.startsWith('rejected.'));
+      let wasDisconnected = false;
+      const nowIso = new Date().toISOString();
+
+      await db.runTransaction(async tx => {
+        const ref = db.collection('integrationConnections').doc(connection.id);
+        const snap = await tx.get(ref);
+        if (!snap.exists) return;
+        const existing = asObj(snap.data());
+        if (existing.status === 'disconnected') {
+          wasDisconnected = true;
+          return;
+        }
+        const nextStatus = needsReauth
+          ? 'reauth_required'
+          : chargesEnabled && detailsSubmitted
+            ? 'connected'
+            : (existing.status ?? connection.status);
+        tx.set(ref, {
+          ...existing,
+          metadata: {
+            ...asObj(existing.metadata),
+            chargesEnabled,
+            payoutsEnabled,
+            detailsSubmitted,
+            disabledReason,
+            onboardingComplete: chargesEnabled && detailsSubmitted,
+          },
+          status: nextStatus,
+          ...(nextStatus === 'connected' ? { lastError: null } : {}),
+          updatedAt: nowIso,
+        });
+      });
+      if (needsReauth && !wasDisconnected) {
+        await markConnectionReauthRequired(
+          db,
+          connection.workspaceId,
+          connection.id,
+          `Stripe Connect account requires attention (${disabledReason})`,
+        );
+      }
+      return;
+    }
+
+    if (eventType === 'payout.failed') {
+      const payoutId = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : ctx.externalEventId;
+      const failureCode = typeof obj.failure_code === 'string' ? obj.failure_code : 'payout_failed';
+      const failureMessage =
+        typeof obj.failure_message === 'string' && obj.failure_message.trim()
+          ? obj.failure_message.trim()
+          : `Stripe payout ${payoutId} failed (${failureCode})`;
+      const existingLink = await findExternalEntityLink(db, {
+        workspaceId: connection.workspaceId,
+        provider: 'stripe',
+        connectionId: connection.id,
+        entityType: 'transaction',
+        externalId: payoutId,
+      });
+
+      if (existingLink) {
+        if (existingLink.externalVersion === 'failed') return;
+        const origSnap = await db.collection('transactions').doc(existingLink.internalId).get();
+        if (origSnap.exists && !origSnap.data()?.reversalEventId) {
+          const reversalDate = eventDateIso(obj);
+          const ownerUid = await resolveOwnerUid(db, connection);
+          const revInput = (id: string) => ({
+            id,
+            requestedWorkspaceId: connection.workspaceId,
+            reversalDate,
+            reason: failureMessage,
+          });
+          await ingestExternalRecordViaCommand({
+            db,
+            workspaceId: connection.workspaceId,
+            actorUser: { uid: ownerUid },
+            connectionId: connection.id,
+            provider: 'stripe',
+            entityType: 'transaction',
+            externalId: payoutId,
+            externalVersion: 'failed',
+            commandName: 'journal.reverse',
+            input: revInput(existingLink.internalId),
+            onExistingLink: link => ({ commandName: 'journal.reverse', input: revInput(link.internalId) }),
+            diagnosticPayload: {
+              payoutId,
+              failureCode,
+              amount: obj.amount ?? null,
+              currency: obj.currency ?? null,
+              reversedTransactionId: existingLink.internalId,
+            },
+          });
+          return;
+        }
+      }
+
+      await quarantineSyncException(db, {
+        workspaceId: connection.workspaceId,
+        connectionId: connection.id,
+        provider: 'stripe',
+        entityType: 'transaction',
+        externalId: payoutId,
+        reasonCode: 'VALIDATION_REFUSED',
+        message: failureMessage,
+        payload: { payoutId, failureCode, amount: obj.amount ?? null, currency: obj.currency ?? null },
+      });
+      return;
+    }
+
+    if (eventType === 'payout.paid') {
+      const payoutId = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : '';
+      const rawAmount = typeof obj.amount === 'number' && Number.isFinite(obj.amount) ? Math.round(obj.amount) : 0;
+      if (!payoutId || rawAmount <= 0) return;
+
+      const clearingAccountId = typeof connMeta.cashAccountId === 'string' ? connMeta.cashAccountId.trim() : '';
+      const payoutBankAccountId = typeof connMeta.payoutBankAccountId === 'string' ? connMeta.payoutBankAccountId.trim() : '';
+      const currency = typeof obj.currency === 'string' && obj.currency.trim() ? obj.currency.trim().toUpperCase() : 'USD';
+      const dateIso = eventDateIso(obj);
+      const description = typeof obj.description === 'string' && obj.description.trim() ? obj.description.trim() : `Stripe payout ${payoutId}`;
+
+      if (!clearingAccountId || !payoutBankAccountId) {
+        await quarantineSyncException(db, {
+          workspaceId: connection.workspaceId,
+          connectionId: connection.id,
+          provider: 'stripe',
+          entityType: 'transaction',
+          externalId: payoutId,
+          reasonCode: 'UNMAPPED_ACCOUNT',
+          message: 'Stripe payout received before cashAccountId and payoutBankAccountId were mapped on the connection.',
+          payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+        });
+        return;
+      }
+
+      const item = buildPayoutSyncItem({
+        workspaceId: connection.workspaceId,
+        payoutId,
+        amountCents: rawAmount,
+        currency,
+        dateIso,
+        description,
+        clearingAccountId,
+        payoutBankAccountId,
+      });
+      const ownerUid = await resolveOwnerUid(db, connection);
+      await ingestExternalRecordViaCommand({
+        db,
+        workspaceId: connection.workspaceId,
+        actorUser: { uid: ownerUid },
+        connectionId: connection.id,
+        provider: 'stripe',
+        entityType: 'transaction',
+        externalId: payoutId,
+        externalVersion: 'paid',
+        commandName: item.commandName,
+        input: item.input,
+        diagnosticPayload: item.diagnosticPayload,
+      });
+    }
+  };
+}
+
+export function registerStripeConnectWebhookProcessor(): () => void {
+  const unregSync = hasIntegrationSyncAdapter('stripe') ? null : registerStripeConnectSyncAdapter();
+  const unregWebhook = registerInboundWebhookProcessor('stripe', createStripeConnectWebhookProcessor());
+  return () => {
+    unregWebhook();
+    unregSync?.();
+  };
+}

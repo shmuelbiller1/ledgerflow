@@ -25,7 +25,7 @@ type ReverseResult = { originalId: string; reversal: Transaction; replacement: T
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
-  name: 'journal.reverse', input: journalReverseInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.reverse', apiKeyScope: 'write:transactions', input: journalReverseInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
   async handler(ctx, t, input) {
     const db = ctx.db; const user = ctx.user;
     const { id, reversalDate, reason, requestedWorkspaceId } = input;

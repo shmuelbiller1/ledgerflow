@@ -4,33 +4,33 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part24,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part26,
     "transactions": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part24,
-          "workspaceId": COMMAND_SCHEMA_PARTS.part24,
-          "date": COMMAND_SCHEMA_PARTS.part123,
-          "description": COMMAND_SCHEMA_PARTS.part99,
-          "currency": COMMAND_SCHEMA_PARTS.part57,
-          "originalCurrency": COMMAND_SCHEMA_PARTS.part24,
-          "exchangeRate": COMMAND_SCHEMA_PARTS.part113,
-          "payee": COMMAND_SCHEMA_PARTS.part24,
-          "status": COMMAND_SCHEMA_PARTS.part233,
-          "type": COMMAND_SCHEMA_PARTS.part213,
-          "lines": COMMAND_SCHEMA_PARTS.part289,
-          "tags": COMMAND_SCHEMA_PARTS.part132,
-          "reference": COMMAND_SCHEMA_PARTS.part58,
-          "projectId": COMMAND_SCHEMA_PARTS.part24,
-          "isCleared": COMMAND_SCHEMA_PARTS.part68,
-          "createdAt": COMMAND_SCHEMA_PARTS.part24,
-          "updatedAt": COMMAND_SCHEMA_PARTS.part24,
-          "parentEventId": COMMAND_SCHEMA_PARTS.part24,
-          "eventId": COMMAND_SCHEMA_PARTS.part24,
-          "reversalEventId": COMMAND_SCHEMA_PARTS.part24,
-          "metadata": COMMAND_SCHEMA_PARTS.part158
+          "id": COMMAND_SCHEMA_PARTS.part26,
+          "workspaceId": COMMAND_SCHEMA_PARTS.part26,
+          "date": COMMAND_SCHEMA_PARTS.part127,
+          "description": COMMAND_SCHEMA_PARTS.part101,
+          "currency": COMMAND_SCHEMA_PARTS.part59,
+          "originalCurrency": COMMAND_SCHEMA_PARTS.part26,
+          "exchangeRate": COMMAND_SCHEMA_PARTS.part117,
+          "payee": COMMAND_SCHEMA_PARTS.part26,
+          "status": COMMAND_SCHEMA_PARTS.part241,
+          "type": COMMAND_SCHEMA_PARTS.part221,
+          "lines": COMMAND_SCHEMA_PARTS.part304,
+          "tags": COMMAND_SCHEMA_PARTS.part136,
+          "reference": COMMAND_SCHEMA_PARTS.part60,
+          "projectId": COMMAND_SCHEMA_PARTS.part26,
+          "isCleared": COMMAND_SCHEMA_PARTS.part70,
+          "createdAt": COMMAND_SCHEMA_PARTS.part26,
+          "updatedAt": COMMAND_SCHEMA_PARTS.part26,
+          "parentEventId": COMMAND_SCHEMA_PARTS.part26,
+          "eventId": COMMAND_SCHEMA_PARTS.part26,
+          "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
+          "metadata": COMMAND_SCHEMA_PARTS.part162
         },
         "required": [
           "date",
@@ -59,7 +59,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "type": "string",
                 "maxLength": 1000
               },
-              "amountCents": COMMAND_SCHEMA_PARTS.part155,
+              "amountCents": COMMAND_SCHEMA_PARTS.part159,
               "status": {
                 "default": "pending",
                 "type": "string",
@@ -74,7 +74,7 @@ export const COMMAND_INPUT_SCHEMA = {
                   "null"
                 ]
               },
-              "accountId": COMMAND_SCHEMA_PARTS.part60,
+              "accountId": COMMAND_SCHEMA_PARTS.part62,
               "importIdentity": {
                 "description": "Source fingerprint used to skip previously imported statement lines",
                 "type": "string",
@@ -90,7 +90,7 @@ export const COMMAND_INPUT_SCHEMA = {
             "additionalProperties": false
           }
         },
-        COMMAND_SCHEMA_PARTS.part19
+        COMMAND_SCHEMA_PARTS.part20
       ]
     },
     "entityMutation": {
@@ -98,8 +98,8 @@ export const COMMAND_INPUT_SCHEMA = {
         {
           "type": "object",
           "properties": {
-            "collection": COMMAND_SCHEMA_PARTS.part24,
-            "docId": COMMAND_SCHEMA_PARTS.part24,
+            "collection": COMMAND_SCHEMA_PARTS.part26,
+            "docId": COMMAND_SCHEMA_PARTS.part26,
             "action": {
               "type": "string",
               "enum": [
@@ -108,7 +108,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "update"
               ]
             },
-            "data": COMMAND_SCHEMA_PARTS.part158
+            "data": COMMAND_SCHEMA_PARTS.part162
           },
           "required": [
             "collection",
@@ -116,7 +116,7 @@ export const COMMAND_INPUT_SCHEMA = {
             "action"
           ]
         },
-        COMMAND_SCHEMA_PARTS.part19
+        COMMAND_SCHEMA_PARTS.part20
       ]
     },
     "postingDay": {

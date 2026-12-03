@@ -22,14 +22,14 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
    */
   const columns: ColumnDef<ApiLog, unknown>[] = [
     { id: 'timestamp', accessorFn: row => row.timestamp ?? '', header: 'Timestamp', cell: info => (
-      <span className="whitespace-nowrap font-mono text-[11px]">{info.getValue() ? new Date(String(info.getValue())).toLocaleTimeString() : new Date().toLocaleTimeString()}</span>
+      <span className="whitespace-nowrap font-mono text-xs">{info.getValue() ? new Date(String(info.getValue())).toLocaleTimeString() : new Date().toLocaleTimeString()}</span>
     ) },
     { id: 'specs', accessorFn: row => `${row.method || 'GET'} ${row.path || '/api/v1/status'}`, header: 'Request Specs', cell: info => {
       const row = info.row.original as ApiLog;
       return (
         <span className="flex items-center gap-2.5">
           <span className={cn(
-            'px-2 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider font-mono text-white',
+            'px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider font-mono text-white',
             row.method === 'POST' ? 'bg-emerald-500'
               : row.method === 'PUT' ? 'bg-amber-500'
                 : row.method === 'DELETE' ? 'bg-rose-500' : 'bg-blue-500',
@@ -43,18 +43,18 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
     ) },
     { id: 'credentials', accessorFn: row => row.apiKeyUsed || '', header: 'API Origin Credentials', cell: info => {
       const used = String(info.getValue());
-      return <span className="text-[11px] font-mono bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]">{used === 'Active Admin Session' ? 'Admin session' : `Key: lf_id_${used.slice(-6)}`}</span>;
+      return <span className="text-xs font-mono bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]">{used === 'Active Admin Session' ? 'Admin session' : `Key: lf_id_${used.slice(-6)}`}</span>;
     } },
     { id: 'status', accessorFn: row => row.statusCode, header: 'Status', cell: info => {
       const code = Number(info.getValue());
       const ok = code >= 200 && code < 300;
-      return <span className={cn('px-2 py-0.5 rounded-full text-[9px] font-black tracking-wide font-mono uppercase text-white', ok ? 'bg-emerald-500' : 'bg-rose-500')}>{code} {ok ? 'Success' : 'Error'}</span>;
+      return <span className={cn('px-2 py-0.5 rounded-full text-xs font-black tracking-wide font-mono uppercase text-white', ok ? 'bg-emerald-500' : 'bg-rose-500')}>{code} {ok ? 'Success' : 'Error'}</span>;
     } },
     { id: 'details', header: 'Details', cell: info => (
       <button
         type="button"
         onClick={() => toast.info('API Frame Inspected', {
-          description: <div className="font-mono text-[9px] text-left overflow-x-auto max-h-[140px] bg-slate-900 text-slate-200 p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
+          description: <div className="font-mono text-xs text-left overflow-x-auto max-h-[140px] bg-slate-900 text-slate-200 p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
           duration: 6000,
         })}
         className="text-xs font-bold text-indigo-600 hover:underline bg-transparent border-0 cursor-pointer"

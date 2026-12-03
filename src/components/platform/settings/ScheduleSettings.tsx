@@ -13,6 +13,26 @@ import type { ScheduledJobView, ScheduleView } from '../../../lib/jobSchedule';
 const OUTCOME_ICON = { ok: CheckCircle2, failed: AlertTriangle, unknown: HelpCircle } as const;
 const OUTCOME_WORD = { ok: 'ran', failed: 'went wrong', unknown: 'not reported' } as const;
 
+// The response crosses an HTTP boundary: a success status alone does not make its contents safe to render.
+function isScheduleView(value: unknown): value is ScheduleView {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const s = value as Record<string, unknown>;
+  if (!['ok', 'late', 'failed', 'never', 'not_configured'].includes(String(s.state)) ||
+      typeof s.headline !== 'string' || typeof s.detail !== 'string' ||
+      typeof s.nextRunAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.nextRunAt) ||
+      !Number.isFinite(Date.parse(s.nextRunAt)) || !Array.isArray(s.jobs)) return false;
+  const ids = new Set<string>();
+  return s.jobs.every((value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const job = value as Record<string, unknown>;
+    if (typeof job.id !== 'string' || !job.id || ids.has(job.id) || typeof job.name !== 'string' ||
+        typeof job.what !== 'string' || typeof job.detail !== 'string' ||
+        !['ok', 'failed', 'unknown'].includes(String(job.outcome))) return false;
+    ids.add(job.id);
+    return true;
+  });
+}
+
 function JobRow({ job }: { job: ScheduledJobView }) {
   const Icon = OUTCOME_ICON[job.outcome];
   return (
@@ -21,7 +41,7 @@ function JobRow({ job }: { job: ScheduledJobView }) {
       <div className="min-w-0">
         <p className="text-sm font-bold text-[var(--text)]">
           {job.name}
-          <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">{OUTCOME_WORD[job.outcome]}</span>
+          <span className="ml-2 text-xs font-black uppercase tracking-widest text-[var(--muted)]">{OUTCOME_WORD[job.outcome]}</span>
         </p>
         <p className="text-xs text-[var(--muted)]">{job.what}</p>
         {job.detail && <p className={`text-xs ${job.outcome === 'failed' ? 'text-rose-700' : 'text-[var(--muted)]'}`}>{job.detail}</p>}
@@ -41,8 +61,8 @@ export default function ScheduleSettings() {
       try {
         const data = await runCommand<{ status?: string; message?: string; schedule?: unknown }>({ path: '/api/v1/schedule' });
         if (!live) return;
-        if (data.status !== 'ok') throw new Error(String(data.message || ''), { cause: 'answered-no' });
-        setSchedule(data.schedule as ScheduleView);
+        if (!data || data.status !== 'ok' || !isScheduleView(data.schedule)) throw new Error('Invalid schedule response');
+        setSchedule(data.schedule);
       } catch (err) {
         // the server's own sentence when it answered, our words when it did not answer at all.
         // A refusal arrives as ServerCommandError carrying that sentence; a dead connection does not.
@@ -82,7 +102,7 @@ export default function ScheduleSettings() {
           <div className={`rounded-lg border p-3 ${stateClass}`} role="status">
             <p className="text-sm font-bold">{schedule.headline}</p>
             <p className="mt-0.5 text-xs">{schedule.detail}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px]">
+            <p className="mt-1 flex items-center gap-1.5 text-xs">
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
               Next run due {schedule.nextRunAt.slice(0, 10)} at {schedule.nextRunAt.slice(11, 16)} UTC
             </p>
@@ -91,7 +111,7 @@ export default function ScheduleSettings() {
             {schedule.jobs.map(job => <JobRow key={job.id} job={job} />)}
           </ul>
           {schedule.state === 'not_configured' && (
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-xs text-[var(--muted)]">
               Whoever runs this installation sets the cron secret; the time of day it runs at is in
               <code className="mx-1 rounded bg-[var(--ink)] px-1 py-0.5 font-mono">vercel.json</code>
               and is the same for every workspace on it.

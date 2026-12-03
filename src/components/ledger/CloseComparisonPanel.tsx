@@ -9,6 +9,7 @@ import { AlertTriangle, TrendingUp } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency } from '../../lib/utils';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { reportPercent } from '../../lib/reportColumns';
 import {
   CLOSE_COMPARISON_PERCENT,
@@ -113,8 +114,9 @@ export default function CloseComparisonPanel({ month, currency }: { month: strin
   const serverOpening = useLedgerStore(s => s.serverOpening);
   const truncated = useLedgerStore(s => !!s.truncatedCollections?.transactions);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || undefined;
-  const [thresholdInput, setThresholdInput] = useState(() => String(CLOSE_COMPARISON_THRESHOLD_CENTS / 100));
-  const thresholdCents = thresholdFromInput(thresholdInput);
+  // MU-01: the threshold is typed in the books' currency and read in its minor units
+  const [thresholdInput, setThresholdInput] = useState(() => String(minorToMajor(CLOSE_COMPARISON_THRESHOLD_CENTS, currency)));
+  const thresholdCents = thresholdFromInput(thresholdInput, currency);
   const result = useMemo(() => buildCloseComparison({
     month,
     accounts: accounts || [],

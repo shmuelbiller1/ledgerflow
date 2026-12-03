@@ -76,7 +76,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
       <div className="absolute top-0 right-0 p-4 md:p-8 z-20">
         <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 h-fit shadow-sm">
           <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-          <span className="text-[10px] font-bold uppercase tracking-widest">Architecture Stable</span>
+          <span className="text-xs font-bold uppercase tracking-widest">Architecture Stable</span>
         </div>
       </div>
       
@@ -93,7 +93,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               <div className="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-2xl border border-indigo-500/30 flex items-center justify-center mb-4">
                 <Database size={28} />
               </div>
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400 mb-1">State Machine</h3>
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-indigo-400 mb-1">State Machine</h3>
               <h2 className="text-xl font-bold text-white tracking-tight">Zustand Central Store</h2>
               <p className="text-xs text-[var(--muted)] mt-2">Single source of integrity for UI state, Active Tools, and Global Data.</p>
             </div>
@@ -121,7 +121,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100 flex items-center justify-center mb-4 shadow-inner">
                 <Database size={24} />
               </div>
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500 mb-1">Data Access Layer (DAL)</h3>
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-1">Data Access Layer (DAL)</h3>
               <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">Supabase (Postgres)</h2>
               <p className="text-xs text-[var(--muted)] mt-2">Screens read through src/lib/db with row level security; live lists fetch only what changed.</p>
             </div>
@@ -152,7 +152,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               </div>
               <div>
                 <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">Dynamic Registry Hub</h2>
-                <p className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)] mt-1">{totalModules} Total Active Modules</p>
+                <p className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mt-1">{totalModules} Total Active Modules</p>
               </div>
             </div>
           </div>
@@ -170,13 +170,13 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
                   <div className={"w-10 h-10 rounded-xl flex items-center justify-center border shadow-sm transition-colors " + node.bg + " " + node.color + " " + node.border}>
                     <node.icon size={18} />
                   </div>
-                  <div className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-full shadow-sm text-[10px] font-bold text-slate-700">
+                  <div className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-full shadow-sm text-xs font-bold text-slate-700">
                     {node.count} Nodes
                   </div>
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-[var(--text)] tracking-tight">{node.name}</h4>
-                  <p className="text-[10px] font-medium text-[var(--muted)] mt-0.5 leading-snug">{node.desc}</p>
+                  <p className="text-xs font-medium text-[var(--muted)] mt-0.5 leading-snug">{node.desc}</p>
                 </div>
               </motion.div>
             ))}
@@ -192,7 +192,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
         >
           <Code size={16} className="text-indigo-600" />
           <p className="text-xs font-medium text-indigo-900">
-            <strong>Highly Extensible:</strong> Adding new features simply requires appending to the arrays in <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-indigo-600 font-mono text-[10px] border border-indigo-200">src/config/registry.tsx</code>. The UI dynamically adapts.
+            <strong>Highly Extensible:</strong> Adding new features simply requires appending to the arrays in <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-indigo-600 font-mono text-xs border border-indigo-200">src/config/registry.tsx</code>. The UI dynamically adapts.
           </p>
         </motion.div>
 

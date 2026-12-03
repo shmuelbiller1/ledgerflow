@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -173,8 +174,8 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
     assert.ok(screen.getByText('Draft'));
     assert.ok(screen.getByText('Sent'));
     assert.ok(screen.getAllByText('Paid').length >= 2);
-    assert.ok(screen.getAllByText('$150.00').length >= 1);
-    assert.ok(screen.getByText('$100.00'));
+    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(15000))).length >= 1);
+    assert.ok(screen.getByText(moneyMatcher(expectedMoney(10000))));
     assert.ok(screen.getByText('Consulting retainer'));
     assert.ok(screen.getByText('ACH-99'));
     assert.ok(screen.getByText('AR Inv #1042'));

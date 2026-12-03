@@ -14,7 +14,7 @@ const memberAddInput = z.object({ memberUid: z.string().min(1).optional(), email
 type MembersResult = { workspaceId: string; memberUid: string; members: string[]; changed: boolean };
 
 export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput, MembersResult, string> = {
-  name: 'workspace.addmember', input: memberAddInput, roles: ['owner'], capacity: 'seats',
+  name: 'workspace.addmember', apiKeyScope: 'write:workspaces', input: memberAddInput, roles: ['owner'], capacity: 'seats',
   async prepare(_ctx, input) {
     if (input.memberUid) return input.memberUid;
     try { return (await authAdmin.getUserByEmail(input.email!)).uid; }
@@ -40,7 +40,7 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
 
 const memberRemoveInput = z.object({ memberUid: z.string().min(1) }).strict();
 export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemoveInput, MembersResult> = {
-  name: 'workspace.removemember', input: memberRemoveInput, roles: ['owner'],
+  name: 'workspace.removemember', apiKeyScope: 'write:workspaces', input: memberRemoveInput, roles: ['owner'],
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const data = (await tx.get(ref)).data();
@@ -49,7 +49,11 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     if (ownerUids.includes(input.memberUid) && count <= 1) throw new HttpError('Cannot demote or remove the last owner of the workspace.', 400);
     const members: string[] = (Array.isArray(data.members) ? data.members as string[] : []).filter(m => m !== input.memberUid);
     const roles = { ...(data.roles || {}) }; delete roles[input.memberUid];
-    tx.update(ref, { members, roles, updatedAt: new Date().toISOString() });
+    // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
+    // names the removed member on either side before the workspace row is written.
+    const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
+    const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
+    tx.update(ref, { members, roles, approvalDelegates: keptDelegates, updatedAt: new Date().toISOString() });
     return { workspaceId: ctx.workspaceId, memberUid: input.memberUid, members, changed: true };
   },
   async preview(_ctx, input) { return { title: 'Remove a workspace member', lines: [input.memberUid, 'Their workspace role is removed too; the last owner cannot be removed'] }; },
@@ -63,7 +67,7 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
 
 const restoreInput = z.object({ backup: z.unknown() }).strict();
 export const workspaceRestoreBackupCommand: CommandDefinition<typeof restoreInput, RestoreResult> = {
-  name: 'workspace.restorebackup', input: restoreInput, roles: ['owner'],
+  name: 'workspace.restorebackup', apiKeyScope: 'write:workspaces', input: restoreInput, roles: ['owner'],
   async handler(ctx, tx, input) { return restoreWorkspaceBackup(ctx.db, ctx.workspaceId, input.backup, { uid: ctx.actor, email: ctx.email }, tx); },
   async preview() { return { title: 'Restore a workspace backup', lines: ['Replace the restorable records in this workspace; closed-period and backup integrity checks apply', 'Uploaded file bytes are not restored'] }; },
   // The restore service writes its detailed audit in the same transaction as the replacement.
@@ -76,7 +80,7 @@ export const workspaceRestoreBackupCommand: CommandDefinition<typeof restoreInpu
 
 const workspaceProvisionInput = z.object({ fields: z.record(z.string(), z.unknown()) }).strict();
 export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvisionInput, { workspace: Record<string, unknown> }> = {
-  name: 'workspace.apicreate', input: workspaceProvisionInput, scope: 'person', roles: ['owner'], denyWorkspaceApiKey: true, apiKeyAllowed: true,
+  name: 'workspace.apicreate', apiKeyScope: 'write:workspaces', input: workspaceProvisionInput, scope: 'person', roles: ['owner'], denyWorkspaceApiKey: true, apiKeyAllowed: true,
   async handler(ctx, tx, input) {
     if (ctx.user.developerWorkspaceId) throw new HttpError('Forbidden: Workspace-scoped API keys cannot create workspaces', 403);
     const validation = WorkspaceSchema.safeParse({ ...input.fields, id: undefined, uid: ctx.actor, admins: undefined, isClosed: false, lockDate: undefined, createdAt: new Date().toISOString() });

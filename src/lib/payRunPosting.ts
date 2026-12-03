@@ -9,6 +9,7 @@
  * Deductions are all of the employee's (U-05, U-06): pre-tax, garnishments and after-tax ones.
  * Before, deductions were left out of the entry and it did not balance when an employee had any.
  */
+import { threshold1099CentsFor } from './tax/us1099Thresholds';
 import type { Employee } from '../types';
 import { asPaidFor, isHourly } from './hourlyPay';
 import { computePeriodPayroll } from './payroll-engine';
@@ -32,6 +33,10 @@ export interface PayRunEmployeeLine {
   taxes?: { federalCents: number; stateCents: number; localCents: number; socialSecurityCents: number; medicareCents: number };
   /** U-05, U-06: each deduction by name, for the payslip (runs before 7 Oct have none) */
   deductions?: Array<{ name: string; kind: DeductionKind; cents: number }>;
+  /** PY-01: wages subject to Social Security, Medicare and FUTA, the next run's year-to-date (older runs: gross) */
+  ficaWagesCents?: number;
+  /** review #1062: local taxes not in the figures because the employee's records cannot place them */
+  localTaxNotCalculated?: string[];
 }
 
 export interface PayRunTotals {
@@ -47,18 +52,37 @@ export interface PayRunTotals {
 
 export type PaySchedule = Employee['payFrequency'] | 'all';
 
-export function payRunTotals(employees: Employee[], year: number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>): PayRunTotals {
+/**
+ * PY-01: each employee's wages subject to FICA already paid this calendar year, from the runs that stand
+ * (processed, not undone) dated in `year` on or before the pay date. A run kept before 22 Nov 2026 has
+ * no `ficaWagesCents`, so its gross pay is used.
+ */
+export function ytdFicaWages(runs: Array<{ date?: string; status?: string; employees?: PayRunEmployeeLine[] }>, payDate: string): Map<string, number> {
+  const ytd = new Map<string, number>();
+  for (const run of runs) {
+    if (run.status !== 'processed' || !run.date || run.date.slice(0, 4) !== payDate.slice(0, 4) || run.date > payDate) continue;
+    for (const line of run.employees || []) {
+      if (line.contractor) continue;
+      ytd.set(line.employeeId, (ytd.get(line.employeeId) || 0) + (line.ficaWagesCents ?? line.grossCents));
+    }
+  }
+  return ytd;
+}
+
+export function payRunTotals(employees: Employee[], payDate: string | number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>, ytd?: Map<string, number>): PayRunTotals {
   // U-07: a run pays one schedule (weekly, every two weeks, monthly) or everyone
   // U-11: hourly employees are paid for their approved time, and only when they have some
   const lines = employees.filter(e => e.status !== 'Terminated' && (schedule === 'all' || e.payFrequency === schedule) && (!isHourly(e) || (hours?.get(e.id)?.minutes || 0) > 0)).map(e => {
     const worked = isHourly(e) ? hours?.get(e.id) : undefined;
-    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, year);
+    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, payDate, ytd?.get(e.id) || 0);
     return {
       employeeId: e.id, name: e.name, ...(e.workerType === 'contractor' ? { contractor: true } : {}), grossCents: calc.grossPayCents,
       ...(worked ? { minutes: worked.minutes, timeEntryIds: worked.entryIds } : {}),
       deductionsCents: calc.preTaxDeductionsCents + calc.garnishmentsCents + calc.postTaxDeductionsCents,
       ...(calc.deductionLines.some(l => l.cents) ? { deductions: calc.deductionLines.filter(l => l.cents).map(l => ({ name: l.name, kind: l.kind, cents: l.cents })) } : {}),
       withheldCents: calc.totalWithholdingCents, employerTaxCents: calc.totalEmployerTaxCents, netCents: calc.netPayCents,
+      ...(e.workerType === 'contractor' ? {} : { ficaWagesCents: calc.ficaWagesCents }),
+      ...(calc.localTaxNotCalculated.length ? { localTaxNotCalculated: calc.localTaxNotCalculated } : {}),
       taxes: {
         federalCents: calc.employeeFederalTaxCents, stateCents: calc.employeeStateTaxCents,
         localCents: calc.employeeCityTaxCents + calc.employeeCountyTaxCents,
@@ -129,16 +153,27 @@ export function yearToDate(runs: Array<{ date: string; status: string; employees
   return out;
 }
 
-/** The 1099-NEC threshold: contractors paid at least this in a calendar year are reported. */
-export const NEC_THRESHOLD_CENTS = 60_000;
+/**
+ * PY-03 (audit #1002): the 1099-NEC threshold for a calendar year, from the dated IRS table ($600
+ * through 2025, $2,000 for 2026). A year with no published threshold gives undefined: the list then
+ * shows every contractor paid, for review, rather than guessing a floor.
+ */
+export function necThresholdCents(year: string): number | undefined {
+  try {
+    return threshold1099CentsFor('1099-NEC', Number(year));
+  } catch {
+    return undefined;
+  }
+}
 
-/** U-08: contractors paid at least the threshold in the year by posted pay runs, most paid first. */
+/** U-08: contractors paid at least the year's threshold by posted pay runs, most paid first. */
 export function contractorsToReport(runs: Array<{ date: string; status: string; employees?: PayRunEmployeeLine[] }>, year: string): Array<{ employeeId: string; name: string; paidCents: number }> {
+  const floor = necThresholdCents(year) ?? 1;
   const names = new Map<string, string>();
   const contractors = new Set<string>();
   for (const run of runs) for (const e of run.employees || []) if (e.contractor) { contractors.add(e.employeeId); names.set(e.employeeId, e.name); }
   const totals = yearToDate(runs.map(r => ({ ...r, employees: (r.employees || []).filter(e => e.contractor) })), year);
-  return [...totals].filter(([id, t]) => contractors.has(id) && t.grossCents >= NEC_THRESHOLD_CENTS)
+  return [...totals].filter(([id, t]) => contractors.has(id) && t.grossCents >= floor)
     .map(([employeeId, t]) => ({ employeeId, name: names.get(employeeId) || employeeId, paidCents: t.grossCents }))
     .sort((a, b) => b.paidCents - a.paidCents || a.name.localeCompare(b.name));
 }

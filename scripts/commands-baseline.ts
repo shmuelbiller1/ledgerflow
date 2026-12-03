@@ -205,6 +205,16 @@ export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
       + 'it records already goes through createPaymentIdempotent; wrapping the batch in a command '
       + 'would promise an atomicity the processor does not offer.',
   },
+  {
+    file: 'src/server/routes/inboundWebhookGatewayRoutes.ts',
+    route: '/api/webhooks/:provider',
+    why: 'INT-1 (#1073) external provider webhook gateway: verifies raw-body HMAC + replay window per integration connection and deduplicates in integrationInboxEvents; all downstream accounting mutations route exclusively through ingestExternalRecordViaCommand -> runRegisteredCommand.',
+  },
+  {
+    file: 'src/server/routes/authRoutes.ts',
+    route: '/api/v1/auth/password-sign-in',
+    why: 'S-13 (#945) provider password-grant session start: exchanges credentials with Supabase GoTrue without accepting caller-supplied UIDs, records server-verified failed_login audit events for burst alerting, and never writes any workspace or book record.',
+  },
 ];
 
 /**

@@ -19,7 +19,8 @@ import { resolve } from 'node:path';
  * in them is bundled, served, or loaded by a browser test; the unit tests that read one are named
  * by `scripts/ci-doc-tests.mjs` instead of by a text search. Code-like files inside those trees
  * (`.ts`, `.mjs`, `.cjs`, `.sh`, `.py` — the archived probes and fixers) are NOT documentation:
- * `eslint .` covers them, so they still run the validate job.
+ * ESLint ignores them (29 Nov), but `scripts/archive-*.test.mjs` guard the archived fixers, so they
+ * still run the validate job.
  *
  * A browser spec is not a build input and not a unit test, so a spec-only change skips the
  * production build. The exception is the three tests that assert on the built artifacts

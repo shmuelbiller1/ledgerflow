@@ -8,6 +8,7 @@
  * a field name — stay exactly as the server wrote them and are isolated inside the sentence.
  */
 import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
+import { describeRefusalCode, refusalCodeOf } from './refusalCodes';
 
 export interface DescribedError { title: string; remedy: string }
 
@@ -72,6 +73,9 @@ export function classifyError(error: unknown): ErrorRemedyRule | null {
  */
 export function describeError(error: unknown, operation?: string, language: 'en' | 'he' = 'en'): DescribedError {
   const isHe = language === 'he';
+  // N-3: a refusal the server coded (PERIOD_LOCKED, ROLE_REQUIRED…) is explained by its code, not guessed from wording
+  const coded = describeRefusalCode(refusalCodeOf(error), errorMessage(error), language);
+  if (coded) return coded;
   const rule = classifyError(error);
   if (!rule) {
     const key = operation?.toLowerCase() ?? '';

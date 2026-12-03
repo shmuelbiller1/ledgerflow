@@ -34,6 +34,8 @@ const deductionSchema = z.object({
   amountCents: cents.optional(),
   percent: z.number().min(0).max(100).optional(),
   maxPercent: z.number().min(0).max(100).optional(),
+  /** PY-01: a section 125 pre-tax deduction, outside Social Security, Medicare and FUTA wages */
+  ficaExempt: z.boolean().optional(),
 }).strict();
 
 export const employeeCreateInput = z.object({
@@ -47,6 +49,8 @@ export const employeeCreateInput = z.object({
   filingStatus: text(40),
   workerType: z.enum(['employee', 'contractor']),
   state: text(40).optional(),
+  /** PY-01: the city whose income tax applies (residency or work location); empty for none */
+  localTaxCode: text(20).optional(),
   status: z.enum(['Active', 'Terminated', 'On leave']).default('Active'),
   createdAt: z.string().trim().max(40).optional(),
 }).strict();
@@ -62,6 +66,8 @@ export const employeeUpdateInput = z.object({
   filingStatus: text(40).optional(),
   workerType: z.enum(['employee', 'contractor']).optional(),
   state: text(40).optional(),
+  /** PY-01: the city whose income tax applies (residency or work location); empty for none */
+  localTaxCode: text(20).optional(),
   status: z.enum(['Active', 'Terminated', 'On leave']).optional(),
   payType: z.enum(['salary', 'hourly']).optional(),
   hourlyRateCents: cents.optional(),
@@ -99,7 +105,7 @@ async function requireEmployee(ctx: CommandContext, tx: { get(ref: unknown): Pro
 }
 
 export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput, EmployeeSaved> = {
-  name: 'employee.create',
+  name: 'employee.create', apiKeyScope: 'write:workspaces',
   input: employeeCreateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: CreateInput) {
@@ -150,7 +156,7 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
 };
 
 export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput, EmployeeSaved> = {
-  name: 'employee.update',
+  name: 'employee.update', apiKeyScope: 'write:workspaces',
   input: employeeUpdateInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: UpdateInput) {

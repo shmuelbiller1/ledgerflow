@@ -27,7 +27,7 @@ export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null;
   // typed like the P&L's: upper or lower case, the value's name or id (lineHasLabel)
   const filter = label && value.trim() ? { dimensionId: label.id, value: value.trim() } : null;
   const control = (
-    <div data-filter-group data-testid="report-label-filter" className="flex min-w-0 flex-col gap-1 text-[9px] font-bold text-[var(--text)]">
+    <div data-filter-group data-testid="report-label-filter" className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
       <label htmlFor={`${formId}-label-kind`}>{reportText('r.label', 'Label')}</label>
       <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={dimensionId} onChange={e => { setDimensionId(e.target.value); setValue(''); }} className={field}>
         <option value="">{reportText('r.all', 'All')}</option>

@@ -14,7 +14,8 @@ begin
     return new;
   end if;
   if coalesce((old.data->>'quantityAtHand')::numeric, 0) > 0
-     and (old.data->'unitCostCents') is distinct from (new.data->'unitCostCents') then
+     and ((old.data->'unitCostCents') is distinct from (new.data->'unitCostCents')
+          or (old.data->'unitCostMicroCents') is distinct from (new.data->'unitCostMicroCents')) then
     raise exception 'The cost of stock on hand changes only through a revaluation (Inventory → Revalue)'
       using errcode = '42501';
   end if;

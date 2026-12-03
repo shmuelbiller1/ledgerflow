@@ -79,6 +79,27 @@ export function isPrivateOrReservedIPv4(ip: string): boolean {
 /**
  * Checks if an IPv6 address is in a private, loopback, link-local, or IPv4-mapped private range.
  */
+/** An IPv6 address as its 8 numeric hextets (a trailing dotted IPv4 counts as two), or null if malformed. */
+function expandIPv6(address: string): number[] | null {
+  let text = address.replace(/^\[|\]$/g, '').split('%')[0];
+  const dotted = text.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (dotted) {
+    const bytes = dotted.slice(2).map(Number);
+    if (bytes.some(b => b > 255)) return null;
+    text = `${dotted[1]}${((bytes[0] << 8) | bytes[1]).toString(16)}:${((bytes[2] << 8) | bytes[3]).toString(16)}`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) return null;
+  const part = (s: string) => (s === '' ? [] : s.split(':'));
+  const head = part(halves[0]);
+  const tail = halves.length === 2 ? part(halves[1]) : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
+  const groups = [...head, ...Array<string>(fill).fill('0'), ...tail];
+  if (groups.length !== 8 || groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map(g => Number.parseInt(g, 16));
+}
+
 export function isPrivateOrReservedIPv6(ip: string): boolean {
   const normalized = ip.toLowerCase().trim();
 
@@ -99,10 +120,37 @@ export function isPrivateOrReservedIPv6(ip: string): boolean {
   // Multicast (ff00::/8)
   if (normalized.startsWith('ff')) return true;
 
-  // IPv4-mapped IPv6 (::ffff:192.0.2.128 or ::ffff:c000:0280)
-  const v4MappedMatch = normalized.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (v4MappedMatch) {
-    return isPrivateOrReservedIPv4(v4MappedMatch[1]);
+  // PR-016: an IPv6 address can carry an IPv4 one. The URL parser writes the IPv4 part as hex
+  // (new URL('http://[::ffff:127.0.0.1]').hostname is '[::ffff:7f00:1]'), so read it from the
+  // expanded hextets, whichever way it was written: IPv4-mapped ::ffff:0:0/96, IPv4-compatible
+  // ::/96, NAT64 64:ff9b::/96 (last 32 bits) and 6to4 2002::/16 (bits 16-47).
+  const hextets = expandIPv6(normalized);
+  if (!hextets) return true; // not a parseable IPv6 address: refuse rather than guess
+  const v4At = (i: number) => `${hextets[i] >> 8}.${hextets[i] & 255}.${hextets[i + 1] >> 8}.${hextets[i + 1] & 255}`;
+  const zeros = (from: number, to: number) => hextets.slice(from, to).every(h => h === 0);
+  if (zeros(0, 5) && hextets[5] === 0xffff) return isPrivateOrReservedIPv4(v4At(6));
+  if (zeros(0, 6)) return isPrivateOrReservedIPv4(v4At(6));
+  if (hextets[0] === 0x64 && hextets[1] === 0xff9b && zeros(2, 6)) return isPrivateOrReservedIPv4(v4At(6));
+  if (hextets[0] === 0x2002) return isPrivateOrReservedIPv4(v4At(1));
+
+  // PR-016: the URL parser serializes the IPv4-compatible, NAT64 and 6to4 forms of an internal IPv4
+  // into IPv6 text that the mapped check above does not see. Extract the embedded IPv4 and test it.
+  // IPv4-compatible: ::a.b.c.d
+  const v4CompatMatch = normalized.match(/^::(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4CompatMatch) {
+    return isPrivateOrReservedIPv4(v4CompatMatch[1]);
+  }
+  // NAT64 well-known prefix: 64:ff9b::a.b.c.d
+  const nat64Match = normalized.match(/^64:ff9b::(\d+\.\d+\.\d+\.\d+)$/);
+  if (nat64Match) {
+    return isPrivateOrReservedIPv4(nat64Match[1]);
+  }
+  // 6to4: 2002:<hextet>:<hextet>::  — the IPv4 is the two hextets after the prefix, big-endian.
+  const v6to4Match = normalized.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4})/);
+  if (v6to4Match) {
+    const hex = (v6to4Match[1] + '0'.repeat(4)).slice(0, 4) + (v6to4Match[2] + '0'.repeat(4)).slice(0, 4);
+    const v4 = `${Number.parseInt(hex.slice(0, 2), 16)}.${Number.parseInt(hex.slice(2, 4), 16)}.${Number.parseInt(hex.slice(4, 6), 16)}.${Number.parseInt(hex.slice(6, 8), 16)}`;
+    return isPrivateOrReservedIPv4(v4);
   }
 
   return false;
@@ -313,3 +361,69 @@ export async function safeFetch(inputUrl: string, options: SafeFetchOptions = {}
     clearTimeout(timeoutId);
   }
 }
+
+export interface BoundedResponseReadOptions {
+  maxBytes?: number;
+  timeoutMs?: number;
+}
+
+/**
+ * Reads up to `maxBytes` of a `Response` body under a strict `timeoutMs` wall-clock deadline,
+ * cancelling the underlying stream immediately when either limit is reached so slowloris or
+ * oversized upstream bodies cannot stall post-commit workers or exhaust memory.
+ */
+export async function readBoundedResponseText(
+  response: Response,
+  options: BoundedResponseReadOptions = {},
+): Promise<{ text: string; truncated: boolean; timedOut: boolean }> {
+  const maxBytes = Math.max(1, options.maxBytes ?? 2048);
+  const timeoutMs = Math.max(1, options.timeoutMs ?? 3000);
+  if (!response.body) return { text: '', truncated: false, timedOut: false };
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  let truncated = false;
+  let timedOut = false;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const deadline = new Promise<{ done: true; value: undefined }>(resolve => {
+    timerId = setTimeout(() => {
+      timedOut = true;
+      void reader.cancel('Response body deadline exceeded').catch(() => {});
+      resolve({ done: true, value: undefined });
+    }, timeoutMs);
+  });
+
+  try {
+    while (totalBytes < maxBytes && !timedOut) {
+      const step = await Promise.race([
+        reader.read().catch(() => ({ done: true as const, value: undefined })),
+        deadline,
+      ]);
+      if (step.done || !step.value) break;
+      const remaining = maxBytes - totalBytes;
+      if (step.value.byteLength >= remaining) {
+        chunks.push(step.value.subarray(0, remaining));
+        totalBytes += remaining;
+        truncated = true;
+        void reader.cancel('Response body byte cap reached').catch(() => {});
+        break;
+      }
+      chunks.push(step.value);
+      totalBytes += step.value.byteLength;
+    }
+  } finally {
+    if (timerId !== undefined) clearTimeout(timerId);
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(merged);
+  return { text, truncated, timedOut };
+}
+

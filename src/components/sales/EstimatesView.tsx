@@ -1,3 +1,4 @@
+import { amountStep } from '../../lib/currencyMinorUnits';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { workspaceActor } from '../../lib/guestActor';
 import { RecordInlineField } from '../ui/RecordInlineField';
@@ -6,7 +7,7 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { toast } from 'sonner';
@@ -100,13 +101,14 @@ export default function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
-    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines) : null;
+    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) : null;
     if (linesProblem) {
       toast.error(linesProblem);
       return;
     }
-    const dollars = Number.parseFloat(amountDollars);
-    if (lines.length === 0 && (Number.isNaN(dollars) || dollars <= 0)) {
+    // MU-01: the amount is typed in the workspace currency, so its own minor units
+    const typedCents = readAmountCents(amountDollars, { currency: workspaceCurrency });
+    if (lines.length === 0 && (typedCents === null || typedCents <= 0)) {
       toast.error('Please enter a valid amount');
       return;
     }
@@ -135,7 +137,7 @@ export default function EstimatesView() {
         customerName: customerObj?.name || 'Customer',
         date: getLocalDateISO(),
         expiryDate: expiryDate || getLocalDateISO(),
-        amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : Math.round(dollars * 100),
+        amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : (typedCents ?? 0),
         ...(lines.length > 0 ? { lines: toEstimateLines(lines) } : {}),
         currency: workspaceCurrency,
         status: 'draft' as const,
@@ -287,8 +289,8 @@ export default function EstimatesView() {
                 <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label={`Amount (${workspaceCurrency === 'USD' ? '$' : workspaceCurrency}) *`}>
                   <input
                     type="number"
-                    step="0.01"
-                    min="0.01"
+                    step={amountStep(workspaceCurrency)}
+                    min={amountStep(workspaceCurrency)}
                     placeholder="0.00"
                     value={amountDollars}
                     onChange={e => setAmountDollars(e.target.value)}
@@ -326,7 +328,7 @@ export default function EstimatesView() {
           {lines.length > 0 ? (
             <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
           ) : (
-            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars)])}
+            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
               Add lines (items, quantities, prices)
             </button>
@@ -392,11 +394,11 @@ columns={[
 { id: 'estimate', header: "Estimate #", accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={`Reference of estimate ${est.number}`} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={`Notes of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add notes" /></div></>) },
 { id: 'customer', header: "Customer", accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
 { id: 'date', header: "Date", accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={`Date of estimate ${est.number}`} canEdit={est.status === 'draft'} /><div>Expires: <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={`Expiry of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add expiry" /></div></>) },
-{ id: 'status', header: "Status", accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${STAGE_STYLE[stage]}`}>
+{ id: 'status', header: "Status", accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
                       {stage}
                     </span>
                     {isOrder(est) && (
-                      <div className="mt-1 text-[10px] text-[var(--muted)]">
+                      <div className="mt-1 text-xs text-[var(--muted)]">
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
                         {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map(inv => inv.number || inv.id).join(', ')})</div>}
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents)} left to invoice</div>}
@@ -406,7 +408,7 @@ columns={[
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
-                        <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                           Deposit received {formatCurrency(deposit.receivedCents)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
                         </div>
                       ) : null;

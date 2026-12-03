@@ -1,4 +1,6 @@
+// Worked figures below are USD documents / two-decimal source data; keep their books explicit.
 import './helpers/dom';
+import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -49,7 +51,7 @@ test('E-23 archive/export is blocked on incomplete or unverified payment history
 });
 
 test('E-23 new in/out section is reachable on the existing payment method report screen', () => {
-  setComponentWorkspace();
+  setComponentWorkspace('owner', 'USD');
   useLedgerStore.setState({ customers: [], payments: [payment] });
   useDataNeedsStore.setState({ loaded: { customers: true, payments: true }, loadedWorkspaceId: 'component-workspace', failed: {} });
   render(<PaymentMethodSummaryView startDate="2026-01-01" endDate="2026-12-31" />);
@@ -60,7 +62,7 @@ test('E-23 new in/out section is reachable on the existing payment method report
 const period = { startDate: '2026-03-01', endDate: '2026-03-31', compareStartDate: '2026-02-01', compareEndDate: '2026-02-28' };
 const received = { ...payment, direction: 'received' as const, method: 'card' as const };
 function receipts() {
-  setComponentWorkspace('viewer');
+  setComponentWorkspace('viewer', 'USD');
   useLedgerStore.setState({ customers: [], payments: [received], truncatedCollections: {}, isDataTruncated: false });
   useDataNeedsStore.setState({ loadedWorkspaceId: payment.workspaceId, loaded: { customers: true, payments: true }, failed: {} });
 }
@@ -132,3 +134,18 @@ test('a late receipt answer for a previous sign-in is ignored, and empty aggrega
   assert.equal(screen.queryByRole('button', { name: 'Open Sales' }), null);
   assert.equal(flowCsv().disabled, true);
 });
+
+
+// Additional books coverage; the historical USD worked examples above remain unchanged.
+for (const { currency, money } of currencyBookCases) {
+  test(`${currency} payment flow totals retain one posted payment's exact minor units`, () => {
+    setComponentWorkspace('owner', currency);
+    try {
+      render(<PaymentFlowsByMethodPanel payments={[{ ...payment, amountCents: 12345, currency }]}
+        workspaceId="component-workspace" homeCurrency={currency} startDate="2026-01-01" endDate="2026-12-31" loading={false} incomplete={false} />);
+      const panel = screen.getByRole('region', { name: 'Payment in and out by method' });
+      assert.ok(panel.textContent?.includes(money));
+      assert.equal((screen.getByRole('button', { name: 'Download payment method CSV' }) as HTMLButtonElement).disabled, false);
+    } finally { cleanup(); }
+  });
+}

@@ -6,23 +6,23 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "notificationPrefs": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part97,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part99,
       "additionalProperties": {
         "anyOf": [
-          COMMAND_SCHEMA_PARTS.part27,
-          COMMAND_SCHEMA_PARTS.part23,
-          COMMAND_SCHEMA_PARTS.part60
+          COMMAND_SCHEMA_PARTS.part29,
+          COMMAND_SCHEMA_PARTS.part25,
+          COMMAND_SCHEMA_PARTS.part62
         ]
       }
     },
     "reportPreferences": {
       "type": "object",
       "properties": {
-        "scopeKey": COMMAND_SCHEMA_PARTS.part104,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part104,
+        "scopeKey": COMMAND_SCHEMA_PARTS.part106,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part106,
         "preferences": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part97,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part99,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part1
         }
       },
@@ -30,6 +30,23 @@ export const COMMAND_INPUT_SCHEMA = {
         "scopeKey",
         "workspaceId",
         "preferences"
+      ],
+      "additionalProperties": false
+    },
+    "layoutPreferences": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object",
+          "propertyNames": COMMAND_SCHEMA_PARTS.part111,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        }
+      },
+      "required": [
+        "values"
       ],
       "additionalProperties": false
     }

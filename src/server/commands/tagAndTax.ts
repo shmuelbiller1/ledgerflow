@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 import { changeTag } from '../services/tagService';
-import { fileTaxReturn } from '../services/taxReturnService';
+import { commitPreparedTaxReturnFiling, prepareTaxReturnFiling, type PreparedTaxReturnFiling } from '../services/taxReturnService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,7 +25,7 @@ export const tagChangeInput = z.object({
 }).strict();
 
 export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { changed: number }> = {
-  name: 'tag.change',
+  name: 'tag.change', apiKeyScope: 'write:workspaces',
   input: tagChangeInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, _tx, input) {
@@ -66,15 +66,18 @@ export const taxFileInput = z.object({
 }).strict();
 
 export const taxFileCommand: CommandDefinition<typeof taxFileInput, Record<string, unknown>> = {
-  name: 'tax.file',
+  name: 'tax.file', apiKeyScope: 'write:workspaces',
   input: taxFileInput,
   roles: ['owner', 'accountant'],
-  async handler(ctx, _tx, input) {
-    return fileTaxReturn(ctx.db, {
+  async prepare(ctx, input) {
+    return prepareTaxReturnFiling(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, startDate: input.startDate, endDate: input.endDate,
       ...(input.reference !== undefined ? { reference: input.reference } : {}),
       ...(input.registration !== undefined ? { registration: input.registration } : {}),
-    }) as Promise<Record<string, unknown>>;
+    });
+  },
+  async handler(ctx, tx) {
+    return commitPreparedTaxReturnFiling(ctx.db, ctx.prepared as PreparedTaxReturnFiling, tx) as Promise<Record<string, unknown>>;
   },
   async preview(ctx, input) {
     return {

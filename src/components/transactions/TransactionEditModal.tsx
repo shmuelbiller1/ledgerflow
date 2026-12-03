@@ -1,3 +1,4 @@
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
 import { useState, useEffect, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
@@ -12,6 +13,7 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { isLockedDate } from '../../lib/periodLock';
 import { isDocumentEntry } from '../../lib/transactionEdits';
 import { TransactionEditModalView } from './TransactionEditModalView';
+import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
 
 /** Assigns deterministic React keys to repeated transaction lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -47,9 +49,9 @@ function useTransactionEditModalModel({
   onReverseAndCorrect
 }: TransactionEditModalProps) {
   const formId = useId();
+  const canEdit = useCurrentRole() !== 'viewer';
   const storeBaseCurrency = useLedgerStore(s => s.baseCurrency);
-  const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
-  const currentWorkspace = getCurrentWorkspace();
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const baseCurrency = currentWorkspace?.currency || storeBaseCurrency || 'USD';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const todayISO = getLocalDateISO();
@@ -89,6 +91,38 @@ function useTransactionEditModalModel({
   // Manage lines for splitting and multiple assignments
   const [lines, setLines] = useState<TransactionLine[]>(() => transaction?.lines ? transaction.lines.map(l => ({ ...l })) : []);
 
+  // Approval belongs to this exact draft and workspace, never to a later edit or another book.
+  const [fxAccountId, setFxAccountId] = useState('');
+  // CUR-3: labels on the exchange-difference line; null means "what every source line agrees on"
+  const [fxLabelsChosen, setFxLabelsChosen] = useState<ExchangeDifferenceLabels | null>(null);
+  const [fxApprovedKey, setFxApprovedKey] = useState('');
+  const openedWorkspaceId = useRef(currentWorkspace?.id);
+  useEffect(() => useAuthStore.subscribe((state, previous) => {
+    if (state.currentWorkspaceId !== previous.currentWorkspaceId || state.user !== previous.user || state.workspaces !== previous.workspaces) {
+      setFxApprovedKey(''); setFxAccountId('');
+    }
+  }), []);
+  const fxAccounts = accounts.filter(account => exchangeDifferenceAccount(account) &&
+    (!account.workspaceId || account.workspaceId === currentWorkspace?.id) && (!account.currency || account.currency === baseCurrency));
+  const draftCurrencyChanged = originalCurrency !== (transaction.originalCurrency || transaction.currency || baseCurrency);
+  const draftRateChanged = exchangeRate !== (transaction.exchangeRate || 1);
+  const draftAmountsChanged = lines.length !== transaction.lines.length || lines.some((line, index) =>
+    line.amountCents !== transaction.lines[index]?.amountCents);
+  const fxDraftLines = lines.map(line => {
+    const draft = { ...line };
+    if (draft.exchangeRate === undefined || (draftRateChanged && draft.exchangeRate === (transaction.exchangeRate || 1))) draft.exchangeRate = exchangeRate;
+    if (draftCurrencyChanged || draftRateChanged || draftAmountsChanged) delete draft.baseAmountCents;
+    // the header project fills lines without one when saving, so the preview (and its approval) sees it too
+    if (!draft.project && !(draft.dimensions as Record<string, unknown> | undefined)?.project && project.trim()) draft.project = project.trim();
+    return draft;
+  });
+  const fxPreview = transaction.currency !== baseCurrency
+    ? previewExchangeDifference(fxDraftLines, originalCurrency, baseCurrency, exchangeRate) : null;
+  const fxLabels: ExchangeDifferenceLabels = fxLabelsChosen ?? (fxPreview ? sharedExchangeLabels(fxPreview.lines) : {});
+  // a label change, like any other change, needs the difference approved again
+  const fxPreviewKey = JSON.stringify([currentWorkspace?.id, transaction.id, date, originalCurrency, baseCurrency, exchangeRate, fxDraftLines, fxAccountId, fxLabels]);
+  const fxApproved = fxApprovedKey === fxPreviewKey;
+
   // UI-only keys are initialized once and survive changes to editable line fields.
   const [lineKeys, setLineKeys] = useState(() => withOccurrenceKeys(lines, line =>
     line.id || JSON.stringify([line.accountId, line.description, line.amountCents, line.project, line.class, line.location])
@@ -105,7 +139,7 @@ function useTransactionEditModalModel({
     txRec?.depositId ||
     txRec?.payRunId,
   );
-  const isLocked = (!isReverseMode && closed(date)) || (!isReverseMode && isDocBacked);
+  const isLocked = !canEdit || (!isReverseMode && closed(date)) || (!isReverseMode && isDocBacked);
 
   // Sum positive (debit) legs so balanced double-entry journals show their actual gross amount instead of 0
   const debitTotalCents = lines.reduce((sum, l) => sum + ((l.amountCents || 0) > 0 ? (l.amountCents || 0) : 0), 0);
@@ -164,38 +198,44 @@ function useTransactionEditModalModel({
     });
   };
 
+  const savingRef = useRef(false);
+
   /** Validates double-entry balance, normalizes dimension nodes, preserves workspace project IDs, and commits changes. */
-  const handleSave = async () => {
+  const saveDraft = async (): Promise<boolean> => {
+    if (currentWorkspace?.id !== openedWorkspaceId.current || (transaction.workspaceId && transaction.workspaceId !== currentWorkspace?.id)) {
+      toast.error('Workspace changed. Close this entry and reopen it in its own books.');
+      return false;
+    }
     if (!isReverseMode && isDocBacked) {
       toast.error('This entry belongs to a document. Void or credit the source invoice, bill, or payment instead.');
-      return;
+      return false;
     }
     if (isLocked) {
       toast.error('Period is sealed. Changes are prohibited to protect general ledger integrity.');
-      return;
+      return false;
     }
 
     if (!description.trim()) {
       toast.error('Description must be specified.');
-      return;
+      return false;
     }
 
     // Check if any line has unassigned account
     const hasUnassigned = lines.some(l => !l.accountId || l.accountId === '' || l.accountId === 'uncategorized' || l.accountId === 'unassigned');
     if (hasUnassigned) {
       toast.error('All transaction ledger lines must be linked to a valid chart of account.');
-      return;
+      return false;
     }
 
     // Perform rigid double-entry offset check to protect ledger consistency
     const balancedSum = lines.reduce((acc, l) => acc + (l.amountCents || 0), 0);
     if (balancedSum !== 0) {
       toast.error('Double-entry violation: Debits (positive) and Credits (negative) must sum to exactly zero.');
-      return;
+      return false;
     }
 
     // In double-entry ledger bookkeeping, the gross transaction size is the total debit value (or absolute credit size)
-    const calculatedTotal = Math.abs(TruthEngine.deriveSignedTotal(lines, accounts));
+    let calculatedTotal = Math.abs(TruthEngine.deriveSignedTotal(lines, accounts));
 
     const currentNodes = useLedgerStore.getState().dimensionNodes || [];
     const workspaceProjects = useLedgerStore.getState().projects || [];
@@ -219,10 +259,10 @@ function useTransactionEditModalModel({
         line.amountCents === line.baseAmountCents);
     if (homeNativeFx && (headerRateChanged || currencyChanged)) {
       toast.error('This journal is already posted in the books currency. To change its foreign exchange basis, reverse and repost the journal.');
-      return;
+      return false;
     }
     const recalculateBaseAmounts = currencyChanged || amountsChanged || headerRateChanged;
-    const finalLines = lines.map(l => {
+    let finalLines: TransactionLine[] = lines.map(l => {
       const acc = accounts.find(a => a.id === l.accountId);
       const normalizedDims = normalizeDimensionsMap(l.dimensions, currentNodes);
       const rawLineProject = l.project || project.trim() || undefined;
@@ -259,18 +299,38 @@ function useTransactionEditModalModel({
       };
     });
 
+    let includedFxDifference = false;
+    let fxAudit: Transaction['metadata'] | undefined;
+    if (fxPreview && !isReverseMode) {
+      const account = fxAccounts.find(candidate => candidate.id === fxAccountId);
+      const reviewed = previewExchangeDifference(finalLines, originalCurrency, baseCurrency, exchangeRate);
+      if (!fxApproved || !account || !reviewed || reviewed.differenceCents !== fxPreview.differenceCents) {
+        toast.error('Review the exchange difference and choose its gain/loss account before recording.');
+        return false;
+      }
+      // a chosen project is saved as the workspace project's id, as on the source lines
+      const chosenLabels = fxLabelsChosen?.project
+        ? { ...fxLabelsChosen, project: resolveWorkspaceProjectId([fxLabelsChosen.project], workspaceProjects, currentNodes) ?? fxLabelsChosen.project }
+        : fxLabelsChosen;
+      finalLines = includeExchangeDifference(reviewed, account, chosenLabels ?? sharedExchangeLabels(reviewed.lines));
+      calculatedTotal = finalLines.reduce((sum, line) => sum + Math.max(0, line.amountCents), 0);
+      includedFxDifference = true;
+      fxAudit = { exchangeDifference: { version: 1, sourceCurrency: originalCurrency, homeCurrency: baseCurrency,
+        accountId: account.id, differenceCents: reviewed.differenceCents, sourceLines: reviewed.sourceLines } };
+    }
+
     if (isReverseMode) {
       if (closed(reversalDate)) {
         toast.error(`Reversal date (${reversalDate}) must be in an open period (after ${lockDate}).`);
-        return;
+        return false;
       }
       if (closed(date)) {
         toast.error(`Replacement date (${date}) must be in an open period (after ${lockDate}).`);
-        return;
+        return false;
       }
       if (!onReverseAndCorrect) {
         toast.error('Reverse and correct operation is not available.');
-        return;
+        return false;
       }
 
       await onReverseAndCorrect(transaction.id, reversalDate, correctionReason.trim(), {
@@ -290,7 +350,7 @@ function useTransactionEditModalModel({
         totalAmountCents: calculatedTotal
       });
       onClose();
-      return;
+      return true;
     }
 
     const saveResult = await onUpdate(transaction.id, {
@@ -304,17 +364,32 @@ function useTransactionEditModalModel({
       isFlagged,
       fileUrls,
       ...(transaction.currency !== undefined || isForeignCurrency
-        ? { currency: homeNativeFx ? transaction.currency : (isForeignCurrency ? originalCurrency : baseCurrency) }
+        ? { currency: includedFxDifference ? baseCurrency : (homeNativeFx ? transaction.currency : (isForeignCurrency ? originalCurrency : baseCurrency)) }
         : {}),
       originalCurrency: isForeignCurrency ? originalCurrency : undefined,
       exchangeRate: isForeignCurrency ? exchangeRate : undefined,
       lines: finalLines,
+      ...(fxAudit ? { metadata: { ...transaction.metadata, ...fxAudit } } : {}),
       totalAmountCents: calculatedTotal
     });
-    if (saveResult === false) return;
+    if (saveResult === false) return false;
 
     toast.success('Ledger state synchronized with extreme precision');
     onClose();
+    return true;
+  };
+
+  const handleSave = async (): Promise<boolean> => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    try {
+      return await saveDraft();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not record the entry. Your draft is still open.');
+      return false;
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   const handleSaveRef = useRef(handleSave);
@@ -336,7 +411,7 @@ function useTransactionEditModalModel({
   const { dialogProps, titleId } = useDialog(onClose, isOpen);
   if (!isOpen) return null;
 
-  return { transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;

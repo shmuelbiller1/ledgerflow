@@ -23,20 +23,20 @@ const salesTax = { id: 'stax', name: 'Sales Tax Payable' };
 const inputTax = { id: 'itax', name: 'Input Tax' };
 
 // 120.00 owed with 20.00 tax; posted long ago as if the tax were only 18.18 (the old inclusive bug)
-const invoice: Invoice = makeInvoice({ id: 'inv1', number: 'INV-1', customerName: 'Acme', amountCents: 12000, taxAmountCents: 2000, taxVersion: 2, date: '2026-03-10' });
-const invoiceAccrual = (taxCents: number, extra: Partial<Transaction> = {}) => makeTransaction({
+const invoice: Invoice = makeInvoice({ currency: 'USD', id: 'inv1', number: 'INV-1', customerName: 'Acme', amountCents: 12000, taxAmountCents: 2000, taxVersion: 2, date: '2026-03-10' });
+const invoiceAccrual = (taxCents: number, extra: Partial<Transaction> = {}) => makeTransaction({ currency: 'USD',
   id: 'acc-inv1', date: '2026-03-10', metadata: { invoiceId: 'inv1', type: 'invoice-accrual' },
   lines: TransactionTemplates.buildInvoiceLines({ invoiceNumber: 'INV-1', customerName: 'Acme', totalCents: 12000, taxCents, arAccount: ar, revenueAccount: rev, taxAccount: salesTax }),
   ...extra,
 });
 // a bill of 55.00 with 5.00 input tax, posted with none
-const bill: Bill = makeBill({ id: 'b1', number: 'B-1', vendorName: 'Supplier', amountCents: 5500, taxAmountCents: 500, taxVersion: 2, date: '2026-03-11' });
-const billAccrual = makeTransaction({
+const bill: Bill = makeBill({ currency: 'USD', id: 'b1', number: 'B-1', vendorName: 'Supplier', amountCents: 5500, taxAmountCents: 500, taxVersion: 2, date: '2026-03-11' });
+const billAccrual = makeTransaction({ currency: 'USD',
   id: 'acc-b1', date: '2026-03-11', metadata: { billId: 'b1', type: 'bill-accrual' },
   lines: TransactionTemplates.buildBillLines({ billNumber: 'B-1', vendorName: 'Supplier', totalCents: 5500, taxCents: 0, apAccount: ap, expenseAccount: exp, taxAccount: inputTax }),
 });
 
-const asTx = (entry: NonNullable<ReturnType<typeof taxAdjustmentEntry>['entry']>, id: string): Transaction => makeTransaction({ ...entry, id });
+const asTx = (entry: NonNullable<ReturnType<typeof taxAdjustmentEntry>['entry']>, id: string): Transaction => makeTransaction({ currency: 'USD', ...entry, id });
 const sumOn = (txs: Transaction[], accountId: string) => txs.reduce((s, t) => s + (t.lines || []).filter(l => l.accountId === accountId).reduce((a, l) => a + lineAmount(l, t), 0), 0);
 
 describe('Tax differences', () => {
@@ -82,7 +82,7 @@ describe('Tax differences', () => {
     assert.deepEqual(findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: after }), []);
 
     // reversing the adjustment (e.g. the document is reposted) counts it out again
-    const reversal = makeTransaction({ id: 'rev-adj1', metadata: { invoiceId: 'inv1', isReversal: true, reversesTxId: 'adj1' }, lines: invAdj.lines.map(l => ({ ...l, amountCents: -l.amountCents })) });
+    const reversal = makeTransaction({ currency: 'USD', id: 'rev-adj1', metadata: { invoiceId: 'inv1', isReversal: true, reversesTxId: 'adj1' }, lines: invAdj.lines.map(l => ({ ...l, amountCents: -l.amountCents })) });
     assert.equal(findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: [...after, reversal] }).length, 1);
   });
 
@@ -119,7 +119,7 @@ describe('Tax recompute in the database', { skip: !url && 'LF_TEST_DATABASE_URL 
       ['stax', { name: 'Sales Tax Payable', type: 'liability', category: 'Taxes' }],
     ] as const) await db.collection('chartAccounts').doc(id(name)).set({ workspaceId: ws, ...fields });
     await db.collection('invoices').doc(id('inv')).set({ ...invoice, id: id('inv'), workspaceId: ws });
-    const accrual = makeTransaction({
+    const accrual = makeTransaction({ currency: 'USD',
       id: id('acc'), workspaceId: ws, uid: 'owner-1', date: '2026-03-10', totalAmountCents: 12000,
       metadata: { invoiceId: id('inv'), type: 'invoice-accrual' },
       lines: TransactionTemplates.buildInvoiceLines({ invoiceNumber: 'INV-1', customerName: 'Acme', totalCents: 12000, taxCents: 1818, arAccount: { id: id('ar'), name: 'AR' }, revenueAccount: { id: id('rev'), name: 'Sales' }, taxAccount: { id: id('stax'), name: 'Sales Tax Payable' } }),

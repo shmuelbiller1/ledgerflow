@@ -22,6 +22,7 @@
  * chart from the newest 20,000 rows of the database.
  */
 import { stubFetch } from './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -127,7 +128,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     const period = dashboardPeriod('month', getLocalDateISO(), 1);
     const truth = dashboardFigures(chart(ws), all, period).cash, loadedOnly = dashboardFigures(chart(ws), loaded, period).cash;
     assert.notEqual(truth, loadedOnly);
-    await waitFor(() => assert.equal(cash(), formatCurrency(truth, 'USD')), { timeout: 5000 });
+    await waitFor(() => assert.equal(cash(), expectedMoney(truth)), { timeout: 5000 });
     assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through 2020-12-15 as summed by the server/);
     cleanup();
     // without the server: the loaded entries alone, as before (and the cap makes the summary unavailable)

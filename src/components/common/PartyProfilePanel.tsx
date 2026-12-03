@@ -90,7 +90,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
               </select>
             ) : deliveryLabel(party.deliveryMethod)}
           </dd>
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-xs text-[var(--muted)]">
             {DELIVERY_METHODS.find(m => m.value === preferredDelivery(party))?.note}
             {preferredDelivery(party) === 'email' ? '' : ' — emails still go when someone presses Email.'}
           </p>

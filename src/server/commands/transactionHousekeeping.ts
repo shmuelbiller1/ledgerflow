@@ -38,7 +38,7 @@ export const transactionResetInput = z.object({
 }).strict();
 
 export const transactionResetCommand: CommandDefinition<typeof transactionResetInput, { status: 'ok' }, { workspace: Record<string, unknown> }> = {
-  name: 'transaction.reset',
+  name: 'transaction.reset', apiKeyScope: 'write:transactions',
   input: transactionResetInput,
   // the route has always required the workspace owner (or a platform admin); nothing narrower, nothing wider
   roles: ['owner'],
@@ -110,7 +110,7 @@ export const dimensionsMigrateInput = z.object({
 export const dimensionsMigrateCommand: CommandDefinition<
   typeof dimensionsMigrateInput, DimensionMigrationResult, DimensionMigrationPrepared
 > = {
-  name: 'dimensions.migrate',
+  name: 'dimensions.migrate', apiKeyScope: 'write:workspaces',
   input: dimensionsMigrateInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   allowPlatformAdmin: true,

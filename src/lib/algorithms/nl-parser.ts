@@ -1,8 +1,10 @@
 import { parseAmountToCents } from '../utils';
+import { formatCurrency } from '../../lib/moneyFormat';
 import { unquoteSearchValue } from '../textNormalization';
 import { AlgorithmDefinition } from './types';
 import { addToDateISO, getLocalDateISO } from '../utils';
 import { firstAmountText, restAfterCommandWord } from '../textShape';
+import { currencyDigits } from '../currencyMinorUnits';
 
 export interface ParsedCommandIntent {
   type: 'transaction' | 'project' | 'query' | 'unknown';
@@ -31,8 +33,9 @@ function projectNameFromCommand(text: string): string | null {
   return name && !/[\r\n\u2028\u2029]/.test(name) ? name.trim() : null;
 }
 
-// Deterministic PEG-lite parsing for natural language entries and commands
-export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
+// Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
+// minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
+export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
   
@@ -79,7 +82,13 @@ export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
     // Amount extraction
     const amtMatch = firstAmountText(lower);
     if (amtMatch !== undefined) {
-      amountCents = parseAmountToCents(amtMatch);
+      // review on #1070: firstAmountText keeps two decimals; a three-decimal currency keeps all of its own
+      // (KWD "1.234" is 1234 fils, not 1230). The first amount starts at the text's first digit.
+      const places = Math.max(2, currencyDigits(currency));
+      const m = /^(\d+)(?:\.(\d+))?/.exec(lower.slice(lower.indexOf(amtMatch)));
+      const fraction = m?.[2] ? '.' + m[2].slice(0, places) : '';
+      const full = m ? m[1] + fraction : amtMatch;
+      amountCents = parseAmountToCents(full, { currency });
     }
 
     // Payment method
@@ -103,7 +112,7 @@ export function parseNaturalLanguageEntry(text: string): ParsedCommandIntent {
     const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d+(?:\.\d+)?$/.test(w));
     const description = words.join(' ') || (action === 'revenue' ? 'Income Event' : 'Expense Event');
 
-    const formattedAmount = (amountCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    const formattedAmount = formatCurrency(amountCents, currency);
     const summary = `${action === 'revenue' ? 'Record Revenue' : 'Record Expense'}: ${formattedAmount} for "${description}"${payee ? ` (${payee})` : ''} via ${method}`;
 
     return {
@@ -127,7 +136,7 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
   name: 'Deterministic NL Entry Grammar',
   description: 'Parses natural sentences like "paid $40 gas cash yesterday" or "new project: Aspen" using PEG-lite regex slots.',
   inputs: [],
-  compute: (_ctx, _inputs) => {
+  compute: (ctx, _inputs) => {
     const start = performance.now();
     const sample = "paid $40 gas cash yesterday";
     const result = parseNaturalLanguageEntry(sample);
@@ -137,7 +146,7 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Sample Input', value: `"${sample}"` },
         { label: 'Parsed Intent', value: result.type },
-        { label: 'Amount Parsed', value: `$${((result.amountCents || 0)/100).toFixed(2)}` },
+        { label: 'Amount Parsed', value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
         { label: 'Category/Desc', value: result.description || 'Unknown' },
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
       ],

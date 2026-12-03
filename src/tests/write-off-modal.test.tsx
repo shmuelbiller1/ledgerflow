@@ -3,6 +3,7 @@
  * with the bad debt account chosen; a refusal keeps the dialog open.
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -30,7 +31,7 @@ describe('Bad debt write-off dialog', () => {
     const calls = stubFetchWithBodies(200, { status: 'success' });
     let closed = 0;
     render(<WriteOffModal isOpen onClose={() => { closed++; }} invoice={invoice} />);
-    assert.match(document.body.textContent || '', /\$80\.00/);
+    assert.match(document.body.textContent || '', new RegExp(moneyPattern(8000)));
     assert.equal((screen.getByLabelText('Bad Debt Expense Account') as HTMLSelectElement).value, 'bd', 'the bad debt account is picked by its name');
     await confirm();
     await waitFor(() => assert.equal(closed, 1));

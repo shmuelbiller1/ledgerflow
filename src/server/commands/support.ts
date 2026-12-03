@@ -67,7 +67,7 @@ function messageRow(ticketId: string, workspaceId: string, authorUid: string, bo
 }
 
 export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, SupportTicketOpened> = {
-  name: 'support.ticket',
+  name: 'support.ticket', apiKeyScope: 'write:workspaces',
   input: supportTicketInput,
   roles: MEMBER_ROLES,
   async handler(ctx: CommandContext, tx, input: TicketInput) {
@@ -105,6 +105,10 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
   },
   async preview(ctx: CommandContext, input: TicketInput) {
     const existing = await ctx.db.collection('supportTickets').doc(input.id).get();
+    // PR-027: do not reveal whether a foreign workspace's ticket id exists
+    if (existing.exists && (existing.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This ticket is not in the selected workspace.', 404);
+    }
     return existing.exists
       ? { title: 'This ticket is already open', lines: ['Nothing will be written'] }
       : { title: `Open the ticket “${input.subject}”`, lines: [input.body.slice(0, 120), input.errorDiagnostics ? 'with the diagnostics' : 'without diagnostics'] };
@@ -128,7 +132,7 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
 };
 
 export const supportMessageCommand: CommandDefinition<typeof supportMessageInput, SupportMessageAdded> = {
-  name: 'support.message',
+  name: 'support.message', apiKeyScope: 'write:workspaces',
   input: supportMessageInput,
   roles: MEMBER_ROLES,
   async handler(ctx: CommandContext, tx, input: MessageInput) {
@@ -185,7 +189,7 @@ export const supportMessageCommand: CommandDefinition<typeof supportMessageInput
 };
 
 export const supportStatusCommand: CommandDefinition<typeof supportStatusInput, SupportStatusChanged> = {
-  name: 'support.status',
+  name: 'support.status', apiKeyScope: 'write:workspaces',
   input: supportStatusInput,
   roles: TRIAGE_ROLES,
   async handler(ctx: CommandContext, tx, input: StatusInput) {
@@ -200,7 +204,10 @@ export const supportStatusCommand: CommandDefinition<typeof supportStatusInput, 
   },
   async preview(ctx: CommandContext, input: StatusInput) {
     const snapshot = await ctx.db.collection('supportTickets').doc(input.ticketId).get();
-    if (!snapshot.exists) throw new HttpError('This ticket is not in the selected workspace.', 404);
+    // PR-027: a preview must not read (and reveal) a foreign workspace's ticket subject
+    if (!snapshot.exists || (snapshot.data() as TicketRow | undefined)?.workspaceId !== ctx.workspaceId) {
+      throw new HttpError('This ticket is not in the selected workspace.', 404);
+    }
     return { title: `Mark the ticket ${input.status}`, lines: [String((snapshot.data() as TicketRow)?.subject || '')] };
   },
   audit(_input, result) {

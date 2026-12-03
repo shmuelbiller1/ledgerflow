@@ -201,7 +201,7 @@ function DimensionValueActionsInner({
 
   if (activeMatch && isEditing) {
     return (
-      <div className="mt-1 space-y-1 text-[11px]">
+      <div className="mt-1 space-y-1 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <label htmlFor={inputId} className="sr-only">
             New name for {dimensionName} label {activeMatch.description}{lineSuffix}
@@ -249,10 +249,10 @@ function DimensionValueActionsInner({
 
   if (activeMatch) {
     return (
-      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-xs">
         <span className="text-[var(--muted)] truncate" dir="auto">
           <bdi>{activeMatch.description}</bdi>{' '}
-          <span className="font-mono text-[10px]">({activeMatch.id})</span>
+          <span className="font-mono text-xs">({activeMatch.id})</span>
         </span>
         <button
           ref={triggerRef}
@@ -274,7 +274,7 @@ function DimensionValueActionsInner({
   }
 
   return (
-    <div className="mt-0.5 space-y-0.5 text-[11px]">
+    <div className="mt-0.5 space-y-0.5 text-xs">
       <button
         type="button"
         disabled={busy}
@@ -385,7 +385,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 px-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline"
+        className="min-h-11 px-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline"
       >
         <Plus aria-hidden="true" size={12} />
         New label
@@ -394,7 +394,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
   }
 
   return (
-    <div className="space-y-1 text-[11px]">
+    <div className="space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
         <label htmlFor={inputId} className="sr-only">
           New label name

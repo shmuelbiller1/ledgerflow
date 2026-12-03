@@ -5,6 +5,7 @@ import { inlineEditName } from './helpers/inlineEditName';
  * the group, and the report's own total exactly where it was. Looking at a group writes nothing.
  */
 import { stubFetch, stubFetchWithBodies } from './helpers/dom';
+import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -277,10 +278,10 @@ describe('the profit and loss', () => {
   test('income is grouped with a subtotal that adds up to the section total', async () => {
     const view = pl();
     await waitFor(() => assert.ok(view.queryByText('Total Sales')));
-    assert.equal(view.getByText('Total Sales').parentElement!.textContent, 'Total Sales$500.00', '50.00 + 300.00 + 150.00');
+    assert.equal(view.getByText('Total Sales').parentElement!.textContent, ("Total Sales" + expectedMoney(50000)), '50.00 + 300.00 + 150.00');
     assert.ok(view.getByText('Product sales'));
     assert.ok(view.getByText('Service sales'));
-    assert.equal(view.getAllByText('$500.00').length >= 2, true, 'the subtotal and the section header agree');
+    assert.equal(view.getAllByText(moneyMatcher(expectedMoney(50000))).length >= 2, true, 'the subtotal and the section header agree');
     assert.equal((view.getByTitle('Click to drill down into Product sales').parentElement as HTMLElement).style.paddingInlineStart, '16px');
   });
 
@@ -293,7 +294,7 @@ describe('the profit and loss', () => {
     assert.equal(view.queryByText('Total Sales'), null);
     assert.ok(view.getByText('Sales'), 'the group\'s own account stays');
     assert.ok(view.getByText('Rent'), 'another section is untouched');
-    assert.ok(view.getAllByText('$500.00').length >= 1, 'the income total is still the section header');
+    assert.ok(view.getAllByText(moneyMatcher(expectedMoney(50000))).length >= 1, 'the income total is still the section header');
     fireEvent.click(view.getByRole('button', { name: 'Show the accounts inside Sales' }));
     assert.ok(view.getByText('Total Sales'));
   });

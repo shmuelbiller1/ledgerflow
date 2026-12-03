@@ -1,4 +1,5 @@
 import type { ChartAccount } from '../../types';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, lineAmount } from '../txFilters';
 
@@ -144,9 +145,9 @@ export const assetAmortizer: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Identified Capital Base', value: `$${assetBase.toLocaleString()}`, color: 'blue' },
-        { label: 'Salvage Value', value: `$${salvageValue.toLocaleString()}` },
-        { label: 'Yr 1 Tax Shield Adv.', value: `+$${taxShieldAdvantage.toLocaleString()}`, color: taxShieldAdvantage > 0 ? 'green' : 'gray' }
+        { label: 'Identified Capital Base', value: `${formatCurrency(assetBase * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'blue' },
+        { label: 'Salvage Value', value: `${formatCurrency(salvageValue * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}` },
+        { label: 'Yr 1 Tax Shield Adv.', value: `+${formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: taxShieldAdvantage > 0 ? 'green' : 'gray' }
       ],
       charts: [
         { 

@@ -4,6 +4,7 @@ import { resolveSellerProfile, type TaxPlace } from '../../lib/tax/profile';
 import { resolveLineTax, type LineTaxReason } from '../../lib/tax/resolveLineTax';
 import { ruleRateTable } from '../../lib/tax/ruleRateTable';
 import { categoriesInWords, usInvoiceTax, US_SUPPORTED_STATES, type UsInvoiceTax } from '../../lib/tax/usInvoiceTax';
+import { useAddressRate } from '../../hooks/useAddressRate';
 
 // every rule pack, built once, so each place with a pack gets its rate (PLAN §10)
 const packRates = ruleRateTable();
@@ -13,6 +14,7 @@ import { BRAND_NAME } from '../../config/brand';
 const SAYS: Record<Exclude<LineTaxReason, 'taxed'>, string> = {
   'exempt-certificate': 'no tax: the customer has an exemption certificate',
   export: 'no tax: sold to another country',
+  'intra-eu': 'a sale to another EU country is not an export: it can be zero-rated',
   'zero-area': 'no tax: a zero-rated area',
   'exempt-area': 'Eilat dealer selling in Eilat: the sale can be exempt',
   'not-registered': 'no tax: the seller has no tax registration for the customer\'s place',
@@ -25,6 +27,9 @@ const TREATMENT_NAME = { zero_rated: 'zero-rated', exempt: 'exempt' } as const;
 // 44px touch targets on phones (UI_GUIDE), still reading as inline links
 const ACTION = 'inline-flex min-h-11 items-center px-1 underline font-semibold text-[var(--text)]';
 
+/** States with no state sales tax whose local governments still charge one. */
+const LOCAL_ONLY_STATES = new Set(['AK']);
+
 const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
 
 /**
@@ -33,7 +38,7 @@ const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
  * to use it when the invoice charges something else. Shown only once tax profiles are set up.
  */
 export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCategories, currentRate, currentTreatment, salesTreatments, exempt, onUseRate }: {
-  customer?: { metadata?: unknown } | null;
+  customer?: { metadata?: unknown; address?: string } | null;
   date: string;
   lineLabels?: Record<string, string>;
   /** CON-1: each line's item tax category ('' for an item with none, null for a line with no item) */
@@ -44,7 +49,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   currentTreatment?: string;
   salesTreatments?: string[];
   exempt: boolean;
-  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt') => void;
+  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: Array<{ name: string; rate: number }>) => void;
 }) {
   const profiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
@@ -56,7 +61,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   const tax = resolveLineTax({ seller, buyer, date, exempt, fallback: packRates });
   const who = seller.name ? `${seller.name}: ` : '';
   const us = lineCategories ? usInvoiceTax({ seller, buyer, date, lineCategories, exempt, fallback: packRates }) : undefined;
-  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} />;
+  if (us && us.kind !== 'none') return <UsSalesTaxSuggestion answer={us} who={who} currentRate={currentRate} onUseRate={onUseRate} address={customer?.address} date={date} />;
   if (tax.conditions && tax.treatment && tax.reason !== 'export') {
     // CON-3 review: a special-area relief depends on facts the books do not hold, so it is the user's choice, never the expected tax
     const kind = TREATMENT_NAME[tax.treatment];
@@ -67,7 +72,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
     const offerOrdinary = ordinary !== undefined && (Math.abs(ordinary - currentRate) > 1e-6 || (currentTreatment !== undefined && currentTreatment !== 'standard'));
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}{tax.reason === 'exempt-area' ? SAYS['exempt-area'] : 'a special VAT area: the sale can be zero-rated'} only when {tax.conditions}.
+        {who}{tax.reason === 'exempt-area' || tax.reason === 'intra-eu' ? SAYS[tax.reason] : 'a special VAT area: the sale can be zero-rated'} only when {tax.conditions}.
         {ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}
         {tax.treatment === 'exempt' && <> An exempt sale also means the input VAT on purchases for it is not deductible; the VAT report does not split those purchases out, so review them.</>}
         {noCode && <> To record it, add a {kind} sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}
@@ -105,15 +110,33 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
  * CON-1: the US answer for the whole invoice — one rate when every line is taxed alike, "mixed" or "confirm"
  * otherwise — with what it leaves out: local rates when they are not loaded, and states LedgerFlow has not checked.
  */
-function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate }: {
+function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, address, date }: {
   answer: Exclude<UsInvoiceTax, { kind: 'none' }>;
   who: string;
   currentRate: number;
-  onUseRate: (rate: number) => void;
+  onUseRate: (rate: number, treatment?: undefined, parts?: Array<{ name: string; rate: number }>) => void;
+  /** the customer's street address, for the full local rate (OpenTaxRate) */
+  address?: string;
+  date?: string;
 }) {
+  // only a fully taxed sale at the state's general rate, with no local rates loaded, asks for the address rate:
+  // a reduced category (food, clothing) has its own rate that the address service does not know
+  // Alaska has no state sales tax but its boroughs and cities charge one, so a 0% state answer there still asks
+  const wantsAddress = answer.kind === 'rate' && (answer.rate > 0 || LOCAL_ONLY_STATES.has(answer.state)) && !answer.localIncluded && answer.components.every(c => c.level === 'state');
+  const addressRate = useAddressRate(wantsAddress ? answer.state : undefined, address, date);
+  if (answer.kind === 'rate' && addressRate.ok) {
+    const same = Math.abs(addressRate.rate - currentRate) < 1e-6;
+    return (
+      <p role="status" className="text-xs text-[var(--muted)]">
+        {who}expected sales tax {pct(addressRate.rate)} for the customer's address ({addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}), from the state's published tax areas.
+        {answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : ''}
+        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ name: c.name, rate: Math.round(c.rate * 1e8) / 1e6 })))} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
+      </p>
+    );
+  }
   const local = answer.kind !== 'confirm' && answer.localIncluded
     ? ' City, county and district rates are included.'
-    : ` This is the ${answer.state} state rate only: city, county and district rates are not included, so add them for the customer's address.`;
+    : ` This is the ${answer.state} state rate only: city, county and district rates are not included, so add them for the customer's address.${addressRate.note ? ` ${addressRate.note}` : ''}`;
   const verified = answer.verified ? '' : ` Not verified: ${BRAND_NAME} has checked the state tables of ${US_SUPPORTED_STATES.join(', ')} only.`;
   const noItem = answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : '';
   if (answer.kind === 'confirm') {

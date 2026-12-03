@@ -44,7 +44,7 @@ type InventoryStockPolicyInput = z.output<typeof inventoryStockPolicyInput>;
 type StockPolicyResult = { refuseNegativeStock: boolean } | { goodsLeaveWith: 'invoice' | 'delivery' };
 
 export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStockPolicyInput, StockPolicyResult> = {
-  name: 'inventory.stockpolicy',
+  name: 'inventory.stockpolicy', apiKeyScope: 'write:transactions',
   input: inventoryStockPolicyInput,
   roles: ['owner'],
   async handler(ctx, tx, input: InventoryStockPolicyInput) {
@@ -136,7 +136,7 @@ type ReturnResult = { returnId: string; transactionIds: string[]; repeated: bool
 type UndoDeliveryResult = { deliveryId: string; reversed: string[] };
 
 export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverInput, DeliveryResult, DeliveryAccounts> = {
-  name: 'inventory.deliver',
+  name: 'inventory.deliver', apiKeyScope: 'write:transactions',
   input: inventoryDeliverInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -174,7 +174,7 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
 };
 
 export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInput, ReturnResult, DeliveryAccounts> = {
-  name: 'inventory.return',
+  name: 'inventory.return', apiKeyScope: 'write:transactions',
   input: inventoryReturnInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -211,7 +211,7 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
 };
 
 export const inventoryUndoDeliveryCommand: CommandDefinition<typeof inventoryUndoDeliveryInput, UndoDeliveryResult> = {
-  name: 'inventory.undodelivery',
+  name: 'inventory.undodelivery', apiKeyScope: 'write:transactions',
   input: inventoryUndoDeliveryInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -259,7 +259,7 @@ type InventoryTransferInput = z.output<typeof inventoryTransferInput>;
 type TransferResult = { moved: number; from: string; to: string };
 
 export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransferInput, TransferResult> = {
-  name: 'inventory.transfer',
+  name: 'inventory.transfer', apiKeyScope: 'write:transactions',
   input: inventoryTransferInput,
   roles: STOCK_ROLES,
   dated: 'date',
@@ -303,7 +303,7 @@ type InventoryStockClosingInput = z.output<typeof inventoryStockClosingInput>;
 type StockClosingResult = { closing: Record<string, unknown> };
 
 export const inventoryStockClosingCommand: CommandDefinition<typeof inventoryStockClosingInput, StockClosingResult> = {
-  name: 'inventory.stockclosing',
+  name: 'inventory.stockclosing', apiKeyScope: 'write:transactions',
   input: inventoryStockClosingInput,
   roles: ['owner'],
   // the stock closing itself decides whether its day is locked (409 from the service, with its own reason),
@@ -383,7 +383,7 @@ const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string
 } as LandedCostInput);
 
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
-  name: 'inventory.landedcost',
+  name: 'inventory.landedcost', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostInput,
   roles: ['owner', 'accountant'],
   // a locked day is not a refusal here: the service moves the landing to today and says so (movedToOpenDay)
@@ -425,7 +425,7 @@ export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLande
 };
 
 export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryLandedCostUndoInput, Record<string, unknown>> = {
-  name: 'inventory.landedcostundo',
+  name: 'inventory.landedcostundo', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostUndoInput,
   roles: ['owner', 'accountant'],
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {

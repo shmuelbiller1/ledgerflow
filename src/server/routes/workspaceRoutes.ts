@@ -30,6 +30,7 @@ import { alertSettingsUpdateCommand } from '../commands/alerts';
 import { importMapSaveCommand } from '../commands/importMaps';
 import { workspaceInviteRevokeCommand, WorkspaceInviteError } from '../commands/workspaceInvites';
 import { workspaceCancelDeletionCommand, WorkspaceLifecycleError } from '../commands/workspaceLifecycle';
+import { paymentLedgerBackfillCommand } from '../commands/paymentLedgerBackfill';
 import {
   workspaceModulesCommand,
   workspaceNextNumberCommand,
@@ -45,7 +46,7 @@ import {
 } from '../commands/workspaceAdmin';
 import { emailRouter } from './emailRoutes';
 import { taxRouter } from './taxRoutes';
-import { brandingRouter } from './brandingRoutes';
+import { brandingProfilesRouter, brandingRouter } from './brandingRoutes';
 import { contactMergeRouter } from './contactMergeRoutes';
 import { numberingRouter } from './numberingRoutes';
 import { NUMBERED_TYPES } from '../services/numberingService';
@@ -153,6 +154,7 @@ workspaceRouter.use('/:workspaceId/return-authorizations', requireWorkspaceRole(
 workspaceRouter.use('/:workspaceId/emails', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), emailRouter);
 // Tax returns: members see them; filing checks owner/accountant in taxReturnService.ts
 workspaceRouter.use('/:workspaceId/tax-returns', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), taxRouter);
+workspaceRouter.use('/:workspaceId/branding-profiles', requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter);
 workspaceRouter.use('/:workspaceId/branding', requireWorkspaceRole(['owner', 'accountant']), brandingRouter);
 // Spread an invoice's income over months (K-16); before the bad-debt mount, whose role check covers every /invoices path
 workspaceRouter.use('/:workspaceId/invoices', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), revenueSpreadRouter);
@@ -556,6 +558,26 @@ workspaceRouter.post('/:workspaceId/cancel-deletion', requireWorkspaceRole(['own
         return { status: 400, body: { status: 'error', message: 'Invalid workspace restoration request', details: outcome.error.issues } };
       }
       return commandFailureResponse(outcome, 'Failed to restore workspace');
+    },
+  });
+});
+
+/**
+ * EG-2 Step 3: Owner-only idempotent payment-ledger backfill & rows-vs-cache check.
+ */
+workspaceRouter.post('/:workspaceId/payment-ledger/backfill', requireWorkspaceRole(['owner']), async (req, res) => {
+  await executeCommand(req, res, {
+    definition: paymentLedgerBackfillCommand,
+    workspaceId: String(req.params.workspaceId),
+    input: req.body ?? {},
+    formatResponse(outcome) {
+      if (outcome.ok) {
+        return { status: outcome.status, body: { status: 'success', ...(outcome.data as object) } };
+      }
+      if (outcome.error instanceof z.ZodError) {
+        return { status: 400, body: { status: 'error', message: 'Invalid backfill parameters', details: outcome.error.issues } };
+      }
+      return commandFailureResponse(outcome, 'Failed to backfill payment ledger');
     },
   });
 });

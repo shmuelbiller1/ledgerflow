@@ -87,18 +87,19 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
           };
         }
         if (col === 'transactions') {
-          return {
-            where: () => ({
-              count: () => {
-                countCalled = true;
-                return { get: async () => ({ data: () => ({ count: 100 }) }) };
-              },
-              get: async () => {
-                fullScanCalled = true;
-                return { size: 100 };
-              },
-            }),
+          const countable = {
+            count: () => {
+              countCalled = true;
+              return { get: async () => ({ data: () => ({ count: 100 }) }) };
+            },
+            get: async () => {
+              fullScanCalled = true;
+              return { size: 100 };
+            },
+            // chainable, like pgFirestore's Query: the month filter adds a second where
+            where: () => countable,
           };
+          return { where: () => countable };
         }
         return {};
       },

@@ -12,7 +12,7 @@ import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCom
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { assistantLimitRefusal, type AssistantUsage } from '../server/middleware/planCapacity';
-import { assistantToolsFor, defaultAssistantTools, findAssistantCommands, questionAreas } from '../server/services/assistantCatalog';
+import { assistantToolsFor, defaultAssistantTools, findAssistantCommands, questionAreas, readToolsFor } from '../server/services/assistantCatalog';
 import { assistantModels, chooseModel, DEFAULT_ASSISTANT_MODELS, routedModelClient } from '../server/services/assistantModels';
 import { booksVersion, cacheDay, canonicalJson, memoryToolCache, ReadCache, sandboxToolCache, tablesRead } from '../server/services/assistantReadCache';
 import { AI_TASK_FIELDS } from '../server/services/aiGateway';
@@ -48,8 +48,11 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
     for (const q of questions) {
       const tools = assistantToolsFor(owners, q)[0].functionDeclarations;
       assert.ok(tools.length <= 25, `${q}: ${tools.length} tools`);
-      assert.deepEqual(tools.slice(0, geminiReadTools.length), geminiReadTools, 'byte-identical start for the provider prompt cache');
-      for (const tool of tools.slice(geminiReadTools.length)) {
+      // the always-offered read tools are a fixed prefix; the day plan joins at their end only for questions about the day
+      const reads = readToolsFor(q);
+      assert.deepEqual(tools.slice(0, reads.length), reads, 'byte-identical start for the provider prompt cache');
+      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day'), q);
+      for (const tool of tools.slice(reads.length)) {
         const command = owners.find(c => proposedToolName(c.name) === tool.name)!;
         assert.ok(tool.description.startsWith(`Propose ${command.name} for review; never apply it to the live books. ${command.describe.sentence}`), tool.name);
       }
@@ -81,7 +84,7 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
   test('a read-only or vague question is offered only the read tools and find_command', () => {
     for (const q of ['What is my cash balance?', 'Fix the books.', 'Can I afford to hire someone next quarter?']) {
       assert.deepEqual(questionAreas(q), [], q);
-      assert.deepEqual(names(assistantToolsFor(owners, q)), geminiReadTools.map(t => t.name), q);
+      assert.deepEqual(names(assistantToolsFor(owners, q)), readToolsFor(q).map(t => t.name), q);
     }
     assert.ok(names(assistantToolsFor(owners, 'x')).includes('find_command'));
   });
@@ -163,19 +166,24 @@ describe('Part 6: two models by a written rule, priced from the provider page; O
     const d = routeQuestion(q);
     return chooseModel(q, d.path === 'model' ? d.reason : 'code-answer-incomplete', owners);
   };
-  test('pinned: simple turns go to the cheap model, ambiguous, high-risk and multi-step ones to the strong model', () => {
+  test('pinned: every turn starts on the simple model, labelled by kind (26 Nov model test; high-risk too, owner 29 Nov)', () => {
     const SIMPLE = ['Create an invoice for Acme Ltd for two hours of consulting.', 'Record a payment of 500 from Acme Ltd for INV-1001.',
       'Make a bill from the electricity company for 320.', 'Who owes me money?', 'Which bills are due this week?', 'Run the profit and loss for this year.'];
     const STRONG: Array<[string, string]> = [
-      ['Fix the books.', 'ambiguous'], ['Something looks off with my numbers, can you check?', 'ambiguous'],
-      ['What is my cash balance and who owes me?', 'ambiguous'],
       ['Write off the small balances customers will never pay.', 'high-risk'], ['Delete invoice INV-1001.', 'high-risk'],
       ['Merge the two Acme contacts.', 'high-risk'], ["Move all of last month's office costs to a new project.", 'high-risk'],
+      ['Can you tidy up all the old stuff for me?', 'high-risk'],
+    ];
+    // still labelled by kind for the metric, but answered by the simple model first (a failure retries on the strong one)
+    const SIMPLE_LABELLED: Array<[string, string]> = [
+      ['Fix the books.', 'ambiguous'], ['Something looks off with my numbers, can you check?', 'ambiguous'],
+      ['What is my cash balance and who owes me?', 'ambiguous'],
       ['Create a bill for the rent and then pay it from the bank.', 'several-steps'], ['Why is my profit lower than last month?', 'several-steps'],
       ['Can I afford to hire someone next quarter?', 'several-steps'], [`Create an invoice for Acme with these lines: ${'consulting hours, '.repeat(20)}`, 'long'],
     ];
     for (const q of SIMPLE) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason: 'simple' }, q);
-    for (const [q, reason] of STRONG) assert.deepEqual(pick(q), { tier: 'strong', model: DEFAULT_ASSISTANT_MODELS.strong, reason }, q);
+    for (const [q, reason] of STRONG) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason }, q);
+    for (const [q, reason] of SIMPLE_LABELLED) assert.deepEqual(pick(q), { tier: 'simple', model: DEFAULT_ASSISTANT_MODELS.simple, reason }, q);
   });
 
   test('overrides: only priced models; another provider only with its endpoint set (owner approved other providers 22 Nov)', () => {
@@ -461,6 +469,21 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.deepEqual(await read(), { value: 2, hit: false });
   });
 
+  test('AI answers off: books answers still work, and no question ever reaches a model or is charged (owner, 29 Nov)', async t => {
+    const a = await setup(t, { aiAnswers: 'off' });
+    modelCalls.length = 0;
+    const code = await a.turn('Find the customer Acme Ltd.');
+    assert.equal(code.json.path, 'code');
+    assert.match(String(code.json.answer), /Acme Ltd/);
+    const model = await a.turn('Create an invoice for Acme Ltd for two hours of consulting.');
+    assert.equal(model.status, 200, JSON.stringify(model.json));
+    assert.equal(model.json.path, 'ai-off');
+    assert.match(String(model.json.answer), /AI answers are turned off/);
+    assert.deepEqual(modelCalls, [], 'no model was called');
+    const { rows } = await live.pool.query(`select data from public."billingLedgerTraces" where workspace_id = $1`, [a.workspaceId]);
+    assert.ok(rows.every(r => !(r.data as { assistantTurn?: { modelCalls?: number } }).assistantTurn?.modelCalls), 'nothing was charged');
+  });
+
   test('the assistant turn: code, then cache, then the model with the rule logged; nothing of the question is stored', async t => {
     const a = await setup(t);
     const code = await a.turn('Find the customer Acme Ltd.');
@@ -471,10 +494,12 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     modelCalls.length = 0;
     const model = await a.turn('Create an invoice for Acme Ltd for two hours of consulting.');
     assert.equal(model.status, 200, JSON.stringify(model.json));
-    assert.deepEqual([model.json.path, model.json.modelTier, model.json.modelReason], ['model', 'simple', 'simple']);
+    assert.equal(model.json.path, 'model');
+    // the person is not told which model answered (owner, 29 Nov 2026); the stored metric keeps it
+    for (const field of ['model', 'modelTier', 'modelReason']) assert.equal(model.json[field], undefined, field);
     assert.deepEqual(modelCalls, [DEFAULT_ASSISTANT_MODELS.simple]);
     const strong = await a.turn('Why is my profit lower than last month?');
-    assert.deepEqual([strong.json.modelTier, strong.json.modelReason], ['strong', 'several-steps']);
+    assert.equal(strong.json.path, 'model');
     const usage = strong.json.usage as AssistantUsage;
     assert.equal(usage.turns, 4);
     assert.equal(usage.modelTurns, 2);
@@ -482,6 +507,7 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.equal(rows.length, 4);
     const stored = JSON.stringify(rows);
     for (const secret of ['Acme', 'consulting', 'profit', 'A model answer']) assert.ok(!stored.includes(secret), `${secret} is not stored`);
+    assert.ok(stored.includes('"modelTier":"simple"') && stored.includes('several-steps'), 'the tier and the reason are kept in the stored metric');
   });
 
   test('at the plan limit a model turn is refused politely, code answers still work, and no cheaper model is used instead', async t => {

@@ -77,7 +77,7 @@ const createFields = (input: GroupCreateInput) => ({
 });
 
 export const groupCreateCommand: CommandDefinition<typeof groupCreateInput, GroupCreateResult, { open: Set<string> }> = {
-  name: 'groups.create',
+  name: 'groups.create', apiKeyScope: 'write:workspaces',
   input: groupCreateInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -147,7 +147,7 @@ const updateFields = (input: GroupUpdateInput) => ({
 });
 
 export const groupUpdateCommand: CommandDefinition<typeof groupUpdateInput, GroupUpdateResult, { open: Set<string> }> = {
-  name: 'groups.update',
+  name: 'groups.update', apiKeyScope: 'write:workspaces',
   input: groupUpdateInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -208,7 +208,7 @@ type GroupDeleteInput = z.output<typeof groupDeleteInput>;
 export type GroupDeleteResult = { name: string };
 
 export const groupDeleteCommand: CommandDefinition<typeof groupDeleteInput, GroupDeleteResult> = {
-  name: 'groups.delete',
+  name: 'groups.delete', apiKeyScope: 'write:workspaces',
   input: groupDeleteInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -262,7 +262,7 @@ async function resolveShareTarget(input: GroupShareInput): Promise<{ email: stri
 }
 
 export const groupShareCommand: CommandDefinition<typeof groupShareInput, GroupShareResult, SharePrepared> = {
-  name: 'groups.share',
+  name: 'groups.share', apiKeyScope: 'write:workspaces',
   input: groupShareInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -321,7 +321,7 @@ export const groupUnshareInput = z.object({ groupId: groupIdInput, withUid: z.st
 type GroupUnshareInput = z.output<typeof groupUnshareInput>;
 
 export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, GroupUnshareResult> = {
-  name: 'groups.unshare',
+  name: 'groups.unshare', apiKeyScope: 'write:workspaces',
   input: groupUnshareInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -374,7 +374,7 @@ export const groupSetLineMergesInput = z.object({ groupId: groupIdInput, merges:
 type GroupSetLineMergesInput = z.output<typeof groupSetLineMergesInput>;
 
 export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMergesInput, GroupLineMergesResult> = {
-  name: 'groups.setlinemerges',
+  name: 'groups.setlinemerges', apiKeyScope: 'write:workspaces',
   input: groupSetLineMergesInput,
   roles: COMMAND_ROLES,
   scope: 'person',
@@ -438,7 +438,7 @@ const keepRatesFields = (input: GroupKeepRatesInput) => ({
 });
 
 export const groupKeepRatesCommand: CommandDefinition<typeof groupKeepRatesInput, GroupKeepRatesResult, KeepRatesPrepared> = {
-  name: 'groups.keeprates',
+  name: 'groups.keeprates', apiKeyScope: 'write:workspaces',
   input: groupKeepRatesInput,
   roles: COMMAND_ROLES,
   scope: 'person',

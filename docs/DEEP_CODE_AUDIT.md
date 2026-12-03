@@ -9,7 +9,7 @@
 
 **Recommendation: finish and prove the existing bookkeeping journeys before increasing feature breadth.** The repository already contains a large operational surface. The next leverage is consistent report scope, authoritative writes, honest partial-data states, reliable background jobs, and navigable ownership—not another generic ERP layer or a rewrite.
 
-**This is the historical strategic review at the base revision above.** The former per-file appendix has moved into the single maintained [Code Intelligence Atlas](CODE_ATLAS.md), with [canonical JSONL](CODE_ATLAS.jsonl) and [generated coverage](CODE_ATLAS_VALIDATION.md). Do not maintain a second per-file database here. Findings, probes and executed checks below retain their original revision; the atlas names its own later input commit.
+**This is the historical strategic review at the base revision above.** The former per-file appendix has moved into the single maintained [Code Intelligence Atlas](archive/CODE_ATLAS.md), with [canonical JSONL](archive/CODE_ATLAS_NOTES_2026-10-16.jsonl) and [generated coverage](archive/CODE_ATLAS_VALIDATION.md). Do not maintain a second per-file database here. Findings, probes and executed checks below retain their original revision; the atlas names its own later input commit.
 
 ### Contents
 
@@ -490,6 +490,6 @@ Import counts include syntactic type edges and entrypoint/tool references, not a
 
 ## Canonical per-file atlas
 
-Per-file reviewer notes, Git blob identities, AST declarations, imports, callsites, data candidates, workflow references and verification suggestions live only in [CODE_ATLAS.jsonl](CODE_ATLAS.jsonl). Use the [query/refresh guide](CODE_ATLAS.md); do not paste the entire database into a task prompt.
+Per-file reviewer notes, Git blob identities, AST declarations, imports, callsites, data candidates, workflow references and verification suggestions live only in [CODE_ATLAS.jsonl](archive/CODE_ATLAS_NOTES_2026-10-16.jsonl). Use the [query/refresh guide](archive/CODE_ATLAS.md); do not paste the entire database into a task prompt.
 
 The historical inventory/hotspot counts above do not assert current file coverage, full manual inspection, deployment readiness or feature completion.

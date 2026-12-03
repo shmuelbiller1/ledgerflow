@@ -25,16 +25,16 @@ export const rmaRequestInput = z.object({
 }).strict();
 
 export const rmaRequestCommand: CommandDefinition<typeof rmaRequestInput, Record<string, unknown>> = {
-  name: 'rma.request',
+  name: 'rma.request', apiKeyScope: 'write:transactions',
   input: rmaRequestInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return requestReturnAuthorization(ctx.db, {
       workspaceId: ctx.workspaceId,
       actor: { uid: ctx.actor, name: String(ctx.user.displayName || ctx.email || '') },
       customerId: input.customerId, invoiceId: input.invoiceId, reason: input.reason,
       lines: input.lines, requestKey: input.requestKey,
-    }) as unknown as Promise<Record<string, unknown>>;
+    }, tx) as unknown as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -83,17 +83,17 @@ export const rmaMoveInput = z.object({
 }).strict();
 
 export const rmaMoveCommand: CommandDefinition<typeof rmaMoveInput, Record<string, unknown>> = {
-  name: 'rma.move',
+  name: 'rma.move', apiKeyScope: 'write:transactions',
   input: rmaMoveInput,
   roles: [...WRITERS],
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return moveReturnAuthorization(ctx.db, {
       workspaceId: ctx.workspaceId,
       actor: { uid: ctx.actor, name: String(ctx.user.displayName || ctx.email || '') },
       customerId: input.customerId, rmaId: input.rmaId, action: input.action,
       expectedStatus: input.expectedStatus, note: input.note, creditNoteId: input.creditNoteId,
       requestKey: input.requestKey,
-    }) as unknown as Promise<Record<string, unknown>>;
+    }, tx) as unknown as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {

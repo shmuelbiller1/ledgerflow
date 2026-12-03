@@ -22,6 +22,7 @@ import { EMPLOYEE_COMMAND_MANIFEST } from './commandManifests.generated/employee
 import { ENTRYLINK_COMMAND_MANIFEST } from './commandManifests.generated/entrylink';
 import { ESTIMATE_COMMAND_MANIFEST } from './commandManifests.generated/estimate';
 import { GROUPS_COMMAND_MANIFEST } from './commandManifests.generated/groups';
+import { INTEGRATION_COMMAND_MANIFEST } from './commandManifests.generated/integration';
 import { INVENTORY_COMMAND_MANIFEST } from './commandManifests.generated/inventory';
 import { INVENTORYITEM_COMMAND_MANIFEST } from './commandManifests.generated/inventoryitem';
 import { INVITE_COMMAND_MANIFEST } from './commandManifests.generated/invite';
@@ -58,6 +59,7 @@ import { VENDOR_COMMAND_MANIFEST } from './commandManifests.generated/vendor';
 import { VENDORCREDIT_COMMAND_MANIFEST } from './commandManifests.generated/vendorcredit';
 import { WARRANTY_COMMAND_MANIFEST } from './commandManifests.generated/warranty';
 import { WATCHES_COMMAND_MANIFEST } from './commandManifests.generated/watches';
+import { WEBHOOK_COMMAND_MANIFEST } from './commandManifests.generated/webhook';
 import { WORKSPACE_COMMAND_MANIFEST } from './commandManifests.generated/workspace';
 
 export const COMMAND_MANIFEST = [
@@ -84,6 +86,7 @@ export const COMMAND_MANIFEST = [
   ...ENTRYLINK_COMMAND_MANIFEST,
   ...ESTIMATE_COMMAND_MANIFEST,
   ...GROUPS_COMMAND_MANIFEST,
+  ...INTEGRATION_COMMAND_MANIFEST,
   ...INVENTORY_COMMAND_MANIFEST,
   ...INVENTORYITEM_COMMAND_MANIFEST,
   ...INVITE_COMMAND_MANIFEST,
@@ -120,6 +123,7 @@ export const COMMAND_MANIFEST = [
   ...VENDORCREDIT_COMMAND_MANIFEST,
   ...WARRANTY_COMMAND_MANIFEST,
   ...WATCHES_COMMAND_MANIFEST,
+  ...WEBHOOK_COMMAND_MANIFEST,
   ...WORKSPACE_COMMAND_MANIFEST,
 ] as const;
 export type RegisteredCommandName = typeof COMMAND_MANIFEST[number]['name'];

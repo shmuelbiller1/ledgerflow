@@ -23,7 +23,10 @@ import { awaitingApproval, billLinesFromOrder, canChangeOrder, canDeleteOrder, c
 import { normalizePoApproval } from '../../lib/invoiceApproval';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { isArchivedParty } from '../../lib/contacts';
-import { formatCurrency, formatDate, formatTzDate } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents } from '../../lib/utils';
+import { typedMinorUnits } from '../../lib/typedMinorUnits';
+import { toast } from 'sonner';
+import { amountStep } from '../../lib/currencyMinorUnits';
 import BillModal from './BillModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -75,12 +78,13 @@ export const PurchaseOrdersView: React.FC = () => {
   const [poVendorId, setPoVendorId] = useState('');
   const [poExpectedDate, setPoExpectedDate] = useState(today);
   const [poItems, setPoItems] = useState<DraftLine[]>([newLine()]);
+  const poCurrency = workspace?.currency || 'USD';
   // K-23 + A-120: evaluate PO approval threshold against the draft total in the workspace currency
   const draftPoTotalCents = useMemo(() => poItems.reduce((sum, l) => {
     const q = Number(l.qty);
-    const p = Number(l.unitPrice);
-    return sum + (q > 0 && p > 0 ? Math.round(q * Math.round(p * 100)) : 0);
-  }, 0), [poItems]);
+    const p = readAmountCents(l.unitPrice, { currency: poCurrency }) ?? 0; // MU-01: the order's minor units
+    return sum + (q > 0 && p > 0 ? Math.round(q * p) : 0);
+  }, 0), [poItems, poCurrency]);
   const poRule = normalizePoApproval(workspace?.invoiceApproval);
   const asRequest = poOrderNeedsApproval(role, {
     totalAmountCents: draftPoTotalCents,
@@ -113,10 +117,15 @@ export const PurchaseOrdersView: React.FC = () => {
 
   const handleSavePO = async () => {
     const vendor = vendors.find(v => v.id === poVendorId);
-    if (!vendor || poItems.some(i => !i.desc.trim() || !(Number(i.unitPrice) > 0) || !(Number(i.qty) > 0))) return;
-    const items: PurchaseOrderItem[] = poItems.map(line => {
+    // MU-01 (review on #1070): each price is read once, in the order currency's minor units; text that is not
+    // a plain amount (such as "1e3") or has more decimals than the currency is refused, never saved as 0
+    const prices = poItems.map(line => typedMinorUnits(line.unitPrice, poCurrency));
+    const badPrice = prices.find(p => p.problem)?.problem;
+    if (badPrice) { toast.error(badPrice); return; }
+    if (!vendor || poItems.some((i, n) => !i.desc.trim() || !((prices[n].cents ?? 0) > 0) || !(Number(i.qty) > 0))) return;
+    const items: PurchaseOrderItem[] = poItems.map((line, n) => {
       const quantity = Number(line.qty);
-      const unitPriceCents = Math.round(Number(line.unitPrice) * 100);
+      const unitPriceCents = prices[n].cents ?? 0;
       return { id: line.key, description: line.desc.trim(), quantity, unitPriceCents, totalCents: Math.round(quantity * unitPriceCents), receivedQuantity: 0, ...(line.itemId ? { itemId: line.itemId } : {}) };
     });
     setSaving(true);
@@ -357,7 +366,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 id: 'status', header: listText('Status'), accessorFn: (po) => po.status,
                 cell: ({ row: { original: po } }) => (
                   <div className="text-center">
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
                   </div>
                 ),
               },
@@ -493,8 +502,8 @@ export const PurchaseOrdersView: React.FC = () => {
                 { header: "Ordered", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.poAmountCents) },
                 { header: "Received", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.receiptAmountCents) },
                 { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents) : '—' },
-                { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
-                { header: "Notes", className: "py-3 px-4 text-[11px]", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
+                { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
+                { header: "Notes", className: "py-3 px-4 text-xs", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
                         ? <ul className="space-y-0.5 text-[var(--neg)]">{res.discrepancies.map(d => <li key={d}>• {d}</li>)}</ul>
                         : <span className="text-[var(--pos)] inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Order, receipt and bill agree</span> },
               ]}
@@ -594,7 +603,7 @@ export const PurchaseOrdersView: React.FC = () => {
                           setPoItems(lines => lines.map(l => (l.key === line.key ? {
                             ...l, itemId: e.target.value,
                             ...(stock && !l.desc.trim() ? { desc: stock.name } : {}),
-                            ...(stock && !l.unitPrice && stock.unitCostCents ? { unitPrice: (stock.unitCostCents / 100).toFixed(2) } : {}),
+                            ...(stock && !l.unitPrice && stock.unitCostCents ? { unitPrice: formatDecimal(stock.unitCostCents, poCurrency) } : {}),
                           } : l)));
                         }}
                         className={`${inputClass} col-span-6`}>
@@ -604,7 +613,7 @@ export const PurchaseOrdersView: React.FC = () => {
                     )}
                     <input aria-label={`Item ${n + 1} description`} placeholder="Description" value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`${inputClass} col-span-3`} />
                     <input aria-label={`Item ${n + 1} quantity`} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`${inputClass} col-span-1 text-center`} />
-                    <input aria-label={`Item ${n + 1} unit price`} type="number" min="0" step="0.01" placeholder="Unit price" value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`${inputClass} col-span-2 text-right font-mono`} />
+                    <input aria-label={`Item ${n + 1} unit price`} type="number" min="0" step={amountStep(poCurrency)} placeholder="Unit price" value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`${inputClass} col-span-2 text-right font-mono`} />
                   </div>
                 ))}
               </fieldset>

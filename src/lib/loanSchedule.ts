@@ -11,6 +11,7 @@
  */
 import Decimal from 'decimal.js';
 import { addToDateISO } from './utils';
+import { dayNumber } from './calendarDate';
 
 export interface LoanScheduleInput {
   /** the money borrowed, whole cents */
@@ -63,6 +64,24 @@ export function interestForMonthCents(balanceCents: number, annualRate: number):
     .toNumber();
 }
 
+/**
+ * LN-02 (audit #1002): the interest accrued from the day the money arrived to the first payment date.
+ * Whole months counted forward from the start are charged at the monthly rate (simple, not compounded —
+ * the interest is paid with the first installment, not added to the loan); the odd days left over are
+ * charged actual/365. One month exactly (the default) is one month's interest; a 3-month payment holiday
+ * is three; a 7-day stub is seven days.
+ */
+export function firstPeriodInterestCents(balanceCents: number, annualRate: number, startDate: string, firstPaymentDate: string): number {
+  let months = 0;
+  while (addToDateISO(startDate, { months: months + 1 }) <= firstPaymentDate) months++;
+  const oddDays = dayNumber(firstPaymentDate) - dayNumber(addToDateISO(startDate, { months }));
+  return new Decimal(balanceCents)
+    .times(annualRate)
+    .times(new Decimal(months).div(12).plus(new Decimal(oddDays).div(365)))
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+    .toNumber();
+}
+
 /** The level monthly payment that repays `principal` in `termMonths` at `annualRate` (annuity). */
 export function levelPaymentCents(principalCents: number, annualRate: number, termMonths: number): number {
   if (annualRate <= 0) return Math.ceil(principalCents / termMonths);
@@ -97,12 +116,15 @@ export function buildLoanSchedule(input: LoanScheduleInput): LoanScheduleResult 
   const installments: LoanInstallment[] = [];
   let balance = principalCents;
   for (let number = 1; number <= termMonths && balance > 0; number++) {
-    const interestCents = interestForMonthCents(balance, annualRate);
+    const monthInterest = interestForMonthCents(balance, annualRate);
+    // LN-02: the first installment carries the interest of the whole first period (a payment holiday or a
+    // short stub), on top of the principal part a regular month would repay
+    const interestCents = number === 1 ? firstPeriodInterestCents(balance, annualRate, startDate, firstPaymentDate) : monthInterest;
     // The last payment (or one that would overshoot) takes whatever is left, so the loan closes
     // exactly at zero and the principal parts add up to the principal.
-    const principalPart = number === termMonths || paymentCents - interestCents >= balance
+    const principalPart = number === termMonths || paymentCents - monthInterest >= balance
       ? balance
-      : paymentCents - interestCents;
+      : paymentCents - monthInterest;
     const payment = principalPart + interestCents;
     balance -= principalPart;
     installments.push({
