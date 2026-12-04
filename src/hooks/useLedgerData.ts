@@ -14,7 +14,6 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Transaction, ChartAccount, RecurringTransaction, Workspace, CustomTemplate, UserProfile, DimensionNode } from '../types';
 import { Scenario, useScenarioStore } from '../lib/scenarioStore';
-import { loadGuestCompany, publishGuestCompany } from '../lib/guestCompany';
 import { startGuestDatabase, subscribeGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { migrateWorkspaceDimensionNodesToCollection } from '../lib/migrations/dimensionNodesMigration';
 
@@ -57,8 +56,16 @@ export function useLedgerData() {
       return;
     }
     useDataNeedsStore.getState().resetLoaded(SAMPLE_WORKSPACE_ID);
-    loadGuestCompany();
-    return subscribeGuestDatabase(publishGuestCompany);
+    // The sample company's data (a whole business year) loads only when the sample is opened, not at every
+    // start (the startup file has a size budget, src/tests/stage6-footprint-optimization.test.ts).
+    let closed = false;
+    let stop: (() => void) | undefined;
+    void import('../lib/guestCompany').then(({ loadGuestCompany, publishGuestCompany }) => {
+      if (closed) return;
+      loadGuestCompany();
+      stop = subscribeGuestDatabase(publishGuestCompany);
+    });
+    return () => { closed = true; stop?.(); };
   }, [user, isGuest, currentWorkspaceId, setCurrentWorkspaceId]);
 
 
