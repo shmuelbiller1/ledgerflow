@@ -14,7 +14,7 @@ Last updated: 2026-12-04.
 Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
 date; taking the cancel back clears it; a monthly renewal tops the plan's AI credits up again; a workspace that
 already pays can no longer start a second subscription by clicking another plan (it is sent to Manage
-subscription). One small migration (`20261204100000_subscription_fields`) is applied after the PR merges.
+subscription). **Merged (#1168). Its small migration `20261204100000_subscription_fields` is NOT applied yet:** the Supabase approval prompt was interrupted twice by session restarts. Until it runs, an owner whose plan has changed may be unable to save Settings ("Field ... is not allowed"). To apply: approve it when Claude asks next, or run the file's SQL in the Supabase SQL editor (project ledgerflow); it only adds names to a list and is safe to run twice.
 
 1. **Unused AI credits at renewal.** Default: **topped up to the plan's amount, not added on top** (a Pro
    workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
