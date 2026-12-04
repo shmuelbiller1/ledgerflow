@@ -133,10 +133,29 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
 
 ### AI #6 — daily screens, polish and Flo (branch `ai6/…`) — added 4 Dec
 Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as AI #3: never how money is calculated. Stay out of the files AI #3 is changing (check its open PR).
-1. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10, H-11, H-12, H-13, H-14, H-15**.
-2. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
-3. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
-4. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
+1. **FLO-15 — Flo can do all ordinary work (owner, 4 Dec: "what's good it should be able to do, all of it").** Today Flo
+   may draft 109 actions (`docs/security/flo-allowed-commands.json`, locked by `src/tests/flo-tool-boundary.test.ts`, #1161).
+   About 70 ordinary actions are still outside because their area is not in `STEP_AREAS`
+   (`src/server/commands/sandboxStepCommands.ts`). Open them, area by area, each with a test that Flo drafts it in the
+   sandbox and the person's accept replays it exactly (pattern: `src/tests/sandbox-step-admission.test.ts`):
+   (a) bank reconciliation: `reconciliations.*`; (b) month and year end: `period.close`, `closesteps`, `depreciation`,
+   `fxrevaluation`, `fxrevaluationundo`, `signoff`, `yearclose`, `reopen`, `balancesrebuild` (high risk: the person
+   confirms alone with two-step); (c) payroll: `payroll.*` (high risk); (d) saved lists: `savedlist.*`; (e) company
+   settings and imports: `workspace.settings`, `branding`, `brandingprofiles`, `budgetcontrol`, `modules`, `nextnumber`,
+   `numbering.update`, `openingbalances`, `standardcosting`, `dimensionaxes`, `dimensionnode(s)`, `dimensions.migrate`,
+   `applytemplate`, `savetemplate`, `setupcomplete`, `importmap`, `importrecords`, `undoimport`, `restoremaps`;
+   (f) the rest: `reportschedule.*`, `query.*`, `alerts.update`, `stages.*`, `tax.file`, `consolidation.verify`,
+   `integration.sync`, `integration.dismissexception`, `integration.retryexception`, `revenue.recognize`,
+   `lease.capitalize` (two-phase: needs its own step design first).
+   An action that cannot draft safely (it calls an outside service or a live job) stays out: list it with the reason
+   in the PR. Never open anything on the test's "never" list (access, keys, security, sign-in, webhooks, audit trail,
+   whole-company delete/restore, period unlock, outside links, outright deletes, Flo's memory). After each area,
+   regenerate the locked list (command at the top of the test) and say in the PR which actions were added: AI #1
+   reviews every added line. Money and period actions also need AI #4's worked-figure tests; ask under Messages.
+2. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10, H-11, H-12, H-13, H-14, H-15**.
+3. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
+4. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
+5. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
 
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 
