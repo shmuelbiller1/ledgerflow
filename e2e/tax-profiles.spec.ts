@@ -32,7 +32,8 @@ test('phone tax profiles preserve Hebrew drafts on refusal, save by keyboard and
   await expect(page.getByText('Inherited from').filter({has:page.locator('bdi', {hasText:'world:entity'})})).toHaveCount(3);
   // #628: US branch must not inherit a city from the Israeli books.
   const city=page.getByText('City',{exact:true}).locator('..').locator('dd');
-  await expect(city).toHaveText('Not set');
+  // the value shown: an owner's field is a button to edit it in place, with a hidden "Edit …" label (I-22)
+  await expect(city.locator('bdi').first()).toHaveText('Not set');
   await profile.selectOption('books');
   await expect(city).toContainText('ירושלים');
   const edit=page.getByRole('button',{name:'Edit this profile'});await edit.focus();await edit.press('Enter');
