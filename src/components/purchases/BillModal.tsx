@@ -145,9 +145,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     if (taxGiven && !initialBill.id) defaults.markTax();
     const defaultTax = !taxGiven && purchaseCodes.some(c => c.id === hints.taxCodeId) ? { taxCodeId: hints.taxCodeId } : {};
     // a new bill for a known vendor opens already due like their latest bill (Codex on #1165); a due date the
-    // caller gave counts as chosen, so a date change does not move it
+    // caller gave counts as chosen, so a date change does not move it. Set on every opening: the purchase-order
+    // screen keeps this dialog mounted, and a due date typed on the last bill is not a choice for this one.
     const givenDue = typeof initialBill.dueDate === 'string' && initialBill.dueDate !== '';
-    if (givenDue) setDueTyped(true);
+    setDueTyped(givenDue);
     const openingDays = !initialBill.id && !givenDue && initialBill.vendorId ? usualDueDaysForVendor(storeBills, initialBill.vendorId) : null;
     setBill(prev => {
       const next = { ...prev, ...defaultTax, ...fields };

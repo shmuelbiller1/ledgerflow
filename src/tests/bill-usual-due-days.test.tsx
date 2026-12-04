@@ -110,6 +110,20 @@ describe('Bill dialog', () => {
     assert.equal(value('Due Date'), '2026-12-20');
   });
 
+  test('a due date typed on one purchase-order bill does not stick to the next one (Codex on #1165)', () => {
+    // the purchase-order screen keeps the dialog mounted between bills
+    const modal = (isOpen: boolean, initialBill: Partial<Bill>) => <BillModal isOpen={isOpen} onClose={() => {}} onSave={() => {}} vendors={vendors} accounts={accounts} initialBill={initialBill} />;
+    const first = { vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-04', splits: [] } as Partial<Bill>;
+    const { rerender } = render(modal(true, first));
+    fireEvent.change(screen.getByLabelText('Due Date'), { target: { value: '2026-12-25' } });
+    rerender(modal(false, first));
+    const second = { vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-05', splits: [] } as Partial<Bill>;
+    rerender(modal(true, second));
+    assert.equal(value('Due Date'), '2027-01-04');
+    fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-12-10' } });
+    assert.equal(value('Due Date'), '2027-01-09');
+  });
+
   const plant = (value: Record<string, unknown>) => localStorage.setItem(draftKey('bill', 'w1'), JSON.stringify({ savedAt: Date.now(), value }));
   const draftBill = { vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-04', dueDate: '2026-12-25', status: 'pending', amountCents: 0 };
 
