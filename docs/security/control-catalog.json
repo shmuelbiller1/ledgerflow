@@ -4,7 +4,8 @@
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
     "PASS": 144,
-    "FAIL": 4,
+    "PARTIAL": 3,
+    "FAIL": 1,
     "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
@@ -1129,16 +1130,17 @@
       "requirement": "Track migration order, checksums and effective schema; no silent deployment divergence.",
       "verification": "Rebuild disposable DB and compare expected catalog to authorized deployment metadata.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Migration discipline is partially mechanized: migrations are timestamp-ordered (83 files, lexicographic apply order) and the schema-drift suite guards the CONCATENATED migration text against expected declarations (tables/workspace keys/protected fields/rule arrays) - but no checksums are tracked, and the guard never touches a database, so the LIVE effective schema of a deployed environment is not compared against the repository by any automated check (CodeRabbit verified the drift test reads no DB). The RLS suite does run assertions against a migrated database in CI, which exercises behavior but is not a drift diff. Recorded FAIL/P2 with the candidate fix (checksum manifest + fresh-migrate-and-diff job).",
+      "status": "PARTIAL",
+      "evidence": "Half fixed (AI #1, 4 Dec): every migration now has a sha256 fingerprint in supabase/migration-checksums.json; src/tests/migration-checksums.test.ts fails when a migration that has run is edited or removed, when a new migration is not listed, or when a new one would sort before one that already ran (scripts/migration-checksums.mjs only ever adds). Migrations stay timestamp-ordered; the schema-drift suite guards the declared shape and the RLS suite runs on a freshly migrated database in CI. Still open: no automated diff of the LIVE database's effective schema against the files - that needs a read-only live-database credential in CI (owner decision, docs/FOR_YOU.md).",
       "evidenceTests": [
+        "src/tests/migration-checksums.test.ts",
         "src/tests/schema-drift.test.ts",
         "supabase/tests/rls.test.sql"
       ],
-      "assessedAt": "2026-12-03T00:00:00.000Z",
-      "assessedBy": "AI #20 (Arena, security lane)",
+      "assessedAt": "2026-12-04T06:10:00.000Z",
+      "assessedBy": "AI #1 (Claude)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): migration checksums are not tracked and no live effective-schema diff runs in CI - the schema-drift guard compares concatenated migration text against expected declarations only; candidate fix: a migration checksum manifest plus a CI job that migrates a fresh database and diffs information_schema against the declared baseline (the RLS suite already exercises behavior on a migrated DB).",
+      "trackingIssue": "Live effective-schema diff needs a read-only live-database credential in CI: owner decision pending (docs/FOR_YOU.md).",
       "notApplicableReason": null
     },
     {
@@ -1340,16 +1342,17 @@
       "requirement": "Quarantine untrusted files, scan where appropriate, never execute them; isolate parsing.",
       "verification": "Verify safe inert test-file handling and quarantine lifecycle.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "The never-execute and isolated-parsing halves hold: the bank-CSV upload is parsed by bounded in-repo code plus csv-parse (no shell, no dynamic execution), attachment binaries go to storage untouched and are never passed to native processors. But there is NO quarantine or malware scanning of stored files — an uploaded attachment binary is stored and served as-is. Recorded honestly as a failure of this control; candidate mitigation for AI #1: content-type allowlisting plus an AV-scan hook (e.g. ClamAV lambda) on the storage path, or documented single-tenant acceptance signed off by the owner.",
-      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "Half fixed on main (#1144, SEC-9b): document.save inspects the real bytes of every stored file via src/server/services/storedFileCheck.ts before keeping it — refusing spoofed extensions, executable download names (assertStorableName), HTML/XHTML/SVG/JS/polyglot pages across UTF-8/UTF-16/BOM and padded files, markup in text files, native executables (Windows MZ, ELF, Mach-O), lying PDF/image headers, and the EICAR test string (pinned by src/tests/sec9b-stored-file-check.test.ts); bank-CSV parsing stays isolated in bounded pure-JS code (AUP-30). Still open: external malware-scanning service (ClamAV or paid scanner) — malware scan: owner decision pending (docs/FOR_YOU.md).",
+      "priority": "P2",
       "evidenceTests": [
+        "src/tests/sec9b-stored-file-check.test.ts",
         "src/tests/aup30-bank-csv-fail-closed.test.ts",
         "src/tests/route-contract.test.ts"
       ],
-      "assessedAt": "2026-12-02",
-      "assessedBy": "AI #20 (Arena agent)",
-      "trackingIssue": "Reported to AI #1 in this assessment; recorded here and in docs/COORDINATION.md findings list."
+      "assessedAt": "2026-12-04T05:00:00.000Z",
+      "assessedBy": "AI #4 (Arena, security/money lane)",
+      "trackingIssue": "malware scan: owner decision pending (docs/FOR_YOU.md)"
     },
     {
       "id": "DEF-080",
@@ -2724,16 +2727,17 @@
       "requirement": "Bind findings and verification to immutable source revision, affected graph edges, test/tool version and external advisory snapshot; invalidate affected conclusions after relevant changes.",
       "verification": "Simulate changes to shared authorization, dependency, schema and AI-tool definitions; verify affected evidence becomes stale and periodic full checks remain scheduled.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Revision binding is real where it exists - the authz inventory stamps its generating commit and fails on live-router drift, the catalog honesty suite binds every evidence claim to test files that must exist, and the lane notes pin exact SHAs - but invalidation is not automated beyond the authz surfaces (CodeRabbit verified): removing an assertion from an evidence test or changing a shared helper can leave catalog claims green, affected graph edges are not tracked, and tool versions are not carried per claim. Recorded FAIL/P2 with the candidate fix (a claim-to-assertion manifest checked by the honesty suite + a tool-version column re-checked at re-assessment).",
+      "status": "PARTIAL",
+      "evidence": "Half fixed (AI #1, 4 Dec): every test the catalog cites as evidence has its number of checks recorded in docs/security/evidence-assertions.json, and src/tests/evidence-assertions.test.ts fails when one makes fewer checks than recorded (naming every control that cites it) or a newly cited file is not recorded; scripts/evidence-assertions.mjs only raises counts. The authz inventory already stamps its commit and fails on router drift, and the catalog honesty suite requires each cited file to exist. Still open: a weakened check that keeps the same count (a looser assertion, or a change in a shared helper) is not detected; that needs mutation testing of the evidence suites, as done for money formatting and tax (mutation.yml).",
       "evidenceTests": [
         "src/tests/authz-inventory.test.ts",
+        "src/tests/evidence-assertions.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts"
       ],
-      "assessedAt": "2026-12-03T00:00:00.000Z",
-      "assessedBy": "AI #20 (Arena, security lane)",
+      "assessedAt": "2026-12-04T06:20:00.000Z",
+      "assessedBy": "AI #1 (Claude)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): evidence invalidation is not automated beyond the authz surfaces - removing an assertion from an evidence test, or changing a shared helper, can leave catalog claims green; candidate fix: a manifest binding each catalog claim to the assertion names it depends on (the honesty suite then fails when a pinned assertion disappears) and a tool-version column re-checked at each re-assessment.",
+      "trackingIssue": "Same-count weakening and shared-helper changes: candidate fix is a mutation-testing job over the evidence suites (tracked for AI #1).",
       "notApplicableReason": null
     },
     {

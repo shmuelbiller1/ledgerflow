@@ -126,6 +126,17 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     delete emails[user.uid];
     await d.ref.update({ sharedWith: (data.sharedWith as string[]).filter(u => u !== user.uid), sharedEmails: emails });
   }
+  // #1025 (S-48): the erased person's email must not linger in pending invites. Invites addressed TO
+  // them are removed (they can never accept). Invites they SENT stay — they are another member's
+  // still-valid path into a workspace that lives on — but the inviter's uid is cleared so the erased
+  // person is no longer named in them (pseudonymised, like the audit rows).
+  if (user.email) {
+    for (const d of (await db.collection('invites').where('email', '==', user.email).get()).docs) await d.ref.delete();
+  }
+  for (const d of (await db.collection('invites').where('invitedByUid', '==', user.uid).get()).docs) {
+    await d.ref.update({ invitedByUid: null });
+  }
+
   // #944: earlier audit rows by this person keep their uid and hashes, with the email fields pseudonymised
   for (const d of (await db.collection('auditLogs').where('uid', '==', user.uid).get()).docs) {
     const data = d.data() || {};

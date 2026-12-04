@@ -6,6 +6,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { saveWorkspacePriceLists } from '../../../services/workspacePriceLists';
+import InlineEdit from '../../ui/InlineEdit';
 import { guestSession } from '../../../lib/db/guestDatabase';
 import { formatCurrency, formatDecimal, readAmountCents } from '../../../lib/utils';
 import { listCurrency, priceListsProblem, type PriceList } from '../../../lib/priceLists';
@@ -54,7 +55,8 @@ export default function PriceListsSettings() {
   const itemName = (id: string) => (items || []).find(i => i.id === id)?.name || id;
   const customerName = (id: string) => (customers || []).find(c => c.id === id)?.name || id;
 
-  const save = async (next: Array<ReturnType<typeof fromDraft> | PriceList>, done: string) => {
+  // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
+  const save = async (next: Array<ReturnType<typeof fromDraft> | PriceList>, done: string, rethrow = false) => {
     setBusy(true);
     try {
       const sampleSession = guestSession();
@@ -64,10 +66,22 @@ export default function PriceListsSettings() {
       toast.success(done);
       setEditing(null);
     } catch (err) {
+      if (rethrow) throw err;
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
+  };
+  /** I-22: one list changed in place (its name or discount); refused before saving when the lists would not be valid. */
+  const withList = (index: number, change: Partial<PriceList>) => lists.map((l, i) => {
+    if (i !== index) return l;
+    const next: PriceList = { ...l, ...change };
+    if (change.discountPercent === undefined && 'discountPercent' in change) delete next.discountPercent;
+    return next;
+  });
+  const readDiscount = (text: string | number): number | undefined => {
+    const typed = String(text).trim().replace(',', '.').replace(/%$/, '');
+    return typed === '' || typed === '0' ? undefined : Number(typed);
   };
 
   const draft = editing?.draft;
@@ -97,11 +111,28 @@ export default function PriceListsSettings() {
             <li key={l.id} className="p-4 flex flex-wrap items-start justify-between gap-2 text-sm">
               <div>
                 <p className="font-semibold text-[var(--text)]">
-                  <bdi>{l.name}</bdi>
+                  <InlineEdit
+                    value={l.name}
+                    display={<bdi>{l.name}</bdi>}
+                    label={`Name of price list ${l.name}`}
+                    canEdit={canChange && !busy && !draft}
+                    validate={next => priceListsProblem(withList(index, { name: String(next).trim() }), currency)}
+                    onSave={next => save(withList(index, { name: String(next).trim() }), `Price list renamed to ${String(next).trim()}`, true)}
+                  />
                   {l.currency ? <span className="ml-2 text-xs font-mono text-[var(--muted)]">({listCur})</span> : null}
                 </p>
                 <p className="text-xs text-[var(--muted)]">
-                  {[l.discountPercent ? `${l.discountPercent}% off every item` : '', ...Object.entries(l.prices || {}).slice(0, 5).map(([id, cents]) => `${itemName(id)} ${formatCurrency(cents, listCur)}`)].filter(Boolean).join(' · ')}
+                  <InlineEdit
+                    value={l.discountPercent ? String(l.discountPercent) : ''}
+                    display={l.discountPercent ? `${l.discountPercent}% off every item` : undefined}
+                    placeholder="Add a discount"
+                    label={`Discount of price list ${l.name}, %`}
+                    canEdit={canChange && !busy && !draft}
+                    validate={next => priceListsProblem(withList(index, { discountPercent: readDiscount(next) }), currency)}
+                    onSave={next => save(withList(index, { discountPercent: readDiscount(next) }), readDiscount(next) === undefined ? `${l.name}: no discount` : `${l.name}: ${readDiscount(next)}% off every item`, true)}
+                  />
+                  {Object.keys(l.prices || {}).length > 0 ? ' · ' : ''}
+                  {Object.entries(l.prices || {}).slice(0, 5).map(([id, cents]) => `${itemName(id)} ${formatCurrency(cents, listCur)}`).join(' · ')}
                   {Object.keys(l.prices || {}).length > 5 ? ` and ${Object.keys(l.prices || {}).length - 5} more` : ''}
                   {' · '}{(l.customerIds || []).length === 0 ? 'no customers yet' : `for ${(l.customerIds || []).slice(0, 3).map(customerName).join(', ')}${(l.customerIds || []).length > 3 ? ` and ${(l.customerIds || []).length - 3} more` : ''}`}
                 </p>
