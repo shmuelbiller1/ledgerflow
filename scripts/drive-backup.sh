@@ -96,11 +96,16 @@ done
 # Keep 30 days of daily copies and 13 months of monthly ones (by the date in the file name, so a slow
 # upload never shortens the window).
 prune() { # sub-folder, keep-from date
-  local sub="$1" keep_from="$2" name stamp
+  local sub="$1" keep_from="$2" name stamp listing
+  # The folder may not exist yet (monthly/ before the first 1st): make it, then a failed listing is a
+  # real failure and turns the run red instead of silently skipping the clean-up.
+  rclone mkdir "$REMOTE/$sub" || fail "could not open $sub/ to remove old copies"
+  listing="$(rclone lsf --files-only "$REMOTE/$sub")" || fail "could not list $sub/ to remove old copies"
   while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
     stamp="$(sed -n 's/.*-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\.dump\.age$/\1/p' <<<"$name")"
     if [[ -n "$stamp" ]] && [[ "$stamp" < "$keep_from" ]]; then rclone deletefile "$REMOTE/$sub/$name"; echo "drive-backup: removed old $sub/$name"; fi
-  done < <(rclone lsf --files-only "$REMOTE/$sub" 2>/dev/null || true)
+  done <<<"$listing"
 }
 prune daily "$(date -u -d "$DATE - 30 days" +%F)"
 prune monthly "$(date -u -d "$DATE - 13 months" +%F)"
