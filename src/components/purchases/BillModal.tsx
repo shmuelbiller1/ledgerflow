@@ -1,5 +1,5 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
-import { documentDefaultsOf, vendorHistoryDefaults } from '../../lib/documentDefaults';
+import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
@@ -90,6 +90,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   }));
 
   const editingExisting = Boolean(initialBill?.id);
+  // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
+  const [dueTyped, setDueTyped] = useState(false);
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
     // an existing bill keeps its number; only a new one gets the next number in the series
@@ -142,7 +144,16 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // a tax choice the caller made (including "no tax") is kept when the vendor is picked again
     if (taxGiven && !initialBill.id) defaults.markTax();
     const defaultTax = !taxGiven && purchaseCodes.some(c => c.id === hints.taxCodeId) ? { taxCodeId: hints.taxCodeId } : {};
-    setBill(prev => ({ ...prev, ...defaultTax, ...fields }));
+    // a new bill for a known vendor opens already due like their latest bill (Codex on #1165); a due date the
+    // caller gave counts as chosen, so a date change does not move it. Set on every opening: the purchase-order
+    // screen keeps this dialog mounted, and a due date typed on the last bill is not a choice for this one.
+    const givenDue = typeof initialBill.dueDate === 'string' && initialBill.dueDate !== '';
+    setDueTyped(givenDue);
+    const openingDays = !initialBill.id && !givenDue && initialBill.vendorId ? usualDueDaysForVendor(storeBills, initialBill.vendorId) : null;
+    setBill(prev => {
+      const next = { ...prev, ...defaultTax, ...fields };
+      return openingDays === null || !/^\d{4}-\d{2}-\d{2}$/.test(next.date || '') ? next : { ...next, dueDate: addCalendarDays(next.date!, openingDays) };
+    });
     const savedMemo = initialBill.metadata?.memo;
     setMemo(typeof savedMemo === 'string' ? savedMemo : '');
     if (initialSplits?.length) setSplits(initialSplits.map(s => defaults.fill(copyLine(s), hints)));
@@ -191,13 +202,18 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   });
   const money = (cents: number) => formatCurrency(cents, billCurrency);
 
+  // I-23: a new bill falls due as many days after its date as this vendor's latest bill did, until the
+  // person types a due date themselves; changing the bill date then moves the due date with it
+  const usualDueDays = !editingExisting && bill.vendorId ? usualDueDaysForVendor(storeBills, bill.vendorId) : null;
+  const followedDue = (date: string, days: number | null) => (days === null || dueTyped || editingExisting || !/^\d{4}-\d{2}-\d{2}$/.test(date) ? {} : { dueDate: addCalendarDays(date, days) });
+
   const handleVendorSelect = (vendorId: string) => {
     const vend = safeVendors.find(v => v.id === vendorId);
     // a new bill starts in the vendor's currency (Y-22); an existing one keeps its own
     setBill(prev => {
       const vendorCurrency = vend && !editingExisting ? (vend.currency || workspaceCurrency) : null;
       const currencyChange = vendorCurrency && vendorCurrency !== (prev.currency || workspaceCurrency) ? { currency: vendorCurrency, exchangeRate: 1 } : {};
-      return { ...prev, vendorId, vendorName: vend?.name, ...currencyChange };
+      return { ...prev, vendorId, vendorName: vend?.name, ...currencyChange, ...followedDue(prev.date || '', vend ? usualDueDaysForVendor(storeBills, vend.id) : null) };
     });
 
     if (!vend || editingExisting) return;
@@ -331,9 +347,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // bill sets it again, so nothing has to reset it here (and a setState-in-effect would be a warning)
   const markSaved = () => setDirty(false);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
-  const draftValue = { bill, splits, memo, repeat };
+  const draftValue = { bill, splits, memo, repeat, dueTyped };
   const restoreDraft = (kept: typeof draftValue) => {
     setBill(kept.bill); setSplits(kept.splits); setMemo(kept.memo); setRepeat(kept.repeat || ''); setDirty(true);
+    // a draft from before the flag existed: its due date is treated as chosen (Codex on #1165)
+    setDueTyped(kept.dueTyped ?? true);
   };
   const draft = useFormDraft({
     form: 'bill', label: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
@@ -420,7 +438,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-invalid={Boolean(fieldErrors['bill-date'])}
                 aria-describedby={fieldErrors['bill-date'] ? 'bill-date-error' : undefined}
                 value={bill.date}
-                onChange={(e) => setBill({ ...bill, date: e.target.value })}
+                onChange={(e) => setBill({ ...bill, date: e.target.value, ...followedDue(e.target.value, usualDueDays) })}
                 className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError('bill-date')}
             </div>
@@ -433,9 +451,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-invalid={Boolean(fieldErrors['bill-due-date'])}
                 aria-describedby={fieldErrors['bill-due-date'] ? 'bill-due-date-error' : undefined}
                 value={bill.dueDate}
-                onChange={(e) => setBill({ ...bill, dueDate: e.target.value })}
+                onChange={(e) => { setDueTyped(true); setBill({ ...bill, dueDate: e.target.value }); }}
                 className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError('bill-due-date')}
+              {usualDueDays !== null && !dueTyped && bill.dueDate === addCalendarDays(bill.date || '', usualDueDays) && <p className="text-xs text-[var(--muted)]">{usualDueDays === 0 ? 'Due on the bill date, like this vendor\'s last bill' : `${usualDueDays} days after the bill date, like this vendor's last bill`}</p>}
             </div>
           </div>
 
