@@ -83,34 +83,53 @@ paused launch work; no coordination update from Claude was needed for this autho
    **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
    *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
-## ACTIVE PLAN — only these queues are open (owner, 2 Dec). Read this first.
+## THREE AGENTS — the only open lists (owner, 4 Dec). Read this first.
 
-The owner has few agents right now, so the many lanes below are **parked**: do not start a task from a parked lane unless the owner reopens it. Each item keeps its full text where it is (search for its ID); finish an item there and tick it there.
+The owner runs three working agents (AI #2, #3, #4) plus the lead (AI #1). Each works its list **from the top,
+non-stop, for up to 3 hours, as one pull request** (rules: `CURRENT_WORK.md` §1). Every other queue below is
+retired: its items moved here. Find an item's full text by searching this file for its ID, and tick it **there**.
+Before each task, check `main`: if it is already done, tick it with the PR number and go on.
+Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
 
-**Unchanged and running:** AI #20 (security and money integrity: SEC-0 first, then SEC-6/SEC-7, then SEC-8 to SEC-12 in order — owner, 3 Dec: "as secure as it can be") and Codex AI #2 (its own queue).
+### AI #2 — stability, imports and documents (branch `ai2/…`)
+1. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
+   **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
+2. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
+3. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
+4. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
+   D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
+5. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
 
-**Lane A — ready for the first tester (biggest difference first; take the next free one from the top):**
-1. **CUR-2, CUR-3** (AI #19 lane) — bank CSV amounts and exchange-difference labels in the books' currency; a tester on non-USD books hits these at once.
-2. **F-22** — every server 500 shows a request id, so a tester's report can be traced.
-3. **N-3** — plain-language error messages on the screens a tester uses first. *(AI #1: PR #1125.)*
-4. **F-9 / F-13** — unsaved-changes guard and realtime reconnect (AI #7's PR #1033 has most of it: bring it up to date with `main` and finish it rather than starting again). *(AI #1, 2 Dec: #1033 merged up to `main` (251 behind, 3 conflicts), 209 focused tests pass; Gitar approved. F-22's server half was already in `main` (x-request-id on every answer).)*
-5. **F-26 + F-29** — timeouts on every outside call (Stripe, Plaid, AI, FX) and a clear page when a required setting is missing. *(AI #1: PR #1125.)*
-6. **A-150** — the first-hour journey end to end (sign up, company details, chart of accounts, sample import, first invoice): the path every tester takes.
-7. **J-14** — import preview counts before anything is saved. *(AI #1, 2 Dec: built on `claude/lane-a-batch2` — one sentence of added / skipped / refused above Import; DB test proves Check = import. PR when the batch is ready.)*
-8. **G-23 + G-15** — demo-data reset for testers, and a feedback list for the owner to triage what testers send. *(AI #1, 3 Dec: G-23 already exists (Tester Reset in the guest sample picker, tested); G-15's gap — tags kept only in one browser — fixed with the server command `support.tags` on `claude/lane-a-batch2`.)*
-9. **F-2** — incomplete-data banner where a report is missing figures. *(AI #1, 3 Dec: "See the full …" report links in the status bar, on `claude/lane-a-batch2`, PR when the batch is up.)*
-10. **S-22 + S-28/S-47** — per-user rate limits on sign-in, reset and AI routes; session list with sign-out of other devices. *(AI #1, 3 Dec: AI limiter per user and the session list were already in `main` (#945); added the per-account sign-in cap and immediate refusal of a signed-out device's token, plus #1123, on `claude/lane-a-batch2`. Password reset goes to Supabase directly, which limits it.)*
+### AI #3 — screens and ease of use (branch `ai3/…`)
+Never how money is calculated: report that under Messages for AI #4.
+1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
+2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
+3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
+   C-70, C-71, C-78, C-88, C-92, C-93, C-99**.
+4. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10, H-11, H-12, H-13, H-14, H-15**.
+5. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
+6. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
+7. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
 
-**Lane B — hard, small things (one agent; each is a day or less but needs care; any order):**
-- **CUR-4** — the `transaction_lines` projection converts with the bare rate (needs a migration: PR first, apply after merge).
-- **R-9** — income/expense shares when the net is negative (#923).
-- **FLO-6** — customer address resolved on the server, not in the browser.
-- **EU-B6** — typed entry that cannot post to the wrong account.
-- **S-5** — idempotency audit of every money route.
-- **F-27** — retry with backoff for FX and AI calls, never for posting.
-- **A-231** — UTC dates 6 → 0, and **A-230** — `any` 37 → 15 (baselines only go down).
-
-Everything else is parked until the tester has used the app; the owner will reopen lanes from what testers report.
+### AI #4 — security, money, tax and stock (branch `ai4/…`)
+Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
+hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every line under `src/server/`.
+1. Before the first outside tester: **SEC-0**, then **SEC-6, SEC-7, SEC-8, SEC-9, SEC-10**, then **SEC-1 to SEC-5**.
+2. **SEC-13 — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
+   `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
+   in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
+   a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
+   Then add the route to the reviewed-coverage file. Order: (a) the 11 admin and system routes (`adminRoutes.ts`,
+   `/api/v1/system/*`): only the platform admin or the cron secret; (b) public token routes (customer portal, estimate
+   signing, `/api/webhooks/:provider`): a wrong, expired or other workspace's token is refused; (c) money routes: bad-debt
+   write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
+   (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
+   find unsafe at the top of the PR description, fixed in the same PR with its test.
+3. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
+4. Baselines that only go down: **A-231, A-230**.
+5. Consignment stock: **BF-05 phases 1 to 4** (design and AI #1's review: `docs/design/BF-05-consignment-stock.md`).
+6. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
+7. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 

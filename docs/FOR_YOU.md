@@ -16,10 +16,9 @@ Last updated: 2026-12-03.
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
   - On Free, the check will fail every night. The only copy of the books is each owner's own backup from Settings → Backup.
-  - Default: no change. Tell me "sec11 pro" once you are on Pro, or "sec11 dump" and I'll add a nightly `pg_dump` to private storage instead.
+  - **Decided 4 Dec:** go to Supabase Pro when the first real users arrive (it will be needed for more users anyway). Tell me "sec11 pro" once you are on Pro. The nightly encrypted copy to Google Drive was built and tested but not merged, so that no database password sits in GitHub ([#1158](https://github.com/shmuelbiller1/ledgerflow/pull/1158), closed; can be reopened if you ever want a copy outside Supabase too).
 - **"Backup in the last 24 hours"** is checked for Supabase's database backup. The app does not make workspace backups on a schedule by itself.
   - Default: no scheduled per-workspace export. Say "sec11 nightly export" if you want one.
-- **Migration to apply after #1152 merges:** `20261203050000_asset_guard_server_delete.sql`. Without it, deleted assets come back after a restore. Runbook: `docs/security/restore-runbook.md`.
 
 ## 3 Dec — tax tables past their last row (PR #1148, A-295; defaults taken)
 
