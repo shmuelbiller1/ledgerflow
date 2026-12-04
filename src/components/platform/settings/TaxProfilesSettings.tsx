@@ -13,10 +13,19 @@ import { validCustomReportPeriod } from '../../../lib/reportCustomPeriod';
 import { ISO_COUNTRIES, isoCountryOptionLabel } from '../../../lib/isoCountryReference';
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand } from '../../../lib/runCommand';
+import InlineEdit from '../../ui/InlineEdit';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const kinds: TaxRegistration['kind'][] = ['vat','sales_tax','employer','income_tax','withholding'];
 const frequencies = ['monthly','bimonthly','quarterly','yearly'] as const;
+const basisOptions = [{value:'',label:'Inherit'},{value:'accrual',label:'Accrual'},{value:'cash',label:'Cash'}];
+const frequencyOptions = [{value:'',label:'Inherit'},{value:'monthly',label:'Monthly'},{value:'bimonthly',label:'Bi-monthly'}];
+const rateProblem = (next: string | number) => {
+  const text = String(next).trim();
+  if (text === '') return null;
+  const rate = Number(text);
+  return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? null : 'Enter a rate from 0 to 100';
+};
 export default function TaxProfilesSettings() {
   const uid = useAuthStore(state=>state.user?.uid), workspaceId = useAuthStore(state=>state.currentWorkspaceId);
   return <ScopedTaxProfiles key={JSON.stringify([uid,workspaceId])} />;
@@ -52,57 +61,96 @@ function ScopedTaxProfiles() {
     setEditing({...editing,draft:{...editing.draft,registrations:editing.draft.registrations!.filter((_,i)=>i!==index)},rowKeys});
     queueMicrotask(()=>{if(current())(registrationInputs.current.get(nextKey)||addRegistration.current)?.focus();});
   }
+  type Submitted = { target: string; original: TaxProfile | undefined; draft: TaxProfile };
+  /**
+   * One save for the form and the in-place fields: re-reads the workspace, keeps the other profiles as they
+   * are now, refuses when this profile changed since it was shown, and sends the whole set to the server.
+   * Throws the reason when it is not saved; false when the screen moved on (another workspace or user).
+   */
+  async function persist(submitted: Submitted): Promise<boolean> {
+    if(!workspace||!uid)return false;
+    const dates=submitted.draft.registrations||[];
+    if(dates.some(reg=>[reg.validFrom,reg.validTo].some(date=>date&&!validCustomReportPeriod({startDate:date,endDate:date}))))throw new Error('Registration dates must be real calendar days.');
+    const candidate=submitted.target==='books'?{books:submitted.draft}:{labels:{[submitted.target]:submitted.draft}};
+    const problem=taxProfilesProblem(candidate);if(problem)throw new Error(problem);
+    // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
+    const fresh=await getDoc(doc(db,'workspaces',workspace.id));
+    if(!current())return false;
+    if(!fresh.exists())throw new Error('This workspace is no longer available.');
+    const data=fresh.data(), latest=(data.taxProfiles||{}) as TaxProfiles;
+    const currentRole=data.uid===uid?'owner':data.roles?.[uid];
+    if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error('Only owners and accountants can edit tax profiles.');
+    if(taxProfilesProblem(latest))throw new Error('The current tax profiles are not readable. Reload before editing.');
+    if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error('This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.');
+    const next:TaxProfiles=submitted.target==='books'?{...latest,books:submitted.draft}:{...latest,labels:{...latest.labels,[submitted.target]:submitted.draft}};
+    if(!current())return false;
+    const active=useAuthStore.getState(), activeWorkspace=active.getCurrentWorkspace();
+    const activeRole=activeWorkspace?.uid===uid?'owner':activeWorkspace?.roles?.[uid];
+    if(active.isGuest||(activeRole!=='owner'&&activeRole!=='accountant'))throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
+    // The permission check above runs before the request. The token is fetched here, and the role is checked
+    // again once it is in hand: that fetch can take a moment, and a role removed during it must still stop the
+    // write. `token` is passed so `runCommand` uses this one rather than fetching a second, later one.
+    const token = await getIdToken();
+    if (!current()) return false;
+    if (!token) throw new Error('Sign in again before saving this profile.');
+    const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
+    const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
+    if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) {
+      throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
+    }
+    const result = await runCommand<{ status?: string; profiles?: TaxProfiles }>({
+      path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/tax-profiles`,
+      method: 'PUT',
+      body: { profiles: next },
+      token,
+    });
+    if(!current())return false;
+    if(result.status!=='success'||taxProfilesProblem(result.profiles))throw new Error('The server did not confirm valid tax profiles. Reload to check the saved state.');
+    const auth=useAuthStore.getState();auth.setWorkspaces(auth.workspaces.map(row=>row.id===workspace.id?{...row,taxProfiles:result.profiles}:row));
+    return true;
+  }
   async function save() {
     if(!workspace||!uid||!editing||pending.current||!canEdit||!current())return;
     const submitted=structuredClone(editing);
-    const dates=submitted.draft.registrations||[];
-    if(dates.some(reg=>[reg.validFrom,reg.validTo].some(date=>date&&!validCustomReportPeriod({startDate:date,endDate:date})))){setError('Registration dates must be real calendar days.');return;}
-    const candidate=submitted.target==='books'?{books:submitted.draft}:{labels:{[submitted.target]:submitted.draft}};
-    const problem=taxProfilesProblem(candidate);if(problem){setError(problem);return;}
     pending.current=true;setBusy(true);setError('');
     try{
-      // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
-      const fresh=await getDoc(doc(db,'workspaces',workspace.id));
-      if(!current())return;
-      if(!fresh.exists())throw new Error('This workspace is no longer available.');
-      const data=fresh.data(), latest=(data.taxProfiles||{}) as TaxProfiles;
-      const currentRole=data.uid===uid?'owner':data.roles?.[uid];
-      if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error('Only owners and accountants can edit tax profiles.');
-      if(taxProfilesProblem(latest))throw new Error('The current tax profiles are not readable. Reload before editing.');
-      if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error('This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.');
-      const next:TaxProfiles=submitted.target==='books'?{...latest,books:submitted.draft}:{...latest,labels:{...latest.labels,[submitted.target]:submitted.draft}};
-      if(!current())return;
-      const active=useAuthStore.getState(), activeWorkspace=active.getCurrentWorkspace();
-      const activeRole=activeWorkspace?.uid===uid?'owner':activeWorkspace?.roles?.[uid];
-      if(active.isGuest||(activeRole!=='owner'&&activeRole!=='accountant'))throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
-      // The permission check above runs before the request. The token is fetched here, and the role is checked
-      // again once it is in hand: that fetch can take a moment, and a role removed during it must still stop the
-      // write. `token` is passed so `runCommand` uses this one rather than fetching a second, later one.
-      const token = await getIdToken();
-      if (!current()) return;
-      if (!token) throw new Error('Sign in again before saving this profile.');
-      const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
-      const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
-      if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) {
-        throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
-      }
-      const result = await runCommand<{ status?: string; profiles?: TaxProfiles }>({
-        path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/tax-profiles`,
-        method: 'PUT',
-        body: { profiles: next },
-        token,
-      });
-      if(!current())return;
-      if(result.status!=='success'||taxProfilesProblem(result.profiles))throw new Error('The server did not confirm valid tax profiles. Reload to check the saved state.');
-      const auth=useAuthStore.getState();auth.setWorkspaces(auth.workspaces.map(row=>row.id===workspace.id?{...row,taxProfiles:result.profiles}:row));
-      setEditing(null);setNotice('Tax profile saved.');
+      if(await persist(submitted)){setEditing(null);setNotice('Tax profile saved.');}
     }catch(reason){if(current())setError(reason instanceof Error?reason.message:'The tax profile was not saved.');}
     finally{pending.current=false;if(current())setBusy(false);}
+  }
+  /**
+   * I-22: a field of the profile shown changes in place. Empty clears the profile's own value, so it inherits
+   * again. Same checks and the same save as the form; on a refusal the typed value stays open with the reason.
+   */
+  async function saveField(key: string, raw: string) {
+    if(!canEdit||editing||pending.current||!current())throw new Error('The profile cannot be changed right now.');
+    const original=own(target), draft:TaxProfile=structuredClone(original||{});
+    const text=raw.trim();
+    if(key==='name')draft.name=text||undefined;
+    else if(key==='basis')draft.basis=(text||undefined) as TaxProfile['basis'];
+    else if(key==='advanceTaxFrequency')draft.advanceTaxFrequency=(text||undefined) as TaxProfile['advanceTaxFrequency'];
+    else if(key==='advanceTaxRatePercent')draft.advanceTaxRatePercent=text===''?undefined:Number(text);
+    else if(key.startsWith('place.')){
+      const part=key.slice(6) as keyof NonNullable<TaxProfile['place']>;
+      const place={...draft.place,country:draft.place?.country||'',[part]:part==='country'?text:text||undefined};
+      draft.place=Object.values(place).some(Boolean)?place:undefined;
+    }
+    pending.current=true;setBusy(true);setError('');setNotice('');
+    try{
+      if(await persist({target,original:structuredClone(original),draft}))setNotice('Tax profile saved.');
+    }finally{pending.current=false;if(current())setBusy(false);}
   }
   if(!workspace)return <p>No workspace is selected.</p>;
   const unreadable=taxProfilesProblem(profiles);
   if(unreadable)return <section aria-label="Tax profiles" className="p-4"><h2>Tax profiles</h2><p role="alert">The saved tax profiles cannot be displayed safely: {unreadable}. Reload the workspace or ask an accountant to review them.</p></section>;
   const selected=resolved(target);
+  /** The profile's own value of a field (empty: it inherits), what an in-place edit starts from. */
+  const ownText=(key:string)=>{
+    const mine=own(target);
+    if(key.startsWith('place.'))return mine?.place?.[key.slice(6) as keyof NonNullable<TaxProfile['place']>]||'';
+    if(key==='advanceTaxRatePercent')return mine?.advanceTaxRatePercent!==undefined?String(mine.advanceTaxRatePercent):'';
+    return String((mine as Record<string,unknown>|undefined)?.[key]??'');
+  };
   const addLabel=()=>{const key=newLabel.trim(),problem=taxProfilesProblem({labels:{[key]:{}}});if(problem){setError(problem);return;}edit(key);};
   return <section aria-label="Tax profiles" className="space-y-4 p-4 min-w-0"><h2>Tax profiles</h2><p>Country, place and registrations for these books and their label values. Grey inherited values come from the nearest parent, then the books. These are declarations used for calculation; saving a profile does not verify a registration or make a filing ready.</p>
     <datalist id={countryListId}>{ISO_COUNTRIES.map(country=><option key={country.alpha2} value={country.alpha2} label={isoCountryOptionLabel(country,language)}/>)}</datalist>
@@ -124,7 +172,13 @@ function ScopedTaxProfiles() {
         return key==='registrations'?Boolean(profile.registrations?.length):Boolean(profile[key as 'name'|'basis']);
       });
       const inherited=Boolean(value&&source&&source!==target);
-      return <div key={key}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}><bdi dir="auto">{value||'Not set'}</bdi>{inherited&&<span className="block text-xs">Inherited from <bdi>{source==='books'?'the books':source}</bdi></span>}</dd></div>;
+      const shown=<bdi dir="auto">{value||'Not set'}</bdi>;
+      const inPlace=canEdit&&!editing&&key!=='registrations';
+      return <div key={key}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}>{inPlace
+        ?<InlineEdit value={ownText(key)} display={shown} label={`${label} of ${target==='books'?'the books':target}`} canEdit={!busy}
+          kind={key==='basis'||key==='advanceTaxFrequency'?'select':'text'} options={key==='basis'?basisOptions:key==='advanceTaxFrequency'?frequencyOptions:undefined}
+          validate={key==='advanceTaxRatePercent'?rateProblem:undefined} onSave={next=>saveField(key,String(next))}/>
+        :shown}{inherited&&<span className="block text-xs">Inherited from <bdi>{source==='books'?'the books':source}</bdi></span>}</dd></div>;
     })}</dl>
     {!editing&&canEdit&&<button ref={editButton} type="button" onClick={()=>edit(target)} className="min-h-11 border rounded px-3">Edit this profile</button>}
     {!editing&&canEdit&&<div className="flex flex-wrap gap-2"><label className="min-w-0">Another label:value key<input value={newLabel} onChange={event=>setNewLabel(event.target.value)} placeholder="world:entity/name" className={field}/></label><button type="button" onClick={addLabel} className="min-h-11 border rounded px-3">Edit label profile</button></div>}
