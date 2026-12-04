@@ -13,7 +13,9 @@ import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-libra
 import CashFlowView from '../components/ledger/CashFlowView';
 import ARAgingReportView from '../components/reporting/ARAgingReportView';
 import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
-import { scopeDocumentsToLabel } from '../lib/reportLabelScope';
+import { scopeDocumentsToLabel, scopeTaxReturnDocuments } from '../lib/reportLabelScope';
+import { buildTaxReturn, type TaxableDocument } from '../lib/taxReturnDocs';
+import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -68,6 +70,36 @@ describe('EU-E4: the label filter across report families', () => {
     const scoped = scopeDocumentsToLabel([telAviv, haifa, billTa, legacy], { dimensionId: 'location', value: 'Tel Aviv' });
     assert.deepEqual(scoped.map(d => d.id), ['i-ta', 'b-ta', 'legacy']);
     assert.deepEqual(scopeDocumentsToLabel([telAviv, haifa], null).map(d => d.id), ['i-ta', 'i-ha']);
+  });
+
+  test('EU-E4 tax return: a document split between labels counts only its part for each (Codex P2 on #1160)', () => {
+    // 100.00 to Tel Aviv and 200.00 to Haifa, 60.00 tax on the whole invoice; a credit of 30.00 + 6.00 tax on it
+    const invoice = { id: 'i-split', amountCents: 36_000, taxAmountCents: 6_000, taxVersion: 2, items: [line('rev', 10_000, 'Tel Aviv'), line('rev', 20_000, 'Haifa')] };
+    const credit = { id: 'cn-split', invoiceId: 'i-split', amountCents: 3_600, taxAmountCents: 600, taxVersion: 2 };
+    const all = { invoices: [invoice], bills: [], creditNotes: [credit], vendorCredits: [] };
+    const figures = (value: string) => {
+      const scoped = scopeTaxReturnDocuments(all, { dimensionId: 'location', value });
+      return { net: calculateDocumentNet(scoped.invoices[0]), tax: calculateDocumentTax(scoped.invoices[0]), creditNet: calculateDocumentNet(scoped.creditNotes[0]), creditTax: calculateDocumentTax(scoped.creditNotes[0]), lines: scoped.invoices[0].items?.length };
+    };
+    assert.deepEqual(figures('Tel Aviv'), { net: 10_000, tax: 2_000, creditNet: 1_000, creditTax: 200, lines: 1 });
+    assert.deepEqual(figures('Haifa'), { net: 20_000, tax: 4_000, creditNet: 2_000, creditTax: 400, lines: 1 });
+    // the two parts add back up to the whole return
+    const period = { startDate: '2000-01-01', endDate: '2100-01-01' };
+    const box = (value: string | null) => {
+      const scoped = scopeTaxReturnDocuments({ ...all, invoices: [{ ...invoice, status: 'sent', date: '2026-01-10' }] }, value ? { dimensionId: 'location', value } : null);
+      return buildTaxReturn({ ...period, invoices: scoped.invoices as TaxableDocument[], bills: [], creditNotes: [] }).boxes.map(b => b.cents);
+    };
+    assert.deepEqual(box('Tel Aviv').map((c, i) => c + box('Haifa')[i]), box(null));
+  });
+
+  test('EU-E4 tax return: a split document\'s tax follows each line\'s own rate', () => {
+    // a zero-rated 100.00 line for Tel Aviv and a 200.00 line at 20% for Haifa: all 40.00 of tax is Haifa's
+    const bill = { id: 'b-rates', amountCents: 34_000, taxAmountCents: 4_000, taxVersion: 2, splits: [{ ...line('exp', 10_000, 'Tel Aviv'), taxRate: 0 }, { ...line('exp', 20_000, 'Haifa'), taxRate: 20 }] };
+    const scoped = (value: string) => scopeTaxReturnDocuments({ invoices: [], bills: [bill], creditNotes: [], vendorCredits: [] }, { dimensionId: 'location', value }).bills[0];
+    assert.equal(calculateDocumentTax(scoped('Tel Aviv')), 0);
+    assert.equal(calculateDocumentNet(scoped('Tel Aviv')), 10_000);
+    assert.equal(calculateDocumentTax(scoped('Haifa')), 4_000);
+    assert.equal(calculateDocumentNet(scoped('Haifa')), 20_000);
   });
 
   test('EU-E4 cash flow: Location = Tel Aviv leaves only its movements', async () => {

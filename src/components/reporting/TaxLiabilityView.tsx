@@ -14,6 +14,7 @@ import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { TAX_TREATMENTS } from '../../lib/taxCodes';
 import type { TaxReturnBox, TaxTreatment } from '../../lib/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { wholeWorkspaceReturn } from '../../lib/tax/filedReturns';
@@ -70,7 +71,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const labelNodes = useLedgerStore(s => s.dimensionNodes);
   const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
-  const labelCapped = TAX_RETURN_COLLECTIONS.some(k => truncated[k]);
+  const labelCapped = anyCollectionCapped(truncated, TAX_RETURN_COLLECTIONS);
   const effectiveFilter = labelCapped ? null : labelFilter;
   const scopedDocs = useMemo(() => scopeTaxReturnDocuments({
     invoices: invoices || [], bills: bills || [],
