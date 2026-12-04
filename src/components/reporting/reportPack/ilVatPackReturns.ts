@@ -1,5 +1,5 @@
 import { ilVatRegistrations } from '../../../lib/israelMonthJourney';
-import { israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../../lib/tax/ilVatReturn';
+import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../../lib/tax/ilVatReturn';
 import { withEquipment } from '../../../lib/tax/ilVatEquipment';
 import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../../../types';
 
@@ -23,7 +23,7 @@ export function ilVatPackReturns(input: {
   accounts: readonly ChartAccount[];
   startDate: string;
   endDate: string;
-}): IlVatReturn[] {
+}): Array<IlVatReturn & { mixedBills: number }> {
   const { workspace, workspaceId, startDate, endDate } = input;
   const registrations = ilVatRegistrations(workspace?.taxProfiles, endDate);
   if (!registrations.length || !startDate || !endDate || startDate > endDate) return [];
@@ -36,7 +36,7 @@ export function ilVatPackReturns(input: {
   // The equipment split reads the chart of accounts, so bills carry their fixed-asset flag
   // exactly as the VAT screen marks them.
   const equipped = withEquipment(bills as Bill[], vendorCredits as VendorCredit[], accounts);
-  return registrations.map(({ registration }) => israelVatReturn({
+  return registrations.map(({ registration }) => ({ ...israelVatReturn({
     registration,
     profiles: workspace?.taxProfiles,
     order,
@@ -48,5 +48,8 @@ export function ilVatPackReturns(input: {
     endDate,
     // the books' own currency (none saved: the return's own rule), never an assumed USD
     baseCurrency: workspace?.currency,
+  }),
+  // Codex P2 on #1160: a mixed bill's input VAT is all under "other"; the printed return says so, as the screen does
+  mixedBills: countedMixedBills(equipped.mixed, { profiles: workspace?.taxProfiles, order, registration, startDate, endDate }),
   }));
 }

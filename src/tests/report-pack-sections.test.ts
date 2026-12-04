@@ -205,3 +205,26 @@ test('C-64: ilVatPackReturns computes the VAT screen’s figures for every Israe
   });
   assert.deepEqual(none, [], 'without a registration there is nothing to print');
 });
+
+test('C-64: a counted bill mixing equipment and expenses is named on the printed return, as on the VAT screen (Codex P2 on #1160)', () => {
+  const accounts = [
+    { id: 'equip', workspaceId: 'ws-pack-vat', code: '1500', name: 'Machinery', type: 'asset', category: 'Fixed Assets' },
+    { id: 'rent', workspaceId: 'ws-pack-vat', code: '6100', name: 'Rent', type: 'expense', category: 'Operating' },
+  ];
+  const bill = (id: string, date: string) => ({
+    id, workspaceId: 'ws-pack-vat', date, status: 'approved' as const, taxVersion: 2, amountCents: 236_000, taxAmountCents: 36_000, vendorId: 'v1',
+    splits: [{ accountId: 'equip', amountCents: 100_000 }, { accountId: 'rent', amountCents: 100_000 }],
+  });
+  const returns = ilVatPackReturns({
+    workspace: vatWorkspace, workspaceId: 'ws-pack-vat',
+    invoices: [], creditNotes: [], vendorCredits: [], accounts: accounts as never,
+    // one in this period, one in the next: only this period's is this return's caveat
+    bills: [bill('b-mixed', '2026-09-12'), bill('b-later', '2026-10-02')] as never,
+    startDate: '2026-09-01', endDate: '2026-09-30',
+  });
+  assert.equal(returns[0].mixedBills, 1);
+  assert.equal(returns[0].otherInputVatCents, 36_000, 'its input VAT is under "other"');
+  const section = packSection('ilvat', returns, {});
+  assert.deepEqual(section.warnings, ['1 bill mixes equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.']);
+  assert.deepEqual(packSection('ilvat', [{ ...returns[0], mixedBills: 0 }], {}).warnings, []);
+});

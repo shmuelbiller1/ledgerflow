@@ -183,9 +183,15 @@ export default function ReceivePaymentModal({
       });
       toast.success('Payment undone — what it paid is due again.');
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'The payment could not be undone.', {
-        description: 'The payment stands; void it from its record.',
-      });
+      // Codex P2 on #1160: a cut-off answer means the void went through; only a refusal leaves the payment as it
+      // was, and a dropped connection leaves it unknown — never say "it stands" without knowing
+      if (writeWasAccepted(err)) {
+        toast.success('Payment undone — what it paid is due again.');
+      } else if (err instanceof ServerCommandError) {
+        toast.error(err.message || 'The payment could not be undone.', { description: 'The payment stands; void it from its record.' });
+      } else {
+        toast.error('We could not tell whether the payment was undone.', { description: 'Open its record to check before trying again.' });
+      }
     }
   };
 

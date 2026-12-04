@@ -6,6 +6,7 @@
 import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
 import { calculateDocumentNet, calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
+import { documentEntityLabels } from './tax/ilVatReturn';
 
 export interface ReportLabelFilterValue { dimensionId: string; value: string }
 
@@ -88,58 +89,108 @@ export function scopeDocumentsToLabel<T extends LabelledDocument>(documents: rea
   });
 }
 
-/** The part of a document's figures that belongs to one label: of its net amount, and of its tax. */
+/** The part of a document's figures that belongs to one label, in whole minor units: its net and its tax. */
 interface LabelShare { net: number; tax: number }
-const WHOLE: LabelShare = { net: 1, tax: 1 };
+/**
+ * How a split document divides between the label values on its lines: the weights of each value's net and tax,
+ * and which values the filter covers. A credit of that document divides by the same weights.
+ */
+interface LabelSplit { netWeights: number[]; taxWeights: number[]; covered: boolean[] }
+
+/** The covered parts of `total` split by `weights`, in whole minor units. */
+const coveredPart = (total: number, weights: number[], covered: boolean[]) =>
+  splitWhole(total, weights).reduce((sum, part, i) => sum + (covered[i] ? part : 0), 0);
 
 type AllocatableLine = LabelledDocumentLine & { amountCents?: number; taxRate?: number };
 type AllocatableDocument = LabelledDocument & DocumentTaxInput & {
+  pricesIncludeTax?: boolean;
   selfAssessedTaxCents?: number;
   taxBreakdown?: Array<{ name: string; rate: number; taxCents: number }>;
+  /** the seller's labels of the whole document, kept when its lines are pruned (src/lib/tax/ilVatReturn.ts) */
+  sellerLabels?: Record<string, string>;
 };
 
 /**
- * Codex P2 on #1160: a document whose lines carry different labels is split between them, not counted in full
- * under each. Its net goes by the lines' amounts; its tax by each line's amount at its own rate (the document's
- * rate when the line has none), or by the amounts when no line is taxed. Null: the document has nothing of the label.
+ * Splits `total` (whole minor units) over `weights` so the parts add up to it exactly: each part is rounded
+ * down and the units left over go to the largest fractions, the earlier part first on a tie.
  */
-function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, nodes: readonly DimensionNode[]): { share: LabelShare; lines?: AllocatableLine[] } | null {
+function splitWhole(total: number, weights: number[]): number[] {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const raw = weights.map(w => (sum !== 0 ? (total * w) / sum : total / weights.length));
+  const parts = raw.map(Math.floor);
+  let left = total - parts.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => ({ i, frac: r - Math.floor(r) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const { i } of order) { if (left <= 0) break; parts[i] += 1; left -= 1; }
+  return parts;
+}
+
+/**
+ * Codex on #1160: a document whose lines carry different labels is split between them, not counted in full
+ * under each. Each line's own net and tax come first (its rate, else the document's; tax included in the
+ * price when the document says so), then the document's net and tax are split in whole minor units over the
+ * label values on its lines (an unlabelled line is a part of its own), so the parts always add back up to the
+ * document; the filter takes the parts of the values it covers. Null: nothing of the label.
+ */
+function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, nodes: readonly DimensionNode[]): { split: LabelSplit | null; lines?: AllocatableLine[] } | null {
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
   const normDim = filter.dimensionId.normalize('NFC').toLowerCase().trim();
   const own = doc.dimensions?.[normDim] ?? doc.dimensions?.[filter.dimensionId];
-  if (own && key(own) === key(filter.value)) return { share: WHOLE };
+  if (own && key(own) === key(filter.value)) return { split: null };
   const lines: AllocatableLine[] = [...(doc.items || []), ...(doc.splits || [])];
-  const matched = lines.filter(l => lineHasLabel(l as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes));
+  const matches = (l: AllocatableLine) => lineHasLabel(l as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes);
+  const matched = lines.filter(matches);
   if (!matched.length) return null;
-  if (matched.length === lines.length) return { share: WHOLE };
-  const sum = (ls: AllocatableLine[], weight: (l: AllocatableLine) => number) => ls.reduce((total, l) => total + weight(l), 0);
-  const amount = (l: AllocatableLine) => Number(l.amountCents) || 0;
-  const taxed = (l: AllocatableLine) => amount(l) * normalizeTaxRate(l.taxRate ?? doc.taxRate);
-  const allAmounts = sum(lines, amount);
-  const net = allAmounts !== 0 ? sum(matched, amount) / allAmounts : matched.length / lines.length;
-  const allTax = sum(lines, taxed);
-  const tax = allTax !== 0 ? sum(matched, taxed) / allTax : net;
-  return { share: { net, tax }, lines: matched };
+  if (matched.length === lines.length) return { split: null };
+  const inclusive = Boolean(doc.pricesIncludeTax || doc.taxInclusive);
+  const parts = lines.map(l => {
+    const amount = Number(l.amountCents) || 0;
+    const rate = normalizeTaxRate(l.taxRate ?? doc.taxRate);
+    const net = inclusive ? amount / (1 + rate) : amount;
+    return { net, tax: inclusive ? amount - net : amount * rate };
+  });
+  // one part per label value on the lines (and one for the unlabelled ones), in a fixed order
+  const valueOf = (l: AllocatableLine) => {
+    const v = getLineDimension(l as Parameters<typeof getLineDimension>[0], undefined, filter.dimensionId)?.trim();
+    return v && v !== 'Unassigned' ? key(v) : '';
+  };
+  const groups = [...new Set(lines.map(valueOf))].sort();
+  const sumFor = (field: 'net' | 'tax', g: string) => lines.reduce((total, l, i) => total + (valueOf(l) === g ? parts[i][field] : 0), 0);
+  const covered = groups.map(g => lines.some(l => valueOf(l) === g && matches(l)));
+  const netWeights = groups.map(g => sumFor('net', g));
+  const taxed = groups.map(g => sumFor('tax', g));
+  // no line is taxed (all at 0%): the tax follows the net
+  return { split: { netWeights, taxWeights: taxed.some(w => w !== 0) ? taxed : netWeights, covered }, lines: matched };
 }
 
+/** The label's net and tax of a document (or of a credit of it) divided as `split` says. */
+const shareOf = (doc: AllocatableDocument, split: LabelSplit): LabelShare => ({
+  net: coveredPart(calculateDocumentNet(doc), split.netWeights, split.covered),
+  tax: coveredPart(calculateDocumentTax(doc), split.taxWeights, split.covered),
+});
+
 /** The document with only the label's lines and its share of the net and the tax (as explicit amounts). */
-function allocate<T extends AllocatableDocument>(doc: T, share: LabelShare, lines?: AllocatableLine[]): T {
-  if (share.net === 1 && share.tax === 1) return doc;
-  const tax = Math.round(calculateDocumentTax(doc) * share.tax);
-  const net = Math.round(calculateDocumentNet(doc) * share.net);
+function allocate<T extends AllocatableDocument>(doc: T, split: LabelSplit, lines?: AllocatableLine[]): T {
+  const share = shareOf(doc, split);
   return {
     ...doc,
+    ...(lines ? { sellerLabels: doc.sellerLabels ?? documentEntityLabels(doc) } : {}),
     ...(lines && doc.items ? { items: doc.items.filter(l => lines.includes(l)) } : {}),
     ...(lines && doc.splits ? { splits: doc.splits.filter(l => lines.includes(l)) } : {}),
     // the tax-code form's explicit amounts (documentMath taxVersion 2): the total owed and its tax
     taxVersion: 2,
-    amountCents: net + tax,
-    taxAmountCents: tax,
+    amountCents: share.net + share.tax,
+    taxAmountCents: share.tax,
     discountCents: 0,
-    ...(doc.selfAssessedTaxCents ? { selfAssessedTaxCents: Math.round(doc.selfAssessedTaxCents * share.tax) } : {}),
-    ...(doc.taxBreakdown ? { taxBreakdown: doc.taxBreakdown.map(part => ({ ...part, taxCents: Math.round(part.taxCents * share.tax) })) } : {}),
+    ...(doc.selfAssessedTaxCents ? { selfAssessedTaxCents: coveredPart(doc.selfAssessedTaxCents, split.taxWeights, split.covered) } : {}),
+    ...(doc.taxBreakdown ? { taxBreakdown: splitBreakdown(doc.taxBreakdown, share.tax) } : {}),
   };
 }
+
+/** The tax parts of a two-part code, re-split so they add up to the label's tax exactly. */
+const splitBreakdown = (parts: Array<{ name: string; rate: number; taxCents: number }>, tax: number) => {
+  const shares = splitWhole(tax, parts.map(p => p.taxCents));
+  return parts.map((part, i) => ({ ...part, taxCents: shares[i] }));
+};
 
 /**
  * EU-E4: the tax families' four lists at once — invoices and bills by their own lines, and a credit note
@@ -161,27 +212,30 @@ export function scopeTaxReturnDocuments<
     return { invoices: [...all.invoices], bills: [...all.bills], creditNotes: [...all.creditNotes], vendorCredits: [...all.vendorCredits] };
   }
   const scope = <D extends AllocatableDocument & { id: string }>(documents: readonly D[]) => {
-    const shares = new Map<string, LabelShare>();
+    // null: the whole document is the label's (its own label, or every line carries it)
+    const splits = new Map<string, LabelSplit | null>();
     const kept: D[] = [];
     for (const doc of documents) {
       const found = labelShare(doc, filter, nodes);
       if (!found) continue;
-      shares.set(doc.id, found.share);
-      kept.push(allocate(doc, found.share, found.lines));
+      splits.set(doc.id, found.split);
+      kept.push(found.split ? allocate(doc, found.split, found.lines) : doc);
     }
-    return { kept, shares };
+    return { kept, splits };
   };
   const invoices = scope(all.invoices);
   const bills = scope(all.bills);
-  const credits = <D extends AllocatableDocument>(documents: readonly D[], parent: (d: D) => string | undefined, shares: Map<string, LabelShare>) =>
+  const credits = <D extends AllocatableDocument>(documents: readonly D[], parent: (d: D) => string | undefined, splits: Map<string, LabelSplit | null>) =>
     documents.flatMap(d => {
-      const share = shares.get(parent(d) || '');
-      return share ? [allocate(d, share)] : [];
+      const id = parent(d) || '';
+      if (!splits.has(id)) return [];
+      const split = splits.get(id);
+      return [split ? allocate(d, split) : d];
     });
   return {
     invoices: invoices.kept,
     bills: bills.kept,
-    creditNotes: credits(all.creditNotes, c => c.invoiceId, invoices.shares),
-    vendorCredits: credits(all.vendorCredits, v => v.billId, bills.shares),
+    creditNotes: credits(all.creditNotes, c => c.invoiceId, invoices.splits),
+    vendorCredits: credits(all.vendorCredits, v => v.billId, bills.splits),
   };
 }

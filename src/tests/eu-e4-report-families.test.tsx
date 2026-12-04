@@ -16,6 +16,7 @@ import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
 import { scopeDocumentsToLabel, scopeTaxReturnDocuments } from '../lib/reportLabelScope';
 import { buildTaxReturn, type TaxableDocument } from '../lib/taxReturnDocs';
 import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
+import { documentEntityLabels } from '../lib/tax/ilVatReturn';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -100,6 +101,40 @@ describe('EU-E4: the label filter across report families', () => {
     assert.equal(calculateDocumentNet(scoped('Tel Aviv')), 10_000);
     assert.equal(calculateDocumentTax(scoped('Haifa')), 4_000);
     assert.equal(calculateDocumentNet(scoped('Haifa')), 20_000);
+  });
+
+  test('EU-E4 tax return: tax-inclusive lines split by their own net and tax (Codex P1 on #1160)', () => {
+    // 120.00 for Tel Aviv including 20% (100.00 + 20.00) and 110.00 for Haifa including 10% (100.00 + 10.00)
+    const bill = { id: 'b-incl', amountCents: 23_000, taxAmountCents: 3_000, taxVersion: 2, pricesIncludeTax: true,
+      splits: [{ ...line('exp', 12_000, 'Tel Aviv'), taxRate: 20 }, { ...line('exp', 11_000, 'Haifa'), taxRate: 10 }] };
+    const scoped = (value: string) => scopeTaxReturnDocuments({ invoices: [], bills: [bill], creditNotes: [], vendorCredits: [] }, { dimensionId: 'location', value }).bills[0];
+    assert.deepEqual([calculateDocumentNet(scoped('Tel Aviv')), calculateDocumentTax(scoped('Tel Aviv'))], [10_000, 2_000]);
+    assert.deepEqual([calculateDocumentNet(scoped('Haifa')), calculateDocumentTax(scoped('Haifa'))], [10_000, 1_000]);
+  });
+
+  test('EU-E4 tax return: the labels\' parts add back up to the document in whole minor units (Codex P2 on #1160)', () => {
+    // two equal tax-inclusive lines of 60.03: net 100.05 and tax 20.01 do not halve evenly
+    const invoice = { id: 'i-odd', amountCents: 12_006, taxAmountCents: 2_001, taxVersion: 2, pricesIncludeTax: true, selfAssessedTaxCents: 3,
+      items: [{ ...line('rev', 6_003, 'Tel Aviv'), taxRate: 20 }, { ...line('rev', 6_003, 'Haifa'), taxRate: 20 }] };
+    const credit = { id: 'cn-odd', invoiceId: 'i-odd', amountCents: 1_201, taxAmountCents: 201, taxVersion: 2 };
+    const all = { invoices: [invoice], bills: [], creditNotes: [credit], vendorCredits: [] };
+    const parts = ['Tel Aviv', 'Haifa'].map(value => scopeTaxReturnDocuments(all, { dimensionId: 'location', value }));
+    const sum = (pick: (p: (typeof parts)[number]) => number) => pick(parts[0]) + pick(parts[1]);
+    assert.equal(sum(p => calculateDocumentNet(p.invoices[0])), calculateDocumentNet(invoice));
+    assert.equal(sum(p => calculateDocumentTax(p.invoices[0])), 2_001);
+    assert.equal(sum(p => calculateDocumentNet(p.creditNotes[0])), 1_000);
+    assert.equal(sum(p => calculateDocumentTax(p.creditNotes[0])), 201);
+    assert.equal(sum(p => p.invoices[0].selfAssessedTaxCents || 0), 3);
+  });
+
+  test('EU-E4 tax return: a narrowed invoice keeps the seller of the whole invoice (Codex P2 on #1160)', () => {
+    // the first line names the subsidiary; filtering to the second line's location must not hand the VAT to the books
+    const invoice = { id: 'i-seller', amountCents: 23_600, taxAmountCents: 3_600, taxVersion: 2,
+      items: [{ accountId: 'rev', amountCents: 10_000, dimensions: { world: 'entity/sub', location: 'Haifa' } }, line('rev', 10_000, 'Tel Aviv')] };
+    const scoped = scopeTaxReturnDocuments({ invoices: [invoice], bills: [], creditNotes: [], vendorCredits: [] }, { dimensionId: 'location', value: 'Tel Aviv' }).invoices[0];
+    assert.equal(scoped.items?.length, 1);
+    assert.deepEqual(documentEntityLabels(scoped), { world: 'entity/sub', location: 'Haifa' });
+    assert.equal(calculateDocumentTax(scoped), 1_800);
   });
 
   test('EU-E4 cash flow: Location = Tel Aviv leaves only its movements', async () => {

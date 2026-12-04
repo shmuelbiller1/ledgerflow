@@ -53,6 +53,8 @@ const ilVatReturnSchema = z.object({
   taxableSalesCents: amount, outputVatCents: amount, zeroRatedSalesCents: amount, exemptSalesCents: amount,
   fixedAssetInputVatCents: amount, otherInputVatCents: amount, toPayCents: amount,
   documentCount: z.number().int().safe().optional(),
+  /** counted bills that mix equipment and operating lines (their input VAT is under "other") */
+  mixedBills: z.number().int().nonnegative().safe().optional(),
 });
 /** the bucket order the stock screen uses (src/lib/stockMoves.ts AGE_BUCKETS), for printing */
 const STOCK_BUCKETS: ReadonlyArray<readonly [string, string]> = [
@@ -175,6 +177,7 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
       row(`${prefix}Total input VAT`, r.fixedAssetInputVatCents + r.otherInputVatCents);
       row(`${prefix}To pay / (refund)`, r.toPayCents, true);
       totalToPay += r.toPayCents;
+      if (r.mixedBills) warnings.push(`${prefix}${r.mixedBills} ${r.mixedBills === 1 ? 'bill mixes' : 'bills mix'} equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.`);
     }
     if (returns.length > 1) row('Total to pay / (refund) across registrations', totalToPay, true);
   } else {

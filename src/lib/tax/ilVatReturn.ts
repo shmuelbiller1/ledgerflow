@@ -11,7 +11,7 @@
  * are the screen's rounding. Pure.
  */
 import { buildTaxReturn, type TaxableDocument } from '../taxReturnDocs';
-import type { TaxReturnBox } from '../taxCodes';
+import { COUNTED_PURCHASES, type TaxReturnBox } from '../taxCodes';
 import { registrationKey, registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
 
 export interface IlVatDocument extends TaxableDocument {
@@ -40,7 +40,9 @@ export interface IlVatReturn {
  * CON-4b review: the entity labels of a document as the invoice and bill screens save them — the first line's
  * (items[0] on invoices, splits[0] on bills); labels on the document itself only when its first line has none.
  */
-export function documentEntityLabels(doc: { dimensions?: Record<string, string>; items?: unknown; splits?: unknown }): Record<string, string> | undefined {
+export function documentEntityLabels(doc: { dimensions?: Record<string, string>; items?: unknown; splits?: unknown; sellerLabels?: Record<string, string> }): Record<string, string> | undefined {
+  // a document narrowed to one label's lines keeps the seller of the whole document (src/lib/reportLabelScope.ts)
+  if (doc.sellerLabels && Object.keys(doc.sellerLabels).length > 0) return doc.sellerLabels;
   const firstLine = (lines: unknown) => {
     const line: unknown = Array.isArray(lines) ? lines[0] : undefined;
     const labels = line && typeof line === 'object' ? (line as { dimensions?: unknown }).dimensions : undefined;
@@ -48,6 +50,25 @@ export function documentEntityLabels(doc: { dimensions?: Record<string, string>;
     return labels && typeof labels === 'object' && Object.keys(labels).length > 0 ? labels as Record<string, string> : undefined;
   };
   return firstLine(doc.items) || firstLine(doc.splits) || doc.dimensions;
+}
+
+/**
+ * Mixed bills (equipment and operating lines, `withEquipment`'s `mixed`) that one return really counts: the same
+ * counted-purchase status, period and VAT registration the return uses. Their input VAT is reported under
+ * "other"; the VAT screen and the printed pack both say so. A mixed bill from another period or dealer is not
+ * this return's caveat.
+ */
+export function countedMixedBills(
+  mixed: readonly unknown[],
+  input: { profiles: TaxProfiles | null | undefined; order: string[]; registration: string; startDate: string; endDate: string },
+): number {
+  return mixed.filter(bill => {
+    const doc = bill as IlVatDocument;
+    const day = String(doc.date || doc.issueDate || '').slice(0, 10);
+    return COUNTED_PURCHASES.has(String(doc.status))
+      && day >= input.startDate && day <= input.endDate
+      && belongsTo(doc, input.profiles, input.order, input.registration);
+  }).length;
 }
 
 /** Whether a document belongs to this VAT registration (by its entity label, else the books). */

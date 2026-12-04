@@ -12,8 +12,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { printElementById } from '../../lib/printRoot';
-import { belongsTo, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../lib/tax/ilVatReturn';
-import { COUNTED_PURCHASES } from '../../lib/taxCodes';
+import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../lib/tax/ilVatReturn';
 import { withEquipment } from '../../lib/tax/ilVatEquipment';
 import { ilVatRegistrations } from '../../lib/israelMonthJourney';
 import { ilVatReportCsvHeaders, ilVatReportCsvRows } from '../../lib/ilVatReportCsv';
@@ -35,30 +34,6 @@ const PANEL_CURRENCY_FALLBACK = 'ILS';
 /** Only this workspace's rows; a row with no workspace id is a fixture or a shared record. */
 const inWorkspace = <T extends { workspaceId?: string }>(rows: T[] | undefined, workspaceId?: string | null) =>
   (rows || []).filter(row => !workspaceId || !row.workspaceId || row.workspaceId === workspaceId);
-
-/**
- * Mixed bills that the chosen return really counts: the same counted-purchase status, period and
- * VAT registration that `computeTaxReturn` uses. A mixed bill from another period or dealer must
- * not produce a notice on this return. Keeps the whole list for vendor-credit classification.
- */
-function countedMixedBills(
-  mixed: readonly unknown[],
-  input: {
-    profiles: Parameters<typeof belongsTo>[1];
-    order: string[];
-    registration: string;
-    startDate: string;
-    endDate: string;
-  },
-): number {
-  return mixed.filter(bill => {
-    const doc = bill as IlVatDocument;
-    const day = String(doc.date || doc.issueDate || '').slice(0, 10);
-    return COUNTED_PURCHASES.has(String(doc.status))
-      && day >= input.startDate && day <= input.endDate
-      && belongsTo(doc, input.profiles, input.order, input.registration);
-  }).length;
-}
 
 interface IsraelVatReportViewProps {
   startDate?: string;

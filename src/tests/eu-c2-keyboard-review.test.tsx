@@ -144,3 +144,26 @@ test('EU-C2: L keeps the legacy location field in step with the dimensions (Code
   assert.equal(meals?.dimensions?.location, 'tlv', 'the dimensions store the node id');
   assert.equal(meals?.location, 'Tel Aviv', 'the legacy location field carries the display label — grouping and rows agree');
 });
+
+test('EU-C2: a rule made with a changed account keeps the labels of the entry\'s category line, even with the bank line first (Codex P2 on #1160)', async () => {
+  useLedgerStore.setState({
+    accounts: expenseAccounts('meals', 'office'),
+    transactions: [makeTransaction({
+      id: 'cafe', workspaceId: 'component-workspace', date: '2026-11-10', description: 'Corner Cafe', payee: 'Corner Cafe', status: 'draft', totalAmountCents: 1500,
+      // the bank line first; the Meals line carries the property
+      lines: [{ accountId: 'bank', amountCents: -1500 }, { accountId: 'meals', amountCents: 1500, dimensions: { property: 'maui' } }],
+    })],
+  });
+  render(<InboxView />);
+  const [row] = reviewRows();
+  row.focus();
+  fireEvent.keyDown(row, { key: 'c' });
+  fireEvent.change(screen.getByLabelText('Account for Corner Cafe'), { target: { value: 'office' } });
+  fireEvent.keyDown(row, { key: 'r' });
+  await act(async () => { fireEvent.keyDown(row, { key: 'a' }); });
+  const filed = sent.find(s => s.url.includes('/transactions/batch'))!.body.updates![0].data.lines as Array<{ accountId: string; dimensions?: Record<string, string> }>;
+  assert.equal(filed.find(l => l.accountId === 'office')?.dimensions?.property, 'maui', 'the entry keeps the property on its category line');
+  await waitFor(() => assert.ok(sent.find(s => s.url.includes('autorule.create')), 'the rule save went out'));
+  const rule = JSON.stringify(sent.find(s => s.url.includes('autorule.create'))!.body);
+  assert.ok(rule.includes('"property":"maui"'), `the rule carries the property too: ${rule}`);
+});

@@ -66,7 +66,10 @@ export default function InboxView() {
   /** EU-C3: saves the rule for an accepted line (account and labels); the list then says "rule: …" for the next ones. */
   const makeRuleFor = async (t: Transaction, accountId?: string, label?: { axis: string; value: string }) => {
     const account = accounts.find(a => a.id === accountId);
-    const categoryLine = (t.lines || []).find(l => l.accountId === accountId) || t.lines?.[0];
+    // the category line as it was filed (the same line the account went on, its labels kept), not a search for the
+    // chosen account in the entry as it was: a changed account is not on it, and the bank line has no labels (Codex P2 on #1160)
+    const filed = account ? filedLines(t, account, accounts) : null;
+    const categoryLine = (filed || t.lines || []).find(l => l.accountId === accountId) || t.lines?.[0];
     const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(categoryLine?.dimensions || {}), ...(label ? { [label.axis]: label.value } : {}) } }) : null;
     if (!rule || !currentWorkspaceId || !uid) return;
     try {

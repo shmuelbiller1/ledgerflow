@@ -103,6 +103,40 @@ describe('Payment dialog', () => {
     assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('Payment undone')), 'and says it undid');
   });
 
+  test('EU-B5: Undo tells a voided payment (even with a cut-off answer), a refusal and an unknown outcome apart (Codex P2 on #1160)', async (t) => {
+    stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'pay_1' } });
+    const success = t.mock.method(toast, 'success', () => 'payment-toast');
+    const error = t.mock.method(toast, 'error', () => 'payment-error');
+    render(<ReceivePaymentModal isOpen onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/^Customer/), { target: { value: 'c1' } });
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '150' } });
+    await click('Apply to oldest first');
+    await click('Record & Post Payment');
+    await waitFor(() => assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('recorded successfully'))));
+    const undo = (success.mock.calls.find(c => String(c.arguments[0]).includes('recorded successfully'))!.arguments[1] as unknown as { action: { onClick: () => void | Promise<void> } }).action.onClick;
+    const realFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = realFetch; });
+    const lastError = () => error.mock.calls.at(-1)?.arguments as unknown as [string, { description?: string }] | undefined;
+
+    // the void went through but its answer was cut off: it is undone
+    globalThis.fetch = (async () => new Response('{"status":"succ', { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('Payment undone')));
+    assert.equal(error.mock.calls.length, 0);
+
+    // refused: the payment stands
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'The period is closed' }), { status: 409, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.match(lastError()![0], /period is closed/);
+    assert.match(lastError()![1].description || '', /payment stands/);
+
+    // no answer at all: nobody knows, so it does not say the payment stands
+    globalThis.fetch = (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.match(lastError()![0], /could not tell whether the payment was undone/);
+    assert.doesNotMatch(lastError()![1].description || '', /stands/);
+  });
+
   test('a changed invoice balance gets a Hebrew remedy without losing the payment draft', async (t) => {
     const previousLanguage = useUIStore.getState().language;
     useUIStore.setState({ language: 'he' });
