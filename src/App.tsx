@@ -131,6 +131,8 @@ const PublicInvoicePage = lazy(() => import('./components/sales/PublicInvoicePag
 const PublicEstimatePage = lazy(() => import('./components/sales/PublicEstimatePage'));
 const CustomerPortalPage = lazy(() => import('./components/sales/CustomerPortalPage'));
 const StatusPage = lazy(() => import('./components/system/StatusPage'));
+// D-25: the shared UI pieces in light and dark, development builds only (the production build drops this import)
+const ComponentGallery = import.meta.env.DEV ? lazy(() => import('./components/dev/ComponentGallery')) : null;
 const NotConfiguredPage = lazy(() => import('./components/system/NotConfiguredPage'));
 const FreeInvoiceMaker = lazy(() => import('./components/public/FreeInvoiceMaker'));
 const TwoStepSetupScreen = lazy(() => import('./core/auth/TwoStepSetupScreen'));
@@ -496,6 +498,11 @@ const shortcutMap = useMemo(() => {
 
 
   
+  // D-25: /dev/components, development builds only; needs no sign-in and no settings
+  if (ComponentGallery && window.location.pathname === '/dev/components') {
+    return <Suspense fallback={null}><ComponentGallery /></Suspense>;
+  }
+
   if (missingSettings.length) {
     return <Suspense fallback={null}><NotConfiguredPage missing={missingSettings} /></Suspense>;
   }

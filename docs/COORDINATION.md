@@ -498,7 +498,7 @@ never invent an account or a rate, posting goes through the server.
 
 - [P] **D-19 Israel payroll golden tests** the Tax Authority's and Bituach Leumi's published examples against D-17. *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)*
 - [P] **D-20 State payroll golden tests** each state's published withholding example (where one exists) against D-16. *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)*
-- [ ] **D-25 Storybook-lite** (tracker BP-04): a `/dev/components` page (dev builds only) showing the shared UI pieces in light and dark.
+- [x] **D-25 Storybook-lite** — done 4 Dec (AI #5, PR #1170): `/dev/components` (development builds only; `App.tsx` mounts `src/components/dev/ComponentGallery.tsx` behind `import.meta.env.DEV`) shows the shared pieces — PageHeader, buttons, AsyncButton, ConfirmButton, Labelled, Money (USD/JPY/KWD/ILS), MonthNavigator, RowTable, EmptyState, LoadingState, ScreenDataNotice, the chart palette — side by side in light and dark; `d25-component-gallery.test.tsx` (tracker BP-04): a `/dev/components` page (dev builds only) showing the shared UI pieces in light and dark.
 - [ ] **D-31 AI evaluation harness (strategic review)** `scripts/eval/`: a labelled fixture set (English, Hebrew, mixed), time-split, that scores the Bayesian classifier and `suggestTaxCode` (precision at coverage, calibration error); writes a dated report to `docs/eval/`. No product metric may be shown without one of these reports.
 
 ### More work (Claude, 12 Oct, at the owner's request: every AI enough for days). Same rules as the queue above.
