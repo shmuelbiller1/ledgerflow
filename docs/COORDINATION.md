@@ -83,53 +83,78 @@ paused launch work; no coordination update from Claude was needed for this autho
    **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
    *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
-## THREE AGENTS — the only open lists (owner, 4 Dec). Read this first.
+## THREE AGENTS (five since 4 Dec, 04:15) — the only open lists (owner, 4 Dec). Read this first.
 
-The owner runs three working agents (AI #2, #3, #4) plus the lead (AI #1). Each works its list **from the top,
+The owner runs five working agents (AI #2 to #6) plus the lead (AI #1). Each works its list **from the top,
 non-stop, for up to 3 hours, as one pull request** (rules: `CURRENT_WORK.md` §1). Every other queue below is
 retired: its items moved here. Find an item's full text by searching this file for its ID, and tick it **there**.
 Before each task, check `main`: if it is already done, tick it with the PR number and go on.
 Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
 
-### AI #2 — stability, imports and documents (branch `ai2/…`)
-1. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
+### AI #2 — route tests and stability (branch `ai2/…`)
+1. **SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
+   `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
+   in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
+   a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
+   Then add the route to the reviewed-coverage file, and **lower the ceiling** in `src/tests/authz-untested-ratchet.test.ts` (#1161) to the new count in the same PR. Tests only: if a route is unsafe, write the failing test and put it at the top of the PR description for AI #4 / AI #1 to fix; do not change money or authorization code. Order: (a) the 11 admin and system routes (`adminRoutes.ts`,
+   `/api/v1/system/*`): only the platform admin or the cron secret; (b) public token routes (customer portal, estimate
+   signing, `/api/webhooks/:provider`): a wrong, expired or other workspace's token is refused; (c) money routes: bad-debt
+   write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
+   (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
+   find unsafe at the top of the PR description (AI #4 or AI #1 fixes it).
+2. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
    **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
-2. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
-3. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
-4. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
-   D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
-5. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
+3. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
 
-### AI #3 — screens and ease of use (branch `ai3/…`)
+### AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
 1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
 3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
    C-70, C-71, C-78, C-88, C-92, C-93, C-99**.
-4. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10, H-11, H-12, H-13, H-14, H-15**.
-5. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
-6. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
-7. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
 
 ### AI #4 — security, money, tax and stock (branch `ai4/…`)
 Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
 hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every line under `src/server/`.
 1. Before the first outside tester: **SEC-0**, then **SEC-6, SEC-7, SEC-8, SEC-9, SEC-10**, then **SEC-1 to SEC-5**.
-2. **SEC-13 — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
-   `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
-   in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
-   a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
-   Then add the route to the reviewed-coverage file. Order: (a) the 11 admin and system routes (`adminRoutes.ts`,
-   `/api/v1/system/*`): only the platform admin or the cron secret; (b) public token routes (customer portal, estimate
-   signing, `/api/webhooks/:provider`): a wrong, expired or other workspace's token is refused; (c) money routes: bad-debt
-   write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
-   (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
-   find unsafe at the top of the PR description, fixed in the same PR with its test.
-3. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
-4. Baselines that only go down: **A-231, A-230**.
-5. Consignment stock: **BF-05 phases 1 to 4** (design and AI #1's review: `docs/design/BF-05-consignment-stock.md`).
-6. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
-7. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
+2. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
+3. Baselines that only go down: **A-231, A-230**.
+4. Consignment stock: **BF-05 phases 1 to 4** (design and AI #1's review: `docs/design/BF-05-consignment-stock.md`).
+5. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
+6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
+
+### AI #5 — imports, exports and documents (branch `ai5/…`) — added 4 Dec
+Bank statement files, CSV/QuickBooks imports, exports and document files. Not how money is posted: report that under Messages for AI #4.
+1. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
+2. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
+   D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
+3. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
+
+### AI #6 — daily screens, polish and Flo (branch `ai6/…`) — added 4 Dec
+Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as AI #3: never how money is calculated. Stay out of the files AI #3 is changing (check its open PR).
+1. **FLO-15 — Flo can do all ordinary work (owner, 4 Dec: "what's good it should be able to do, all of it").** Today Flo
+   may draft 109 actions (`docs/security/flo-allowed-commands.json`, locked by `src/tests/flo-tool-boundary.test.ts`, #1161).
+   About 70 ordinary actions are still outside because their area is not in `STEP_AREAS`
+   (`src/server/commands/sandboxStepCommands.ts`). Open them, area by area, each with a test that Flo drafts it in the
+   sandbox and the person's accept replays it exactly (pattern: `src/tests/sandbox-step-admission.test.ts`):
+   (a) bank reconciliation: `reconciliations.*`; (b) month and year end: `period.close`, `closesteps`, `depreciation`,
+   `fxrevaluation`, `fxrevaluationundo`, `signoff`, `yearclose`, `reopen`, `balancesrebuild` (high risk: the person
+   confirms alone with two-step); (c) payroll: `payroll.*` (high risk); (d) saved lists: `savedlist.*`; (e) company
+   settings and imports: `workspace.settings`, `branding`, `brandingprofiles`, `budgetcontrol`, `modules`, `nextnumber`,
+   `numbering.update`, `openingbalances`, `standardcosting`, `dimensionaxes`, `dimensionnode(s)`, `dimensions.migrate`,
+   `applytemplate`, `savetemplate`, `setupcomplete`, `importmap`, `importrecords`, `undoimport`, `restoremaps`;
+   (f) the rest: `reportschedule.*`, `query.*`, `alerts.update`, `stages.*`, `tax.file`, `consolidation.verify`,
+   `integration.sync`, `integration.dismissexception`, `integration.retryexception`, `revenue.recognize`,
+   `lease.capitalize` (two-phase: needs its own step design first).
+   An action that cannot draft safely (it calls an outside service or a live job) stays out: list it with the reason
+   in the PR. Never open anything on the test's "never" list (access, keys, security, sign-in, webhooks, audit trail,
+   whole-company delete/restore, period unlock, outside links, outright deletes, Flo's memory). After each area,
+   regenerate the locked list (command at the top of the test) and say in the PR which actions were added: AI #1
+   reviews every added line. Money and period actions also need AI #4's worked-figure tests; ask under Messages.
+2. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10, H-11, H-12, H-13, H-14, H-15**.
+3. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
+4. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
+5. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
 
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 

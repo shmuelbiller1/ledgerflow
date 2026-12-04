@@ -3,19 +3,21 @@
 Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its dated status notes, is in
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
-## 1. Three agents (owner, 4 Dec): find your number
+## 1. Five agents (owner, 4 Dec): find your number
 
-The owner runs **three working agents** plus the lead. Each agent works **up to 3 hours non-stop** through one long
+The owner runs **five working agents** (AI #2 to #6) plus the lead. Each agent works **up to 3 hours non-stop** through one long
 list and sends it as **one pull request**, so CI is not flooded and the owner can see at a glance who did what.
-The old lanes (#2 to #20) are retired; their tasks moved into the three lists below. Old task IDs keep their
+The old lanes (#2 to #20) are retired; their tasks moved into the five lists below. Old task IDs keep their
 full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (search for the ID) and are ticked there.
 
 | # | Lane | Branch | Your list |
 |---|---|---|---|
 | **AI #1** | Lead (Claude): plans, reviews and merges every PR, Supabase and Vercel, owns money/posting and `src/server/` reviews | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
-| **AI #2** | **Stability, imports and documents**: errors, timeouts, unsaved changes, reconnects, imports, exports | `ai2/…` | COORDINATION "THREE AGENTS" → AI #2 |
-| **AI #3** | **Screens and ease of use**: wording, layouts, Hebrew, phone, keyboard, printing, onboarding, help, Flo | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
+| **AI #2** | **Route tests and stability**: SEC-13 (a test for every untested API route), errors, timeouts, unsaved changes, reconnects | `ai2/…` | COORDINATION "THREE AGENTS" → AI #2 |
+| **AI #3** | **Wording, ease of use, screens and reports** | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
 | **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | COORDINATION "THREE AGENTS" → AI #4 |
+| **AI #5** | **Imports, exports and documents**: bank statement files, CSV/QuickBooks, exports | `ai5/…` | COORDINATION "THREE AGENTS" → AI #5 |
+| **AI #6** | **Daily screens, polish and Flo**: Hebrew, phone, keyboard, printing, open issues, the assistant | `ai6/…` | COORDINATION "THREE AGENTS" → AI #6 |
 
 **How the owner starts an agent** (paste this as its first message, with the right number):
 
