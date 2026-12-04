@@ -81,7 +81,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The database enforces the same rule (supabase/migrations/*_two_step_login.sql).
 const authenticatorCache = new Map<string, { has: boolean; until: number }>();
 
-async function hasVerifiedAuthenticator(uid: string): Promise<boolean> {
+export async function hasVerifiedAuthenticator(uid: string): Promise<boolean> {
   const hit = authenticatorCache.get(uid);
   if (hit && hit.until > Date.now()) return hit.has;
   const result = await getDb().pool.query<{ has: boolean }>(

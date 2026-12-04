@@ -27,8 +27,8 @@ describe('Who is notified', () => {
     assert.deepEqual(notificationRecipients(workspace, 'payment.received', prefs).sort(), ['book', 'late', 'owner']);
   });
 
-  test('viewers only hear that their own role changed (S-15), that they were given a task (BG-02) or mentioned (BG-01), or sign-in security alerts on their own account (S-13)', () => {
-    assert.deepEqual(typesForRole('viewer'), ['member.role_changed', 'task.assigned', 'mention.query', 'time.decided', 'record.changed', 'mention.task', 'security.new_sign_in', 'security.failed_login_burst']);
+  test('viewers only hear that their own role changed (S-15), that they were given a task (BG-02) or mentioned (BG-01), or sign-in security alerts on their own account (S-13, SEC-12)', () => {
+    assert.deepEqual(typesForRole('viewer'), ['member.role_changed', 'task.assigned', 'mention.query', 'time.decided', 'record.changed', 'mention.task', 'security.new_sign_in', 'security.failed_login_burst', 'security.two_step_removed']);
     assert.ok(typesForRole('owner').includes('member.invited'));
     assert.ok(!typesForRole('bookkeeper').includes('member.invited'));
   });

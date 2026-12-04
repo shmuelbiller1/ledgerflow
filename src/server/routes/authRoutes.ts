@@ -7,7 +7,7 @@ import rateLimit from "express-rate-limit";
 import { getDb, type Firestore } from "../db/firestore";
 import { AccountDeletionBlocked, deleteAccount } from "../services/accountDeletionService";
 import { SUPABASE_PROJECT } from "../../config/supabaseProject";
-import { authAdmin, supabaseUrl } from "../auth/supabaseAuth";
+import { authAdmin, hasVerifiedAuthenticator, supabaseUrl } from "../auth/supabaseAuth";
 import { safeFetch } from "../utils/safeFetch";
 import { recordAuthEvent } from "../services/authAuditService";
 import { writeServerAuditLog } from "../services/auditLogService";
@@ -215,6 +215,8 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
         userAgent: String(req.headers["user-agent"] || "unknown").slice(0, 300),
         email: user.email,
         metadata: parsed.data.metadata,
+        // SEC-12: whether the account has a two-step code now, read by the server (never from the browser)
+        ...(parsed.data.event === "login" ? { authenticator: await hasVerifiedAuthenticator(user.uid).catch(() => undefined) } : {}),
       });
       res.json({ success: true, id });
     } catch (error) {

@@ -15,6 +15,8 @@ export interface AuthAuditEvent {
   ip?: string;
   userAgent?: string;
   email?: string;
+  /** SEC-12: set by the server on a sign-in (whether the account has a verified authenticator now); never from the browser */
+  authenticator?: boolean;
   metadata?: Record<string, unknown>;
   timestamp?: string;
 }
@@ -33,7 +35,8 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
     ip,
     userAgent: eventData.userAgent || 'unknown',
     email: eventData.email || '',
-    metadata: eventData.metadata || {},
+    // the server's own reading wins over anything the browser put in metadata
+    metadata: { ...(eventData.metadata || {}), ...(typeof eventData.authenticator === 'boolean' ? { twoStep: eventData.authenticator } : { twoStep: null }) },
     timestamp,
     createdAt: timestamp,
   };
@@ -43,6 +46,12 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
       eventData.event === 'login'
         ? await isNewSignInNetwork(db, eventData.uid, ip).catch(() => false)
         : false;
+    // SEC-12: a two-step code that was there at the last sign-in and is gone now. Removing it happens between
+    // the browser and Supabase, so this is where the server notices: at the next sign-in, by anyone.
+    const removedSince =
+      eventData.event === 'login' && eventData.authenticator === false
+        ? await twoStepRemovedSince(db, eventData.uid).catch(() => null)
+        : null;
 
     await docRef.set(rec);
 
@@ -64,6 +73,27 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
                 onlyUids: recipientsFor(ownerUid),
               }),
             ),
+          );
+        }
+        if (removedSince) {
+          await Promise.all(
+            books.map(async ({ workspaceId, ownerUid }) => {
+              await notify(db, {
+                workspaceId,
+                kind: 'security.two_step_removed',
+                title: 'Two-step login was removed from an account',
+                message: `${eventData.email || eventData.uid} had two-step login at the sign-in of ${removedSince.timestamp.slice(0, 16).replace('T', ' ')} UTC and has none now. If this was not you, set it up again in Settings → Security, sign out other sessions and change your password.`,
+                eventKey: `two-step-removed:${eventData.uid}:${removedSince.id}`,
+                onlyUids: recipientsFor(ownerUid),
+              });
+              await writeServerAuditLog(
+                {
+                  workspaceId, uid: eventData.uid, email: eventData.email, action: 'TWO_STEP_REMOVED', entityType: 'auth', entityId: eventData.uid, timestamp,
+                  details: { description: 'Two-step login was on at the previous sign-in and is off now', previousLoginAuditId: removedSince.id, loginAuditId: docRef.id, ip },
+                },
+                { db },
+              );
+            }),
           );
         }
         await Promise.all(
@@ -189,6 +219,16 @@ export async function countRecentFailedLogins(
     .limit(FAILED_LOGIN_BURST_THRESHOLD + 5)
     .get();
   return snap.docs.length;
+}
+
+/** The previous sign-in, when it recorded a two-step code (metadata.twoStep === true). */
+export async function twoStepRemovedSince(db: Firestore, uid: string): Promise<{ id: string; timestamp: string } | null> {
+  const snap = await db.collection('loginAudits').where('uid', '==', uid).where('event', '==', 'login')
+    .orderBy('timestamp', 'desc').limit(1).get();
+  const last = snap.docs[0]?.data();
+  return last && (last.metadata as Record<string, unknown> | undefined)?.twoStep === true
+    ? { id: String(last.id || snap.docs[0].id), timestamp: String(last.timestamp || '') }
+    : null;
 }
 
 export async function isNewSignInNetwork(db: Firestore, uid: string, ip: string): Promise<boolean> {
