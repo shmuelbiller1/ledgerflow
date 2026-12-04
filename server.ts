@@ -59,6 +59,7 @@ loadServerEnv();
  */
 async function buildApp(): Promise<{ app: express.Express; port: number }> {
   const app = express();
+  app.disable('x-powered-by'); // S-49: never advertise the framework on any route (incl. pre-middleware handlers)
   const isAllowedOrigin = createOriginCheck();
   const PORT = resolvePort();
   const { limiter, matchLimiter, apiLimiter } = createAppRateLimiters();
