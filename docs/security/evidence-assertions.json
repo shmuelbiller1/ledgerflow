@@ -26,7 +26,7 @@
     "src/tests/credits.test.ts": 35,
     "src/tests/csp-clear-batch-943.test.ts": 6,
     "src/tests/csp-report-only.test.ts": 109,
-    "src/tests/csp-supabase-project.test.ts": 10,
+    "src/tests/csp-supabase-project.test.ts": 15,
     "src/tests/csv-book-currency-guard.test.ts": 6,
     "src/tests/csv-export.test.ts": 7,
     "src/tests/customer-portal.test.ts": 14,

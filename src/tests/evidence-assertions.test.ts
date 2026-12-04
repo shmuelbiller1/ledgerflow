@@ -17,11 +17,35 @@ const recorded = (JSON.parse(fs.readFileSync(path.join(root, 'docs/security/evid
 
 const CODE = /\b(?:assert(?:\.\w+)?\s*\(|expect\s*\(|t\.assert\.\w+\s*\()/g;
 const SQL = /\b(?:assert\b|raise\s+exception\b)/gi;
-/** Comments do not run, so a commented-out check does not count (same rule as scripts/evidence-assertions.mjs). */
-const withoutComments = (text: string, sql: boolean) => {
-  const blocks = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  return sql ? blocks.replace(/--.*$/gm, '') : blocks.replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
-};
+/**
+ * Comments do not run, so a commented-out check does not count. String and template literals are kept
+ * whole, so a "/*" or "//" inside a string (a URL, a CSP source) is not taken for a comment (Codex on #1164); the same code as scripts/evidence-assertions.mjs.
+ */
+function withoutComments(text: string, sql: boolean): string {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === "'" || c === '"' || (c === '`' && !sql)) {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c) j += text[j] === '\\' && !sql ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === '/' && next === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = end < 0 ? text.length : end + 2;
+    } else if ((!sql && c === '/' && next === '/') || (sql && c === '-' && next === '-')) {
+      const end = text.indexOf('\n', i);
+      i = end < 0 ? text.length : end;
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
 const checks = (file: string) => {
   const sql = file.endsWith('.sql');
   return (withoutComments(fs.readFileSync(path.join(root, file), 'utf8'), sql).match(sql ? SQL : CODE) ?? []).length;
