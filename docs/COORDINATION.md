@@ -102,9 +102,17 @@ Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]
    write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
    (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
    find unsafe at the top of the PR description (AI #4 or AI #1 fixes it).
-2. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
+2. **DEF-150 — security checks in Firefox and Safari's engine too (AI #1, 4 Dec; the last FAIL in `docs/security/control-catalog.json`).**
+   Add a `security-cross-engine` CI job that installs `firefox webkit` (`playwright install --with-deps firefox webkit`) and runs a
+   new `e2e/cross-engine-security.spec.ts` on three projects (chromium, firefox, webkit; give the new projects a `testMatch` for
+   this spec only, so the rest of the suite stays chromium). Against the **production** build (`npm run build` then the
+   production server; CSP and HSTS are production-only): an injected inline script does not run (CSP), the session token is
+   not readable from `document.cookie`, a cross-origin page cannot read the app's storage, and the referrer sent to another
+   origin is the origin only. Then update `src/tests/security-browser-client.test.ts` (it pins the engine list) and set
+   DEF-150 to PASS with the new spec as evidence; run `node scripts/evidence-assertions.mjs`.
+3. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
    **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
-3. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
+4. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
 
 ### AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
