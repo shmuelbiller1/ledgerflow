@@ -14,7 +14,7 @@ export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean } | null>(null);
+  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null } | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
@@ -140,6 +140,12 @@ export default function BillingSettings() {
         </div>
       )}
 
+      {billingStatus?.hasSubscription && billingStatus.planEndsAt && (
+        <p role="status" className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
+          Your {planFor(activePlan).name} plan is cancelled and ends on <bdi>{billingStatus.planEndsAt.slice(0, 10)}</bdi>; until then everything stays as it is. To keep it, open Manage subscription and renew it.
+        </p>
+      )}
+
       {/* Main Container */}
       <div className="ledger-card p-6 md:p-10 bg-[var(--panel)] border border-[var(--line)] rounded-3xl shadow-sm">
         <div className="flex flex-col md:flex-row gap-6 md:items-center justify-between mb-8 pb-6 border-b border-[var(--line)]">
@@ -235,10 +241,10 @@ export default function BillingSettings() {
                   ) : (
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">
                       <button
-                        onClick={() => handleCheckout(p.id)}
+                        onClick={() => (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
                         className="w-full py-2.5 btn-tonal hover:bg-indigo-500 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        Upgrade to {p.name} <ChevronRight size={14} />
+                        {billingStatus?.hasSubscription ? `Change to ${p.name} in Manage subscription` : `Upgrade to ${p.name}`} <ChevronRight size={14} />
                       </button>
                     </RequireRole>
                   )}

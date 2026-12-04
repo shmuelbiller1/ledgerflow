@@ -47,6 +47,11 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
     // the price shown on both pricing pages (src/lib/plans.ts); the free plan has nothing to buy
     const chosen = planFor(plan);
     if (chosen.monthlyUsd <= 0) return res.status(400).json({ status: "error", message: "The free plan needs no checkout" });
+    // a second checkout would start a second subscription while the first keeps charging (owner, 4 Dec):
+    // a workspace that already pays changes or cancels its plan in Manage subscription
+    if ((workspace as { stripeSubscriptionId?: unknown } | undefined)?.stripeSubscriptionId) {
+      return res.status(409).json({ status: "error", code: "SUBSCRIPTION_EXISTS", message: "This workspace already pays for a plan. Change or cancel it in Manage subscription; a second plan is not started." });
+    }
     const priceInfo = {
       price_data: {
         currency: 'usd',
@@ -218,6 +223,8 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       // handing every member the Stripe subscription id itself
       hasSubscription: Boolean(wsData.stripeSubscriptionId),
       paymentStatus: typeof wsData.paymentStatus === 'string' ? wsData.paymentStatus : null,
+      // a cancel booked for the end of the paid month: the plan stays until this date
+      planEndsAt: typeof wsData.planEndsAt === 'string' ? wsData.planEndsAt : null,
     };
 
     res.json(statusData);

@@ -59,7 +59,9 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // M-21 standard costing: the setting (enabled + variance account), server-written (migration 20261123100000)
       'standardCosting',
       // PY-01 (audit #1002): owner opt-in to posting payroll, server-written (migration 20261123110000)
-      'payrollPosting'
+      'payrollPosting',
+      // the plan's subscription as Stripe tells the server, server-written (migration 20261204100000)
+      'subscriptionStatus', 'planEndsAt', 'currentPeriodEnd', 'lastRenewedAt', 'lastDowngradedAt'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);
