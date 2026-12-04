@@ -15,10 +15,14 @@ export const TAX_CHART_MAX_MONTHS = 24;
 
 const MONTH = /^(\d{4})-(\d{2})$/;
 
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 function lastDay(month: string): string {
   const [, y, m] = MONTH.exec(month) as RegExpExecArray;
-  const days = new Date(Date.UTC(Number(y), Number(m), 0)).getUTCDate();
-  return `${month}-${String(days).padStart(2, '0')}`;
+  const year = Number(y);
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const days = Number(m) === 2 && leap ? 29 : DAYS[Number(m) - 1];
+  return `${month}-${days}`;
 }
 
 function nextMonth(month: string): string {
