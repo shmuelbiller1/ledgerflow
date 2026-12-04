@@ -22,16 +22,26 @@ const recordPath = path.join(root, 'docs/security/evidence-assertions.json');
 const CODE = /\b(?:assert(?:\.\w+)?\s*\(|expect\s*\(|t\.assert\.\w+\s*\()/g;
 const SQL = /\b(?:assert\b|raise\s+exception\b)/gi;
 
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Comments do not run, so a commented-out check does not count (Codex on #1164). */
+export function withoutComments(text, sql) {
+  const blocks = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  // a line comment starts at the line start or after whitespace/punctuation, never inside "https://"
+  return sql ? blocks.replace(/--.*$/gm, '') : blocks.replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+}
+
 export function countChecks(file) {
-  const text = readFileSync(path.join(root, file), 'utf8');
-  return (text.match(file.endsWith('.sql') ? SQL : CODE) ?? []).length;
+  const sql = file.endsWith('.sql');
+  const text = withoutComments(readFileSync(path.join(root, file), 'utf8'), sql);
+  return (text.match(sql ? SQL : CODE) ?? []).length;
 }
 
 export function citedFiles() {
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
   const files = new Set();
   for (const control of catalog.controls) for (const file of control.evidenceTests ?? []) files.add(file);
-  return [...files].sort();
+  return [...files].sort(byCodeUnit);
 }
 
 export function compare() {
@@ -59,7 +69,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   }
   const next = { ...recorded };
   for (const [f, n] of [...unrecorded, ...raised]) next[f] = n;
-  const sorted = Object.fromEntries(Object.keys(next).sort().map(k => [k, next[k]]));
+  const sorted = Object.fromEntries(Object.keys(next).sort(byCodeUnit).map(k => [k, next[k]]));
   writeFileSync(recordPath, JSON.stringify({
     note: 'DEF-160: checks per security evidence test; may only go up. node scripts/evidence-assertions.mjs',
     files: sorted,

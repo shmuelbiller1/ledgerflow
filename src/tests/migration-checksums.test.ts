@@ -14,8 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const dir = path.join(process.cwd(), 'supabase/migrations');
-const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'supabase/migration-checksums.json'), 'utf8')) as { migrations: Record<string, string> };
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
+const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'supabase/migration-checksums.json'), 'utf8')) as { migrations: Record<string, string>; order: string[] };
+const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort(byCodeUnit);
 const fingerprint = (file: string) => createHash('sha256').update(fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 test('no migration that has run was edited', () => {
@@ -33,10 +34,9 @@ test('every migration is fingerprinted (new ones: node scripts/migration-checksu
   assert.deepEqual(unlisted, [], 'Add the new migration(s) with: node scripts/migration-checksums.mjs');
 });
 
-test('a new migration sorts after every listed one (migrations run in name order)', () => {
-  const listed = Object.keys(manifest.migrations).sort();
-  const newest = listed.at(-1) ?? '';
-  for (const file of files.filter(f => !(f in manifest.migrations))) {
-    assert.ok(file > newest, `${file} would run before ${newest}, which has already run`);
-  }
+test('migrations were added in name order, so a fresh database runs them in the order live did', () => {
+  // `order` is append-only (scripts/migration-checksums.mjs). A migration added later with an earlier
+  // name (backdated) would run before ones that already ran live; it breaks this order.
+  assert.deepEqual([...manifest.order].sort(byCodeUnit), manifest.order, 'a migration was added out of name order (backdated): rename it with a later timestamp');
+  assert.deepEqual([...manifest.order].sort(byCodeUnit), Object.keys(manifest.migrations).sort(byCodeUnit), 'order and fingerprints list different migrations');
 });

@@ -17,9 +17,18 @@ const recorded = (JSON.parse(fs.readFileSync(path.join(root, 'docs/security/evid
 
 const CODE = /\b(?:assert(?:\.\w+)?\s*\(|expect\s*\(|t\.assert\.\w+\s*\()/g;
 const SQL = /\b(?:assert\b|raise\s+exception\b)/gi;
-const checks = (file: string) => (fs.readFileSync(path.join(root, file), 'utf8').match(file.endsWith('.sql') ? SQL : CODE) ?? []).length;
+/** Comments do not run, so a commented-out check does not count (same rule as scripts/evidence-assertions.mjs). */
+const withoutComments = (text: string, sql: boolean) => {
+  const blocks = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  return sql ? blocks.replace(/--.*$/gm, '') : blocks.replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+};
+const checks = (file: string) => {
+  const sql = file.endsWith('.sql');
+  return (withoutComments(fs.readFileSync(path.join(root, file), 'utf8'), sql).match(sql ? SQL : CODE) ?? []).length;
+};
 
-const cited = [...new Set(catalog.controls.flatMap(control => control.evidenceTests ?? []))].sort();
+const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const cited = [...new Set(catalog.controls.flatMap(control => control.evidenceTests ?? []))].sort(byCodeUnit);
 const citedBy = (file: string) => catalog.controls.filter(control => control.evidenceTests?.includes(file)).map(control => control.id);
 
 test('every cited evidence test is recorded (node scripts/evidence-assertions.mjs)', () => {
