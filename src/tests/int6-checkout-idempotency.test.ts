@@ -149,9 +149,11 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     const enterprise = await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'enterprise' });
     assert.equal(enterprise.status, 200, JSON.stringify(enterprise.body));
     assert.notEqual(calls[2].key, calls[0].key);
+    // a workspace that already pays opens no second checkout (it would start a second subscription);
+    // the key still carries the subscription (src/server/routes/billingRoutes.ts) for when one has ended
     await db.collection('workspaces').doc(ws).update({ stripeSubscriptionId: 'sub_old' });
-    await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'pro' });
-    assert.notEqual(calls[3].key, calls[0].key);
-    assert.match(String(calls[3].key), /_sub_old_[0-9a-f]{16}$/);
+    const second = await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'pro' });
+    assert.equal(second.status, 409, JSON.stringify(second.body));
+    assert.equal(calls.length, 3, 'Stripe was not asked for a second subscription');
   });
 });

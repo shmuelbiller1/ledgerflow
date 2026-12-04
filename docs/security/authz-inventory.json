@@ -9637,7 +9637,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -9952,7 +9951,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10267,7 +10265,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10582,7 +10579,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10897,7 +10893,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11212,7 +11207,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11527,7 +11521,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11842,7 +11835,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12157,7 +12149,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12472,7 +12463,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -13520,7 +13510,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -13835,7 +13824,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14150,7 +14138,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14465,7 +14452,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14780,7 +14766,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -15095,7 +15080,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -33011,9 +32995,9 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.get \"/status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 189,
+      "line": 194,
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "4d4f0e1fa184f0a634e5790a01546204db7eb68d2b838be12ab49e2ec1df01dd",
+      "fingerprint": "23731c02826f5704dc7c9e8e4e1e99e0110fe1fb3834fff01f6f0e84f08bd709",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -33027,7 +33011,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33040,7 +33023,7 @@
       "source": "src/server/routes/billingRoutes.ts",
       "line": 38,
       "operation": "billingRouter.post \"/checkout\"",
-      "fingerprint": "1cb72d3c78c8a33e16343171a4f387d2f6f230ae1dc2ac94deadf75523cd2f2e",
+      "fingerprint": "f7c648dae67c39039e48324b8d14a0970acf6039f004d6458946298cc6a0380b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -33055,7 +33038,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33066,7 +33048,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/portal\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 94,
+      "line": 99,
       "operation": "billingRouter.post \"/portal\"",
       "fingerprint": "d96dfd7e369b2ae5ba46fc43d8f45b5dd01b114aa433c46c59006ee036f76253",
       "policy": "route-unreviewed",
@@ -33083,7 +33065,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33094,7 +33075,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/record-compute\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 230,
+      "line": 237,
       "operation": "billingRouter.post \"/record-compute\"",
       "fingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
       "policy": "route-unreviewed",
@@ -33110,7 +33091,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33121,7 +33101,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 124,
+      "line": 129,
       "operation": "billingRouter.post \"/verify-session\"",
       "fingerprint": "baeb7d56d49387afa1ae195188424a47936c26b25953e41e6f10585ebfdfb15f",
       "policy": "route-unreviewed",
@@ -33139,7 +33119,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -38838,9 +38817,9 @@
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
       "kind": "express-route",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
-      "line": 13,
+      "line": 14,
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "3a2106f7172e941d15b1f6615347aa5b67f6610f28daecdd1d9467eb7a48ae22",
+      "fingerprint": "914b2db2aa24a15a7fead2de680372fbcfb5980c1cb6852f4467c374951dffba",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -38855,7 +38834,6 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -43538,7 +43516,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.billingPortal.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 112,
+      "line": 117,
       "operation": "stripe.billingPortal.sessions.create",
       "fingerprint": "2fa5b963c1628f4423af2b3c501840b3088ad98d3b326dd319ea61b273648af5",
       "policy": "outbound-unreviewed",
@@ -43548,7 +43526,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43559,7 +43536,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 80,
+      "line": 85,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "010b9c7f004bbc79efd38713940c8ebb8469c5ff4650297a3acd0f65a2b7035a",
       "policy": "outbound-unreviewed",
@@ -43569,7 +43546,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43580,7 +43556,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.checkout.sessions.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 134,
+      "line": 139,
       "operation": "stripe.checkout.sessions.retrieve",
       "fingerprint": "cf97a15557e5c4bb0df197dad866477d52bdf458404dd8323908424444402205",
       "policy": "outbound-unreviewed",
@@ -43590,7 +43566,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43941,7 +43916,7 @@
       "id": "outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
-      "line": 26,
+      "line": 27,
       "operation": "stripe.webhooks.constructEvent",
       "fingerprint": "4a2e3d888e00a42cb52c22f8c70e59a2216d81f37eef28855a2badc6846da289",
       "policy": "outbound-unreviewed",
@@ -43950,7 +43925,6 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -44405,6 +44379,23 @@
       },
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/subscriptionLifecycleService.ts:getStripe().subscriptions.retrieve#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/subscriptionLifecycleService.ts",
+      "line": 66,
+      "operation": "getStripe().subscriptions.retrieve",
+      "fingerprint": "3c99467684cf9b47610ca906f5812d5a3be4e092001387302fa336f986f712bb",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "sub.id",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/subscription-lifecycle.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

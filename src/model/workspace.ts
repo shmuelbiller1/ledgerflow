@@ -163,6 +163,14 @@ export interface Workspace {
   isClosed?: boolean;
   computeLimit?: number;
   lastUpgradedAt?: string;
+  /** The plan's Stripe subscription status (active, past_due, canceled…). Server-only. */
+  subscriptionStatus?: string;
+  /** A cancel booked for the end of the paid month: the plan stays until this date. Server-only. */
+  planEndsAt?: string | null;
+  /** The end of the month already paid for. Server-only. */
+  currentPeriodEnd?: string;
+  lastRenewedAt?: string;
+  lastDowngradedAt?: string;
   deletedAt?: string;
   scheduledPurgeAt?: string;
   /** First-run setup finished (src/server/services/openingBalanceService.ts). Server-only. */
