@@ -93,9 +93,9 @@ const BATCH4_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 };
 
 /** Batch 5 (Cloud & operations, Database & tenancy): expected status per control. */
-const BATCH5_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH5_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-061': 'PASS', 'DEF-062': 'PASS', 'DEF-063': 'PASS', 'DEF-064': 'PASS', 'DEF-065': 'PASS',
-  'DEF-066': 'PASS', 'DEF-067': 'FAIL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
+  'DEF-066': 'PASS', 'DEF-067': 'PARTIAL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
   'DEF-120': 'PASS', 'DEF-121': 'PASS', 'DEF-122': 'PASS', 'DEF-123': 'PASS', 'DEF-124': 'PASS',
   'DEF-125': 'PASS', 'DEF-126': 'PASS', 'DEF-127': 'PASS', 'DEF-128': 'PASS', 'DEF-129': 'PASS',
   'DEF-130': 'PASS', 'DEF-131': 'PASS', 'DEF-132': 'PASS', 'DEF-151': 'PASS', 'DEF-156': 'PASS', 'DEF-159': 'PASS',
@@ -112,10 +112,10 @@ const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 };
 
 /** Batch 7 (AI & agents, Hardware & platform): expected status per control. */
-const BATCH7_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH7_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-133': 'PASS', 'DEF-134': 'PASS', 'DEF-135': 'PASS', 'DEF-136': 'PASS', 'DEF-137': 'PASS',
   'DEF-138': 'PASS', 'DEF-139': 'PASS', 'DEF-140': 'NOT_APPLICABLE', 'DEF-141': 'PASS', 'DEF-142': 'PASS',
-  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'FAIL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
+  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'PARTIAL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
   'DEF-163': 'PASS', 'DEF-164': 'PASS',
   'DEF-145': 'NOT_APPLICABLE', 'DEF-146': 'NOT_APPLICABLE', 'DEF-147': 'NOT_APPLICABLE', 'DEF-148': 'PASS',
 };

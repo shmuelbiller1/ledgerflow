@@ -7,6 +7,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { salesRepsProblem, type SalesRep } from '../../../lib/salesReps';
+import InlineEdit from '../../ui/InlineEdit';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -40,7 +41,8 @@ export default function SalesRepsSettings() {
   const reps = workspace.salesReps || [];
   const customerName = (id: string) => (customers || []).find(c => c.id === id)?.name || id;
 
-  const save = async (next: Array<ReturnType<typeof fromDraft> | SalesRep>, done: string) => {
+  // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
+  const save = async (next: Array<ReturnType<typeof fromDraft> | SalesRep>, done: string, rethrow = false) => {
     setBusy(true);
     try {
       const data = await runCommand<{ reps?: SalesRep[] }>({
@@ -52,10 +54,17 @@ export default function SalesRepsSettings() {
       toast.success(done);
       setEditing(null);
     } catch (err) {
+      if (rethrow) throw err;
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
+  };
+  /** I-22: one rep changed in place (name or commission), checked with the server's rules before saving. */
+  const withRep = (index: number, change: Partial<SalesRep>) => reps.map((r, i) => (i === index ? { ...r, ...change } : r));
+  const readPercent = (text: string | number) => {
+    const typed = String(text).trim().replace(',', '.').replace(/%$/, '');
+    return typed === '' ? Number.NaN : Number(typed);
   };
 
   const draft = editing?.draft;
@@ -81,7 +90,25 @@ export default function SalesRepsSettings() {
         {reps.map((r, index) => (
           <li key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-2 text-sm">
             <div>
-              <p className="font-semibold text-[var(--text)]"><bdi>{r.name}</bdi> · {r.commissionPercent}%</p>
+              <p className="font-semibold text-[var(--text)]">
+                <InlineEdit
+                  value={r.name}
+                  display={<bdi>{r.name}</bdi>}
+                  label={`Name of sales rep ${r.name}`}
+                  canEdit={canChange && !busy && !draft}
+                  validate={next => salesRepsProblem(withRep(index, { name: String(next).trim() }))}
+                  onSave={next => save(withRep(index, { name: String(next).trim() }), `Sales rep renamed to ${String(next).trim()}`, true)}
+                />
+                {' · '}
+                <InlineEdit
+                  value={String(r.commissionPercent)}
+                  display={`${r.commissionPercent}%`}
+                  label={`Commission of ${r.name}, %`}
+                  canEdit={canChange && !busy && !draft}
+                  validate={next => salesRepsProblem(withRep(index, { commissionPercent: readPercent(next) }))}
+                  onSave={next => save(withRep(index, { commissionPercent: readPercent(next) }), `${r.name}: ${readPercent(next)}% commission`, true)}
+                />
+              </p>
               <p className="text-xs text-[var(--muted)]">
                 {(r.customerIds || []).length === 0 ? 'no customers yet' : `for ${(r.customerIds || []).slice(0, 3).map(customerName).join(', ')}${(r.customerIds || []).length > 3 ? ` and ${(r.customerIds || []).length - 3} more` : ''}`}
               </p>
