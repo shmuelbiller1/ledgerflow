@@ -15,6 +15,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { assistantTextIn } from './assistantText';
 import { FloMemorySettings } from './FloMemorySettings';
 import { FloDraftSteps } from './FloDraftSteps';
+import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
 import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 
@@ -195,7 +196,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-[var(--text)]"><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />{t('How this assistant works')}</summary>
       <p>{canOpenDraft && `${t('Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there.')} `}{t('The assistant cannot see page content unless you choose to share text below. It does not read form values.')}{' '}
         {/* the shortcuts are English words, said as such */}
-        {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}</p>
+        {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<button type="button" onClick={() => navigate('help')} className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</button></p>
     </details>}
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-[var(--surface)] p-3 text-sm text-rose-700 dark:text-rose-400">{error}</p>}
     {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
@@ -232,6 +233,7 @@ function AssistantChat({ workspaceId, preservePage, canOpenDraft }: { workspaceI
         </>}
       </div>}
       <div className="flex flex-wrap items-center gap-2">
+        <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy} />
         <button type="submit" disabled={busy || !question.trim()} className="min-h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white disabled:opacity-50">{t('Send question')}</button>
         {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brass)] ${busy ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}

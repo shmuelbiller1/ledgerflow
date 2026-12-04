@@ -583,6 +583,28 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
     stepsEn: ['Open Help & Guide -> First month & demo while browsing as an unsigned guest.', 'Switch between the Israel (ILS, EN/HE) and United States (USD) synthetic 2025 companies.', 'Click Reset to starter demo or Clear to empty books anytime during testing.'],
     stepsHe: ['פתחו עזרה ומדריכים -> חודש ראשון ודמו במצב אורח ללא התחברות.', 'עברו בין חברת הדמו הישראלית (ש״ח, עברית/אנגלית) לחברת הדמו האמריקאית (דולר).', 'לחצו על איפוס לדמו התחלתי או ניקוי מלא בכל שלב במהלך הבדיקות.'],
   },
+  {
+    id: 'howto-21-flo-can-cannot',
+    screenId: 'copilot',
+    target: { tab: 'copilot' },
+    category: 'Assistant',
+    titleEn: 'What Flo can and cannot do',
+    titleHe: 'מה פלו יכולה ומה לא',
+    summaryEn: 'Flo reads your books and drafts changes in a sandbox you review; it never posts by itself.',
+    summaryHe: 'פלו קוראת את הספרים ומכינה טיוטות בשטח חול שאתם בודקים; היא אינה מבצעת רישומים בעצמה.',
+    stepsEn: [
+      'Flo can answer questions from your books (balances, totals, an invoice by number) and draft invoices, bills, journal entries and other documents.',
+      'Drafts open in a sandbox you review. Nothing changes your books until you accept a step, and you can undo or reject any step.',
+      'Flo cannot post by itself, cannot see form values you did not share, and does not read employee records or payroll. Money maths and posting stay on the server.',
+      'Flo does not send email or payments on its own, and it cannot change tax rules or your chart of accounts. Check every answer before you act on it.',
+    ],
+    stepsHe: [
+      'פלו יכולה לענות על שאלות מהספרים (יתרות, סכומים, חשבונית לפי מספר) ולהכין טיוטות של חשבוניות, חשבונות ספק, רשומות יומן ומסמכים אחרים.',
+      'הטיוטות נפתחות בשטח חול שאתם בודקים. דבר אינו משתנה בספרים עד שתאשרו צעד, ותוכלו לבטל או לדחות כל צעד.',
+      'פלו אינה יכולה לבצע רישום בעצמה, אינה רואה ערכים מטפסים שלא שיתפתם, ואינה קוראת רשומות עובדים או שכר. חישובי הכסף והרישום נשארים בשרת.',
+      'פלו אינה שולחת דואר או תשלומים בעצמה, ואינה משנה כללי מס או את תבנית החשבונות. בדקו כל תשובה לפני שפועלים לפיה.',
+    ],
+  },
 ];
 
 export function normalizeHelpQuery(query: string): string {
