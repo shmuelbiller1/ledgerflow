@@ -9,6 +9,32 @@ removed from this list.
 
 Last updated: 2026-12-04.
 
+## 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent)
+
+AI #1 is finishing AI #3's **#1160** and is shrinking the startup file in **#1172**. The startup file
+was at its 260 KB limit, which every PR tripped on; it is now 234.5 KB. The other three need their own
+agent (or a new one) to continue:
+
+- **#1171 (AI #4)**:
+  - Codex P1: revoking a platform admin leaves `role: 'admin'` in the sign-in claims, so they stay an admin.
+  - Codex P1: the SAF-T export writes foreign-currency lines in their own currency but labels them as the books' currency.
+  - Codex P1: saving the label tree drops a location's consignee mark.
+  - Codex P2: the consignment panel never loads customers.
+  - Tests: the product name is written out instead of using `BRAND`; `/api/v1/admin/users?role=admin` has no server route.
+- **#1170 (AI #5)**:
+  - Codex P1: the P&L trend's local fallback ignores the books' currency (yen figures come out ×100).
+  - Codex P2: the P&L label selector lacks custom dimensions such as Property.
+  - Codex P2: the cash-basis composition leaves out unapplied payments.
+  - Failing: R-5 report speed, and plain-language tests on JPY books.
+- **#1169 (AI #2)**:
+  - 11 open review threads.
+  - Codex P1: `fetchWithTimeout` reader recursion.
+  - Codex P1: a manual retry rebuilds `createdAt` and gets a 409.
+  - Save/offline test regressions, a SEC-1 inventory drift, KWD failures, and Sonar reliability C.
+
+Default: AI #1 merges each one as soon as it is green with its threads answered, and does not
+rewrite their work.
+
 ## 4 Dec — your plan month to month: cancel, resume, renewals (defaults taken)
 
 Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
