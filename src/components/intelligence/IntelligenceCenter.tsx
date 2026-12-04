@@ -26,6 +26,7 @@ import { ANALYTICAL_LENSES_REGISTRY, LENS_COMPONENTS } from '../../config/regist
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { chartColor, chartColors } from '../../lib/chartPalette';
 
 // -------------------------------------------------------------
 // Interactive D3 Ledger Volumetric Flow & Activity Visualizer
@@ -402,13 +403,13 @@ export default function AnalyticalCenter() {
                         <ResponsiveContainer width="100%" height={230}>
                           <RadarChart cx="50%" cy="50%" outerRadius="75%" data={rows}>
                             <Tooltip content={<ChartTooltip series={[{key:'A',name:'Metrics View',unit:'number'}]} />} />
-                            <PolarGrid stroke="#f1f5f9" />
-                            <PolarAngleAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 700, fontFamily: 'Inter', fill: '#64748b' }} />
+                            <PolarGrid stroke={chartColors.grid} />
+                            <PolarAngleAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 700, fontFamily: 'Inter', fill: chartColors.axis }} />
                             <Radar
                               hide={hidden.has('A')} name="Metrics View"
                               dataKey="A"
-                              stroke="#6366f1"
-                              fill="#6366f1"
+                              stroke={chartColor(0)}
+                              fill={chartColor(0)}
                               fillOpacity={0.06}
                             />
                           </RadarChart>
