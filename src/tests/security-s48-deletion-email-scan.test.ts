@@ -85,11 +85,17 @@ describe('S-48: account deletion leaves no email behind', { skip: !hasDb && 'nee
     const err = await db.collection('errorLogs').where('userEmail', '==', aliceEmail).get();
     assert.equal(err.docs.length, 0, 'errorLogs still held the raw email');
 
-    // #1025: invites addressed to or sent by the erased person are gone.
+    // #1025: invites ADDRESSED TO the erased email are removed; invites they SENT stay (they are
+    // another member's valid path into a living workspace) but their inviter uid is cleared.
     const invTo = await db.collection('invites').where('email', '==', aliceEmail).get();
     assert.equal(invTo.docs.length, 0, 'an invite addressed to the erased email remained');
+
     const invBy = await db.collection('invites').where('invitedByUid', '==', aliceUid).get();
-    assert.equal(invBy.docs.length, 0, 'an invite sent by the erased uid remained');
+    assert.equal(invBy.docs.length, 0, 'a sent invite still named the erased uid as inviter');
+    const kept = await db.collection('invites').doc(`inv_by_${suffix}`).get();
+    assert.equal(kept.exists, true, 'a sent invite was deleted (it should be kept for the other member)');
+    assert.equal(kept.data()?.invitedByUid ?? null, null, 'the sent invite still named the erased person as inviter');
+    assert.equal(kept.data()?.email, `carol.${suffix}@example.test`, 'the other member/invitee on a sent invite was altered');
 
     // A co-owner's own data is untouched by the deletion.
     const shared = await db.collection('workspaces').doc(sharedWsId).get();

@@ -37,7 +37,7 @@ import { plaidRouter } from "./src/server/routes/plaidRoutes";
 import { billingRouter } from "./src/server/routes/billingRoutes";
 import { getStripe } from "./src/server/services/stripeService";
 export { getStripe };
-import express from "express";
+import { createExpressApp, type ExpressApp } from "./src/server/http/createExpressApp";
 import { currencyRouter, taxDataRouter } from "./src/server/routes/externalDataRoutes.ts";
 import { cronRouter, CRON_MOUNT } from "./src/server/routes/cronRoutes.ts";
 import { statusRouter } from "./src/server/routes/statusRoutes.ts";
@@ -57,9 +57,8 @@ loadServerEnv();
  * Route code lives in src/server/routes/ (registerXRoutes files add routes to the app directly;
  * xRouter files are mounted under a path below).
  */
-async function buildApp(): Promise<{ app: express.Express; port: number }> {
-  const app = express();
-  app.disable('x-powered-by'); // S-49: never advertise the framework on any route (incl. pre-middleware handlers)
+async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
+  const app = createExpressApp();
   const isAllowedOrigin = createOriginCheck();
   const PORT = resolvePort();
   const { limiter, matchLimiter, apiLimiter } = createAppRateLimiters();
@@ -164,7 +163,7 @@ async function buildApp(): Promise<{ app: express.Express; port: number }> {
 }
 
 /** The Express app with every API route; the Vercel function (api/index.mjs) serves it. */
-export async function createApp(): Promise<express.Express> {
+export async function createApp(): Promise<ExpressApp> {
   return (await buildApp()).app;
 }
 
