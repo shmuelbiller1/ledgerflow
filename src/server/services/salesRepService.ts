@@ -26,16 +26,28 @@ export async function setSalesReps(db: Firestore, input: { workspaceId: string; 
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new SalesRepError(403, 'Only owners and accountants keep the sales reps');
     const known = new Set((Array.isArray(workspace.salesReps) ? workspace.salesReps as SalesRep[] : []).map(r => r.id));
-    const reps: SalesRep[] = (input.reps as SalesRep[]).map(r => ({
-      id: r.id && known.has(r.id) ? r.id : `sr_${crypto.randomBytes(6).toString('hex')}`,
-      name: r.name.trim(),
-      commissionPercent: r.commissionPercent,
-      ...(r.customerIds && r.customerIds.length ? { customerIds: [...new Set(r.customerIds)] } : {}),
-    }));
+    const reps: SalesRep[] = (input.reps as SalesRep[]).map(r => {
+      const groupEntries = r.groupRates ? Object.entries(r.groupRates) : [];
+      const groupRates = groupEntries.length > 0
+        ? Object.fromEntries(groupEntries.map(([g, rate]) => [g.trim(), rate]))
+        : undefined;
+      return {
+        id: r.id && known.has(r.id) ? r.id : `sr_${crypto.randomBytes(6).toString('hex')}`,
+        name: r.name.trim(),
+        commissionPercent: r.commissionPercent,
+        ...(r.customerIds && r.customerIds.length ? { customerIds: [...new Set(r.customerIds)] } : {}),
+        ...(groupRates ? { groupRates } : {}),
+      };
+    });
     t.update(ref, { salesReps: reps, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'SALES_REPS_SET', entityType: 'workspaces', entityId: input.workspaceId,
-      details: { description: `Sales reps: ${reps.map(r => `${r.name} ${r.commissionPercent}%`).join(', ') || 'none'}` },
+      details: {
+        description: `Sales reps: ${reps.map(r => {
+          const groups = r.groupRates ? ` [${Object.entries(r.groupRates).map(([g, p]) => `${g}: ${p}%`).join(', ')}]` : '';
+          return `${r.name} ${r.commissionPercent}%${groups}`;
+        }).join(', ') || 'none'}`,
+      },
     }, { db, tx: t });
     return { reps };
   });
