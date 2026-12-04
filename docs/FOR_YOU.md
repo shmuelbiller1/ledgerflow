@@ -11,9 +11,9 @@ Last updated: 2026-12-04.
 
 ## 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent)
 
-AI #1 is finishing AI #3's **#1160** and is shrinking the startup file in **#1172**. The startup file
-was at its 260 KB limit, which every PR tripped on; it is now 234.5 KB. The other three need their own
-agent (or a new one) to continue:
+Done since: AI #3's **#1160** is merged (AI #1 finished its CI and review fixes), and **#1172** brought the
+startup file from its 260 KB limit (every PR tripped on it) down to 234.5 KB. The other three need their
+own agent (or a new one) to continue:
 
 - **#1171 (AI #4)**:
   - Codex P1: revoking a platform admin leaves `role: 'admin'` in the sign-in claims, so they stay an admin.
