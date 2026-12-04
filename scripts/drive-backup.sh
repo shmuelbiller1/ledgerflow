@@ -24,7 +24,7 @@ set -euo pipefail
 
 fail() { echo "drive-backup: $*" >&2; exit 1; }
 
-[ -n "${BACKUP_DATABASE_URL:-}" ] || fail "BACKUP_DATABASE_URL is not set (see docs/runbooks/drive-backup.md)"
+[[ -n "${BACKUP_DATABASE_URL:-}" ]] || fail "BACKUP_DATABASE_URL is not set (see docs/runbooks/drive-backup.md)"
 [[ "${AGE_RECIPIENT:-}" == age1* ]] || fail "AGE_RECIPIENT must be the owner's age public key (age1...)"
 for tool in pg_dump pg_restore age rclone; do command -v "$tool" >/dev/null || fail "$tool is not installed"; done
 
@@ -32,10 +32,10 @@ FOLDER="${BACKUP_FOLDER:-LedgerFlow backups}"
 DATE="${BACKUP_DATE:-$(date -u +%F)}"
 [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail "BACKUP_DATE must be YYYY-MM-DD"
 
-if [ -n "${RCLONE_REMOTE:-}" ]; then
+if [[ -n "${RCLONE_REMOTE:-}" ]]; then
   REMOTE="$RCLONE_REMOTE"
 else
-  [ -n "${RCLONE_DRIVE_TOKEN:-}" ] || fail "RCLONE_DRIVE_TOKEN is not set (see docs/runbooks/drive-backup.md)"
+  [[ -n "${RCLONE_DRIVE_TOKEN:-}" ]] || fail "RCLONE_DRIVE_TOKEN is not set (see docs/runbooks/drive-backup.md)"
   export RCLONE_CONFIG_GDRIVE_TYPE=drive
   export RCLONE_CONFIG_GDRIVE_SCOPE=drive.file
   export RCLONE_CONFIG_GDRIVE_TOKEN="$RCLONE_DRIVE_TOKEN"
@@ -70,15 +70,15 @@ rm -f "$WORK/accounts.err"
 
 shopt -s nullglob
 uploads=("$WORK"/*.dump.age)
-[ "${#uploads[@]}" -ge 1 ] || fail "nothing to upload"
+[[ "${#uploads[@]}" -ge 1 ]] || fail "nothing to upload"
 
 for file in "${uploads[@]}"; do
   base="$(basename "$file")"
   rclone copyto "$file" "$REMOTE/daily/$base"
   local_size="$(stat -c %s "$file")"
   remote_size="$(rclone size --json "$REMOTE/daily/$base" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')"
-  [ "$local_size" = "$remote_size" ] || fail "$base: uploaded size $remote_size differs from $local_size"
-  if [ "${DATE:8:2}" = "01" ]; then rclone copyto "$file" "$REMOTE/monthly/$base"; fi
+  [[ "$local_size" = "$remote_size" ]] || fail "$base: uploaded size $remote_size differs from $local_size"
+  if [[ "${DATE:8:2}" = "01" ]]; then rclone copyto "$file" "$REMOTE/monthly/$base"; fi
   echo "drive-backup: uploaded $base ($local_size bytes)"
 done
 
@@ -88,7 +88,7 @@ prune() { # sub-folder, keep-from date
   local sub="$1" keep_from="$2" name stamp
   while IFS= read -r name; do
     stamp="$(sed -n 's/.*-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\.dump\.age$/\1/p' <<<"$name")"
-    if [ -n "$stamp" ] && [[ "$stamp" < "$keep_from" ]]; then rclone deletefile "$REMOTE/$sub/$name"; echo "drive-backup: removed old $sub/$name"; fi
+    if [[ -n "$stamp" ]] && [[ "$stamp" < "$keep_from" ]]; then rclone deletefile "$REMOTE/$sub/$name"; echo "drive-backup: removed old $sub/$name"; fi
   done < <(rclone lsf --files-only "$REMOTE/$sub" 2>/dev/null || true)
 }
 prune daily "$(date -u -d "$DATE - 30 days" +%F)"
