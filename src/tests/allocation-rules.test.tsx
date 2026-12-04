@@ -161,4 +161,63 @@ describe('On screen', () => {
     assert.ok(screen.getByText('Owners and accountants keep the split rules.'));
     assert.equal(screen.queryByRole('button', { name: /Change|New split rule/ }), null);
   });
+  describe('Settings → Split rules: name and matching text change in place (I-22)', () => {
+    const edit = async (title: string, value: string, label: string) => {
+      await act(async () => { fireEvent.click(screen.getByTitle(title)); });
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(input, { target: { value } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    };
+    const open = (role: 'owner' | 'accountant' | 'bookkeeper' | 'viewer', rules: AllocationRule[] = [rent], reply: unknown = { status: 'success', rules }) => {
+      const ws = setComponentWorkspace(role);
+      useAuthStore.setState({ workspaces: [{ ...ws, allocationRules: rules, dimensions: [] }] });
+      useLedgerStore.setState({ accounts: [], dimensionNodes: [] });
+      const calls = stubFetchWithBodies(200, reply);
+      render(<AllocationRulesSettings />);
+      return calls;
+    };
+    const puts = (calls: Array<{ method?: string }>) => calls.filter(c => c.method === 'PUT');
+
+    test('an owner renames a rule by typing on it; the other rules and the shares are sent unchanged', async () => {
+      const other: AllocationRule = { id: 'ar_bbbbbbbb', name: 'Phone split', match: 'Telco', shares: [{ percent: 50 }, { percent: 50 }] };
+      const calls = open('owner', [rent, other], { status: 'success', rules: [{ ...rent, name: 'Rent 60/40' }, other] });
+      await edit('Click to edit name of split rule rent split', 'Rent 60/40', 'Name of split rule Rent split');
+      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, name: 'Rent 60/40' }, other] });
+      await waitFor(() => assert.ok(screen.getByText('Rent 60/40', { selector: 'bdi' })));
+    });
+
+    test('an accountant changes the text the rule matches', async () => {
+      const calls = open('accountant', [rent], { status: 'success', rules: [{ ...rent, match: 'Property Co' }] });
+      await edit('Click to edit text rule rent split matches', 'Property Co', 'Text rule Rent split matches');
+      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, match: 'Property Co' }] });
+    });
+
+    test('a name already used or a one-letter text is refused before anything is sent', async () => {
+      const other: AllocationRule = { id: 'ar_bbbbbbbb', name: 'Phone split', match: 'Telco', shares: [{ percent: 50 }, { percent: 50 }] };
+      const calls = open('owner', [rent, other]);
+      await edit('Click to edit name of split rule phone split', 'rent SPLIT', 'Name of split rule Phone split');
+      await edit('Click to edit text rule rent split matches', 'x', 'Text rule Rent split matches');
+      assert.equal(puts(calls).length, 0, 'nothing sent');
+    });
+
+    test('a refusal from the server keeps what was typed open to fix', async () => {
+      const ws = setComponentWorkspace('owner');
+      useAuthStore.setState({ workspaces: [{ ...ws, allocationRules: [rent], dimensions: [] }] });
+      useLedgerStore.setState({ accounts: [], dimensionNodes: [] });
+      stubFetch(422, { status: 'error', message: 'Split rules: refused by the server' });
+      render(<AllocationRulesSettings />);
+      await edit('Click to edit name of split rule rent split', 'Rent 60/40', 'Name of split rule Rent split');
+      await waitFor(() => assert.equal((screen.getByLabelText('Name of split rule Rent split') as HTMLInputElement).value, 'Rent 60/40'));
+    });
+
+    test('a bookkeeper or a viewer sees the name and text as plain text', () => {
+      for (const role of ['bookkeeper', 'viewer'] as const) {
+        open(role);
+        assert.equal(screen.queryByTitle('Click to edit name of split rule rent split'), null, role);
+        assert.equal(screen.queryByTitle('Click to edit text rule rent split matches'), null, role);
+        assert.ok(screen.getByText('Rent split'));
+        cleanup();
+      }
+    });
+  });
 });

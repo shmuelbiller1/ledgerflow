@@ -9,7 +9,7 @@ import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-rea
 import { parseLocalDate, cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { csvMoney, csvMoneyIn } from '../../lib/csvExport';
+import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
 import { motion } from 'motion/react';
 import InvoiceModal from './InvoiceModal';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
@@ -159,6 +159,10 @@ export default function Sales() {
     }
     return map;
   }, [customers, invoices, payments, creditNotes, homeCurrency]);
+
+  // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
+  const invoiceExport = useMemo(() => invoiceListExport(homeCurrency, salesText('action.exportCsv', 'Export CSV')), [homeCurrency, salesText]);
+  const customerExport = useMemo(() => customerListExport(customerBalances, homeCurrency, salesText('action.exportCsv', 'Export CSV')), [customerBalances, homeCurrency, salesText]);
 
   const customerTags = useMemo(() => allTags(customers), [customers]);
   const archivedCustomers = useMemo(() => customers.filter(isArchivedParty).length, [customers]);
@@ -622,17 +626,7 @@ export default function Sales() {
                 onClear={() => setPickedInvoices(new Set())}
               />
             ) : undefined}
-            exportConfig={{
-              filename: 'invoices.csv',
-              label: salesText('action.exportCsv', 'Export CSV'),
-              headers: ['Number', 'Customer', 'Date', 'Due Date', 'Status', 'Currency', 'Amount', 'Still Due'],
-              mapRow: inv => {
-                // each row's money is written with its own currency's decimals, so JPY/KWD re-import exactly (Gitar on #925)
-                const cur = inv.currency || homeCurrency;
-                const money = csvMoneyIn(cur);
-                return [inv.number || '', inv.customerName || '', inv.date || '', inv.dueDate || '', inv.status, cur, money(inv.amountCents), money(calculateAmountDue(inv))];
-              },
-            }}
+            exportConfig={invoiceExport}
             mobileLayout="table"
             getRowProps={inv => ({
               id: recordElementId('invoice', inv.id),
@@ -700,12 +694,7 @@ export default function Sales() {
               salesText('customer.table.receivable', 'Net Receivable'),
               salesText('table.actions', 'Actions'),
             ]}
-            exportConfig={{
-              filename: 'customers.csv',
-              label: salesText('action.exportCsv', 'Export CSV'),
-              headers: ['Customer', 'Email', 'Phone', 'Net Receivable'],
-              mapRow: c => [c.name, c.email || '', c.phone || '', csvMoney(customerBalances[c.id] ?? 0)],
-            }}
+            exportConfig={customerExport}
             mobileLayout="cards"
             renderCard={cust => (
               <div className="space-y-3">

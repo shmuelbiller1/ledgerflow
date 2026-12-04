@@ -6,6 +6,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { allocationRulesProblem, type AllocationRule } from '../../../lib/allocationRules';
+import InlineEdit from '../../ui/InlineEdit';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -44,7 +45,8 @@ export default function AllocationRulesSettings() {
   const live = (accounts || []).filter(a => !a.isArchived).sort((a, b) => a.name.localeCompare(b.name));
   const nameOf = (id: string) => live.find(a => a.id === id)?.name || id;
 
-  const save = async (next: Array<ReturnType<typeof fromDraft> | AllocationRule>, done: string) => {
+  // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
+  const save = async (next: Array<ReturnType<typeof fromDraft> | AllocationRule>, done: string, rethrow = false) => {
     setBusy(true);
     try {
       const data = await runCommand<{ rules?: AllocationRule[] }>({
@@ -56,12 +58,15 @@ export default function AllocationRulesSettings() {
       toast.success(done);
       setEditing(null);
     } catch (err) {
+      if (rethrow) throw err;
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
   };
 
+  /** I-22: one rule's name or matching text changed in place; checked with the server's own rules first. */
+  const withRule = (index: number, change: Partial<AllocationRule>) => rules.map((r, i) => (i === index ? { ...r, ...change } : r));
   const draft = editing?.draft;
   const nextRules = (d: Draft) => {
     const list: Array<ReturnType<typeof fromDraft> | AllocationRule> = [...rules];
@@ -83,8 +88,24 @@ export default function AllocationRulesSettings() {
         {rules.map((r, index) => (
           <li key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-2 text-sm">
             <div>
-              <p className="font-semibold text-[var(--text)]"><bdi>{r.name}</bdi></p>
-              <p className="text-xs text-[var(--muted)]">When the vendor or description contains “<bdi>{r.match}</bdi>”: {r.shares.map(s => `${s.percent}%${s.accountId ? ` to ${nameOf(s.accountId)}` : ''}${s.labels ? ` (${Object.values(s.labels).join(', ')})` : ''}`).join(' · ')}</p>
+              <p className="font-semibold text-[var(--text)]">
+                <InlineEdit
+                  value={r.name}
+                  display={<bdi>{r.name}</bdi>}
+                  label={`Name of split rule ${r.name}`}
+                  canEdit={canChange && !busy && !draft}
+                  validate={next => allocationRulesProblem(withRule(index, { name: String(next).trim() }))}
+                  onSave={next => save(withRule(index, { name: String(next).trim() }), `Rule renamed to ${String(next).trim()}`, true)}
+                />
+              </p>
+              <p className="text-xs text-[var(--muted)]">When the vendor or description contains “<InlineEdit
+                  value={r.match}
+                  display={<bdi>{r.match}</bdi>}
+                  label={`Text rule ${r.name} matches`}
+                  canEdit={canChange && !busy && !draft}
+                  validate={next => allocationRulesProblem(withRule(index, { match: String(next).trim() }))}
+                  onSave={next => save(withRule(index, { match: String(next).trim() }), `${r.name} now matches “${String(next).trim()}”`, true)}
+                />”: {r.shares.map(s => `${s.percent}%${s.accountId ? ` to ${nameOf(s.accountId)}` : ''}${s.labels ? ` (${Object.values(s.labels).join(', ')})` : ''}`).join(' · ')}</p>
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
