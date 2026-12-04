@@ -2,6 +2,8 @@ import React, { useId, useState } from 'react';
 import { Combine, Mail, Pencil, Phone, StickyNote, Tag, UserRound } from 'lucide-react';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { addNote, MAX_NOTE_LENGTH, parseTags } from '../../lib/contacts';
 import { DELIVERY_METHODS, deliveryLabel, preferredDelivery } from '../../lib/delivery';
@@ -28,6 +30,38 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const user = useAuthStore(s => s.user);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const role = useCurrentRole();
+  // I-23: the tags used on the workspace's customers and vendors, most used first (any case is one tag); both
+  // lists load on demand, so the panel asks for them itself (AGENTS.md)
+  useLedgerCollections('customers', 'vendors');
+  const customers = useLedgerStore(st => st.customers);
+  const vendors = useLedgerStore(st => st.vendors);
+  const usedTags = React.useMemo(() => {
+    const counts = new Map<string, { tag: string; n: number }>();
+    for (const p of [...(customers || []), ...(vendors || [])]) {
+      for (const raw of p.tags || []) {
+        const tag = raw.trim();
+        if (!tag) continue;
+        const seen = counts.get(tag.toLocaleLowerCase());
+        if (seen) seen.n++; else counts.set(tag.toLocaleLowerCase(), { tag, n: 1 });
+      }
+    }
+    return [...counts.values()].sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag)).map(c => c.tag);
+  }, [customers, vendors]);
+  /**
+   * The field is a comma-separated list: each suggestion completes the tag being typed (the last one) and keeps
+   * what is typed before it, as typed now — not the saved tags (Codex P2 on #1174).
+   */
+  const tagSuggestions = (draft: string) => {
+    const typed = draft.split(',').map(t => t.trim());
+    // the last item is being typed unless it is already a whole tag (the field opens with the saved tags)
+    const last = typed[typed.length - 1] || '';
+    const known = new Set([...usedTags, ...(party.tags || [])].map(t => t.toLocaleLowerCase()));
+    if (!known.has(last.toLocaleLowerCase())) typed.pop();
+    const kept = typed.filter(Boolean);
+    const taken = new Set(kept.map(t => t.toLocaleLowerCase()));
+    const before = kept.join(', ');
+    return usedTags.filter(t => !taken.has(t.toLocaleLowerCase())).slice(0, 30).map(t => (before ? `${before}, ${t}` : t));
+  };
   const canEdit = role !== 'viewer';
   const canMerge = role === 'owner' || role === 'accountant';
   const [editing, setEditing] = useState(false);
@@ -98,7 +132,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
         <div>
           <dt className="text-[var(--muted)] font-semibold">Tags</dt>
           <dd>
-            <InlineEdit value={(party.tags || []).join(', ')} label={`Tags of ${party.name}`} placeholder="Add tags" canEdit={canEdit}
+            <InlineEdit value={(party.tags || []).join(', ')} label={`Tags of ${party.name}`} placeholder="Add tags" canEdit={canEdit} suggestions={tagSuggestions}
               display={(party.tags || []).length === 0 ? null : (
                 <span className="flex flex-wrap gap-1">
                   {(party.tags || []).map(t => (

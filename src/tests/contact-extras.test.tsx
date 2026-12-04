@@ -93,6 +93,24 @@ describe('contact page panel', () => {
     assert.equal((screen.getByLabelText('Customer Name') as HTMLInputElement).value, 'Acme');
   });
 
+  test('I-23: tags suggest the ones used on other customers and vendors, most used first, added to those typed', () => {
+    useAuthStore.setState({ user: { uid: 'owner', email: 'me@shop.test' } as never, currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', uid: 'owner', name: 'W', currency: 'USD' } as Workspace] });
+    useLedgerStore.setState({
+      customers: [makeCustomer({ id: 'c2', tags: ['wholesale', 'north'] }), makeCustomer({ id: 'c3', tags: ['Wholesale'] })],
+      vendors: [makeVendor({ id: 'v1', tags: ['VIP'] })],
+    });
+    render(<PartyProfilePanel side="customer" party={makeCustomer({ id: 'c1', name: 'Acme', tags: ['vip'] })} />);
+    fireEvent.click(screen.getByRole('button', { name: /Edit Tags of Acme/ }));
+    const input = screen.getByLabelText('Tags of Acme') as HTMLInputElement;
+    // "Wholesale" counted twice (any case), "north" once; "VIP" is already Acme's own
+    const options = () => [...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value'));
+    assert.deepEqual(options(), ['vip, wholesale', 'vip, north']);
+    // as typed now, not as saved: vip removed, "no" being typed — completions keep "wholesale" and drop vip (Codex P2 on #1174)
+    fireEvent.change(input, { target: { value: 'wholesale, no' } });
+    assert.deepEqual(options(), ['wholesale, north', 'wholesale, VIP'], 'each used once: alphabetical');
+    useLedgerStore.setState({ customers: [], vendors: [] });
+  });
+
   test('a refused profile or note command keeps the edit dialog and note draft', async () => {
     const workspace = setComponentWorkspace('owner');
     const calls: Array<{ url: string; body: Record<string, unknown> }> = [];

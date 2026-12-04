@@ -3,7 +3,7 @@ import { gridTracks, orderedGridTracks } from '../../lib/transactionColumns';
 import type { ColumnLayout } from '../../lib/columnLayout';
 import React from 'react';
 import InlineEdit from '../ui/InlineEdit';
-import { categoryChoices, soleCategoryLine, descriptionSuggestions } from '../../lib/accountChoices';
+import { categoryChoices, soleCategoryLine, descriptionSuggestions, lineFieldSuggestions } from '../../lib/accountChoices';
 import { amountChange, isDocumentEntry, isHandEntered } from '../../lib/transactionEdits';
 import { Transaction } from '../../types';
 
@@ -147,6 +147,9 @@ const TransactionRow = React.memo(({
   const canEditDate = canEditLines && isHandEntered(tx);
   const canEditAmount = canEditDate && (tx.lines || []).length === 2;
   const descriptions = useLedgerStore(state => descriptionSuggestions(state.transactions));
+  // I-23: the classes and locations already used, most used first
+  const classes = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'class'));
+  const locations = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'location'));
   const setAmount = (cents: string | number) => {
     const next = amountChange(tx, Number(cents));
     if (next) onUpdate?.(tx.id, next);
@@ -311,7 +314,7 @@ const TransactionRow = React.memo(({
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={tx.lines?.find(l => l.class)?.class} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
-                placeholder="—" onSave={v => setOnLines('class', v)}
+                placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={tx.lines?.find(l => l.class)?.class ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={tx.lines!.find(l => l.class)!.class!} match={searchTerm} />
@@ -328,7 +331,7 @@ const TransactionRow = React.memo(({
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={tx.lines?.find(l => l.location)?.location} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
-                placeholder="—" onSave={v => setOnLines('location', v)}
+                placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={tx.lines?.find(l => l.location)?.location ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={tx.lines!.find(l => l.location)!.location!} match={searchTerm} />
