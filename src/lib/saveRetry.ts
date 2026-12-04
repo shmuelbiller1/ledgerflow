@@ -24,6 +24,17 @@ function failureMessage(error: unknown): string {
 }
 
 /**
+ * The server's command error, even when the transport wrapped it in a plain Error (it stores the
+ * ServerCommandError as the wrapper's `cause`). Unwraps one level of wrapping, which is what
+ * ServerCommandTransport.execute produces at the document-save boundary.
+ */
+function unwrapServerCommandError(error: unknown): ServerCommandError | null {
+  if (error instanceof ServerCommandError) return error;
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof ServerCommandError ? cause : null;
+}
+
+/**
  * F-8: classify a failed save. Returns the failure to show (with its retryability) or null
  * when the failure must not be retried and needs no retry affordance.
  */
@@ -39,11 +50,12 @@ export function classifySaveFailure(
   // someone else's state; the form must refresh instead.
   if (isStaleDocumentCommandContext(error)) return null;
 
-  if (error instanceof ServerCommandError) {
+  const commandError = unwrapServerCommandError(error);
+  if (commandError) {
     // The server took the write but the answer was cut off: retrying would record it twice.
-    if (error.accepted) return null;
+    if (commandError.accepted) return null;
     // 4xx: the server refused this exact content; the same input will be refused again.
-    if (error.status >= 400 && error.status < 500) return null;
+    if (commandError.status >= 400 && commandError.status < 500) return null;
     return { operation, path, id, message, retryable: true, at: new Date().toISOString() };
   }
 

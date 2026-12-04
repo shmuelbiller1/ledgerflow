@@ -25,7 +25,7 @@ import { makeBill, makeChartAccount, makeCreditNote, makeCustomer, makeInvoice, 
 
 // ---------------------------------------------------------------- the server
 
-export interface ServerCall { url: string; method: string; body: unknown }
+export interface ServerCall { url: string; method: string; body: unknown; headers: Record<string, string> }
 /** How the server answers a save: a status and JSON body, or no answer at all (fetch rejects). */
 export type Reply = { status: number; body: unknown } | 'network';
 
@@ -107,7 +107,14 @@ export function stubServer(scenario: Scenario, options: StubOptions = {}): Serve
     const raw = typeof init?.body === 'string' ? init.body : undefined;
     let body: unknown = raw;
     try { body = raw ? JSON.parse(raw) : undefined; } catch { /* not JSON */ }
-    const call: ServerCall = { url: String(input instanceof Request ? input.url : input), method: (init?.method || 'GET').toUpperCase(), body };
+    const headers: Record<string, string> = {};
+    if (init?.headers) {
+      const h = init.headers;
+      if (h instanceof Headers) h.forEach((v, k) => { headers[k.toLowerCase()] = v; });
+      else if (Array.isArray(h)) for (const [k, v] of h) headers[k.toLowerCase()] = String(v);
+      else for (const [k, v] of Object.entries(h as Record<string, string>)) headers[k.toLowerCase()] = String(v);
+    }
+    const call: ServerCall = { url: String(input instanceof Request ? input.url : input), method: (init?.method || 'GET').toUpperCase(), body, headers };
     calls.push(call);
     if (!isSave(call)) {
       const answer = options.respond?.(call) || defaultAnswer(call);

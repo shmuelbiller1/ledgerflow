@@ -379,12 +379,53 @@ export function TanStackDataGrid<TData extends object>({
   // spacers keep the scrollbar and the totals row exactly where they were.
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(560);
-  const virtualize = !showCards && visibleRows.length > GRID_VIRTUAL_THRESHOLD;
-  const virtualStart = virtualize ? Math.max(0, Math.floor(scrollTop / GRID_ROW_HEIGHT) - GRID_OVERSCAN) : 0;
+  // F-10: only window the body when this region is actually a bounded scroll container. Below the
+  // `lg` breakpoint the table is not overflow-scrolled (the page scrolls instead), so scrolling the
+  // page would never update `scrollTop` and the rows below the window would be unreachable. The
+  // region overflows exactly when it has more content than its own box, which is the gate.
+  const [regionOverflows, setRegionOverflows] = useState(false);
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node) return;
+    const measure = () => setRegionOverflows(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    node.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      node.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [showCards]);
+
+  // F-10: row height is measured from the rendered rows (some cells are taller than the default
+  // padding — a min-h-11 link, a wrapped description), not assumed. The first rendered row stands in
+  // for the grid's row height; the spacers and the window math use it.
+  const [rowHeight, setRowHeight] = useState(GRID_ROW_HEIGHT);
+  const firstRowRef = useRef<HTMLTableRowElement | null>(null);
+
+  const virtualize = !showCards && visibleRows.length > GRID_VIRTUAL_THRESHOLD && regionOverflows;
+  const virtualStart = virtualize ? Math.max(0, Math.floor(scrollTop / rowHeight) - GRID_OVERSCAN) : 0;
   const virtualEnd = virtualize
-    ? Math.min(visibleRows.length, Math.ceil((scrollTop + viewportHeight) / GRID_ROW_HEIGHT) + GRID_OVERSCAN)
+    ? Math.min(visibleRows.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + GRID_OVERSCAN)
     : visibleRows.length;
   const virtualRows = virtualize ? visibleRows.slice(virtualStart, virtualEnd) : visibleRows;
+
+  useEffect(() => {
+    const row = firstRowRef.current;
+    if (!row) return;
+    const measure = () => {
+      const h = row.getBoundingClientRect().height || GRID_ROW_HEIGHT;
+      setRowHeight(h);
+    };
+    measure();
+    // ResizeObserver is not in every environment (jsdom); the one-shot measure above still sets
+    // the height, and a real browser gets the live updates.
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(row);
+      return () => observer.disconnect();
+    }
+  }, [virtualize, virtualStart]);
 
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a
@@ -650,7 +691,7 @@ export function TanStackDataGrid<TData extends object>({
             <tbody className="divide-y divide-[var(--line)]">
               {virtualize && virtualStart > 0 && (
                 <tr aria-hidden="true">
-                  <td colSpan={allColumns.length} style={{ height: `${virtualStart * GRID_ROW_HEIGHT}px` }} />
+                  <td colSpan={allColumns.length} style={{ height: `${virtualStart * rowHeight}px` }} />
                 </tr>
               )}
               {visibleRows.length === 0 ? (
@@ -668,6 +709,7 @@ export function TanStackDataGrid<TData extends object>({
                   const mainRow = (
                     <tr
                       key={row.id}
+                      ref={virtualIndex === 0 ? firstRowRef : undefined}
                       id={extra.id}
                       data-record-id={extra['data-record-id']}
                       data-grid-row
@@ -711,7 +753,7 @@ export function TanStackDataGrid<TData extends object>({
               )}
               {virtualize && (
                 <tr aria-hidden="true">
-                  <td colSpan={allColumns.length} style={{ height: `${(visibleRows.length - virtualEnd) * GRID_ROW_HEIGHT}px` }} />
+                  <td colSpan={allColumns.length} style={{ height: `${(visibleRows.length - virtualEnd) * rowHeight}px` }} />
                 </tr>
               )}
             </tbody>

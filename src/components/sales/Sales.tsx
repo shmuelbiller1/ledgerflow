@@ -174,8 +174,79 @@ export default function Sales() {
     }
   }, []);
 
+  /**
+   * F-8: the steps that follow a successful invoice create — the receipt payment, the attachment
+   * uploads, the recurring schedule. Both a first save and a Retry of a failed save run them, so a
+   * retry resumes the whole workflow instead of closing the form with the work half done. The entity
+   * write itself is not repeated here: the retry already re-sent it (idempotently, with the same
+   * document ID and idempotency key) and passes the saved document in.
+   */
+  const afterInvoiceCreated = useCallback(async (
+    savedInvoice: Invoice,
+    input: Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] },
+  ) => {
+    const { receiptPayment, attachmentFiles } = input;
+    if (receiptPayment) {
+      await recordReceiptPayment(currentWorkspaceId || '', savedInvoice, receiptPayment);
+    } else {
+      showSavedToast({
+        message: `Invoice ${savedInvoice.number || savedInvoice.id} saved`,
+        what: 'The invoice',
+        workspaceId: currentWorkspaceId,
+        steps: invoiceSavedSteps(savedInvoice),
+        run: action => {
+          if (action === 'send') setEmailInvoice(savedInvoice);
+          else if (action === 'payment') openPaymentForInvoice(savedInvoice);
+          else setIsInvoiceModalOpen(true);
+        },
+      });
+    }
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid && Array.isArray(attachmentFiles) && attachmentFiles.length) {
+      const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: savedInvoice.id, label: `Invoice ${savedInvoice.number || ''}`.trim() }, attachmentFiles));
+      if (ok) toast.success(message); else toast.error(message);
+    }
+  }, [currentWorkspaceId, openPaymentForInvoice]);
+
+  /** The recurring-schedule row a recurring invoice creates after the invoice itself is saved. */
+  const registerRecurringInvoice = useCallback(async (inv: Invoice) => {
+    const startDateStr = inv.date || getLocalDateISO();
+    const anchorDay = Number(startDateStr.split('-')[2]) || 1;
+    const nextOcc = calculateNextOccurrence(startDateStr, inv.recurringInterval || 'monthly', anchorDay);
+    const {
+      id: _id, number: _number, status: _status, date: _date, dueDate, amountPaidCents: _paid, depositCents: _deposit,
+      paymentToken: _token, metadata: _metadata, type: _type, recurringInterval: _interval, createdAt: _created,
+      updatedAt: _updated, ...invoiceFields
+    } = inv;
+    const dueDays = dueDate && startDateStr ? Math.max(0, Math.round((Date.parse(`${String(dueDate).slice(0, 10)}T00:00:00Z`) - Date.parse(`${startDateStr.slice(0, 10)}T00:00:00Z`)) / 86400000)) : 30;
+    await addEntity('recurring', {
+      description: `Recurring Invoice: ${inv.customerName || 'Customer'} - ${inv.number || 'Standard'}`,
+      amountCents: inv.amountCents || 0,
+      frequency: inv.recurringInterval || 'monthly',
+      nextOccurrence: nextOcc,
+      anchorDay,
+      isActive: true,
+      status: 'active',
+      type: 'invoice',
+      payee: inv.customerName || '',
+      invoiceTemplate: { ...invoiceFields, dueDays },
+      template: {
+        description: `Invoice: ${inv.customerName || 'Customer'}`,
+        amountCents: inv.amountCents || 0,
+        customerId: inv.customerId,
+        tags: ['recurring', 'invoice', ...(inv.tags || [])],
+      },
+    }, 'Recurring schedule registered');
+  }, [addEntity]);
+
+  // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
+  // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
+  // across the retry (same document ID and idempotency key), so re-running is safe.
+  const [pendingInvoiceInput, setPendingInvoiceInput] = useState<Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] } | null>(null);
+
   const onAddInvoice = useCallback(async (input: Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] }) => {
-    const { receiptPayment, attachmentFiles, ...rest } = input;
+    setPendingInvoiceInput(input);
+    const { receiptPayment: _rp, attachmentFiles: _af, ...rest } = input;
     let data = rest;
     if (typeof data.customerId === 'string' && data.customerId.startsWith('new-')) {
       const name = String(data.customerName || '').trim();
@@ -213,64 +284,14 @@ export default function Sales() {
       res = await addEntity('invoices', data);
       if (!res) throw new Error('Invoice not saved');
       const savedInvoice = { ...data, id: res.id } as Invoice;
-      if (res && receiptPayment) {
-        // A sale receipt pays the invoice as part of the same save, and `recordReceiptPayment` announces that
-        // result itself ("saved and paid", or "saved as an open invoice … record it with Receive payment"). An
-        // offer here would repeat it — and, drawn before the payment landed, would offer to take a payment that is
-        // already being taken. So the receipt owns the voice, and the offer waits for a save that is only a save.
-        await recordReceiptPayment(currentWorkspaceId || '', savedInvoice, receiptPayment);
-      } else {
-        // the save ends with what to do next, in the manifest's words: send a draft, take the payment, start another
-        showSavedToast({
-          message: `Invoice ${data.number || res.id} saved`,
-          what: 'The invoice',
-          workspaceId: currentWorkspaceId,
-          steps: invoiceSavedSteps(savedInvoice),
-          run: action => {
-            if (action === 'send') setEmailInvoice(savedInvoice);
-            else if (action === 'payment') openPaymentForInvoice(savedInvoice);
-            else setIsInvoiceModalOpen(true);
-          },
-        });
-      }
-      const uid = useAuthStore.getState().user?.uid;
-      if (res && uid && Array.isArray(attachmentFiles) && attachmentFiles.length) {
-        const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: res.id, label: `Invoice ${data.number || ''}`.trim() }, attachmentFiles));
-        if (ok) toast.success(message); else toast.error(message);
-      }
+      await afterInvoiceCreated(savedInvoice, input);
     }
 
     if (data.type === 'recurring') {
-      const startDateStr = data.date || getLocalDateISO();
-      const anchorDay = Number(startDateStr.split('-')[2]) || 1;
-      const nextOcc = calculateNextOccurrence(startDateStr, data.recurringInterval || 'monthly', anchorDay);
-      const {
-        id: _id, number: _number, status: _status, date: _date, dueDate, amountPaidCents: _paid, depositCents: _deposit,
-        paymentToken: _token, metadata: _metadata, type: _type, recurringInterval: _interval, createdAt: _created,
-        updatedAt: _updated, ...invoiceFields
-      } = data;
-      const dueDays = dueDate && startDateStr ? Math.max(0, Math.round((Date.parse(`${String(dueDate).slice(0, 10)}T00:00:00Z`) - Date.parse(`${startDateStr.slice(0, 10)}T00:00:00Z`)) / 86400000)) : 30;
-      await addEntity('recurring', {
-        description: `Recurring Invoice: ${data.customerName || 'Customer'} - ${data.number || 'Standard'}`,
-        amountCents: data.amountCents || 0,
-        frequency: data.recurringInterval || 'monthly',
-        nextOccurrence: nextOcc,
-        anchorDay,
-        isActive: true,
-        status: 'active',
-        type: 'invoice',
-        payee: data.customerName || '',
-        invoiceTemplate: { ...invoiceFields, dueDays },
-        template: {
-          description: `Invoice: ${data.customerName || 'Customer'}`,
-          amountCents: data.amountCents || 0,
-          customerId: data.customerId,
-          tags: ['recurring', 'invoice', ...(data.tags || [])],
-        },
-      }, 'Recurring schedule registered');
+      await registerRecurringInvoice({ ...data, id: (res as { id?: string })?.id } as Invoice);
     }
     return res;
-  }, [addEntity, updateEntity, currentWorkspaceId, openPaymentForInvoice]);
+  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput]);
 
   const onAddCustomer = (data: Partial<Customer>) => {
     if (data.id) {
@@ -397,8 +418,18 @@ export default function Sales() {
           customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
-            // F-8: the retry went through, so the form's job is done — close it like a saved save
+            // F-8: the entity write was re-sent (idempotently, same identity). On success resume the
+            // rest of the save workflow — receipt, attachments, recurring — with the saved document,
+            // then close. The entity write itself is not repeated (that would be a second create).
             const saved = await retryLastSave();
+            if (saved && saved && typeof saved === 'object' && 'id' in saved) {
+              const input = pendingInvoiceInput;
+              setPendingInvoiceInput(null);
+              if (input) {
+                await afterInvoiceCreated(saved as Invoice, input);
+                if ((saved as Invoice).type === 'recurring') await registerRecurringInvoice(saved as Invoice);
+              }
+            }
             if (saved) { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }
           }}
           onDismissSaveFailure={dismissSaveFailure} />

@@ -23,8 +23,17 @@ function rows(count: number): Row[] {
   return Array.from({ length: count }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, amount: i }));
 }
 
-test('F-10: a large list renders a window of rows, not the whole body', () => {
+/** jsdom does not compute scrollHeight/clientHeight; make the region a bounded scroll container. */
+function makeScrollable(scroller: HTMLElement, clientHeight = 560) {
+  Object.defineProperty(scroller, 'clientHeight', { value: clientHeight, configurable: true });
+  Object.defineProperty(scroller, 'scrollHeight', { value: 5000 * 44, configurable: true });
+  scroller.dispatchEvent(new (scroller.ownerDocument.defaultView!.Event)('scroll'));
+}
+
+test('F-10: a large list renders a window of rows, not the whole body', async () => {
   const { container } = render(<TanStackDataGrid caption="Big" data={rows(5000)} columns={columns} rowHeaderColumn="name" pageSize={1000} />);
+  makeScrollable(container.querySelector('[role="region"]') as HTMLElement);
+  await act(async () => { /* let the overflow measurement settle */ });
   const rendered = container.querySelectorAll('[data-grid-row]');
   assert.ok(rendered.length < 120, `only a window is rendered, got ${rendered.length} rows`);
   assert.ok(rendered.length > 0);
@@ -36,6 +45,7 @@ test('F-10: scrolling moves the window and the rows follow', async () => {
   const scroller = container.querySelector('[role="region"]') as HTMLElement;
   Object.defineProperty(scroller, 'scrollTop', { value: 40_000, configurable: true });
   Object.defineProperty(scroller, 'clientHeight', { value: 560, configurable: true });
+  Object.defineProperty(scroller, 'scrollHeight', { value: 5000 * 44, configurable: true });
   act(() => {
     scroller.dispatchEvent(new (scroller.ownerDocument.defaultView!.Event)('scroll'));
   });

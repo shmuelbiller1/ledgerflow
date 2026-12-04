@@ -54,3 +54,32 @@ test('F-26: a network failure that is not a timeout is passed through unchanged'
     globalThis.fetch = originalFetch;
   }
 });
+
+test('F-26: a body that stalls after the headers is bounded by the deadline', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const originalFetch = globalThis.fetch;
+  // Headers arrive immediately, but the body stream never sends its end — a stalled JSON response.
+  const encoder = new TextEncoder();
+  const stalledBody = new ReadableStream<Uint8Array>({
+    start(controller) {
+      // send a partial chunk, then never close
+      controller.enqueue(encoder.encode('{"partial":'));
+    },
+  });
+  globalThis.fetch = (() => Promise.resolve(new Response(stalledBody, { status: 200 }))) as typeof fetch;
+  try {
+    const pending = fetchWithTimeout('/api/ai/process', { method: 'POST' }, 120_000);
+    // let the response (and the partial body chunk) arrive before the deadline fires
+    await Promise.resolve();
+    await Promise.resolve();
+    mock.timers.tick(120_000);
+    await assert.rejects(
+      pending.then(r => r.json()),
+      (err: unknown) => err instanceof FetchTimeoutError && /120 seconds/.test((err as Error).message),
+      'a stalled body must be bounded by the deadline, not hang on response.json()',
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    mock.timers.reset();
+  }
+});

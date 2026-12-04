@@ -61,6 +61,20 @@ describe('F-8: classifySaveFailure', () => {
   test('an ordinary error (validation, permissions) is not retryable', () => {
     assert.equal(classifySaveFailure(new Error('Sign in and choose a workspace'), 'create'), null);
   });
+
+  test('a ServerCommandError wrapped by the transport (its cause) is still classified', () => {
+    // ServerCommandTransport.execute wraps HTTP failures in a plain Error with the
+    // ServerCommandError as its `cause`. A 503 must still be offered for retry, and a 422 refusal
+    // must still be refused, through the wrapper.
+    const wrapped503 = new Error('Database unavailable', { cause: new ServerCommandError(503, 'Database unavailable') });
+    assert.equal(classifySaveFailure(wrapped503, 'create', 'bills')!.retryable, true, 'a wrapped 5xx is retryable');
+
+    const wrapped422 = new Error('This period is locked', { cause: new ServerCommandError(422, 'This period is locked') });
+    assert.equal(classifySaveFailure(wrapped422, 'update', 'invoices', 'i1'), null, 'a wrapped 4xx is refused');
+
+    const wrappedAccepted = new Error('cut off', { cause: new ServerCommandError(200, 'cut off', undefined, true) });
+    assert.equal(classifySaveFailure(wrappedAccepted, 'create'), null, 'a wrapped accepted write is not retried');
+  });
 });
 
 // ---------------------------------------------------------------- the banner
@@ -181,6 +195,14 @@ describe('F-8: retry on the forms', () => {
     assert.equal(document.querySelector('[data-save-retry-banner]'), null, 'the banner is gone');
     assert.equal(screen.queryByText('Save & Close'), null, 'the form closes after the retry went through');
     assert.deepEqual(toasts.of('error').filter(t => !/reach the server|network|failed to fetch/i.test(t)), []);
+
+    // F-8: the retry is the same request — the same idempotency key as the first attempt, so the
+    // server deduplicates it instead of recording the invoice a second time.
+    // only the invoice.create saves carry the request identity (a customer.balance sync is a
+    // separate, non-save call and has its own key)
+    const keys = server.saves().filter(call => call.url.includes('invoice.create')).map(call => call.headers['idempotency-key']);
+    assert.ok(keys.every(k => typeof k === 'string' && k.length > 0), 'every save carries an idempotency key');
+    assert.equal(new Set(keys).size, 1, `the retry reuses the original idempotency key: ${JSON.stringify(keys)}`);
   });
 
   test('a bill save that never reaches the server keeps the form and retries', async () => {

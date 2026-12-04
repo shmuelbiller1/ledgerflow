@@ -146,9 +146,14 @@ export default function Purchases() {
     return true;
   };
 
+  // F-8: the bill input of the save being retried, so the retry can resume the post-save steps
+  // (attachments, recurring) after the entity write is re-sent idempotently.
+  const [pendingBillInput, setPendingBillInput] = useState<BillDraft | null>(null);
+
   /** Ensures bill dimension labels exist in the workspace, then creates or updates the bill and its attachments. */
   const handleAddBill = async (input: BillDraft) => {
-    const { recurringInterval, attachmentFiles, ...rawData } = input;
+    setPendingBillInput(input);
+    const { recurringInterval: _ri, attachmentFiles: _af, ...rawData } = input;
     let data: typeof rawData;
     try {
       data = await ensureBillDimensionNodes(rawData);
@@ -162,16 +167,23 @@ export default function Purchases() {
     } else {
       const created = await addEntity('bills', data, 'Bill successfully recorded');
       if (!created) throw new Error('Bill was not saved');
-      const uid = useAuthStore.getState().user?.uid;
-      if (created && uid && attachmentFiles?.length) {
-        const { ok, message } = attachSummary(await attachFiles(useAuthStore.getState().currentWorkspaceId || '', uid, { collection: 'bills', id: created.id, label: `Bill ${data.number || ''}`.trim() }, attachmentFiles));
-        if (ok) toast.success(message); else toast.error(message);
-      }
-      if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), 'Recurring bill scheduled');
+      await finishBillSave(created, input);
     }
     setIsBillModalOpen(false);
     setEditingBill(undefined);
   };
+
+  /** F-8: the post-save steps of a new bill — attachments and the recurring schedule. A Retry of a
+   *  failed save runs them with the saved bill, so the workflow resumes instead of closing half done. */
+  const finishBillSave = useCallback(async (created: { id: string }, input: BillDraft) => {
+    const { recurringInterval, attachmentFiles, ...data } = input;
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid && attachmentFiles?.length) {
+      const { ok, message } = attachSummary(await attachFiles(useAuthStore.getState().currentWorkspaceId || '', uid, { collection: 'bills', id: created.id, label: `Bill ${data.number || ''}`.trim() }, attachmentFiles));
+      if (ok) toast.success(message); else toast.error(message);
+    }
+    if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), 'Recurring bill scheduled');
+  }, [addEntity]);
 
   const recordExpected = (e: ExpectedBill) => {
     const last = bills.find(b => b.id === e.lastBillId);
@@ -212,7 +224,7 @@ export default function Purchases() {
         rows.splice(at < 0 ? rows.length : Math.min(at, rows.length), 0, b);
         return { bills: rows };
       }),
-      commit: () => deleteEntity('bills', b.id),
+      commit: async () => { await deleteEntity('bills', b.id); },
     });
   }, [deleteEntity]);
 
@@ -380,8 +392,14 @@ export default function Purchases() {
           initialBill={editingBill}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
-            // F-8: the retry went through, so the form's job is done — close it like a saved save
+            // F-8: the entity write was re-sent (idempotently). On success resume the post-save steps
+            // (attachments, recurring) with the saved bill, then close.
             const saved = await retryLastSave();
+            if (saved && saved && typeof saved === 'object' && 'id' in saved) {
+              const input = pendingBillInput;
+              setPendingBillInput(null);
+              if (input) await finishBillSave(saved as { id: string }, input);
+            }
             if (saved) { setIsBillModalOpen(false); setEditingBill(undefined); }
           }}
           onDismissSaveFailure={dismissSaveFailure}
