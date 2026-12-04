@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
 import { historyFromDocuments } from '../reporting/taxCodeSuggestionHistory';
 import { getLocalDateISO } from '../../lib/utils';
@@ -33,6 +34,8 @@ export interface TaxCodeSuggestionPanelProps {
 
 export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, codes, onAccept }: TaxCodeSuggestionPanelProps) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  // the history is read from both lists, which load on demand
+  useLedgerCollections('bills', 'invoices');
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
 

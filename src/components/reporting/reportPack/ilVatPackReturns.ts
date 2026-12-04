@@ -46,6 +46,7 @@ export function ilVatPackReturns(input: {
     vendorCredits: equipped.vendorCredits as unknown as IlVatDocument[],
     startDate,
     endDate,
-    baseCurrency: workspace?.currency || 'USD',
+    // the books' own currency (none saved: the return's own rule), never an assumed USD
+    baseCurrency: workspace?.currency,
   }));
 }

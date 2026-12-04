@@ -135,8 +135,12 @@ describe('EU-E4: the label filter across report families', () => {
     ];
     useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: [] });
     const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
-    // the outflow row prints its figure in parentheses, so match on the figure's presence
-    const shows = (cents: number) => (content: string) => content.includes(expectedMoney(cents));
+    // the outflow row prints its figure in parentheses, so match on the figure's presence — on the innermost
+    // element whose whole text holds it: on KWD books the code and the figure are separate text pieces
+    const shows = (cents: number) => (_content: string, element: Element | null) => {
+      const figure = expectedMoney(cents);
+      return Boolean(element?.textContent?.includes(figure)) && ![...(element?.children || [])].some(child => child.textContent?.includes(figure));
+    };
     // inflows 500.00, outflows 350.00 (100 + 50 + 80 + 50 + 70 unlabelled)
     await waitFor(() => assert.ok(view.getAllByText(shows(50000)).length > 0, 'inflows 500.00'));
     assert.ok(view.getAllByText(shows(35000)).length > 0, 'outflows 350.00 with the unlabelled rent');

@@ -16065,6 +16065,7 @@
       "relatedTests": [
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/eu-c2-keyboard-review.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
