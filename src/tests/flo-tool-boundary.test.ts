@@ -10,9 +10,12 @@
  *      npx tsx -e "import fs from 'node:fs'; import { stepCommandNames } from './src/server/commands/sandboxStepCommands';
  *        const p='docs/security/flo-allowed-commands.json'; const f=JSON.parse(fs.readFileSync(p,'utf8'));
  *        f.commands=stepCommandNames(); fs.writeFileSync(p, JSON.stringify(f,null,2)+'\n');"
- * 2. Whole areas Flo must never touch stay out, including every command added to them later: who has
- *    access (members, roles, invites, sharing), keys and security settings, accounts and sign-in, period
- *    close, payroll, bank connections, webhooks and integrations, billing, support, and Flo's own memory.
+ * 2. What Flo must never do stays out, including commands added to those areas later: who has access
+ *    (members, roles, invites, sharing), keys and security settings, accounts and sign-in, webhooks, the
+ *    audit trail, deleting or restoring a whole company, unlocking a locked period, links sent to other
+ *    people, outright deletes, and Flo's own memory. Everything else that is ordinary work belongs with Flo
+ *    (owner, 4 Dec: "what's good it should be able to do, all of it"): FLO-15 opens the rest, and each
+ *    addition updates the locked list.
  * 3. The everyday book-keeping actions stay in, so Flo cannot quietly lose what it needs.
  * 4. Flo's runtime offer (draftableCommands) never goes beyond the locked list, for any role.
  */
@@ -26,14 +29,24 @@ import { draftableCommands } from '../server/services/assistantCatalog';
 
 const locked = (JSON.parse(fs.readFileSync(path.join(process.cwd(), 'docs/security/flo-allowed-commands.json'), 'utf8')) as { commands: string[] }).commands;
 
-/** Areas (the part of a command name before the dot) Flo must never draft in. */
-const NEVER_AREAS = [
-  'workspace', 'invite', 'groups', 'apikey', 'security', 'account', 'user', 'period', 'payroll', 'bank', 'webhook',
-  'integration', 'billing', 'support', 'assistant', 'portal', 'presence', 'auditlog', 'audit', 'stages',
-];
+/**
+ * Areas (the part of a command name before the dot) Flo must never draft in: who can get in and with what
+ * (accounts, sign-in, keys, two-step, sharing), outside connections that send data out, and the audit trail.
+ */
+const NEVER_AREAS = ['account', 'apikey', 'security', 'user', 'groups', 'invite', 'webhook', 'auditlog', 'presence', 'support'];
 
-/** Single actions in allowed areas that still stay out: they reach other people or delete outright. */
-const NEVER_COMMANDS = ['estimate.signlink', 'document.remove', 'record.delete'];
+/**
+ * Single actions that stay out: membership and roles, deleting or restoring a whole company, unlocking a
+ * locked period, links sent to other people, outright deletes, and Flo's own memory (a poisoned document
+ * must not be able to plant instructions in it).
+ */
+const NEVER_COMMANDS = [
+  'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole',
+  'workspace.apicreate', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
+  'workspace.retention', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
+  'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'portal.linkcreate', 'portal.linkrevoke',
+  'estimate.signlink', 'document.remove', 'record.delete', 'assistant.setmemory', 'assistant.forgetmemory', 'assistant.forgetremembered',
+];
 
 /** What Flo needs for everyday book-keeping. */
 const MUST_HAVE = [
@@ -51,7 +64,7 @@ test('Flo may draft exactly the locked list of actions (docs/security/flo-allowe
 
 test('areas Flo must never touch stay out, including commands added to them later', () => {
   const areas = new Set(commandRegistry.list().map(command => String(command.name).split('.')[0]));
-  for (const area of ['workspace', 'apikey', 'security', 'groups', 'invite', 'account', 'period', 'payroll']) {
+  for (const area of ['apikey', 'security', 'groups', 'invite', 'account', 'user', 'webhook']) {
     assert.ok(areas.has(area), `the registry still has the ${area} area (or this list needs updating)`);
   }
   for (const command of commandRegistry.list()) {
