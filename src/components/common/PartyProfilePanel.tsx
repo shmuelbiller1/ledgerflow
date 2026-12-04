@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { Combine, Mail, Pencil, Phone, StickyNote, Tag, UserRound } from 'lucide-react';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { addNote, MAX_NOTE_LENGTH, parseTags } from '../../lib/contacts';
 import { DELIVERY_METHODS, deliveryLabel, preferredDelivery } from '../../lib/delivery';
@@ -28,6 +29,27 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const user = useAuthStore(s => s.user);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const role = useCurrentRole();
+  // I-23: the tags used on the workspace's other customers and vendors, most used first; a suggestion adds
+  // one of them to the tags already typed (the field is a comma-separated list)
+  const customers = useLedgerStore(st => st.customers);
+  const vendors = useLedgerStore(st => st.vendors);
+  const tagSuggestions = React.useMemo(() => {
+    // any case counts as one tag, shown as first spelled
+    const counts = new Map<string, { tag: string; n: number }>();
+    for (const p of [...(customers || []), ...(vendors || [])]) {
+      for (const raw of p.tags || []) {
+        const tag = raw.trim();
+        if (!tag) continue;
+        const seen = counts.get(tag.toLocaleLowerCase());
+        if (seen) seen.n++; else counts.set(tag.toLocaleLowerCase(), { tag, n: 1 });
+      }
+    }
+    const own = new Set((party.tags || []).map(t => t.toLocaleLowerCase()));
+    const base = (party.tags || []).join(', ');
+    return [...counts.entries()].filter(([key]) => !own.has(key))
+      .sort((a, b) => b[1].n - a[1].n || a[1].tag.localeCompare(b[1].tag)).slice(0, 30)
+      .map(([, { tag }]) => (base ? `${base}, ${tag}` : tag));
+  }, [customers, vendors, party.tags]);
   const canEdit = role !== 'viewer';
   const canMerge = role === 'owner' || role === 'accountant';
   const [editing, setEditing] = useState(false);
@@ -98,7 +120,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
         <div>
           <dt className="text-[var(--muted)] font-semibold">Tags</dt>
           <dd>
-            <InlineEdit value={(party.tags || []).join(', ')} label={`Tags of ${party.name}`} placeholder="Add tags" canEdit={canEdit}
+            <InlineEdit value={(party.tags || []).join(', ')} label={`Tags of ${party.name}`} placeholder="Add tags" canEdit={canEdit} suggestions={tagSuggestions}
               display={(party.tags || []).length === 0 ? null : (
                 <span className="flex flex-wrap gap-1">
                   {(party.tags || []).map(t => (
