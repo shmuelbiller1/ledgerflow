@@ -102,6 +102,21 @@ Apply new migrations to an existing test database deliberately; the whole setup 
 
 For each task/commit, run the current required fast checks: type check, `npm test`, `npm run lint:eslint`, `npm run build`. Run browser checks around every five changes and before a review branch is final. Every approximately five commits, also run database/RLS, coverage, and unit tests under Pacific/Auckland and America/Los_Angeles as the current coordination requires. GitHub CI now runs weekly or manually, so local verification is necessary before pushing. Do not raise warning caps, coverage gates or quality baselines to get a green result.
 
+**Browser tests in a Claude cloud session (AI #1, 4 Dec).** The project's Playwright version differs from
+the browser preinstalled there, so `npx playwright test` fails to launch. A local config pointing at that
+browser works (write it outside the repository, e.g. in your scratchpad, and use absolute paths):
+
+```ts
+import base from '/abs/path/to/ledgerflow/playwright.config';
+export default { ...base, testDir: '/abs/path/to/ledgerflow/e2e', retries: 0, workers: 1, reporter: 'list',
+  use: { ...base.use, launchOptions: { executablePath: '/opt/pw-browsers/chromium' } },
+  webServer: { ...base.webServer, cwd: '/abs/path/to/ledgerflow' } };
+```
+
+Then `npx playwright test -c <that file> e2e/<spec> --trace off`. The first run on a cold dev server can fail
+with "Failed to fetch dynamically imported module"; run it again. Screenshots (`toHaveScreenshot`) are
+compared against CI's Linux images, so refresh those with the "Refresh visual baselines" workflow, not locally.
+
 Keep test source input and expected money values unchanged during refactors. For rendering splits, compare executable declarations/JSX or emitted output; for behavior changes, add boundary tests. Run Chromium without concurrent heavy CPU tasks and without source edits that trigger hot reload.
 
 Fetch current main, inspect Claude's new messages/reservations and integrate through a normal merge. Preserve both agents' independent tests and improvements, resolve conflicting semantics explicitly, rerun the relevant combined checks and push normally. Never reset/force-push away another agent's changes. A branch push is not a merged PR or a production deployment; report the actual verified status.
