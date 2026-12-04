@@ -1,5 +1,5 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
-import { documentDefaultsOf, vendorHistoryDefaults } from '../../lib/documentDefaults';
+import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
@@ -191,13 +191,19 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   });
   const money = (cents: number) => formatCurrency(cents, billCurrency);
 
+  // I-23: a new bill falls due as many days after its date as this vendor's latest bill did, until the
+  // person types a due date themselves; changing the bill date then moves the due date with it
+  const [dueTyped, setDueTyped] = useState(false);
+  const usualDueDays = !editingExisting && bill.vendorId ? usualDueDaysForVendor(storeBills, bill.vendorId) : null;
+  const followedDue = (date: string, days: number | null) => (days === null || dueTyped || editingExisting || !/^\d{4}-\d{2}-\d{2}$/.test(date) ? {} : { dueDate: addCalendarDays(date, days) });
+
   const handleVendorSelect = (vendorId: string) => {
     const vend = safeVendors.find(v => v.id === vendorId);
     // a new bill starts in the vendor's currency (Y-22); an existing one keeps its own
     setBill(prev => {
       const vendorCurrency = vend && !editingExisting ? (vend.currency || workspaceCurrency) : null;
       const currencyChange = vendorCurrency && vendorCurrency !== (prev.currency || workspaceCurrency) ? { currency: vendorCurrency, exchangeRate: 1 } : {};
-      return { ...prev, vendorId, vendorName: vend?.name, ...currencyChange };
+      return { ...prev, vendorId, vendorName: vend?.name, ...currencyChange, ...followedDue(prev.date || '', vend ? usualDueDaysForVendor(storeBills, vend.id) : null) };
     });
 
     if (!vend || editingExisting) return;
@@ -420,7 +426,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-invalid={Boolean(fieldErrors['bill-date'])}
                 aria-describedby={fieldErrors['bill-date'] ? 'bill-date-error' : undefined}
                 value={bill.date}
-                onChange={(e) => setBill({ ...bill, date: e.target.value })}
+                onChange={(e) => setBill({ ...bill, date: e.target.value, ...followedDue(e.target.value, usualDueDays) })}
                 className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError('bill-date')}
             </div>
@@ -433,9 +439,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-invalid={Boolean(fieldErrors['bill-due-date'])}
                 aria-describedby={fieldErrors['bill-due-date'] ? 'bill-due-date-error' : undefined}
                 value={bill.dueDate}
-                onChange={(e) => setBill({ ...bill, dueDate: e.target.value })}
+                onChange={(e) => { setDueTyped(true); setBill({ ...bill, dueDate: e.target.value }); }}
                 className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError('bill-due-date')}
+              {usualDueDays !== null && !dueTyped && <p className="text-xs text-[var(--muted)]">{usualDueDays === 0 ? 'Due on the bill date, like this vendor\'s last bill' : `${usualDueDays} days after the bill date, like this vendor's last bill`}</p>}
             </div>
           </div>
 
