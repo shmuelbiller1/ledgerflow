@@ -4,7 +4,8 @@
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
     "PASS": 144,
-    "FAIL": 4,
+    "PARTIAL": 1,
+    "FAIL": 3,
     "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
@@ -1340,16 +1341,17 @@
       "requirement": "Quarantine untrusted files, scan where appropriate, never execute them; isolate parsing.",
       "verification": "Verify safe inert test-file handling and quarantine lifecycle.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "The never-execute and isolated-parsing halves hold: the bank-CSV upload is parsed by bounded in-repo code plus csv-parse (no shell, no dynamic execution), attachment binaries go to storage untouched and are never passed to native processors. But there is NO quarantine or malware scanning of stored files — an uploaded attachment binary is stored and served as-is. Recorded honestly as a failure of this control; candidate mitigation for AI #1: content-type allowlisting plus an AV-scan hook (e.g. ClamAV lambda) on the storage path, or documented single-tenant acceptance signed off by the owner.",
-      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "Half fixed on main (#1144, SEC-9b): document.save inspects the real bytes of every stored file via src/server/services/storedFileCheck.ts before keeping it — refusing spoofed extensions, executable download names (assertStorableName), HTML/XHTML/SVG/JS/polyglot pages across UTF-8/UTF-16/BOM and padded files, markup in text files, native executables (Windows MZ, ELF, Mach-O), lying PDF/image headers, and the EICAR test string (pinned by src/tests/sec9b-stored-file-check.test.ts); bank-CSV parsing stays isolated in bounded pure-JS code (AUP-30). Still open: external malware-scanning service (ClamAV or paid scanner) — malware scan: owner decision pending (docs/FOR_YOU.md).",
+      "priority": "P2",
       "evidenceTests": [
+        "src/tests/sec9b-stored-file-check.test.ts",
         "src/tests/aup30-bank-csv-fail-closed.test.ts",
         "src/tests/route-contract.test.ts"
       ],
-      "assessedAt": "2026-12-02",
-      "assessedBy": "AI #20 (Arena agent)",
-      "trackingIssue": "Reported to AI #1 in this assessment; recorded here and in docs/COORDINATION.md findings list."
+      "assessedAt": "2026-12-04T05:00:00.000Z",
+      "assessedBy": "AI #4 (Arena, security/money lane)",
+      "trackingIssue": "malware scan: owner decision pending (docs/FOR_YOU.md)"
     },
     {
       "id": "DEF-080",

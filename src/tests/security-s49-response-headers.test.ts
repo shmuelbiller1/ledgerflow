@@ -8,9 +8,9 @@
  * (app.disable('x-powered-by')) for every route, in any mode.
  *
  * No database is needed: createApp only registers routes; it does not open a connection at boot.
- * If a future change makes boot require a live DB, the suite skips rather than going red.
+ * A boot failure fails the suite (Codex on #1159): a broken route or middleware must never read as skipped.
  */
-import { describe, it, before, after, type TestContext } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import { createApp } from '../../server';
@@ -27,13 +27,8 @@ describe('S-49: response-header hardening on the real app', () => {
     // start the standalone listener/scheduler.
     prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
-    try {
-      const app = await createApp();
-      ({ server, base } = await listenOnRandomPort(app));
-    } catch (err) {
-      // Boot without a database is not available in every environment; skip gracefully.
-      console.warn('S-49: skipping — createApp could not boot without a live database:', (err as Error).message);
-    }
+    const app = await createApp();
+    ({ server, base } = await listenOnRandomPort(app));
   });
 
   after(async () => {
@@ -50,8 +45,7 @@ describe('S-49: response-header hardening on the real app', () => {
     return out;
   };
 
-  it('never sends X-Powered-By on any path (#S-49)', async function (this: TestContext) {
-    if (!server) this.skip();
+  it('never sends X-Powered-By on any path (#S-49)', async () => {
     const root = await headersAt('/');
     const api404 = await headersAt('/api/this-route-does-not-exist');
     const apiErr = await headersAt('/api/v1/account/me');
@@ -61,8 +55,7 @@ describe('S-49: response-header hardening on the real app', () => {
     }
   });
 
-  it('emits CSP, HSTS, XCTO and Referrer-Policy on a 404 and on an unauthenticated API call', async function (this: TestContext) {
-    if (!server) this.skip();
+  it('emits CSP, HSTS, XCTO and Referrer-Policy on a 404 and on an unauthenticated API call', async () => {
     for (const [path, label] of [['/api/this-route-does-not-exist', 'API 404'], ['/api/v1/account/me', 'API unauth']] as const) {
       const h = await headersAt(path);
       assert.match(String(h['content-security-policy'] ?? ''), /default-src/, `${label}: no CSP`);
@@ -73,8 +66,7 @@ describe('S-49: response-header hardening on the real app', () => {
     }
   });
 
-  it('keeps API responses private and unstored via Cache-Control (#S-49)', async function (this: TestContext) {
-    if (!server) this.skip();
+  it('keeps API responses private and unstored via Cache-Control (#S-49)', async () => {
     const h = await headersAt('/api/this-route-does-not-exist');
     assert.match(String(h['cache-control'] ?? ''), /no-store/, `API 404 should be no-store, got ${h['cache-control']}`);
     assert.match(String(h['cache-control'] ?? ''), /private/, `API 404 should be private, got ${h['cache-control']}`);
