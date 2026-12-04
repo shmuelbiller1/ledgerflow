@@ -6,9 +6,10 @@ import { stubFetch } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import BillModal from '../components/purchases/BillModal';
 import { addCalendarDays, usualDueDaysForVendor } from '../lib/documentDefaults';
+import { draftKey } from '../hooks/useFormDraft';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
@@ -54,6 +55,7 @@ describe('Bill dialog', () => {
   const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
   beforeEach(() => {
+    localStorage.clear();
     stubFetch(404);
     useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD' } as Workspace] });
     useLedgerStore.setState({ bills: [bill('old', 'v1', '2026-10-01', '2026-10-31')], transactions: [], taxRates: [] });
@@ -93,5 +95,38 @@ describe('Bill dialog', () => {
     open({ id: 'b9', vendorId: 'v1', vendorName: 'Paper Co', date: '2026-11-01', dueDate: '2026-11-05', status: 'pending', splits: [] } as Partial<Bill>);
     fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-11-02' } });
     assert.equal(value('Due Date'), '2026-11-05');
+  });
+  test('a bill opened from a purchase order for the vendor is already due like their last bill (Codex on #1165)', () => {
+    open({ vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-04', splits: [] } as Partial<Bill>);
+    assert.equal(value('Due Date'), '2027-01-03');
+    assert.ok(screen.getByText("30 days after the bill date, like this vendor's last bill"));
+  });
+
+  test('a due date the caller gave counts as chosen: it stays when the bill date changes, and no hint claims otherwise', () => {
+    open({ vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-04', dueDate: '2026-12-20', splits: [] } as Partial<Bill>);
+    assert.equal(value('Due Date'), '2026-12-20');
+    assert.equal(screen.queryByText(/like this vendor's last bill/), null);
+    fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-12-10' } });
+    assert.equal(value('Due Date'), '2026-12-20');
+  });
+
+  const plant = (value: Record<string, unknown>) => localStorage.setItem(draftKey('bill', 'w1'), JSON.stringify({ savedAt: Date.now(), value }));
+  const draftBill = { vendorId: 'v1', vendorName: 'Paper Co', date: '2026-12-04', dueDate: '2026-12-25', status: 'pending', amountCents: 0 };
+
+  test('a restored draft keeps a due date the person typed (Codex on #1165)', async () => {
+    plant({ bill: draftBill, splits: [], memo: '', repeat: '', dueTyped: true });
+    open();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Continue' })); });
+    assert.equal(value('Due Date'), '2026-12-25');
+    fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-12-10' } });
+    assert.equal(value('Due Date'), '2026-12-25');
+  });
+
+  test('a draft saved before the flag existed is treated as chosen too', async () => {
+    plant({ bill: draftBill, splits: [], memo: '', repeat: '' });
+    open();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Continue' })); });
+    fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-12-10' } });
+    assert.equal(value('Due Date'), '2026-12-25');
   });
 });
