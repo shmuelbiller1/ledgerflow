@@ -14,7 +14,7 @@ import CashFlowView from '../components/ledger/CashFlowView';
 import ARAgingReportView from '../components/reporting/ARAgingReportView';
 import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
 import { scopeDocumentsToLabel, scopeTaxReturnDocuments } from '../lib/reportLabelScope';
-import { buildTaxReturn, type TaxableDocument } from '../lib/taxReturnDocs';
+import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
 import { documentEntityLabels } from '../lib/tax/ilVatReturn';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -135,6 +135,30 @@ describe('EU-E4: the label filter across report families', () => {
     assert.equal(scoped.items?.length, 1);
     assert.deepEqual(documentEntityLabels(scoped), { world: 'entity/sub', location: 'Haifa' });
     assert.equal(calculateDocumentTax(scoped), 1_800);
+  });
+
+  test('EU-E4 tax return: prices saved as excluding tax are not read as including it by the older flag (Codex P2 on #1160)', () => {
+    // the forms save taxInclusive: true either way; pricesIncludeTax: false says the 100.00 lines are before tax
+    const bill = { id: 'b-excl', amountCents: 23_000, taxAmountCents: 3_000, taxVersion: 2, pricesIncludeTax: false, taxInclusive: true,
+      splits: [{ ...line('exp', 10_000, 'Tel Aviv'), taxRate: 20 }, { ...line('exp', 10_000, 'Haifa'), taxRate: 10 }] };
+    const scoped = scopeTaxReturnDocuments({ invoices: [], bills: [bill], creditNotes: [], vendorCredits: [] }, { dimensionId: 'location', value: 'Tel Aviv' }).bills[0];
+    assert.deepEqual([calculateDocumentNet(scoped), calculateDocumentTax(scoped)], [10_000, 2_000]);
+  });
+
+  test('EU-E4 tax return: the parts of a two-part tax code add back up across labels too (Codex P2 on #1160)', () => {
+    // 2 units of tax, 1 for each part, on two equally labelled lines
+    const invoice = { id: 'i-parts', status: 'sent', date: '2026-03-02', amountCents: 202, taxAmountCents: 2, taxVersion: 2,
+      taxBreakdown: [{ name: 'GST', rate: 1, taxCents: 1 }, { name: 'PST', rate: 1, taxCents: 1 }],
+      items: [{ ...line('rev', 100, 'Tel Aviv'), taxRate: 1 }, { ...line('rev', 100, 'Haifa'), taxRate: 1 }] };
+    const rows = (value: string | null) => {
+      const scoped = scopeTaxReturnDocuments({ invoices: [invoice], bills: [], creditNotes: [], vendorCredits: [] }, value ? { dimensionId: 'location', value } : null);
+      return taxByRate({ invoices: scoped.invoices as TaxableDocument[], bills: [], startDate: '2026-01-01', endDate: '2026-12-31' });
+    };
+    const taxOf = (list: ReturnType<typeof rows>, name: string) => list.find(r => r.name === name)?.salesTaxCents ?? 0;
+    for (const name of ['GST', 'PST']) {
+      assert.equal(taxOf(rows('Tel Aviv'), name) + taxOf(rows('Haifa'), name), taxOf(rows(null), name), `${name} reconciles`);
+    }
+    assert.equal(taxOf(rows('Tel Aviv'), 'GST') + taxOf(rows('Tel Aviv'), 'PST'), 1, 'each label keeps its own tax');
   });
 
   test('EU-E4 cash flow: Location = Tel Aviv leaves only its movements', async () => {

@@ -141,7 +141,8 @@ function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, no
   const matched = lines.filter(matches);
   if (!matched.length) return null;
   if (matched.length === lines.length) return { split: null };
-  const inclusive = Boolean(doc.pricesIncludeTax || doc.taxInclusive);
+  // the explicit flag wins; the older one only when it is absent (the forms save taxInclusive either way) — Codex on #1160
+  const inclusive = doc.pricesIncludeTax ?? Boolean(doc.taxInclusive);
   const parts = lines.map(l => {
     const amount = Number(l.amountCents) || 0;
     const rate = normalizeTaxRate(l.taxRate ?? doc.taxRate);
@@ -183,15 +184,40 @@ function allocate<T extends AllocatableDocument>(doc: T, split: LabelSplit, line
     taxAmountCents: share.tax,
     discountCents: 0,
     ...(doc.selfAssessedTaxCents ? { selfAssessedTaxCents: coveredPart(doc.selfAssessedTaxCents, split.taxWeights, split.covered) } : {}),
-    ...(doc.taxBreakdown ? { taxBreakdown: splitBreakdown(doc.taxBreakdown, share.tax) } : {}),
+    ...(doc.taxBreakdown ? { taxBreakdown: labelBreakdown(doc.taxBreakdown, calculateDocumentTax(doc), split) } : {}),
   };
 }
 
-/** The tax parts of a two-part code, re-split so they add up to the label's tax exactly. */
-const splitBreakdown = (parts: Array<{ name: string; rate: number; taxCents: number }>, tax: number) => {
-  const shares = splitWhole(tax, parts.map(p => p.taxCents));
-  return parts.map((part, i) => ({ ...part, taxCents: shares[i] }));
-};
+/**
+ * The parts of a two-part code ("GST 5%", "PST 7%") for one label, so that both the labels and the parts reconcile
+ * (Codex on #1160): the document's tax is laid out as a grid of whole minor units — one row per label value, one
+ * column per part — whose rows add up to each value's tax and whose columns add up to each part's tax as the
+ * whole document shows it (taxByRate's own split). The label's parts are the sum of the rows it covers.
+ */
+function labelBreakdown(parts: Array<{ name: string; rate: number; taxCents: number }>, docTax: number, split: LabelSplit) {
+  const rows = splitWhole(docTax, split.taxWeights);
+  const columns = splitWhole(docTax, parts.map(p => Math.abs(p.taxCents || 0)));
+  const room = [...rows];
+  const grid = rows.map(() => parts.map(() => 0));
+  columns.forEach((column, j) => {
+    // the last part takes what each row still has room for, so every row adds up exactly
+    if (j === columns.length - 1) { room.forEach((left, i) => { grid[i][j] = left; }); return; }
+    const ideal = rows.map(row => (docTax !== 0 ? (row * column) / docTax : 0));
+    const cells = ideal.map((x, i) => Math.min(Math.floor(x), room[i]));
+    let left = column - cells.reduce((a, b) => a + b, 0);
+    const order = ideal.map((x, i) => ({ i, frac: x - Math.floor(x) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+    while (left > 0) {
+      let placed = false;
+      for (const { i } of order) {
+        if (left <= 0) break;
+        if (cells[i] < room[i]) { cells[i] += 1; left -= 1; placed = true; }
+      }
+      if (!placed) break;
+    }
+    cells.forEach((cell, i) => { grid[i][j] = cell; room[i] -= cell; });
+  });
+  return parts.map((part, j) => ({ ...part, taxCents: grid.reduce((sum, row, i) => sum + (split.covered[i] ? row[j] : 0), 0) }));
+}
 
 /**
  * EU-E4: the tax families' four lists at once — invoices and bills by their own lines, and a credit note
