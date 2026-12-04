@@ -1,23 +1,27 @@
 import { test, expect } from '@playwright/test';
-import { installSmallSample } from './helpers/sampleFixture';
+import { mountScreen, type FixtureUser } from './helpers/browserMount';
 import { seedDemoWorkspace } from './helpers/demoWorkspaceSeeder';
 
 // EU-C2: fifty guesses in To review, accepted with the keyboard only — J/K move, A accepts and moves on,
 // C and L are there to change the account and set a label (the unit test covers what those choices file).
+// Signed-in books with the request boundary stubbed: the sample company sends nothing to a server, and
+// accepting a guess is a server write (POST /api/v1/transactions/batch), so the sample cannot accept it.
+const WORKSPACE = 'eu-c2-books';
+const USER: FixtureUser = { uid: 'eu-c2-owner', email: 'owner@example.test', displayName: 'EU-C2 Owner' };
+
 test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('isGuest', 'true');
-    localStorage.setItem('has_seen_onboarding', 'true');
-    localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
-  });
-  const books = seedDemoWorkspace('guest');
-  const guesses = Array.from({ length: 50 }, (_, i) => ({
-    id: `tx_guess_${i}_guest`,
-    uid: 'usr_demo',
-    workspaceId: 'guest',
+  test.setTimeout(90_000);
+  const books = seedDemoWorkspace(WORKSPACE);
+  // fifty different merchants: the merchant is the payee's first word, and an accepted guess becomes history
+  // for the same merchant, so shared words would move the other guesses out of this list as they are accepted
+  const merchants = 'Acorn Birch Cobalt Dahlia Ember Falcon Garnet Harbor Indigo Juniper Kestrel Lantern Meadow Nectar Orchid Pebble Quartz Raven Saffron Thistle Umber Velvet Willow Yarrow Zephyr Amber Bramble Cedar Drift Fennel Glacier Hazel Iris Jasper Kelp Lotus Maple Nimbus Opal Prism Quill Russet Sable Tundra Ursa Vesper Wren Xenon Yonder Zinnia'.split(' ');
+  const guesses = merchants.map((merchant, i) => ({
+    id: `tx_guess_${i}`,
+    uid: USER.uid,
+    workspaceId: WORKSPACE,
     date: '2026-10-01',
-    description: `Corner ${i} lunch`,
-    payee: `Corner ${i}`,
+    description: merchant,
+    payee: merchant,
     totalAmountCents: 1500,
     currency: 'USD',
     status: 'draft',
@@ -28,14 +32,23 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
       { accountId: books.accounts[0].id, accountName: books.accounts[0].name, amountCents: -1500 },
     ],
   }));
-  await installSmallSample(page, false, {
-    transactions: Object.fromEntries([...books.transactions, ...guesses].map(row => [row.id, row])),
+  const batches: unknown[] = [];
+  await mountScreen(page, {
+    fixture: 'eu-c2-inbox-fixture',
+    title: 'EU-C2 inbox',
+    heading: 'To review',
+    user: USER,
+    screen: '/src/components/ledger/InboxView.tsx',
+    workspace: { id: WORKSPACE, name: 'EU-C2 Books', currency: 'USD' },
+    collections: { accounts: books.accounts, transactions: [...books.transactions, ...guesses] },
+    loaded: { accounts: true, transactions: true },
+    // the batch save answers as the server does: applied, nothing to add
+    api: ({ url, method, body }) => {
+      if (method === 'POST' && url.includes('/api/v1/transactions/batch')) batches.push(body);
+      return {};
+    },
   });
-  // The sample company has no live server: the batch save answers 200 and the inbox patches its own
-  // rows, the same shape the unit test drives through a mocked fetch.
-  await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
 
-  await page.goto('/#inbox');
   const rows = page.locator('[data-review-row]');
   await expect(rows).toHaveCount(50, { timeout: 20_000 });
 
@@ -46,4 +59,5 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
     await expect(rows).toHaveCount(remaining - 1);
   }
   await expect(page.getByRole('heading', { name: 'Inbox Zero' })).toBeVisible();
+  expect(batches).toHaveLength(50);
 });
