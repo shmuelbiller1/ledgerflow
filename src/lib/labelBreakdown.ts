@@ -1,0 +1,58 @@
+/**
+ * D-56: the label breakdown chart, linked to the P&L — net income (with its income and costs) for each value of
+ * a label (Property, Project, Location…), from the server's Profit by label answer, and for each value a link that
+ * opens the P&L for the same period filtered to that value (the P&L's own AU-2 label filter).
+ *
+ * Read-only reshaping: the figures are the report's columns as the server sent them.
+ */
+import { UNASSIGNED } from '../server/reports/byLabel';
+import { reportStateToParams } from './reportPermalink';
+
+export interface LabelColumnFigures { value: string; income: number; cogs: number; expense: number; netIncome: number }
+
+export interface LabelBreakdownRow {
+  id: string;
+  label: string;
+  /** the label value the lines carry; '' for the lines without one */
+  value: string;
+  income: number;
+  /** cost of goods sold plus expenses */
+  costs: number;
+  net: number;
+  [key: string]: string | number;
+}
+
+/** One chart row per value, in the report's order (the lines without a value last, as the report puts them). */
+export function labelBreakdownRows(columns: LabelColumnFigures[], valueName: (value: string) => string, unassignedName: string): LabelBreakdownRow[] {
+  return columns.map(column => {
+    const unassigned = column.value === UNASSIGNED;
+    return {
+      id: unassigned ? '__unassigned__' : `value:${column.value}`,
+      label: unassigned ? unassignedName : valueName(column.value),
+      value: unassigned ? '' : column.value,
+      income: column.income,
+      costs: column.cogs + column.expense,
+      net: column.netIncome,
+    };
+  });
+}
+
+/** URL keys the P&L reads its label filter from when it opens (`plLabelFilterFromParams`). */
+export const PL_LABEL_PARAM = 'plLabel';
+export const PL_LABEL_VALUE_PARAM = 'plLabelValue';
+
+/** The address of the P&L for `startDate`–`endDate`, filtered to one value of a label. */
+export function plLabelLink(filter: { dimensionId: string; value: string }, startDate: string, endDate: string): string {
+  const params = reportStateToParams({ report: 'pnl', year: Number(endDate.slice(0, 4)), timeframe: 'month', quarter: 0, month: Number(endDate.slice(5, 7)) - 1, compare: 'none', startDate, endDate });
+  params.set(PL_LABEL_PARAM, filter.dimensionId);
+  params.set(PL_LABEL_VALUE_PARAM, filter.value);
+  return `?${params.toString()}#reports`;
+}
+
+/** The label filter a link asked the P&L for, or null (only on a P&L link, and only with both parts). */
+export function plLabelFilterFromParams(params: URLSearchParams): { dimensionId: string; value: string } | null {
+  if (params.get('report') !== 'pnl') return null;
+  const dimensionId = (params.get(PL_LABEL_PARAM) || '').trim();
+  const value = (params.get(PL_LABEL_VALUE_PARAM) || '').trim();
+  return dimensionId && value ? { dimensionId, value } : null;
+}
