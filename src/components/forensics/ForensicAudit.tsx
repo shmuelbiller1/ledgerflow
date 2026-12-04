@@ -18,6 +18,7 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand } from '../../lib/runCommand';
+import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 
 
 type Anomaly = { id: string; description: string; amountCents: number; reason: string };
@@ -181,22 +182,22 @@ const ForensicAudit = React.memo(() => {
                  {({rows,hidden}) =>
                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={rows}>
-                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
                        <XAxis 
                          dataKey="digit" 
                          axisLine={false} 
                          tickLine={false} 
-                         tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: 700 }}
+                         tick={{ ...chartTick, fontSize: 10, fontWeight: 700 }}
                        />
                        <YAxis 
                          axisLine={false} 
                          tickLine={false} 
-                         tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: 700 }}
+                         tick={{ ...chartTick, fontSize: 10, fontWeight: 700 }}
                          tickFormatter={(val) => `${val}%`}
                        />
                        <Tooltip content={<ChartTooltip series={[{key:'ideal',name:'Ideal Pattern',unit:'percent'},{key:'actual',name:'Your Ledger',unit:'percent'}]} />} />
-                       <Bar hide={hidden.has('ideal')} dataKey="ideal" name="Ideal Pattern" fill="rgba(255,255,255,0.1)" radius={[4, 4, 0, 0]} />
-                       <Bar hide={hidden.has('actual')} dataKey="actual" name="Your Ledger" fill="#A8C7FA" radius={[4, 4, 0, 0]} />
+                       <Bar hide={hidden.has('ideal')} dataKey="ideal" name="Ideal Pattern" fill={chartColor(7)} fillOpacity={0.45} radius={[4, 4, 0, 0]} />
+                       <Bar hide={hidden.has('actual')} dataKey="actual" name="Your Ledger" fill={chartColor(0)} radius={[4, 4, 0, 0]} />
                     </BarChart>
                  </ResponsiveContainer>}
                  </ChartFrame>

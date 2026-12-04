@@ -35,6 +35,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
+import ProfitAndLossTrend from './ProfitAndLossTrend';
+import { plLabelFilterFromParams } from '../../lib/labelBreakdown';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -71,12 +73,15 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [showPercent, setShowPercent] = useState(false);
   const allTransactions = useLedgerStore(s => s.transactions);
   // AU-2: an optional label (e.g. location = Tel Aviv); only the lines carrying it count
-  const [labelDimension, setLabelDimension] = useState('');
-  const [labelValue, setLabelValue] = useState('');
+  // D-56: a link from the label breakdown chart opens the P&L already filtered to one value
+  const [linkedLabel] = useState(() => (typeof window === 'undefined' ? null : plLabelFilterFromParams(new URLSearchParams(window.location.search))));
+  const [labelDimension, setLabelDimension] = useState(linkedLabel?.dimensionId || '');
+  const [labelValue, setLabelValue] = useState(linkedLabel?.value || '');
   const labelFilter = useMemo(() => (labelDimension && labelValue.trim() ? { dimensionId: labelDimension, value: labelValue.trim() } : null), [labelDimension, labelValue]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter)), [allTransactions, labelFilter]);
   const accounts = useLedgerStore(s => s.accounts);
+  const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   useLedgerCollections('budgets'); // R-2: "compare to budget"
   const budgets = useLedgerStore(s => s.budgets);
   const [compareTo, setCompareTo] = useState<'previous' | 'budget'>('previous');
@@ -584,6 +589,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         totalData={data} previousTotalData={prevData} totalAuthoritative={useServer}
         formatMoney={formatCurrency} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
         onDrillDown={(accountName, selectedTransactions) => drill({ accountName, transactions: selectedTransactions })} />}
+      {/* D-53: the month trend, accrual and unfiltered only (its month columns carry no label filter) */}
+      {basis === 'accrual' && !labelFilter && <ProfitAndLossTrend accounts={accounts} transactions={transactions} endDate={dateRange.end}
+        currency={workspaceCurrency} onPeriodChange={setDateRange} />}
       {/* Detail Core */}
       {(!columnsActive || basis === 'cash') && (
       <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative">

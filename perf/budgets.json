@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "comment": "Nightly speed budgets (F-38) and the built-bundle budgets (D-27) checked by scripts/check-perf-budgets.mjs. Exceeding any bundle budget fails CI's production-build job; the latency budgets are measured by the load-test jobs.",
+  "comment": "Nightly speed budgets (F-38) and the built-bundle budgets (D-27) checked by scripts/check-perf-budgets.mjs. Exceeding any bundle budget fails CI's production-build job; the latency budgets are measured by the load-test jobs. D-60: screens holds the 20 main screens — tab is the address (/#tab), heading the level-1 heading the timing waits for (none: the first level-1 heading in #main-content); e2e/screen-speed.spec.ts warms each screen once on the dev server, times a fresh load to that heading, and prints a CI warning (never a failure) when it is over firstRenderMs.",
   "budgets": {
     "bundle": {
       "comment": "Gzip KB measured from dist/ after `npm run build`. Budgets carry headroom above the 2026-11-19 build on main: first load 327.0, every JS chunk 3007.8, every CSS file 34.8, largest single chunk 263.6 (the lazy Excel reader). firstLoad is the bytes dist/index.html itself references, not a stopwatch. 3 Dec 2026: totalJs 3200 → 3300 for A-286 (the assistant in Hebrew, a 7.3 KB lazy chunk) with every lazy chunk at 3201.6; first load unchanged at 329.5.",
@@ -14,15 +14,26 @@
     "balanceSheet": { "p50Ms": 600, "p95Ms": 1500, "report": "balance-sheet" },
     "search": { "p50Ms": 200, "p95Ms": 500 },
     "screens": {
-      "overview": { "firstRenderMs": 800 },
-      "transactions": { "firstRenderMs": 600 },
-      "sales": { "firstRenderMs": 600 },
-      "purchases": { "firstRenderMs": 600 },
-      "reports": { "firstRenderMs": 600 },
-      "banking": { "firstRenderMs": 500 },
-      "reconciliation": { "firstRenderMs": 800 },
-      "monthEndClose": { "firstRenderMs": 600 },
-      "settings": { "firstRenderMs": 400 }
+      "overview": { "firstRenderMs": 800, "tab": "dashboard", "heading": "Dashboard" },
+      "transactions": { "firstRenderMs": 600, "tab": "transactions", "heading": "Journal Entries" },
+      "sales": { "firstRenderMs": 600, "tab": "sales", "heading": "Sales" },
+      "purchases": { "firstRenderMs": 600, "tab": "purchases", "heading": "Purchases & AP" },
+      "reports": { "firstRenderMs": 600, "tab": "reports", "heading": "Reports" },
+      "banking": { "firstRenderMs": 500, "tab": "banking", "heading": "Bank & Institution Connections" },
+      "reconciliation": { "firstRenderMs": 800, "tab": "reconciliation" },
+      "monthEndClose": { "firstRenderMs": 600, "tab": "month-end-close", "heading": "Month-End Close" },
+      "settings": { "firstRenderMs": 400, "tab": "settings", "heading": "Settings" },
+      "generalLedger": { "firstRenderMs": 600, "tab": "general-ledger", "heading": "General Ledger" },
+      "statement": { "firstRenderMs": 600, "tab": "statement", "heading": "Account Statement" },
+      "payments": { "firstRenderMs": 600, "tab": "payments", "heading": "Payments Register" },
+      "estimates": { "firstRenderMs": 600, "tab": "estimates", "heading": "Estimates & Quotes" },
+      "creditNotes": { "firstRenderMs": 600, "tab": "credit-notes", "heading": "Credit Notes & Vendor Credits" },
+      "purchaseOrders": { "firstRenderMs": 600, "tab": "purchase-orders", "heading": "Purchase orders" },
+      "inventory": { "firstRenderMs": 600, "tab": "inventory", "heading": "Inventory" },
+      "projects": { "firstRenderMs": 600, "tab": "projects", "heading": "Project & Initiative Tracking" },
+      "budgets": { "firstRenderMs": 600, "tab": "budgets", "heading": "Budget Protocol" },
+      "fixedAssets": { "firstRenderMs": 600, "tab": "assets", "heading": "Fixed Asset Register" },
+      "taxes": { "firstRenderMs": 600, "tab": "taxes", "heading": "Tax Reserve Estimator" }
     }
   }
 }
