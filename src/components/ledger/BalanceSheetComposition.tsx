@@ -7,6 +7,7 @@ import { chartColor } from '../../lib/chartPalette';
 import { formatCurrency } from '../../lib/utils';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
 import { fill, useReportText } from '../reporting/useReportText';
+import { useReportDates } from '../reporting/useReportDates';
 
 /** the categories the app's own charts of accounts use, translated; any other category shows as saved */
 function categoryLabel(reportText: ReturnType<typeof useReportText>, category: string): string {
@@ -49,6 +50,7 @@ export default function BalanceSheetComposition(props: BalanceSheetCompositionPr
 
 function Composition({ data, accounts, asOfDate, currency }: BalanceSheetCompositionProps) {
   const reportText = useReportText();
+  const reportDates = useReportDates();
   const composition = useMemo(() => balanceSheetComposition(data, accounts), [data, accounts]);
   const label = (category: string) => categoryLabel(reportText, category);
   const sides = [
@@ -57,7 +59,7 @@ function Composition({ data, accounts, asOfDate, currency }: BalanceSheetComposi
   ];
   return (
     <div className="p-4 pt-0 space-y-3">
-      <p className="text-sm text-[var(--muted)]">{fill(reportText('r.bs-composition-help', 'Balances on {date} grouped by account category, the same figures as the statement. Open Table for the exact amounts.'), { date: asOfDate })}</p>
+      <p className="text-sm text-[var(--muted)]">{fill(reportText('r.bs-composition-help', 'Balances on {date} grouped by account category, the same figures as the statement. Open Table for the exact amounts.'), { date: reportDates.dateText(asOfDate) })}</p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {sides.map(side => <Side key={side.id} {...side} label={label} currency={currency} />)}
       </div>
