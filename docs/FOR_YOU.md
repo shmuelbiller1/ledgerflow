@@ -12,6 +12,7 @@ Last updated: 2026-12-03.
 ## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
+- **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
