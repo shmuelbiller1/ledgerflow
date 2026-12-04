@@ -14,8 +14,11 @@ export interface InlineEditProps {
   onSave: (next: string | number) => Promise<unknown> | unknown;
   kind?: InlineKind;
   options?: Array<{ value: string; label: string }>;
-  /** I-23: values offered while typing (see suggestionsFrom). */
-  suggestions?: string[];
+  /**
+   * I-23: values offered while typing (see suggestionsFrom). A function gets what is typed so far, for a field
+   * whose options depend on it (a comma-separated list completes its last item and keeps the others).
+   */
+  suggestions?: string[] | ((draft: string) => string[]);
   /** Shown when empty, e.g. "Add email". */
   placeholder?: string;
   /** False: plain text (viewers). */
@@ -95,6 +98,7 @@ export default function InlineEdit({
   };
 
   if (editing) {
+    const offered = (typeof suggestions === 'function' ? suggestions(draft) : suggestions) || [];
     const common = {
       'aria-label': label,
       'aria-invalid': error ? true : undefined,
@@ -116,10 +120,10 @@ export default function InlineEdit({
           </select>
         ) : (
           <input {...common} type={kind === 'money' ? 'text' : kind === 'number' ? 'text' : kind} inputMode={kind === 'money' || kind === 'number' ? 'decimal' : undefined}
-            list={suggestions?.length ? listId : undefined} onFocus={e => e.currentTarget.select()}
+            list={offered.length ? listId : undefined} onFocus={e => e.currentTarget.select()}
             onChange={e => { setDraft(e.target.value); setError(''); }} />
         )}
-        {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
+        {offered.length ? <datalist id={listId}>{offered.map(s => <option key={s} value={s} />)}</datalist> : null}
         {error && <span role="alert" className="text-xs text-[var(--neg)]">{error}</span>}
       </span>
     );

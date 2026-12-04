@@ -3,6 +3,7 @@ import { Combine, Mail, Pencil, Phone, StickyNote, Tag, UserRound } from 'lucide
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { addNote, MAX_NOTE_LENGTH, parseTags } from '../../lib/contacts';
 import { DELIVERY_METHODS, deliveryLabel, preferredDelivery } from '../../lib/delivery';
@@ -29,12 +30,12 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const user = useAuthStore(s => s.user);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const role = useCurrentRole();
-  // I-23: the tags used on the workspace's other customers and vendors, most used first; a suggestion adds
-  // one of them to the tags already typed (the field is a comma-separated list)
+  // I-23: the tags used on the workspace's customers and vendors, most used first (any case is one tag); both
+  // lists load on demand, so the panel asks for them itself (AGENTS.md)
+  useLedgerCollections('customers', 'vendors');
   const customers = useLedgerStore(st => st.customers);
   const vendors = useLedgerStore(st => st.vendors);
-  const tagSuggestions = React.useMemo(() => {
-    // any case counts as one tag, shown as first spelled
+  const usedTags = React.useMemo(() => {
     const counts = new Map<string, { tag: string; n: number }>();
     for (const p of [...(customers || []), ...(vendors || [])]) {
       for (const raw of p.tags || []) {
@@ -44,12 +45,23 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
         if (seen) seen.n++; else counts.set(tag.toLocaleLowerCase(), { tag, n: 1 });
       }
     }
-    const own = new Set((party.tags || []).map(t => t.toLocaleLowerCase()));
-    const base = (party.tags || []).join(', ');
-    return [...counts.entries()].filter(([key]) => !own.has(key))
-      .sort((a, b) => b[1].n - a[1].n || a[1].tag.localeCompare(b[1].tag)).slice(0, 30)
-      .map(([, { tag }]) => (base ? `${base}, ${tag}` : tag));
-  }, [customers, vendors, party.tags]);
+    return [...counts.values()].sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag)).map(c => c.tag);
+  }, [customers, vendors]);
+  /**
+   * The field is a comma-separated list: each suggestion completes the tag being typed (the last one) and keeps
+   * what is typed before it, as typed now — not the saved tags (Codex P2 on #1174).
+   */
+  const tagSuggestions = (draft: string) => {
+    const typed = draft.split(',').map(t => t.trim());
+    // the last item is being typed unless it is already a whole tag (the field opens with the saved tags)
+    const last = typed[typed.length - 1] || '';
+    const known = new Set([...usedTags, ...(party.tags || [])].map(t => t.toLocaleLowerCase()));
+    if (!known.has(last.toLocaleLowerCase())) typed.pop();
+    const kept = typed.filter(Boolean);
+    const taken = new Set(kept.map(t => t.toLocaleLowerCase()));
+    const before = kept.join(', ');
+    return usedTags.filter(t => !taken.has(t.toLocaleLowerCase())).slice(0, 30).map(t => (before ? `${before}, ${t}` : t));
+  };
   const canEdit = role !== 'viewer';
   const canMerge = role === 'owner' || role === 'accountant';
   const [editing, setEditing] = useState(false);

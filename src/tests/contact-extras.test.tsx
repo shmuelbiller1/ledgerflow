@@ -103,7 +103,11 @@ describe('contact page panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Edit Tags of Acme/ }));
     const input = screen.getByLabelText('Tags of Acme') as HTMLInputElement;
     // "Wholesale" counted twice (any case), "north" once; "VIP" is already Acme's own
-    assert.deepEqual([...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value')), ['vip, wholesale', 'vip, north']);
+    const options = () => [...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value'));
+    assert.deepEqual(options(), ['vip, wholesale', 'vip, north']);
+    // as typed now, not as saved: vip removed, "no" being typed — completions keep "wholesale" and drop vip (Codex P2 on #1174)
+    fireEvent.change(input, { target: { value: 'wholesale, no' } });
+    assert.deepEqual(options(), ['wholesale, north', 'wholesale, VIP'], 'each used once: alphabetical');
     useLedgerStore.setState({ customers: [], vendors: [] });
   });
 
