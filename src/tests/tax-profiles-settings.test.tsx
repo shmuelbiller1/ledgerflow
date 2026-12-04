@@ -353,3 +353,33 @@ test('I-22: an open in-place draft stays with its profile when another profile i
   assert.ok(screen.getByRole('button',{name:/Edit Name of world:entity/}));
   assert.equal(writes,0);
 });
+
+test('I-22: a label profile that inherits its place changes its city in place, keeping the country shown (Codex P1 on #1173)', async () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch'}}});
+  render(<TaxProfilesSettings/>);select('world:entity');
+  let sent:TaxProfiles|undefined;
+  globalThis.fetch=async(_input,init)=>{sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of world:entity/}));
+  const city=screen.getByLabelText('City of world:entity') as HTMLInputElement;
+  fireEvent.change(city,{target:{value:'Haifa'}});fireEvent.keyDown(city,{key:'Enter'});
+  await screen.findByText('Tax profile saved.');
+  assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL',city:'Haifa'});
+  // the country is now the profile's own: emptying the city keeps it
+  latest.taxProfiles=sent;
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of world:entity/}));
+  const again=screen.getByLabelText('City of world:entity') as HTMLInputElement;
+  fireEvent.change(again,{target:{value:''}});fireEvent.keyDown(again,{key:'Enter'});
+  await waitFor(()=>assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL'}));
+});
+
+test('I-22: a postal code typed on a profile that inherits its place takes the country shown (Codex P1 on #1173)', async () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch'}}});
+  render(<TaxProfilesSettings/>);select('world:entity');
+  let sent:TaxProfiles|undefined;
+  globalThis.fetch=async(_input,init)=>{sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Postal code of world:entity/}));
+  const postal=screen.getByLabelText('Postal code of world:entity') as HTMLInputElement;
+  fireEvent.change(postal,{target:{value:'61000'}});fireEvent.keyDown(postal,{key:'Enter'});
+  await screen.findByText('Tax profile saved.');
+  assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL',postalCode:'61000'});
+});

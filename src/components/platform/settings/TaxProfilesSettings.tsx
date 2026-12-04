@@ -137,8 +137,14 @@ function ScopedTaxProfiles() {
     else if(key==='advanceTaxRatePercent')draft.advanceTaxRatePercent=text===''?undefined:Number(text);
     else if(key.startsWith('place.')){
       const part=key.slice(6) as keyof NonNullable<TaxProfile['place']>;
-      const place={...draft.place,country:draft.place?.country||'',[part]:part==='country'?text:text||undefined};
-      draft.place=Object.values(place).some(Boolean)?place:undefined;
+      // a profile that inherits its place takes the country shown when it declares its first own place field: a
+      // place needs a country, and the city of an inherited IL place is still an IL city (Codex P1 on #1173)
+      const ownCountry=draft.place?.country||'';
+      const country=part==='country'?text:ownCountry||resolved(target).place?.country||'';
+      const place={...draft.place,country,[part]:part==='country'?text:text||undefined};
+      const ownFields=Object.entries(place).some(([field,value])=>field!=='country'&&Boolean(value));
+      // emptied again: nothing of its own but the country it only borrowed, so it inherits the whole place again
+      draft.place=ownFields||(part==='country'?Boolean(text):Boolean(ownCountry))?place:undefined;
     }
     pending.current=true;setBusy(true);setError('');setNotice('');
     try{
