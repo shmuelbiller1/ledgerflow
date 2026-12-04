@@ -191,7 +191,7 @@ const payoutRunSchema = z.object({
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();
 
-const DEFAULT_PAYOUT_CURRENCY = String(undefined || 'USD');
+const DEFAULT_PAYOUT_CURRENCY = process.env.DEFAULT_PAYOUT_CURRENCY || 'USD';
 
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
 export async function handlePayoutRun(

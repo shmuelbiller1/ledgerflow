@@ -68,10 +68,12 @@ export async function syncGlobalAdminConfig() {
         maxRegistrationLimit: data.maxRegistrationLimit !== undefined ? Number(data.maxRegistrationLimit) : 100,
         freeWorkspaceTxCap: data.freeWorkspaceTxCap !== undefined ? Number(data.freeWorkspaceTxCap) : 100,
       });
-      console.debug("🌀 [Global Billing Config Sync] Loaded from database:", globalAdminConfig);
+      if (process.env.NODE_ENV !== 'test') console.debug("🌀 [Global Billing Config Sync] Loaded from database:", globalAdminConfig);
     }
   } catch {
-    console.debug("🌀 [Global Billing Config Sync] Bypassed (Using default settings)");
+    // not in tests: a stray line on stdout can land inside node:test's own message stream from a test file and
+    // fail it ("Unable to deserialize cloned data", seen on the docs tests, 4 Dec)
+    if (process.env.NODE_ENV !== 'test') console.debug("🌀 [Global Billing Config Sync] Bypassed (Using default settings)");
   }
 }
 

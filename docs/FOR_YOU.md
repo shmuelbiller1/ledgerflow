@@ -7,11 +7,33 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-04.
+
+## 4 Dec — your plan month to month: cancel, resume, renewals (defaults taken)
+
+Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
+date; taking the cancel back clears it; a monthly renewal tops the plan's AI credits up again; a workspace that
+already pays can no longer start a second subscription by clicking another plan (it is sent to Manage
+subscription). One small migration (`20261204100000_subscription_fields`) is applied after the PR merges.
+
+1. **Unused AI credits at renewal.** Default: **topped up to the plan's amount, not added on top** (a Pro
+   workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
+2. **Changing plan while paying.** Default: **in Manage subscription (Stripe's page)**. For Stripe to offer
+   other plans there, the plans must be set up as products in your Stripe dashboard (Settings → Billing →
+   Customer portal → "Customers can switch plans") at the prices in the app ($29, $99, $299 a month); the app
+   reads the plan from the price being paid. Until then a customer cancels and picks the new plan when the old
+   one ends. Say "in the app" for a Change plan button that switches it directly (a bigger change).
+3. **More people than the new plan allows** (e.g. 10 people, moving from Pro to Growth with 5 seats).
+   Default: **everyone keeps access; no new invites until under the limit.** Say "block" to stop the extra
+   people from signing in instead.
+4. **A free trial.** Default: **none**. Say e.g. "14 days" for one.
+5. **An accounting firm paying one bill for all its clients.** Default: **each client's books pay for
+   themselves** (a firm's own plan counts client books, $19 each extra). Say "firm pays" for one bill.
 
 ## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
+- **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
