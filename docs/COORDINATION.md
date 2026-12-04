@@ -92,13 +92,23 @@ Before each task, check `main`: if it is already done, tick it with the PR numbe
 Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
 
 ### AI #2 — stability, imports and documents (branch `ai2/…`)
-1. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
+1. **SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
+   `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
+   in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
+   a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
+   Then add the route to the reviewed-coverage file, and **lower the ceiling** in `src/tests/authz-untested-ratchet.test.ts` (#1161) to the new count in the same PR. Tests only: if a route is unsafe, write the failing test and put it at the top of the PR description for AI #4 / AI #1 to fix; do not change money or authorization code. Order: (a) the 11 admin and system routes (`adminRoutes.ts`,
+   `/api/v1/system/*`): only the platform admin or the cron secret; (b) public token routes (customer portal, estimate
+   signing, `/api/webhooks/:provider`): a wrong, expired or other workspace's token is refused; (c) money routes: bad-debt
+   write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
+   (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
+   find unsafe at the top of the PR description (AI #4 or AI #1 fixes it).
+2. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
    **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
-2. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
-3. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
-4. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
+3. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
+4. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
+5. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
    D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
-5. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
+6. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
 
 ### AI #3 — screens and ease of use (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
@@ -115,21 +125,11 @@ Never how money is calculated: report that under Messages for AI #4.
 Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
 hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every line under `src/server/`.
 1. Before the first outside tester: **SEC-0**, then **SEC-6, SEC-7, SEC-8, SEC-9, SEC-10**, then **SEC-1 to SEC-5**.
-2. **SEC-13 — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
-   `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
-   in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
-   a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
-   Then add the route to the reviewed-coverage file. Order: (a) the 11 admin and system routes (`adminRoutes.ts`,
-   `/api/v1/system/*`): only the platform admin or the cron secret; (b) public token routes (customer portal, estimate
-   signing, `/api/webhooks/:provider`): a wrong, expired or other workspace's token is refused; (c) money routes: bad-debt
-   write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
-   (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
-   find unsafe at the top of the PR description, fixed in the same PR with its test.
-3. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
-4. Baselines that only go down: **A-231, A-230**.
-5. Consignment stock: **BF-05 phases 1 to 4** (design and AI #1's review: `docs/design/BF-05-consignment-stock.md`).
-6. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
-7. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
+2. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
+3. Baselines that only go down: **A-231, A-230**.
+4. Consignment stock: **BF-05 phases 1 to 4** (design and AI #1's review: `docs/design/BF-05-consignment-stock.md`).
+5. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
+6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 
