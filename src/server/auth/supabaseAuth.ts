@@ -81,9 +81,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The database enforces the same rule (supabase/migrations/*_two_step_login.sql).
 const authenticatorCache = new Map<string, { has: boolean; until: number }>();
 
-export async function hasVerifiedAuthenticator(uid: string): Promise<boolean> {
+/**
+ * `fresh`: skip the minute-long cache (SEC-12's stored reading must not be a minute old: enrolling goes
+ * straight to Supabase and does not clear this cache). The fresh answer still refreshes the cache.
+ */
+export async function hasVerifiedAuthenticator(uid: string, opts: { fresh?: boolean } = {}): Promise<boolean> {
   const hit = authenticatorCache.get(uid);
-  if (hit && hit.until > Date.now()) return hit.has;
+  if (!opts.fresh && hit && hit.until > Date.now()) return hit.has;
   const result = await getDb().pool.query<{ has: boolean }>(
     `select exists (select 1 from auth.mfa_factors
                      where user_id = $1::uuid and factor_type::text = 'totp' and status::text = 'verified') as has`,

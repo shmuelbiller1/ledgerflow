@@ -59,6 +59,10 @@ describe('SEC-12 two-step removed alert', { skip: !url && 'LF_TEST_DATABASE_URL 
     await signIn('2026-11-03T09:00:00.000Z', true, { twoStep: false });
     assert.equal((await removed()).length, 0);
 
+    // logouts and token refreshes in between cannot push the last reading out of view (Codex #1157)
+    for (let i = 0; i < 60; i++) {
+      await recordAuthEvent({ uid, event: i % 2 ? 'logout' : 'token_refresh', ip: '203.0.113.10', timestamp: `2026-11-03T1${i % 10}:${String(i).padStart(2, '0')}:00.000Z` }, db);
+    }
     await signIn('2026-11-04T09:00:00.000Z', false);
     const told = await removed();
     assert.deepEqual(told.map(n => n.uid).sort(), [ownerUid, uid].sort());

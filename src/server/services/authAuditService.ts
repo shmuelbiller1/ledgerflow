@@ -208,8 +208,10 @@ const READS_TWO_STEP = new Set(['login', 'two_step_check']);
 
 /** The last reading of the account's two-step code (a sign-in or a setup check), when it showed one. */
 export async function twoStepRemovedSince(db: Firestore, uid: string): Promise<{ id: string; timestamp: string } | null> {
-  const snap = await db.collection('loginAudits').where('uid', '==', uid).orderBy('timestamp', 'desc').limit(50).get();
-  const doc = snap.docs.find(d => READS_TWO_STEP.has(String(d.data()?.event)));
+  // filtered in the database before the limit: no number of logouts or refreshes can push the reading out (Codex #1157)
+  const snap = await db.collection('loginAudits').where('uid', '==', uid).where('event', 'in', [...READS_TWO_STEP])
+    .orderBy('timestamp', 'desc').limit(1).get();
+  const doc = snap.docs[0];
   const last = doc?.data();
   return last && (last.metadata as Record<string, unknown> | undefined)?.twoStep === true
     ? { id: String(last.id || doc!.id), timestamp: String(last.timestamp || '') }
