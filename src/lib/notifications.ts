@@ -52,6 +52,7 @@ export const NOTIFICATION_TYPES = {
   'payroll.approval_requested': { label: 'A pay run waits for your approval', roles: OWNER, tab: 'payroll' },
   'security.new_sign_in': { label: 'Your account signed in from a new network (IP address)', roles: EVERYONE, tab: 'settings' },
   'security.failed_login_burst': { label: 'Repeated failed sign-in attempts on an account', roles: EVERYONE, tab: 'settings' },
+  'security.two_step_removed': { label: 'Two-step login was removed from an account', roles: EVERYONE, tab: 'settings' },
   // SEC-12: owners hear about changes that widen access or take data out (securityAlertService.ts)
   'security.api_key_created': { label: 'A new API key was created', roles: OWNER, tab: 'settings' },
   'security.owner_added': { label: 'Someone was made an owner', roles: OWNER, tab: 'settings' },
