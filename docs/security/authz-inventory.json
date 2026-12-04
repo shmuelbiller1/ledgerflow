@@ -15962,7 +15962,8 @@
         "src/tests/attachments.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
-        "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
+        "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16269,7 +16270,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/a231-utc-dates.test.ts"
+        "src/tests/a231-utc-dates.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16328,6 +16330,7 @@
       },
       "relatedTests": [
         "src/tests/bootstrap-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16454,6 +16457,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
@@ -16802,6 +16806,7 @@
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
@@ -16958,6 +16963,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -16999,6 +17005,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17040,6 +17047,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/inventory-item-commands.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts",
         "src/tests/person-commands-api-key.test.ts",
@@ -17085,6 +17093,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
@@ -17127,6 +17136,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17170,6 +17180,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17211,6 +17222,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17637,6 +17649,7 @@
         "src/tests/etag.test.ts",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/evt1-int1-postgres.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -17940,6 +17953,7 @@
         "src/tests/eg5-credit-limit.test.ts",
         "src/tests/eg6-landed-cost-post.test.ts",
         "src/tests/etag.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -18249,6 +18263,7 @@
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/flo-agent-first-ui.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -18995,6 +19010,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
       ],
@@ -19089,7 +19105,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19119,7 +19137,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19567,6 +19587,7 @@
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
       ],
@@ -19600,6 +19621,7 @@
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
       ],
@@ -20262,6 +20284,7 @@
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/error-digest.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/palette-role-filter.test.ts",
@@ -20769,6 +20792,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/idempotency-route-inventory.test.ts",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -21355,6 +21379,7 @@
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
@@ -21462,6 +21487,7 @@
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
@@ -21529,6 +21555,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/purchase-order-approval-server.test.ts",
         "src/tests/purchase-orders-inline.test.tsx",
@@ -21671,6 +21698,7 @@
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/project-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
@@ -22736,6 +22764,7 @@
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-record-reads.test.ts",
         "src/tests/sandbox-review.test.ts",
@@ -23096,6 +23125,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23394,6 +23424,7 @@
       "relatedTests": [
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/ledger-integrity-slice3.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23788,6 +23819,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23851,6 +23883,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
@@ -23918,6 +23951,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -23948,6 +23982,7 @@
         "capacity": "seats"
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -23978,6 +24013,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24008,6 +24044,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24037,6 +24074,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24202,6 +24240,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
@@ -24300,6 +24339,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
@@ -24333,6 +24373,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
@@ -24550,7 +24591,8 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/commands-workspace.test.ts"
+        "src/tests/commands-workspace.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24581,7 +24623,8 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24715,6 +24758,7 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts"
