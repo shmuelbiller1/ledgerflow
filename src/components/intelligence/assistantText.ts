@@ -195,7 +195,8 @@ const hebrew = {
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
   'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.': 'סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.',
   'Stop voice input': 'הפסקת קלט קולי',
-  'Speak your question': 'דברו את השאלה',
+  // not "your question": that is the question box's own name, and a second match breaks finding it by label
+  'Speak a question': 'דברו את השאלה',
   'Listening…': 'מקשיב…',
   'Speak': 'דבר',
   'Learn what Flo can and cannot do.': 'למדו מה פלו יכולה ומה לא.',
