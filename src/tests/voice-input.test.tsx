@@ -87,72 +87,66 @@ function Box({ initial = '', disabled = false }: { initial?: string; disabled?: 
   </>;
 }
 const box = () => screen.getByLabelText('Your question') as HTMLTextAreaElement;
+/** Renders the box and starts listening; `finishesLate`: stop() leaves the final result to come, as a real browser does. */
+function listen(finishesLate = false) {
+  installRecognition();
+  const view = render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
+  const rec = lastRecognition();
+  if (finishesLate) rec.stop = () => {};
+  return { rec, view };
+}
+const hear = (rec: FakeSpeechRecognition, words: string) => act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: words } }] }); });
+const type = (words: string) => act(() => { fireEvent.change(box(), { target: { value: words } }); });
+const pressStop = () => act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
 
 test('typing in the box while listening ends the recording, so a later result cannot replace what was typed (Codex on #1163)', () => {
-  installRecognition();
-  render(<Box />);
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
-  const first = lastRecognition();
-  act(() => { first.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay rent' } }] }); });
+  const { rec } = listen();
+  hear(rec, 'pay rent');
   assert.equal(box().value, 'pay rent');
-  act(() => { fireEvent.change(box(), { target: { value: 'pay the rent for March' } }); });
+  type('pay the rent for March');
   assert.ok(screen.getByRole('button', { name: 'Speak a question' }), 'no longer listening');
-  act(() => { first.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay rant' } }] }); });
+  hear(rec, 'pay rant');
   assert.equal(box().value, 'pay the rent for March', 'the typed words stay');
 });
 
 test('a stopped recording\'s late result does not overwrite a new recording (Codex on #1163)', () => {
-  installRecognition();
-  render(<Box />);
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
-  const old = lastRecognition();
-  old.stop = () => {}; // a real recognizer delivers its final result after stop()
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
+  const { rec: old } = listen(true);
+  pressStop();
   act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
   const next = lastRecognition();
   assert.notEqual(next, old);
-  act(() => { next.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'show sales' } }] }); });
-  act(() => { old.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'old words' } }] }); });
+  hear(next, 'show sales');
+  hear(old, 'old words');
   assert.equal(box().value, 'show sales');
 });
 
 test('sending while listening stops the microphone (Codex on #1163)', () => {
-  installRecognition();
-  const { rerender } = render(<Box />);
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
+  const { rec, view } = listen();
   let stopped = false;
-  const rec = lastRecognition();
   rec.abort = () => { stopped = true; };
-  rerender(<Box disabled />);
+  view.rerender(<Box disabled />);
   assert.equal(stopped, true, 'the recognizer was stopped (aborted: nothing more is written)');
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'more' } }] }); });
+  hear(rec, 'more');
   assert.equal(box().value, '', 'no words arrive after sending');
 });
 
 test('Stop keeps the last words: the final result that arrives after Stop is written (Codex on #1163)', () => {
-  installRecognition();
-  render(<Box />);
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
-  const rec = lastRecognition();
-  rec.stop = () => {}; // the browser finishes the audio it already has, then ends
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay' } }] }); });
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay the rent' } }] }); });
+  const { rec } = listen(true);
+  hear(rec, 'pay');
+  pressStop();
+  hear(rec, 'pay the rent');
   assert.equal(box().value, 'pay the rent', 'the final words arrive after Stop');
   act(() => { rec.onend?.(); });
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'ghost' } }] }); });
+  hear(rec, 'ghost');
   assert.equal(box().value, 'pay the rent', 'nothing after it has ended');
 });
 
 test('typing after Stop, before the final result, keeps the typed words (Codex on #1163)', () => {
-  installRecognition();
-  render(<Box />);
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
-  const rec = lastRecognition();
-  rec.stop = () => {};
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay' } }] }); });
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
-  act(() => { fireEvent.change(box(), { target: { value: 'pay the March rent' } }); });
-  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay the rent' } }] }); });
+  const { rec } = listen(true);
+  hear(rec, 'pay');
+  pressStop();
+  type('pay the March rent');
+  hear(rec, 'pay the rent');
   assert.equal(box().value, 'pay the March rent');
 });
