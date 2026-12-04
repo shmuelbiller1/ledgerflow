@@ -490,7 +490,7 @@ never invent an account or a rate, posting goes through the server.
 - [x] **D-48 Visual tests: add dashboard, invoices and bills screens on phone and desktop** — already on main (ticked 4 Dec, AI #5): `e2e/visual-regression.spec.ts` keyScreens dashboard/sales/purchases at 1280 and 390 (`e2e/__screenshots__/{dashboard,sales,purchases}-{1280,390}-light`)
 - [x] **D-49 Visual tests: Hebrew right-to-left screenshots for reports** — already on main (ticked 4 Dec, AI #5): `visual h1-hebrew …` in `e2e/visual-regression.spec.ts` (P&L, balance sheet, VAT report, invoices, overview)
 - [x] **D-52 Charts: consistent colour palette for all charts, light and dark** — done 4 Dec (AI #5, PR #1162): `src/lib/chartPalette.ts` + `--chart-1…8` in `src/index.css` (dark, light and print); every chart (financial panels, expense maps, icicle, algorithms, forensic, project profit, metrics radar) takes its colours from it; `chart-palette.test.ts` checks ≥ 3:1 on the panels in both themes and no colour literals in chart files
-- [ ] **D-53 Charts: P&L trend chart with month brush on the P&L page**
+- [x] **D-53 Charts: P&L trend chart with month brush on the P&L page** — done 4 Dec (AI #5, PR #1162): "Trend: the last 12 months" on the P&L page (`ProfitAndLossTrend.tsx`, `src/lib/plTrend.ts`): income, costs and net by month from the P&L's own month columns (server per month), closed until opened so the P&L loads as before; the month brush sets the report's dates and the months don't slide under the pointer; EN/HE; `d53-pl-trend.test.tsx` (USD and JPY worked figures)
 - [ ] **D-54 Charts: balance sheet composition chart**
 - [ ] **D-55 Charts: cash runway chart from bank balances and average burn**
 - [ ] **D-56 Charts: label (dimension) breakdown chart linked to the P&L**

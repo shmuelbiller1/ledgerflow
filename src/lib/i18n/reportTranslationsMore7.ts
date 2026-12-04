@@ -43,4 +43,11 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.table-us-mileage', en: 'US standard mileage rates', he: 'תעריפי הנסועה הסטנדרטיים של ארה״ב' },
   { key: 'r.table-uk-vat', en: 'UK VAT rates', he: 'שיעורי המע״מ בבריטניה' },
   { key: 'r.table-il-self-employment-ni', en: 'Israel self-employed National Insurance rates', he: 'שיעורי הביטוח הלאומי לעצמאים בישראל' },
+  // D-53: the P&L trend chart (ProfitAndLossTrend.tsx)
+  { key: 'r.pl-trend-summary', en: 'Trend: the last 12 months', he: 'מגמה: 12 החודשים האחרונים' },
+  { key: 'r.pl-trend-title', en: 'Profit and loss by month', he: 'רווח והפסד לפי חודש' },
+  { key: 'r.pl-trend-costs', en: 'Costs and expenses', he: 'עלויות והוצאות' },
+  { key: 'r.pl-trend-help', en: 'Each month from {start} to {end}, the same figures as the month columns. Drag across months, or move the range, to show those months in the report.', he: 'כל חודש מ־{start} עד {end}, אותם סכומים כמו בעמודות החודשים. גררו על פני חודשים, או הזיזו את הטווח, כדי להציג את החודשים האלה בדוח.' },
+  { key: 'r.pl-trend-loading', en: 'Loading the monthly figures…', he: 'טוען את הסכומים החודשיים…' },
+  { key: 'r.pl-trend-loaded-only', en: 'The server did not answer for every month: these months are added up from the entries loaded in this browser and may be incomplete.', he: 'השרת לא ענה לכל החודשים: החודשים האלה חושבו מהתנועות שנטענו בדפדפן זה ועשויים להיות חלקיים.' },
 ];
