@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Nightly encrypted backup of the whole database to the owner's Google Drive (owner, 4 Dec).
 #
-#   1. pg_dump the books (schemas public and sandbox), and separately the sign-in accounts (schema auth)
-#      when the connection may read them;
+#   1. pg_dump the books (every schema of the app: public, private, sandbox, assistant, ... and any added
+#      later; only Supabase's own schemas are left out), and separately the sign-in accounts (schema
+#      auth) when the connection may read them. Grants and revokes are kept, so a restore keeps the
+#      security hardening (which functions anon/authenticated may call);
 #   2. check each dump is a readable archive (pg_restore --list);
 #   3. encrypt each with age to the owner's PUBLIC key: only the owner's private key opens it; the
 #      runner, GitHub, Google and the AIs never hold that key;
@@ -39,6 +41,8 @@ else
   export RCLONE_CONFIG_GDRIVE_TYPE=drive
   export RCLONE_CONFIG_GDRIVE_SCOPE=drive.file
   export RCLONE_CONFIG_GDRIVE_TOKEN="$RCLONE_DRIVE_TOKEN"
+  # Old copies are deleted for good: Drive's bin keeps files 30 more days and counts them against the quota.
+  export RCLONE_DRIVE_USE_TRASH=false
   REMOTE="gdrive:$FOLDER"
 fi
 
@@ -52,14 +56,21 @@ export RCLONE_CONFIG="$WORK/rclone.conf"
 # Each step reports its own result (a function called from `if`/`||` does not stop on errors by itself).
 dump() { # name, then pg_dump arguments
   local name="$1"; shift
-  pg_dump --format=custom --no-owner --no-privileges --dbname="$BACKUP_DATABASE_URL" --file="$WORK/$name.dump" "$@" || return 1
+  pg_dump --format=custom --no-owner --dbname="$BACKUP_DATABASE_URL" --file="$WORK/$name.dump" "$@" || return 1
   pg_restore --list "$WORK/$name.dump" >/dev/null || { echo "$name: the dump is not a readable archive" >&2; return 1; }
   age --encrypt --recipient "$AGE_RECIPIENT" --output "$WORK/ledgerflow-$name-$DATE.dump.age" "$WORK/$name.dump" || return 1
   rm -f "$WORK/$name.dump"
 }
 
-# The books: every workspace, every table. This one must succeed.
-dump books --schema=public --schema=sandbox || fail "the books could not be copied and encrypted"
+# Schemas Supabase creates and runs itself: a new Supabase project already has them, so they are not
+# part of the books. (auth is copied on its own below.) Everything else is the app's and is copied.
+SUPABASE_SCHEMAS=(auth storage realtime _realtime supabase_functions supabase_migrations graphql graphql_public
+  vault pgsodium pgsodium_masks extensions net cron pgbouncer _analytics pgmq pgtle)
+exclude=()
+for schema in "${SUPABASE_SCHEMAS[@]}"; do exclude+=("--exclude-schema=$schema"); done
+
+# The books: every workspace, every table, every schema of the app. This one must succeed.
+dump books "${exclude[@]}" || fail "the books could not be copied and encrypted"
 # The sign-in accounts. Supabase may not let this connection read them; the books are still kept, and
 # the run says so (without them, people sign in again by resetting their password after a full restore).
 if ! dump accounts --schema=auth 2>"$WORK/accounts.err"; then

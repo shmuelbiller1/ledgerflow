@@ -3,11 +3,11 @@
 Every night at 02:41 UTC, `.github/workflows/drive-backup.yml` runs `scripts/drive-backup.sh`:
 
 1. **Copies the whole database.**
-   - `ledgerflow-books-DATE.dump.age` holds every workspace and every table (schemas `public` and `sandbox`).
+   - `ledgerflow-books-DATE.dump.age` holds every workspace and every table: all of the app's schemas (`public`, `private`, `sandbox`, `assistant`, ... and any added later). Only Supabase's own schemas (storage, realtime, vault and so on) are left out, because a new Supabase project already has them. The permissions are kept too, so a restore keeps the security hardening (which functions signed-out and signed-in users may call).
    - `ledgerflow-accounts-DATE.dump.age` holds the sign-in accounts (schema `auth`), when Supabase lets the connection read them. If it doesn't, the run says so and the books are still kept.
 2. **Locks each copy with your own key** (age encryption to your public key). Only your private key opens it. GitHub, Google and the AIs never have that key.
 3. **Uploads to your Google Drive**, into the folder `LedgerFlow backups/daily`, and checks the uploaded size. On the 1st of each month it also keeps a copy in `LedgerFlow backups/monthly`.
-4. **Keeps 30 daily copies and 13 monthly ones**, and removes older ones.
+4. **Keeps 30 daily copies and 13 monthly ones**, and deletes older ones for good (not to the Drive bin, which would keep them 30 more days and count them against your space).
 5. **Fails loudly:** a failed run turns red and GitHub e-mails you. Until the setup below is done, it fails every night.
 
 The connection to Google Drive uses **rclone** with the scope `drive.file`. It can only see and change the files it created, never anything else in your Drive. You can cut it off at any time: Google Account → Security → Third-party access → rclone → Remove access.
@@ -86,7 +86,7 @@ You need a computer with a terminal (Windows: PowerShell; Mac: Terminal). Nothin
    ```
    pg_restore --no-owner --dbname="postgresql://...new database..." books.dump
    ```
-   Then point the app at it, or copy back only what was lost. Ask AI #1 to do this step with you.
+   Restore into a new **Supabase** project (or branch): it already has the roles the permissions name (`anon`, `authenticated`, `service_role`). Restore the accounts file the same way first if you need it. Then point the app at it, or copy back only what was lost. Ask AI #1 to do this step with you.
 
    For restoring a single workspace from the app's own backup file, see [../security/restore-runbook.md](../security/restore-runbook.md).
 
@@ -94,4 +94,4 @@ You need a computer with a terminal (Windows: PowerShell; Mac: Terminal). Nothin
 
 - **One secret to protect:** the database password now also lives in GitHub, in the protected environment only. A read-only backup account would be better. Supabase decides whether such an account may read past the row rules, so that is a later step, to be tested on a Supabase branch first.
 - **Size:** each nightly copy is compressed. Watch your Drive's free space; 30 daily copies plus 13 monthly ones are kept.
-- **Tested** (4 Dec, local database): 161 tables copied; the file is unreadable without the key; the wrong key is refused; old copies are removed; the monthly copy is made on the 1st; a database that cannot be reached fails the run and uploads nothing.
+- **Tested** (4 Dec, local database): every table copied and restored into an empty database (243 of 243, with the revoked permissions still revoked); the file is unreadable without the key; the wrong key is refused; old copies are removed; the monthly copy is made on the 1st; a database that cannot be reached fails the run and uploads nothing.
