@@ -126,6 +126,15 @@ test('two events for one invoice grant its renewal once, even after credits were
   assert.equal(await credits(), planCredits('pro') - 100_000, 'the second event for the same invoice grants nothing');
 });
 
+test('a plan change that takes effect at renewal is granted at the new amount, even before the subscription update arrives', { skip }, async () => {
+  await h.db.collection('workspaces').doc(ws).set({ plan: 'pro', computeCreditBalance: 0 }, { merge: true });
+  stripeNow.set(sub, { id: sub, customer, status: 'active', items: { data: [{ price: { unit_amount: 29_900, recurring: { interval: 'month' } } }] } });
+  await renewal();
+  assert.equal(await credits(), planCredits('enterprise'));
+  assert.equal((await workspace()).plan, 'enterprise');
+  await h.db.collection('workspaces').doc(ws).set({ plan: 'pro' }, { merge: true });
+});
+
 test('an overspent (negative) balance is topped up to the full plan amount', { skip }, async () => {
   await h.db.collection('workspaces').doc(ws).set({ computeCreditBalance: -1_000 }, { merge: true });
   await renewal();

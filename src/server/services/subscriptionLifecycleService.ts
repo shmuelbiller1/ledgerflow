@@ -115,6 +115,10 @@ export interface PaidInvoiceLike {
 export async function recordSubscriptionRenewed(db: Firestore, eventId: string, eventType: string, invoice: PaidInvoiceLike): Promise<Result> {
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
   const subscriptionId = idOf(invoice.subscription ?? invoice.parent?.subscription_details?.subscription);
+  // the plan just paid for, from Stripe, so a plan change that takes effect at this renewal is granted at its
+  // new amount even when this event arrives before the subscription update (Codex on #1168)
+  const renewing = invoice.billing_reason === 'subscription_cycle' && subscriptionId;
+  const paidPlan = renewing && !(await eventRef.get()).exists ? subscribedPlan(await currentSubscription({ id: subscriptionId })) : null;
   return db.runTransaction(async t => {
     if ((await t.get(eventRef)).exists) return 'already_processed';
     // the first payment is the checkout, which grants already; only a monthly renewal tops up
@@ -130,7 +134,8 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
     const ours = ws && data.stripeSubscriptionId === subscriptionId;
     let added = 0;
     if (ws && ours && !claimed) {
-      const grant = planCredits(String(data.plan || ''));
+      const plan = paidPlan ?? String(data.plan || '');
+      const grant = planCredits(plan);
       const baseline = data.computeCreditBalance !== undefined ? Number(data.computeCreditBalance) : 0;
       const now = await getShardedCounterValue(db, ws.id, 'computeCreditBalance', baseline, t);
       // every read above, then the writes (the transaction requires that order)
@@ -140,6 +145,7 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
       t.set(ws.ref, {
         ...(added > 0 ? { computeCreditBalance: FieldValue.increment(added) } : {}),
         paymentStatus: 'active',
+        ...(paidPlan ? { plan: paidPlan } : {}),
         lastRenewedAt: new Date().toISOString(),
       }, { merge: true });
     }
