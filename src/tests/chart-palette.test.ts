@@ -76,7 +76,7 @@ describe('D-52 chart palette', () => {
 
   test('every chart file takes its colours from the palette (no hex, hsl or rgba of its own)', () => {
     const files = [
-      'src/components/charts/AccountIcicle.tsx', 'src/components/charts/CashRunwayChart.tsx', 'src/components/charts/AlgorithmChart.tsx', 'src/components/charts/ChartExploration.tsx',
+      'src/components/charts/AccountIcicle.tsx', 'src/components/charts/CashRunwayChart.tsx', 'src/components/reporting/TaxChart.tsx', 'src/components/charts/AlgorithmChart.tsx', 'src/components/charts/ChartExploration.tsx',
       'src/components/charts/FinancialChartPanels.tsx', 'src/components/charts/FinancialSeriesPlot.tsx', 'src/components/forensics/ForensicAudit.tsx',
       'src/components/intelligence/D3LedgerVisualizer.tsx', 'src/components/intelligence/ProjectProfitMatrix.tsx', 'src/components/ledger/ProjectProfitabilityView.tsx',
     ];

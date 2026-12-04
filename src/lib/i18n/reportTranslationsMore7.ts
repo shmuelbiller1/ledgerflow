@@ -77,4 +77,11 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.label-breakdown-without', en: 'Without a value', he: 'ללא ערך' },
   { key: 'r.label-breakdown-links', en: 'Open in Profit & Loss', he: 'פתיחה בדוח רווח והפסד' },
   { key: 'r.label-breakdown-open', en: 'Profit & Loss for {value}', he: 'רווח והפסד עבור {value}' },
+  // D-38 tax charts
+  { key: 'r.tax-chart-vat-title', en: 'Tax to pay by month', he: 'מס לתשלום לפי חודש' },
+  { key: 'r.tax-chart-vat-series', en: 'Net tax to pay (negative: to reclaim)', he: 'מס נטו לתשלום (שלילי: להחזר)' },
+  { key: 'r.tax-chart-state-title', en: 'Tax collected by state', he: 'מס שנגבה לפי מדינה' },
+  { key: 'r.tax-chart-state-none', en: '{country}, no state', he: '{country}, ללא מדינה' },
+  { key: 'r.tax-chart-withholding-title', en: 'Tax withheld by month', he: 'ניכוי במקור לפי חודש' },
+  { key: 'r.tax-chart-withholding-incomplete', en: 'Some vendor payments could not be read and are not in the chart.', he: 'חלק מהתשלומים לספקים לא נקראו ואינם בתרשים.' },
 ];

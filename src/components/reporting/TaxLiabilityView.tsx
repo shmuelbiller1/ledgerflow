@@ -20,6 +20,8 @@ import { wholeWorkspaceReturn } from '../../lib/tax/filedReturns';
 import { RowTable } from '../ui/RowTable';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useReportText } from './useReportText';
+import TaxChart from './TaxChart';
+import { vatToPayByMonth } from '../../lib/taxCharts';
 
 const TAX_RETURN_COLLECTIONS = ['bills', 'creditNotes', 'invoices', 'vendorCredits'] as const;
 
@@ -77,6 +79,14 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
     vendorCredits: (vendorCredits || []) as unknown as TaxableDocument[],
     startDate, endDate, baseCurrency: currency,
   }), [invoices, bills, creditNotes, vendorCredits, startDate, endDate, currency]);
+
+  // D-38: box 5 for each month of the period
+  const vatByMonth = useMemo(() => vatToPayByMonth({
+    invoices: (invoices || []) as unknown as TaxableDocument[],
+    bills: (bills || []) as unknown as TaxableDocument[],
+    creditNotes: (creditNotes || []) as unknown as TaxableDocument[],
+    vendorCredits: (vendorCredits || []) as unknown as TaxableDocument[],
+  }, startDate, endDate, currency), [invoices, bills, creditNotes, vendorCredits, startDate, endDate, currency]);
 
   const [filedState, setFiledState] = useState<{ workspaceId: string; returns: FiledReturn[] | null; error: string | null }>({
     workspaceId: '',
@@ -233,6 +243,17 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           },
         ]}
       />
+
+      {vatByMonth.length > 1 && (
+        <TaxChart
+          chartId="tax-vat-by-month"
+          title={reportText('r.tax-chart-vat-title', 'Tax to pay by month')}
+          rows={vatByMonth}
+          series={{ key: 'net', name: reportText('r.tax-chart-vat-series', 'Net tax to pay (negative: to reclaim)') }}
+          tone="owed"
+          currency={currency}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {(['sales', 'purchases'] as const).map(side => (
