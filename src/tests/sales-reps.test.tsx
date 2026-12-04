@@ -131,6 +131,57 @@ describe('On screen', () => {
     await waitFor(() => assert.ok(screen.getByText(/for Acme Ltd/)));
   });
 
+  describe('Settings → Sales reps: name and commission change in place (I-22)', () => {
+    const edit = async (title: string, label: string, value: string) => {
+      await act(async () => { fireEvent.click(screen.getByTitle(title)); });
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(input, { target: { value } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    };
+    const open = (role: 'owner' | 'accountant' | 'bookkeeper' | 'viewer', reply: unknown = { status: 'success', reps: [omer, dana] }) => {
+      const ws = setComponentWorkspace(role);
+      useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', salesReps: [omer, dana] }] });
+      useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd' }), makeCustomer({ id: 'c2', name: 'Bolt Inc' })] });
+      const calls = stubFetchWithBodies(200, reply);
+      render(<SalesRepsSettings />);
+      return { ws, calls: () => calls.filter(c => c.url === `/api/v1/workspaces/${ws.id}/sales-reps`) };
+    };
+
+    test('an owner renames a rep; the other rep and the customers are sent unchanged', async () => {
+      const { calls } = open('owner', { status: 'success', reps: [omer, { ...dana, name: 'Dana Levi' }] });
+      await edit('Click to edit name of sales rep dana', 'Name of sales rep Dana', 'Dana Levi');
+      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, name: 'Dana Levi' }] });
+    });
+
+    test('an accountant changes a commission; "7,5%" is read as 7.5', async () => {
+      const { calls } = open('accountant', { status: 'success', reps: [omer, { ...dana, commissionPercent: 7.5 }] });
+      await edit('Click to edit commission of dana, %', 'Commission of Dana, %', '7,5%');
+      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, commissionPercent: 7.5 }] });
+    });
+
+    test('a commission above 100 or of three decimals, an empty one, or a name another rep has is refused before anything is sent', async () => {
+      const { calls } = open('owner');
+      await edit('Click to edit commission of dana, %', 'Commission of Dana, %', '150');
+      fireEvent.keyDown(screen.getByLabelText('Commission of Dana, %'), { key: 'Escape' });
+      await edit('Click to edit commission of dana, %', 'Commission of Dana, %', '2.125');
+      fireEvent.keyDown(screen.getByLabelText('Commission of Dana, %'), { key: 'Escape' });
+      await edit('Click to edit commission of dana, %', 'Commission of Dana, %', '');
+      fireEvent.keyDown(screen.getByLabelText('Commission of Dana, %'), { key: 'Escape' });
+      await edit('Click to edit name of sales rep dana', 'Name of sales rep Dana', 'omer');
+      assert.equal(calls().length, 0, 'nothing sent');
+    });
+
+    test('a bookkeeper or a viewer sees the name and commission as plain text', () => {
+      for (const role of ['bookkeeper', 'viewer'] as const) {
+        open(role);
+        assert.equal(screen.queryByTitle('Click to edit name of sales rep dana'), null, role);
+        assert.equal(screen.queryByTitle('Click to edit commission of dana, %'), null, role);
+        assert.ok(screen.getByText('5%'));
+        cleanup();
+      }
+    });
+  });
+
   test('Sales commission: each rep\'s payments and total for the period', async () => {
     stubFetch(404);
     const ws = setComponentWorkspace('owner');
