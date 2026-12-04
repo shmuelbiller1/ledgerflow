@@ -321,3 +321,35 @@ test('I-22: viewers see the fields as text, with nothing to edit', () => {
   assert.equal(screen.queryByRole('button',{name:/Edit Name/}),null);
   assert.ok(screen.getByText('Read only'));
 });
+
+test('I-22: a change by another editor while a field is typed is refused, not overwritten (Codex P2 on #1173)', async () => {
+  profiles({books:{name:'Before'}});
+  render(<TaxProfilesSettings/>);
+  let writes=0;
+  globalThis.fetch=async()=>{writes++;return api({});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  // the other editor's change reaches this browser (the workspace subscription) and the server while this one types
+  latest.taxProfiles={books:{name:'Other editor'}};
+  act(()=>useAuthStore.getState().setWorkspaces([{...workspace,taxProfiles:{books:{name:'Other editor'}}}]));
+  const name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/changed while you were editing/));
+  assert.equal(writes,0);
+});
+
+test('I-22: an open in-place draft stays with its profile when another profile is picked (Codex P2 on #1173)', async () => {
+  profiles({books:{name:'Books'},labels:{'world:entity':{name:'Entity'}}});
+  render(<TaxProfilesSettings/>);
+  latest.taxProfiles={books:{name:'Changed elsewhere'},labels:{'world:entity':{name:'Entity'}}};
+  let writes=0;
+  globalThis.fetch=async()=>{writes++;return api({});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  const name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/changed while you were editing/));
+  select('world:entity');
+  assert.equal(screen.queryByLabelText('Name of the books'),null,'the books draft is not shown under another profile');
+  assert.equal(screen.queryByLabelText('Name of world:entity'),null,'the other profile opens closed');
+  assert.ok(screen.getByRole('button',{name:/Edit Name of world:entity/}));
+  assert.equal(writes,0);
+});

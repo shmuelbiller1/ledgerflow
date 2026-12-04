@@ -39,6 +39,8 @@ function ScopedTaxProfiles() {
   const [target,setTarget] = useState('books'), [editing,setEditing] = useState<{ target: string; original: TaxProfile | undefined; draft: TaxProfile; rowKeys: string[] } | null>(null);
   const [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [newLabel,setNewLabel] = useState('');
   const pending=useRef(false), mounted=useRef(true);
+  /** I-22: the profile as it was when an in-place edit began, per "profile:field" (Codex P2 on #1173). */
+  const inlineStarts=useRef(new Map<string,{profile:TaxProfile|undefined}>());
   const registrationInputs=useRef(new Map<string,HTMLInputElement>()), addRegistration=useRef<HTMLButtonElement>(null);
   const editButton=useRef<HTMLButtonElement>(null), draftName=useRef<HTMLInputElement>(null), previouslyEditing=useRef(false);
   useEffect(()=>{
@@ -124,7 +126,10 @@ function ScopedTaxProfiles() {
    */
   async function saveField(key: string, raw: string) {
     if(!canEdit||editing||pending.current||!current())throw new Error('The profile cannot be changed right now.');
-    const original=own(target), draft:TaxProfile=structuredClone(original||{});
+    // compared with the profile as it was when this edit began, not as the cache has it now: another editor's
+    // change that arrived while this one was typed is refused, never overwritten (Codex P2 on #1173)
+    const started=inlineStarts.current.get(`${target}:${key}`);
+    const original=started?started.profile:own(target), draft:TaxProfile=structuredClone(original||{});
     const text=raw.trim();
     if(key==='name')draft.name=text||undefined;
     else if(key==='basis')draft.basis=(text||undefined) as TaxProfile['basis'];
@@ -137,7 +142,7 @@ function ScopedTaxProfiles() {
     }
     pending.current=true;setBusy(true);setError('');setNotice('');
     try{
-      if(await persist({target,original:structuredClone(original),draft}))setNotice('Tax profile saved.');
+      if(await persist({target,original:structuredClone(original),draft})){inlineStarts.current.delete(`${target}:${key}`);setNotice('Tax profile saved.');}
     }finally{pending.current=false;if(current())setBusy(false);}
   }
   if(!workspace)return <p>No workspace is selected.</p>;
@@ -174,7 +179,9 @@ function ScopedTaxProfiles() {
       const inherited=Boolean(value&&source&&source!==target);
       const shown=<bdi dir="auto">{value||'Not set'}</bdi>;
       const inPlace=canEdit&&!editing&&key!=='registrations';
-      return <div key={key}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}>{inPlace
+      // keyed by profile and field: another profile's field is another editor, so an open draft never moves to it
+      const startEdit=(event:React.MouseEvent)=>{if((event.target as Element).closest('[data-inline-edit]'))inlineStarts.current.set(`${target}:${key}`,{profile:structuredClone(own(target))});};
+      return <div key={`${target}:${key}`} onClickCapture={inPlace?startEdit:undefined}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}>{inPlace
         ?<InlineEdit value={ownText(key)} display={shown} label={`${label} of ${target==='books'?'the books':target}`} canEdit={!busy}
           kind={key==='basis'||key==='advanceTaxFrequency'?'select':'text'} options={key==='basis'?basisOptions:key==='advanceTaxFrequency'?frequencyOptions:undefined}
           validate={key==='advanceTaxRatePercent'?rateProblem:undefined} onSave={next=>saveField(key,String(next))}/>
