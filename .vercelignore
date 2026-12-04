@@ -70,3 +70,4 @@ work/
 /eslint.config.js
 /playwright.config.ts
 /stryker.config.json
+/stryker.*.config.mjs

@@ -24,7 +24,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { flushSync } from 'react-dom';
-import { downloadCsv, type CsvValue } from '../../lib/csvExport';
+import { downloadCsv } from '../../lib/csvExport';
+import { listExportTable, type ListExportConfig } from '../../lib/listCsvExports';
 import { useCompactViewport } from '../../lib/useCompactViewport';
 import { isRowNavKey, nextRowId, rowAnnouncement } from '../../lib/rowKeyboardNav';
 import { EmptyState } from './EmptyState';
@@ -32,12 +33,11 @@ import { LoadingState } from './LoadingState';
 import ListColumnChooser from './ListColumnChooser';
 import SavedViewsBar from './SavedViewsBar';
 
-export interface DataGridExportConfig<TData> {
-  filename: string;
-  headers: string[];
-  mapRow: (row: TData) => CsvValue[];
-  label?: string;
-}
+/**
+ * What "Export CSV" writes. `columns` (optional, parallel to `headers`) ties each export column to a
+ * list column, so a column hidden with the column chooser is left out of the file too (J-15).
+ */
+export type DataGridExportConfig<TData> = ListExportConfig<TData>;
 
 export interface DataGridRowProps {
   id?: string;
@@ -196,6 +196,8 @@ export function TanStackDataGrid<TData extends object>({
     return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
   }, []);
 
+  /** The list columns the reader hid with the column chooser; "Export CSV" leaves them out (J-15). */
+  const [hiddenColumns, setHiddenColumns] = useState<number[]>([]);
   const [internalFilter, setInternalFilter] = useState('');
   const [internalSelection, setInternalSelection] = useState<Set<string>>(() => new Set());
   const isCompact = useCompactViewport();
@@ -456,12 +458,18 @@ export function TanStackDataGrid<TData extends object>({
                 preferenceId={namedColumns ? undefined : JSON.stringify([columnScope, selectable, ...columns.map(c => c.id)])}
                 columns={columnNames}
                 lockedColumns={rowHeaderLocked}
+                onHiddenChange={setHiddenColumns}
               />
             )}
             {exportConfig && (
               <button
                 type="button"
-                onClick={() => downloadCsv(exportConfig.filename, exportConfig.headers, filteredRows.map(r => exportConfig.mapRow(r.original)))}
+                onClick={() => {
+                  // J-15: the rows as the reader filtered *and sorted* them (the pre-pagination model carries
+                  // both; the filter model alone is unsorted), every page, and only the columns still shown
+                  const shown = listExportTable(exportConfig, table.getPrePaginationRowModel().rows.map(r => r.original), hiddenColumns);
+                  downloadCsv(exportConfig.filename, shown.headers, shown.rows);
+                }}
                 className="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] transition-colors"
               >
                 <Download aria-hidden="true" size={14} />
