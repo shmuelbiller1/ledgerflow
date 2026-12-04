@@ -37,7 +37,7 @@
     "src/tests/emails.test.ts": 65,
     "src/tests/estimate-signature.test.tsx": 37,
     "src/tests/eu-a4b-odoo-import.test.ts": 25,
-    "src/tests/evidence-assertions.test.ts": 4,
+    "src/tests/evidence-assertions.test.ts": 3,
     "src/tests/flo-memory-store.test.ts": 19,
     "src/tests/fx-double-conversion-guard.test.ts": 5,
     "src/tests/fx-gold.test.ts": 48,

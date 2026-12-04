@@ -9,15 +9,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fingerprint } from '../../scripts/migration-checksums.mjs';
 
 const dir = path.join(process.cwd(), 'supabase/migrations');
 const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'supabase/migration-checksums.json'), 'utf8')) as { migrations: Record<string, string>; order: string[] };
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort(byCodeUnit);
-const fingerprint = (file: string) => createHash('sha256').update(fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 test('no migration that has run was edited', () => {
   const changed = Object.entries(manifest.migrations).filter(([file, sum]) => files.includes(file) && fingerprint(file) !== sum).map(([file]) => file);
