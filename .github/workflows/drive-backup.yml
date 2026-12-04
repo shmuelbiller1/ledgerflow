@@ -1,0 +1,45 @@
+name: Nightly encrypted backup to Google Drive
+
+# Owner, 4 Dec: every night, the whole database, encrypted to the owner's own key, into the owner's Google
+# Drive (scripts/drive-backup.sh; setup and restore: docs/runbooks/drive-backup.md).
+# The secrets live in the GitHub environment `nightly-backup`, which the owner limits to the main branch,
+# so no pull request (and no fork) can ever read the database password or the Drive token.
+# A failed run (including "not set up yet") goes red and GitHub e-mails the owner.
+on:
+  schedule:
+    - cron: '41 2 * * *'   # 02:41 UTC daily
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: drive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypt and upload the database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: nightly-backup
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # The database is PostgreSQL 17: pg_dump must be at least as new, so it comes from PostgreSQL's
+      # own apt repository (Ubuntu 24.04 ships 16). age and rclone come from Ubuntu.
+      - name: Install pg_dump 17, age and rclone
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age rclone
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Back up, encrypt and upload
+        run: bash scripts/drive-backup.sh
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
