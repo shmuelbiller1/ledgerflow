@@ -383,3 +383,17 @@ test('I-22: a postal code typed on a profile that inherits its place takes the c
   await screen.findByText('Tax profile saved.');
   assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL',postalCode:'61000'});
 });
+
+test('I-22: an in-place field suggests what the workspace\'s profiles already use; the country also ISO codes (Codex P1 on #1173)', () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch',place:{country:'IL',city:'Haifa'}}}});
+  render(<TaxProfilesSettings/>);
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of the books/}));
+  const city=screen.getByLabelText('City of the books') as HTMLInputElement;
+  const options=(input:HTMLInputElement)=>[...(input.list?.querySelectorAll('option')||[])].map(o=>o.getAttribute('value'));
+  assert.deepEqual(options(city).sort(),['Haifa','Tel Aviv']);
+  fireEvent.keyDown(city,{key:'Escape'});
+  fireEvent.click(screen.getByRole('button',{name:/Edit Country of the books/}));
+  const country=screen.getByLabelText('Country of the books') as HTMLInputElement;
+  assert.ok(options(country).includes('IL'));
+  assert.ok(options(country).includes('US'),'ISO codes the workspace has not used yet');
+});

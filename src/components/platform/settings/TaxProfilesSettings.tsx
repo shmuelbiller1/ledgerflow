@@ -155,6 +155,14 @@ function ScopedTaxProfiles() {
   const unreadable=taxProfilesProblem(profiles);
   if(unreadable)return <section aria-label="Tax profiles" className="p-4"><h2>Tax profiles</h2><p role="alert">The saved tax profiles cannot be displayed safely: {unreadable}. Reload the workspace or ask an accountant to review them.</p></section>;
   const selected=resolved(target);
+  /** Help while typing (AGENTS.md): what the workspace's profiles already use for this field; countries also by ISO code. */
+  const suggestionsFor=(key:string)=>{
+    if(key==='basis'||key==='advanceTaxFrequency'||key==='advanceTaxRatePercent')return undefined;
+    const all=[profiles.books,...Object.values(profiles.labels||{})].filter(Boolean) as TaxProfile[];
+    const used=all.map(p=>key==='name'?p.name:p.place?.[key.slice(6) as keyof NonNullable<TaxProfile['place']>]).filter((v):v is string=>Boolean(v&&v.trim()));
+    const extra=key==='place.country'?ISO_COUNTRIES.map(c=>c.alpha2):[];
+    return [...new Set([...used,...extra])];
+  };
   /** The profile's own value of a field (empty: it inherits), what an in-place edit starts from. */
   const ownText=(key:string)=>{
     const mine=own(target);
@@ -188,7 +196,7 @@ function ScopedTaxProfiles() {
       // keyed by profile and field: another profile's field is another editor, so an open draft never moves to it
       const startEdit=(event:React.MouseEvent)=>{if((event.target as Element).closest('[data-inline-edit]'))inlineStarts.current.set(`${target}:${key}`,{profile:structuredClone(own(target))});};
       return <div key={`${target}:${key}`} onClickCapture={inPlace?startEdit:undefined}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}>{inPlace
-        ?<InlineEdit value={ownText(key)} display={shown} label={`${label} of ${target==='books'?'the books':target}`} canEdit={!busy}
+        ?<InlineEdit value={ownText(key)} display={shown} suggestions={suggestionsFor(key)} label={`${label} of ${target==='books'?'the books':target}`} canEdit={!busy}
           kind={key==='basis'||key==='advanceTaxFrequency'?'select':'text'} options={key==='basis'?basisOptions:key==='advanceTaxFrequency'?frequencyOptions:undefined}
           validate={key==='advanceTaxRatePercent'?rateProblem:undefined} onSave={next=>saveField(key,String(next))}/>
         :shown}{inherited&&<span className="block text-xs">Inherited from <bdi>{source==='books'?'the books':source}</bdi></span>}</dd></div>;
