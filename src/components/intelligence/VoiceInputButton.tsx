@@ -58,28 +58,43 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
   // The text this button last wrote: anything else in the box means the person typed while listening.
   const writtenRef = useRef<string | null>(null);
 
-  useEffect(() => () => { recognitionRef.current?.abort(); }, []);
+  // A recording stopped with the Stop button still finishes the words already spoken: the browser delivers
+  // its final result after stop() (Codex on #1163), so it may still write until it ends.
+  const finishingRef = useRef<SpeechRecognitionLike | null>(null);
 
-  // A session that is stopped is forgotten at once: its late results are ignored (each callback checks it is
-  // still the current session), so they cannot overwrite a newer recording or the person's own typing.
+  useEffect(() => () => { recognitionRef.current?.abort(); finishingRef.current?.abort(); }, []);
+
+  // Stop button: no new listening, but the last words are kept.
   const stop = useCallback(() => {
     const recognition = recognitionRef.current;
     recognitionRef.current = null;
-    writtenRef.current = null;
+    finishingRef.current = recognition;
     recognition?.stop();
     setListening(false);
   }, []);
 
-  // Codex on #1163: typing in the box while listening ends the recording, so the next result cannot
-  // replace what was typed; sending (the button turns disabled) ends it too, so the microphone is not left on.
+  // Typing or sending: the recording is dropped at once and nothing more is written, so a late result cannot
+  // replace what was typed, and the microphone is not left on while a question is sent (Codex on #1163).
+  const cancel = useCallback(() => {
+    const live = recognitionRef.current ?? finishingRef.current;
+    recognitionRef.current = null;
+    finishingRef.current = null;
+    writtenRef.current = null;
+    live?.abort();
+    setListening(false);
+  }, []);
+
   useEffect(() => {
-    if (!listening) return;
-    if (disabled || (writtenRef.current !== null && value !== writtenRef.current)) stop();
-  }, [disabled, listening, stop, value]);
+    if (!listening && !finishingRef.current) return;
+    if (disabled || (writtenRef.current !== null && value !== writtenRef.current)) cancel();
+  }, [cancel, disabled, listening, value]);
 
   const start = useCallback(() => {
     const ctor = getSpeechRecognitionCtor();
     if (!ctor) return;
+    // a recording still finishing from the last Stop gives way to the new one
+    finishingRef.current?.abort();
+    finishingRef.current = null;
     beforeRef.current = value;
     writtenRef.current = value;
     const recognition = new ctor();
@@ -87,7 +102,7 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
-      if (recognitionRef.current !== recognition) return;
+      if (recognitionRef.current !== recognition && finishingRef.current !== recognition) return;
       let transcript = '';
       for (let i = 0; i < event.results.length; i++) {
         transcript += event.results[i][0].transcript;
@@ -97,12 +112,12 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
       writtenRef.current = before + joined;
       onChange(before + joined);
     };
-    recognition.onerror = () => {
+    const ended = () => {
+      if (finishingRef.current === recognition) { finishingRef.current = null; writtenRef.current = null; }
       if (recognitionRef.current === recognition) { recognitionRef.current = null; writtenRef.current = null; setListening(false); }
     };
-    recognition.onend = () => {
-      if (recognitionRef.current === recognition) { recognitionRef.current = null; writtenRef.current = null; setListening(false); }
-    };
+    recognition.onerror = ended;
+    recognition.onend = ended;
     recognitionRef.current = recognition;
     setListening(true);
     try { recognition.start(); } catch {

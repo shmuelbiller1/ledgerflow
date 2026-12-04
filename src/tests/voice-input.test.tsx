@@ -122,9 +122,37 @@ test('sending while listening stops the microphone (Codex on #1163)', () => {
   act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
   let stopped = false;
   const rec = lastRecognition();
-  rec.stop = () => { stopped = true; };
+  rec.abort = () => { stopped = true; };
   rerender(<Box disabled />);
-  assert.equal(stopped, true, 'the recognizer was stopped');
+  assert.equal(stopped, true, 'the recognizer was stopped (aborted: nothing more is written)');
   act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'more' } }] }); });
   assert.equal(box().value, '', 'no words arrive after sending');
+});
+
+test('Stop keeps the last words: the final result that arrives after Stop is written (Codex on #1163)', () => {
+  installRecognition();
+  render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
+  const rec = lastRecognition();
+  rec.stop = () => {}; // the browser finishes the audio it already has, then ends
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay' } }] }); });
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay the rent' } }] }); });
+  assert.equal(box().value, 'pay the rent', 'the final words arrive after Stop');
+  act(() => { rec.onend?.(); });
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'ghost' } }] }); });
+  assert.equal(box().value, 'pay the rent', 'nothing after it has ended');
+});
+
+test('typing after Stop, before the final result, keeps the typed words (Codex on #1163)', () => {
+  installRecognition();
+  render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak a question' })); });
+  const rec = lastRecognition();
+  rec.stop = () => {};
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay' } }] }); });
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
+  act(() => { fireEvent.change(box(), { target: { value: 'pay the March rent' } }); });
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay the rent' } }] }); });
+  assert.equal(box().value, 'pay the March rent');
 });

@@ -7,7 +7,7 @@ import { isAiStudioProxy } from "./origins";
 import { requestContext } from "./requestContext";
 import { getStartupProblems } from "../config/assertStartupConfig";
 
-export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), usb=(), payment=(self)';
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(self), geolocation=(), usb=(), payment=(self)';
 import {
   APP_INLINE_SCRIPT_HASHES, CSP_REPORT_PATH, configuredSupabaseConnectSources, connectSources,
   cspRollout, helmetDirectives, tightenedCspDirectives, tightenedCspHeaderValue,
