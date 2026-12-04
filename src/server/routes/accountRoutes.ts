@@ -19,7 +19,7 @@ import { ArchiveError, exportAccountArchive } from '../services/accountArchiveSe
 import type { Runner } from '../db/pg/sql';
 import type { AuthenticatedRequest } from './workspaceRoutes';
 import { recoveryStatus, RecoveryError } from '../services/recoveryCodeService';
-import { workspacesRequiringTwoStep } from '../auth/supabaseAuth';
+import { hasVerifiedAuthenticator, workspacesRequiringTwoStep } from '../auth/supabaseAuth';
 import { getNotificationEmail } from '../services/notificationEmailService';
 import { EMAIL_MODES, type NotificationEmailMode } from '../../lib/notificationEmail';
 import { listGroups, WorkspaceGroupError } from '../services/workspaceGroupService';
@@ -194,8 +194,12 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
     try {
       const workspaces = user.is_anonymous ? [] : await workspacesRequiringTwoStep(user.uid);
       const setupRequired = user.aal !== 'aal2' && workspaces.length > 0;
-      // SEC-12: reaching here without two-step means the account has no code now; one seen before is reported
-      if (setupRequired) await recordTwoStepCheck(getDb(), { uid: user.uid, email: user.email, ip: req.ip || req.socket.remoteAddress || 'unknown' });
+      // SEC-12: a code seen at the last reading and none now is reported. "None now" is read fresh, never
+      // inferred from reaching this route: the gate's minute-long cache can still say "no code" just after
+      // enrolling (Codex #1157). An unreadable answer records nothing.
+      if (setupRequired && (await hasVerifiedAuthenticator(user.uid, { fresh: true }).catch(() => null)) === false) {
+        await recordTwoStepCheck(getDb(), { uid: user.uid, email: user.email, ip: req.ip || req.socket.remoteAddress || 'unknown' });
+      }
       res.setHeader('Cache-Control', 'no-store');
       res.json({ status: 'success', setupRequired, workspaces });
     } catch (err) {
