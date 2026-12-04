@@ -37,3 +37,27 @@ jobs:
           name: mutation-report
           path: work/mutation/
           if-no-files-found: ignore
+
+  # D-63 (AI #5, 4 Dec): the same check on the tax libraries — Israel's VAT return, a US state sales-tax
+  # return and the line-tax resolver — against the hand-worked tax suites (stryker.tax.config.mjs). Its
+  # own gate (`thresholds.break` there, may only go up) and its own report.
+  stryker-tax:
+    name: Stryker on the tax libraries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:mutation:tax
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-report-tax
+          path: work/mutation-tax/
+          if-no-files-found: ignore
