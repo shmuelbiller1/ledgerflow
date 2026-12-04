@@ -12,6 +12,7 @@
  */
 import express from 'express';
 import { alertLargeExport } from '../services/securityAlertService';
+import { recordTwoStepCheck } from '../services/authAuditService';
 import { getDb } from '../db/firestore';
 import { collectPersonalData } from '../services/personalDataService';
 import { ArchiveError, exportAccountArchive } from '../services/accountArchiveService';
@@ -192,8 +193,11 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
     const user = (req as unknown as AuthenticatedRequest).user as AuthenticatedRequest['user'] & { aal?: string; is_anonymous?: boolean };
     try {
       const workspaces = user.is_anonymous ? [] : await workspacesRequiringTwoStep(user.uid);
+      const setupRequired = user.aal !== 'aal2' && workspaces.length > 0;
+      // SEC-12: reaching here without two-step means the account has no code now; one seen before is reported
+      if (setupRequired) await recordTwoStepCheck(getDb(), { uid: user.uid, email: user.email, ip: req.ip || req.socket.remoteAddress || 'unknown' });
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ status: 'success', setupRequired: user.aal !== 'aal2' && workspaces.length > 0, workspaces });
+      res.json({ status: 'success', setupRequired, workspaces });
     } catch (err) {
       res.status(500).json({ status: 'error', message: 'Could not check two-step login', details: err instanceof Error ? err.message : String(err) });
     }
