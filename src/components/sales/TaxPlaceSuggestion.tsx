@@ -5,6 +5,7 @@ import { resolveLineTax, type LineTaxReason } from '../../lib/tax/resolveLineTax
 import { ruleRateTable } from '../../lib/tax/ruleRateTable';
 import { categoriesInWords, usInvoiceTax, US_SUPPORTED_STATES, type UsInvoiceTax } from '../../lib/tax/usInvoiceTax';
 import { useAddressRate } from '../../hooks/useAddressRate';
+import { IlForeignResidentServiceCheck } from './IlForeignResidentServiceCheck';
 
 // every rule pack, built once, so each place with a pack gets its rate (PLAN §10)
 const packRates = ruleRateTable();
@@ -88,14 +89,25 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
     const differs = tax.reason !== 'no-rate-table' && !noCode && (currentRate > 0 || Boolean(tax.treatment && currentTreatment !== tax.treatment));
     const ordinary = tax.reason === 'export' ? tax.ordinaryRate : undefined;
     const offerOrdinary = ordinary !== undefined && (Math.abs(ordinary - currentRate) > 1e-6 || (currentTreatment !== undefined && currentTreatment !== 'standard'));
+    const isIlExport = tax.reason === 'export' && seller.place?.country === 'IL';
     return (
-      <p role="status" className="text-xs text-[var(--muted)]">
-        {who}{SAYS[tax.reason]}.
-        {tax.reason === 'export' && tax.conditions && <> It is zero-rated only when {tax.conditions}.{ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}</>}
-        {noCode && <> To record it, add a zero-rated sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}
-        {differs && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={tax.treatment ? ACTION : 'underline font-semibold text-[var(--text)]'}>Use no tax</button></>}
-        {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>Use {pct(ordinary)}</button></>}
-      </p>
+      <div>
+        <p role="status" className="text-xs text-[var(--muted)]">
+          {who}{SAYS[tax.reason]}.
+          {tax.reason === 'export' && tax.conditions && <> It is zero-rated only when {tax.conditions}.{ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}</>}
+          {noCode && <> To record it, add a zero-rated sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}
+          {differs && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={tax.treatment ? ACTION : 'underline font-semibold text-[var(--text)]'}>Use no tax</button></>}
+          {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>Use {pct(ordinary)}</button></>}
+        </p>
+        {isIlExport && (
+          <IlForeignResidentServiceCheck
+            date={date}
+            buyerCountry={buyer?.country}
+            salesTreatments={salesTreatments}
+            onUseRate={(rate, treatment) => onUseRate(rate, treatment)}
+          />
+        )}
+      </div>
     );
   }
   const same = Math.abs(tax.rate - currentRate) < 1e-6;

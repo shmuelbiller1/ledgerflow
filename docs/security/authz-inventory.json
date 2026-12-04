@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "824dd2e4327a0e341810ebc4790cf00d4d14f016",
+  "sourceRevision": "43a67c949a1c2c73524d623cae29a32be07cdb8e",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9327,6 +9327,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -9524,6 +9525,7 @@
         "src/tests/rma-cumulative-capacity-view.test.tsx",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/sales-orders.test.tsx",
         "src/tests/sales-purchases-states.test.tsx",
         "src/tests/sales-reps.test.tsx",
@@ -9591,6 +9593,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -9810,7 +9813,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -9831,6 +9836,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -9905,6 +9911,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10124,7 +10131,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10145,6 +10154,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -10219,6 +10229,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10438,7 +10449,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10459,6 +10472,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -10533,6 +10547,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10752,7 +10767,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10773,6 +10790,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -10847,6 +10865,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11066,7 +11085,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11087,6 +11108,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -11161,6 +11183,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11380,7 +11403,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11401,6 +11426,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -11475,6 +11501,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11694,7 +11721,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11715,6 +11744,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -11789,6 +11819,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -12008,7 +12039,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12029,6 +12062,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -12103,6 +12137,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -12322,7 +12357,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12343,6 +12380,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -12417,6 +12455,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -12636,7 +12675,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12657,6 +12698,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -13464,6 +13506,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -13683,7 +13726,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -13704,6 +13749,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -13778,6 +13824,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -13997,7 +14044,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14018,6 +14067,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -14092,6 +14142,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14311,7 +14362,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14332,6 +14385,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -14406,6 +14460,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14625,7 +14680,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14646,6 +14703,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -14720,6 +14778,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14939,7 +14998,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14960,6 +15021,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -15034,6 +15096,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -15253,7 +15316,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -15274,6 +15339,7 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -16817,6 +16883,7 @@
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/use-command.test.tsx"
       ],
@@ -17240,7 +17307,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17260,6 +17327,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17272,7 +17340,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17293,6 +17361,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17305,7 +17374,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17326,6 +17395,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17338,7 +17408,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17359,6 +17429,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -20293,6 +20364,7 @@
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
@@ -24919,6 +24991,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -24976,6 +25049,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25033,6 +25107,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25091,6 +25166,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25149,6 +25225,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25207,6 +25284,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25264,6 +25342,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25322,6 +25401,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25380,6 +25460,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25438,6 +25519,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25496,6 +25578,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25554,6 +25637,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25611,6 +25695,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25669,6 +25754,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25726,6 +25812,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25784,6 +25871,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25842,6 +25930,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25899,6 +25988,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -25957,6 +26047,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26015,6 +26106,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26073,6 +26165,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26131,6 +26224,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26189,6 +26283,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26247,6 +26342,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26305,6 +26401,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26363,6 +26460,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26421,6 +26519,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26479,6 +26578,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26534,6 +26634,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26591,6 +26692,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26648,6 +26750,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26706,6 +26809,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26764,6 +26868,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -26822,6 +26927,7 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
@@ -27554,7 +27660,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27582,7 +27689,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27605,7 +27713,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27630,7 +27739,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27657,7 +27767,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31783,7 +31894,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 316,
+      "line": 320,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
       "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
       "policy": "route-unreviewed",
@@ -31805,7 +31916,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 340,
+      "line": 344,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
       "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
       "policy": "route-unreviewed",
@@ -31827,7 +31938,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 385,
+      "line": 389,
       "operation": "app.get \"/api/v1/admin/global-config\"",
       "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
       "policy": "route-unreviewed",
@@ -31873,7 +31984,7 @@
       "source": "src/server/routes/adminRoutes.ts",
       "line": 206,
       "operation": "app.get \"/api/v1/admin/users\"",
-      "fingerprint": "cbe1b1ff0351493f63ef5ba45581397de1bdff490e5ac7d012ca474dc70a0ae3",
+      "fingerprint": "fe9563f8b8acba6f6124288fc29e2abf96ef6ed3a2813bfef2b0535b37f5e980",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31893,7 +32004,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 451,
+      "line": 455,
       "operation": "app.post \"/api/v1/admin/integrity/orphan-scan\"",
       "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
       "policy": "route-unreviewed",
@@ -31915,7 +32026,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 358,
+      "line": 362,
       "operation": "app.post \"/api/v1/system/recurring/process\"",
       "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
       "policy": "route-unreviewed",
@@ -31936,7 +32047,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 370,
+      "line": 374,
       "operation": "app.post \"/api/v1/system/telemetry/errors/digest\"",
       "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
       "policy": "route-unreviewed",
@@ -31957,7 +32068,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 396,
+      "line": 400,
       "operation": "app.put \"/api/v1/admin/global-config\"",
       "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
       "policy": "route-unreviewed",
@@ -32005,7 +32116,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 222,
+      "line": 226,
       "operation": "app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
       "fingerprint": "5a5b571c2a50db8f48dd71756e8019642e8e5510a7338f03d55b467a0e8f1049",
       "policy": "route-unreviewed",
@@ -34397,9 +34508,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 88,
+      "line": 155,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "19b0d8a793710954caff06a6a59940777616861848d97aaa2af5298e68d4346c",
+      "fingerprint": "33b17e3184fe713c5603fd5f386c428016f8ca680e34834334480053aefb55e5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -34418,7 +34529,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc1-give-access.test.ts"
+        "src/tests/acc1-give-access.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -35786,7 +35898,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 434,
+      "line": 458,
       "operation": "paymentRouter.get '/volume-summary'",
       "fingerprint": "246f1611de67a572a377f89cc7cb58a77b8123088905cce42ce3f426b06ba9bf",
       "policy": "route-unreviewed",
@@ -35818,6 +35930,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35859,6 +35972,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35903,6 +36017,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35947,6 +36062,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35992,6 +36108,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36037,6 +36154,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36082,6 +36200,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36127,6 +36246,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36139,20 +36259,15 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 195,
+      "line": 455,
       "operation": "paymentRouter.post '/payout-run'",
-      "fingerprint": "4aac46628fff136edb0cac9c384a45c1b326a3250090ae6eeb341036ba8d5ce3",
+      "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/payout-run'",
         "middleware": [],
-        "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
-          "['owner', 'accountant', 'bookkeeper'].includes",
-          "getWorkspaceUserRole",
-          "validateWorkspaceMember"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -36173,6 +36288,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -37899,7 +38015,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37927,7 +38044,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37955,7 +38073,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37981,7 +38100,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38009,7 +38129,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38036,7 +38157,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38063,7 +38185,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38090,7 +38213,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38116,7 +38240,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38144,7 +38269,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38172,7 +38298,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38200,7 +38327,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38228,7 +38356,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38256,7 +38385,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38285,7 +38415,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38313,7 +38444,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38341,7 +38473,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38369,7 +38502,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38397,7 +38531,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38424,7 +38559,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38451,7 +38587,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38479,7 +38616,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38507,7 +38645,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43005,6 +43144,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -43202,6 +43342,7 @@
         "src/tests/rma-cumulative-capacity-view.test.tsx",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/sales-orders.test.tsx",
         "src/tests/sales-purchases-states.test.tsx",
         "src/tests/sales-reps.test.tsx",
@@ -43625,7 +43766,7 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 301,
+      "line": 317,
       "operation": "stripe.transfers.create",
       "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
       "policy": "outbound-unreviewed",
@@ -43650,6 +43791,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -43662,7 +43804,7 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 371,
+      "line": 392,
       "operation": "stripe.transfers.create",
       "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
       "policy": "outbound-unreviewed",
@@ -43687,6 +43829,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",

@@ -30,6 +30,7 @@ import { attachmentProblem } from '../../lib/attachments';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { printElementById } from '../../lib/printRoot';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { ConsigneeInvoiceWarning } from './ConsigneeInvoiceWarning';
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -455,6 +456,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   />
                 )}
                 {fieldError('inv-custom-tax-rate')}
+                <ConsigneeInvoiceWarning customerId={invoice.customerId} lines={items} customers={safeCustomers} />
                 <TaxExemptionNotice customer={safeCustomers.find(c => c.id === invoice.customerId)} date={invoice.date || ''} charging={totals.taxCents > 0} onNoTax={() => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: salesCodes.find(c => c.treatment === 'exempt')?.id, taxRate: 0 }); }} lineLabels={items[0]?.dimensions} lineCategories={items.filter(i => i.itemId || i.description.trim() || i.amountCents).map(i => lineTaxCategory(i, inventoryItems, !inventoryLoading && !inventoryCapped))} currentRate={taxCode ? effectiveRate(taxCode.components) : 0} currentTreatment={taxCode?.treatment} salesTreatments={salesCodes.map(c => c.treatment)} onUseRate={(rate, treatment, parts) => { defaults.markTax(); const choice = taxChoiceFor(rate, salesCodes, effectiveRate, treatment); const custom = !choice.taxCodeId && Number(choice.taxRate) > 0; setCustomTax(custom); setInvoice({ ...invoice, taxCodeId: choice.taxCodeId, taxRate: choice.taxRate, metadata: { ...invoice.metadata, customTaxParts: custom && parts?.length ? parts : undefined } }); }} allocation={{ netCents: totals.netCents, taxCents: totals.taxCents, currency, exchangeRate: invoice.exchangeRate, value: String(invoice.metadata?.ilAllocationNumber || ''), onChange: v => setInvoice({ ...invoice, metadata: { ...invoice.metadata, ilAllocationNumber: v || undefined } }) }} />
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">

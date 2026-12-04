@@ -191,8 +191,14 @@ const payoutRunSchema = z.object({
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();
 
+const DEFAULT_PAYOUT_CURRENCY = process.env.DEFAULT_PAYOUT_CURRENCY || 'USD';
+
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
-paymentRouter.post('/payout-run', async (req, res) => {
+export async function handlePayoutRun(
+  req: express.Request,
+  res: express.Response,
+  deps?: { db?: Firestore; stripe?: Stripe },
+) {
   const authReq = req as unknown as Partial<AuthenticatedRequest>;
   if (!authReq.user?.uid) return res.status(401).json({ status: 'error', message: 'Sign in required' });
   const rawWorkspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : '';
@@ -201,7 +207,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
   }
 
   try {
-    const db = getDb();
+    const db = deps?.db ?? getDb();
     const { data: wsData } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
     if (!authReq.user.admin) {
       const userRole = await getWorkspaceUserRole(db, rawWorkspaceId, authReq.user.uid);
@@ -216,7 +222,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
 
     let stripe: Stripe;
     try {
-      stripe = getStripe();
+      stripe = deps?.stripe ?? getStripe();
     } catch (stripeErr) {
       return res.status(503).json({
         status: 'error',
@@ -229,7 +235,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
     const effectiveDate = paymentDate || getDateInTimezoneISO(new Date(), wsTimezone);
     const payoutBatchId = `pob_${effectiveDate.replace(/-/g, '')}_${payouts[0].operationId.slice(-8)}`;
     const plan = String(wsData?.plan || 'free');
-    const payoutCurrency = String(wsData?.currency || 'USD').toLowerCase();
+    const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency.trim() ? wsData.currency : DEFAULT_PAYOUT_CURRENCY;
 
     const uniqueVendorIds = Array.from(new Set(payouts.map(p => p.vendorId)));
     const vendorSnaps = uniqueVendorIds.length > 0
@@ -267,7 +273,17 @@ paymentRouter.post('/payout-run', async (req, res) => {
         const replay = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, payoutFingerprint);
         if (replay) {
           const replayId = String((replay as { paymentId?: string; id?: string }).paymentId || (replay as { id?: string }).id || item.operationId);
-          const replayRef = (replay as { referenceNumber?: string }).referenceNumber;
+          // #942: referenceNumber is stamped on payments/{replayId} AFTER createPaymentIdempotent wrote
+          // idempotencyKeys, so read the live payment doc to see whether the transfer already went out
+          // and which currency the payment is denominated in.
+          const storedSnap = await db.collection('payments').doc(replayId).get();
+          const storedPayment = (storedSnap.exists ? storedSnap.data() : (replay as { payment?: Record<string, unknown> }).payment) || {};
+          const replayRef = typeof storedPayment.referenceNumber === 'string' && storedPayment.referenceNumber.length > 0
+            ? storedPayment.referenceNumber
+            : (replay as { referenceNumber?: string }).referenceNumber;
+          const itemCurrency = String(storedPayment.currency || wsCurrency).toLowerCase();
+          const replayLedgerTx = (replay as { ledgerTransaction?: { totalAmountCents?: number } }).ledgerTransaction;
+          const replayBaseCents = Number(replayLedgerTx?.totalAmountCents) || item.amountCents;
           const alreadyTransferred = typeof replayRef === 'string' && replayRef.length > 0;
           let payoutReference: string;
           if (alreadyTransferred) {
@@ -286,7 +302,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
             }
             const transferParams = {
               amount: item.amountCents,
-              currency: payoutCurrency,
+              currency: itemCurrency,
               destination: connectDestination,
               description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
               metadata: {
@@ -301,6 +317,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
             const transfer = await stripe.transfers.create(transferParams, { idempotencyKey: transferKey });
             payoutReference = transfer.id;
             await db.collection('payments').doc(replayId).update({
+              reference: payoutReference,
               referenceNumber: payoutReference,
               memo: `Processor ACH payout (${payoutBatchId}) · ${payoutReference}`,
             });
@@ -313,7 +330,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
             platformFeeCents: feeQuote.platformFeeCents,
             payoutReference,
           });
-          totalDisbursedCents += item.amountCents;
+          totalDisbursedCents += replayBaseCents;
           totalPlatformFeeCents += feeQuote.platformFeeCents;
           continue;
         }
@@ -353,10 +370,14 @@ paymentRouter.post('/payout-run', async (req, res) => {
           payoutFingerprint,
         );
         const paymentId = String((created as { paymentId?: string; id?: string }).paymentId || (created as { id?: string }).id || item.operationId);
+        const createdPayment = (created as { payment?: { currency?: string } }).payment;
+        const createdLedgerTx = (created as { ledgerTransaction?: { totalAmountCents?: number } }).ledgerTransaction;
+        const itemCurrency = String(createdPayment?.currency || wsCurrency).toLowerCase();
+        const itemBaseCents = Number(createdLedgerTx?.totalAmountCents) || item.amountCents;
 
         const transferParams = {
           amount: item.amountCents,
-          currency: payoutCurrency,
+          currency: itemCurrency,
           destination: connectDestination,
           description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
           metadata: {
@@ -373,6 +394,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
 
         // record the processor reference on the payment that is already booked
         await db.collection('payments').doc(paymentId).update({
+          reference: payoutReference,
           referenceNumber: payoutReference,
           memo: `Processor ACH payout (${payoutBatchId}) · ${payoutReference}`,
         });
@@ -384,7 +406,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
           platformFeeCents: feeQuote.platformFeeCents,
           payoutReference,
         });
-        totalDisbursedCents += item.amountCents;
+        totalDisbursedCents += itemBaseCents;
         totalPlatformFeeCents += feeQuote.platformFeeCents;
       } catch (itemErr) {
         failed.push({
@@ -412,7 +434,7 @@ paymentRouter.post('/payout-run', async (req, res) => {
           totalPlatformFeeCents,
         },
         severity: 'info',
-      });
+      }, { db });
     }
 
     res.json({
@@ -428,7 +450,9 @@ paymentRouter.post('/payout-run', async (req, res) => {
     if (/not a member|Forbidden|Unauthorized/i.test(message)) return res.status(403).json({ status: 'error', message });
     res.status(400).json({ status: 'error', message });
   }
-});
+}
+
+paymentRouter.post('/payout-run', (req, res) => handlePayoutRun(req, res));
 
 /** GET /api/v1/payments/volume-summary: monthly processed volume & platform fee revenue share. */
 paymentRouter.get('/volume-summary', async (req, res) => {

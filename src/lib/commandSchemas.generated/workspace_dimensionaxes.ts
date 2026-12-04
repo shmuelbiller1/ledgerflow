@@ -11,9 +11,9 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part103,
-          "name": COMMAND_SCHEMA_PARTS.part61,
-          "label": COMMAND_SCHEMA_PARTS.part61,
+          "id": COMMAND_SCHEMA_PARTS.part105,
+          "name": COMMAND_SCHEMA_PARTS.part62,
+          "label": COMMAND_SCHEMA_PARTS.part62,
           "isWorld": COMMAND_SCHEMA_PARTS.part29,
           "sortOrder": COMMAND_SCHEMA_PARTS.part25,
           "systemDefault": COMMAND_SCHEMA_PARTS.part29,
@@ -31,9 +31,9 @@ export const COMMAND_INPUT_SCHEMA = {
               "accountIds": {
                 "maxItems": 5000,
                 "type": "array",
-                "items": COMMAND_SCHEMA_PARTS.part103
+                "items": COMMAND_SCHEMA_PARTS.part105
               },
-              "since": COMMAND_SCHEMA_PARTS.part55,
+              "since": COMMAND_SCHEMA_PARTS.part56,
               "refuse": COMMAND_SCHEMA_PARTS.part29
             },
             "required": [

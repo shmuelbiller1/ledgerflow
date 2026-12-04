@@ -1,5 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 
 const LEVELS = [
@@ -10,31 +11,88 @@ const LEVELS = [
   { id: 'none', label: 'Take access away (Free plan)' },
 ] as const;
 
-/** ACC-1: give a person access by email; every workspace they own changes, each with an audit line. */
+interface PlatformAdminRow {
+  uid: string;
+  email: string;
+  role: 'admin';
+  updatedAt?: string;
+}
+
+/**
+ * ACC-1 & S-27: give a person access by email; every workspace they own changes, each with an audit
+ * line. Also lists current platform admins (`GET /api/v1/admin/users?role=admin`) and lets an admin
+ * grant or revoke platform-admin rights by email (`POST /api/v1/admin/give-access`), audited strictly.
+ */
 export function GiveAccessPanel() {
-  const ids = { email: useId(), level: useId(), admin: useId() };
+  const ids = { email: useId(), level: useId(), admin: useId(), adminsTitle: useId() };
+  const currentUid = useAuthStore(s => s.user?.uid);
   const [email, setEmail] = useState('');
   const [level, setLevel] = useState<(typeof LEVELS)[number]['id']>('full');
   const [makeAdmin, setMakeAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [admins, setAdmins] = useState<PlatformAdminRow[]>([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(true);
+  const [removingEmail, setRemovingEmail] = useState<string | null>(null);
   // the answer shown belongs to the latest press only
   const latestRequest = useRef(0);
+
+  const loadAdmins = useCallback(async () => {
+    try {
+      const res = await fetchWithAuth('/api/v1/admin/users?role=admin');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data?.users)) {
+        setAdmins(data.users as PlatformAdminRow[]);
+      }
+    } catch {
+      // keep existing list if background refresh fails
+    } finally {
+      setLoadingAdmins(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchWithAuth('/api/v1/admin/users?role=admin')
+      .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (active && ok && Array.isArray(data?.users)) {
+          setAdmins(data.users as PlatformAdminRow[]);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoadingAdmins(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const requestId = ++latestRequest.current;
     setBusy(true); setDone(null);
     try {
-      const res = await fetchWithAuth('/api/v1/admin/give-access', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, level, makeAdmin }) });
+      const res = await fetchWithAuth('/api/v1/admin/give-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, level, makeAdmin }),
+      });
       const data = await res.json().catch(() => ({}));
       if (requestId !== latestRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Access could not be given');
       const names = (data.workspaces as { name: string }[]).map(w => w.name);
-      setDone(names.length ? `Done for ${names.join(', ')}${data.madeAdmin ? '; now a platform admin' : ''}.` : `${email} owns no workspace yet${data.madeAdmin ? '; now a platform admin' : ''}.`);
+      setDone(
+        names.length
+          ? `Done for ${names.join(', ')}${data.madeAdmin ? '; now a platform admin' : ''}.`
+          : `${email} owns no workspace yet${data.madeAdmin ? '; now a platform admin' : ''}.`,
+      );
       if (data.adminError) toast.error(data.adminError); else toast.success('Access updated');
-      // free access does not cancel a paid subscription; say so instead of implying billing stopped
-      if (Array.isArray(data.stillBilled) && data.stillBilled.length) toast.warning(`Still has a paid Stripe subscription: ${data.stillBilled.join(', ')}. Cancel it in Stripe if they should stop paying.`);
+      if (Array.isArray(data.stillBilled) && data.stillBilled.length) {
+        toast.warning(`Still has a paid Stripe subscription: ${data.stillBilled.join(', ')}. Cancel it in Stripe if they should stop paying.`);
+      }
+      if (data.madeAdmin) void loadAdmins();
     } catch (err) {
       if (requestId !== latestRequest.current) return;
       toast.error(err instanceof Error ? err.message : 'Access could not be given');
@@ -43,24 +101,91 @@ export function GiveAccessPanel() {
     }
   };
 
+  const revokeAdminByEmail = async (targetEmail: string) => {
+    const trimmed = targetEmail.trim();
+    if (!trimmed) return;
+    setRemovingEmail(trimmed);
+    setDone(null);
+    try {
+      const res = await fetchWithAuth('/api/v1/admin/give-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed, removeAdmin: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
+      setDone(`Removed platform admin rights from ${trimmed}.`);
+      toast.success('Platform admin removed');
+      await loadAdmins();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Admin rights could not be removed');
+    } finally {
+      setRemovingEmail(null);
+    }
+  };
+
   return (
-    <form onSubmit={submit} aria-labelledby={`${ids.email}-title`} className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
-      <h2 id={`${ids.email}-title`} className="text-sm font-bold text-[var(--text)]">Give access</h2>
-      <div className="flex flex-wrap gap-3 items-end">
-        <label htmlFor={ids.email} className="text-xs text-[var(--muted)] flex flex-col gap-1">Email
-          <input id={ids.email} type="email" required value={email} onChange={e => setEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
-        </label>
-        <label htmlFor={ids.level} className="text-xs text-[var(--muted)] flex flex-col gap-1">Access
-          <select id={ids.level} value={level} onChange={e => setLevel(e.target.value as typeof level)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
-            {LEVELS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
-          </select>
-        </label>
-        <label htmlFor={ids.admin} className="text-xs text-[var(--text)] flex items-center gap-2 min-h-11">
-          <input id={ids.admin} type="checkbox" checked={makeAdmin} onChange={e => setMakeAdmin(e.target.checked)} /> Also make a platform admin
-        </label>
-        <button type="submit" disabled={busy || !email} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Give access'}</button>
-      </div>
-      {done && <p role="status" className="text-xs text-[var(--text)]">{done}</p>}
-    </form>
+    <div className="mb-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-4">
+      <form onSubmit={submit} aria-labelledby={`${ids.email}-title`} className="space-y-3">
+        <h2 id={`${ids.email}-title`} className="text-sm font-bold text-[var(--text)]">Give access</h2>
+        <div className="flex flex-wrap gap-3 items-end">
+          <label htmlFor={ids.email} className="text-xs text-[var(--muted)] flex flex-col gap-1">Email
+            <input id={ids.email} type="email" required value={email} onChange={e => setEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+          </label>
+          <label htmlFor={ids.level} className="text-xs text-[var(--muted)] flex flex-col gap-1">Access
+            <select id={ids.level} value={level} onChange={e => setLevel(e.target.value as typeof level)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+              {LEVELS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+            </select>
+          </label>
+          <label htmlFor={ids.admin} className="text-xs text-[var(--text)] flex items-center gap-2 min-h-11">
+            <input id={ids.admin} type="checkbox" checked={makeAdmin} onChange={e => setMakeAdmin(e.target.checked)} /> Also make a platform admin
+          </label>
+          <button type="submit" disabled={busy || !email} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Give access'}</button>
+          <button
+            type="button"
+            disabled={busy || Boolean(removingEmail) || !email.trim()}
+            onClick={() => void revokeAdminByEmail(email)}
+            className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold text-rose-600 hover:bg-[var(--elevated)] disabled:opacity-50"
+          >
+            {removingEmail === email.trim() ? 'Removing…' : 'Remove admin'}
+          </button>
+        </div>
+        {done && <p role="status" className="text-xs text-[var(--text)]">{done}</p>}
+      </form>
+
+      <section aria-labelledby={ids.adminsTitle} className="border-t border-[var(--line)] pt-3 space-y-2">
+        <h3 id={ids.adminsTitle} className="text-xs font-bold text-[var(--text)]">Platform admins</h3>
+        {loadingAdmins && <p className="text-xs text-[var(--muted)]">Loading platform admins…</p>}
+        {!loadingAdmins && admins.length === 0 && (
+          <p className="text-xs text-[var(--muted)]">No platform admins recorded yet.</p>
+        )}
+        {admins.length > 0 && (
+          <ul aria-label="Platform admins" className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--panel)] text-xs">
+            {admins.map(admin => {
+              const isSelf = Boolean(currentUid && admin.uid === currentUid);
+              const labelEmail = admin.email || admin.uid;
+              return (
+                <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
+                  <span className="text-[var(--text)] font-medium">
+                    <bdi>{labelEmail}</bdi>
+                    {isSelf && <span className="ml-2 text-[var(--muted)]">(you)</span>}
+                  </span>
+                  {!isSelf && admin.email && (
+                    <button
+                      type="button"
+                      disabled={Boolean(removingEmail)}
+                      onClick={() => void revokeAdminByEmail(admin.email)}
+                      className="text-rose-600 hover:underline disabled:opacity-50"
+                    >
+                      Remove<span className="sr-only"> {admin.email}</span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

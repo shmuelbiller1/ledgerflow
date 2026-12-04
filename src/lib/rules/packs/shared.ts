@@ -172,6 +172,23 @@ export interface ImportVatEffect {
 }
 
 /**
+ * A-164: Israel VAT Law 5736-1975 §30(a)(5), §30(c), and VAT Regulations §12A — zero-rating on
+ * services rendered to a foreign resident (תושב חוץ). Zero-rating applies only when no Israeli
+ * resident also benefits in Israel, the service is not in respect of an asset in Israel, it is not
+ * a §30(a)(8) tourism service, and Reg. §12A documentation is held; otherwise `ordinaryRate` applies.
+ */
+export interface ForeignResidentServicesEffect {
+  kind: 'il-foreign-resident-service';
+  zeroRate: 0;
+  /** The ordinary Israeli VAT rate in force from `validFrom` when any §30(a)(5) condition fails */
+  ordinaryRate: number;
+  basis: string;
+  exclusions: string[];
+  reg12ADocuments: string[];
+  note: string;
+}
+
+/**
  * A-58: the effect of a sales-tax-holiday rule — the dated window in which qualifying items stop
  * being taxed. The rule's `when` cannot see an item's price (prices are not facts), so the
  * per-item test lives in the effect: a line is exempt only inside one band and under (or at) that
@@ -195,7 +212,7 @@ export interface SalesTaxHolidayEffect {
   note: string;
 }
 
-export type TaxEffect = RateEffect | NexusEffect | RegistrationThresholdEffect | FilingEffect | MarketplaceEffect | WithholdingDefaultEffect | ReverseChargeEffect | FlatRateSchemeEffect | UseTaxEffect | SchemeThresholdEffect | ImportVatEffect | SalesTaxHolidayEffect;
+export type TaxEffect = RateEffect | NexusEffect | RegistrationThresholdEffect | FilingEffect | MarketplaceEffect | WithholdingDefaultEffect | ReverseChargeEffect | FlatRateSchemeEffect | UseTaxEffect | SchemeThresholdEffect | ImportVatEffect | ForeignResidentServicesEffect | SalesTaxHolidayEffect;
 
 /** A table row a pack could not turn into a rule (a category it cannot name, a place it does not know). */
 export interface UnmappedRow {
