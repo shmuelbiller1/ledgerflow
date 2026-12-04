@@ -12,6 +12,9 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useBankRules } from '../../hooks/useBankRules';
 import { merchantKey, merchantLabel, ruleFromDecision } from '../../lib/ruleFromDecision';
 import { reviewReason, type ReviewReason } from '../../lib/reviewReason';
+import { displayDimensionName } from '../../lib/dimensionUtils';
+import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActions';
+import { categoryChoices } from '../../lib/accountChoices';
 import type { AutoRule, ChartAccount, Transaction } from '../../types';
 import { HandOver } from '../collaboration/HandOver';
 import { useHandOvers } from '../collaboration/useHandOvers';
@@ -42,11 +45,29 @@ export default function InboxView() {
   const uid = useAuthStore(s => s.user?.uid) || '';
   const [alwaysFor, setAlwaysFor] = useState<Set<string>>(new Set());
   const toggleAlways = (id: string) => setAlwaysFor(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  // EU-C2: C changes the account and L sets a label on the focused guess; the choice is kept per row
+  // until it is accepted (the row's own suggestion stays the default).
+  const [accountOverride, setAccountOverride] = useState<Record<string, string>>({});
+  const [labelOverride, setLabelOverride] = useState<Record<string, { axis: string; value: string }>>({});
+  const accountRefs = useRef<Record<string, HTMLSelectElement | null>>({});
+  const labelRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const labelDefs = (useAuthStore(state => state.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
+  const dimensionNodes = useLedgerStore(state => state.dimensionNodes) || [];
+  const workspaceProjects = useLedgerStore(state => state.projects);
+  const accountChoiceList = categoryChoices(accounts, transactions);
+  /**
+   * EU-C2 (L): a typed value that names an existing node becomes that node's id — resolved once, so the
+   * entry and the rule it saves carry the same stable identity (Codex P2 on #1160).
+   */
+  const resolveLabel = (label: { axis: string; value: string }): { axis: string; value: string } => ({
+    axis: label.axis,
+    value: dimensionNodes.find(n => n.dimensionId === label.axis && n.description.toLowerCase() === label.value.toLowerCase())?.id || label.value,
+  });
   /** EU-C3: saves the rule for an accepted line (account and labels); the list then says "rule: …" for the next ones. */
-  const makeRuleFor = async (t: Transaction, accountId?: string) => {
+  const makeRuleFor = async (t: Transaction, accountId?: string, label?: { axis: string; value: string }) => {
     const account = accounts.find(a => a.id === accountId);
     const categoryLine = (t.lines || []).find(l => l.accountId === accountId) || t.lines?.[0];
-    const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(categoryLine?.dimensions || {}) } }) : null;
+    const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(categoryLine?.dimensions || {}), ...(label ? { [label.axis]: label.value } : {}) } }) : null;
     if (!rule || !currentWorkspaceId || !uid) return;
     try {
       let saved: AutoRule;
@@ -124,17 +145,21 @@ export default function InboxView() {
   const acceptGuess = (t: (typeof mediumConfidence)[number]) => {
     if (accepting.current.has(t.id)) return;
     accepting.current.add(t.id);
+    // EU-C2: the row's own C/L/R choices win over the suggestion when they were made; the label is
+    // resolved to its node id here so the entry and the rule saved with it agree (Codex P2)
+    const accountId = accountOverride[t.id] ?? t.reason.accountId;
+    const label = labelOverride[t.id] ? resolveLabel(labelOverride[t.id]) : undefined;
     inBackground((async () => {
       try {
-        const saved = await fileEach([{ id: t.id, accountId: t.reason.accountId }], 'Accepted');
-        if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, t.reason.accountId);
+        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}) }], 'Accepted');
+        if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, accountId, label);
       } finally { accepting.current.delete(t.id); }
     })());
   };
   const lowConfidence = pendingTransactions.filter(t => t.reason.kind === 'none');
 
   /** EU-C1: file each entry to its own suggested account (a rule's, history's or the guess on the line). */
-  const fileEach = async (items: Array<{ id: string; accountId?: string }>, what: string): Promise<boolean> => {
+  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string } }>, what: string): Promise<boolean> => {
     if (!currentWorkspaceId) return false;
     const workspaceAtSend = currentWorkspaceId;
     // AUP-21: each update names the version it was made from, so the server refuses (409) instead of
@@ -144,7 +169,15 @@ export default function InboxView() {
       const tx = transactions.find(t => t.id === item.id);
       const account = accounts.find(a => a.id === item.accountId && !a.isArchived);
       if (!tx || !account) continue;
-      const lines = filedLines(tx, account, accounts);
+      const filed = filedLines(tx, account, accounts);
+      // EU-C2 (L): the label chosen on the row lands on every line with the account (already the node id
+      // from resolveLabel — the same rule as Set label)
+      const labelValue = item.label ? resolveLabel(item.label).value : '';
+      // the patch keeps the legacy line fields (location, project, …) in step with `dimensions`
+      // (Codex P2 on #1160) — the same helper the editors and SplitEditor use
+      const lines = filed && item.label
+        ? filed.map(l => ({ ...l, ...buildTransactionLineDimensionPatch(l, item.label!.axis, labelValue, dimensionNodes, workspaceProjects) }))
+        : filed;
       const version = (tx as Transaction & { updatedAt?: unknown }).updatedAt;
       if (lines) updates.push({ id: tx.id, ...(version ? { expectedUpdatedAt: version } : {}), data: { lines, status: 'completed', isReviewed: true } });
     }
@@ -193,12 +226,12 @@ export default function InboxView() {
   };
 
   const handleAutoFile = () => {
-    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: t.reason.accountId })), 'Accepted with a rule or history'));
+    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}) })), 'Accepted with a rule or history'));
   };
 
   const handleBatchConfirm = () => {
     // EU-C1: each guess keeps its own account (this used to file the whole group to a "Software / SaaS" account)
-    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: t.reason.accountId })), 'Guesses accepted'));
+    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}) })), 'Guesses accepted'));
   };
 
   const handleResolveLow = (id: string, category: string) => {
@@ -357,7 +390,7 @@ export default function InboxView() {
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">Check these guesses ({mediumConfidence.length})</h2>
-                  <p className="text-sm text-[var(--muted)]">An account is filled in, but no rule or history backs it. Accept each, or all. Keyboard, on a focused guess: J/K or ↓/↑ to move, A or Enter to accept.</p>
+                  <p className="text-sm text-[var(--muted)]">An account is filled in, but no rule or history backs it. Accept each, or all. Keyboard, on a focused guess: J/K or ↓/↑ to move, A or Enter to accept, C changes the account, L sets a label, R saves it as a rule.</p>
                 </div>
               </div>
               <button 
@@ -371,8 +404,17 @@ export default function InboxView() {
             
             <div className="space-y-2" role="listbox" aria-label="Guesses to review">
               {mediumConfidence.map(t => (
-                <div key={t.id} data-review-row tabIndex={0} role="option" aria-selected={false} aria-label={`${t.description}, ${t.reason.text}. A to accept, J and K to move`}
-                  onKeyDown={e => reviewKeys(e, () => acceptGuess(t))}
+                <div key={t.id} data-review-row tabIndex={0} role="option" aria-selected={false}
+                  aria-label={`${t.description}, ${t.reason.text}. A to accept, J and K to move, C account, L label, R rule`}
+                  onKeyDown={e => {
+                    reviewKeys(e, () => acceptGuess(t));
+                    // EU-C2: C, L and R act on the focused row; keys with a modifier or inside a control are left alone
+                    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+                    const key = e.key.toLowerCase();
+                    if (key === 'c') { e.preventDefault(); accountRefs.current[t.id]?.focus(); }
+                    else if (key === 'l') { e.preventDefault(); labelRefs.current[t.id]?.focus(); }
+                    else if (key === 'r') { e.preventDefault(); toggleAlways(t.id); }
+                  }}
                   className="flex items-center justify-between p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[#0047AB] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
                   <div className="flex items-center gap-4">
                     <div className="w-2 h-2 rounded-full bg-[#0047AB]"></div>
@@ -386,11 +428,49 @@ export default function InboxView() {
                       <p className="text-xs text-[var(--muted)] mb-0.5">Suggested</p>
                       <p className="text-sm font-medium text-[#0047AB] bg-blue-50 px-2 py-0.5 rounded-md">{t.reason.text}</p>
                     </div>
+                    {/* EU-C2 (C): the account, editable in place — the row's suggestion stays the default */}
+                    <select aria-label={`Account for ${t.description}`}
+                      ref={el => { accountRefs.current[t.id] = el; }}
+                      value={accountOverride[t.id] ?? t.reason.accountId ?? ''}
+                      onChange={e => setAccountOverride(prev => ({ ...prev, [t.id]: e.target.value }))}
+                      className="max-w-[150px] text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5">
+                      {(accountOverride[t.id] && !accountChoiceList.some(c => c.value === accountOverride[t.id])
+                        ? [{ value: accountOverride[t.id], label: t.reason.accountName || accountOverride[t.id] }, ...accountChoiceList]
+                        : accountChoiceList).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    </select>
+                    {/* EU-C2 (L): a label on this row, applied with the account when it is accepted */}
+                    {labelDefs.length > 0 && (() => {
+                      const axis = labelOverride[t.id]?.axis ?? labelDefs[0].id;
+                      const typed = labelOverride[t.id]?.value ?? '';
+                      const values = dimensionNodes.filter(n => n.dimensionId === axis && n.status !== 'archived');
+                      return (
+                        <span className="flex items-center gap-1">
+                          <select aria-label={`Label to set on ${t.description}`} value={axis}
+                            onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis: e.target.value, value: prev[t.id]?.value ?? '' } }))}
+                            className="text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-1.5 py-1.5">
+                            {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
+                          </select>
+                          <input aria-label={`Label value for ${t.description}`} list={`inbox-label-values-${t.id}`}
+                            placeholder="Label…" value={typed}
+                            ref={el => { labelRefs.current[t.id] = el; }}
+                            onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis, value: e.target.value } }))}
+                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget as HTMLInputElement).blur(); } }}
+                            className="w-24 text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5" />
+                          <datalist id={`inbox-label-values-${t.id}`}>
+                            {values.map(n => <option key={n.id} value={n.description} />)}
+                          </datalist>
+                        </span>
+                      );
+                    })()}
                     {merchantKey(t.payee, t.description) && (
                       <label className="flex items-center gap-1 text-xs text-[var(--muted)]">
                         <input type="checkbox" checked={alwaysFor.has(t.id)} onChange={() => toggleAlways(t.id)} />
                         Always do this for {merchantLabel(merchantKey(t.payee, t.description))}
                       </label>
+                    )}
+                    {/* EU-C2 (R): the row says a rule will be saved when it is accepted, however it was switched on */}
+                    {alwaysFor.has(t.id) && !merchantKey(t.payee, t.description) && (
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Rule on accept</span>
                     )}
                     <button type="button" onClick={() => acceptGuess(t)}
                       aria-label={`Accept ${t.description}: ${t.reason.accountName}`}

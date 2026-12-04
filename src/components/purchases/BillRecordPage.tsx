@@ -23,6 +23,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { billMayBeVoided } from './billVoidEligibility';
+import type { BillApprovalRecord } from '../../lib/billApproval';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -50,6 +51,7 @@ export default function BillRecordPage({
   const language = useUIStore(s => s.language);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const actor = useAuthStore(s => s.user?.uid || '');
+  const actorEmail = useAuthStore(s => s.user?.email || '');
   const role = useCurrentRole();
   const { updateEntity } = useEntityOperations();
 
@@ -84,6 +86,18 @@ export default function BillRecordPage({
     return (logs.length ? logs : derived).sort((a, b) => String(b.when).localeCompare(String(a.when)));
   }, [auditLogs, bill]);
 
+  // N-12: the approval record stores uids; the names come from this workspace's own audit trail
+  // (who wrote what is already loaded here), falling back to the uid rather than inventing a name.
+  const peopleByEmail = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const log of auditLogs || []) {
+      const uid = String(log.uid || '');
+      const label = String(log.email || log.userEmail || '');
+      if (uid && label && !map.has(uid)) map.set(uid, label);
+    }
+    return map;
+  }, [auditLogs]);
+
   if (!bill && dataHealth.failedKeys.includes('bills')) return (
     <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title="Bill unavailable"
       description="The bill list could not be loaded yet." actionLabel="Back to bills" onAction={onBack} /></div>
@@ -108,6 +122,40 @@ export default function BillRecordPage({
   const isApproved = ['approved', 'partially_paid', 'overdue', 'unpaid', 'paid'].includes(bill.status) || isSettled;
   const isOverdue = !isClosed && !isDraft && !isSettled && remaining > 0 && daysOverdue(bill, getLocalDateISO()) > 0;
   const claim = claimOf(bill);
+  // N-12: who asked for this bill's approval, who decided it, and over which limit — from the
+  // server's record on the bill (`metadata.approval`), never recomputed on the screen.
+  const approvalRecord = (bill.metadata as { approval?: BillApprovalRecord } | undefined)?.approval;
+  const nameOf = (uid?: string | null): string => {
+    if (!uid) return language === 'he' ? 'מישהו' : 'someone';
+    if (uid === actor && actorEmail) return actorEmail;
+    return peopleByEmail.get(uid) || uid;
+  };
+  const approvalNotice = ((): string | null => {
+    const he = language === 'he';
+    if (!approvalRecord) {
+      if (bill.status !== 'pending') return null;
+      return he
+        ? 'ממתין לאישור: חשבונית מעל הסכום מוחזקת עד להחלטה של בעל עסק או רואה חשבון.'
+        : 'Waiting for approval: a bill over the limit is held until an owner or an accountant decides it.';
+    }
+    const iso = approvalRecord.decidedAt || approvalRecord.requestedAt;
+    const date = iso ? formatDate(iso.slice(0, 10)) : '—';
+    const asked = approvalRecord.state === 'awaiting';
+    const who = nameOf(asked ? approvalRecord.requestedBy : approvalRecord.decidedBy);
+    const self = approvalRecord.selfApproved
+      ? (he ? ' — אישר את שלו: המאשר היחיד' : ' — approved their own: only approver')
+      : '';
+    if (asked) {
+      const limit = formatCurrency(approvalRecord.thresholdCents, homeCurrency);
+      return he
+        ? `ממתין לאישור: מעל מגבלת ${limit}, ביקש ${who} בתאריך ${date}.`
+        : `Waiting for approval: over the ${limit} limit, asked by ${who} on ${date}.`;
+    }
+    if (approvalRecord.state === 'approved') {
+      return he ? `אושר על ידי ${who} בתאריך ${date}${self}.` : `Approved by ${who} on ${date}${self}.`;
+    }
+    return he ? `נדחה על ידי ${who} בתאריך ${date}${self}.` : `Rejected by ${who} on ${date}${self}.`;
+  })();
   const canEdit = role !== 'viewer';
   // A submitted expense claim is decided by the existing owner/accountant action, not by
   // opening an ordinary bill editor (whose Approve Bill button does not decide the claim).
@@ -163,7 +211,10 @@ export default function BillRecordPage({
       badge={<span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{bill.status.replace(/_/g, ' ')}</span>}
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
-      banner={<>{dataNotice}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
+      banner={<>{dataNotice}{approvalNotice && <p role="status" data-testid="bill-approval-notice"
+        className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
+        {approvalNotice}
+      </p>}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
       </p>}</>}
       metrics={metrics}

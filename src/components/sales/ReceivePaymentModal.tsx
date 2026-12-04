@@ -19,6 +19,7 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import WithholdingField, { type Withholding } from '../purchases/WithholdingField';
 import { runCommand, ServerCommandError, writeWasAccepted } from '../../lib/runCommand';
+import { UNDO_MS } from '../../lib/undoableChange';
 
 const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 
@@ -172,6 +173,22 @@ export default function ReceivePaymentModal({
     setAllocationsMap(nextMap);
   };
 
+  /** EU-B5: Undo of a just-recorded payment — void it on its own date (EG-2 step 4), never guess. */
+  const undoRecordedPayment = async (paymentId: string, paymentDate: string) => {
+    try {
+      await runCommand({
+        path: `/api/v1/payments/${encodeURIComponent(paymentId)}/void`,
+        method: 'POST',
+        body: { workspaceId: currentWorkspaceId, date: paymentDate, reason: 'Undo of the recorded payment' },
+      });
+      toast.success('Payment undone — what it paid is due again.');
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'The payment could not be undone.', {
+        description: 'The payment stands; void it from its record.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) {
@@ -239,7 +256,7 @@ export default function ReceivePaymentModal({
       const operationId = operationIdFor(paymentOps.current, paymentBody);
       // `paymentBody` is the serialized text the operation id was derived from, so it is sent as-is: sending
       // a re-serialized object could differ by key order and turn a retry into a second payment
-      await runCommand({
+      const answer = await runCommand<{ data?: { paymentId?: string } }>({
         path: '/api/v1/payments',
         method: 'POST',
         headers: { 'x-operation-id': operationId },
@@ -248,7 +265,19 @@ export default function ReceivePaymentModal({
 
       // PREV-5: another workspace was opened while the payment was on its way: say where it went
       if (workspaceChangedSince(currentWorkspaceId)) toast.info(savedInOtherWorkspace(`The payment of ${formatCurrency(paymentAmountCents, payCurrency)}`, currentWorkspaceId));
-      else toast.success(`Payment of ${formatCurrency(paymentAmountCents, payCurrency)} recorded successfully!`);
+      else {
+        // EU-B5: recording money is reversible — "Done · Undo" for ten seconds, and Undo voids this
+        // payment on its own date so the documents are due again. No id in the answer means no Undo
+        // is offered rather than a guess at what to void.
+        const paymentId = answer?.data?.paymentId;
+        const done = `Payment of ${formatCurrency(paymentAmountCents, payCurrency)} recorded successfully!`;
+        if (paymentId) {
+          toast.success(done, {
+            duration: UNDO_MS,
+            action: { label: 'Undo', onClick: () => { void undoRecordedPayment(paymentId, date); } },
+          });
+        } else toast.success(done);
+      }
       onClose();
     } catch (err) {
       console.error('Failed to post payment:', err);

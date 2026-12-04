@@ -1,0 +1,51 @@
+import { ilVatRegistrations } from '../../../lib/israelMonthJourney';
+import { israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../../lib/tax/ilVatReturn';
+import { withEquipment } from '../../../lib/tax/ilVatEquipment';
+import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../../../types';
+
+/** Only this workspace's rows; a row with no workspace id is a fixture or a shared record. */
+const inWorkspace = <T extends { workspaceId?: string }>(rows: readonly T[] | undefined, workspaceId?: string | null): T[] =>
+  (rows || []).filter(row => !workspaceId || !row.workspaceId || row.workspaceId === workspaceId);
+
+/**
+ * C-64: the Israel VAT return figures for every Israeli registration in force at the period end,
+ * computed with the same function and the same document prep (`withEquipment`, workspace scoping)
+ * as the VAT report screen, so the pack prints exactly the figures that screen shows.
+ * Pure over its inputs; the pack dialog passes the workspace's loaded collections.
+ */
+export function ilVatPackReturns(input: {
+  workspace: Workspace | undefined;
+  workspaceId: string | null;
+  invoices: readonly Invoice[];
+  bills: readonly Bill[];
+  creditNotes: readonly CreditNote[];
+  vendorCredits: readonly VendorCredit[];
+  accounts: readonly ChartAccount[];
+  startDate: string;
+  endDate: string;
+}): IlVatReturn[] {
+  const { workspace, workspaceId, startDate, endDate } = input;
+  const registrations = ilVatRegistrations(workspace?.taxProfiles, endDate);
+  if (!registrations.length || !startDate || !endDate || startDate > endDate) return [];
+  const order = [workspace?.dimensions?.find(d => d.isWorld)?.id || 'world'];
+  const invoices = inWorkspace(input.invoices, workspaceId);
+  const creditNotes = inWorkspace(input.creditNotes, workspaceId);
+  const bills = inWorkspace(input.bills, workspaceId);
+  const vendorCredits = inWorkspace(input.vendorCredits, workspaceId);
+  const accounts = input.accounts as ChartAccount[];
+  // The equipment split reads the chart of accounts, so bills carry their fixed-asset flag
+  // exactly as the VAT screen marks them.
+  const equipped = withEquipment(bills as Bill[], vendorCredits as VendorCredit[], accounts);
+  return registrations.map(({ registration }) => israelVatReturn({
+    registration,
+    profiles: workspace?.taxProfiles,
+    order,
+    invoices: invoices as unknown as IlVatDocument[],
+    creditNotes: creditNotes as unknown as IlVatDocument[],
+    bills: equipped.bills as unknown as IlVatDocument[],
+    vendorCredits: equipped.vendorCredits as unknown as IlVatDocument[],
+    startDate,
+    endDate,
+    baseCurrency: workspace?.currency || 'USD',
+  }));
+}

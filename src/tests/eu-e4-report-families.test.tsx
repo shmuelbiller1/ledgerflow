@@ -1,0 +1,220 @@
+/**
+ * EU-E4: the label filter on the other report families — cash flow, ageing (A/R and A/P) and the tax
+ * return. Worked by hand: Tel Aviv sells 300.00 and pays 100.00 rent; Haifa sells 200.00.
+ * Location = Tel Aviv leaves cash inflows 300.00 and outflows 100.00; Haifa's 200.00 is gone. A report
+ * whose lists are incomplete does not offer the filter at all (hidden, never ignored).
+ */
+import { stubFetch, stubFetchWithBodies } from './helpers/dom';
+import { expectedMoney } from './helpers/currencyExpectations';
+import test, { afterEach, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+import CashFlowView from '../components/ledger/CashFlowView';
+import ARAgingReportView from '../components/reporting/ARAgingReportView';
+import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
+import { scopeDocumentsToLabel } from '../lib/reportLabelScope';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import type { Workspace } from '../types';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { addToDateISO, getLocalDateISO } from '../lib/utils';
+import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeTransaction } from './fixtures';
+
+const ago = (days: number) => addToDateISO(getLocalDateISO(), { days: -days });
+const line = (accountId: string, amountCents: number, location: string) =>
+  ({ accountId, amountCents, dimensions: { location } });
+const labelValue = async (view: ReturnType<typeof render>, value: string) => {
+  fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
+  fireEvent.change(view.getByLabelText('Label value'), { target: { value } });
+};
+
+/** The GBP tax workspace both tax tests share: a Tel Aviv invoice and bill, a Haifa invoice. */
+function primeTaxLedger(): void {
+  useAuthStore.setState({
+    user: { uid: 'u1' } as never,
+    currentWorkspaceId: 'w1',
+    workspaces: [{ id: 'w1', name: 'W', currency: 'GBP', uid: 'owner-1', roles: { u1: 'owner' } } as unknown as Workspace],
+  });
+  useDataNeedsStore.setState({
+    loadedWorkspaceId: 'w1',
+    loaded: { invoices: true, bills: true, creditNotes: true, vendorCredits: true },
+    failed: {},
+  });
+  useLedgerStore.setState({
+    truncatedCollections: {}, isDataTruncated: false, dimensionNodes: [],
+    invoices: [
+      makeInvoice({ id: 'i1', amountCents: 12000, taxAmountCents: 2000, taxInclusive: true, taxVersion: 2, taxTreatment: 'standard', date: '2026-08-01', status: 'sent',
+        items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 12000, amountCents: 12000, accountId: 'sales', dimensions: { location: 'Tel Aviv' } }] }),
+      makeInvoice({ id: 'i2', amountCents: 5000, taxInclusive: true, taxVersion: 2, taxTreatment: 'zero_rated', date: '2026-08-02', status: 'sent',
+        items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 5000, amountCents: 5000, accountId: 'sales', dimensions: { location: 'Haifa' } }] }),
+    ],
+    bills: [makeBill({ id: 'b1', amountCents: 6000, taxAmountCents: 1000, taxInclusive: true, taxVersion: 2, taxTreatment: 'standard', date: '2026-08-05', status: 'approved',
+      splits: [{ amountCents: 6000, accountId: 'rent', taxRate: 20, dimensions: { location: 'Tel Aviv' } }] })],
+    creditNotes: [],
+    vendorCredits: [],
+  });
+}
+
+describe('EU-E4: the label filter across report families', () => {
+  afterEach(() => { cleanup(); });
+
+  test('scopeDocumentsToLabel keeps documents whose invoice items or bill splits carry the value', () => {
+    const telAviv = makeInvoice({ id: 'i-ta', items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 30000, amountCents: 30000, accountId: 'sales', dimensions: { location: 'Tel Aviv' } }] });
+    const haifa = makeInvoice({ id: 'i-ha', items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 20000, amountCents: 20000, accountId: 'sales', dimensions: { location: 'Haifa' } }] });
+    const billTa = makeBill({ id: 'b-ta', splits: [{ amountCents: 10000, accountId: 'rent', dimensions: { location: 'Tel Aviv' } }] });
+    const legacy = { id: 'legacy', dimensions: { location: 'tel aviv' } }; // older records keep labels on the document
+    const scoped = scopeDocumentsToLabel([telAviv, haifa, billTa, legacy], { dimensionId: 'location', value: 'Tel Aviv' });
+    assert.deepEqual(scoped.map(d => d.id), ['i-ta', 'b-ta', 'legacy']);
+    assert.deepEqual(scopeDocumentsToLabel([telAviv, haifa], null).map(d => d.id), ['i-ta', 'i-ha']);
+  });
+
+  test('EU-E4 cash flow: Location = Tel Aviv leaves only its movements', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner');
+    const chart = [
+      makeChartAccount({ id: 'cash', code: '1000', name: 'Cash', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'income', category: 'Revenue' }),
+      makeChartAccount({ id: 'rent', code: '6100', name: 'Rent', type: 'expense', category: 'Operating' }),
+    ];
+    const ledger = [
+      makeTransaction({ id: 't1', date: '2026-03-02', status: 'completed', posted: true, description: 'TA sale',
+        lines: [line('cash', 30000, 'Tel Aviv'), line('sales', -30000, 'Tel Aviv')] } as never),
+      makeTransaction({ id: 't2', date: '2026-03-03', status: 'completed', posted: true, description: 'Haifa sale',
+        lines: [line('cash', 20000, 'Haifa'), line('sales', -20000, 'Haifa')] } as never),
+      // the label sits only on the category line — the shape the grid produces; the cash counterpart
+      // must survive the filter or the outflow vanishes (Codex P2 on #1160)
+      makeTransaction({ id: 't3', date: '2026-03-04', status: 'completed', posted: true, description: 'TA rent',
+        lines: [line('rent', 10000, 'Tel Aviv'), { accountId: 'cash', amountCents: -10000 }] } as never),
+      // one entry allocating two labels, each pair labelled down to its own cash line: Tel Aviv's
+      // filter must take 50.00 of it, never the Haifa pair's 80.00 (Codex P2 on #1160)
+      makeTransaction({ id: 't4', date: '2026-03-05', status: 'completed', posted: true, description: 'split rent',
+        lines: [line('rent', 5000, 'Tel Aviv'), { accountId: 'cash', amountCents: -5000, dimensions: { location: 'Tel Aviv' } },
+          line('rent', 8000, 'Haifa'), { accountId: 'cash', amountCents: -8000, dimensions: { location: 'Haifa' } }] } as never),
+      // two labelled category lines over ONE unlabelled cash line: the cash cannot be attributed to
+      // Tel Aviv alone, so it must not be counted rather than doubling as 50.00 of outflow
+      makeTransaction({ id: 't5', date: '2026-03-06', status: 'completed', posted: true, description: 'shared cash',
+        lines: [line('rent', 3000, 'Tel Aviv'), line('rent', 2000, 'Haifa'), { accountId: 'cash', amountCents: -5000 }] } as never),
+      // a fully unlabelled entry: it belongs to no label, so a label filter must drop it entirely —
+      // otherwise every unlabelled movement would contaminate every labelled statement (Codex P2 on #1160)
+      makeTransaction({ id: 't6', date: '2026-03-07', status: 'completed', posted: true, description: 'unlabelled rent',
+        lines: [{ accountId: 'rent', amountCents: 7000 }, { accountId: 'cash', amountCents: -7000 }] } as never),
+    ];
+    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: [] });
+    const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
+    // the outflow row prints its figure in parentheses, so match on the figure's presence
+    const shows = (cents: number) => (content: string) => content.includes(expectedMoney(cents));
+    // inflows 500.00, outflows 350.00 (100 + 50 + 80 + 50 + 70 unlabelled)
+    await waitFor(() => assert.ok(view.getAllByText(shows(50000)).length > 0, 'inflows 500.00'));
+    assert.ok(view.getAllByText(shows(35000)).length > 0, 'outflows 350.00 with the unlabelled rent');
+    await labelValue(view, 'Tel Aviv');
+    await waitFor(() => assert.equal(view.queryAllByText(shows(50000)).length, 0, "Haifa's 200.00 is gone"));
+    assert.ok(view.getAllByText(shows(30000)).length > 0, 'inflows 300.00');
+    assert.ok(view.getAllByText(shows(15000)).length > 0,
+      'outflows 150.00 — 100 from the rent whose label is alone on its line, 50 from the Tel Aviv pair, none from Haifa or the shared cash');
+    assert.equal(view.queryAllByText(shows(28000)).length, 0, 'the other labels’ cash is out');
+    assert.equal(view.queryAllByText(shows(7000)).length, 0, 'the fully unlabelled rent belongs to no label and drops out (Codex P2 on #1160)');
+    // hidden, not ignored: once entries are left out of this browser the filter is off everywhere —
+    // no control, and the figures are the whole loaded ledger again, not a scoped partial one
+    act(() => useLedgerStore.setState({ truncatedCollections: { transactions: true } }));
+    assert.equal(view.queryByLabelText('Label kind'), null);
+    await waitFor(() => assert.ok(view.getAllByText(shows(50000)).length > 0, 'capped: the filter is off, the full loaded ledger shows'));
+  });
+
+  test('EU-E4 cash flow in yen books: the label-scoped browser figures convert with the books’ currency (Codex P2 on #1160)', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner', 'JPY');
+    const chart = [
+      makeChartAccount({ id: 'cash', code: '1000', name: 'Cash', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'rent', code: '6100', name: 'Rent', type: 'expense', category: 'Operating' }),
+    ];
+    // A USD 100 payment at 150 JPY/USD with no stored baseAmountCents: in yen books the outflow is
+    // ¥15,000 (15,000 minor units). Without the books' currency the conversion defaults to USD
+    // minor units and shows 1,500,000 — the exact figure this test must never see.
+    const ledger = [
+      makeTransaction({ id: 'fx1', date: '2026-03-02', status: 'completed', posted: true, description: 'USD rent',
+        currency: 'USD', exchangeRate: 150,
+        lines: [
+          { accountId: 'rent', amountCents: 10000, dimensions: { location: 'Tel Aviv' } },
+          { accountId: 'cash', amountCents: -10000, dimensions: { location: 'Tel Aviv' } },
+        ] } as never),
+    ];
+    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: [] });
+    const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
+    await labelValue(view, 'Tel Aviv');
+    // an independent yen oracle, not the app's own formatter — JPY minor units ARE yen (0 decimals)
+    const yen = (minor: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'JPY' }).format(minor);
+    await waitFor(() => assert.ok(view.getAllByText((content: string) => content.includes(yen(15000))).length > 0,
+      `outflow ¥15,000, got figures: ${view.getAllByText(/\d/).map(n => n.textContent).join(' | ')}`));
+    assert.equal(view.queryAllByText((content: string) => content.includes('1,500,000')).length, 0,
+      'never the USD-scaled figure');
+  });
+
+  test('EU-E4 ageing: Location = Tel Aviv keeps only the labelled party', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner', 'USD');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    useLedgerStore.setState({
+      truncatedCollections: {}, isDataTruncated: false,
+      customers: [makeCustomer({ id: 'a', name: 'Acme' }), makeCustomer({ id: 'b', name: 'Bob' })],
+      vendors: [],
+      invoices: [
+        makeInvoice({ id: 'i1', customerId: 'a', amountCents: 50000, date: ago(10), dueDate: ago(-20), status: 'sent',
+          items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 50000, amountCents: 50000, accountId: 'sales', dimensions: { location: 'Tel Aviv' } }] }),
+        makeInvoice({ id: 'i2', customerId: 'b', amountCents: 10000, date: ago(150), dueDate: ago(120), status: 'overdue',
+          items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: 'sales', dimensions: { location: 'Haifa' } }] }),
+      ],
+      bills: [],
+      dimensionNodes: [],
+    });
+    const view = render(<ARAgingReportView />);
+    assert.ok(view.getByRole('row', { name: 'Open the customer aging detail for Acme' }), 'both parties before the filter');
+    assert.ok(view.getByRole('row', { name: 'Open the customer aging detail for Bob' }));
+    await labelValue(view, 'Tel Aviv');
+    await waitFor(() => assert.equal(view.queryByRole('row', { name: 'Open the customer aging detail for Bob' }), null, "Haifa's party is gone"));
+    assert.ok(view.getByRole('row', { name: 'Open the customer aging detail for Acme' }));
+    // hidden, not ignored: a capped invoice list does not offer the filter, and the filter itself is
+    // off — every party is back rather than a scoped view of a partial list
+    act(() => useLedgerStore.setState({ truncatedCollections: { invoices: true } }));
+    assert.equal(view.queryByLabelText('Label kind'), null);
+    await waitFor(() => assert.ok(view.getByRole('row', { name: 'Open the customer aging detail for Bob' }), 'capped: the filter is off, every party shows'));
+  });
+
+  test('EU-E4 tax return: Location = Tel Aviv keeps its boxes, credits follow their invoice', async () => {
+    stubFetchWithBodies(200, { returns: [] });
+    primeTaxLedger();
+    const view = render(<TaxLiabilityView startDate="2026-07-01" endDate="2026-09-30" />);
+    const box = (key: string) => within(view.getByRole('table', { name: 'Tax return boxes' })).getAllByRole('row')
+      .find(r => r.textContent?.startsWith(key))?.textContent || '';
+    const fileButton = () => view.getByRole('button', { name: 'File this return' }) as HTMLButtonElement;
+    assert.match(box('1'), /£20\.00/, 'tax on sales before the filter');
+    assert.match(box('8'), /£50\.00/, 'zero-rated Haifa sales before the filter');
+    await waitFor(() => assert.equal(fileButton().disabled, false, 'filing is ready before the filter'));
+    await labelValue(view, 'Tel Aviv');
+    await waitFor(() => assert.doesNotMatch(box('8'), /50\.00/, "Haifa's zero-rated sales are gone"));
+    assert.match(box('1'), /£20\.00/, "Tel Aviv's tax stays");
+    assert.match(box('4'), /£10\.00/, "Tel Aviv's bill still reclaims its tax");
+    // filing records the whole period — it is off over a label-scoped preview, and back when cleared
+    assert.equal(fileButton().disabled, true, 'filing is disabled while the preview is label-scoped');
+    fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
+    await waitFor(() => assert.equal(fileButton().disabled, false, 'clearing the label re-enables filing'));
+    // hidden, not ignored: a capped invoice list does not offer the filter
+    act(() => useDataNeedsStore.setState({ loaded: { invoices: false, bills: true, creditNotes: true, vendorCredits: true } }));
+    act(() => useLedgerStore.setState({ truncatedCollections: { invoices: true } }));
+    assert.equal(view.queryByLabelText('Label kind'), null);
+  });
+
+  test('EU-E4 tax return: the filed comparison is hidden while the label filter is on', async () => {
+    stubFetchWithBodies(200, { returns: [{ id: 'r1', startDate: '2026-07-01', endDate: '2026-09-30', boxes: [], filedAt: '2026-10-05T09:00:00.000Z', reference: 'Q3' }] });
+    primeTaxLedger();
+    const view = render(<TaxLiabilityView startDate="2026-07-01" endDate="2026-09-30" />);
+    await waitFor(() => assert.ok(view.queryByText(/Filed on/), 'the filed banner shows before the filter'));
+    await labelValue(view, 'Tel Aviv');
+    // an empty `changes` must not read as "nothing has changed" — no comparison is made under a filter
+    await waitFor(() => assert.equal(view.queryByText(/Filed on/), null, 'the comparison is hidden while the label is on'));
+    assert.equal(view.queryByText(/Nothing has changed/), null, 'nor the empty-comparison line');
+    fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
+    await waitFor(() => assert.ok(view.queryByText(/Filed on/), 'back once the label is cleared'));
+  });
+});

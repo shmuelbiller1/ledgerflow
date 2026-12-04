@@ -16,6 +16,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { makeTransaction } from './fixtures';
 import { expenseAccounts } from './helpers/expenseAccounts';
 import { getSupabase } from '../lib/db/client';
+import { UNDO_MS } from '../lib/undoableChange';
 
 const accounts = expenseAccounts('fuel');
 const fuel = (id: string) => makeTransaction({ id, workspaceId: 'A', description: 'Shell', totalAmountCents: 4000, dimensions: { class: 'ops' },
@@ -25,10 +26,11 @@ const realFetch = globalThis.fetch;
 const realSuccess = toast.success;
 let sent: Array<{ updates: Array<{ id: string; data: { dimensions?: Record<string, string>; lines?: Array<{ accountId: string; dimensions?: Record<string, string> }> } }> }> = [];
 let undo: (() => Promise<void>) | undefined;
+let undoDuration: number | undefined;
 beforeEach(() => {
-  sent = []; undo = undefined;
+  sent = []; undo = undefined; undoDuration = undefined;
   globalThis.fetch = (async (_url: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body || '{}'))); return new Response('{}', { status: 200 }); }) as typeof fetch;
-  (toast as { success: unknown }).success = (_m: unknown, opts?: { action?: { onClick: () => Promise<void> } }) => { undo = opts?.action?.onClick; return 1; };
+  (toast as { success: unknown }).success = (_m: unknown, opts?: { duration?: number; action?: { onClick: () => Promise<void> } }) => { undo = opts?.action?.onClick; undoDuration = opts?.duration; return 1; };
   useAuthStore.setState({ currentWorkspaceId: 'A' });
   useLedgerStore.setState({ accounts, transactions: [fuel('t1'), fuel('t2')], dimensionNodes: [{ id: 'maui', dimensionId: 'property', description: 'Maui house' }] });
 });
@@ -46,6 +48,7 @@ test('EU-E2: Property = Maui on both entries and their fuel lines; the bank line
   }
   assert.deepEqual(useLedgerStore.getState().transactions.map(t => t.dimensions?.property), ['maui', 'maui']);
   assert.ok(undo, 'the toast offers Undo');
+  assert.equal(undoDuration, UNDO_MS, 'EU-B5: the Undo stays up for ten seconds');
   await undo!();
   assert.deepEqual(useLedgerStore.getState().transactions.map(t => t.dimensions), [{ class: 'ops' }, { class: 'ops' }]);
   const undoBatch = sent.filter(b => b.updates)[1];

@@ -20,6 +20,8 @@ import { ilVatReportCsvHeaders, ilVatReportCsvRows } from '../../lib/ilVatReport
 import ReportTableScroll from './ReportTableScroll';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useReportText } from './useReportText';
+import { useReportLabelFilter } from './ReportLabelFilter';
+import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
 
 const IL_VAT_COLLECTIONS = ['invoices', 'bills', 'creditNotes', 'vendorCredits', 'accounts'] as const;
 
@@ -114,12 +116,29 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
     ?? registrations[0]?.registration
     ?? '';
 
+  // EU-E4: one label's documents only — a credit note follows the invoice/bill it credits; the filter is
+  // offered only while every list behind the return is complete (hidden, not ignored)
+  const labelNodes = useLedgerStore(state => state.dimensionNodes);
+  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  // A list behind the return is incomplete: the label filter is off everywhere (and the control hidden),
+  // so a partial ledger never shows scoped boxes with no control left to clear (Codex P2 on #1160)
+  const partial = Boolean(
+    truncated.invoices || truncated.bills || truncated.creditNotes || truncated.vendorCredits || isCollectionCapped(truncated, 'accounts') ||
+    failed.invoices || failed.bills || failed.creditNotes || failed.vendorCredits || failed.accounts
+  );
+  const effectiveFilter = partial ? null : labelFilter;
+  const scopedDocs = useMemo(() => scopeTaxReturnDocuments({
+    invoices: inWorkspace(invoices, workspaceId),
+    bills: inWorkspace(bills, workspaceId),
+    creditNotes: inWorkspace(creditNotes, workspaceId),
+    vendorCredits: inWorkspace(vendorCredits, workspaceId),
+  }, effectiveFilter, labelNodes || []), [effectiveFilter, labelNodes, invoices, bills, creditNotes, vendorCredits, workspaceId]);
+
   // Mark fixed-asset equipment bills and vendor credits
-  const { bills: equipmentBills, vendorCredits: equipmentVendorCredits, mixed } = useMemo(() => {
-    const wsBills = inWorkspace(bills, workspaceId);
-    const wsVendorCredits = inWorkspace(vendorCredits, workspaceId);
-    return withEquipment(wsBills, wsVendorCredits, accounts);
-  }, [bills, vendorCredits, accounts, workspaceId]);
+  const { bills: equipmentBills, vendorCredits: equipmentVendorCredits, mixed } = useMemo(
+    () => withEquipment(scopedDocs.bills, scopedDocs.vendorCredits, accounts),
+    [scopedDocs.bills, scopedDocs.vendorCredits, accounts],
+  );
 
   const report = useMemo(() => {
     if (!activeReg || !DATE_REGEX.test(startDate) || !DATE_REGEX.test(endDate) || startDate > endDate) return null;
@@ -127,15 +146,15 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
       registration: activeReg,
       profiles: workspace?.taxProfiles,
       order: registrationOrder,
-      invoices: inWorkspace(invoices, workspaceId) as unknown as IlVatDocument[],
-      creditNotes: inWorkspace(creditNotes, workspaceId) as unknown as IlVatDocument[],
+      invoices: scopedDocs.invoices as unknown as IlVatDocument[],
+      creditNotes: scopedDocs.creditNotes as unknown as IlVatDocument[],
       bills: equipmentBills as unknown as IlVatDocument[],
       vendorCredits: equipmentVendorCredits as unknown as IlVatDocument[],
       startDate,
       endDate,
       baseCurrency: currency,
     });
-  }, [activeReg, workspace?.taxProfiles, registrationOrder, invoices, creditNotes, equipmentBills, equipmentVendorCredits, workspaceId, startDate, endDate, currency]);
+  }, [activeReg, workspace?.taxProfiles, registrationOrder, scopedDocs, equipmentBills, equipmentVendorCredits, startDate, endDate, currency]);
 
   const mixedBillsCount = useMemo(() => activeReg ? countedMixedBills(mixed, {
     profiles: workspace?.taxProfiles,
@@ -144,11 +163,6 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
     startDate,
     endDate,
   }) : 0, [mixed, activeReg, workspace?.taxProfiles, registrationOrder, startDate, endDate]);
-
-  const partial = Boolean(
-    truncated.invoices || truncated.bills || truncated.creditNotes || truncated.vendorCredits || isCollectionCapped(truncated, 'accounts') ||
-    failed.invoices || failed.bills || failed.creditNotes || failed.vendorCredits || failed.accounts
-  );
 
   return <IsraelVatReportPanel
     report={report}
@@ -170,6 +184,7 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
     currency={currency}
     mixedBillsCount={mixedBillsCount}
     embedded={embedded}
+    labelControl={partial ? null : labelControl}
   />;
 }
 
@@ -199,6 +214,7 @@ export function IsraelVatReportPanel({
   currency = PANEL_CURRENCY_FALLBACK,
   mixedBillsCount = 0,
   embedded = false,
+  labelControl = null,
 }: {
   report: IlVatReturn | null;
   registrations: Array<{ registration: string; number: string; from: string; filing?: string }>;
@@ -219,6 +235,8 @@ export function IsraelVatReportPanel({
   currency?: string;
   mixedBillsCount?: number;
   embedded?: boolean;
+  /** EU-E4: the label filter this return can honour, or nothing while its lists are incomplete. */
+  labelControl?: React.ReactNode;
 }) {
   const reportText = useReportText();
   const Heading = embedded ? 'h2' : 'h1';
@@ -309,6 +327,8 @@ export function IsraelVatReportPanel({
             onChange={e => onEndDateChange(e.target.value)}
           />
         </label>
+        {/* EU-E4: hidden, not ignored, while a list behind the return is incomplete */}
+        {labelControl}
       </div>
 
       {failedKeys.length > 0 && onRetryFailed && (

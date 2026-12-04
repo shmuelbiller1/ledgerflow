@@ -3,10 +3,13 @@
  * services that already exist. Every figure is the service's own number (no recalculation), the
  * month and the as-of day the pack asks for are the ones it prints, and a payload that does not
  * match refuses to print instead of filling the pack with zeroes.
+ * C-50/C-64: the tax summary section and the Israel VAT section follow the same rules.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACK_REPORTS, packReportUrl, packSection } from '../lib/reportPack';
+import { ilVatPackReturns } from '../components/reporting/reportPack/ilVatPackReturns';
+import type { Workspace } from '../model/workspace';
 
 const start = '2026-03-01', end = '2026-03-31';
 
@@ -109,4 +112,96 @@ test('an incomplete answer refuses the pack rather than printing zeroes', () => 
   assert.throws(() => packSection('stock', { asOf: end, items: [{ itemName: 'Widget', quantity: 1 }] }, {}));
   assert.throws(() => packSection('stock', { items: [] }, {}));
   assert.throws(() => packSection('budget', [{ accountName: 'Rent', budget: 1.5, actual: 0, variance: -1.5, percent: 0 }], {}), 'fractional cents are refused');
+});
+
+test('C-50: the tax summary section keeps the service’s buckets and ends on the net liability', () => {
+  const answer = {
+    rows: [
+      { id: 'tax:1', cells: { direction: 'Output Tax (Sales)', taxName: 'VAT 18%', documentCount: 2, taxableBaseCents: 100000, taxCents: 18000 } },
+      { id: 'tax:2', cells: { direction: 'Input Tax (Purchases)', taxName: 'VAT 18%', documentCount: 1, taxableBaseCents: 50000, taxCents: -9000 } },
+    ],
+    totals: { taxCents: 9000 },
+    metadata: { outputTaxCents: 18000, inputTaxCents: 9000, netTaxLiabilityCents: 9000, documentCount: 3 },
+  };
+  const section = packSection('tax', answer, {});
+  const cents = (label: string) => section.rows.find(row => row.label === label)?.cents;
+  assert.equal(cents('Output Tax (Sales) · VAT 18%'), 18000, 'each jurisdiction/rate keeps the service’s figure');
+  assert.equal(cents('Input Tax (Purchases) · VAT 18%'), -9000, 'the input row keeps the service’s signed figure');
+  assert.equal(cents('Total output tax'), 18000);
+  assert.equal(cents('Total input tax'), 9000);
+  assert.equal(cents('Net tax liability'), 9000, 'the section ends on the period’s net liability');
+  const url = new URL(packReportUrl('tax', 'ws שלום', start, end), 'http://test');
+  assert.equal(url.pathname, '/api/v1/reports/registry/tax-summary');
+  assert.equal(url.searchParams.get('workspaceId'), 'ws שלום');
+  assert.equal(url.searchParams.get('startDate'), start);
+  assert.equal(url.searchParams.get('endDate'), end);
+  assert.equal(PACK_REPORTS.tax, 'Tax summary');
+});
+
+test('C-50: the tax totals are summed from the rows when the service answers without metadata', () => {
+  const section = packSection('tax', { rows: [{ cells: { direction: 'Output Tax (Sales)', taxName: 'Standard', taxCents: 700 } }] }, {});
+  const cents = (label: string) => section.rows.find(row => row.label === label)?.cents;
+  assert.equal(cents('Net tax liability'), 700);
+  assert.equal(cents('Total input tax'), 0);
+  assert.throws(() => packSection('tax', { rows: [{ cells: { direction: 'Output Tax (Sales)', taxName: 'x', taxCents: 1.5 } }] }, {}), 'fractional cents are refused');
+});
+
+test('C-64: the Israel VAT section prints each registration’s return and totals the to-pay across them', () => {
+  const returns = [
+    { registration: 'vat:IL:514000001', startDate: start, endDate: end, taxableSalesCents: 900000, outputVatCents: 162000, zeroRatedSalesCents: 0, exemptSalesCents: 0, fixedAssetInputVatCents: 20000, otherInputVatCents: 40000, toPayCents: 102000, documentCount: 3 },
+    { registration: 'vat:IL:514000002', startDate: start, endDate: end, taxableSalesCents: 100000, outputVatCents: 17000, zeroRatedSalesCents: 0, exemptSalesCents: 0, fixedAssetInputVatCents: 0, otherInputVatCents: 5000, toPayCents: 12000, documentCount: 1 },
+  ];
+  const section = packSection('ilvat', returns, {});
+  const cents = (label: string) => section.rows.find(row => row.label === label)?.cents;
+  assert.equal(cents('vat:IL:514000001 · Taxable sales'), 900000);
+  assert.equal(cents('vat:IL:514000001 · Total input VAT'), 60000, 'fixed-asset and other input VAT add up');
+  assert.equal(cents('vat:IL:514000001 · To pay / (refund)'), 102000);
+  assert.equal(cents('Total to pay / (refund) across registrations'), 114000, 'the pack totals every registration once');
+  const single = packSection('ilvat', [returns[0]], {});
+  assert.ok(single.rows.some(row => row.label === 'To pay / (refund)'), 'one registration needs no prefix');
+  assert.equal(single.rows.filter(row => row.total).length, 1);
+  assert.throws(() => packReportUrl('ilvat', 'ws', start, end), 'the dialog computes this section, it has no URL');
+  assert.throws(() => packSection('ilvat', [{ ...returns[0], toPayCents: 1.5 }], {}), 'fractional cents are refused');
+  assert.equal(PACK_REPORTS.ilvat, 'Israel VAT return');
+});
+
+/** The pack's Israel VAT inputs, workspace-scoped exactly like the VAT screen. */
+const vatWorkspace: Workspace = {
+  id: 'ws-pack-vat', uid: 'u1', name: 'Pack Books', businessType: 'custom', createdAt: '2026-01-01',
+  currency: 'ILS', roles: { u1: 'owner' },
+  dimensions: [{ id: 'world', isWorld: true, name: 'Entity' }],
+  taxProfiles: {
+    books: {
+      name: 'Acme Tel Aviv',
+      place: { country: 'IL', city: 'Tel Aviv' },
+      registrations: [{ kind: 'vat', number: '514000001', place: { country: 'IL' }, filing: 'monthly', validFrom: '2026-01-01' }],
+    },
+  },
+} as Workspace;
+
+test('C-64: ilVatPackReturns computes the VAT screen’s figures for every Israeli registration, only this workspace’s documents', () => {
+  const invoice = (id: string, workspaceId?: string) => ({
+    id, workspaceId, number: id.toUpperCase(), date: '2026-09-10', status: 'sent' as const, taxVersion: 2,
+    amountCents: 1_180_000, taxAmountCents: 180_000, customerId: 'cust-1',
+    items: [{ dimensions: { world: 'world' } }],
+  });
+  const returns = ilVatPackReturns({
+    workspace: vatWorkspace, workspaceId: 'ws-pack-vat',
+    invoices: [invoice('inv-1'), invoice('inv-other', 'ws-elsewhere')] as never,
+    bills: [], creditNotes: [], vendorCredits: [], accounts: [],
+    startDate: '2026-09-01', endDate: '2026-09-30',
+  });
+  assert.equal(returns.length, 1, 'the one Israeli registration in force at the period end');
+  assert.equal(returns[0].registration, 'vat:IL:514000001');
+  assert.deepEqual(
+    [returns[0].taxableSalesCents, returns[0].outputVatCents, returns[0].toPayCents],
+    [1_000_000, 180_000, 180_000],
+    'the same worked figures the VAT screen shows — the other workspace’s invoice is excluded',
+  );
+  const none = ilVatPackReturns({
+    workspace: { ...vatWorkspace, taxProfiles: undefined }, workspaceId: 'ws-pack-vat',
+    invoices: [], bills: [], creditNotes: [], vendorCredits: [], accounts: [],
+    startDate: '2026-09-01', endDate: '2026-09-30',
+  });
+  assert.deepEqual(none, [], 'without a registration there is nothing to print');
 });
