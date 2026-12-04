@@ -20,8 +20,9 @@ subscription). One small migration (`20261204100000_subscription_fields`) is app
    workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
 2. **Changing plan while paying.** Default: **in Manage subscription (Stripe's page)**. For Stripe to offer
    other plans there, the plans must be set up as products in your Stripe dashboard (Settings → Billing →
-   Customer portal → "Customers can switch plans"); until then a customer cancels and picks the new plan when
-   the old one ends. Say "in the app" for a Change plan button that switches it directly (a bigger change).
+   Customer portal → "Customers can switch plans") at the prices in the app ($29, $99, $299 a month); the app
+   reads the plan from the price being paid. Until then a customer cancels and picks the new plan when the old
+   one ends. Say "in the app" for a Change plan button that switches it directly (a bigger change).
 3. **More people than the new plan allows** (e.g. 10 people, moving from Pro to Growth with 5 seats).
    Default: **everyone keeps access; no new invites until under the limit.** Say "block" to stop the extra
    people from signing in instead.

@@ -2,6 +2,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { PLANS, planFor } from '../../lib/plans';
 import { getShardedCounterValue } from './shardedCounterService';
+import { getStripe } from './stripeService';
 
 /**
  * The workspace's own plan after checkout, as Stripe tells us (owner, 4 Dec: "month to month like a
@@ -36,12 +37,43 @@ export interface SubscriptionLike {
   cancel_at_period_end?: boolean | null;
   cancel_at?: number | null;
   current_period_end?: number | null;
-  items?: { data?: Array<{ current_period_end?: number | null }> } | null;
+  items?: { data?: Array<{ current_period_end?: number | null; price?: { unit_amount?: number | null; recurring?: { interval?: string | null } | null } | null }> } | null;
   metadata?: Record<string, string> | null;
 }
 
-export async function recordSubscriptionUpdated(db: Firestore, eventId: string, eventType: string, sub: SubscriptionLike): Promise<Result> {
+/**
+ * The plan a subscription is really paying for (Codex on #1168): its price, not the checkout's `metadata.plan`,
+ * which Stripe does not change when the plan is switched in the billing portal. A monthly price equal to a paid
+ * plan's price is that plan; with no price on the subscription, the metadata; otherwise the plan is left as is.
+ */
+export function subscribedPlan(sub: SubscriptionLike): string | null {
+  const price = sub.items?.data?.[0]?.price;
+  if (price && typeof price.unit_amount === 'number') {
+    if (price.recurring?.interval && price.recurring.interval !== 'month') return null;
+    return PLANS.find(p => p.monthlyUsd > 0 && p.monthlyUsd * 100 === price.unit_amount)?.id ?? null;
+  }
+  const named = sub.metadata?.plan;
+  return named && PLANS.some(p => p.id === named && p.monthlyUsd > 0) ? named : null;
+}
+
+/**
+ * Stripe does not deliver events in order (Codex on #1168): a cancel's event can arrive after the resume's.
+ * The subscription as Stripe has it now is read instead of the event's snapshot; if Stripe cannot be reached,
+ * the snapshot is used.
+ */
+async function currentSubscription(sub: SubscriptionLike): Promise<SubscriptionLike> {
+  try {
+    const latest = await getStripe().subscriptions.retrieve(sub.id);
+    return latest as unknown as SubscriptionLike;
+  } catch {
+    return sub;
+  }
+}
+
+export async function recordSubscriptionUpdated(db: Firestore, eventId: string, eventType: string, delivered: SubscriptionLike): Promise<Result> {
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
+  if ((await eventRef.get()).exists) return 'already_processed';
+  const sub = await currentSubscription(delivered);
   return db.runTransaction(async t => {
     if ((await t.get(eventRef)).exists) return 'already_processed';
     const ws = await findWorkspace(db, t, sub.id, idOf(sub.customer));
@@ -51,8 +83,7 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
     if (ws && !stale) {
       const periodEnd = isoFromUnix(sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end);
       const endsAt = sub.cancel_at_period_end ? periodEnd : isoFromUnix(sub.cancel_at);
-      const requested = sub.metadata?.plan;
-      const known = requested && PLANS.some(p => p.id === requested && p.monthlyUsd > 0) ? requested : null;
+      const known = subscribedPlan(sub);
       t.set(ws.ref, {
         subscriptionStatus: String(sub.status || 'active'),
         // a cancel booked for later: the plan stays until this date, then Stripe ends it
@@ -74,6 +105,7 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
 }
 
 export interface PaidInvoiceLike {
+  id?: string;
   customer?: string | { id: string } | null;
   subscription?: string | { id: string } | null;
   parent?: { subscription_details?: { subscription?: string | { id: string } | null } | null } | null;
@@ -90,15 +122,21 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
       t.set(eventRef, { id: eventId, type: eventType, outcome: 'ignored', processedAt: FieldValue.serverTimestamp() });
       return 'ignored';
     }
+    // Stripe can send two events for one invoice (Codex on #1168): the invoice's renewal is claimed once
+    const claimRef = invoice.id ? db.collection('stripeProcessedEvents').doc(`renewal_${invoice.id}`) : null;
+    const claimed = claimRef ? (await t.get(claimRef)).exists : false;
     const ws = await findWorkspace(db, t, subscriptionId, idOf(invoice.customer));
     const data = ws?.data() || {};
     const ours = ws && data.stripeSubscriptionId === subscriptionId;
     let added = 0;
-    if (ws && ours) {
+    if (ws && ours && !claimed) {
       const grant = planCredits(String(data.plan || ''));
       const baseline = data.computeCreditBalance !== undefined ? Number(data.computeCreditBalance) : 0;
       const now = await getShardedCounterValue(db, ws.id, 'computeCreditBalance', baseline, t);
-      added = Math.max(0, grant - Math.max(0, now));
+      // every read above, then the writes (the transaction requires that order)
+      if (claimRef) t.set(claimRef, { id: `renewal_${invoice.id}`, type: 'renewal_claim', workspaceId: ws.id, eventId, processedAt: FieldValue.serverTimestamp() });
+      // the signed balance: an overspent (negative) balance is still topped up to the plan amount (Codex on #1168)
+      added = Math.max(0, grant - now);
       t.set(ws.ref, {
         ...(added > 0 ? { computeCreditBalance: FieldValue.increment(added) } : {}),
         paymentStatus: 'active',
@@ -106,11 +144,11 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
       }, { merge: true });
     }
     t.set(eventRef, {
-      id: eventId, type: eventType, outcome: ours ? 'plan_renewed' : 'no_workspace',
+      id: eventId, type: eventType, outcome: !ours ? 'no_workspace' : claimed ? 'renewal_already_granted' : 'plan_renewed',
       ...(ws ? { workspaceId: ws.id } : {}),
-      ...(ours ? { creditsAdded: added } : {}),
+      ...(ours && !claimed ? { creditsAdded: added } : {}),
       processedAt: FieldValue.serverTimestamp(),
     });
-    return ours ? 'recorded' : 'not_found';
+    return !ours ? 'not_found' : claimed ? 'already_processed' : 'recorded';
   });
 }

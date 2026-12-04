@@ -9637,7 +9637,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -9857,7 +9856,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -9953,7 +9951,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10173,7 +10170,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -10269,7 +10265,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10489,7 +10484,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -10585,7 +10579,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10805,7 +10798,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -10901,7 +10893,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11121,7 +11112,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -11217,7 +11207,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11437,7 +11426,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -11533,7 +11521,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11753,7 +11740,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -11849,7 +11835,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12069,7 +12054,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -12165,7 +12149,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12385,7 +12368,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -12481,7 +12463,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12701,7 +12682,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -13530,7 +13510,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -13750,7 +13729,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -13846,7 +13824,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14066,7 +14043,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -14162,7 +14138,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14382,7 +14357,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -14478,7 +14452,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14698,7 +14671,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -14794,7 +14766,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -15014,7 +14985,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -15110,7 +15080,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -15330,7 +15299,6 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
-        "src/tests/subscription-lifecycle.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -33043,11 +33011,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33072,11 +33038,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33101,11 +33065,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33129,11 +33091,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33159,11 +33119,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38876,9 +38834,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
-        "src/tests/security-s16-s18-s34-data-protection.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43570,11 +43526,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43592,11 +43546,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43614,11 +43566,9 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
-        "src/tests/int6-checkout-idempotency.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43975,9 +43925,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
-        "src/tests/security-s16-s18-s34-data-protection.test.ts",
-        "src/tests/subscription-lifecycle.test.ts"
+        "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44431,6 +44379,23 @@
       },
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/subscriptionLifecycleService.ts:getStripe().subscriptions.retrieve#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/subscriptionLifecycleService.ts",
+      "line": 66,
+      "operation": "getStripe().subscriptions.retrieve",
+      "fingerprint": "3c99467684cf9b47610ca906f5812d5a3be4e092001387302fa336f986f712bb",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "sub.id",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/subscription-lifecycle.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
