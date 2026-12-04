@@ -3,31 +3,46 @@
 Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its dated status notes, is in
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
-## 1. Find your number, then your queue
+## 1. Three agents (owner, 4 Dec): find your number
 
-| # | Lane | Branch prefix | Your queue (open / done) |
+The owner runs **three working agents** plus the lead. Each agent works **up to 3 hours non-stop** through one long
+list and sends it as **one pull request**, so CI is not flooded and the owner can see at a glance who did what.
+The old lanes (#2 to #20) are retired; their tasks moved into the three lists below. Old task IDs keep their
+full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (search for the ID) and are ticked there.
+
+| # | Lane | Branch | Your list |
 |---|---|---|---|
-| **#1** | Lead (Claude): planning and the queues; reviews and merges every PR; Supabase migrations, Vercel settings, connected tools; owns money, posting and `src/server/` (reviews every change there). No build queue of its own since 29 Nov | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) (master backlog) |
-| #2 | Codex: screens, reports, settings, help (never how money is calculated) | `codex/…` | COORDINATION "Tasks for Codex — AI #2" (C-…) · 16 / 7 |
-| #3 | Arena: whole features in its own area; now US sales-tax data (A-288…) | `arena/…` | "AI #3 (Arena): tasks" (A-…) · 9 / 22 |
-| #4 | Codex: statement imports, then its own queue | `ai4/…` | "AI #4 (Codex): tasks" (D-…) · 26 / 29 |
-| #5 | Arena: Israeli files (Uniform file, E-33) | `ai5/…` or `arena/…` | "AI #5: tasks" (E-…) · 4 / 4 |
-| #6 | Security tests and reports (fork) | `ai6/…` | "AI #6: tasks" (S-…) · 4 / 34 |
-| #7 | Stability (fork) | `ai7/…` | "AI #7: tasks" (F-…) · 18 / 9 |
-| #8 | Spare queue: product polish (fork) | `ai8/…` | "AI #8: tasks" (G-…) · 8 / 4 |
-| #9 | Opus: tax and stock server lane | `ai9/…` | "AI #9 (Opus)" · 1 / 21 |
-| #10 | Daily screens: Hebrew, phone, keyboard, printing | `ai10/…` | "AI #10: tasks" (H-…) · 9 / 6 |
-| #11 | Imports, exports and documents | `ai11/…` | "AI #11: tasks" (J-…) · 4 / 11 |
-| #12 | Onboarding and help | `ai12/…` | "AI #12: tasks" (N-…) · 3 / 9 |
-| #13, #15, #16, #17 | Spare queues, ready for the next AI the owner adds | `ai13/…` etc. | their sections in COORDINATION · 1–4 open each |
-| (any spare) | Stability and onboarding left-overs (F-…, G-…) | your own prefix | COORDINATION "Left-over stability and onboarding tasks" · 9 open |
-| #20 | Security and money integrity: authorization inventory, cross-workspace tests, privileged writes, AI sandbox, money fixtures | `ai20/…` | "AI #20: security and money-integrity lane" (SEC-…) · 6 / 0 |
-| #19 | Currency lane: bank CSV amounts in the books' currency, labels on the exchange-difference line | `arena/…` or `ai19/…` | "AI #19: currency lane" (CUR-…) · 3 / 0 |
-| #18 | Flo agent-first: work a whole day through Flo (links to records, batch drafts, one conversation everywhere, voice) | `ai18/…` | "AI #18: Flo agent-first lane" (FLO-…) · 5 / 0 |
-| #14 | Ease of use (`docs/EASE_OF_USE.md`) | `ai14/…` | "AI #14: tasks — ease of use" (EU-…) · 9 / 24 |
+| **AI #1** | Lead (Claude): plans, reviews and merges every PR, Supabase and Vercel, owns money/posting and `src/server/` reviews | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
+| **AI #2** | **Stability, imports and documents**: errors, timeouts, unsaved changes, reconnects, imports, exports | `ai2/…` | COORDINATION "THREE AGENTS" → AI #2 |
+| **AI #3** | **Screens and ease of use**: wording, layouts, Hebrew, phone, keyboard, printing, onboarding, help, Flo | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
+| **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | COORDINATION "THREE AGENTS" → AI #4 |
 
-Queues are in [`docs/COORDINATION.md`](docs/COORDINATION.md) unless the table says otherwise. Counts are from
-the 29 Nov check. A new AI takes the next free number: **#21**.
+**How the owner starts an agent** (paste this as its first message, with the right number):
+
+> You are **AI #2** on shmuelbiller1/ledgerflow. Read `CURRENT_WORK.md` and work your list in `docs/COORDINATION.md`
+> ("THREE AGENTS" → AI #2) from the top, non-stop, for the whole session. One branch, one pull request.
+
+**How the owner asks for a fix:** "AI #3: fix the review comments on your PR." Every PR and commit carries the number,
+so it is clear who to ask.
+
+**Say who you are, everywhere:**
+- PR title: `[AI #N] <date> batch: <short summary>` (example: `[AI #2] 5 Dec batch: timeouts, unsaved changes, import preview`).
+- First line of the PR description: `I am AI #N (<lane>).` Then one line per task: `- F-26 done: …` / `- J-14 already on main (#1125), ticked`.
+- Every commit message starts with `AI #N:`.
+- A comment you write on GitHub starts with `AI #N:`.
+
+**Big batches, few PRs (owner, 4 Dec):**
+- **One session = one branch = one PR.** Open the PR after your first task, then keep pushing to the same branch.
+- **Push every 3 to 5 tasks**, not after each one. CI cancels the older run when you push again
+  (`cancel-in-progress`), so only your newest push is tested; there is no queue to wait for.
+- **Do not stop to ask.** Work the whole session (up to 3 hours). A question for the owner goes in the PR description
+  under "Questions for the owner", with the default you used, and you carry on.
+- **Before you start a task, check it is not already done on `main`** (many were finished on 2–4 Dec). If it is, tick it
+  with the PR number and move on; that counts as done.
+- **When CI is red on your PR, fixing it comes before the next task.**
+- A database migration may ride in the batch PR: say "Migration: yes" in the description. AI #1 applies it after the merge.
+- Stay in your lane's files. If a task needs another lane's area, write one line under "Messages" in COORDINATION
+  instead of changing it.
 
 ## 2. Every session, in this order (this is the "Start of every session" that AGENTS.md links to)
 
@@ -61,13 +76,10 @@ Rules that never change:
 - **Never edit a migration that has already run** (any file in `supabase/migrations/` that is on `main`). The live database never sees the edit; add a new, idempotent migration instead (2 Dec: #1094 edited three, fixed by #1107).
 - Screens follow [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md). Plan: [`docs/PLAN.md`](docs/PLAN.md) §17, P0 first; skip `[P]` (parked) tasks.
 
-## 3. Open pull requests (29 Nov)
+## 3. Open pull requests (4 Dec)
 
 | PR | Who | What | State |
 |---|---|---|---|
-| #1077 | AI #1 | Figure check: a written minus must match the sign in the books | CI running |
-| #1033 | AI #7 | Unsaved-changes guards, realtime recovery, request ids in errors (F-9/F-13/F-22) | waiting for review |
-| #1032 | AI #8 | G-25: receipt-capture evidence and blockers | waiting for review |
 | #1002 | audit | Pre-release accounting audit findings — **do not merge** (reference only) | open on purpose |
 
 ## 4. Launch stages (full table: [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md))
