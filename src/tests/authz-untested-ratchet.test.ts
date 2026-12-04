@@ -22,7 +22,7 @@ import path from 'node:path';
 /** Ceilings measured on main, 4 Dec 2026. Only lower these. */
 const UNTESTED_CEILING: Record<string, number> = {
   'express-route': 123,
-  'command': 16,
+  'command': 14,
   'browser-db-function': 18,
   'outbound-call-candidate': 7,
   'express-mount': 5,
