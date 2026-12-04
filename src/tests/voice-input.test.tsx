@@ -77,3 +77,54 @@ test('disabled while the form is busy', () => {
   render(<VoiceInputButton value="" onChange={() => {}} language="en" disabled />);
   assert.equal(screen.getByRole('button', { name: 'Speak your question' }).hasAttribute('disabled'), true);
 });
+
+/** A question box whose text the test controls, like the assistant's. */
+function Box({ initial = '', disabled = false }: { initial?: string; disabled?: boolean }) {
+  const [value, setValue] = React.useState(initial);
+  return <>
+    <textarea aria-label="Your question" value={value} onChange={e => setValue(e.target.value)} />
+    <VoiceInputButton value={value} onChange={setValue} language="en" disabled={disabled} />
+  </>;
+}
+const box = () => screen.getByLabelText('Your question') as HTMLTextAreaElement;
+
+test('typing in the box while listening ends the recording, so a later result cannot replace what was typed (Codex on #1163)', () => {
+  installRecognition();
+  render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak your question' })); });
+  const first = lastRecognition();
+  act(() => { first.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay rent' } }] }); });
+  assert.equal(box().value, 'pay rent');
+  act(() => { fireEvent.change(box(), { target: { value: 'pay the rent for March' } }); });
+  assert.ok(screen.getByRole('button', { name: 'Speak your question' }), 'no longer listening');
+  act(() => { first.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'pay rant' } }] }); });
+  assert.equal(box().value, 'pay the rent for March', 'the typed words stay');
+});
+
+test('a stopped recording\'s late result does not overwrite a new recording (Codex on #1163)', () => {
+  installRecognition();
+  render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak your question' })); });
+  const old = lastRecognition();
+  old.stop = () => {}; // a real recognizer delivers its final result after stop()
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' })); });
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak your question' })); });
+  const next = lastRecognition();
+  assert.notEqual(next, old);
+  act(() => { next.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'show sales' } }] }); });
+  act(() => { old.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'old words' } }] }); });
+  assert.equal(box().value, 'show sales');
+});
+
+test('sending while listening stops the microphone (Codex on #1163)', () => {
+  installRecognition();
+  const { rerender } = render(<Box />);
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Speak your question' })); });
+  let stopped = false;
+  const rec = lastRecognition();
+  rec.stop = () => { stopped = true; };
+  rerender(<Box disabled />);
+  assert.equal(stopped, true, 'the recognizer was stopped');
+  act(() => { rec.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: 'more' } }] }); });
+  assert.equal(box().value, '', 'no words arrive after sending');
+});

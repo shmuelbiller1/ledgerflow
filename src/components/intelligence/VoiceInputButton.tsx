@@ -55,35 +55,53 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   // The text as it was when recognition started; recognised words are appended to this, never stacked.
   const beforeRef = useRef(value);
+  // The text this button last wrote: anything else in the box means the person typed while listening.
+  const writtenRef = useRef<string | null>(null);
 
   useEffect(() => () => { recognitionRef.current?.abort(); }, []);
 
+  // A session that is stopped is forgotten at once: its late results are ignored (each callback checks it is
+  // still the current session), so they cannot overwrite a newer recording or the person's own typing.
   const stop = useCallback(() => {
-    recognitionRef.current?.stop();
+    const recognition = recognitionRef.current;
     recognitionRef.current = null;
+    writtenRef.current = null;
+    recognition?.stop();
     setListening(false);
   }, []);
+
+  // Codex on #1163: typing in the box while listening ends the recording, so the next result cannot
+  // replace what was typed; sending (the button turns disabled) ends it too, so the microphone is not left on.
+  useEffect(() => {
+    if (!listening) return;
+    if (disabled || (writtenRef.current !== null && value !== writtenRef.current)) stop();
+  }, [disabled, listening, stop, value]);
 
   const start = useCallback(() => {
     const ctor = getSpeechRecognitionCtor();
     if (!ctor) return;
     beforeRef.current = value;
+    writtenRef.current = value;
     const recognition = new ctor();
     recognition.lang = language === 'he' ? 'he-IL' : 'en-US';
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
       let transcript = '';
       for (let i = 0; i < event.results.length; i++) {
         transcript += event.results[i][0].transcript;
       }
       const before = beforeRef.current;
       const joined = transcript ? `${before && !before.endsWith(' ') ? ' ' : ''}${transcript}` : '';
+      writtenRef.current = before + joined;
       onChange(before + joined);
     };
-    recognition.onerror = () => { recognitionRef.current = null; setListening(false); };
+    recognition.onerror = () => {
+      if (recognitionRef.current === recognition) { recognitionRef.current = null; writtenRef.current = null; setListening(false); }
+    };
     recognition.onend = () => {
-      if (recognitionRef.current === recognition) { recognitionRef.current = null; setListening(false); }
+      if (recognitionRef.current === recognition) { recognitionRef.current = null; writtenRef.current = null; setListening(false); }
     };
     recognitionRef.current = recognition;
     setListening(true);

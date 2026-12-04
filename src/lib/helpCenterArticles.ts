@@ -594,15 +594,15 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
     summaryHe: 'פלו קוראת את הספרים ומכינה טיוטות בשטח חול שאתם בודקים; היא אינה מבצעת רישומים בעצמה.',
     stepsEn: [
       'Flo can answer questions from your books (balances, totals, an invoice by number) and draft invoices, bills, journal entries and other documents.',
-      'Drafts open in a sandbox you review. Nothing changes your books until you accept a step, and you can undo or reject any step.',
+      'Drafts open in a sandbox you review. Nothing changes your books until you accept a step. You can reject any step before accepting it; after accepting, most steps can be undone, but some (such as changes to the chart of accounts) cannot and must be corrected by hand.',
       'Flo cannot post by itself, cannot see form values you did not share, and does not read employee records or payroll. Money maths and posting stay on the server.',
-      'Flo does not send email or payments on its own, and it cannot change tax rules or your chart of accounts. Check every answer before you act on it.',
+      'Flo does not send email or payments on its own and cannot change tax rules. It can propose chart-of-accounts changes as draft steps, which change your books only if you accept them. Check every answer before you act on it.',
     ],
     stepsHe: [
       'פלו יכולה לענות על שאלות מהספרים (יתרות, סכומים, חשבונית לפי מספר) ולהכין טיוטות של חשבוניות, חשבונות ספק, רשומות יומן ומסמכים אחרים.',
-      'הטיוטות נפתחות בשטח חול שאתם בודקים. דבר אינו משתנה בספרים עד שתאשרו צעד, ותוכלו לבטל או לדחות כל צעד.',
+      'הטיוטות נפתחות בשטח חול שאתם בודקים. דבר אינו משתנה בספרים עד שתאשרו צעד. אפשר לדחות כל צעד לפני שמאשרים אותו; אחרי האישור את רוב הצעדים אפשר לבטל, אבל חלקם (כמו שינויים בתבנית החשבונות) אי אפשר, ויש לתקן אותם ידנית.',
       'פלו אינה יכולה לבצע רישום בעצמה, אינה רואה ערכים מטפסים שלא שיתפתם, ואינה קוראת רשומות עובדים או שכר. חישובי הכסף והרישום נשארים בשרת.',
-      'פלו אינה שולחת דואר או תשלומים בעצמה, ואינה משנה כללי מס או את תבנית החשבונות. בדקו כל תשובה לפני שפועלים לפיה.',
+      'פלו אינה שולחת דואר או תשלומים בעצמה ואינה משנה כללי מס. היא יכולה להציע שינויים בתבנית החשבונות כצעדי טיוטה, שמשנים את הספרים רק אם תאשרו אותם. בדקו כל תשובה לפני שפועלים לפיה.',
     ],
   },
 ];

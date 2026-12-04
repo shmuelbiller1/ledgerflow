@@ -36,8 +36,9 @@ const cases: Case[] = [
     hebrewMarker: 'העוזר',
   },
   {
-    code: 'SANDBOX_EXPIRED',
-    english: 'This draft review session has expired. Reopen the draft from Assistant drafts to continue.',
+    // what the server really sends for an expired or closed draft (src/server/commands/sandboxReview.ts)
+    code: 'SANDBOX_NOT_FOUND',
+    english: 'No open sandbox belongs to you in this workspace',
     hebrewMarker: 'העוזר',
   },
 ];
@@ -47,7 +48,7 @@ for (const { code, english, hebrewMarker } of cases) {
     const err = new ServerCommandError(402, 'fallback', { status: 'error', code, message: english });
     const shown = assistantErrorText(err, en, 'en', 'The assistant could not answer.');
     // The plain English next step is shown verbatim…
-    assert.ok(shown.includes('Questions the books answer directly') || shown.includes('Try again in a moment') || shown.includes('Reopen the draft') || shown.includes('model is not configured'), `expected a plain English refusal, got: ${shown}`);
+    assert.ok(shown.includes('Questions the books answer directly') || shown.includes('Try again in a moment') || shown.includes('Open it again from Assistant drafts') || shown.includes('model is not configured'), `expected a plain English refusal, got: ${shown}`);
     // …and the machine code never reaches the reader.
     assert.ok(!shown.includes(code), `raw code ${code} leaked into English text: ${shown}`);
     assert.ok(!/[ֱ-׿]/.test(shown), `Hebrew leaked into English text: ${shown}`);
@@ -59,6 +60,6 @@ for (const { code, english, hebrewMarker } of cases) {
     const shown = assistantErrorText(err, he, 'he', 'The assistant could not answer.');
     assert.ok(shown.includes(hebrewMarker), `expected Hebrew refusal with "${hebrewMarker}", got: ${shown}`);
     assert.ok(!shown.includes(code), `raw code ${code} leaked into Hebrew text: ${shown}`);
-    assert.ok(!shown.includes('Questions the books answer directly') && !shown.includes('Try again in a moment') && !shown.includes('Reopen the draft') && !shown.includes('model is not configured'), `English leaked into Hebrew text: ${shown}`);
+    assert.ok(!shown.includes('Questions the books answer directly') && !shown.includes('Try again in a moment') && !shown.includes('Open it again from Assistant drafts') && !shown.includes('model is not configured'), `English leaked into Hebrew text: ${shown}`);
   });
 }
