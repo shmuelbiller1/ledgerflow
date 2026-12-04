@@ -70,4 +70,55 @@ describe('Scheduled reports settings', () => {
     assert.equal(screen.queryByRole('button', { name: 'Add' }), null);
     assert.equal(screen.queryByRole('button', { name: /Send .* now/ }), null);
   });
+  describe('who a report goes to changes in place (I-22)', () => {
+    const title = 'Click to edit who profit and loss monthly is sent to';
+    const label = 'Who Profit and loss monthly is sent to';
+    const edit = async (value: string) => {
+      await act(async () => { fireEvent.click(screen.getByTitle(title)); });
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(input, { target: { value } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    };
+    const settingsSaves = <T extends { url: string }>(calls: T[]) => calls.filter(c => c.url.includes('/commands/workspace.settings'));
+
+    test('an owner types new addresses on the schedule; the rest of it and the other schedules are saved unchanged', async () => {
+      const bs = { id: 'bs', report: 'balance-sheet', frequency: 'weekly', recipients: ['books@example.com'] };
+      withSchedules('owner', [pl, bs]);
+      const calls = stub();
+      render(<ScheduledReportsSettings />);
+      await edit('a@b.co; c@d.org');
+      await waitFor(() => assert.equal(settingsSaves(calls).length, 1));
+      const saved = (settingsSaves(calls)[0].body as { input: { scheduledReports: unknown[] } }).input.scheduledReports;
+      assert.deepEqual(saved, [{ ...pl, recipients: ['a@b.co', 'c@d.org'] }, bs]);
+    });
+
+    test('no address, or a bad one, is refused before anything is saved', async () => {
+      withSchedules('owner', [pl]);
+      const calls = stub();
+      render(<ScheduledReportsSettings />);
+      await edit('');
+      // still open after the refusal: type the next try into it
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'not-an-address' } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+      assert.ok(screen.getByLabelText(label), 'still open to fix');
+      assert.equal(settingsSaves(calls).length, 0);
+    });
+
+    test('a refusal from the server keeps what was typed open to fix', async () => {
+      withSchedules('owner', [pl]);
+      globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'error', message: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+      render(<ScheduledReportsSettings />);
+      await edit('a@b.co');
+      await waitFor(() => assert.equal((screen.getByLabelText(label) as HTMLInputElement).value, 'a@b.co'));
+    });
+
+    test('a viewer sees the addresses as plain text', () => {
+      withSchedules('viewer', [pl]);
+      stub();
+      render(<ScheduledReportsSettings />);
+      assert.equal(screen.queryByTitle(title), null);
+      assert.ok(screen.getByText('owner@example.com'));
+    });
+  });
 });

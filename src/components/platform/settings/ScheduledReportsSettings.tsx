@@ -1,4 +1,5 @@
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
+import InlineEdit from '../../ui/InlineEdit';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import React, { useRef, useState } from 'react';
 import { CalendarClock, Send, Trash2 } from 'lucide-react';
@@ -126,7 +127,18 @@ export default function ScheduledReportsSettings() {
           {schedules.map(s => (
             <li key={s.id} className="p-3 text-sm flex flex-wrap items-center gap-3">
               <span className="font-semibold text-[var(--text)]">{SCHEDULED_REPORTS[s.report] || s.report}</span>
-              <span className="text-xs text-[var(--muted)] flex-1">{nextLabel(s)} · to <bdi>{s.recipients.join(', ')}</bdi></span>
+              <span className="text-xs text-[var(--muted)] flex-1">{nextLabel(s)} · to <InlineEdit
+                value={s.recipients.join(', ')}
+                display={<bdi>{s.recipients.join(', ')}</bdi>}
+                label={`Who ${SCHEDULED_REPORTS[s.report] || s.report} ${s.frequency} is sent to`}
+                canEdit={canChange && !busy}
+                validate={next => scheduleProblem({ ...s, recipients: parseRecipients(String(next)) })}
+                onSave={async next => {
+                  // I-22: the addresses change in place; a refusal keeps what was typed open
+                  const changed = { ...s, recipients: parseRecipients(String(next)) };
+                  if (!await save(schedules.map(x => (x.id === s.id ? changed : x)), `${SCHEDULED_REPORTS[s.report]} now goes to ${changed.recipients.join(', ')}`)) throw new Error('not saved');
+                }}
+              /></span>
               {canChange && (
                 <>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void sendNow(s)} aria-label={`Send ${SCHEDULED_REPORTS[s.report]} now`}
