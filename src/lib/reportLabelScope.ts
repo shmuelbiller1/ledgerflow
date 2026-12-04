@@ -5,7 +5,7 @@
  */
 import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
-import { calculateDocumentNet, calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
+import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from './tax/ilVatReturn';
 
 export interface ReportLabelFilterValue { dimensionId: string; value: string }
@@ -145,8 +145,9 @@ function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, no
   const parts = lines.map(l => {
     const amount = Number(l.amountCents) || 0;
     const rate = normalizeTaxRate(l.taxRate ?? doc.taxRate);
-    const net = inclusive ? amount / (1 + rate) : amount;
-    return { net, tax: inclusive ? amount - net : amount * rate };
+    // weights only, so unrounded: the tax inside a tax-inclusive price (documentMath's one rule), else on top
+    const tax = inclusive ? includedTaxExact(amount, rate) : amount * rate;
+    return { net: inclusive ? amount - tax : amount, tax };
   });
   // one part per label value on the lines (and one for the unlabelled ones), in a fixed order
   const valueOf = (l: AllocatableLine) => {
