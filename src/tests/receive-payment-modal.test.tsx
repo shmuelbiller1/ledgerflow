@@ -15,6 +15,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import type { Workspace } from '../types';
 import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeVendor } from './fixtures';
+import { getLocalDateISO } from '../lib/utils';
+import { UNDO_MS } from '../lib/undoableChange';
 
 const user = { uid: 'u1', email: 'a@b.test', getIdToken: async () => 'token' };
 
@@ -73,6 +75,66 @@ describe('Payment dialog', () => {
     render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c1" defaultDocumentId="i2" />);
     await waitFor(() => assert.equal((screen.getByLabelText(/Amount/) as HTMLInputElement).value, '80.00'));
     assert.equal((screen.getByLabelText('Allocation amount for document INV-2') as HTMLInputElement).value, '80.00');
+  });
+
+  test('EU-B5: a recorded payment offers Undo for ten seconds; Undo voids that payment on its date', async (t) => {
+    const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'pay_1' } });
+    const success = t.mock.method(toast, 'success', () => 'payment-toast');
+    let closed = 0;
+    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} />);
+    fireEvent.change(screen.getByLabelText(/^Customer/), { target: { value: 'c1' } });
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '150' } });
+    await click('Apply to oldest first');
+    await click('Record & Post Payment');
+    await waitFor(() => assert.equal(closed, 1));
+    const recorded = success.mock.calls.find(c => String(c.arguments[0]).includes('recorded successfully'));
+    assert.ok(recorded, 'the Done toast is shown');
+    const opts = recorded!.arguments[1] as { duration?: number; action?: { label: string; onClick: () => void | Promise<void> } };
+    assert.equal(opts.duration, UNDO_MS, 'the Undo stays up for ten seconds');
+    assert.equal(opts.action?.label, 'Undo');
+    await act(async () => { await opts.action!.onClick(); });
+    const voidCall = calls.find(c => c.url.includes('/api/v1/payments/pay_1/void'));
+    assert.ok(voidCall, 'Undo voids the payment that was just recorded');
+    assert.equal(voidCall!.method, 'POST');
+    const body = voidCall!.body as Record<string, unknown>;
+    assert.equal(body.workspaceId, 'w1');
+    assert.equal(body.date, getLocalDateISO(), 'voided on the payment’s own date');
+    assert.ok(String(body.reason || '').length > 0, 'with a reason on the record');
+    assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('Payment undone')), 'and says it undid');
+  });
+
+  test('EU-B5: Undo tells a voided payment (even with a cut-off answer), a refusal and an unknown outcome apart (Codex P2 on #1160)', async (t) => {
+    stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'pay_1' } });
+    const success = t.mock.method(toast, 'success', () => 'payment-toast');
+    const error = t.mock.method(toast, 'error', () => 'payment-error');
+    render(<ReceivePaymentModal isOpen onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/^Customer/), { target: { value: 'c1' } });
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '150' } });
+    await click('Apply to oldest first');
+    await click('Record & Post Payment');
+    await waitFor(() => assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('recorded successfully'))));
+    const undo = (success.mock.calls.find(c => String(c.arguments[0]).includes('recorded successfully'))!.arguments[1] as unknown as { action: { onClick: () => void | Promise<void> } }).action.onClick;
+    const realFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = realFetch; });
+    const lastError = () => error.mock.calls.at(-1)?.arguments as unknown as [string, { description?: string }] | undefined;
+
+    // the void went through but its answer was cut off: it is undone
+    globalThis.fetch = (async () => new Response('{"status":"succ', { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.ok(success.mock.calls.some(c => String(c.arguments[0]).includes('Payment undone')));
+    assert.equal(error.mock.calls.length, 0);
+
+    // refused: the payment stands
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'The period is closed' }), { status: 409, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.match(lastError()![0], /period is closed/);
+    assert.match(lastError()![1].description || '', /payment stands/);
+
+    // no answer at all: nobody knows, so it does not say the payment stands
+    globalThis.fetch = (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch;
+    await act(async () => { await undo(); });
+    assert.match(lastError()![0], /could not tell whether the payment was undone/);
+    assert.doesNotMatch(lastError()![1].description || '', /stands/);
   });
 
   test('a changed invoice balance gets a Hebrew remedy without losing the payment draft', async (t) => {

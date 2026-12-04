@@ -13,6 +13,9 @@ import {
 import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../../lib/emailTemplates';
 import { normalizeReminderSettings } from '../../../lib/reminders';
 import { approvalLimitUnits, normalizeInvoiceApproval, normalizePoApproval, parseApprovalLimit } from '../../../lib/invoiceApproval';
+import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
+import { useUiLanguage } from '../../../lib/i18n/useUiLanguage';
+import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
 
 /**
@@ -27,6 +30,30 @@ const SAMPLE = {
   payment_date: '2026-10-23', paid_bills: 'BILL-204 ($1,250.00)', link: 'https://example.com/i/sample' };
 
 const inputClass = 'w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
+
+/** N-11: the bill limit stored on `invoiceApproval` in minor units; 0 when none is stored (the default applies). */
+function storedBillCents(invoiceApproval: unknown): number {
+  const raw = (invoiceApproval && typeof invoiceApproval === 'object'
+    ? invoiceApproval as { billThresholdCents?: unknown }
+    : {}).billThresholdCents;
+  const cents = Number(raw);
+  return Number.isFinite(cents) && cents > 0 ? Math.round(cents) : 0;
+}
+
+/**
+ * N-11 (Codex P1 on #1160): the bill limit is read and typed in the units of the books' currency —
+ * yen has no decimals and the dinar has three, so a fixed ×100/÷100 would store ¥500,000 for "5000".
+ */
+function billLimitUnits(cents: number, currency?: string): string {
+  return cents > 0 ? String(cents / getCurrencyDivisor(currency)) : '';
+}
+
+/** The text a person typed as minor units of the books' currency (blank or nonsense is 0, the default). */
+function parseBillLimit(text: unknown, currency?: string): number {
+  const cleaned = String(text ?? '').replace(/[^0-9.,-]/g, '').replace(/,/g, '');
+  const units = Number.parseFloat(cleaned);
+  return Number.isFinite(units) && units > 0 ? parseAmountToCents(String(units), { currency }) : 0;
+}
 
 /** Workspace email templates, automatic payment reminders, and invoice/PO approval rules editor. */
 export default function EmailSettings() {
@@ -48,13 +75,19 @@ export default function EmailSettings() {
   const [limitText, setLimitText] = useState(() => approvalLimitUnits(normalizeInvoiceApproval(workspace?.invoiceApproval).thresholdCents));
   const [poApproval, setPoApproval] = useState(() => normalizePoApproval(workspace?.invoiceApproval));
   const [poLimitText, setPoLimitText] = useState(() => approvalLimitUnits(normalizePoApproval(workspace?.invoiceApproval).thresholdCents));
+  // N-11: the bill limit's *stored* value (0 = none stored): an empty box means the default,
+  // so a save that never touched bills does not write a billThresholdCents that was not there.
+  const [billLimitText, setBillLimitText] = useState(() => billLimitUnits(storedBillCents(workspace?.invoiceApproval), workspace?.currency));
   const [daysText, setDaysText] = useState(() => normalizeReminderSettings(workspace?.reminderSettings).daysAfterDue.join(', '));
   const [saving, setSaving] = useState(false);
+  const language = useUiLanguage();
+  const he = language === 'he';
 
   const savedTemplatesJson = JSON.stringify(workspace?.emailTemplates || {});
   const savedReminders = normalizeReminderSettings(workspace?.reminderSettings);
   const savedApproval = normalizeInvoiceApproval(workspace?.invoiceApproval);
   const savedPoApproval = normalizePoApproval(workspace?.invoiceApproval);
+  const savedBillCents = storedBillCents(workspace?.invoiceApproval);
   const hasUnsavedEmailEdits = Boolean(workspace?.id) && (
     JSON.stringify(drafts) !== savedTemplatesJson ||
     reminders.enabled !== savedReminders.enabled ||
@@ -64,7 +97,8 @@ export default function EmailSettings() {
     approval.enabled !== savedApproval.enabled ||
     limitText !== approvalLimitUnits(savedApproval.thresholdCents) ||
     poApproval.enabled !== savedPoApproval.enabled ||
-    poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents)
+    poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents) ||
+    billLimitText !== billLimitUnits(savedBillCents, workspace?.currency)
   );
 
   useEffect(() => (hasUnsavedEmailEdits ? registerUnsavedWorkGuard(() => true) : undefined), [hasUnsavedEmailEdits]);
@@ -121,23 +155,33 @@ export default function EmailSettings() {
   const hasCustomVariant = (k: EmailTemplateKey) => Boolean(drafts[k] || drafts.byLanguage?.en?.[k] || drafts.byLanguage?.he?.[k]);
 
   /**
-   * BE-04 + A-120: invoice and purchase-order approval thresholds stored together on `invoiceApproval`.
-   * A limit that is not a positive number keeps the rule off — no threshold is ever guessed.
+   * BE-04 + A-120 + N-11: invoice, purchase-order and bill approval thresholds stored together on
+   * `invoiceApproval`. A limit that is not a positive number keeps the rule off — no threshold is
+   * ever guessed. The bill box is saved with them: clearing it writes 0 (back to the default),
+   * and a save that never had a bill limit does not invent one.
    */
   const saveApproval = () => {
     const poNext = normalizePoApproval({ poEnabled: poApproval.enabled, poThresholdCents: parseApprovalLimit(poLimitText) });
+    // the bill box parses in the books' currency (Codex P1 on #1160): "5000" in yen books is ¥5,000
+    const billTyped = parseBillLimit(billLimitText, workspace?.currency);
+    const includeBill = savedBillCents > 0 || billTyped > 0 || billLimitText.trim() !== '';
     const settings = normalizeInvoiceApproval({
       enabled: approval.enabled,
       thresholdCents: parseApprovalLimit(limitText),
       poEnabled: poNext.enabled,
       poThresholdCents: poNext.thresholdCents });
+    if (includeBill) settings.billThresholdCents = billTyped;
     setApproval(settings);
     setLimitText(approvalLimitUnits(settings.thresholdCents));
     setPoApproval(poNext);
     setPoLimitText(approvalLimitUnits(poNext.thresholdCents));
+    setBillLimitText(billLimitUnits(settings.billThresholdCents ?? 0, workspace?.currency));
+    const billSentence = settings.billThresholdCents
+      ? ` Bills over ${formatCurrency(settings.billThresholdCents, workspace?.currency)} wait for an owner or an accountant.`
+      : includeBill ? ` Bills over ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)} (the default) wait for an owner or an accountant.` : '';
     void save({ invoiceApproval: settings }, settings.enabled
-      ? `Invoices over ${formatCurrency(settings.thresholdCents, workspace?.currency)} now wait for an owner's or an accountant's approval before they are emailed.`
-      : 'Approval rules saved.', approvalRulesRef.current);
+      ? `Invoices over ${formatCurrency(settings.thresholdCents, workspace?.currency)} now wait for an owner's or an accountant's approval before they are emailed.${billSentence}`
+      : `Approval rules saved.${billSentence}`, approvalRulesRef.current);
   };
 
   const saveReminders = () => {
@@ -302,6 +346,32 @@ export default function EmailSettings() {
                 ? `Purchase orders above ${formatCurrency(poApproval.thresholdCents, workspace?.currency)} wait for approval before receiving or billing; orders at or below pass automatically.`
                 : 'Off: every bookkeeper order waits for approval regardless of amount (default requisition rule).'}
             </p>
+          </div>
+
+          {/* N-11: the bill limit beside the invoice and purchase-order limits */}
+          <div className="pt-4 border-t border-[var(--line)] space-y-3">
+            <h3 className="text-sm font-bold text-[var(--text)]">
+              {he ? 'חשבונות ספק מעל סכום ממתינים לאישור' : 'Bills over a set amount wait for approval'}
+            </h3>
+            <div className="max-w-xs">
+              <label htmlFor={`${formId}-bill-limit`} className="block text-xs font-semibold text-[var(--text)] mb-1">
+                {he
+                  ? `חשבונות ספק מעל — הסכום ב${workspace?.currency || 'מטבע הספרים'}`
+                  : `Bills over, in ${workspace?.currency || 'the workspace currency'}`}
+              </label>
+              <input id={`${formId}-bill-limit`} inputMode="decimal" disabled={!canEdit}
+                value={billLimitText} onChange={e => setBillLimitText(e.target.value)} placeholder="5000" className={inputClass} />
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              {(() => {
+                const typed = parseBillLimit(billLimitText, workspace?.currency);
+                const amount = formatCurrency(typed > 0 ? typed : DEFAULT_BILL_LIMIT_CENTS, workspace?.currency);
+                return he
+                  ? `חשבון ספק מעל ${amount} לא ישולם עד שבעל עסק או רואה חשבון יאשרו אותו. השאירו ריק לברירת המחדל של ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`
+                  : `A bill above ${amount} cannot be paid until an owner or an accountant approves it. Leave empty for the default ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`;
+              })()}
+            </p>
+            {!canEdit && <p className="text-xs text-[var(--muted)]">{he ? 'רק בעל העסק משנה את ההגדרות האלה.' : 'Only the workspace owner changes these limits.'}</p>}
           </div>
 
           {canEdit && (

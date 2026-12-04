@@ -15,6 +15,8 @@ import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
 import ReportEmptyState from '../reporting/ReportEmptyState';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
+import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
+import { scopeEntriesContainingLabel } from '../../lib/reportLabelScope';
 
 interface CashFlowViewProps {
   /** Period and comparison chosen on the Reports page; the view follows them when given. */
@@ -31,6 +33,18 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
+  // EU-E4: one label's cash movements only, built from the loaded entries. The filter is gated on
+  // completeness everywhere (calculation, server-result selection, control): once entries are left
+  // out of this browser it is off, so the screen never shows a scoped figure from a partial ledger
+  // with no control left to clear it (Codex P2 on #1160).
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
+  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const effectiveFilter = capped ? null : labelFilter;
+  const scopedTransactions = useMemo(
+    () => (effectiveFilter ? scopeEntriesContainingLabel(transactions, effectiveFilter, nodes || []) : transactions),
+    [transactions, effectiveFilter, nodes],
+  );
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts]);
@@ -134,9 +148,12 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   }, [businessType, reportText]);
 
   const localCalculation = useMemo(() => {
-    // the same statement the server builds (src/server/reports/computeReports.ts, tested)
+    // the same statement the server builds (src/server/reports/computeReports.ts, tested).
+    // Codex P2 on #1160: the books' currency is computeCashFlow's fifth argument — without it a
+    // JPY/KWD line that carries no baseAmountCents would be converted into USD minor units.
+    const homeCurrency = currentWorkspace?.currency;
     const calcPeriod = (start: string, end: string) => {
-      const { operating, investing, financing, netChange } = computeCashFlow(accounts, transactions, start, end);
+      const { operating, investing, financing, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
       const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow });
       return { operating: section(operating), investing: section(investing), financing: section(financing), netChange };
     };
@@ -155,10 +172,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     }
 
     return { currentData, prevData };
-  }, [transactions, accounts, dateRange, isComparative, getPrevPeriod]);
+  }, [scopedTransactions, accounts, dateRange, isComparative, getPrevPeriod, currentWorkspace?.currency]);
 
   const currentData = useMemo(() => {
-    if (isServerAuthoritative && serverData) {
+    // EU-E4: the server's statement has no label in it — while a label is chosen, the scoped browser figures are the report
+    if (isServerAuthoritative && !effectiveFilter && serverData) {
       return {
         operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow },
         investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow },
@@ -167,19 +185,21 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       };
     }
     return localCalculation.currentData;
-  }, [isServerAuthoritative, serverData, localCalculation]);
+  }, [isServerAuthoritative, effectiveFilter, serverData, localCalculation]);
 
-  // AUD-10: the server's answer, or the figures worked out here
-  const provenance = isServerAuthoritative && serverData ? provenanceFromResponse(serverData)
+  // AUD-10: the server's answer, or the figures worked out here (a label filter is always worked out here)
+  const provenance = isServerAuthoritative && !effectiveFilter && serverData ? provenanceFromResponse(serverData)
     : serverFailed || browserFigures.completeness !== 'complete' ? browserFigures : null;
-  // Only the complete server answer can establish that the whole period has no cash movement.
-  const historyComplete = isServerAuthoritative && Boolean(serverData) && !serverFailed
+  // Only a whole-period answer can establish that the period has no cash movement; a label filter scopes the
+  // browser's own complete ledger the same way
+  const historyComplete = effectiveFilter ? !serverFailed && browserFigures.completeness === 'complete'
+    : isServerAuthoritative && Boolean(serverData) && !serverFailed
     && provenance?.completeness === 'complete';
   const noCashMovement = !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
     .every(section => section.inflow === 0 && section.outflow === 0 && section.total === 0);
 
   const prevData = useMemo(() => {
-    if (isServerAuthoritative && serverPrevData) {
+    if (isServerAuthoritative && !effectiveFilter && serverPrevData) {
       return {
         operating: { total: serverPrevData.operating.total, inflow: serverPrevData.operating.inflow, outflow: serverPrevData.operating.outflow },
         investing: { total: serverPrevData.investing.total, inflow: serverPrevData.investing.inflow, outflow: serverPrevData.investing.outflow },
@@ -188,7 +208,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       };
     }
     return localCalculation.prevData;
-  }, [isServerAuthoritative, serverPrevData, localCalculation]);
+  }, [isServerAuthoritative, effectiveFilter, serverPrevData, localCalculation]);
 
   const exportCashFlow = async () => {
     const isComp = isComparative;
@@ -243,7 +263,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       <ReportProvenanceNote id="cf-statement-provenance" provenance={provenance} onRefresh={() => loadServerReport()} busy={loadingStates.cf} />
       {noCashMovement && (historyComplete
         ? <ReportEmptyState title={reportText('r.no-cash-movement-in-this-period', 'No cash movement in this period')}
-          description={reportText('r.choose-another-period-or-record-a-posted-receipt', 'Choose another period, or record a posted receipt or payment on a cash or bank account. This statement reads posted cash movements only.')} />
+          description={`${reportText('r.choose-another-period-or-record-a-posted-receipt', 'Choose another period, or record a posted receipt or payment on a cash or bank account. This statement reads posted cash movements only.')}${effectiveFilter ? ` Only ${effectiveFilter.dimensionId} = ${effectiveFilter.value}.` : ''}`} />
         : <ReportEmptyState title={reportText('r.no-cash-movement-in-the-loaded-records', 'No cash movement in the loaded records')}
           description={reportText('r.the-complete-server-report-is-not-available-and-', 'The complete server report is not available and the browser ledger may be capped or partial. Load the full server report above before treating this period as empty; an older posted cash movement may not be loaded.')} />)}
 
@@ -306,6 +326,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.compare-to-prior-prev', 'Compare to Prior Prev')}</span>
             </div>
           </label>
+          {/* EU-E4: hidden, not ignored, when entries are left out of this browser */}
+          {!capped && labelControl}
         </div>
         <button 
           onClick={exportCashFlow}
