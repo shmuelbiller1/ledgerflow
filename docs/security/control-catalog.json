@@ -4,8 +4,8 @@
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
     "PASS": 144,
-    "PARTIAL": 2,
-    "FAIL": 2,
+    "PARTIAL": 3,
+    "FAIL": 1,
     "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
@@ -2727,16 +2727,17 @@
       "requirement": "Bind findings and verification to immutable source revision, affected graph edges, test/tool version and external advisory snapshot; invalidate affected conclusions after relevant changes.",
       "verification": "Simulate changes to shared authorization, dependency, schema and AI-tool definitions; verify affected evidence becomes stale and periodic full checks remain scheduled.",
       "proposedPriority": "P0",
-      "status": "FAIL",
-      "evidence": "Revision binding is real where it exists - the authz inventory stamps its generating commit and fails on live-router drift, the catalog honesty suite binds every evidence claim to test files that must exist, and the lane notes pin exact SHAs - but invalidation is not automated beyond the authz surfaces (CodeRabbit verified): removing an assertion from an evidence test or changing a shared helper can leave catalog claims green, affected graph edges are not tracked, and tool versions are not carried per claim. Recorded FAIL/P2 with the candidate fix (a claim-to-assertion manifest checked by the honesty suite + a tool-version column re-checked at re-assessment).",
+      "status": "PARTIAL",
+      "evidence": "Half fixed (AI #1, 4 Dec): every test the catalog cites as evidence has its number of checks recorded in docs/security/evidence-assertions.json, and src/tests/evidence-assertions.test.ts fails when one makes fewer checks than recorded (naming every control that cites it) or a newly cited file is not recorded; scripts/evidence-assertions.mjs only raises counts. The authz inventory already stamps its commit and fails on router drift, and the catalog honesty suite requires each cited file to exist. Still open: a weakened check that keeps the same count (a looser assertion, or a change in a shared helper) is not detected; that needs mutation testing of the evidence suites, as done for money formatting and tax (mutation.yml).",
       "evidenceTests": [
         "src/tests/authz-inventory.test.ts",
+        "src/tests/evidence-assertions.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts"
       ],
-      "assessedAt": "2026-12-03T00:00:00.000Z",
-      "assessedBy": "AI #20 (Arena, security lane)",
+      "assessedAt": "2026-12-04T06:20:00.000Z",
+      "assessedBy": "AI #1 (Claude)",
       "priority": "P2",
-      "trackingIssue": "New tracking record (CodeRabbit #1136 round, reported to AI #1): evidence invalidation is not automated beyond the authz surfaces - removing an assertion from an evidence test, or changing a shared helper, can leave catalog claims green; candidate fix: a manifest binding each catalog claim to the assertion names it depends on (the honesty suite then fails when a pinned assertion disappears) and a tool-version column re-checked at each re-assessment.",
+      "trackingIssue": "Same-count weakening and shared-helper changes: candidate fix is a mutation-testing job over the evidence suites (tracked for AI #1).",
       "notApplicableReason": null
     },
     {

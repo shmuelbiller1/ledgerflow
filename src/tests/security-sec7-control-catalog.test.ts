@@ -112,10 +112,10 @@ const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 };
 
 /** Batch 7 (AI & agents, Hardware & platform): expected status per control. */
-const BATCH7_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH7_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-133': 'PASS', 'DEF-134': 'PASS', 'DEF-135': 'PASS', 'DEF-136': 'PASS', 'DEF-137': 'PASS',
   'DEF-138': 'PASS', 'DEF-139': 'PASS', 'DEF-140': 'NOT_APPLICABLE', 'DEF-141': 'PASS', 'DEF-142': 'PASS',
-  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'FAIL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
+  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'PARTIAL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
   'DEF-163': 'PASS', 'DEF-164': 'PASS',
   'DEF-145': 'NOT_APPLICABLE', 'DEF-146': 'NOT_APPLICABLE', 'DEF-147': 'NOT_APPLICABLE', 'DEF-148': 'PASS',
 };
