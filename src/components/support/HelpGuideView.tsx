@@ -273,7 +273,7 @@ export default function HelpGuideView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="howto-library-heading" className="text-lg font-bold text-[var(--text)]">
-                  {howToLang === 'he' ? '20 מדריכי הפעלה קצרים (עברית ואנגלית)' : '20 Step-by-Step How-To Articles (English & עברית)'}
+                  {howToLang === 'he' ? `${HOW_TO_ARTICLES.length} מדריכי הפעלה קצרים (עברית ואנגלית)` : `${HOW_TO_ARTICLES.length} Step-by-Step How-To Articles (English & עברית)`}
                 </h2>
                 <p className="text-xs text-[var(--muted)]">
                   {matchingHowTo.length} of {HOW_TO_ARTICLES.length} articles · {SCREEN_HELP_DOCS.length} bilingual screen manuals

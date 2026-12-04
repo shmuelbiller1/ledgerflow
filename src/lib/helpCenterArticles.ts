@@ -249,7 +249,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     titleHe: 'משימות, שעות עבודה, עזרה ותמיכה',
     summaryEn: 'Track bookkeeping tasks and billable hours, search EN/HE how-to guides, and triage support feedback.',
     summaryHe: 'ניהול משימות ושעות לחיוב, חיפוש במדריכי עזרה בעברית ובאנגלית וניהול פניות משוב.',
-    keyTasksEn: ['Track open close tasks and billable client hours.', 'Search 20 EN/HE step-by-step how-to guides.', 'Submit or triage workspace support tickets.'],
+    keyTasksEn: ['Track open close tasks and billable client hours.', 'Search 21 EN/HE step-by-step how-to guides.', 'Submit or triage workspace support tickets.'],
     keyTasksHe: ['מעקב משימות פתוחות ורישום שעות עבודה.', 'חיפוש ב-20 מדריכי הפעלה קצרים בעברית ובאנגלית.', 'פתיחה וניהול סטטוס של קריאות משוב ותמיכה.'],
   },
   {

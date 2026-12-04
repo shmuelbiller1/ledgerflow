@@ -149,9 +149,9 @@ describe('G-1, G-4, G-6, G-7, G-10, G-11, G-22: Bilingual help center, docs, cha
     assert.equal(fs.existsSync(path.resolve(process.cwd(), 'docs/ACCESSIBILITY.md')), true);
   });
 
-  test('provides 20 bilingual EN/HE how-to guides searchable in both English and Hebrew', () => {
-    assert.equal(HOW_TO_ARTICLES.length, 20);
-    assert.equal(searchHowToArticles('').length, 20);
+  test('provides 21 bilingual EN/HE how-to guides searchable in both English and Hebrew', () => {
+    assert.equal(HOW_TO_ARTICLES.length, 21);
+    assert.equal(searchHowToArticles('').length, 21);
     assert.ok(searchHowToArticles('PCN874').length >= 1);
     assert.ok(searchHowToArticles('מע״מ').length >= 1);
     assert.ok(searchHowToArticles('התאמת חשבון בנק').length >= 1);
@@ -203,8 +203,8 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
       </>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /How-to \(20 EN\/HE\)/i }));
-    assert.ok(screen.getByText(/20 Step-by-Step How-To Articles/i));
+    fireEvent.click(screen.getByRole('button', { name: /How-to \(21 EN\/HE\)/i }));
+    assert.ok(screen.getByText(/21 Step-by-Step How-To Articles/i));
 
     fireEvent.click(screen.getAllByRole('button', { name: /Load Israel 1-year sample \(ILS\)/i })[0]);
     assert.ok(screen.getByText(/Loaded Galil Design Studio/i));
