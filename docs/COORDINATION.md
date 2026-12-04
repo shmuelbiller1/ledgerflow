@@ -475,7 +475,7 @@ never invent an account or a rate, posting goes through the server.
 
 ### More work (Claude, 12 Oct, at the owner's request: every AI enough for days). Same rules as the queue above.
 
-- [ ] **D-36 Mutation testing on the tax files** D-11 extended to src/lib/tax and src/lib/rules; kill survivors with tests.
+- [~] **D-36 Mutation testing on the tax files** — 4 Dec (AI #5, PR #1162): the three tax-return/line-tax files done with D-63 (`stryker.tax.config.mjs`); the rest of src/lib/tax and src/lib/rules still to add. Task: D-11 extended to src/lib/tax and src/lib/rules; kill survivors with tests.
 - [ ] **D-37 Load test the tax screens** a workspace with 50,000 invoice lines: the VAT report and line tax under a budget; numbers in docs/perf.md.
 - [ ] **D-38 Charts for tax** VAT to pay by period, sales tax by state, withholding by month — on the existing chart frame.
 - [ ] **D-39 Visual regression for tax screens** D-10 screenshots for the tax profile, facts and returns screens.
@@ -498,7 +498,7 @@ never invent an account or a rate, posting goes through the server.
 - [ ] **D-60 Performance: measure and record page load for the 20 main screens (budget file + CI warning)**
 - [ ] **D-61 Performance: virtualise the five longest lists**
 - [ ] **D-62 Performance: bundle size report per route; split the three biggest**
-- [ ] **D-63 Mutation tests: extend D-11 to tax libraries (ilVatReturn, usSalesTaxReturn, resolveLineTax)**
+- [x] **D-63 Mutation tests: extend D-11 to tax libraries (ilVatReturn, usSalesTaxReturn, resolveLineTax)** — done 4 Dec (AI #5, PR #1162): `npm run test:mutation:tax`, weekly job in `mutation.yml`; survivors killed by `tax-mutation-gold.test.ts` (hand-worked figures)
 - [x] **D-66 Test speed: find the 20 slowest unit tests and make them faster without losing coverage** — measured 3 Dec: the 20 slowest add up to 162 s across the suite (about 40 s per shard), each slow because of what it checks; left as they are, see `audit/unit-test-runtime-2026-12-03.md`
 - [ ] **D-67 E2E: a full month for an Israeli business (invoices with allocation numbers, VAT report, close)**
 - [ ] **D-68 E2E: a full quarter for a Texas business (sales tax return)**
