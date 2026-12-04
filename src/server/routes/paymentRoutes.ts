@@ -191,6 +191,8 @@ const payoutRunSchema = z.object({
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();
 
+const DEFAULT_PAYOUT_CURRENCY = String(undefined || 'USD');
+
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
 export async function handlePayoutRun(
   req: express.Request,
@@ -233,7 +235,7 @@ export async function handlePayoutRun(
     const effectiveDate = paymentDate || getDateInTimezoneISO(new Date(), wsTimezone);
     const payoutBatchId = `pob_${effectiveDate.replace(/-/g, '')}_${payouts[0].operationId.slice(-8)}`;
     const plan = String(wsData?.plan || 'free');
-    const wsCurrency = String(wsData?.currency || 'USD');
+    const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency.trim() ? wsData.currency : DEFAULT_PAYOUT_CURRENCY;
 
     const uniqueVendorIds = Array.from(new Set(payouts.map(p => p.vendorId)));
     const vendorSnaps = uniqueVendorIds.length > 0

@@ -32,150 +32,152 @@ const schemaPart29 = { "type": "boolean" } as const;
 const schemaPart30 = ["fromId", "intoId"] as const;
 const schemaPart31 = ["active", "archived"] as const;
 const schemaPart32 = ["customer", "vendor"] as const;
-const schemaPart33 = { "id": "document_123" } as const;
-const schemaPart34 = ["expense", "transfer"] as const;
-const schemaPart35 = ["owner", "accountant"] as const;
-const schemaPart36 = { "customerId": "cus_1" } as const;
-const schemaPart37 = ["position", "quantity"] as const;
-const schemaPart38 = { "assetId": "asset_123" } as const;
-const schemaPart39 = { "memberUid": "user_123" } as const;
-const schemaPart40 = ["employee", "contractor"] as const;
-const schemaPart41 = { "payRunId": "payrun_123" } as const;
-const schemaPart42 = ["name", "rate", "taxCents"] as const;
-const schemaPart43 = ["number", "string", "null"] as const;
-const schemaPart44 = ["state", "thresholdCents"] as const;
-const schemaPart45 = ["accountId", "amountCents"] as const;
-const schemaPart46 = { "type": "number", "const": 2 } as const;
-const schemaPart47 = { "type": "array", "items": schemaPart1 } as const;
-const schemaPart48 = ["monthly", "weekly", "yearly"] as const;
-const schemaPart49 = { "type": "number", "minimum": 0 } as const;
-const schemaPart50 = ["ws_holding", "ws_subsidiary"] as const;
-const schemaPart51 = { "type": "string", "minLength": 1 } as const;
-const schemaPart52 = { "type": "string", "format": "uri" } as const;
-const schemaPart53 = { "type": "string", "maxLength": 10 } as const;
-const schemaPart54 = { "type": "string", "maxLength": 20 } as const;
-const schemaPart55 = { "type": "string", "maxLength": 40 } as const;
-const schemaPart56 = { "type": "string", "maxLength": 50 } as const;
-const schemaPart57 = { "type": "string", "maxLength": 60 } as const;
-const schemaPart58 = { "type": "string", "maxLength": 80 } as const;
-const schemaPart59 = { "default": "USD", "type": "string" } as const;
-const schemaPart60 = { "type": "string", "maxLength": 100 } as const;
-const schemaPart61 = { "type": "string", "maxLength": 120 } as const;
-const schemaPart62 = { "type": "string", "maxLength": 200 } as const;
-const schemaPart63 = { "type": "string", "maxLength": 300 } as const;
-const schemaPart64 = { "type": "string", "maxLength": 320 } as const;
-const schemaPart65 = { "type": "string", "maxLength": 400 } as const;
-const schemaPart66 = { "type": "string", "maxLength": 500 } as const;
-const schemaPart67 = ["Active", "Terminated", "On leave"] as const;
-const schemaPart68 = ["awaiting", "approved", "rejected"] as const;
-const schemaPart69 = ["id", "dimensionId", "description"] as const;
-const schemaPart70 = { "default": false, "type": "boolean" } as const;
-const schemaPart71 = { "type": "string", "maxLength": 1000 } as const;
-const schemaPart72 = { "type": "string", "maxLength": 2000 } as const;
-const schemaPart73 = { "type": "string", "maxLength": 5000 } as const;
-const schemaPart74 = ["owner", "accountant", "bookkeeper"] as const;
-const schemaPart75 = { "type": "string", "maxLength": 10000 } as const;
-const schemaPart76 = { "type": schemaPart43 } as const;
-const schemaPart77 = ["invoiceLineId", "itemId", "quantity"] as const;
-const schemaPart78 = { "type": "string", "const": "categorize" } as const;
-const schemaPart79 = { "type": "number", "exclusiveMinimum": 0 } as const;
-const schemaPart80 = { "fromId": "acc_old", "intoId": "acc_new" } as const;
-const schemaPart81 = { "type": "string", "enum": schemaPart22 } as const;
-const schemaPart82 = { "type": "number", "minimum": 0, "maximum": 1 } as const;
-const schemaPart83 = { "type": "array", "items": schemaPart26 } as const;
-const schemaPart84 = { "maxItems": 500, "type": "array", "items": schemaPart1 } as const;
-const schemaPart85 = ["documentId", "documentType", "amountCents"] as const;
-const schemaPart86 = { "type": "string", "enum": schemaPart27 } as const;
-const schemaPart87 = { "type": "number", "minimum": 0, "maximum": 100 } as const;
-const schemaPart88 = { "type": "integer", "minimum": 0, "maximum": 20 } as const;
-const schemaPart89 = { "type": "integer", "minimum": 2, "maximum": 60 } as const;
-const schemaPart90 = ["owner", "accountant", "bookkeeper", "viewer"] as const;
-const schemaPart91 = ["billLine", "itemId", "quantity", "valueCents"] as const;
-const schemaPart92 = ["weekly", "biweekly", "semimonthly", "monthly"] as const;
-const schemaPart93 = { "type": "string", "minLength": 3, "maxLength": 3 } as const;
-const schemaPart94 = { "type": "integer", "minimum": 30, "maximum": 365 } as const;
-const schemaPart95 = { "type": "string", "pattern": "^\\d{4}-\\d{2}$" } as const;
-const schemaPart96 = { "type": "string", "enum": schemaPart31 } as const;
-const schemaPart97 = { "type": "string", "enum": schemaPart32 } as const;
-const schemaPart98 = { "type": "string", "minLength": 1, "maxLength": 40 } as const;
-const schemaPart99 = { "type": "string", "minLength": 1, "maxLength": 80 } as const;
-const schemaPart100 = { "id": "document_123", "data": schemaPart28 } as const;
-const schemaPart101 = { "default": "", "type": "string", "maxLength": 2000 } as const;
-const schemaPart102 = { "type": "string", "enum": schemaPart34 } as const;
-const schemaPart103 = { "type": "string", "minLength": 1, "maxLength": 120 } as const;
-const schemaPart104 = { "type": "string", "minLength": 1, "maxLength": 127 } as const;
-const schemaPart105 = { "type": "string", "minLength": 1, "maxLength": 160 } as const;
-const schemaPart106 = { "type": "string", "minLength": 1, "maxLength": 200 } as const;
-const schemaPart107 = { "type": "string", "minLength": 1, "maxLength": 400 } as const;
-const schemaPart108 = { "type": "string", "minLength": 1, "maxLength": 500 } as const;
-const schemaPart109 = { "type": "string", "minLength": 5, "maxLength": 500 } as const;
-const schemaPart110 = { "type": "string", "minLength": 8, "maxLength": 500 } as const;
-const schemaPart111 = { "type": "string", "minLength": 1, "maxLength": 1000 } as const;
-const schemaPart112 = { "type": "string", "minLength": 1, "maxLength": 5000 } as const;
-const schemaPart113 = { "type": "integer", "minimum": 0, "maximum": 1000000 } as const;
-const schemaPart114 = ["high-value", "repeat", "service-tier", "standard"] as const;
-const schemaPart115 = { "command": "bill.create", "label": "Record a bill" } as const;
-const schemaPart116 = { "command": "invoice.create", "label": "New invoice" } as const;
-const schemaPart117 = { "default": 1, "type": "number", "exclusiveMinimum": 0 } as const;
-const schemaPart118 = { "type": "string", "enum": schemaPart40 } as const;
-const schemaPart119 = { "type": "string", "pattern": "^dlv_[a-z0-9]{8,40}$" } as const;
-const schemaPart120 = [schemaPart115] as const;
-const schemaPart121 = [schemaPart62, schemaPart20] as const;
-const schemaPart122 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" } as const;
-const schemaPart123 = [schemaPart116] as const;
-const schemaPart124 = { "type": "number", "exclusiveMinimum": 0, "maximum": 100 } as const;
-const schemaPart125 = { "status": "matched", "matchedTransactionId": "tx_123" } as const;
-const schemaPart126 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,100}$" } as const;
-const schemaPart127 = { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } as const;
-const schemaPart128 = ["draft", "open", "applied", "partially_applied", "void"] as const;
-const schemaPart129 = { "command": "payment.receive", "label": "Pay this bill" } as const;
-const schemaPart130 = { "type": "string", "enum": schemaPart48 } as const;
-const schemaPart131 = { "id": schemaPart106 } as const;
-const schemaPart132 = { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" } as const;
-const schemaPart133 = [schemaPart129] as const;
-const schemaPart134 = { "command": "payment.receive", "label": "Record a payment" } as const;
-const schemaPart135 = { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 } as const;
-const schemaPart136 = { "maxItems": 10, "type": "array", "items": schemaPart26 } as const;
-const schemaPart137 = { "type": "string", "pattern": "^csv_\\d{1,3}_[0-9a-f]{8}$" } as const;
-const schemaPart138 = { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } as const;
-const schemaPart139 = [schemaPart134] as const;
-const schemaPart140 = { "reason": schemaPart108 } as const;
-const schemaPart141 = { "type": "string", "enum": schemaPart68 } as const;
-const schemaPart142 = ["open", "pending_user", "pending_support", "resolved", "closed"] as const;
-const schemaPart143 = { "anyOf": schemaPart121 } as const;
-const schemaPart144 = { "type": "invoice", "id": "invoice_123", "label": "Invoice INV-12" } as const;
-const schemaPart145 = { "workspaceId": schemaPart106 } as const;
-const schemaPart146 = { "id": "n1", "dimensionId": "property", "description": "North tower" } as const;
-const schemaPart147 = { "command": "workspace.dimensionaxes", "label": "Manage the labels" } as const;
-const schemaPart148 = ["standard", "zero_rated", "exempt", "reverse_charge", "out_of_scope"] as const;
-const schemaPart149 = [schemaPart146] as const;
-const schemaPart150 = { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 } as const;
-const schemaPart151 = ["invoice", "bill", "estimate", "creditNote", "vendorCredit", "payment"] as const;
-const schemaPart152 = ["lead", "qualified", "proposal", "won", "lost", "delinquent", "inactive"] as const;
-const schemaPart153 = [schemaPart52, schemaPart66] as const;
-const schemaPart154 = { "type": "string", "enum": schemaPart92 } as const;
-const schemaPart155 = { "maxItems": 50, "type": "array", "items": schemaPart63 } as const;
-const schemaPart156 = { "maxItems": 200, "type": "array", "items": schemaPart60 } as const;
-const schemaPart157 = { "maxItems": 100, "type": "array", "items": schemaPart62 } as const;
-const schemaPart158 = { "maxItems": 200, "type": "array", "items": schemaPart65 } as const;
-const schemaPart159 = { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 } as const;
-const schemaPart160 = { "type": "string", "enum": schemaPart114 } as const;
-const schemaPart161 = { "nodes": schemaPart149 } as const;
-const schemaPart162 = {
+const schemaPart33 = ["kind", "customerId"] as const;
+const schemaPart34 = { "id": "document_123" } as const;
+const schemaPart35 = ["expense", "transfer"] as const;
+const schemaPart36 = ["owner", "accountant"] as const;
+const schemaPart37 = { "customerId": "cus_1" } as const;
+const schemaPart38 = ["position", "quantity"] as const;
+const schemaPart39 = { "assetId": "asset_123" } as const;
+const schemaPart40 = { "memberUid": "user_123" } as const;
+const schemaPart41 = ["employee", "contractor"] as const;
+const schemaPart42 = { "payRunId": "payrun_123" } as const;
+const schemaPart43 = ["name", "rate", "taxCents"] as const;
+const schemaPart44 = ["number", "string", "null"] as const;
+const schemaPart45 = ["state", "thresholdCents"] as const;
+const schemaPart46 = ["accountId", "amountCents"] as const;
+const schemaPart47 = { "type": "number", "const": 2 } as const;
+const schemaPart48 = { "type": "array", "items": schemaPart1 } as const;
+const schemaPart49 = ["monthly", "weekly", "yearly"] as const;
+const schemaPart50 = { "type": "number", "minimum": 0 } as const;
+const schemaPart51 = ["ws_holding", "ws_subsidiary"] as const;
+const schemaPart52 = { "type": "string", "minLength": 1 } as const;
+const schemaPart53 = { "type": "string", "format": "uri" } as const;
+const schemaPart54 = { "type": "string", "maxLength": 10 } as const;
+const schemaPart55 = { "type": "string", "maxLength": 20 } as const;
+const schemaPart56 = { "type": "string", "maxLength": 40 } as const;
+const schemaPart57 = { "type": "string", "maxLength": 50 } as const;
+const schemaPart58 = { "type": "string", "maxLength": 60 } as const;
+const schemaPart59 = { "type": "string", "maxLength": 80 } as const;
+const schemaPart60 = { "default": "USD", "type": "string" } as const;
+const schemaPart61 = { "type": "string", "maxLength": 100 } as const;
+const schemaPart62 = { "type": "string", "maxLength": 120 } as const;
+const schemaPart63 = { "type": "string", "maxLength": 200 } as const;
+const schemaPart64 = { "type": "string", "maxLength": 300 } as const;
+const schemaPart65 = { "type": "string", "maxLength": 320 } as const;
+const schemaPart66 = { "type": "string", "maxLength": 400 } as const;
+const schemaPart67 = { "type": "string", "maxLength": 500 } as const;
+const schemaPart68 = ["Active", "Terminated", "On leave"] as const;
+const schemaPart69 = ["awaiting", "approved", "rejected"] as const;
+const schemaPart70 = ["id", "dimensionId", "description"] as const;
+const schemaPart71 = { "default": false, "type": "boolean" } as const;
+const schemaPart72 = { "type": "string", "maxLength": 1000 } as const;
+const schemaPart73 = { "type": "string", "maxLength": 2000 } as const;
+const schemaPart74 = { "type": "string", "maxLength": 5000 } as const;
+const schemaPart75 = ["owner", "accountant", "bookkeeper"] as const;
+const schemaPart76 = { "type": "string", "maxLength": 10000 } as const;
+const schemaPart77 = { "type": schemaPart44 } as const;
+const schemaPart78 = ["invoiceLineId", "itemId", "quantity"] as const;
+const schemaPart79 = { "type": "string", "const": "categorize" } as const;
+const schemaPart80 = { "type": "number", "exclusiveMinimum": 0 } as const;
+const schemaPart81 = { "type": "string", "const": "at-customer" } as const;
+const schemaPart82 = { "fromId": "acc_old", "intoId": "acc_new" } as const;
+const schemaPart83 = { "type": "string", "enum": schemaPart22 } as const;
+const schemaPart84 = { "type": "number", "minimum": 0, "maximum": 1 } as const;
+const schemaPart85 = { "type": "array", "items": schemaPart26 } as const;
+const schemaPart86 = { "maxItems": 500, "type": "array", "items": schemaPart1 } as const;
+const schemaPart87 = ["documentId", "documentType", "amountCents"] as const;
+const schemaPart88 = { "type": "string", "enum": schemaPart27 } as const;
+const schemaPart89 = { "type": "number", "minimum": 0, "maximum": 100 } as const;
+const schemaPart90 = { "type": "integer", "minimum": 0, "maximum": 20 } as const;
+const schemaPart91 = { "type": "integer", "minimum": 2, "maximum": 60 } as const;
+const schemaPart92 = ["owner", "accountant", "bookkeeper", "viewer"] as const;
+const schemaPart93 = ["billLine", "itemId", "quantity", "valueCents"] as const;
+const schemaPart94 = ["weekly", "biweekly", "semimonthly", "monthly"] as const;
+const schemaPart95 = { "type": "string", "minLength": 3, "maxLength": 3 } as const;
+const schemaPart96 = { "type": "integer", "minimum": 30, "maximum": 365 } as const;
+const schemaPart97 = { "type": "string", "pattern": "^\\d{4}-\\d{2}$" } as const;
+const schemaPart98 = { "type": "string", "enum": schemaPart31 } as const;
+const schemaPart99 = { "type": "string", "enum": schemaPart32 } as const;
+const schemaPart100 = { "type": "string", "minLength": 1, "maxLength": 40 } as const;
+const schemaPart101 = { "type": "string", "minLength": 1, "maxLength": 80 } as const;
+const schemaPart102 = { "id": "document_123", "data": schemaPart28 } as const;
+const schemaPart103 = { "default": "", "type": "string", "maxLength": 2000 } as const;
+const schemaPart104 = { "type": "string", "enum": schemaPart35 } as const;
+const schemaPart105 = { "type": "string", "minLength": 1, "maxLength": 120 } as const;
+const schemaPart106 = { "type": "string", "minLength": 1, "maxLength": 127 } as const;
+const schemaPart107 = { "type": "string", "minLength": 1, "maxLength": 160 } as const;
+const schemaPart108 = { "type": "string", "minLength": 1, "maxLength": 200 } as const;
+const schemaPart109 = { "type": "string", "minLength": 1, "maxLength": 400 } as const;
+const schemaPart110 = { "type": "string", "minLength": 1, "maxLength": 500 } as const;
+const schemaPart111 = { "type": "string", "minLength": 5, "maxLength": 500 } as const;
+const schemaPart112 = { "type": "string", "minLength": 8, "maxLength": 500 } as const;
+const schemaPart113 = { "type": "string", "minLength": 1, "maxLength": 1000 } as const;
+const schemaPart114 = { "type": "string", "minLength": 1, "maxLength": 5000 } as const;
+const schemaPart115 = { "type": "integer", "minimum": 0, "maximum": 1000000 } as const;
+const schemaPart116 = ["high-value", "repeat", "service-tier", "standard"] as const;
+const schemaPart117 = { "command": "bill.create", "label": "Record a bill" } as const;
+const schemaPart118 = { "command": "invoice.create", "label": "New invoice" } as const;
+const schemaPart119 = { "default": 1, "type": "number", "exclusiveMinimum": 0 } as const;
+const schemaPart120 = { "type": "string", "enum": schemaPart41 } as const;
+const schemaPart121 = { "type": "string", "pattern": "^dlv_[a-z0-9]{8,40}$" } as const;
+const schemaPart122 = [schemaPart117] as const;
+const schemaPart123 = [schemaPart63, schemaPart20] as const;
+const schemaPart124 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" } as const;
+const schemaPart125 = [schemaPart118] as const;
+const schemaPart126 = { "type": "number", "exclusiveMinimum": 0, "maximum": 100 } as const;
+const schemaPart127 = { "status": "matched", "matchedTransactionId": "tx_123" } as const;
+const schemaPart128 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,100}$" } as const;
+const schemaPart129 = { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } as const;
+const schemaPart130 = ["draft", "open", "applied", "partially_applied", "void"] as const;
+const schemaPart131 = { "command": "payment.receive", "label": "Pay this bill" } as const;
+const schemaPart132 = { "type": "string", "enum": schemaPart49 } as const;
+const schemaPart133 = { "id": schemaPart108 } as const;
+const schemaPart134 = { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" } as const;
+const schemaPart135 = [schemaPart131] as const;
+const schemaPart136 = { "command": "payment.receive", "label": "Record a payment" } as const;
+const schemaPart137 = { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 } as const;
+const schemaPart138 = { "maxItems": 10, "type": "array", "items": schemaPart26 } as const;
+const schemaPart139 = { "type": "string", "pattern": "^csv_\\d{1,3}_[0-9a-f]{8}$" } as const;
+const schemaPart140 = { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } as const;
+const schemaPart141 = [schemaPart136] as const;
+const schemaPart142 = { "reason": schemaPart110 } as const;
+const schemaPart143 = { "type": "string", "enum": schemaPart69 } as const;
+const schemaPart144 = ["open", "pending_user", "pending_support", "resolved", "closed"] as const;
+const schemaPart145 = { "anyOf": schemaPart123 } as const;
+const schemaPart146 = { "type": "invoice", "id": "invoice_123", "label": "Invoice INV-12" } as const;
+const schemaPart147 = { "workspaceId": schemaPart108 } as const;
+const schemaPart148 = { "id": "n1", "dimensionId": "property", "description": "North tower" } as const;
+const schemaPart149 = { "command": "workspace.dimensionaxes", "label": "Manage the labels" } as const;
+const schemaPart150 = ["standard", "zero_rated", "exempt", "reverse_charge", "out_of_scope"] as const;
+const schemaPart151 = [schemaPart148] as const;
+const schemaPart152 = { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 } as const;
+const schemaPart153 = ["invoice", "bill", "estimate", "creditNote", "vendorCredit", "payment"] as const;
+const schemaPart154 = ["lead", "qualified", "proposal", "won", "lost", "delinquent", "inactive"] as const;
+const schemaPart155 = [schemaPart53, schemaPart67] as const;
+const schemaPart156 = { "type": "string", "enum": schemaPart94 } as const;
+const schemaPart157 = { "maxItems": 50, "type": "array", "items": schemaPart64 } as const;
+const schemaPart158 = { "maxItems": 200, "type": "array", "items": schemaPart61 } as const;
+const schemaPart159 = { "maxItems": 100, "type": "array", "items": schemaPart63 } as const;
+const schemaPart160 = { "maxItems": 200, "type": "array", "items": schemaPart66 } as const;
+const schemaPart161 = { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 } as const;
+const schemaPart162 = { "type": "string", "enum": schemaPart116 } as const;
+const schemaPart163 = { "nodes": schemaPart151 } as const;
+const schemaPart164 = {
   "type": "object",
   "propertyNames": schemaPart26,
   "additionalProperties": schemaPart1
 } as const;
-const schemaPart163 = { "anyOf": schemaPart153 } as const;
-const schemaPart164 = { "type": "string", "enum": schemaPart128 } as const;
-const schemaPart165 = { "start": schemaPart55, "end": schemaPart55 } as const;
-const schemaPart166 = {
+const schemaPart165 = { "anyOf": schemaPart155 } as const;
+const schemaPart166 = { "type": "string", "enum": schemaPart130 } as const;
+const schemaPart167 = { "start": schemaPart56, "end": schemaPart56 } as const;
+const schemaPart168 = {
   "command": "workspace.modules",
   "label": "Choose which screens this workspace shows"
 } as const;
-const schemaPart167 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart51 } as const;
-const schemaPart168 = { "id": schemaPart106, "postingDay": schemaPart26 } as const;
-const schemaPart169 = [
+const schemaPart169 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart52 } as const;
+const schemaPart170 = { "id": schemaPart108, "postingDay": schemaPart26 } as const;
+const schemaPart171 = [
   "standard",
   "recurring",
   "progress",
@@ -184,13 +186,13 @@ const schemaPart169 = [
   "change-order",
   "time-materials"
 ] as const;
-const schemaPart170 = { "type": "string", "enum": schemaPart142 } as const;
-const schemaPart171 = {
+const schemaPart172 = { "type": "string", "enum": schemaPart144 } as const;
+const schemaPart173 = {
   "code": "NOT_FOUND",
   "when": "The workspace is not found.",
   "next": "Check the workspace."
 } as const;
-const schemaPart172 = [
+const schemaPart174 = [
   "actual",
   "forecast",
   "adjustment",
@@ -200,25 +202,25 @@ const schemaPart172 = [
   "income",
   "bank_import"
 ] as const;
-const schemaPart173 = {
+const schemaPart175 = {
   "code": "NOT_FOUND",
   "when": "The workspace does not exist.",
   "next": "Check the workspace."
 } as const;
-const schemaPart174 = {
+const schemaPart176 = {
   "code": "NOT_FOUND",
   "when": "The workspace is not found.",
   "next": "Check the workspace id."
 } as const;
-const schemaPart175 = [schemaPart159, schemaPart20] as const;
-const schemaPart176 = { "type": "string", "enum": schemaPart148 } as const;
-const schemaPart177 = {
+const schemaPart177 = [schemaPart161, schemaPart20] as const;
+const schemaPart178 = { "type": "string", "enum": schemaPart150 } as const;
+const schemaPart179 = {
   "type": "object",
   "propertyNames": schemaPart26,
   "additionalProperties": schemaPart26
 } as const;
-const schemaPart178 = { "type": "string", "enum": schemaPart151 } as const;
-const schemaPart179 = [
+const schemaPart180 = { "type": "string", "enum": schemaPart153 } as const;
+const schemaPart181 = [
   "assets",
   "estimates",
   "inventory",
@@ -228,38 +230,38 @@ const schemaPart179 = [
   "recurring",
   "taxRates"
 ] as const;
-const schemaPart180 = {
+const schemaPart182 = {
   "code": "NOT_FOUND",
   "when": "The ticket no longer exists.",
   "next": "Reload the support queue."
 } as const;
-const schemaPart181 = {
+const schemaPart183 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is not an owner.",
   "next": "Ask a workspace owner."
 } as const;
-const schemaPart182 = { "type": "string", "enum": schemaPart152 } as const;
-const schemaPart183 = { "workspaceId": schemaPart106, "required": schemaPart29 } as const;
-const schemaPart184 = { "default": "open", "type": "string", "enum": schemaPart128 } as const;
-const schemaPart185 = { "position": schemaPart138, "quantity": schemaPart25 } as const;
-const schemaPart186 = {
+const schemaPart184 = { "type": "string", "enum": schemaPart154 } as const;
+const schemaPart185 = { "workspaceId": schemaPart108, "required": schemaPart29 } as const;
+const schemaPart186 = { "default": "open", "type": "string", "enum": schemaPart130 } as const;
+const schemaPart187 = { "position": schemaPart140, "quantity": schemaPart25 } as const;
+const schemaPart188 = {
   "code": "NOT_FOUND",
   "when": "The workspace no longer exists.",
   "next": "Choose an existing workspace."
 } as const;
-const schemaPart187 = { "anyOf": schemaPart175 } as const;
-const schemaPart188 = {
+const schemaPart189 = { "anyOf": schemaPart177 } as const;
+const schemaPart190 = {
   "code": "FORBIDDEN",
   "when": "The caller is not an owner.",
   "next": "Ask a workspace owner to change it."
 } as const;
-const schemaPart189 = {
+const schemaPart191 = {
   "code": "FORBIDDEN",
   "when": "The caller is a viewer.",
   "next": "Ask an owner, accountant or bookkeeper."
 } as const;
-const schemaPart190 = { "type": "array", "items": schemaPart162 } as const;
-const schemaPart191 = [
+const schemaPart192 = { "type": "array", "items": schemaPart164 } as const;
+const schemaPart193 = [
   "draft",
   "pending",
   "approved",
@@ -271,39 +273,40 @@ const schemaPart191 = [
   "rejected",
   "cancelled"
 ] as const;
-const schemaPart192 = {
+const schemaPart194 = {
   "code": "NOT_FOUND",
   "when": "The customer is not in this workspace.",
   "next": "Reload the customer list."
 } as const;
-const schemaPart193 = { "id": schemaPart103, "resolutionNote": schemaPart66 } as const;
-const schemaPart194 = {
+const schemaPart195 = { "id": schemaPart105, "resolutionNote": schemaPart67 } as const;
+const schemaPart196 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is a viewer.",
   "next": "Ask an owner, accountant or bookkeeper."
 } as const;
-const schemaPart195 = {
+const schemaPart197 = {
   "code": "NOT_FOUND",
   "when": "The workspace is no longer open.",
   "next": "Reload the workspace and try again."
 } as const;
-const schemaPart196 = {
+const schemaPart198 = {
   "code": "PERIOD_LOCKED",
   "when": "The date falls in a closed period.",
   "next": "Use a date in an open period."
 } as const;
-const schemaPart197 = {
+const schemaPart199 = {
   "code": "FORBIDDEN",
   "when": "The caller is a bookkeeper or a viewer.",
   "next": "Ask an owner or an accountant."
 } as const;
-const schemaPart198 = {
+const schemaPart200 = { "kind": schemaPart81, "customerId": schemaPart105 } as const;
+const schemaPart201 = {
   "code": "WORKSPACE_NOT_FOUND",
   "when": "The workspace no longer exists.",
   "next": "Choose an existing workspace."
 } as const;
-const schemaPart199 = { "type": "string", "enum": schemaPart169 } as const;
-const schemaPart200 = [
+const schemaPart202 = { "type": "string", "enum": schemaPart171 } as const;
+const schemaPart203 = [
   "draft",
   "pending",
   "paid",
@@ -316,7 +319,7 @@ const schemaPart200 = [
   "void",
   "cancelled"
 ] as const;
-const schemaPart201 = {
+const schemaPart204 = {
   "date": schemaPart1,
   "minutes": schemaPart1,
   "description": schemaPart1,
@@ -326,7 +329,7 @@ const schemaPart201 = {
   "rateCents": schemaPart1,
   "person": schemaPart1
 } as const;
-const schemaPart202 = [
+const schemaPart205 = [
   "draft",
   "pending",
   "certified",
@@ -339,413 +342,414 @@ const schemaPart202 = [
   "overdue",
   "approved"
 ] as const;
-const schemaPart203 = {
+const schemaPart206 = {
   "code": "FORBIDDEN",
   "when": "The caller is not an owner or an accountant.",
   "next": "Ask an owner or an accountant."
 } as const;
-const schemaPart204 = {
+const schemaPart207 = {
   "code": "NOT_FOUND",
   "when": "The question is not in this workspace.",
   "next": "Check the question in this workspace."
 } as const;
-const schemaPart205 = {
+const schemaPart208 = {
   "code": "UNAUTHENTICATED",
   "when": "The request has no signed-in person.",
   "next": "Sign in and run the command again."
 } as const;
-const schemaPart206 = {
+const schemaPart209 = {
   "code": "WORKSPACE_NOT_FOUND",
   "when": "The named workspace no longer exists.",
   "next": "Choose an existing workspace."
 } as const;
-const schemaPart207 = {
+const schemaPart210 = {
   "code": "CONFLICT",
   "when": "A rule id or group name is already in use.",
   "next": "Choose a different id or group name."
 } as const;
-const schemaPart208 = {
+const schemaPart211 = {
   "code": "NOT_FOUND",
   "when": "The group is not yours or does not exist.",
   "next": "List your groups and use one of them."
 } as const;
-const schemaPart209 = { "type": "string", "enum": schemaPart179 } as const;
-const schemaPart210 = {
+const schemaPart212 = { "type": "string", "enum": schemaPart181 } as const;
+const schemaPart213 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart1,
   "additionalProperties": false
 } as const;
-const schemaPart211 = {
+const schemaPart214 = {
   "code": "NOT_FOUND",
   "when": "The bank line is not in this workspace.",
   "next": "Sync the feed again or check the line id."
 } as const;
-const schemaPart212 = {
+const schemaPart215 = {
   "code": "WORKSPACE_NOT_FOUND",
   "when": "The workspace no longer exists.",
   "next": "Choose an existing workspace and retry."
 } as const;
-const schemaPart213 = { "workspaceId": schemaPart106, "assetId": schemaPart106 } as const;
-const schemaPart214 = {
+const schemaPart216 = { "workspaceId": schemaPart108, "assetId": schemaPart108 } as const;
+const schemaPart217 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is not a member of these books.",
   "next": "Sign in to a workspace you belong to."
 } as const;
-const schemaPart215 = {
+const schemaPart218 = {
   "code": "INVALID_INPUT",
   "when": "The month is malformed or has not ended.",
   "next": "Choose an ended month in YYYY-MM format."
 } as const;
-const schemaPart216 = { "workspaceId": schemaPart106, "customerId": schemaPart106 } as const;
-const schemaPart217 = {
+const schemaPart219 = { "workspaceId": schemaPart108, "customerId": schemaPart108 } as const;
+const schemaPart220 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is a viewer.",
   "next": "Ask an owner, accountant or bookkeeper to change the plan."
 } as const;
-const schemaPart218 = {
+const schemaPart221 = {
   "code": "NOT_A_MEMBER",
   "when": "The caller is not a member of the workspace.",
   "next": "Open a workspace the person belongs to."
 } as const;
-const schemaPart219 = {
+const schemaPart222 = {
   "code": "NOT_FOUND",
   "when": "An item or an account is not in this workspace.",
   "next": "Use items and accounts of this workspace."
 } as const;
-const schemaPart220 = { "type": "string", "enum": schemaPart191 } as const;
-const schemaPart221 = {
+const schemaPart223 = { "type": "string", "enum": schemaPart193 } as const;
+const schemaPart224 = {
   "code": "NOT_FOUND",
   "when": "The task is not in the selected workspace.",
   "next": "Reload the task list and choose an existing task."
 } as const;
-const schemaPart222 = { "default": "actual", "type": "string", "enum": schemaPart172 } as const;
-const schemaPart223 = {
+const schemaPart225 = { "default": "actual", "type": "string", "enum": schemaPart174 } as const;
+const schemaPart226 = {
   "code": "FORBIDDEN",
   "when": "The caller is not an owner, accountant or bookkeeper.",
   "next": "Ask a workspace owner for a writing role."
 } as const;
-const schemaPart224 = {
+const schemaPart227 = {
   "code": "NOT_FOUND",
   "when": "The quote is not in the selected workspace.",
   "next": "Reload the quotes and choose one in this workspace."
 } as const;
-const schemaPart225 = {
+const schemaPart228 = {
   "code": "NOT_FOUND",
   "when": "The item is not in the selected workspace.",
   "next": "Reload the list and choose an item in this workspace."
 } as const;
-const schemaPart226 = {
+const schemaPart229 = {
   "code": "NOT_FOUND",
   "when": "The ticket is not in the selected workspace.",
   "next": "Reload support and choose a ticket in this workspace."
 } as const;
-const schemaPart227 = { "type": "string", "enum": schemaPart200 } as const;
-const schemaPart228 = {
+const schemaPart230 = { "type": "string", "enum": schemaPart203 } as const;
+const schemaPart231 = {
   "code": "NOT_FOUND",
   "when": "The time entry is not in the selected workspace.",
   "next": "Reload the time list and select an existing entry."
 } as const;
-const schemaPart229 = {
+const schemaPart232 = {
   "type": "object",
-  "properties": schemaPart140,
+  "properties": schemaPart142,
   "required": schemaPart6,
   "additionalProperties": false
 } as const;
-const schemaPart230 = {
+const schemaPart233 = {
   "code": "CONFLICT",
   "when": "The line is already matched, or it is in another currency.",
   "next": "Pick a pending line in the books' currency."
 } as const;
-const schemaPart231 = {
+const schemaPart234 = {
   "code": "INVALID_INPUT",
   "when": "An account is missing, or the two are the same.",
   "next": "Name the account to move from and the one to keep."
 } as const;
-const schemaPart232 = {
+const schemaPart235 = {
   "code": "NOT_FOUND",
   "when": "The account is not in the selected workspace.",
   "next": "Reload the chart and choose an account in this workspace."
 } as const;
-const schemaPart233 = {
+const schemaPart236 = {
   "code": "CONFLICT",
   "when": "The change would take the quantity below zero, or nothing would change.",
   "next": "Check the quantity on hand first."
 } as const;
-const schemaPart234 = {
+const schemaPart237 = {
   "code": "INVALID_INPUT",
   "when": "The rule or group input is malformed or exceeds supported limits.",
   "next": "Correct the rule fields and retry."
 } as const;
-const schemaPart235 = {
+const schemaPart238 = {
   "code": "PERIOD_LOCKED",
   "when": "The posting date falls in a closed period.",
   "next": "Choose an open date or ask an owner to reopen the period."
 } as const;
-const schemaPart236 = {
-  "accountName": schemaPart62,
-  "accountNumber": schemaPart62,
-  "routingCode": schemaPart60
+const schemaPart239 = {
+  "accountName": schemaPart63,
+  "accountNumber": schemaPart63,
+  "routingCode": schemaPart61
 } as const;
-const schemaPart237 = {
+const schemaPart240 = {
   "code": "NOT_FOUND",
   "when": "The contact is not in the selected workspace.",
   "next": "Reload the contact list and choose a contact in this workspace."
 } as const;
-const schemaPart238 = {
+const schemaPart241 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is not an owner, accountant or bookkeeper.",
   "next": "Ask a workspace owner to grant an appropriate role."
 } as const;
-const schemaPart239 = {
+const schemaPart242 = {
   "code": "FORBIDDEN",
   "when": "The caller is not an owner, accountant or bookkeeper of the workspace.",
   "next": "Ask an owner, accountant or bookkeeper."
 } as const;
-const schemaPart240 = {
+const schemaPart243 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller is not an owner, accountant, or bookkeeper.",
   "next": "Ask a workspace owner to grant an appropriate role."
 } as const;
-const schemaPart241 = {
+const schemaPart244 = {
   "code": "NOT_FOUND",
   "when": "The rule or group is not in the selected workspace.",
   "next": "Reload the rules list and choose an existing rule or group."
 } as const;
-const schemaPart242 = { "default": "pending", "type": "string", "enum": schemaPart202 } as const;
-const schemaPart243 = {
+const schemaPart245 = { "default": "pending", "type": "string", "enum": schemaPart205 } as const;
+const schemaPart246 = {
   "code": "INVALID_INPUT",
   "when": "A field is missing, a quantity is zero, or the two accounts are the same.",
   "next": "Fix the named field; a change is never zero."
 } as const;
-const schemaPart244 = [schemaPart75, schemaPart25, schemaPart29, schemaPart20, schemaPart158] as const;
-const schemaPart245 = {
+const schemaPart247 = [schemaPart76, schemaPart25, schemaPart29, schemaPart20, schemaPart160] as const;
+const schemaPart248 = {
   "code": "EXTENSION_DISABLED",
   "when": "Lease & Revenue Compliance is turned off for this workspace.",
   "next": "Enable Lease & Revenue Compliance in Settings → Modules."
 } as const;
-const schemaPart246 = {
+const schemaPart249 = {
   "type": "object",
-  "properties": schemaPart165,
+  "properties": schemaPart167,
   "required": schemaPart19,
   "additionalProperties": false
 } as const;
-const schemaPart247 = {
+const schemaPart250 = {
   "type": "object",
-  "properties": schemaPart201,
+  "properties": schemaPart204,
   "additionalProperties": schemaPart1
 } as const;
-const schemaPart248 = {
+const schemaPart251 = {
   "type": "string",
   "maxLength": 200,
   "format": "email",
   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
 } as const;
-const schemaPart249 = {
-  "invoiceLineId": schemaPart106,
-  "itemId": schemaPart106,
-  "quantity": schemaPart79
+const schemaPart252 = {
+  "invoiceLineId": schemaPart108,
+  "itemId": schemaPart108,
+  "quantity": schemaPart80
 } as const;
-const schemaPart250 = { "anyOf": schemaPart244 } as const;
-const schemaPart251 = {
+const schemaPart253 = { "anyOf": schemaPart247 } as const;
+const schemaPart254 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "properties": schemaPart145,
+  "properties": schemaPart147,
   "additionalProperties": schemaPart1
 } as const;
-const schemaPart252 = {
-  "workspaceId": schemaPart106,
-  "fromId": schemaPart106,
-  "intoId": schemaPart106
+const schemaPart255 = {
+  "workspaceId": schemaPart108,
+  "fromId": schemaPart108,
+  "intoId": schemaPart108
 } as const;
-const schemaPart253 = { "name": schemaPart60, "rate": schemaPart87, "taxCents": schemaPart159 } as const;
-const schemaPart254 = {
+const schemaPart256 = { "name": schemaPart61, "rate": schemaPart89, "taxCents": schemaPart161 } as const;
+const schemaPart257 = {
   "code": "CONFLICT",
   "when": "Another save changed or posted this document before the command committed.",
   "next": "Reload the document and review the current ledger before retrying."
 } as const;
-const schemaPart255 = {
-  "documentId": schemaPart51,
-  "documentType": schemaPart86,
-  "amountCents": schemaPart150
+const schemaPart258 = {
+  "documentId": schemaPart52,
+  "documentType": schemaPart88,
+  "amountCents": schemaPart152
 } as const;
-const schemaPart256 = {
+const schemaPart259 = {
   "code": "CONFLICT",
   "when": "One of the accounts is locked, is the workspace bank account, or a record it holds is in a closed period.",
   "next": "Reopen the period or pick another account."
 } as const;
-const schemaPart257 = {
+const schemaPart260 = {
   "code": "PERIOD_LOCKED",
   "when": "The document date or a posting it would reverse is closed for this person.",
   "next": "Choose an open date or ask an authorized owner to reopen the period."
 } as const;
-const schemaPart258 = {
+const schemaPart261 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "properties": schemaPart131,
+  "properties": schemaPart133,
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
-const schemaPart259 = {
+const schemaPart262 = {
   "code": "NOT_FOUND",
   "when": "The target integration connection or sync exception does not exist in this workspace.",
   "next": "Reload the Integrations & Quarantine view and verify the record ID."
 } as const;
-const schemaPart260 = {
+const schemaPart263 = {
   "code": "INVALID_INPUT",
   "when": "The document is missing required fields or contains an invalid amount, date, or line.",
   "next": "Correct the document details and retry with a new operation key."
 } as const;
-const schemaPart261 = [schemaPart188, schemaPart173] as const;
-const schemaPart262 = {
-  "type": "object",
-  "properties": schemaPart185,
-  "required": schemaPart37,
-  "additionalProperties": false
-} as const;
-const schemaPart263 = { "type": "object", "properties": schemaPart236, "additionalProperties": false } as const;
-const schemaPart264 = [schemaPart192, schemaPart189] as const;
+const schemaPart264 = [schemaPart190, schemaPart175] as const;
 const schemaPart265 = {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "properties": schemaPart168,
-  "required": schemaPart2,
+  "properties": schemaPart187,
+  "required": schemaPart38,
   "additionalProperties": false
 } as const;
 const schemaPart266 = {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "properties": schemaPart183,
-  "required": schemaPart14,
+  "properties": schemaPart200,
+  "required": schemaPart33,
   "additionalProperties": false
 } as const;
-const schemaPart267 = {
+const schemaPart267 = { "type": "object", "properties": schemaPart239, "additionalProperties": false } as const;
+const schemaPart268 = [schemaPart194, schemaPart191] as const;
+const schemaPart269 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "properties": schemaPart193,
+  "properties": schemaPart170,
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
-const schemaPart268 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart262 } as const;
-const schemaPart269 = { "type": "object", "properties": schemaPart253, "required": schemaPart42 } as const;
 const schemaPart270 = {
-  "billLine": schemaPart138,
-  "itemId": schemaPart106,
-  "quantity": schemaPart79,
-  "valueCents": schemaPart138
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": schemaPart185,
+  "required": schemaPart14,
+  "additionalProperties": false
 } as const;
 const schemaPart271 = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": schemaPart195,
+  "required": schemaPart2,
+  "additionalProperties": false
+} as const;
+const schemaPart272 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart265 } as const;
+const schemaPart273 = { "type": "object", "properties": schemaPart256, "required": schemaPart43 } as const;
+const schemaPart274 = {
+  "billLine": schemaPart140,
+  "itemId": schemaPart108,
+  "quantity": schemaPart80,
+  "valueCents": schemaPart140
+} as const;
+const schemaPart275 = {
   "id": schemaPart26,
   "accountId": schemaPart26,
   "projectId": schemaPart26,
-  "weight": schemaPart82,
-  "amountCents": schemaPart138,
-  "notes": schemaPart66
+  "weight": schemaPart84,
+  "amountCents": schemaPart140,
+  "notes": schemaPart67
 } as const;
-const schemaPart272 = {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": schemaPart213,
-  "required": schemaPart9,
-  "additionalProperties": false
-} as const;
-const schemaPart273 = {
+const schemaPart276 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart216,
+  "required": schemaPart9,
+  "additionalProperties": false
+} as const;
+const schemaPart277 = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": schemaPart219,
   "required": schemaPart17,
   "additionalProperties": false
 } as const;
-const schemaPart274 = {
-  "type": "object",
-  "propertyNames": schemaPart103,
-  "additionalProperties": schemaPart250
-} as const;
-const schemaPart275 = {
-  "type": "object",
-  "properties": schemaPart249,
-  "required": schemaPart77,
-  "additionalProperties": false
-} as const;
-const schemaPart276 = { "maxItems": 10, "type": "array", "items": schemaPart269 } as const;
-const schemaPart277 = [schemaPart237, schemaPart240] as const;
 const schemaPart278 = {
   "type": "object",
-  "properties": schemaPart255,
-  "required": schemaPart85,
-  "additionalProperties": false
+  "propertyNames": schemaPart105,
+  "additionalProperties": schemaPart253
 } as const;
-const schemaPart279 = { "type": "object", "properties": schemaPart271, "required": schemaPart8 } as const;
-const schemaPart280 = { "maxItems": 500, "type": "array", "items": schemaPart275 } as const;
-const schemaPart281 = {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+const schemaPart279 = {
   "type": "object",
   "properties": schemaPart252,
+  "required": schemaPart78,
+  "additionalProperties": false
+} as const;
+const schemaPart280 = { "maxItems": 10, "type": "array", "items": schemaPart273 } as const;
+const schemaPart281 = [schemaPart240, schemaPart243] as const;
+const schemaPart282 = {
+  "type": "object",
+  "properties": schemaPart258,
+  "required": schemaPart87,
+  "additionalProperties": false
+} as const;
+const schemaPart283 = { "type": "object", "properties": schemaPart275, "required": schemaPart8 } as const;
+const schemaPart284 = { "maxItems": 500, "type": "array", "items": schemaPart279 } as const;
+const schemaPart285 = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": schemaPart255,
   "required": schemaPart30,
   "additionalProperties": false
 } as const;
-const schemaPart282 = { "type": "array", "items": schemaPart279 } as const;
-const schemaPart283 = { "type": "object", "properties": schemaPart270, "required": schemaPart91 } as const;
-const schemaPart284 = {
-  "state": schemaPart141,
-  "thresholdCents": schemaPart138,
-  "requestedAt": schemaPart57,
-  "requestedBy": schemaPart62,
-  "decidedAt": schemaPart57,
-  "decidedBy": schemaPart62,
-  "note": schemaPart66
+const schemaPart286 = { "type": "array", "items": schemaPart283 } as const;
+const schemaPart287 = { "type": "object", "properties": schemaPart274, "required": schemaPart93 } as const;
+const schemaPart288 = {
+  "state": schemaPart143,
+  "thresholdCents": schemaPart140,
+  "requestedAt": schemaPart58,
+  "requestedBy": schemaPart63,
+  "decidedAt": schemaPart58,
+  "decidedBy": schemaPart63,
+  "note": schemaPart67
 } as const;
-const schemaPart285 = { "maxItems": 500, "type": "array", "items": schemaPart283 } as const;
-const schemaPart286 = {
-  "date": schemaPart106,
-  "description": schemaPart106,
-  "amount": schemaPart106,
-  "debit": schemaPart106,
-  "credit": schemaPart106,
-  "payee": schemaPart106,
-  "memo": schemaPart106
+const schemaPart289 = { "maxItems": 500, "type": "array", "items": schemaPart287 } as const;
+const schemaPart290 = {
+  "date": schemaPart108,
+  "description": schemaPart108,
+  "amount": schemaPart108,
+  "debit": schemaPart108,
+  "credit": schemaPart108,
+  "payee": schemaPart108,
+  "memo": schemaPart108
 } as const;
-const schemaPart287 = [schemaPart231, schemaPart256, schemaPart197] as const;
-const schemaPart288 = [schemaPart234, schemaPart241, schemaPart240] as const;
-const schemaPart289 = {
-  "id": schemaPart103,
-  "dimensionId": schemaPart103,
-  "description": schemaPart63,
-  "aliases": schemaPart155,
-  "status": schemaPart96,
-  "parentId": schemaPart103,
-  "createdAt": schemaPart55,
-  "updatedAt": schemaPart55
-} as const;
-const schemaPart290 = { "type": "object", "properties": schemaPart286, "additionalProperties": false } as const;
-const schemaPart291 = {
+const schemaPart291 = [schemaPart234, schemaPart259, schemaPart199] as const;
+const schemaPart292 = [schemaPart237, schemaPart244, schemaPart243] as const;
+const schemaPart293 = { "type": "object", "properties": schemaPart290, "additionalProperties": false } as const;
+const schemaPart294 = {
   "type": "object",
-  "properties": schemaPart284,
-  "required": schemaPart44,
+  "properties": schemaPart288,
+  "required": schemaPart45,
   "additionalProperties": false
 } as const;
-const schemaPart292 = [schemaPart243, schemaPart219, schemaPart233, schemaPart196] as const;
-const schemaPart293 = {
-  "type": "object",
-  "properties": schemaPart289,
-  "required": schemaPart69,
-  "additionalProperties": false
-} as const;
-const schemaPart294 = [schemaPart234, schemaPart241, schemaPart240, schemaPart207] as const;
-const schemaPart295 = {
-  "vendor": schemaPart62,
-  "project": schemaPart62,
-  "category": schemaPart62,
-  "descriptionContains": schemaPart62,
-  "descriptionStartsWith": schemaPart62,
+const schemaPart295 = [schemaPart246, schemaPart222, schemaPart236, schemaPart198] as const;
+const schemaPart296 = [schemaPart237, schemaPart244, schemaPart243, schemaPart210] as const;
+const schemaPart297 = {
+  "vendor": schemaPart63,
+  "project": schemaPart63,
+  "category": schemaPart63,
+  "descriptionContains": schemaPart63,
+  "descriptionStartsWith": schemaPart63,
   "amountThreshold": schemaPart25,
   "exactAmount": schemaPart25,
   "minAmountCents": schemaPart25,
   "maxAmountCents": schemaPart25,
-  "dateRange": schemaPart246
+  "dateRange": schemaPart249
 } as const;
-const schemaPart296 = { "type": "object", "properties": schemaPart295, "additionalProperties": false } as const;
-const schemaPart297 = [
+const schemaPart298 = { "type": "object", "properties": schemaPart297, "additionalProperties": false } as const;
+const schemaPart299 = {
+  "id": schemaPart105,
+  "dimensionId": schemaPart105,
+  "description": schemaPart64,
+  "aliases": schemaPart157,
+  "status": schemaPart98,
+  "parentId": schemaPart105,
+  "consignment": schemaPart266,
+  "createdAt": schemaPart56,
+  "updatedAt": schemaPart56
+} as const;
+const schemaPart300 = [
   "*",
   "invoice.created",
   "invoice.updated",
@@ -786,55 +790,61 @@ const schemaPart297 = [
   "tax_return.filed",
   "command.committed"
 ] as const;
-const schemaPart298 = [schemaPart260, schemaPart257, schemaPart254, schemaPart240] as const;
-const schemaPart299 = { "type": "string", "enum": schemaPart297 } as const;
-const schemaPart300 = { "minItems": 1, "type": "array", "items": schemaPart299 } as const;
-const schemaPart301 = {
-  "type": schemaPart78,
-  "targetAccountId": schemaPart106,
-  "targetTransactionKind": schemaPart102,
-  "bankAccountId": schemaPart106,
-  "contactId": schemaPart106,
-  "targetNodeId": schemaPart106,
-  "targetProject": schemaPart62,
-  "targetCategory": schemaPart62,
-  "targetClass": schemaPart62,
-  "targetLocation": schemaPart62,
-  "targetDimensions": schemaPart177,
-  "targetTags": schemaPart157,
+const schemaPart301 = [schemaPart263, schemaPart260, schemaPart257, schemaPart243] as const;
+const schemaPart302 = { "type": "string", "enum": schemaPart300 } as const;
+const schemaPart303 = { "minItems": 1, "type": "array", "items": schemaPart302 } as const;
+const schemaPart304 = {
+  "type": "object",
+  "properties": schemaPart299,
+  "required": schemaPart70,
+  "additionalProperties": false
+} as const;
+const schemaPart305 = {
+  "type": schemaPart79,
+  "targetAccountId": schemaPart108,
+  "targetTransactionKind": schemaPart104,
+  "bankAccountId": schemaPart108,
+  "contactId": schemaPart108,
+  "targetNodeId": schemaPart108,
+  "targetProject": schemaPart63,
+  "targetCategory": schemaPart63,
+  "targetClass": schemaPart63,
+  "targetLocation": schemaPart63,
+  "targetDimensions": schemaPart179,
+  "targetTags": schemaPart159,
   "flagForReview": schemaPart29,
-  "descriptionPrefix": schemaPart66,
-  "descriptionSuffix": schemaPart66,
-  "setNotes": schemaPart73,
-  "addTags": schemaPart157,
-  "removeTags": schemaPart157,
-  "setAmountCents": schemaPart159,
+  "descriptionPrefix": schemaPart67,
+  "descriptionSuffix": schemaPart67,
+  "setNotes": schemaPart74,
+  "addTags": schemaPart159,
+  "removeTags": schemaPart159,
+  "setAmountCents": schemaPart161,
   "deleteTransaction": schemaPart29
 } as const;
-const schemaPart302 = { "type": "object", "properties": schemaPart301, "additionalProperties": false } as const;
-const schemaPart303 = {
-  "accountId": schemaPart51,
+const schemaPart306 = { "type": "object", "properties": schemaPart305, "additionalProperties": false } as const;
+const schemaPart307 = {
+  "accountId": schemaPart52,
   "accountName": schemaPart26,
-  "amountCents": schemaPart159,
-  "baseAmountCents": schemaPart159,
-  "exchangeRate": schemaPart79,
-  "description": schemaPart66,
+  "amountCents": schemaPart161,
+  "baseAmountCents": schemaPart161,
+  "exchangeRate": schemaPart80,
+  "description": schemaPart67,
   "class": schemaPart26,
   "location": schemaPart26,
   "project": schemaPart26,
-  "dimensions": schemaPart162,
-  "tags": schemaPart83,
-  "splitAllocations": schemaPart282,
-  "taxRate": schemaPart87,
-  "taxAmountCents": schemaPart138,
-  "taxCodeId": schemaPart62,
-  "taxTreatment": schemaPart176,
-  "taxBreakdown": schemaPart276,
-  "quantity": schemaPart79,
-  "unitPriceCents": schemaPart138
+  "dimensions": schemaPart164,
+  "tags": schemaPart85,
+  "splitAllocations": schemaPart286,
+  "taxRate": schemaPart89,
+  "taxAmountCents": schemaPart140,
+  "taxCodeId": schemaPart63,
+  "taxTreatment": schemaPart178,
+  "taxBreakdown": schemaPart280,
+  "quantity": schemaPart80,
+  "unitPriceCents": schemaPart140
 } as const;
-const schemaPart304 = { "type": "object", "properties": schemaPart303, "required": schemaPart45 } as const;
-const schemaPart305 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart304 } as const;
+const schemaPart308 = { "type": "object", "properties": schemaPart307, "required": schemaPart46 } as const;
+const schemaPart309 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart308 } as const;
 
 export const COMMAND_SCHEMA_PARTS = {
   part0: schemaPart0,
@@ -1143,4 +1153,8 @@ export const COMMAND_SCHEMA_PARTS = {
   part303: schemaPart303,
   part304: schemaPart304,
   part305: schemaPart305,
+  part306: schemaPart306,
+  part307: schemaPart307,
+  part308: schemaPart308,
+  part309: schemaPart309,
 } as const;

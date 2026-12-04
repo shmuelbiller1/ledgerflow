@@ -113,6 +113,8 @@ export function summarizeTaxEffect(effect: TaxEffect): string {
       return `${effect.scheme} (${effect.currency})`;
     case 'import-vat':
       return `Import VAT (${effect.supply}, ${effect.collectedBy})`;
+    case 'il-foreign-resident-service':
+      return `§30(a)(5) foreign-resident zero-rating (fallback ${formatRatePercent(effect.ordinaryRate)}%)`;
     case 'sales-tax-holiday':
       return `Sales tax holiday (${effect.holiday})`;
   }

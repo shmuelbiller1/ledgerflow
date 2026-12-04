@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "824dd2e4327a0e341810ebc4790cf00d4d14f016",
+  "sourceRevision": "095da92dbb994832d917443a5ed39579f3eb8448",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -17310,7 +17310,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17330,6 +17330,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17342,7 +17343,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17363,6 +17364,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17375,7 +17377,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17396,6 +17398,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17408,7 +17411,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17429,6 +17432,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -35870,7 +35874,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 456,
+      "line": 458,
       "operation": "paymentRouter.get '/volume-summary'",
       "fingerprint": "246f1611de67a572a377f89cc7cb58a77b8123088905cce42ce3f426b06ba9bf",
       "policy": "route-unreviewed",
@@ -36231,7 +36235,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 453,
+      "line": 455,
       "operation": "paymentRouter.post '/payout-run'",
       "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "policy": "route-unreviewed",
@@ -43741,7 +43745,7 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 315,
+      "line": 317,
       "operation": "stripe.transfers.create",
       "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
       "policy": "outbound-unreviewed",
@@ -43779,7 +43783,7 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 390,
+      "line": 392,
       "operation": "stripe.transfers.create",
       "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
       "policy": "outbound-unreviewed",

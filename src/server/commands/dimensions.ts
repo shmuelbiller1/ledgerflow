@@ -16,6 +16,11 @@ import type { CommandContext, CommandDefinition } from './types';
 const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const text = (max: number) => z.string().trim().max(max);
 
+const consigneeMarkSchema = z.object({
+  kind: z.literal('at-customer'),
+  customerId: idSchema,
+}).strict();
+
 /** One value under a label. Append-only: a value is archived, never removed, so its code is not reused. */
 const nodeSchema = z.object({
   id: idSchema,
@@ -24,6 +29,7 @@ const nodeSchema = z.object({
   aliases: z.array(text(300)).max(50).optional(),
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
+  consignment: consigneeMarkSchema.optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -55,6 +61,7 @@ export const dimensionNodeInput = z.object({
     aliases: z.array(text(300)).max(50).optional(),
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
+    consignment: consigneeMarkSchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),
@@ -84,6 +91,48 @@ function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, work
   }
 }
 
+async function assertConsigneeRules(
+  ctx: CommandContext,
+  tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
+  opts: {
+    dimensionId: string;
+    nodeId: string;
+    current: Record<string, unknown> | undefined;
+    nextConsignment: z.output<typeof consigneeMarkSchema> | null | undefined;
+    nextStatus: 'active' | 'archived' | undefined;
+  },
+) {
+  if (opts.nextConsignment) {
+    if (opts.dimensionId !== 'location') {
+      throw new CommandRefusal('Only a Location label value can be marked as a consignee location.', 400, 'INVALID_INPUT');
+    }
+    const custSnap = await tx.get(ctx.db.collection('customers').doc(opts.nextConsignment.customerId));
+    if (!custSnap.exists || custSnap.data()?.workspaceId !== ctx.workspaceId) {
+      throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+    }
+  }
+  const prevConsignment = opts.current?.consignment as { kind?: string; customerId?: string } | null | undefined;
+  const wasConsignee = prevConsignment?.kind === 'at-customer' && Boolean(prevConsignment.customerId);
+  const archiving = opts.nextStatus === 'archived' && opts.current?.status !== 'archived';
+  const clearingOrChangingConsignee = wasConsignee && (
+    opts.nextConsignment === null ||
+    (opts.nextConsignment !== undefined && opts.nextConsignment.customerId !== prevConsignment?.customerId)
+  );
+  if (wasConsignee && (archiving || clearingOrChangingConsignee)) {
+    const movesSnap = await tx.get(
+      ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId).where('locationId', '==', opts.nodeId),
+    );
+    const heldUnits = movesSnap.docs.reduce((sum, doc) => sum + (Number(doc.data().quantity) || 0), 0);
+    if (heldUnits > 0) {
+      throw new CommandRefusal(
+        `Move or invoice the remaining ${heldUnits} unit(s) out of consignee location ${opts.nodeId} before archiving or reassigning it.`,
+        409,
+        'CONFLICT',
+      );
+    }
+  }
+}
+
 export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, NodeResult> = {
   name: 'workspace.dimensionnode', apiKeyScope: 'write:workspaces',
   input: dimensionNodeInput,
@@ -92,7 +141,15 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     if (input.node) {
       const node = input.node;
       const ref = ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, node.dimensionId, node.id));
-      assertNodeMayBeSaved((await tx.get(ref)).data(), ctx.workspaceId, input.createOnly);
+      const current = (await tx.get(ref)).data();
+      assertNodeMayBeSaved(current, ctx.workspaceId, input.createOnly);
+      await assertConsigneeRules(ctx, tx, {
+        dimensionId: node.dimensionId,
+        nodeId: node.id,
+        current,
+        nextConsignment: node.consignment,
+        nextStatus: node.status,
+      });
       const { updatedAt: _sentAt, ...rest } = node;
       // Read-then-write in the runner’s SERIALIZABLE transaction. A competing insert forces a
       // retry, which sees the row and answers DUPLICATE_RECORD rather than overwriting it.
@@ -102,13 +159,21 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     const rowId = nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!);
     const ref = ctx.db.collection('dimensionNodes').doc(rowId);
     const snapshot = await tx.get(ref);
-    if (!snapshot.exists || snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    const current = snapshot.data();
+    if (!snapshot.exists || current?.workspaceId !== ctx.workspaceId) {
       throw Object.assign(new HttpError('This label is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     // `null` empties the field, `undefined` leaves it alone — the difference the screen's own patch made
     const { updatedAt: _sentAt, ...named } = input.fields || {};
     const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId: input.dimensionId! };
+    await assertConsigneeRules(ctx, tx, {
+      dimensionId: input.dimensionId!,
+      nodeId: input.nodeId!,
+      current,
+      nextConsignment: input.fields?.consignment,
+      nextStatus: input.fields?.status,
+    });
     // the caller's timestamp is thrown away: a phone with the wrong date must not decide when a label changed
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id: input.nodeId!, dimensionId: input.dimensionId!, status: patch.status as string | undefined };

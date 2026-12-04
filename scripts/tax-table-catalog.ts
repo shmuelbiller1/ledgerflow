@@ -383,6 +383,7 @@ export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
   "form856ReviewExport.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "ilAllocationReport.ts": "C-62: builds the Israeli allocation-number working paper by calling ilAllocation.ts (which owns IL_ALLOCATION_THRESHOLD); no embedded dated source table.",
   "ilImportServices.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
+  "ilForeignResidentServices.ts": "A-164: evaluates Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents using IL_VAT_STANDARD from ilVatRates.ts; no embedded dated source table.",
   "ilVatReturn.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
   "ilVatEquipment.ts": "Classifies saved purchases as equipment for the VAT report from their accounts; no embedded dated source table.",
   "israel102Review.ts": "Calculation, review, profile or document helper; no embedded dated source table.",
