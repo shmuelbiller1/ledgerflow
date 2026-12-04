@@ -10,6 +10,8 @@ import { useDialog } from '../../hooks/useDialog';
 import { normalizeCustomerGroups } from '../../lib/customerGroups';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Labelled } from '../ui/Labelled';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
+import type { SaveFailure } from '../../lib/saveRetry';
 import { cleanContacts, parseTags, STANDARD_CONTACT_ROLES } from '../../lib/contacts';
 import { DELIVERY_METHODS, preferredDelivery } from '../../lib/delivery';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../../lib/warehouseRecords';
@@ -53,6 +55,10 @@ interface PartyModalProps {
   initial?: Party | null;
   onClose: () => void;
   onSave: (party: Party) => unknown;
+  /** F-8: the last save that failed on the way out, offered again from this form. */
+  saveFailure?: SaveFailure | null;
+  onRetrySave?: () => void | Promise<unknown>;
+  onDismissSaveFailure?: () => void;
 }
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
@@ -87,7 +93,7 @@ function placeFields(initial?: { metadata?: Record<string, unknown> } | null) {
 }
 
 /** Edit either contact type, announcing validation without changing the saved payload. */
-export default function PartyModal({ side, isOpen, initial, onClose, onSave }: PartyModalProps) {
+export default function PartyModal({ side, isOpen, initial, onClose, onSave, saveFailure, onRetrySave, onDismissSaveFailure }: PartyModalProps) {
   const { formRef, showFieldError } = useNativeFormErrors(isOpen, initial);
   const noun = side === 'customer' ? 'Customer' : 'Vendor';
   const editing = Boolean(initial?.id);
@@ -339,6 +345,9 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave }: P
               </button>
             )}
           </fieldset>
+
+          {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+          <SaveRetryBanner failure={saveFailure} onRetry={() => onRetrySave?.()} onDismiss={onDismissSaveFailure} />
 
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Cancel</button>

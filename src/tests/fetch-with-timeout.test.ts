@@ -1,0 +1,56 @@
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { fetchWithTimeout, FetchTimeoutError } from '../lib/fetchWithTimeout';
+
+/** F-26 (client half): the client's outside calls cannot hang the UI. */
+
+test('F-26: a request that never answers is aborted with a quotable error', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const originalFetch = globalThis.fetch;
+  // A fetch that never resolves but honours the abort signal, like a stalled connection.
+  globalThis.fetch = ((_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(new DOMException('The operation was aborted.', 'AbortError'));
+      });
+    })) as typeof fetch;
+  try {
+    const pending = fetchWithTimeout('/api/ai/process', { method: 'POST' }, 120_000);
+    // let the call reach the mocked fetch before the timer fires
+    await Promise.resolve();
+    mock.timers.tick(120_000);
+    await assert.rejects(
+      pending,
+      (err: unknown) => err instanceof FetchTimeoutError && /120 seconds/.test((err as Error).message),
+      'the stalled call must fail with the timeout error, not hang',
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    mock.timers.reset();
+  }
+});
+
+test('F-26: a request that answers normally returns its response', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (() => Promise.resolve(new Response('{}', { status: 200 }))) as typeof fetch;
+  try {
+    const response = await fetchWithTimeout('/api/ai/process', { method: 'POST' }, 120_000);
+    assert.equal(response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('F-26: a network failure that is not a timeout is passed through unchanged', async () => {
+  const originalFetch = globalThis.fetch;
+  const networkError = new TypeError('Failed to fetch');
+  globalThis.fetch = (() => Promise.reject(networkError)) as typeof fetch;
+  try {
+    await assert.rejects(
+      fetchWithTimeout('/api/ai/process', { method: 'POST' }, 120_000),
+      (err: unknown) => err === networkError,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

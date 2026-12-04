@@ -1,5 +1,12 @@
 import { useListText } from '../../lib/i18n/useListText';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+/** F-10: the height of one grid row (px-4 py-3 over a text-xs line). The virtualizer below renders
+ * only the rows inside the scroll viewport and reserves space with spacer rows, so the table keeps
+ * its real DOM structure and every existing row selector keeps working. */
+const GRID_ROW_HEIGHT = 44;
+const GRID_VIRTUAL_THRESHOLD = 80;
+const GRID_OVERSCAN = 6;
 import {
   useReactTable,
   getCoreRowModel,
@@ -367,6 +374,18 @@ export function TanStackDataGrid<TData extends object>({
   const rowIds = useMemo(() => visibleRows.map(row => resolveRowId(row.original as TData, row.index)), [visibleRows, resolveRowId]);
   const activeRowVisible = activeRowId !== null && rowIds.includes(activeRowId);
 
+  // F-10: window the table body. Below the threshold the whole (small) page renders as before; on a
+  // large ledger only the rows inside the viewport plus a few of overscan are in the DOM, and the
+  // spacers keep the scrollbar and the totals row exactly where they were.
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(560);
+  const virtualize = !showCards && visibleRows.length > GRID_VIRTUAL_THRESHOLD;
+  const virtualStart = virtualize ? Math.max(0, Math.floor(scrollTop / GRID_ROW_HEIGHT) - GRID_OVERSCAN) : 0;
+  const virtualEnd = virtualize
+    ? Math.min(visibleRows.length, Math.ceil((scrollTop + viewportHeight) / GRID_ROW_HEIGHT) + GRID_OVERSCAN)
+    : visibleRows.length;
+  const virtualRows = virtualize ? visibleRows.slice(virtualStart, virtualEnd) : visibleRows;
+
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a
   // button, a link, a tick box) belong to that control.
@@ -577,6 +596,11 @@ export function TanStackDataGrid<TData extends object>({
           aria-label={caption}
           tabIndex={0 /* NOSONAR: S6845 — this labelled scrolling region needs keyboard focus for scrolling */}
           className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
+          onScroll={event => {
+            const node = event.currentTarget;
+            setScrollTop(node.scrollTop);
+            setViewportHeight(node.clientHeight);
+          }}
         >
           <table data-list-table={columnScope} className="w-full text-start border-collapse">
             <caption className="sr-only">{caption}</caption>
@@ -624,6 +648,11 @@ export function TanStackDataGrid<TData extends object>({
               ))}
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
+              {virtualize && virtualStart > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={allColumns.length} style={{ height: `${virtualStart * GRID_ROW_HEIGHT}px` }} />
+                </tr>
+              )}
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={allColumns.length} className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium">
@@ -631,7 +660,8 @@ export function TanStackDataGrid<TData extends object>({
                   </td>
                 </tr>
               ) : (
-                visibleRows.map(row => {
+                virtualRows.map((_row, virtualIndex) => {
+                  const row = visibleRows[virtualIndex + virtualStart];
                   const extra = getRowProps ? getRowProps(row.original) : {};
                   const rowId = resolveRowId(row.original as TData, row.index);
                   const detail = renderDetail?.(row.original);
@@ -678,6 +708,11 @@ export function TanStackDataGrid<TData extends object>({
                     </React.Fragment>
                   ) : mainRow;
                 })
+              )}
+              {virtualize && (
+                <tr aria-hidden="true">
+                  <td colSpan={allColumns.length} style={{ height: `${(visibleRows.length - virtualEnd) * GRID_ROW_HEIGHT}px` }} />
+                </tr>
               )}
             </tbody>
             {totalsRow}

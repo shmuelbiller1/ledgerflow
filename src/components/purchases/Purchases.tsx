@@ -70,7 +70,7 @@ export default function Purchases() {
   useLedgerCollections('recurring');
   // A-235: the same notice every screen uses when its data could not be loaded
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'recurring', 'accounts']);
-  const { addEntity, updateEntity, deleteEntity } = useEntityOperations();
+  const { addEntity, updateEntity, deleteEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const currentRole = useCurrentRole();
   const canEditContacts = currentRole !== 'viewer';
   const openRecord = useUIStore(s => s.openRecord);
@@ -378,6 +378,13 @@ export default function Purchases() {
           vendors={vendors}
           accounts={accounts}
           initialBill={editingBill}
+          saveFailure={lastSaveFailure}
+          onRetrySave={async () => {
+            // F-8: the retry went through, so the form's job is done — close it like a saved save
+            const saved = await retryLastSave();
+            if (saved) { setIsBillModalOpen(false); setEditingBill(undefined); }
+          }}
+          onDismissSaveFailure={dismissSaveFailure}
         />
       )}
 
@@ -385,6 +392,12 @@ export default function Purchases() {
         isOpen={isVendorModalOpen}
         onClose={() => setIsVendorModalOpen(false)}
         onSave={handleAddVendor}
+        saveFailure={lastSaveFailure}
+        onRetrySave={async () => {
+          const saved = await retryLastSave();
+          if (saved) setIsVendorModalOpen(false);
+        }}
+        onDismissSaveFailure={dismissSaveFailure}
       />
 
       {spreadingBill && <SpreadBillDialog bill={spreadingBill} onClose={() => setSpreadingBill(null)} />}

@@ -87,7 +87,7 @@ export default function Sales() {
 
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
-  const { addEntity, updateEntity } = useEntityOperations();
+  const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const canEditContacts = useCurrentRole() !== 'viewer';
 
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
@@ -394,7 +394,14 @@ export default function Sales() {
         <InvoiceModal key={`${newInvoiceFor?.id || 'new'}${receiptMode ? '-receipt' : ''}`} isOpen={isInvoiceModalOpen} receipt={receiptMode}
           onClose={() => { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
           onSave={async (inv) => { await onAddInvoice(inv); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
-          customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice} />
+          customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice}
+          saveFailure={lastSaveFailure}
+          onRetrySave={async () => {
+            // F-8: the retry went through, so the form's job is done — close it like a saved save
+            const saved = await retryLastSave();
+            if (saved) { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }
+          }}
+          onDismissSaveFailure={dismissSaveFailure} />
       )}
       <CustomerModal isOpen={isCustomerModalOpen} onClose={() => setIsCustomerModalOpen(false)}
         onSave={async (cust) => {
@@ -402,7 +409,13 @@ export default function Sales() {
           if (!saved) return false;
           setIsCustomerModalOpen(false);
           return true;
-        }} />
+        }}
+        saveFailure={lastSaveFailure}
+        onRetrySave={async () => {
+          const saved = await retryLastSave();
+          if (saved) setIsCustomerModalOpen(false);
+        }}
+        onDismissSaveFailure={dismissSaveFailure} />
       {isPaymentModalOpen && paymentDocumentId && paymentContactId && (
         <ReceivePaymentModal isOpen={isPaymentModalOpen} onClose={() => setIsPaymentModalOpen(false)}
           defaultDirection="received" defaultDocumentId={paymentDocumentId} defaultContactId={paymentContactId} />

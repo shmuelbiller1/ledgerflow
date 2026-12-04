@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { useCallback, useRef, useState } from 'react';
 import { db } from '../firebase';
 import { useCurrentRole } from '../hooks/useCurrentRole';
 import { deliveryPhrase, preferredDelivery, sendsByEmail } from '../lib/delivery';
@@ -6,6 +7,8 @@ import { collection, doc } from '../lib/db/firestore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
 import { workspaceActor } from '../lib/guestActor';
+import { classifySaveFailure, type SaveFailure, type SaveOperation } from '../lib/saveRetry';
+import { reportError } from '../lib/utils';
 import {
   approvalForSave,
   holdsSending,
@@ -160,6 +163,54 @@ export function useEntityOperations() {
     else toast.success(message);
   };
 
+  /**
+   * F-8: the last save that failed on the way out (never reached the server). The form shows it
+   * and offers Retry; the retry re-sends the identical save, so nothing the person typed is lost
+   * and nothing is recorded twice. Only failures that are safe to resend are remembered.
+   */
+  const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
+  const retryRef = useRef<{ failure: SaveFailure; rerun: () => Promise<unknown> } | null>(null);
+
+  const recordSaveFailure = (
+    error: unknown,
+    operation: SaveOperation,
+    rerun: () => Promise<unknown>,
+    path?: string,
+    id?: string,
+  ): boolean => {
+    const failure = classifySaveFailure(error, operation, path, id);
+    if (!failure) return false;
+    retryRef.current = { failure, rerun };
+    setSaveFailure(failure);
+    return true;
+  };
+
+  /** F-8: re-send the saved save that failed. True when it went through this time. */
+  const retryLastSave = useCallback(async (): Promise<boolean> => {
+    const attempt = retryRef.current;
+    if (!attempt) return false;
+    retryRef.current = null;
+    setSaveFailure(null);
+    try {
+      await attempt.rerun();
+      return true;
+    } catch (error) {
+      // The retry failed too: keep the affordance with the newest failure (or drop it when the
+      // server has now answered with a refusal — retrying a refusal is not an option).
+      const failure = classifySaveFailure(error, attempt.failure.operation, attempt.failure.path, attempt.failure.id);
+      if (failure) {
+        retryRef.current = { failure, rerun: attempt.rerun };
+        setSaveFailure(failure);
+      }
+      return false;
+    }
+  }, []);
+
+  const dismissSaveFailure = useCallback(() => {
+    retryRef.current = null;
+    setSaveFailure(null);
+  }, []);
+
   const addEntity = async <T extends object>(path: string, data: T & EntityInput, successMsg?: string) => {
     if (!user || !currentWorkspaceId) return;
     const sampleSession = guestSession();
@@ -269,6 +320,16 @@ export function useEntityOperations() {
 
       return doc(db, path, docId);
     } catch (error) {
+      // F-8: a save that never reached the server keeps its input on the form and offers Retry.
+      if (recordSaveFailure(error, 'create', () => addEntity(path, data, successMsg), path)) {
+        reportError(error, OperationType.CREATE, path, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        throw error;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.CREATE, path);
     }
   };
@@ -409,6 +470,16 @@ export function useEntityOperations() {
       if (emailAfterSave) await sendInvoiceEmail(id, { ...(previousInvoice || {}), ...finalData });
       return true;
     } catch (error) {
+      // F-8: a save that never reached the server keeps its input on the form and offers Retry.
+      if (recordSaveFailure(error, 'update', () => updateEntity(path, id, updates, successMsg), path, id)) {
+        reportError(error, OperationType.UPDATE, `${path}/${id}`, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        return false;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.UPDATE, `${path}/${id}`);
       return false;
     }
@@ -451,6 +522,16 @@ export function useEntityOperations() {
 
       if (successMsg) announceSaved(successMsg, currentWorkspaceId);
     } catch (error) {
+      // F-8: a delete that never reached the server can be sent again from the same form.
+      if (recordSaveFailure(error, 'delete', () => deleteEntity(path, id, successMsg), path, id)) {
+        reportError(error, OperationType.DELETE, `${path}/${id}`, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        return;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.DELETE, `${path}/${id}`);
     }
   };
@@ -462,5 +543,14 @@ export function useEntityOperations() {
     return result;
   };
 
-  return { addEntity, updateEntity, deleteEntity, sendInvoiceEmail, runCommand };
+  return {
+    addEntity,
+    updateEntity,
+    deleteEntity,
+    sendInvoiceEmail,
+    runCommand,
+    lastSaveFailure: saveFailure,
+    retryLastSave,
+    dismissSaveFailure,
+  };
 }
