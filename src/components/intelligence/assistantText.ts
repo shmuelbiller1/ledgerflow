@@ -194,6 +194,13 @@ const hebrew = {
   'The assistant is busy for this workspace. Try again in a moment.': 'העוזר עסוק כרגע בסביבת העבודה הזו. נסו שוב בעוד רגע.',
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
   'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.': 'סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.',
+  'Stop voice input': 'הפסקת קלט קולי',
+  // not "your question": that is the question box's own name, and a second match breaks finding it by label
+  'Speak a question': 'דברו את השאלה',
+  'Listening…': 'מקשיב…',
+  'Speak': 'דבר',
+  'Learn what Flo can and cannot do.': 'למדו מה פלו יכולה ומה לא.',
+  'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.': 'הטיוטה נסגרה או שפג תוקפה. פתחו אותה שוב מ"טיוטות העוזר", או התחילו טיוטה חדשה.',
 } as const;
 
 export type AssistantString = keyof typeof hebrew;
@@ -219,7 +226,13 @@ const REFUSALS: Record<string, AssistantString> = {
   ASSISTANT_BUSY: 'The assistant is busy for this workspace. Try again in a moment.',
   ASSISTANT_MODEL_UNAVAILABLE: 'The assistant model is not configured. Questions the books answer directly still work.',
   ASSISTANT_LIMIT_REACHED: 'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.',
+  // Codex on #1163: an expired or closed draft is refused as SANDBOX_NOT_FOUND (src/server/commands/sandboxReview.ts,
+  // src/server/routes/sandboxRoutes.ts); there is no separate "expired" code
+  SANDBOX_NOT_FOUND: 'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.',
 };
+
+/** Refusals whose server wording says nothing the reader can act on: our next step is shown in English too. */
+const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND']);
 
 /**
  * What to say for a failure: a known refusal in the reader's language; in English, the server's own words
@@ -228,7 +241,7 @@ const REFUSALS: Record<string, AssistantString> = {
 export function assistantErrorText(err: unknown, t: AssistantText, language: UiLanguage, fallback: AssistantString): string {
   const code = err instanceof ServerCommandError ? (err.body as { code?: unknown } | undefined)?.code : undefined;
   const known = typeof code === 'string' ? REFUSALS[code] : undefined;
-  if (known && language === 'he') return t(known);
+  if (known && (language === 'he' || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
   if (err instanceof ServerCommandError) {
     const body = err.body as { message?: unknown; error?: unknown } | undefined;
     const said = typeof body?.message === 'string' ? body.message : typeof body?.error === 'string' ? body.error : '';
