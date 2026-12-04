@@ -155,7 +155,7 @@ function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, no
     const v = getLineDimension(l as Parameters<typeof getLineDimension>[0], undefined, filter.dimensionId)?.trim();
     return v && v !== 'Unassigned' ? key(v) : '';
   };
-  const groups = [...new Set(lines.map(valueOf))].sort();
+  const groups = [...new Set(lines.map(valueOf))].sort((a, b) => a.localeCompare(b));
   const sumFor = (field: 'net' | 'tax', g: string) => lines.reduce((total, l, i) => total + (valueOf(l) === g ? parts[i][field] : 0), 0);
   const covered = groups.map(g => lines.some(l => valueOf(l) === g && matches(l)));
   const netWeights = groups.map(g => sumFor('net', g));
