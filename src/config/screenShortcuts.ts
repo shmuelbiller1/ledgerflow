@@ -24,6 +24,9 @@ export const SCREEN_SHORTCUTS: ScreenShortcutGroup[] = [
     { keys: 'J / ↓', label: 'Move to the next guess' },
     { keys: 'K / ↑', label: 'Move to the previous guess' },
     { keys: 'A / Enter', label: 'Accept the focused guess and move on' },
+    { keys: 'C', label: 'Change the account of the focused guess' },
+    { keys: 'L', label: 'Set a label on the focused guess' },
+    { keys: 'R', label: 'Save the choice as a rule when the guess is accepted' },
   ] },
   { id: 'transaction-dialog', title: 'Transaction editor', shortcuts: [
     { keys: 'mod+Enter', label: 'Save the transaction' },

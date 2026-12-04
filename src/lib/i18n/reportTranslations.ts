@@ -348,6 +348,7 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.opening-balance-brought-forward', en: 'Opening Balance Brought Forward', he: 'יתרת פתיחה שהועברה' },
     { key: 'r.account-statement-3', en: 'Account Statement -', he: 'כרטסת חשבון -' },
     { key: 'r.tax-return', en: 'Tax return', he: 'דוח מס' },
+    { key: 'r.clear-the-label-to-file-this-return', en: 'Clear the label to file this return.', he: 'נקה את התוית כדי להגיש את הדוח הזה.' },
     { key: 'r.tax-on-sales-and-purchases-for-the-period-in', en: 'Tax on sales and purchases for the period, in', he: 'מס על מכירות ורכישות לתקופה, ב-' },
     { key: 'r.drafts-and-voided-documents-are-left-out', en: '. Drafts and voided documents are left out.', he: '. טיוטות ומסמכים מבוטלים אינם נכללים.' },
     { key: 'r.this-tax-return', en: 'this tax return', he: 'דוח מס זה' },

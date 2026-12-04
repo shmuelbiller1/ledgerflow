@@ -299,9 +299,9 @@ describe('the first-week checklist', () => {
 
   beforeEach(() => {
     setComponentWorkspace();
-    useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], truncatedCollections: {} });
+    useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
     useDataNeedsStore.setState({ loadedWorkspaceId: ws, failed: {} });
-    markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments');
+    markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments', 'bankLines');
     localStorage.clear();
   });
 
@@ -310,8 +310,8 @@ describe('the first-week checklist', () => {
     const region = screen.getByRole('region', { name: 'השבוע הראשון שלכם' });
     assert.equal(region.getAttribute('dir'), 'rtl');
     // the count is part of the Hebrew sentence, not digits stranded beside English words
-    assert.equal(screen.getByText('0 מתוך 5 שלבים הושלמו').textContent, '0 מתוך 5 שלבים הושלמו');
-    for (const action of ['פתיחת בנקים', 'פתיחת לקוחות', 'פתיחת מכירות', 'פתיחת תשלומים', 'פתיחת רווח והפסד']) {
+    assert.equal(screen.getByText('0 מתוך 6 שלבים הושלמו').textContent, '0 מתוך 6 שלבים הושלמו');
+    for (const action of ['פתיחת בנקים', 'פתיחת ייבוא בנק', 'פתיחת לקוחות', 'פתיחת מכירות', 'פתיחת תשלומים', 'פתיחת רווח והפסד']) {
       assert.ok(screen.getByRole('button', { name: action }), action);
     }
     const copy = visibleCopy(region);

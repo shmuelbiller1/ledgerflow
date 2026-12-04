@@ -12,7 +12,8 @@ test('N-1 first-week checklist fits desktop and mobile and records the report vi
 
   const checklist = page.getByRole('region', { name: 'Your first week' });
   await expect(checklist).toBeVisible();
-  await expect(checklist.getByRole('listitem')).toHaveCount(5);
+  // six steps: EU-A3 added "Import a bank statement" (#1160)
+  await expect(checklist.getByRole('listitem')).toHaveCount(6);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const button of await checklist.getByRole('button').all()) {

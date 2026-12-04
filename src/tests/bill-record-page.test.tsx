@@ -14,6 +14,8 @@ import { getSupabase } from '../lib/db/client';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeBill, makeCustomer, makePayment, makeVendor } from './fixtures';
 import { stubFetch } from './helpers/dom';
+import { moneyPattern } from './helpers/currencyExpectations';
+import { formatDate } from '../lib/utils';
 import type { Bill } from '../types';
 
 const realFetch = globalThis.fetch;
@@ -143,6 +145,58 @@ describe('BillRecordPage on the shared record shell', () => {
     useLedgerStore.setState({ bills: [currentBill({ status: 'draft', metadata: { expenseClaim: { ...claim, submittedBy: 'test-user' } } })] });
     mountRecord();
     assert.equal(screen.queryByRole('button', { name: 'Approve claim' }), null, 'accountants cannot approve their own claim');
+  });
+
+  test('N-12: a held bill says who asked, over which limit, and Hebrew says it too', () => {
+    const awaiting = { state: 'awaiting' as const, thresholdCents: 500000, requestedBy: 'u-sam', requestedAt: '2026-12-01T09:30:00Z' };
+    useLedgerStore.setState({
+      bills: [currentBill({ status: 'pending', metadata: { approval: awaiting } })],
+      auditLogs: [{ id: 'log-1', uid: 'u-sam', email: 'sam@acme.test', action: 'bill.create',
+        entityType: 'bill', entityId: 'bill-1', details: {}, timestamp: '2026-12-01T09:30:00Z' }],
+    });
+    mountRecord();
+    const on = formatDate('2026-12-01');
+    assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
+      new RegExp(`Waiting for approval: over the ${moneyPattern(500000)} limit, asked by sam@acme\\.test on ${on.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      'the hold says the limit, who asked and when — the name comes from the workspace audit trail');
+    assert.ok(screen.getByRole('navigation', { name: 'Record progress' }), 'the banner does not replace the record shell');
+
+    // the same record in Hebrew
+    act(() => { useUIStore.setState({ language: 'he' }); });
+    try {
+      assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
+        /ממתין לאישור: מעל מגבלת .* ביקש sam@acme\.test בתאריך/);
+    } finally {
+      act(() => { useUIStore.setState({ language: 'en' }); });
+    }
+  });
+
+  test('N-12: after a decision the bill says who approved or rejected it, and when the approver was the only one', () => {
+    const approved = { state: 'approved' as const, thresholdCents: 500000, requestedBy: 'u-sam',
+      requestedAt: '2026-12-01T09:30:00Z', decidedBy: 'test-user', decidedAt: '2026-12-02T11:00:00Z', selfApproved: true };
+    useLedgerStore.setState({
+      bills: [currentBill({ status: 'approved', metadata: { approval: approved } })],
+      auditLogs: [{ id: 'log-1', uid: 'u-sam', email: 'sam@acme.test', action: 'bill.create',
+        entityType: 'bill', entityId: 'bill-1', details: {}, timestamp: '2026-12-01T09:30:00Z' }],
+    });
+    mountRecord();
+    const on = formatDate('2026-12-02');
+    const escaped = on.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
+      new RegExp(`Approved by test@example\\.test on ${escaped} — approved their own: only approver`),
+      'the decision says who, when, and that the only approver approved their own');
+
+    // a rejection, by someone else, in English
+    const rejected = { state: 'rejected' as const, thresholdCents: 500000, requestedBy: 'u-sam',
+      requestedAt: '2026-12-01T09:30:00Z', decidedBy: 'u-sam', decidedAt: '2026-12-03T08:00:00Z' };
+    act(() => { useLedgerStore.setState({ bills: [currentBill({ status: 'rejected', metadata: { approval: rejected } })] }); });
+    assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
+      new RegExp(`Rejected by sam@acme\\.test on ${formatDate('2026-12-03').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  });
+
+  test('N-12: a bill with no approval record keeps the banner quiet', () => {
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-approval-notice'), null);
   });
 
   test('viewers can see the page and PDF, but no edit, void or payment controls', () => {
