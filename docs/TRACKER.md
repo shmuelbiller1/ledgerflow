@@ -316,7 +316,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
       - **The history** (W-02) names the delivery for each unit that left.
       - Tests: `deliveries.test.tsx` (the rules, the server against the database, the screens).
     - **Goods that came back (8 Oct):** on the order's Deliver dialog, "Came back" records units returned after a delivery: stock comes back in and the cost of goods is taken back at the cost the deliveries of that line booked ('delivery-return-auto', `returnDelivered` in `deliveryService.ts`, `POST /api/v1/inventory/deliveries/returns`), never more than was delivered and kept, safe to retry. Once goods came back, a delivery can no longer be undone whole (that would put them back twice). The money is a credit note, made apart. Tests in `deliveries.test.tsx`.
-    - **Still open:** deliveries from an invoice that came from no order.
+    - **An invoice from no order, done 5 Dec (AI #1, #1197):** with stock leaving with deliveries, an invoice made without an order has no order to deliver from, so it ships its own goods (books its cost, the server moves the stock); an invoice made from an order still books none. The server reads it from the invoice saved in the same request or the stored one, and refuses one it cannot read. An invoice converted from a plain quote (not an order) still books none in delivery mode (unchanged). Tests in `deliveries.test.tsx`, `delivery-orderless-invoice.test.ts`.
 
 # SECTION BG — COLLABORATION
 
