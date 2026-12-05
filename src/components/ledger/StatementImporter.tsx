@@ -301,6 +301,9 @@ export default function StatementImporter({
 
   const handleParse = async () => {
     if (!rawText.trim()) return;
+    // stale-async: as the file paths above, an answer for other books is not staged here
+    const parseFor = useAuthStore.getState().currentWorkspaceId;
+    const sameBooks = () => useAuthStore.getState().currentWorkspaceId === parseFor;
     setIsParsing(true);
     try {
       const labels = accounts.map(a => a.name);
@@ -309,9 +312,11 @@ export default function StatementImporter({
         processResults(results as unknown as StatementResult[]);
       } else {
         const fallbackResults = await aiService.parseStatement(rawText, businessContext, undefined, patternCache, labels);
+        if (!sameBooks()) return;
         processResults(fallbackResults as unknown as StatementResult[]);
       }
     } catch (error) {
+      if (!sameBooks()) return;
       // silent-catch: a failed read used to stop the spinner and say nothing, as if there was nothing to import
       toast.error('The statement could not be read', {
         description: `${error instanceof Error && error.message ? error.message : 'The reader did not answer'}. Nothing was imported; try again, or upload the bank's CSV, OFX or QIF file instead.`,

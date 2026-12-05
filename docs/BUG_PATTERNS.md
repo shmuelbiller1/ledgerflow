@@ -6,7 +6,7 @@
 | success-after-call | 6 |
 | unchecked-write | 1 |
 | write-in-loop | 6 |
-| stale-async | 9 |
+| stale-async | 8 |
 | silent-catch | 37 |
 | effect-before-write | 0 |
 
@@ -48,7 +48,6 @@
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
 - [ ] `silent-catch` src/stores/useUIStore.ts:453 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
-- [ ] `stale-async` src/components/ledger/StatementImporter.tsx:302 — handleParse
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser
