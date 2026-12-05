@@ -27,7 +27,8 @@ export interface Finding { kind: Kind; file: string; line: number; name: string;
 const ROOTS = ['src/components', 'src/hooks', 'src/stores', 'src/services', 'src/core'];
 const WRITE_METHOD = /^(POST|PUT|PATCH|DELETE)$/;
 const WRITE_NAME = /^(post|put|patch|del|apiPost|apiPut|apiDelete|handle[A-Z]\w*|add[A-Z]\w*|update[A-Z]\w*|save[A-Z]\w*|delete[A-Z]\w*|remove[A-Z]\w*|post[A-Z]\w*|create[A-Z]\w*|upsert\w*|bulk[A-Z]\w*|record[A-Z]\w*|import[A-Z]\w*|approve\w*|markAs\w*)$/;
-const GUARD = /cancel|abort|aborted|alive|mounted|stale|ignore|isCurrent|current(Request|Id|Workspace)|requestId|generation|latest|signal|seq\b|token\s*!==|workspaceId\s*!==|!==\s*workspaceId|stillSame|scoped/i;
+// a guard is often a small helper outside the function (`current()`, `sameScope()`, `inScope()`): a call to one counts
+const GUARD = /cancel|abort|aborted|alive|mounted|stale|ignore|isCurrent|current(Request|Id|Workspace)|\bcurrent\(\)|sameScope\(|inScope\(|requestId|generation|latest|signal|seq\b|token\s*!==|workspaceId\s*!==|!==\s*workspaceId|stillSame|scoped/i;
 const SUCCESS = /toast\.success\(|setSuccess\w*\(|toast\.info\(|onSuccess\??\.?\(|onSaved\??\.?\(/;
 
 function files(dir: string): string[] {
@@ -140,7 +141,8 @@ export function scan(root = process.cwd()): Finding[] {
         const firstAwait = text.indexOf('await ');
         if (firstAwait >= 0) {
           const after = text.slice(firstAwait);
-          const setsState = /\bset[A-Z]\w*\(|useLedgerStore\.setState\(|\.setState\(/.test(after);
+          // setTimeout / setInterval schedule work, they set no state
+          const setsState = /\bset(?!Timeout|Interval|Immediate)[A-Z]\w*\(|useLedgerStore\.setState\(|\.setState\(/.test(after);
           const loads = /\b(fetch|fetchWithAuth|getDocs|getDoc|\.get\(\)|loadCollection|load[A-Z]\w*|parse\w*|extract\w*|ai\w*)\(/.test(after);
           if (setsState && loads && !GUARD.test(text) && !SUCCESS.test(after.slice(0, 0))) {
             out.push({ kind: 'stale-async', file: rel(f), line: lineOf(sf, n), name: fnName(n) });

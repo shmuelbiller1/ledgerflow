@@ -6,7 +6,7 @@
 | success-after-call | 6 |
 | unchecked-write | 1 |
 | write-in-loop | 6 |
-| stale-async | 21 |
+| stale-async | 12 |
 | silent-catch | 37 |
 | effect-before-write | 0 |
 
@@ -48,10 +48,8 @@
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
 - [ ] `silent-catch` src/stores/useUIStore.ts:453 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
-- [ ] `stale-async` src/components/assets/MaintenanceLog.tsx:44 — save
 - [ ] `stale-async` src/components/banking/Banking.tsx:70 — handleSyncNow
 - [ ] `stale-async` src/components/forensics/Vault.tsx:171 — handleScanReceipt
-- [ ] `stale-async` src/components/hr/PayRunHistory.tsx:39 — downloadPayslip
 - [ ] `stale-async` src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap
 - [ ] `stale-async` src/components/ledger/StatementImporter.tsx:302 — handleParse
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
@@ -61,13 +59,6 @@
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig
-- [ ] `stale-async` src/components/reporting/CustomerTaxCertificatesView.tsx:44 — refresh
-- [ ] `stale-async` src/components/reporting/DiscountMismatchView.tsx:36 — refresh
-- [ ] `stale-async` src/components/reporting/PurchaseItemTrendsView.tsx:62 — load
-- [ ] `stale-async` src/components/reporting/VendorTaxRecordsView.tsx:27 — refresh
-- [ ] `stale-async` src/components/reporting/VendorWithholdingView.tsx:31 — refresh
-- [ ] `stale-async` src/components/sales/OrderDeliveryDialog.tsx:66 — openNote
-- [ ] `stale-async` src/services/documentDownloads.ts:86 — downloadDocumentsZip
 - [ ] `success-after-call` src/components/inventory/Inventory.tsx:217 — recordOpeningStock
 - [ ] `success-after-call` src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth
 - [ ] `success-after-call` src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth
