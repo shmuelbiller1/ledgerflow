@@ -13,6 +13,9 @@ export interface InvoiceLineDraft {
   accountId: string;
   taxRate?: number;
   unitCostCents?: number;
+  /** Q-03: the serials and lot this line's stock item went out with (record only). */
+  serialNumbers?: string[];
+  lotNumber?: string;
 }
 
 type ItemFields = Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitPriceCents' | 'unitCostCents' | 'itemType'>;
@@ -56,6 +59,7 @@ export function findInventoryItem<I extends ItemFields>(items: I[], text: string
  */
 export function setLineDescription<L extends InvoiceLineDraft>(line: L, text: string, items: ItemFields[], priceOf?: ItemPricer): L {
   const match = findInventoryItem(items, text);
-  if (match) return applyInventoryItem(line, match, priceOf);
-  return { ...line, description: text, itemId: undefined, unitCostCents: undefined };
+  const next = match ? applyInventoryItem(line, match, priceOf) : { ...line, description: text, itemId: undefined, unitCostCents: undefined };
+  // Q-03: serials and a lot belong to the item they were typed for; another item (or none) starts without them
+  return next.itemId === line.itemId ? next : { ...next, serialNumbers: undefined, lotNumber: undefined };
 }
