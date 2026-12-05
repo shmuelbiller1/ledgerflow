@@ -188,3 +188,25 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions')).length, 0, 'nothing was posted');
   });
 });
+
+describe('stale-async: a receipt is recorded only in the books it was opened in', () => {
+  beforeEach(() => {
+    const ws = setComponentWorkspace('owner');
+    useAuthStore.setState({ workspaces: [{ ...ws, currency: 'ILS' }, { ...ws, id: 'other-books', name: 'Other books' }] });
+    useLedgerStore.setState({ accounts: vaultAccounts, transactions: [] });
+    window.confirm = () => true;
+  });
+
+  test('changing books closes the scanned receipt, so it cannot be recorded in the new books', async () => {
+    const calls = stubVaultFetch([docRow('doc1', 'receipt.png', '2026-11-10T09:00:00.000Z')]);
+    render(<Vault />);
+    await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
+    await openReceipt();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Deep OCR Scan/ })); });
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })));
+    await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
+    // the detail panel closes (it animates out)
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null, 'the other books\' draft is gone'), { timeout: 3000 });
+    assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions') && c.method === 'POST').length, 0, 'nothing was recorded');
+  });
+});
