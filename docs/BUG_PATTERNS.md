@@ -6,7 +6,7 @@
 | success-after-call | 6 |
 | unchecked-write | 1 |
 | write-in-loop | 6 |
-| stale-async | 11 |
+| stale-async | 10 |
 | silent-catch | 37 |
 | effect-before-write | 0 |
 
@@ -49,7 +49,6 @@
 - [ ] `silent-catch` src/stores/useUIStore.ts:453 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
 - [ ] `stale-async` src/components/forensics/Vault.tsx:171 — handleScanReceipt
-- [ ] `stale-async` src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap
 - [ ] `stale-async` src/components/ledger/StatementImporter.tsx:302 — handleParse
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
