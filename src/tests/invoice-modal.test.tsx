@@ -228,6 +228,42 @@ describe('Invoice dialog', () => {
     assert.equal(saved.length, 1);
   });
 
+  test('a stock item line keeps the serials and lot typed for it; too many serials stop the save (Q-03)', async () => {
+    useLedgerStore.setState({ inventory: [{ id: 'pump', name: 'Pump', sku: 'P-1', unitPriceCents: 5000, unitCostCents: 3000, quantityAtHand: 9 } as never] });
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    assert.equal(screen.queryByLabelText('Serial numbers (optional)'), null, 'a free-text line has no serial field');
+    type(input('Item / Description'), 'Pump');
+    type(input('Qty'), '2');
+    type(input('Serial numbers (optional)'), 'SN-1, SN-2, SN-3');
+    assert.match(screen.getByText(/3 serial numbers for 2 units/).textContent || '', /raise the quantity/);
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    assert.equal(saved.length, 0, 'not saved while the serials outnumber the units');
+
+    type(input('Serial numbers (optional)'), 'SN-1, SN-2, ');
+    assert.equal(input('Serial numbers (optional)').value, 'SN-1, SN-2, ', 'the text stays as typed');
+    type(input('Lot (optional)'), 'LOT-7');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.deepEqual(saved[0].items?.map(i => [i.itemId, i.serialNumbers, i.lotNumber]), [['pump', ['SN-1', 'SN-2'], 'LOT-7']]);
+  });
+
+  test('another item on the line starts without the serials and lot of the first (Q-03)', () => {
+    useLedgerStore.setState({ inventory: [
+      { id: 'pump', name: 'Pump', unitPriceCents: 5000, quantityAtHand: 9 } as never,
+      { id: 'valve', name: 'Valve', unitPriceCents: 800, quantityAtHand: 4 } as never,
+    ] });
+    setup();
+    type(input('Item / Description'), 'Pump');
+    type(input('Serial numbers (optional)'), 'SN-1');
+    type(input('Lot (optional)'), 'LOT-7');
+    type(input('Item / Description'), 'Valve');
+    assert.equal(input('Serial numbers (optional)').value, '');
+    assert.equal(input('Lot (optional)').value, '');
+    type(input('Item / Description'), 'Consulting');
+    assert.equal(screen.queryByLabelText('Serial numbers (optional)'), null);
+  });
+
   test('closing with unsaved changes asks first; untouched, it just closes (I-07)', () => {
     let closed = 0;
     const asked: string[] = [];

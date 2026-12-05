@@ -23,6 +23,7 @@ import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem }
 import { BudgetLeft } from './BudgetLeft';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { LineLabels } from './LineLabels';
+import { LineSerialFields } from './LineSerialFields';
 
 interface LineBase {
   id: string;
@@ -570,6 +571,17 @@ return (<input
                 <Trash2 size={18} />
               </button>
             </div>
+
+            {invoice && isInvoiceLine(line) && line.itemId && (
+              <LineSerialFields
+                index={idx}
+                quantity={line.quantity}
+                serialNumbers={line.serialNumbers}
+                lotNumber={line.lotNumber}
+                errors={fieldErrors}
+                onChange={patch => updateAt(idx, current => ({ ...current, ...patch }) as T, line.id)}
+              />
+            )}
 
             {!invoice && inventoryItems.length > 0 && (
               <div className="col-span-12 flex flex-wrap items-end gap-3 text-xs">
