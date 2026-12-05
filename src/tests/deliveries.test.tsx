@@ -2,8 +2,9 @@
  * Deliveries (BF-08 step 2): an owner can choose that stock leaves with deliveries instead of with
  * the invoice. Then a delivery from an order lowers stock and books the cost of the units that left,
  * once (a retry changes nothing), never more than is left to deliver; undoing it puts them back; an
- * invoice books no cost (an invoice that shipped its goods before the switch keeps doing so when it
- * is edited); and going back to "the invoice" waits until no order is part-way.
+ * invoice made from an order books no cost (an invoice that shipped its goods before the switch keeps
+ * doing so when it is edited), while an invoice made without an order ships its own goods; and going
+ * back to "the invoice" waits until no order is part-way.
  * The database part runs when LF_TEST_DATABASE_URL is set.
  */
 import './helpers/dom';
@@ -248,6 +249,32 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal(note.headers.get('content-type'), 'application/pdf');
     assert.equal((await note.arrayBuffer()).byteLength > 500, true);
     assert.equal((await fetch(`${base}/api/v1/inventory/deliveries/dlv_zzzzzzzz99/note?workspaceId=${ws}&orderId=${orderId}`, { headers: { 'x-test-uid': 'view-1' } })).status, 404);
+  });
+
+  test('an invoice made without an order ships its own goods; one made from an order is still refused', async () => {
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.goodsLeaveWith, 'delivery');
+    const invoice = (id: string, metadata: Record<string, unknown>) => ({ workspaceId: ws, number: id, customerId: 'c1', status: 'pending', amountCents: 9000, currency: 'USD', metadata });
+    await db.collection('invoices').doc(`${ws}_own`).set(invoice('INV-OWN', {}));
+    await db.collection('invoices').doc(`${ws}_ordered`).set(invoice('INV-ORD', { convertedFromEstimateId: orderId }));
+    const before = await stock();
+    const own = await post([invoiceCogs('own', `${ws}_own`)]);
+    assert.equal(own.status, 200, JSON.stringify(own.body));
+    assert.equal(await stock(), before - 1, 'no order to deliver from: the invoice ships the chair');
+    const ordered = await post([invoiceCogs('ordered', `${ws}_ordered`)]);
+    assert.equal(ordered.status, 409, JSON.stringify(ordered.body));
+    assert.match(String(ordered.body.error), /invoice made from an order books no cost/);
+    assert.equal(await stock(), before - 1);
+    // the invoice saved in the same request is not stored yet: whether it came from an order is read from the save
+    const saving = (id: string, metadata: Record<string, unknown>) => commitAsServer(db, 'owner-1', {
+      workspaceId: ws, transactions: [invoiceCogs(id, `${ws}_${id}`)],
+      entityMutation: { collection: 'invoices', docId: `${ws}_${id}`, action: 'create', data: invoice(id, metadata) },
+    } as never);
+    const savedOwn = await saving('saved_own', {});
+    assert.equal(savedOwn.status, 200, JSON.stringify(savedOwn.body));
+    assert.equal(await stock(), before - 2);
+    const savedOrdered = await saving('saved_ordered', { convertedFromEstimateId: orderId });
+    assert.equal(savedOrdered.status, 409, JSON.stringify(savedOrdered.body));
+    assert.equal(await stock(), before - 2);
   });
 });
 
