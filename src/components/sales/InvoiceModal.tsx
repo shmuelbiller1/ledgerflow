@@ -29,6 +29,8 @@ import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLi
 import { attachmentProblem } from '../../lib/attachments';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { printElementById } from '../../lib/printRoot';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
+import type { SaveFailure } from '../../lib/saveRetry';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 
 interface InvoiceModalProps {
@@ -41,6 +43,10 @@ interface InvoiceModalProps {
   initialInvoice?: Partial<Invoice>;
   /** A sale receipt (K-03): paid on the spot; saved as an issued invoice with its payment recorded at once. */
   receipt?: boolean;
+  /** F-8: the last save that failed on the way out, offered again from this form. */
+  saveFailure?: SaveFailure | null;
+  onRetrySave?: () => void | Promise<unknown>;
+  onDismissSaveFailure?: () => void;
 }
 
 /** What a sale receipt adds to the saved invoice: where the money went and how (not stored on the invoice). */
@@ -65,7 +71,7 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
 const percentShown = (rate: number | undefined) => { const r = Number(rate) || 0; return r > 0 && r <= 1 ? Math.round(r * 100_000) / 1000 : r; };
 const percentStored = (pct: number) => (pct > 0 && pct <= 1 ? pct / 100 : pct);
 
-export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], accounts = [], initialInvoice, receipt = false }: InvoiceModalProps) {
+export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], accounts = [], initialInvoice, receipt = false, saveFailure, onRetrySave, onDismissSaveFailure }: InvoiceModalProps) {
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Ensure we have arrays even if props were passed as null
   // archived contacts aren't offered for new documents; one already on this document stays (I-22)
@@ -494,6 +500,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             fieldError={fieldError}
           />
         </form>
+        {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+        <div className="px-3 md:px-6 pt-2">
+          <SaveRetryBanner failure={saveFailure} onRetry={() => onRetrySave?.()} onDismiss={onDismissSaveFailure} />
+        </div>
         <div className="px-3 md:px-6"><CreditLimitRefusalPanel busy={isSubmitting} onIssueAnyway={reason => handleAction(null, lastStatus.current, { reason })} /></div>
         <InvoiceModalFooter
           invoice={invoice}

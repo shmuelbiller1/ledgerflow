@@ -18,6 +18,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { creditTaxFrom } from '../../lib/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { Labelled } from '../ui/Labelled';
@@ -55,7 +56,7 @@ export default function CreditNotesView() {
   const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors']);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
 
-  const { addEntity, updateEntity } = useEntityOperations();
+  const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const role = useCurrentRole();
   const canEdit = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const reasonSuggestions = suggestionsFrom([...creditNotes, ...vendorCredits], c => c.reason);
@@ -523,6 +524,16 @@ columns={[
                   {saving ? 'Saving…' : 'Save & Post'}
                 </button>
               </div>
+              {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+              <SaveRetryBanner
+                failure={lastSaveFailure}
+                onRetry={async () => {
+                  // F-8: the retry went through, so the form's job is done — close it like a saved save
+                  const saved = await retryLastSave();
+                  if (saved) setShowCreateModal(false);
+                }}
+                onDismiss={dismissSaveFailure}
+              />
             </form>
           </div>
         </div>

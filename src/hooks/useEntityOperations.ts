@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { useCallback, useRef, useState } from 'react';
 import { db } from '../firebase';
 import { useCurrentRole } from '../hooks/useCurrentRole';
 import { deliveryPhrase, preferredDelivery, sendsByEmail } from '../lib/delivery';
@@ -6,6 +7,8 @@ import { collection, doc } from '../lib/db/firestore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
 import { workspaceActor } from '../lib/guestActor';
+import { classifySaveFailure, type SaveFailure, type SaveOperation } from '../lib/saveRetry';
+import { reportError } from '../lib/utils';
 import {
   approvalForSave,
   holdsSending,
@@ -42,6 +45,21 @@ interface EntityInput {
   status?: string;
   forceSend?: boolean;
   lines?: { accountId?: string; accountName?: string }[];
+}
+
+/**
+ * F-8: the request identity of one save attempt. A create generates its document ID and idempotency
+ * key once; when the save fails on the way out and the form offers Retry, the retry reuses this
+ * identity, so the server deduplicates it against the original attempt instead of recording the
+ * document a second time.
+ */
+interface SaveAttemptIdentity {
+  id: string;
+  operationId: string;
+}
+
+function newSaveAttemptIdentity(id: string): SaveAttemptIdentity {
+  return { id, operationId: crypto.randomUUID().replaceAll('-', '') };
 }
 
 interface InvoiceForEmail {
@@ -160,12 +178,76 @@ export function useEntityOperations() {
     else toast.success(message);
   };
 
-  const addEntity = async <T extends object>(path: string, data: T & EntityInput, successMsg?: string) => {
+  /**
+   * F-8: the last save that failed on the way out (never reached the server). The form shows it
+   * and offers Retry; the retry re-sends the identical save, so nothing the person typed is lost
+   * and nothing is recorded twice. Only failures that are safe to resend are remembered.
+   */
+  const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
+  const retryRef = useRef<{ failure: SaveFailure; rerun: () => Promise<unknown> } | null>(null);
+
+  const recordSaveFailure = (
+    error: unknown,
+    operation: SaveOperation,
+    rerun: () => Promise<unknown>,
+    path?: string,
+    id?: string,
+  ): boolean => {
+    const failure = classifySaveFailure(error, operation, path, id);
+    if (!failure) return false;
+    retryRef.current = { failure, rerun };
+    setSaveFailure(failure);
+    return true;
+  };
+
+  /**
+   * F-8: re-send the saved save that failed. Resolves with the rerun's own result — the saved
+   * document for a create, true/false for an update or delete — or false when the retry failed
+   * again. Callers use the result (an invoice create needs its id to finish the save workflow).
+   */
+  const retryLastSave = useCallback(async (): Promise<unknown> => {
+    const attempt = retryRef.current;
+    if (!attempt) return false;
+    retryRef.current = null;
+    setSaveFailure(null);
+    try {
+      // The rerun reports its own outcome: updateEntity and deleteEntity return false when the
+      // save fails again (they do not throw), and addEntity re-throws. A resolved-but-unsuccessful
+      // rerun must not be reported as a saved save.
+      const result = await attempt.rerun();
+      if (result === false) return false;
+      return result;
+    } catch (error) {
+      // The retry failed too: keep the affordance with the newest failure (or drop it when the
+      // server has now answered with a refusal — retrying a refusal is not an option).
+      const failure = classifySaveFailure(error, attempt.failure.operation, attempt.failure.path, attempt.failure.id);
+      if (failure) {
+        retryRef.current = { failure, rerun: attempt.rerun };
+        setSaveFailure(failure);
+      }
+      return false;
+    }
+  }, []);
+
+  const dismissSaveFailure = useCallback(() => {
+    retryRef.current = null;
+    setSaveFailure(null);
+  }, []);
+
+  const addEntity = async <T extends object>(
+    path: string,
+    data: T & EntityInput,
+    successMsg?: string,
+    identity?: SaveAttemptIdentity,
+  ) => {
     if (!user || !currentWorkspaceId) return;
     const sampleSession = guestSession();
+    // F-8: the identity is minted once per attempt; a Retry reuses it, so the retry is the same
+    // request (same document ID, same idempotency key) instead of a second create.
+    const attempt = identity ?? newSaveAttemptIdentity(doc(collection(db, path)).id);
     try {
       assertCustomerHistoryServerManaged(path, data as Record<string, unknown>);
-      let docId = doc(collection(db, path)).id;
+      let docId = attempt.id;
       const finalData = {
         ...data,
         id: docId,
@@ -185,7 +267,7 @@ export function useEntityOperations() {
             postingDay: postingToday(),
             ...(override ? { creditLimitOverride: override } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
         if (finalData.customerId) void syncEntityBalance('customers', finalData.customerId, sampleSession);
@@ -194,7 +276,7 @@ export function useEntityOperations() {
           'bill.create',
           currentWorkspaceId,
           { bill: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (finalData.vendorId) void syncEntityBalance('vendors', finalData.vendorId, sampleSession);
       } else if (path === 'creditNotes') {
@@ -202,28 +284,28 @@ export function useEntityOperations() {
           'creditnote.create',
           currentWorkspaceId,
           { creditNote: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
         await runDocumentCommand(
           'vendorcredit.create',
           currentWorkspaceId,
           { vendorCredit: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers') {
         const customer = { ...data, id: docId, workspaceId: currentWorkspaceId } as Record<string, unknown>;
         delete customer.uid;
         delete customer.createdAt;
         delete customer.balanceCents;
-        await runDocumentCommand('customer.create', currentWorkspaceId, { customer }, { sampleSession, localRecord: finalData });
+        await runDocumentCommand('customer.create', currentWorkspaceId, { customer }, { sampleSession, localRecord: finalData, operationId: attempt.operationId });
       } else if (path === 'vendors') {
         const vendor = { ...data, id: docId, workspaceId: currentWorkspaceId } as Record<string, unknown>;
         delete vendor.uid;
         delete vendor.createdAt;
         delete vendor.updatedAt;
         delete vendor.balanceCents;
-        await runDocumentCommand('vendor.create', currentWorkspaceId, { vendor }, { sampleSession, localRecord: finalData });
+        await runDocumentCommand('vendor.create', currentWorkspaceId, { vendor }, { sampleSession, localRecord: finalData, operationId: attempt.operationId });
       } else if (path === 'transactions') {
         await runServerCommand({
           path: '/api/v1/transactions',
@@ -244,7 +326,7 @@ export function useEntityOperations() {
             ...(account.category ? { category: String(account.category) } : {}),
             ...(account.description ? { description: String(account.description) } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         const createdId = (created as { id?: unknown } | undefined)?.id;
         if (typeof createdId === 'string' && createdId) docId = createdId;
@@ -269,6 +351,17 @@ export function useEntityOperations() {
 
       return doc(db, path, docId);
     } catch (error) {
+      // F-8: a save that never reached the server keeps its input on the form and offers Retry.
+      // The retry re-sends the same request identity, so the server deduplicates it.
+      if (recordSaveFailure(error, 'create', () => addEntity(path, data, successMsg, attempt), path)) {
+        reportError(error, OperationType.CREATE, path, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        throw error;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.CREATE, path);
     }
   };
@@ -312,8 +405,16 @@ export function useEntityOperations() {
     }
   };
 
-  const updateEntity = async <T extends object>(path: string, id: string, updates: T & EntityInput, successMsg?: string) => {
+  const updateEntity = async <T extends object>(
+    path: string,
+    id: string,
+    updates: T & EntityInput,
+    successMsg?: string,
+    identity?: SaveAttemptIdentity,
+  ) => {
     const sampleSession = guestSession();
+    // F-8: a retry reuses this attempt's idempotency key, so it is the same request.
+    const attempt = identity ?? newSaveAttemptIdentity(id);
     try {
       const { forceSend, ...changes } = updates || {};
       const finalData = {
@@ -342,7 +443,7 @@ export function useEntityOperations() {
             postingDay: postingToday(),
             ...(override ? { creditLimitOverride: override } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
         for (const custId of new Set(
@@ -359,7 +460,7 @@ export function useEntityOperations() {
           'bill.update',
           currentWorkspaceId,
           { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         for (const vendId of new Set(
           [finalData.vendorId, existingBill.vendorId].filter((v): v is string => Boolean(v)),
@@ -372,7 +473,7 @@ export function useEntityOperations() {
           'creditnote.update',
           currentWorkspaceId,
           { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a vendor credit.');
@@ -380,7 +481,7 @@ export function useEntityOperations() {
           'vendorcredit.update',
           currentWorkspaceId,
           { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers' || path === 'vendors') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating this contact.');
@@ -389,7 +490,7 @@ export function useEntityOperations() {
           path === 'customers' ? 'customer.update' : 'vendor.update',
           currentWorkspaceId,
           { id, data },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'transactions' && currentWorkspaceId) {
         await runServerCommand({
@@ -409,30 +510,42 @@ export function useEntityOperations() {
       if (emailAfterSave) await sendInvoiceEmail(id, { ...(previousInvoice || {}), ...finalData });
       return true;
     } catch (error) {
+      // F-8: a save that never reached the server keeps its input on the form and offers Retry.
+      if (recordSaveFailure(error, 'update', () => updateEntity(path, id, updates, successMsg, attempt), path, id)) {
+        reportError(error, OperationType.UPDATE, `${path}/${id}`, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        return false;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.UPDATE, `${path}/${id}`);
       return false;
     }
   };
 
-  const deleteEntity = async (path: string, id: string, successMsg?: string) => {
+  const deleteEntity = async (path: string, id: string, successMsg?: string, identity?: SaveAttemptIdentity) => {
     const sampleSession = guestSession();
+    // F-8: a retry reuses this attempt's idempotency key, so it is the same request.
+    const attempt = identity ?? newSaveAttemptIdentity(id);
     try {
       if (path === 'invoices') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting an invoice.');
         const existingInvoice = await readSavedDocumentRecord<Invoice>('invoices', id);
-        await runDocumentCommand('invoice.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('invoice.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession, operationId: attempt.operationId });
         if (existingInvoice?.customerId) void syncEntityBalance('customers', existingInvoice.customerId, sampleSession);
       } else if (path === 'bills') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a bill.');
         const existingBill = await readSavedDocumentRecord<{ vendorId?: string }>('bills', id);
-        await runDocumentCommand('bill.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('bill.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession, operationId: attempt.operationId });
         if (existingBill?.vendorId) void syncEntityBalance('vendors', existingBill.vendorId, sampleSession);
       } else if (path === 'creditNotes') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a credit note.');
-        await runDocumentCommand('creditnote.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('creditnote.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'vendorCredits') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a vendor credit.');
-        await runDocumentCommand('vendorcredit.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('vendorcredit.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'transactions' && currentWorkspaceId) {
         await runServerCommand({
           path: `/api/v1/transactions/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(currentWorkspaceId)}`,
@@ -450,8 +563,20 @@ export function useEntityOperations() {
       }
 
       if (successMsg) announceSaved(successMsg, currentWorkspaceId);
+      return true;
     } catch (error) {
+      // F-8: a delete that never reached the server can be sent again from the same form.
+      if (recordSaveFailure(error, 'delete', () => deleteEntity(path, id, successMsg, attempt), path, id)) {
+        reportError(error, OperationType.DELETE, `${path}/${id}`, undefined, {
+          label: 'Retry',
+          onClick: () => {
+            void retryLastSave();
+          },
+        });
+        return false;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.DELETE, `${path}/${id}`);
+      return false;
     }
   };
 
@@ -462,5 +587,14 @@ export function useEntityOperations() {
     return result;
   };
 
-  return { addEntity, updateEntity, deleteEntity, sendInvoiceEmail, runCommand };
+  return {
+    addEntity,
+    updateEntity,
+    deleteEntity,
+    sendInvoiceEmail,
+    runCommand,
+    lastSaveFailure: saveFailure,
+    retryLastSave,
+    dismissSaveFailure,
+  };
 }
