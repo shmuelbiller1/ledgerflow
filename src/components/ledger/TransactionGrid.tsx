@@ -17,6 +17,7 @@ import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
 
 import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
+import { useOneAtATime } from '../../hooks/useOneAtATime';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerComputation } from '../../hooks/useLedgerComputation';
@@ -356,7 +357,10 @@ function useTransactionGridModel() {
     toast.success('Transactions exported');
   };
 
-  const handleBulkUpdate = useCallback(async (updates: Partial<Transaction>) => {
+  // PREV-1 (ISS-A rule): one bulk action at a time; its buttons are disabled while it saves
+  const { busy: bulkBusy, run: oneBulkAtATime } = useOneAtATime();
+
+  const handleBulkUpdate = useCallback((updates: Partial<Transaction>) => oneBulkAtATime(async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
     if (txActions?.handleBulkUpdate) {
@@ -368,9 +372,9 @@ function useTransactionGridModel() {
       else toast.error(`${saved} of ${ids.length} entries were updated; ${ids.length - saved} were not saved.`);
     }
     setSelectedIds(new Set());
-  }, [selectedIds, txActions, onUpdate]);
+  }), [selectedIds, txActions, onUpdate, oneBulkAtATime]);
 
-  const handleBulkSweep = useCallback(async () => {
+  const handleBulkSweep = useCallback(() => oneBulkAtATime(async () => {
     const loaderId = toast.loading('Initializing rule telemetry bulk resolution...');
 
     // Defer the heavy engine boot sequence to a task so UI repaints the toast first
@@ -419,7 +423,7 @@ function useTransactionGridModel() {
     } else {
       toast.info('No auto-resolvable patterns found. Try adjusting Rule Matching thresholds.', { id: loaderId });
     }
-  }, [transactionsWithBalance, onUpdate]);
+  }), [transactionsWithBalance, onUpdate, oneBulkAtATime]);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -510,7 +514,7 @@ function useTransactionGridModel() {
     return data.transactions[index]?.id || `idx-${index}`;
   }, []);
 
-  return { columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !safeTransactions.some(tx => tx.id === focusedTxId)), transactionHealth, transactionListCapped: isCollectionCapped(truncated, 'transactions'), editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
+  return { columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !safeTransactions.some(tx => tx.id === focusedTxId)), transactionHealth, transactionListCapped: isCollectionCapped(truncated, 'transactions'), editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
 }
 
 export type TransactionGridModel = ReturnType<typeof useTransactionGridModel>;
