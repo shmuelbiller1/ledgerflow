@@ -203,6 +203,34 @@ describe('Rules settings group interactions', () => {
     assert.equal((writes.at(-1)!.body.input?.data as Record<string, unknown>).priority, 0);
   });
 
+  it('I-22: a rule\'s name and the text it matches change in place; the other conditions stay; nothing left to match is refused', async () => {
+    durable = [rule('first', { condition: { descriptionContains: 'AWS', vendor: 'Amazon' } }), rule('only-text', { priority: 20 })];
+    useLedgerStore.setState({ autoRules: durable });
+    render(<RulesSettings />);
+    fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Name of rule first') }));
+    const name = screen.getByRole('combobox', { name: 'Name of rule first' });
+    fireEvent.change(name, { target: { value: '  Cloud hosting ' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    await screen.findByRole('button', { name: inlineEditName('Edit Name of rule Cloud hosting') });
+    assert.deepEqual(writes.at(-1)!.body.input, { id: 'first', data: { name: 'Cloud hosting' } });
+
+    fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Text rule Cloud hosting matches') }));
+    const text = screen.getByRole('combobox', { name: 'Text rule Cloud hosting matches' });
+    fireEvent.change(text, { target: { value: 'Amazon Web Services' } });
+    fireEvent.keyDown(text, { key: 'Enter' });
+    await waitFor(() => assert.deepEqual(durable.find(r => r.id === 'first')!.condition, { descriptionContains: 'Amazon Web Services', vendor: 'Amazon' }));
+    assert.deepEqual(writes.at(-1)!.body.input, { id: 'first', data: { condition: { descriptionContains: 'Amazon Web Services', vendor: 'Amazon' } } });
+
+    const before = writes.length;
+    fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Text rule only-text matches') }));
+    const only = screen.getByRole('combobox', { name: 'Text rule only-text matches' });
+    fireEvent.change(only, { target: { value: '' } });
+    fireEvent.keyDown(only, { key: 'Enter' });
+    await screen.findByText(/A rule needs something to match/);
+    assert.equal(writes.length, before, 'a rule left with no condition is not saved');
+    assert.deepEqual(durable.find(r => r.id === 'only-text')!.condition, { descriptionContains: 'AWS' });
+  });
+
   it('keeps paused individual switches and shows group-off state after reload', async () => {
     const view = render(<RulesSettings />);
     fireEvent.click(screen.getByRole('button', { name: /Enable group תוכנה \/ SaaS/ }));
@@ -275,6 +303,7 @@ describe('Rules settings group interactions', () => {
     setComponentWorkspace('viewer');
     render(<RulesSettings />);
     assert.equal(screen.queryByRole('button', { name: inlineEditName('Edit Priority of first') }), null);
+    assert.equal(screen.queryByRole('button', { name: inlineEditName('Edit Name of rule first') }), null);
     assert.equal((screen.getByRole('button', { name: /Enable group תוכנה \/ SaaS/ }) as HTMLButtonElement).disabled, true);
     fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }));
     assert.equal(Boolean(screen.queryByRole('dialog')), false);

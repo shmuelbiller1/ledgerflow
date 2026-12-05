@@ -11,6 +11,7 @@ import { aiService } from '../../../services/aiService';
 import { AutoRuleSchema } from '../../../schemas';
 import { useAutoRules } from '../../../hooks/useAutoRules';
 import { RulesSettingsView } from './RulesSettingsView';
+import { suggestionsFrom } from '../../../lib/inlineEdit';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -31,7 +32,7 @@ function useRulesSettingsModel() {
   const isGuest = useAuthStore(s => s.isGuest);
   const cachedRules = useLedgerStore(s => (s.autoRules || []) as AutoRule[]);
   const autoRules = useMemo(() => cachedRules.filter(rule => isGuest || rule.workspaceId === workspaceId), [cachedRules, workspaceId, isGuest]);
-  const { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, isUpdatingGroup, applyError } = useAutoRules();
+  const { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, setRuleText, isUpdatingGroup, applyError } = useAutoRules();
   const cachedTransactions = useLedgerStore(s => s.transactions);
   const transactions = useMemo(() => cachedTransactions.filter(tx => isGuest || tx.workspaceId === workspaceId), [cachedTransactions, workspaceId, isGuest]);
   useLedgerStore(s => s.setTransactions);
@@ -110,6 +111,9 @@ function useRulesSettingsModel() {
     return Array.from(set);
   }, [autoRules]);
 
+  // I-23: names and match texts the other rules use, offered while one is typed in place
+  const ruleNames = useMemo(() => suggestionsFrom(autoRules, r => r.name), [autoRules]);
+  const matchTexts = useMemo(() => suggestionsFrom([...autoRules.map(r => r.condition?.descriptionContains), ...transactions.map(t => t.payee)], v => v), [autoRules, transactions]);
   const filteredRules = useMemo(() => {
     return sortedRules.filter(r => {
       if (selectedGroup !== null) {
@@ -351,7 +355,7 @@ function useRulesSettingsModel() {
     }
   };
 
-  return { formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting };
+  return { formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting };
 }
 
 export type RulesSettingsModel = NonNullable<ReturnType<typeof useRulesSettingsModel>>;
