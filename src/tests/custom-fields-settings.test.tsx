@@ -97,6 +97,16 @@ describe('Settings → Custom fields', () => {
     assert.ok(screen.getByLabelText(inlineEditName('Edit Grade of Widget')));
   });
 
+  test('I-23: a text field suggests the values the other records of this kind hold; a number field does not', () => {
+    render(<CustomFieldsSettings />);
+    fireEvent.click(screen.getByLabelText(inlineEditName('Edit Region of Beta GmbH')));
+    const region = screen.getByLabelText('Region of Beta GmbH') as HTMLInputElement;
+    assert.deepEqual([...(region.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value')), ['North']);
+    fireEvent.keyDown(region, { key: 'Escape' });
+    fireEvent.click(screen.getByLabelText(inlineEditName('Edit Credit limit of Beta GmbH')));
+    assert.equal((screen.getByLabelText('Credit limit of Beta GmbH') as HTMLInputElement).list, null);
+  });
+
   test('a viewer reads the fields but cannot change them', () => {
     useAuthStore.setState({
       user: { uid: 'u9' } as never,
