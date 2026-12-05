@@ -4,6 +4,6 @@
   "unchecked-write": 1,
   "write-in-loop": 6,
   "stale-async": 21,
-  "silent-catch": 38,
+  "silent-catch": 37,
   "effect-before-write": 0
 }
