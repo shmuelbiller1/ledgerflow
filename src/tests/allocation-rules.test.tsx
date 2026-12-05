@@ -154,6 +154,21 @@ describe('On screen', () => {
     await waitFor(() => assert.ok(screen.getByText('Rent split', { selector: 'bdi' })));
   });
 
+  test('I-23: the text a rule matches suggests the vendors\' names, in place and in the new-rule form', async () => {
+    const ws = setComponentWorkspace('owner');
+    useAuthStore.setState({ workspaces: [{ ...ws, allocationRules: [rent], dimensions: [] }] });
+    useLedgerStore.setState({ accounts: [], dimensionNodes: [], vendors: [makeVendor({ id: 'v1', name: 'Landlord LLC' }), makeVendor({ id: 'v2', name: 'Telco' })] });
+    stubFetchWithBodies(200, { status: 'success', rules: [rent] });
+    render(<AllocationRulesSettings />);
+    const options = (input: HTMLInputElement) => [...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value')).sort();
+    await act(async () => { fireEvent.click(screen.getByTitle(`Click to edit text rule ${rent.name.toLowerCase()} matches`)); });
+    assert.deepEqual(options(screen.getByLabelText(`Text rule ${rent.name} matches`) as HTMLInputElement), ['Landlord LLC', 'Telco']);
+    fireEvent.keyDown(screen.getByLabelText(`Text rule ${rent.name} matches`), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'New split rule' }));
+    assert.deepEqual(options(screen.getByLabelText('Vendor or description contains') as HTMLInputElement), ['Landlord LLC', 'Telco']);
+    useLedgerStore.setState({ vendors: [] });
+  });
+
   test('a bookkeeper sees the rules but cannot change them', () => {
     const ws = setComponentWorkspace('bookkeeper');
     useAuthStore.setState({ workspaces: [{ ...ws, allocationRules: [rent] }] });
