@@ -7,7 +7,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import type { RulesSettingsModel } from './RulesSettings';
 import { inBackground } from '../../../lib/inBackground';
 
-export function RulesSettingsView({ formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting }: RulesSettingsModel) {
+export function RulesSettingsView({ formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting }: RulesSettingsModel) {
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6" id="rules-settings-view">
       {/* Header */}
@@ -249,7 +249,7 @@ columns={[
                         onChange={() => handleToggleActive(rule.id)}
                         className="rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-500 h-4 w-4 cursor-pointer"
                       />) },
-{ id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-neutral-900">{rule.name || rule.id}</div>
+{ id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-neutral-900"><InlineEdit label={`Name of rule ${rule.name || rule.id}`} value={rule.name || ''} display={rule.name || rule.id} canEdit={canEditRules} suggestions={ruleNames} className="min-h-11" inputClassName="min-h-11" validate={next => String(next).trim() ? null : 'Give the rule a name.'} onSave={next => setRuleText(rule.id, 'name', String(next))} /></div>
                       <div className="text-xs text-neutral-500 flex items-center gap-2 mt-0.5">
                         <span className="bg-neutral-100 px-1.5 py-0.5 rounded-sm border border-neutral-200">
                           {rule.groupName || 'General'}
@@ -264,7 +264,10 @@ columns={[
                         )}
                       </div></>) },
 { id: 'when-transaction-matches', header: "When Transaction Matches", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.condition.descriptionContains && (
-                        <div>Desc contains: <span className="font-semibold text-neutral-900">"{rule.condition.descriptionContains}"</span></div>
+                        <div>Desc contains: <InlineEdit label={`Text rule ${rule.name || rule.id} matches`} value={rule.condition.descriptionContains}
+                          display={<span className="font-semibold text-neutral-900">"{rule.condition.descriptionContains}"</span>} canEdit={canEditRules}
+                          suggestions={matchTexts} className="min-h-11" inputClassName="min-h-11"
+                          onSave={next => setRuleText(rule.id, 'descriptionContains', String(next))} /></div>
                       )}
                       {rule.condition.vendor && (
                         <div>Vendor: <span className="font-semibold text-neutral-900">"{rule.condition.vendor}"</span></div>
