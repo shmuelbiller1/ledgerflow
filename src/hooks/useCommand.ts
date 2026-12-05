@@ -123,9 +123,12 @@ export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandN
       const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId
         ? input.workspaceId
         : sessionWorkspaceId || undefined;
+      // PREV-1: one idempotency key per press, as `commandTransport` sends for the same route, so a request
+      // re-sent on the way (a proxy, a reconnect) is recorded once; the next press is a new intent and a new key.
       const answer = await runCommand<T>({
         path: entry.runPath,
         method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID().replaceAll('-', '') },
         body: workspaceId ? { workspaceId, input } : { input },
       });
       setResult(answer);
