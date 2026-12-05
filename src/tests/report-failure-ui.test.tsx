@@ -6,6 +6,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ProfitAndLossView from "../components/ledger/ProfitAndLossView";
 import TrialBalanceView from "../components/ledger/TrialBalanceView";
+import BalanceSheetView from "../components/ledger/BalanceSheetView";
+import CashFlowView from "../components/ledger/CashFlowView";
 import { formatCurrency } from "../lib/utils";
 import { withReportHarness } from "./helpers/reportHarness";
 
@@ -140,6 +142,62 @@ test(
               url.searchParams.get("workspaceId") === "component-workspace",
           ),
         );
+      },
+    );
+  },
+);
+
+test(
+  "BUG-02: balance sheet success then next-date failure removes old figures and server badge",
+  { timeout: 5000 },
+  async () => {
+    await withReportHarness(
+      (url) =>
+        url.searchParams.get("endDate") === "2026-05-31"
+          ? Response.json({
+              assets: { "Server cash": 98765 }, liabilities: {}, equity: { "Server capital": 98765 },
+              totalAssets: 98765, totalLiabilities: 0, totalEquity: 98765, netIncome: 0, totalClaims: 98765, isBalanced: true,
+            })
+          : new Response("{}", { status: 503 }),
+      async (requests) => {
+        const view = render(<BalanceSheetView accounts={[]} formatCurrency={formatCurrency} asOfDate="2026-05-31" />);
+        await waitFor(() => assert.ok(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length > 0));
+        assert.ok(screen.getByText(/Worked out by the server from every entry\./));
+        view.rerender(<BalanceSheetView accounts={[]} formatCurrency={formatCurrency} asOfDate="2026-06-30" />);
+        await waitFor(() => {
+          assert.equal(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length, 0);
+          assert.equal(screen.queryByText(/Worked out by the server/), null);
+        });
+        const dates = requests.map((url) => url.searchParams.get("endDate"));
+        assert.deepEqual(dates, ["2026-05-31", "2026-06-30"], "one request per date; no fetch/render loop");
+        assert.ok(requests.every((url) => url.searchParams.get("workspaceId") === "component-workspace"));
+      },
+    );
+  },
+);
+
+test(
+  "BUG-02: cash flow success then next-period failure removes old figures and server badge",
+  { timeout: 5000 },
+  async () => {
+    const section = (total: number) => ({ total, inflow: total, outflow: 0, items: total ? [{ name: "Server receipts", amount: total }] : [] });
+    await withReportHarness(
+      (url) =>
+        url.searchParams.get("startDate") === "2026-05-01"
+          ? Response.json({ operating: section(98765), investing: section(0), financing: section(0), netChange: 98765 })
+          : new Response("{}", { status: 503 }),
+      async (requests) => {
+        const view = render(<CashFlowView startDate="2026-05-01" endDate="2026-05-31" />);
+        await waitFor(() => assert.ok(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length > 0));
+        assert.ok(screen.getByText(/Worked out by the server from every entry\./));
+        view.rerender(<CashFlowView startDate="2026-06-01" endDate="2026-06-30" />);
+        await waitFor(() => {
+          assert.equal(screen.queryAllByText(moneyMatcher(expectedMoney(98765))).length, 0);
+          assert.equal(screen.queryByText(/Worked out by the server/), null);
+        });
+        const periods = requests.map((url) => `${url.searchParams.get("startDate")}..${url.searchParams.get("endDate")}`);
+        assert.deepEqual(periods, ["2026-05-01..2026-05-31", "2026-06-01..2026-06-30"], "one request per period; no fetch/render loop");
+        assert.ok(requests.every((url) => url.searchParams.get("workspaceId") === "component-workspace"));
       },
     );
   },
