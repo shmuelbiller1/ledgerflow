@@ -386,7 +386,16 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const taken = snaps.find((s) => s.exists);
       if (taken) throw new LedgerPostingError(409, `Transaction ${taken.id} already exists`);
     }
-    const stock = await prepareStockMoves(db, t, wsId, validatedTransactions);
+    // BF-08: where deliveries ship the goods, an invoice made from no order ships its own; the one
+    // saved here may not be stored yet, so whether it came from an order is read as DEP-1 reads it above
+    const savingInvoice = entityRef && entityMutation.collection === 'invoices' && entityMutation.action !== 'delete'
+      ? {
+        invoiceId: entityMutation.docId,
+        fromOrder: Boolean((entityMutation.data?.metadata as { convertedFromEstimateId?: unknown } | undefined)?.convertedFromEstimateId
+          ?? (existingEntity?.metadata as { convertedFromEstimateId?: unknown } | undefined)?.convertedFromEstimateId),
+      }
+      : undefined;
+    const stock = await prepareStockMoves(db, t, wsId, validatedTransactions, savingInvoice);
     const bankLineRefs = bankLines.map(b => db.collection('bankLines').doc(b.id));
     if (bankLineRefs.length > 0) {
       const takenLine = (await t.getAll(...bankLineRefs)).find((snap: { exists: boolean }) => snap.exists);

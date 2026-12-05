@@ -194,9 +194,11 @@ export async function postInvoiceLedger(
   }
 
   // 2.5 Cost of goods sold for lines that sell inventory items (the server moves the stock). Where
-  // deliveries ship the goods (BF-08 step 2) an invoice books none, unless it already shipped its
-  // goods before the workspace switched (an edit keeps that).
-  const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE);
+  // deliveries ship the goods (BF-08 step 2) an invoice made from an order books none, unless it
+  // already shipped its goods before the workspace switched (an edit keeps that). An invoice made
+  // from no order has no order to deliver from, so it ships its own goods.
+  const fromOrder = Boolean(invoiceData.metadata?.convertedFromEstimateId);
+  const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE);
   // M-21 step 2: the standard each existing sale line was already posted at. Reposting an invoice
   // reverses its old cost-of-goods entries and rebuilds them; a line whose standard has since changed
   // must keep the basis it was posted at, or the repost would reprice it and leave Inventory out of step.
