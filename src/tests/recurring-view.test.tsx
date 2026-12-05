@@ -59,3 +59,12 @@ test('a next date on or before the last run is refused; viewers only read', asyn
   render(<RecurringTransactionsView />);
   assert.equal(screen.queryByRole('button', { name: /^Edit / }), null);
 });
+
+test('I-23: a schedule\'s name suggests the names and payees the schedules use', async () => {
+  useLedgerStore.setState({ recurring: [rent, { ...rent, id: 'r2', description: 'Cloud hosting', payee: 'Hosting Co' }] });
+  render(<RecurringTransactionsView />);
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Name of schedule Office rent') }));
+  const input = screen.getByLabelText('Name of schedule Office rent') as HTMLInputElement;
+  const options = [...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value'));
+  for (const v of ['Cloud hosting', 'Hosting Co', 'Office rent']) assert.ok(options.includes(v), v);
+});
