@@ -8,6 +8,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "account.userecoverycode": "CommandInput_account_userecoverycode",
   "alerts.update": "CommandInput_alerts_update",
   "apikey.provision": "CommandInput_apikey_provision",
+  "apikey.rename": "CommandInput_apikey_rename",
   "apikey.revoke": "CommandInput_apikey_revoke",
   "apikey.revokepersonal": "CommandInput_apikey_revokepersonal",
   "asset.costaddition": "CommandInput_asset_costaddition",

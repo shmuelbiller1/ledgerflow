@@ -5,6 +5,7 @@ import { accountMakeRecoveryCodesCommand, accountSetNotificationEmailCommand, ac
 import { alertSettingsUpdateCommand } from '../alerts';
 import {
   apiKeyProvisionCommand,
+  apiKeyRenameCommand,
   apiKeyRevokeCommand,
   apiKeyRevokePersonalCommand,
   userAiKeyRemoveCommand,
@@ -174,6 +175,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   workspaceInviteCommand,
   workspaceScheduleDeletionCommand,
   apiKeyProvisionCommand,
+  apiKeyRenameCommand,
   apiKeyRevokeCommand,
   apiKeyRevokePersonalCommand,
   userAiKeySetCommand,

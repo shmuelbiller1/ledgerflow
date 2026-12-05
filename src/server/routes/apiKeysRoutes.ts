@@ -5,7 +5,7 @@ import express from "express";
 import { getDb } from "../db/firestore";
 import { openApiDocument } from "../openapi";
 import { executeCommand } from "../utils/commandExecutor";
-import { apiKeyProvisionCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";
+import { apiKeyProvisionCommand, apiKeyRenameCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";
 import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatcher";
 import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
@@ -70,6 +70,27 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
         // the role refusal this address always gave (the command's own wording is the generic one)
         if (outcome.code === 'ROLE_REQUIRED') return { status: 403, body: { status: "error", message: "Only an owner revokes this workspace's API keys." } };
         return { status: outcome.status, body: { status: "error", message: outcome.message } };
+      },
+    });
+  });
+
+  // I-22: rename a workspace key in place; the key's workspace is read from the key, the command checks the caller
+  app.patch("/api/v1/keys/:keyId", authenticate, async (req: express.Request, res: express.Response) => {
+    const keyId = String((req.params as Record<string, string>).keyId || '');
+    const keyDoc = await getDb().collection("apiKeys").doc(keyId).get();
+    const workspaceId = keyDoc.exists ? (keyDoc.data() || {}).workspaceId : undefined;
+    // a key made before keys belonged to a workspace has no owner role to check: it keeps its name
+    if (!workspaceId) return res.status(404).json({ status: "error", message: "API key not found." });
+    await executeCommand(req, res, {
+      definition: apiKeyRenameCommand,
+      workspaceId: String(workspaceId),
+      input: { workspaceId: String(workspaceId), keyId, name: (req.body as { name?: unknown } | undefined)?.name },
+      formatResponse: (outcome) => {
+        if (outcome.ok) {
+          const data = outcome.data as { keyId: string; name: string };
+          return { status: 200, body: { status: "success", key: { id: data.keyId, name: data.name } } };
+        }
+        return { status: outcome.status, body: { status: "error", message: outcome.message, ...(outcome.code ? { code: outcome.code } : {}) } };
       },
     });
   });

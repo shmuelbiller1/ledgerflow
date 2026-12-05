@@ -34,7 +34,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "noteLog": COMMAND_SCHEMA_PARTS.part84,
         "notes": COMMAND_SCHEMA_PARTS.part75,
         "importBatchId": COMMAND_SCHEMA_PARTS.part62,
-        "bankDetails": COMMAND_SCHEMA_PARTS.part263
+        "bankDetails": COMMAND_SCHEMA_PARTS.part264
       },
       "required": COMMAND_SCHEMA_PARTS.part3,
       "additionalProperties": false
