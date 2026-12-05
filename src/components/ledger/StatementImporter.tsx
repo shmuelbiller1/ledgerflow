@@ -312,7 +312,10 @@ export default function StatementImporter({
         processResults(fallbackResults as unknown as StatementResult[]);
       }
     } catch (error) {
-      console.error("Parsing error:", error);
+      // silent-catch: a failed read used to stop the spinner and say nothing, as if there was nothing to import
+      toast.error('The statement could not be read', {
+        description: `${error instanceof Error && error.message ? error.message : 'The reader did not answer'}. Nothing was imported; try again, or upload the bank's CSV, OFX or QIF file instead.`,
+      });
     } finally {
       setIsParsing(false);
     }

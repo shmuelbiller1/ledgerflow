@@ -324,3 +324,19 @@ for (const { currency } of currencyBookCases) {
     assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
   });
 }
+
+test('silent-catch: pasted text the reader cannot read says so, and nothing is imported', async t => {
+  const { toast } = await import('sonner');
+  const errors: Array<{ title: unknown; description?: string }> = [];
+  t.mock.method(toast, 'error', (title: unknown, options?: { description?: string }) => { errors.push({ title, description: options?.description }); return 'error'; });
+  aiService.parseStatement = async () => { aiCalls++; throw new Error('The AI service is unavailable'); };
+  let saved: unknown[] = [];
+  render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved = rows; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(document.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'qwerty zxcv' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })); });
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].title, 'The statement could not be read');
+  assert.match(errors[0].description || '', /The AI service is unavailable\. Nothing was imported/);
+  assert.equal(saved.length, 0);
+  assert.equal((screen.getByRole('button', { name: /Parse statement/ }) as HTMLButtonElement).disabled, false, 'the button is free for another try');
+});

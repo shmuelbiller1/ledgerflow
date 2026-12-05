@@ -7,7 +7,7 @@
 | unchecked-write | 1 |
 | write-in-loop | 6 |
 | stale-async | 21 |
-| silent-catch | 39 |
+| silent-catch | 38 |
 | effect-before-write | 0 |
 
 - [ ] `silent-catch` src/components/assets/MaintenanceLog.tsx:60 — save
@@ -23,7 +23,6 @@
 - [ ] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
 - [ ] `silent-catch` src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize
 - [ ] `silent-catch` src/components/ledger/StatementImporter.tsx:297 — saveColumnLayout
-- [ ] `silent-catch` src/components/ledger/StatementImporter.tsx:314 — handleParse
 - [ ] `silent-catch` src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave
 - [ ] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
 - [ ] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
