@@ -15,7 +15,7 @@ import type { useApiHubModel } from './useApiHubModel';
 import { inBackground } from '../../lib/inBackground';
 import { BRAND_NAME } from '../../config/brand';
 export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel> }) {
- const { overlayDialogProps, overlayTitleId, formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey } = model;
+ const { overlayDialogProps, overlayTitleId, formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
  // I-23: the names already given to keys, for a new name in the same style
  const keyNames = suggestionsFrom(publicKeys, k => k.name);
  // only an owner renames a key (the server checks the same)
@@ -84,7 +84,12 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                  <Shield aria-hidden="true" size={16} className="text-slate-450" />
                  Active Credentials ({publicKeys.length})
                </h3>
-               {publicKeys.length === 0 ? (
+               {keysError ? (
+                  <div role="alert" className="text-sm text-[var(--text)] p-6 border border-[var(--line)] rounded-[32px] text-center space-y-3">
+                    <p>The API keys could not be loaded: {keysError}. Nothing is shown rather than an empty list.</p>
+                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+                  </div>
+               ) : publicKeys.length === 0 ? (
                   <div className="text-sm text-[var(--muted)] italic p-6 border border-[var(--line)] bg-[var(--ink)]/50 rounded-[32px] text-center">
                     No active integration keys registered. Generate an API Key above to begin orchestrating external transactions and AI analyses.
                   </div>
