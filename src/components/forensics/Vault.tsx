@@ -64,14 +64,20 @@ export default function Vault() {
   const [selectedDoc, setSelectedDoc] = useState<CloudDocument | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [extractedData, setExtractedData] = useState<(Omit<import("../../lib/receiptIngestion").ParsedReceiptData, 'totalAmountCents'> & { totalAmountCents?: number; merchant?: string; description?: string; category?: string; confidence: number; needsReview?: string[] }) | null>(null);
+  // stale-async: the open document and its scanned draft belong to the books they were opened in, so
+  // changing books closes them (reset while rendering, React's pattern for state that follows a value)
+  const [docBooks, setDocBooks] = useState(workspaceId);
+  if (docBooks !== workspaceId) {
+    setDocBooks(workspaceId);
+    setSelectedDoc(null);
+    setExtractedData(null);
+  }
   const selectDoc = (doc: CloudDocument | null) => {
     setSelectedDoc(doc);
     setExtractedData(null);
   };
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => selectDoc(null), !!selectedDoc);
   const { setSafeTimeout } = useTimeout();
-  // stale-async: the open document and its scanned draft belong to the books they were opened in
-  useEffect(() => { setSelectedDoc(null); setExtractedData(null); }, [workspaceId]);
 
   useEffect(() => {
     if (!workspaceId || !uid) {
