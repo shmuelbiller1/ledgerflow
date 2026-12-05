@@ -141,6 +141,10 @@ test('I-23 listCompletions: completes the item being typed, keeps the others as 
   const pool = ['Wholesale', 'north', 'VIP'];
   assert.deepEqual(listCompletions('', pool), ['Wholesale', 'north', 'VIP']);
   assert.deepEqual(listCompletions('vip', pool), ['vip, Wholesale', 'vip, north'], 'a whole value is kept, not replaced');
-  assert.deepEqual(listCompletions('wholesale, no', pool), ['wholesale, north', 'wholesale, VIP'], 'the partial last item is completed');
+  assert.deepEqual(listCompletions('wholesale, no', pool), ['wholesale, north'], 'the partial last item is completed with what matches it');
   assert.deepEqual(listCompletions('a, b, ', pool), ['a, b, Wholesale', 'a, b, north', 'a, b, VIP'], 'after a comma, the next item');
+  // the part typed narrows before the limit: the 40th address is offered once its start is typed (Codex P2 on #1176)
+  const many = Array.from({ length: 40 }, (_, i) => `user${String(i).padStart(2, '0')}@example.com`);
+  assert.equal(listCompletions('', many).length, 30);
+  assert.deepEqual(listCompletions('a@b.co, user39', many), ['a@b.co, user39@example.com']);
 });

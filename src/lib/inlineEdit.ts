@@ -74,9 +74,15 @@ export function listCompletions(draft: string, pool: readonly string[], limit = 
   const typed = draft.split(',').map(t => t.trim());
   const last = typed[typed.length - 1] || '';
   const known = new Set(pool.map(t => t.toLocaleLowerCase()));
+  // the part being typed narrows the pool before the limit, so a value past the first `limit` is still offered
+  // once its start is typed (Codex P2 on #1176); a browser matches anywhere in the value, so this does too
+  const partial = known.has(last.toLocaleLowerCase()) ? '' : last.toLocaleLowerCase();
   if (!known.has(last.toLocaleLowerCase())) typed.pop();
   const kept = typed.filter(Boolean);
   const taken = new Set(kept.map(t => t.toLocaleLowerCase()));
   const before = kept.join(', ');
-  return pool.filter(t => !taken.has(t.toLocaleLowerCase())).slice(0, limit).map(t => (before ? `${before}, ${t}` : t));
+  return pool
+    .filter(t => !taken.has(t.toLocaleLowerCase()) && (!partial || t.toLocaleLowerCase().includes(partial)))
+    .slice(0, limit)
+    .map(t => (before ? `${before}, ${t}` : t));
 }

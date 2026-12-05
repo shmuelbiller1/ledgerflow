@@ -107,7 +107,7 @@ describe('contact page panel', () => {
     assert.deepEqual(options(), ['vip, wholesale', 'vip, north']);
     // as typed now, not as saved: vip removed, "no" being typed — completions keep "wholesale" and drop vip (Codex P2 on #1174)
     fireEvent.change(input, { target: { value: 'wholesale, no' } });
-    assert.deepEqual(options(), ['wholesale, north', 'wholesale, VIP'], 'each used once: alphabetical');
+    assert.deepEqual(options(), ['wholesale, north'], 'only what matches the part typed');
     useLedgerStore.setState({ customers: [], vendors: [] });
   });
 
