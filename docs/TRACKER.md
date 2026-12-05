@@ -520,7 +520,7 @@ Each is fixed with the acceptance test its section names. Server, posting, resto
 
 ## Audit of 18 Oct (audit/VERIFIED_BUG_REPORT.md) — AI #1 fixes these, each with the test the report names
 
-- [~] BUG-02 (18 Oct: P&L, balance sheet, trial balance and cash flow drop the server figures when a reload fails and ignore late answers (a request counter); existing report tests pass. Left: a screen test — rendering these views with a workspace set hangs the node test runner (also without the fix), see D-93) A failed report refetch leaves the previous period's server figures under the new date heading (P&L, balance sheet, trial balance, cash flow).
+- [x] BUG-02 (18 Oct: P&L, balance sheet, trial balance and cash flow drop the server figures when a reload fails and ignore late answers (a request counter). **Done 5 Dec:** screen tests for all four, success then a failed next period with no old figures or server note left — P&L and trial balance since D-93 (#166), balance sheet and cash flow #1189 (AI #1)) A failed report refetch leaves the previous period's server figures under the new date heading (P&L, balance sheet, trial balance, cash flow).
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 
