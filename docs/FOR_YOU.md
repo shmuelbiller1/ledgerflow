@@ -9,6 +9,17 @@ removed from this list.
 
 Last updated: 2026-12-04.
 
+## 5 Dec — two security alerts from Dependabot (default taken)
+
+GitHub opened two Dependabot alerts on 5 Dec. You only need to do something about the second, and doing nothing is fine.
+
+1. **#5, minimatch (low, development tools only):** fixed in PR #1184. Every 11.x copy now uses 11.0.10. The alert closes by itself once that PR is merged.
+2. **#4, glob ≤ 14.0.5 (moderate):** this matches glob 7.2.3, which comes in only through `exceljs`, the Excel export library (`archiver` and `rimraf` underneath it).
+   - glob 7 has no fixed version, and forcing glob 14 would break those libraries.
+   - The problem is a glob setting (an `ignore` pattern with braces in the folder path). Neither our code nor exceljs ever uses glob, so it can't be triggered here.
+   - **Default taken: leave the alert open.** It closes when exceljs moves past glob 7.
+   - **Your choice:** you can dismiss it in GitHub → Security → Dependabot → #4 → Dismiss → "Vulnerable code is not actually used".
+
 ## 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent)
 
 Done since: AI #3's **#1160** is merged (AI #1 finished its CI and review fixes), and **#1172** brought the
