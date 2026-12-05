@@ -59,6 +59,17 @@ describe('useCommand(name) is how a screen acts', () => {
     assert.deepEqual(JSON.parse(String(calls[0].init.body)), { workspaceId: WORKSPACE, input: { customer: { name: 'Acme' } } });
   });
 
+  test('PREV-1: each press carries its own idempotency key, so a request re-sent on the way is recorded once', async () => {
+    const calls = answers(200, { status: 'success', data: { id: 'c1' } });
+    const { result } = renderHook(() => useCommand('customer.create'));
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    const keys = calls.map(call => (call.init.headers as Record<string, string>)['Idempotency-Key']);
+    assert.equal(keys.length, 2);
+    assert.ok(keys.every(key => /^[0-9a-f]{32}$/.test(key)), 'a key on every request');
+    assert.notEqual(keys[0], keys[1], 'a second press is a new intent, with a new key');
+  });
+
   test('a refusal reads as the command’s own sentence and the next step it offers', async () => {
     // the manifest carries, per refusal code, what it means and what to do next; a dead end that only
     // says "that did not work" is the thing this replaces
