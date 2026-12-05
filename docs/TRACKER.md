@@ -151,7 +151,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION Q — CALCULATION ENGINES
 
-- [~] Q-03 Serial / lot tracking — **14 Oct (AI #3, A-33)**: lookup screen done — Reports → Serial & Lot Lookup (where a serial has been, one item's lots with dates and units, the same serial twice for one item, CSV). Recording serial/lot numbers on receipt and invoice lines stays open: one input in the reserved document forms (the line fields already survive the document schemas). *Browser-suite note (14 Oct, AI #3): the Playwright E2E Smoke Suite fails at its "Run Playwright E2E Tests" step on `main` and on PR #129 alike — pre-existing, needs its own look.*
+- [x] Q-03 Serial / lot tracking — **14 Oct (AI #3, A-33)**: lookup screen done — Reports → Serial & Lot Lookup (where a serial has been, one item's lots with dates and units, the same serial twice for one item, CSV). Recording serial/lot numbers: on goods receipts done (A-112/A-113, with lot expiry); **on invoice lines done 5 Dec (AI #1, #1195)**: an invoice line with a stock item has Serial numbers and Lot fields, kept on the line for the lookup (no stock, cost or posting change); more serials than units, a serial typed twice or a lot over 40 characters stops the save with the reason under the field; another item on the line drops them. Open: none for V1; a sale that checks a serial was received first is not built. *Browser-suite note (14 Oct, AI #3): the Playwright E2E Smoke Suite fails at its "Run Playwright E2E Tests" step on `main` and on PR #129 alike — pre-existing, needs its own look.*
 
 # SECTION R — PERIOD CLOSE WORKFLOW
 
