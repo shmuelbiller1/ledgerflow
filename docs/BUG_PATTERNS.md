@@ -6,7 +6,7 @@
 | success-after-call | 6 |
 | unchecked-write | 1 |
 | write-in-loop | 6 |
-| stale-async | 10 |
+| stale-async | 9 |
 | silent-catch | 37 |
 | effect-before-write | 0 |
 
@@ -16,7 +16,7 @@
 - [ ] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
 - [ ] `silent-catch` src/components/finance/CreditNotesView.tsx:92 — (anonymous)
 - [ ] `silent-catch` src/components/finance/PettyCashView.tsx:68 — writePreference
-- [ ] `silent-catch` src/components/forensics/Vault.tsx:296 — handleInjectTransaction
+- [ ] `silent-catch` src/components/forensics/Vault.tsx:312 — handleInjectTransaction
 - [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
 - [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
 - [ ] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
@@ -48,7 +48,6 @@
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
 - [ ] `silent-catch` src/stores/useUIStore.ts:453 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
-- [ ] `stale-async` src/components/forensics/Vault.tsx:171 — handleScanReceipt
 - [ ] `stale-async` src/components/ledger/StatementImporter.tsx:302 — handleParse
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
@@ -74,10 +73,10 @@
 - [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:175 — recordSpend
 - [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:197 — recordTopUp
 - [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:219 — recordCount
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:99 — handleFileUpload
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:171 — handleScanReceipt
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:216 — handleInjectTransaction
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:309 — handleDelete
+- [ ] `swallowing-action` src/components/forensics/Vault.tsx:107 — handleFileUpload
+- [ ] `swallowing-action` src/components/forensics/Vault.tsx:179 — handleScanReceipt
+- [ ] `swallowing-action` src/components/forensics/Vault.tsx:228 — handleInjectTransaction
+- [ ] `swallowing-action` src/components/forensics/Vault.tsx:325 — handleDelete
 - [ ] `swallowing-action` src/components/hr/DirectDepositDialog.tsx:47 — saveBank
 - [ ] `swallowing-action` src/components/hr/PayrollView.tsx:167 — handleSaveEmployee
 - [ ] `swallowing-action` src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger

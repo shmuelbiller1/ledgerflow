@@ -3,7 +3,7 @@
   "success-after-call": 6,
   "unchecked-write": 1,
   "write-in-loop": 6,
-  "stale-async": 10,
+  "stale-async": 9,
   "silent-catch": 37,
   "effect-before-write": 0
 }
