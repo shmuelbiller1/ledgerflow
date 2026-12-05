@@ -113,6 +113,13 @@ Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]
 3. Ready for the first tester: **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
    **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
 4. The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
+5. **CI-HANG (AI #1, 5 Dec) — a unit shard sometimes hangs silently until the job's 30-minute cancel.** Seen twice on 5 Dec:
+   "Unit tests on KWD books (3/3)" on `0f2130e` (#1180; the last file to report was party-detail-views) and "Unit tests in
+   America/Los_Angeles (1/3)" on `3de2931` (#1182; no output after 08:54:28, the Settings/shortcuts/status suite). Both passed
+   on one re-run, and the LA shard passes locally on the same commit in 3.3 minutes, so it is an intermittent open handle or
+   wait in some test file, not the PR. Make a hang name itself: give `test:shard` and `test:currency` a per-test
+   `--test-timeout` (generous, e.g. 120000) so a stuck test fails with its name instead of the job being cancelled, then fix
+   the test it names. Do not raise the job timeout, and do not skip the test.
 
 ### AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
