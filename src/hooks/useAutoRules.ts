@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { db } from '../firebase';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { localDelete, localSet, localUpdate, localUpdateMany } from '../lib/db/localStore';
-import { dryRunRules, ruleGroupName } from '../lib/rulesEngine';
+import { dryRunRules, hasEffectiveRuleCondition, ruleGroupName } from '../lib/rulesEngine';
 import { describeError } from '../lib/errorRemedies';
 import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
 import { useCurrentRole } from './useCurrentRole';
@@ -139,7 +139,7 @@ export function useAutoRules() {
       if (text) condition.descriptionContains = text;
       else delete condition.descriptionContains;
       // a rule with no condition left would match every transaction
-      if (!Object.values(condition).some(v => v !== undefined && v !== '' && v !== null)) throw new Error('A rule needs something to match: keep the text, or add another condition in the rule.');
+      if (!hasEffectiveRuleCondition(condition)) throw new Error('A rule needs something to match: keep the text, or add another condition in the rule.');
       patch = { condition };
     }
     if (isLocalSampleWorkspace(workspaceId)) await localUpdate('autoRules', ruleId, patch as never);

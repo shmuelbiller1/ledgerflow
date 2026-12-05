@@ -204,7 +204,7 @@ describe('Rules settings group interactions', () => {
   });
 
   it('I-22: a rule\'s name and the text it matches change in place; the other conditions stay; nothing left to match is refused', async () => {
-    durable = [rule('first', { condition: { descriptionContains: 'AWS', vendor: 'Amazon' } }), rule('only-text', { priority: 20 })];
+    durable = [rule('first', { condition: { descriptionContains: 'AWS', vendor: 'Amazon' } }), rule('only-text', { priority: 20, condition: { descriptionContains: 'AWS', amountThreshold: 0, vendor: '  ' } })];
     useLedgerStore.setState({ autoRules: durable });
     render(<RulesSettings />);
     fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Name of rule first') }));
@@ -228,7 +228,7 @@ describe('Rules settings group interactions', () => {
     fireEvent.keyDown(only, { key: 'Enter' });
     await screen.findByText(/A rule needs something to match/);
     assert.equal(writes.length, before, 'a rule left with no condition is not saved');
-    assert.deepEqual(durable.find(r => r.id === 'only-text')!.condition, { descriptionContains: 'AWS' });
+    assert.deepEqual(durable.find(r => r.id === 'only-text')!.condition, { descriptionContains: 'AWS', amountThreshold: 0, vendor: '  ' }, 'a zero amount and blank vendor limit nothing, as the rules engine reads them');
   });
 
   it('keeps paused individual switches and shows group-off state after reload', async () => {
@@ -308,5 +308,16 @@ describe('Rules settings group interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }));
     assert.equal(Boolean(screen.queryByRole('dialog')), false);
     assert.equal(writes.length, 0);
+  });
+});
+
+describe('I-22: what counts as a condition follows the rules engine', () => {
+  it('blank text, zero amounts and an empty date range limit nothing; any real test does', async () => {
+    const { hasEffectiveRuleCondition } = await import('../lib/rulesEngine');
+    assert.equal(hasEffectiveRuleCondition(undefined), false);
+    assert.equal(hasEffectiveRuleCondition({ amountThreshold: 0, exactAmount: -1, minAmountCents: 0, vendor: ' ', dateRange: { start: '', end: '' } }), false);
+    for (const cond of [{ vendor: 'Amazon' }, { amountThreshold: 5 }, { maxAmountCents: 100 }, { dateRange: { start: '2026-01-01', end: '' } }, { descriptionStartsWith: 'AWS' }]) {
+      assert.equal(hasEffectiveRuleCondition(cond), true, JSON.stringify(cond));
+    }
   });
 });
