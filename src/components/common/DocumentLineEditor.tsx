@@ -578,7 +578,6 @@ return (<input
                 quantity={line.quantity}
                 serialNumbers={line.serialNumbers}
                 lotNumber={line.lotNumber}
-                errors={fieldErrors}
                 onChange={patch => updateAt(idx, current => ({ ...current, ...patch }) as T, line.id)}
               />
             )}

@@ -7,7 +7,6 @@ interface LineSerialFieldsProps {
   quantity: number;
   serialNumbers?: string[];
   lotNumber?: string;
-  errors: Record<string, string>;
   onChange: (patch: { serialNumbers?: string[]; lotNumber?: string }) => void;
 }
 
@@ -16,9 +15,10 @@ const joined = (serials: string[]) => serials.join(', ');
 /**
  * Q-03: the serial numbers and lot an invoice line's stock item went out with. Recorded on the line
  * for Reports → Serial & Lot Lookup; no stock, cost or posting changes. A problem is set as the
- * field's own validity, so the invoice form refuses to save and says why under the field.
+ * field's own validity, so the invoice form refuses to save. The message shown is always the live
+ * check, never the one the form kept at its last save attempt: raising the quantity clears it.
  */
-export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, errors, onChange }: LineSerialFieldsProps) {
+export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, onChange }: LineSerialFieldsProps) {
   const serialId = `inv-item-serials-${index}`;
   const lotId = `inv-item-lot-${index}`;
   const current = joined(lineSerials({ serialNumbers }));
@@ -34,9 +34,8 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, er
   useEffect(() => { serialRef.current?.setCustomValidity(serialProblem || ''); }, [serialProblem]);
   useEffect(() => { lotRef.current?.setCustomValidity(lotIssue || ''); }, [lotIssue]);
 
-  const shownError = (id: string, problem: string | null) => errors[id] || problem;
-  const serialError = shownError(serialId, serialProblem);
-  const lotError = shownError(lotId, lotIssue);
+  const serialError = serialProblem;
+  const lotError = lotIssue;
 
   return (
     <div className="col-span-12 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

@@ -239,6 +239,10 @@ describe('Invoice dialog', () => {
     assert.match(screen.getByText(/3 serial numbers for 2 units/).textContent || '', /raise the quantity/);
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     assert.equal(saved.length, 0, 'not saved while the serials outnumber the units');
+    type(input('Qty'), '3');
+    assert.equal(screen.queryByText(/serial numbers? for/), null, 'raising the quantity clears the message');
+    assert.equal(input('Serial numbers (optional)').getAttribute('aria-invalid'), 'false');
+    type(input('Qty'), '2');
 
     type(input('Serial numbers (optional)'), 'SN-1, SN-2, ');
     assert.equal(input('Serial numbers (optional)').value, 'SN-1, SN-2, ', 'the text stays as typed');
