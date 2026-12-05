@@ -7,7 +7,7 @@
 | unchecked-write | 1 |
 | write-in-loop | 6 |
 | stale-async | 21 |
-| silent-catch | 38 |
+| silent-catch | 37 |
 | effect-before-write | 0 |
 
 - [ ] `silent-catch` src/components/assets/MaintenanceLog.tsx:60 — save
@@ -16,7 +16,6 @@
 - [ ] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
 - [ ] `silent-catch` src/components/finance/CreditNotesView.tsx:92 — (anonymous)
 - [ ] `silent-catch` src/components/finance/PettyCashView.tsx:68 — writePreference
-- [ ] `silent-catch` src/components/finance/TaxManager.tsx:231 — (anonymous)
 - [ ] `silent-catch` src/components/forensics/Vault.tsx:296 — handleInjectTransaction
 - [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
 - [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
