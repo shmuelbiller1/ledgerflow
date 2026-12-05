@@ -80,6 +80,8 @@ export default function Banking() {
         body: JSON.stringify({ workspaceId, accountId })
       });
       const data = await res.json();
+      // stale-async: a sync answered after the books changed belongs to the other books; say nothing here
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setNeedsReconnect(Array.isArray(data.needsReconnect) ? data.needsReconnect : []);
       if (res.ok && Array.isArray(data.failed) && data.failed.length > 0) toast.warning(`${data.failed.length} bank connection(s) could not be synced: see Connected banks for why.`);
       const busy = res.ok && Array.isArray(data.busy) ? data.busy.length : 0;
@@ -93,6 +95,7 @@ export default function Banking() {
         toast.error(`Bank feed error: ${data.error || data.message || 'Failed to sync with institution.'}`);
       }
     } catch (err) {
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       console.error('Error syncing bank feed:', err);
       toast.error(`Unable to sync bank feed for ${accountName}`);
     } finally {
