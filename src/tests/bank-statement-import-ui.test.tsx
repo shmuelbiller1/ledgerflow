@@ -340,3 +340,16 @@ test('silent-catch: pasted text the reader cannot read says so, and nothing is i
   assert.equal(saved.length, 0);
   assert.equal((screen.getByRole('button', { name: /Parse statement/ }) as HTMLButtonElement).disabled, false, 'the button is free for another try');
 });
+
+test('stale-async: pasted text read after the books changed is not staged in the new books', async () => {
+  let answer: ((rows: unknown[]) => void) | undefined;
+  aiService.parseStatement = (() => new Promise(resolve => { answer = resolve as (rows: unknown[]) => void; })) as typeof aiService.parseStatement;
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(document.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'qwerty zxcv' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })); });
+  assert.ok(answer, 'the reader was asked');
+  act(() => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
+  await act(async () => { answer!([{ date: '2026-11-01', description: 'Other books coffee', amount: -4.5 }]); });
+  assert.equal(screen.queryByText(/Other books coffee/), null, 'the other books\' lines are not staged');
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }), 'the importer is still on the input step');
+});
