@@ -9,6 +9,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "account.userecoverycode",
   "alerts.update",
   "apikey.provision",
+  "apikey.rename",
   "apikey.revoke",
   "apikey.revokepersonal",
   "asset.costaddition",

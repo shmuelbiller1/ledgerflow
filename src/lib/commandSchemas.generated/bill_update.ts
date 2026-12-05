@@ -21,7 +21,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "issueDate": COMMAND_SCHEMA_PARTS.part26,
         "date": COMMAND_SCHEMA_PARTS.part26,
         "dueDate": COMMAND_SCHEMA_PARTS.part26,
-        "status": COMMAND_SCHEMA_PARTS.part220,
+        "status": COMMAND_SCHEMA_PARTS.part221,
         "tags": COMMAND_SCHEMA_PARTS.part83,
         "metadata": COMMAND_SCHEMA_PARTS.part162,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
@@ -45,7 +45,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part159,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part62,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part176,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part276,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part277,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part29
       }
     },

@@ -1212,7 +1212,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.provision#1",
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1420,7 +1420,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
