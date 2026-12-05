@@ -2,7 +2,7 @@
   "swallowing-action": 91,
   "success-after-call": 6,
   "unchecked-write": 1,
-  "write-in-loop": 6,
+  "write-in-loop": 5,
   "stale-async": 8,
   "silent-catch": 37,
   "effect-before-write": 0

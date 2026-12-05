@@ -5,7 +5,7 @@
 | swallowing-action | 91 |
 | success-after-call | 6 |
 | unchecked-write | 1 |
-| write-in-loop | 6 |
+| write-in-loop | 5 |
 | stale-async | 8 |
 | silent-catch | 37 |
 | effect-before-write | 0 |
@@ -153,9 +153,8 @@
 - [ ] `swallowing-action` src/hooks/useEntityOperations.ts:127 — recordLearnedPattern
 - [ ] `swallowing-action` src/hooks/useEntityOperations.ts:417 — deleteEntity
 - [ ] `unchecked-write` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
-- [ ] `write-in-loop` src/components/assets/FixedAssetsView.tsx:88 — updateEntity
 - [ ] `write-in-loop` src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity
-- [ ] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:498 — addEntity
+- [ ] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:501 — addEntity
 - [ ] `write-in-loop` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
 - [ ] `write-in-loop` src/services/bulkDocumentActions.ts:33 — post
 - [ ] `write-in-loop` src/services/bulkDocumentActions.ts:63 — post
