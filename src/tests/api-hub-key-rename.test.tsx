@@ -74,3 +74,29 @@ test('I-22: a refused rename throws, so the box stays open with the server\'s re
   const { result } = renderHook(() => useApiHubModel());
   await assert.rejects(async () => { await act(async () => { await result.current.renameKey(key.id, 'New'); }); }, /Only an owner/);
 });
+
+test('silent-catch: keys that could not be loaded say so with a retry, never "no active keys"', async t => {
+  setComponentWorkspace('owner');
+  t.mock.method(globalThis, 'fetch', async () => new Response('[]', { status: 200 }));
+  const { result } = renderHook(() => useApiHubModel());
+  let retried = 0;
+  render(<ApiHubKeys model={{ ...result.current, publicKeys: [], keysError: 'Network down', loadWorkspaceKeys: async () => { retried += 1; } }} />);
+  assert.match(screen.getByRole('alert').textContent || '', /could not be loaded: Network down/);
+  assert.equal(screen.queryByText(/No active integration keys/), null);
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await waitFor(() => assert.equal(retried, 1));
+});
+
+test('silent-catch: a failed read of the keys or the request log is kept as an error, not dropped', async t => {
+  setComponentWorkspace('owner');
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/rest/v1/apiKeys')) return new Response(JSON.stringify({ message: 'keys table unavailable' }), { status: 503 });
+    if (url.startsWith('/api/v1/logs')) return new Response(JSON.stringify({ status: 'error', message: 'Log store unavailable' }), { status: 503 });
+    return new Response('[]', { status: 200 });
+  });
+  const { result } = renderHook(() => useApiHubModel());
+  await act(async () => { await result.current.loadWorkspaceKeys(); await result.current.fetchLogs(); });
+  assert.ok(result.current.keysError, 'the keys error is kept');
+  assert.match(result.current.logsError || '', /Log store unavailable/);
+});

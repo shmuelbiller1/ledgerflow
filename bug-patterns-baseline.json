@@ -1,9 +1,9 @@
 {
-  "swallowing-action": 96,
-  "success-after-call": 12,
-  "unchecked-write": 2,
-  "write-in-loop": 13,
-  "stale-async": 81,
-  "silent-catch": 54,
+  "swallowing-action": 91,
+  "success-after-call": 6,
+  "unchecked-write": 1,
+  "write-in-loop": 6,
+  "stale-async": 21,
+  "silent-catch": 39,
   "effect-before-write": 0
 }
