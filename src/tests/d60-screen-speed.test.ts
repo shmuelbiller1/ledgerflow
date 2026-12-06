@@ -57,4 +57,12 @@ describe('D-60 screen speed budgets', () => {
     assert.match(spec, /screenSpeedReport\(/);
     assert.doesNotMatch(spec, /toBeLessThan(OrEqual)?\(screen\.budgetMs/, 'a budget is a warning, not an assertion');
   });
+
+  it('the time is taken inside the page when the heading shows, not when the runner asks for the clock', () => {
+    const spec = fs.readFileSync('e2e/screen-speed.spec.ts', 'utf8');
+    assert.match(spec, /addInitScript\(/, 'set up on every fresh document');
+    assert.match(spec, /new MutationObserver\(look\)/);
+    assert.match(spec, /__screenHeadingAt = performance\.now\(\)/);
+    assert.doesNotMatch(spec, /evaluate\(\(\) => performance\.now\(\)\)/, 'reading the clock after the visibility poll adds its delay');
+  });
 });
