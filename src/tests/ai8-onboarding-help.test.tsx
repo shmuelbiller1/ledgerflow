@@ -34,6 +34,7 @@ import FirstMonthOnboardingHub from '../components/support/FirstMonthOnboardingH
 import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';
 import HelpGuideView from '../components/support/HelpGuideView';
 import ScreenHelpHeader, { ScreenHelpDialog } from '../components/support/ScreenHelpHeader';
+import { currentScreenHelp } from '../lib/screenHelpIndex';
 import ReleaseNotes from '../components/support/ReleaseNotes';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -309,6 +310,24 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     fireEvent.click(screen.getByRole('button', { name: 'Help for Sales' }));
     const dialog = screen.getByRole('dialog');
     assert.ok(within(dialog).getByText('Share the read-only customer invoice portal'));
+  });
+
+  test('G-10: every article appears in its declared screen help in both languages', () => {
+    for (const language of ['en', 'he'] as const) {
+      useUIStore.setState({ language });
+      for (const tab of new Set(HOW_TO_ARTICLES.map(article => article.screenId))) {
+        const entry = currentScreenHelp(tab, 'pnl', 'export', '');
+        assert.ok(entry, `registered help for ${tab}`);
+        render(<ScreenHelpDialog entry={entry} activeTab={tab} onClose={() => {}} />);
+        const dialog = screen.getByRole('dialog');
+        for (const article of HOW_TO_ARTICLES.filter(item => item.screenId === tab)) {
+          const title = language === 'he' ? article.titleHe : article.titleEn;
+          assert.ok(within(dialog).getByText(title), `${article.id} linked from ${tab} in ${language}`);
+        }
+        cleanup();
+      }
+    }
+    useUIStore.setState({ language: 'en' });
   });
 
   test('ScreenHelpDialog keeps Close help first and Open Help & Guide last for focus wrap', () => {
