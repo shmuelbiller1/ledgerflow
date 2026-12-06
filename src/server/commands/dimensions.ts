@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { consigneeLocationHoldings } from '../../lib/consignmentStock';
+import type { StockMove } from '../../lib/stockMoves';
+import type { DimensionNode } from '../../types';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -16,6 +19,11 @@ import type { CommandContext, CommandDefinition } from './types';
 const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const text = (max: number) => z.string().trim().max(max);
 
+const consigneeMarkSchema = z.object({
+  kind: z.literal('at-customer'),
+  customerId: idSchema,
+}).strict();
+
 /** One value under a label. Append-only: a value is archived, never removed, so its code is not reused. */
 const nodeSchema = z.object({
   id: idSchema,
@@ -24,6 +32,7 @@ const nodeSchema = z.object({
   aliases: z.array(text(300)).max(50).optional(),
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
+  consignment: consigneeMarkSchema.nullable().optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -55,6 +64,7 @@ export const dimensionNodeInput = z.object({
     aliases: z.array(text(300)).max(50).optional(),
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
+    consignment: consigneeMarkSchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),
@@ -84,32 +94,99 @@ function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, work
   }
 }
 
+type StockCache = { nodes?: DimensionNode[]; moves?: StockMove[] };
+
+async function checkConsignee(
+  ctx: CommandContext,
+  tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
+  dimensionId: string,
+  nodeId: string,
+  cur: Record<string, unknown> | undefined,
+  nextMark: z.output<typeof consigneeMarkSchema> | null | undefined,
+  nextStatus: 'active' | 'archived' | undefined,
+  cache?: StockCache,
+) {
+  if (nextMark) {
+    if (dimensionId !== 'location') {
+      throw new CommandRefusal('Only a Location label value can be marked as a consignee location.', 400, 'INVALID_INPUT');
+    }
+    const cust = await tx.get(ctx.db.collection('customers').doc(nextMark.customerId));
+    if (!cust.exists || cust.data()?.workspaceId !== ctx.workspaceId) {
+      throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+    }
+  }
+  const prev = cur?.consignment as { kind?: string; customerId?: string } | null | undefined;
+  const was = prev?.kind === 'at-customer' && Boolean(prev.customerId);
+  const archiving = nextStatus === 'archived' && cur?.status !== 'archived';
+  const dropping = was && (nextMark === null || (nextMark !== undefined && nextMark.customerId !== prev?.customerId));
+  if (was && (archiving || dropping)) {
+    if (!cache?.nodes || !cache.moves) {
+      const [ns, ms] = await Promise.all([
+        tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
+        tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
+      ]);
+      const nodes = ns.docs.map(d => d.data() as unknown as DimensionNode);
+      const moves = ms.docs.map(d => d.data() as unknown as StockMove);
+      cache = cache ? Object.assign(cache, { nodes, moves }) : { nodes, moves };
+    }
+    const nodes = cur && !cache.nodes!.some(n => n.id === nodeId)
+      ? [...cache.nodes!, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
+      : cache.nodes!;
+    const held = consigneeLocationHoldings(nodeId, cache.moves!, nodes);
+    if (held > 0) {
+      throw new CommandRefusal(
+        `Move or invoice the remaining ${held} unit(s) out of consignee location ${nodeId} before archiving or reassigning it.`,
+        409,
+        'CONFLICT',
+      );
+    }
+  }
+}
+
+async function saveNodeBatch(
+  ctx: CommandContext,
+  tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
+  nodes: Array<z.output<typeof nodeSchema>>,
+  createOnly?: boolean,
+) {
+  const byId = new Map<string, z.output<typeof nodeSchema>>();
+  for (const n of nodes) byId.set(nodeRowId(ctx.workspaceId, n.dimensionId, n.id), n);
+  const entries = [...byId.entries()];
+  const snaps = await Promise.all(entries.map(([id]) => tx.get(ctx.db.collection('dimensionNodes').doc(id))));
+  const cache: StockCache = {};
+  for (let i = 0; i < entries.length; i++) {
+    const [, n] = entries[i];
+    const cur = snaps[i].data();
+    assertNodeMayBeSaved(cur, ctx.workspaceId, createOnly);
+    await checkConsignee(ctx, tx, n.dimensionId, n.id, cur, n.consignment ?? null, n.status, cache);
+  }
+  const now = new Date().toISOString();
+  for (const [id, n] of entries) {
+    const { updatedAt: _u, ...rest } = n;
+    tx.set(ctx.db.collection('dimensionNodes').doc(id), { ...rest, workspaceId: ctx.workspaceId, updatedAt: now });
+  }
+}
+
 export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, NodeResult> = {
   name: 'workspace.dimensionnode', apiKeyScope: 'write:workspaces',
   input: dimensionNodeInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodeInput) {
     if (input.node) {
-      const node = input.node;
-      const ref = ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, node.dimensionId, node.id));
-      assertNodeMayBeSaved((await tx.get(ref)).data(), ctx.workspaceId, input.createOnly);
-      const { updatedAt: _sentAt, ...rest } = node;
-      // Read-then-write in the runner’s SERIALIZABLE transaction. A competing insert forces a
-      // retry, which sees the row and answers DUPLICATE_RECORD rather than overwriting it.
-      tx.set(ref, { ...rest, workspaceId: ctx.workspaceId, updatedAt: new Date().toISOString() });
-      return { id: node.id, dimensionId: node.dimensionId, status: node.status };
+      await saveNodeBatch(ctx, tx, [input.node], input.createOnly);
+      return { id: input.node.id, dimensionId: input.node.dimensionId, status: input.node.status };
     }
     const rowId = nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!);
     const ref = ctx.db.collection('dimensionNodes').doc(rowId);
     const snapshot = await tx.get(ref);
-    if (!snapshot.exists || snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    const current = snapshot.data();
+    if (!snapshot.exists || current?.workspaceId !== ctx.workspaceId) {
       throw Object.assign(new HttpError('This label is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
-    // `null` empties the field, `undefined` leaves it alone — the difference the screen's own patch made
     const { updatedAt: _sentAt, ...named } = input.fields || {};
     const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId: input.dimensionId! };
-    // the caller's timestamp is thrown away: a phone with the wrong date must not decide when a label changed
+    await checkConsignee(ctx, tx, input.dimensionId!, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id: input.nodeId!, dimensionId: input.dimensionId!, status: patch.status as string | undefined };
   },
@@ -227,18 +304,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
     if (!snapshot.exists) {
       throw Object.assign(new HttpError('This workspace is no longer open.', 404), { code: 'NOT_FOUND' });
     }
-    const now = new Date().toISOString();
-    for (const node of input.nodes) {
-      const { updatedAt: _sentAt, ...rest } = node;
-      tx.set(ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, node.dimensionId, node.id)), {
-        ...rest,
-        workspaceId: ctx.workspaceId,
-        updatedAt: now,
-      });
-    }
-    // the legacy field goes in the same transaction as the rows that replace it, so a half-migrated workspace
-    // cannot exist for the next tab to find — but only when this call holds the whole tree (or says it is the last
-    // chunk). A first chunk that cleared it would drop every value the next chunk was meant to carry.
+    await saveNodeBatch(ctx, tx, input.nodes);
     const cleared = input.clearLegacy !== false;
     if (cleared) tx.update(ref, { dimensionNodes: FieldValue.delete() });
     return { migrated: input.nodes.length, cleared };
@@ -301,15 +367,7 @@ export const dimensionNodesCommand: CommandDefinition<typeof dimensionNodesInput
   input: dimensionNodesInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodesInput) {
-    const now = new Date().toISOString();
-    for (const node of input.nodes) {
-      const { updatedAt: _sentAt, ...rest } = node;
-      tx.set(ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, node.dimensionId, node.id)), {
-        ...rest,
-        workspaceId: ctx.workspaceId,
-        updatedAt: now,
-      });
-    }
+    await saveNodeBatch(ctx, tx, input.nodes);
     const axes = [...new Set(input.nodes.map(node => node.dimensionId))];
     return { saved: input.nodes.length, axes };
   },

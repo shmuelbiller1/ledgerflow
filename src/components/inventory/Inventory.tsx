@@ -44,7 +44,7 @@ import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles'
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
-import { isConsignment } from '../../lib/consignmentStock';
+import { isConsigneeLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
@@ -71,6 +71,7 @@ export default function Inventory() {
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const storeTransactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -590,7 +591,10 @@ export default function Inventory() {
         />
       </div>
 
-      {items.some(isConsignment) && (
+      {(items.some(isConsignment) ||
+        (dimensionNodes || []).some(
+          n => isConsigneeLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
+        )) && (
         <div className="mt-10">
           <ConsignmentStockPanel items={items} currency={baseCurrency} />
         </div>

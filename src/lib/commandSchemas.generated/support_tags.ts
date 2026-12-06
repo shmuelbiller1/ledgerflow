@@ -14,7 +14,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "pattern": "^[\\p{L}\\p{N} _-]+$"
       }
     },
-    "ticketId": COMMAND_SCHEMA_PARTS.part51
+    "ticketId": COMMAND_SCHEMA_PARTS.part52
   },
   "required": [
     "tags",

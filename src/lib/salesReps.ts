@@ -51,8 +51,12 @@ export function salesRepsProblem(reps: unknown): string | null {
       }
       const entries = Object.entries(rep.groupRates);
       if (entries.length > 50) return `"${name}": 50 item-group overrides at most`;
+      const seenGroups = new Set<string>();
       for (const [group, gp] of entries) {
         if (!group.trim() || group.length > 80) return `"${name}": each item group name must be 1 to 80 characters`;
+        const gk = norm(group);
+        if (seenGroups.has(gk)) return `"${name}": "${group.trim()}" is in the item-group rates twice`;
+        seenGroups.add(gk);
         if (typeof gp !== 'number' || !Number.isFinite(gp) || gp < 0 || gp > 100 || Math.round(gp * 100) / 100 !== gp) {
           return `"${name}": the rate for "${group}" must be between 0 and 100, two decimals at most`;
         }
