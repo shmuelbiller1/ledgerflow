@@ -16,7 +16,11 @@ export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: str
 /** An answer longer than this may not fit the bubble's height; one with a table may be wider than the bubble.
  * Either way its scrolling area can take the keyboard. */
 const LONG_ANSWER = 1200;
-const HAS_TABLE = /^\s*\|?\s*:?-{3,}/m;
+// The Markdown separator is on a single line. Trim once, then inspect the optional pipe.
+const hasTable = (text: string) => text.split(/\r?\n/).some(line => {
+  const start = line.trimStart();
+  return /^:?-{3,}/.test(start.startsWith('|') ? start.slice(1).trimStart() : start);
+});
 const answerUrl = (url: string) => /^https?:\/\//i.test(url.trim()) ? url : '';
 const answerParts: Components = {
   a: ({ href, children }) => href
@@ -69,7 +73,7 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
-        {...(message.text.length > LONG_ANSWER || HAS_TABLE.test(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
+        {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}

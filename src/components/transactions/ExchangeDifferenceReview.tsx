@@ -78,7 +78,7 @@ export default function ExchangeDifferenceReview({ fxPreview, fxAccounts, fxAcco
           onChange={event => setFxApprovedKey(event.target.checked ? fxPreviewKey : '')} />
         Include the reviewed exchange-difference line
       </label>
-      <div role="region" aria-label="Proposed exchange-difference lines" tabIndex={0} className="overflow-x-auto">
+      <div role="region" aria-label="Proposed exchange-difference lines" tabIndex={0} /* NOSONAR: keyboard users need access to horizontal scrolling */ className="overflow-x-auto">
         <RowTable caption={<>Proposed entry in {baseCurrency}</>} captionClassName="text-center"
           tableClassName="w-full text-sm" rows={fxReviewRows} rowKey={row => row.key}
           columns={[

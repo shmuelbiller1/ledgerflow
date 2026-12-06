@@ -640,7 +640,7 @@ export function TanStackDataGrid<TData extends object>({
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
               {virtualStart > 0 && (
-                <tr aria-hidden="true">
+                <tr aria-hidden="true" /* NOSONAR: empty virtual spacer, no tabindex or focusable descendants */>
                   <td colSpan={allColumns.length} style={{ height: `${virtualStart * rowHeight}px` }} />
                 </tr>
               )}
@@ -702,7 +702,7 @@ export function TanStackDataGrid<TData extends object>({
                 })
               )}
               {virtualize && virtualEnd < visibleRows.length && (
-                <tr aria-hidden="true">
+                <tr aria-hidden="true" /* NOSONAR: empty virtual spacer, no tabindex or focusable descendants */>
                   <td colSpan={allColumns.length} style={{ height: `${(visibleRows.length - virtualEnd) * rowHeight}px` }} />
                 </tr>
               )}

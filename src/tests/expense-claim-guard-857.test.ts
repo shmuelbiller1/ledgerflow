@@ -91,6 +91,8 @@ describe('#857 submitted expense claims', { skip: !url && 'LF_TEST_DATABASE_URL 
 
   test('the submitter may withdraw (delete) their own claim', async () => {
     await db.collection('bills').doc(id('b2')).set(claimBillDoc(book));
-    await prepareDocumentPost(db, user(book), { collection: 'bills', docId: id('b2'), workspaceId: ws, action: 'delete', data: {} });
+    const prepared = await prepareDocumentPost(db, user(book), { collection: 'bills', docId: id('b2'), workspaceId: ws, action: 'delete', data: {} });
+    await commitPreparedDocumentPost(db, user(book), prepared);
+    assert.equal((await db.collection('bills').doc(id('b2')).get()).exists, false, 'the submitter can actually delete the withdrawn draft');
   });
 });
