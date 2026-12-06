@@ -357,6 +357,34 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   };
 }
 
+/** G-27: one recent assistant turn as the usage screen may show it. Only these fields; never text, tokens or who asked. */
+export interface RecentAssistantTurn {
+  at: string;
+  path: string;
+  model: string | null;
+  /** model calls the turn made */
+  steps: number;
+  /** US cents; null when the turn used a model with no price row ("not priced") */
+  costCents: number | null;
+  ok: boolean;
+}
+
+export const RECENT_TURNS_MAX = 50;
+
+/**
+ * G-27 (#1205): this workspace's latest settled assistant turns, newest first, at most `limit` (1–50).
+ * The traces table also holds other AI traces and unsettled reservations: only `ASSISTANT_TURN` rows
+ * are read, and reservations (still running, or lapsed) are left out.
+ */
+export async function recentAssistantTurns(db: Firestore, workspaceId: string, limit = 20): Promise<RecentAssistantTurn[]> {
+  requireLiveDb(db, 'Assistant usage');
+  const { rows } = await db.pool.query<{ at: string; t: Record<string, unknown> }>(
+    `select data->>'timestamp' as at, data->'assistantTurn' as t from ${db.tableSource('billingLedgerTraces')} where workspace_id=$1 and data->>'algorithmName'='ASSISTANT_TURN' and data->'assistantTurn'->>'reserved' is distinct from 'true' order by 1 desc limit $2`,
+    [workspaceId, Math.min(RECENT_TURNS_MAX, Math.max(1, Math.trunc(limit) || 20))]);
+  // only these fields leave the server; a missing or non-number cost is "not priced" (null)
+  return rows.map(({ at, t }) => ({ at, path: String(t.path ?? 'unknown'), model: (t.model as string) ?? null, steps: Number(t.modelCalls) || 0, costCents: typeof t.costCents == 'number' ? t.costCents : null, ok: t.ok !== false }));
+}
+
 /**
  * Takes one model turn from this month's allowance before the model is called, so turns that arrive
  * together cannot all pass the check and overspend it. In one transaction holding a per-workspace
