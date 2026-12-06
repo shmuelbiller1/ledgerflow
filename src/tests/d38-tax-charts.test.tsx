@@ -37,6 +37,20 @@ describe('D-38 the chart figures', () => {
     assert.deepEqual(periodMonths('2026-3-1', '2026-04-01'), []);
   });
 
+  // CodeRabbit on #1170: dates typed at the edges of the calendar must not crash the tax return while it is edited
+  test('the edges of the calendar: four-digit years, no step past December 9999, withholding before 1900 left out', () => {
+    const early = periodMonths('0001-01-01', '0001-03-15');
+    assert.deepEqual(early.map(m => [m.month, m.start, m.end]), [['0001-01', '0001-01-01', '0001-01-31'], ['0001-02', '0001-02-01', '0001-02-28'], ['0001-03', '0001-03-01', '0001-03-15']]);
+    const wide = periodMonths('0001-01-01', '2026-12-31');
+    assert.deepEqual([wide.length, wide[0].month, wide[23].month], [24, '2025-01', '2026-12'], 'the latest 24, without walking 25,000 months');
+    assert.deepEqual(periodMonths('9999-12-01', '9999-12-31'), [{ month: '9999-12', start: '9999-12-01', end: '9999-12-31' }]);
+    assert.doesNotThrow(() => vatToPayByMonth({ invoices: [], bills: [] }, '0001-01-01', '2026-12-31', 'USD'));
+    // the window ending January 1900 has only that month in the supported calendar: one row, no throw
+    const start = withholdingByMonth([], 'w', '1900-01', 'ILS');
+    assert.deepEqual(start.rows.map(row => [row.label, row.withheld]), [['1900-01', 0]]);
+    assert.equal(withholdingByMonth([], 'w', '2026-06', 'ILS').rows.length, 12, 'an ordinary window keeps twelve months');
+  });
+
   test('VAT to pay by month: box 5 of each month, documents in JPY and KWD measured in USD', () => {
     // 15 May – 10 Jul 2026, book in USD
     //   May: invoice $120.00 incl. $20.00 tax (20 May) → 2,000 cents; the invoice of 10 May is before the period
@@ -123,4 +137,18 @@ describe('D-38 on Vendor withholding', () => {
     assert.ok(text.includes('2024-02') && text.includes('$5.00'), 'February $5.00');
     assert.ok(text.includes('2023-03'), 'twelve months back');
   });
+
+  // CodeRabbit on #1170: every month zero hides the chart, but a payment that could not be read must still be said
+  test('no withholding in any month: no chart, and an unreadable payment is still reported', () => {
+    const base = { uid: 'test-user', workspaceId: 'component-workspace', direction: 'made', currency: 'USD', exchangeRate: 1, method: 'bank_transfer', depositAccountId: 'bank', allocations: [], unappliedCents: 0, status: 'posted' };
+    useLedgerStore.setState({ payments: [
+      { ...base, id: 'ok', contactId: 'v1', contactName: 'Acme', date: '2024-06-10', amountCents: 20000, withheldCents: 0, createdAt: '2024-06-10T00:00:00Z' },
+      { ...base, id: 'bad', contactId: 'v1', contactName: 'Acme', date: 'not a date', amountCents: 5000, withheldCents: 500, createdAt: '2024-02-10T00:00:00Z' },
+    ] as never });
+    render(<VendorWithholdingView />);
+    fireEvent.change(screen.getByLabelText('Payment month'), { target: { value: '2024-06' } });
+    assert.equal(screen.queryByTestId('tax-withholding-by-month'), null, 'nothing withheld: no chart');
+    assert.ok(screen.getByText('Some vendor payments in the last 12 months could not be read, so they are not counted by month.'));
+  });
 });
+

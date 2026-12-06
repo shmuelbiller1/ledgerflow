@@ -84,5 +84,5 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.tax-chart-state-title', en: 'Tax collected by state', he: 'מס שנגבה לפי מדינה' },
   { key: 'r.tax-chart-state-none', en: '{country}, no state', he: '{country}, ללא מדינה' },
   { key: 'r.tax-chart-withholding-title', en: 'Tax withheld by month', he: 'ניכוי במקור לפי חודש' },
-  { key: 'r.tax-chart-withholding-incomplete', en: 'Some vendor payments could not be read and are not in the chart.', he: 'חלק מהתשלומים לספקים לא נקראו ואינם בתרשים.' },
+  { key: 'r.tax-chart-withholding-incomplete', en: 'Some vendor payments in the last 12 months could not be read, so they are not counted by month.', he: 'חלק מהתשלומים לספקים ב-12 החודשים האחרונים לא נקראו, ולכן אינם נספרים לפי חודש.' },
 ];
