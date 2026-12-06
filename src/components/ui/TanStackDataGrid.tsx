@@ -1,5 +1,7 @@
 import { useListText } from '../../lib/i18n/useListText';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGridVirtualization } from './useGridVirtualization';
+
 import {
   useReactTable,
   getCoreRowModel,
@@ -369,6 +371,9 @@ export function TanStackDataGrid<TData extends object>({
   const rowIds = useMemo(() => visibleRows.map(row => resolveRowId(row.original as TData, row.index)), [visibleRows, resolveRowId]);
   const activeRowVisible = activeRowId !== null && rowIds.includes(activeRowId);
 
+  const { virtualize, virtualStart, virtualEnd, virtualRows, rowHeight, firstRowRef, ensureIndexVisible, onGridScroll } =
+    useGridVirtualization({ gridRef, visibleRows, showCards, printing });
+
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a
   // button, a link, a tick box) belong to that control.
@@ -383,13 +388,14 @@ export function TanStackDataGrid<TData extends object>({
       if (next === null) return;
       event.preventDefault();
       setActiveRowId(next);
+      ensureIndexVisible(rowIds.indexOf(next));
       Array.from(node.querySelectorAll<HTMLElement>('[data-grid-row-keyboard]')).find(row => row.dataset.gridRowKeyboard === next)?.scrollIntoView({ block: 'nearest' });
     };
     node.addEventListener('keydown', onKeyDown);
     return () => node.removeEventListener('keydown', onKeyDown);
     // `showCards` is a dependency because the region element itself changes: the cards and the table are
     // two different nodes, so a viewport crossing the breakpoint must re-attach the listener to the new one
-  }, [rowIds, activeRowId, showCards]);
+  }, [rowIds, activeRowId, showCards, ensureIndexVisible]);
 
   const rowKeyboardProps = (id: string) => ({
     'data-grid-row-keyboard': id,
@@ -585,6 +591,7 @@ export function TanStackDataGrid<TData extends object>({
           aria-label={caption}
           tabIndex={0 /* NOSONAR: S6845 — this labelled scrolling region needs keyboard focus for scrolling */}
           className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
+          onScroll={onGridScroll}
         >
           <table data-list-table={columnScope} className="w-full text-start border-collapse">
             <caption className="sr-only">{caption}</caption>
@@ -632,6 +639,11 @@ export function TanStackDataGrid<TData extends object>({
               ))}
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
+              {virtualStart > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={allColumns.length} style={{ height: `${virtualStart * rowHeight}px` }} />
+                </tr>
+              )}
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={allColumns.length} className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium">
@@ -639,13 +651,15 @@ export function TanStackDataGrid<TData extends object>({
                   </td>
                 </tr>
               ) : (
-                visibleRows.map(row => {
+                virtualRows.map((_row, virtualIndex) => {
+                  const row = visibleRows[virtualIndex + virtualStart];
                   const extra = getRowProps ? getRowProps(row.original) : {};
                   const rowId = resolveRowId(row.original as TData, row.index);
                   const detail = renderDetail?.(row.original);
                   const mainRow = (
                     <tr
                       key={row.id}
+                      ref={virtualIndex === 0 ? firstRowRef : undefined}
                       id={extra.id}
                       data-record-id={extra['data-record-id']}
                       data-grid-row
@@ -686,6 +700,11 @@ export function TanStackDataGrid<TData extends object>({
                     </React.Fragment>
                   ) : mainRow;
                 })
+              )}
+              {virtualize && virtualEnd < visibleRows.length && (
+                <tr aria-hidden="true">
+                  <td colSpan={allColumns.length} style={{ height: `${(visibleRows.length - virtualEnd) * rowHeight}px` }} />
+                </tr>
               )}
             </tbody>
             {totalsRow}

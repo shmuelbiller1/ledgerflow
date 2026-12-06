@@ -58,7 +58,7 @@ describe('Edit in place: on screen', () => {
     fireEvent.change(screen.getByLabelText('Address of Acme'), { target: { value: 'typo' } });
     await act(async () => { fireEvent.keyDown(screen.getByLabelText('Address of Acme'), { key: 'Escape' }); });
     assert.equal(saved.length, 1, 'Esc: not saved');
-    assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Address of Acme') }));
+    assert.equal(document.activeElement, screen.getByRole('button', { name: inlineEditName('Edit Address of Acme') }), 'Esc returns focus to the edit button');
   });
 
   test('leaving the field saves; money is saved in cents; a click does not reach the row', async () => {

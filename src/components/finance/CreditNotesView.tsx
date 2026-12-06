@@ -18,6 +18,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { creditTaxFrom } from '../../lib/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { Labelled } from '../ui/Labelled';
@@ -55,7 +56,7 @@ export default function CreditNotesView() {
   const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors']);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
 
-  const { addEntity, updateEntity } = useEntityOperations();
+  const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const role = useCurrentRole();
   const canEdit = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const reasonSuggestions = suggestionsFrom([...creditNotes, ...vendorCredits], c => c.reason);
@@ -185,6 +186,7 @@ export default function CreditNotesView() {
   };
 
   const resetForm = () => {
+    dismissSaveFailure();
     setCustomerId('');
     setVendorId('');
     setInvoiceId('');
@@ -196,7 +198,12 @@ export default function CreditNotesView() {
     setShowCreateModal(false);
   };
 
-  const { dialogProps, titleId } = useDialog(() => setShowCreateModal(false), showCreateModal);
+  const closeCreateModal = () => {
+    dismissSaveFailure();
+    setShowCreateModal(false);
+  };
+
+  const { dialogProps, titleId } = useDialog(closeCreateModal, showCreateModal);
 
   return (
     <div className="w-full min-w-0 p-6 max-w-7xl mx-auto space-y-6">
@@ -511,7 +518,7 @@ columns={[
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={closeCreateModal}
                   className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                 >
                   Cancel
@@ -523,6 +530,22 @@ columns={[
                   {saving ? 'Saving…' : 'Save & Post'}
                 </button>
               </div>
+              {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+              <SaveRetryBanner
+                failure={lastSaveFailure}
+                busy={saving}
+                onRetry={async () => {
+                  if (saving) return;
+                  setSaving(true);
+                  try {
+                    const saved = await retryLastSave();
+                    if (saved) resetForm();
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                onDismiss={dismissSaveFailure}
+              />
             </form>
           </div>
         </div>

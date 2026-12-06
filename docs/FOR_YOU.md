@@ -59,11 +59,7 @@ own agent (or a new one) to continue:
   - Codex P1: saving the label tree drops a location's consignee mark.
   - Codex P2: the consignment panel never loads customers.
   - Tests: the product name is written out instead of using `BRAND`; `/api/v1/admin/users?role=admin` has no server route.
-- **#1170 (AI #5)**:
-  - Codex P1: the P&L trend's local fallback ignores the books' currency (yen figures come out ×100).
-  - Codex P2: the P&L label selector lacks custom dimensions such as Property.
-  - Codex P2: the cash-basis composition leaves out unapplied payments.
-  - Failing: R-5 report speed, and plain-language tests on JPY books.
+- **#1170 (AI #5)**: done — every item listed here was fixed (with tests) before you merged it on 6 Dec as `90bf095`; nothing left.
 - **#1169 (AI #2)**:
   - 11 open review threads.
   - Codex P1: `fetchWithTimeout` reader recursion.

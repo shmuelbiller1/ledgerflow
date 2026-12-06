@@ -6,7 +6,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
-import { parseLocalDate, cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { parseLocalDate, cn, formatCurrency } from '../../lib/utils';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
@@ -41,11 +41,11 @@ import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
-import { calculateNextOccurrence } from '../../lib/recurringEngine';
 import CustomerRecordPage from './CustomerRecordPage';
 import InvoiceRecordPage from './InvoiceRecordPage';
 import { showSavedToast } from '../common/NextStepToast';
@@ -87,7 +87,8 @@ export default function Sales() {
 
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
-  const { addEntity, updateEntity } = useEntityOperations();
+  const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
+  const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity);
   const canEditContacts = useCurrentRole() !== 'viewer';
 
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
@@ -178,8 +179,49 @@ export default function Sales() {
     }
   }, []);
 
+  /**
+   * F-8: the steps that follow a successful invoice create — the receipt payment, the attachment
+   * uploads, the recurring schedule. Both a first save and a Retry of a failed save run them, so a
+   * retry resumes the whole workflow instead of closing the form with the work half done. The entity
+   * write itself is not repeated here: the retry already re-sent it (idempotently, with the same
+   * document ID and idempotency key) and passes the saved document in.
+   */
+  const afterInvoiceCreated = useCallback(async (
+    savedInvoice: Invoice,
+    input: Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] },
+  ) => {
+    const { receiptPayment, attachmentFiles } = input;
+    if (receiptPayment) {
+      await recordReceiptPayment(currentWorkspaceId || '', savedInvoice, receiptPayment);
+    } else {
+      showSavedToast({
+        message: `Invoice ${savedInvoice.number || savedInvoice.id} saved`,
+        what: 'The invoice',
+        workspaceId: currentWorkspaceId,
+        steps: invoiceSavedSteps(savedInvoice),
+        run: action => {
+          if (action === 'send') setEmailInvoice(savedInvoice);
+          else if (action === 'payment') openPaymentForInvoice(savedInvoice);
+          else setIsInvoiceModalOpen(true);
+        },
+      });
+    }
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid && Array.isArray(attachmentFiles) && attachmentFiles.length) {
+      const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: savedInvoice.id, label: `Invoice ${savedInvoice.number || ''}`.trim() }, attachmentFiles));
+      if (ok) toast.success(message); else toast.error(message);
+    }
+  }, [currentWorkspaceId, openPaymentForInvoice]);
+
+
+  // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
+  // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
+  // across the retry (same document ID and idempotency key), so re-running is safe.
+  const [pendingInvoiceInput, setPendingInvoiceInput] = useState<Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] } | null>(null);
+
   const onAddInvoice = useCallback(async (input: Partial<Invoice> & { receiptPayment?: ReceiptPayment; attachmentFiles?: File[] }) => {
-    const { receiptPayment, attachmentFiles, ...rest } = input;
+    setPendingInvoiceInput(input);
+    const { receiptPayment: _rp, attachmentFiles: _af, ...rest } = input;
     let data = rest;
     if (typeof data.customerId === 'string' && data.customerId.startsWith('new-')) {
       const name = String(data.customerName || '').trim();
@@ -213,68 +255,19 @@ export default function Sales() {
     if (data.id) {
       const { id, ...updates } = data;
       res = await updateEntity('invoices', id, updates);
+      if (!res) throw new Error('Invoice not saved');
     } else {
       res = await addEntity('invoices', data);
       if (!res) throw new Error('Invoice not saved');
       const savedInvoice = { ...data, id: res.id } as Invoice;
-      if (res && receiptPayment) {
-        // A sale receipt pays the invoice as part of the same save, and `recordReceiptPayment` announces that
-        // result itself ("saved and paid", or "saved as an open invoice … record it with Receive payment"). An
-        // offer here would repeat it — and, drawn before the payment landed, would offer to take a payment that is
-        // already being taken. So the receipt owns the voice, and the offer waits for a save that is only a save.
-        await recordReceiptPayment(currentWorkspaceId || '', savedInvoice, receiptPayment);
-      } else {
-        // the save ends with what to do next, in the manifest's words: send a draft, take the payment, start another
-        showSavedToast({
-          message: `Invoice ${data.number || res.id} saved`,
-          what: 'The invoice',
-          workspaceId: currentWorkspaceId,
-          steps: invoiceSavedSteps(savedInvoice),
-          run: action => {
-            if (action === 'send') setEmailInvoice(savedInvoice);
-            else if (action === 'payment') openPaymentForInvoice(savedInvoice);
-            else setIsInvoiceModalOpen(true);
-          },
-        });
-      }
-      const uid = useAuthStore.getState().user?.uid;
-      if (res && uid && Array.isArray(attachmentFiles) && attachmentFiles.length) {
-        const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: res.id, label: `Invoice ${data.number || ''}`.trim() }, attachmentFiles));
-        if (ok) toast.success(message); else toast.error(message);
-      }
+      await afterInvoiceCreated(savedInvoice, input);
     }
 
     if (data.type === 'recurring') {
-      const startDateStr = data.date || getLocalDateISO();
-      const anchorDay = Number(startDateStr.split('-')[2]) || 1;
-      const nextOcc = calculateNextOccurrence(startDateStr, data.recurringInterval || 'monthly', anchorDay);
-      const {
-        id: _id, number: _number, status: _status, date: _date, dueDate, amountPaidCents: _paid, depositCents: _deposit,
-        paymentToken: _token, metadata: _metadata, type: _type, recurringInterval: _interval, createdAt: _created,
-        updatedAt: _updated, ...invoiceFields
-      } = data;
-      const dueDays = dueDate && startDateStr ? Math.max(0, Math.round((Date.parse(`${String(dueDate).slice(0, 10)}T00:00:00Z`) - Date.parse(`${startDateStr.slice(0, 10)}T00:00:00Z`)) / 86400000)) : 30;
-      await addEntity('recurring', {
-        description: `Recurring Invoice: ${data.customerName || 'Customer'} - ${data.number || 'Standard'}`,
-        amountCents: data.amountCents || 0,
-        frequency: data.recurringInterval || 'monthly',
-        nextOccurrence: nextOcc,
-        anchorDay,
-        isActive: true,
-        status: 'active',
-        type: 'invoice',
-        payee: data.customerName || '',
-        invoiceTemplate: { ...invoiceFields, dueDays },
-        template: {
-          description: `Invoice: ${data.customerName || 'Customer'}`,
-          amountCents: data.amountCents || 0,
-          customerId: data.customerId,
-          tags: ['recurring', 'invoice', ...(data.tags || [])],
-        },
-      }, 'Recurring schedule registered');
+      await registerRecurringInvoice({ ...data, id: (res as { id?: string })?.id } as Invoice);
     }
     return res;
-  }, [addEntity, updateEntity, currentWorkspaceId, openPaymentForInvoice]);
+  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput]);
 
   const onAddCustomer = (data: Partial<Customer>) => {
     if (data.id) {
@@ -391,22 +384,45 @@ export default function Sales() {
     onEnterInvoice: cust => { setNewInvoiceFor({ customerId: cust.id, customerName: cust.name }); setIsInvoiceModalOpen(true); },
   }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity]);
 
+  const closeInvoiceModal = () => { dismissSaveFailure(); setPendingInvoiceInput(null); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); };
   const modals = (
     <>
       {openingOpen && <OpeningDocumentsDialog side="customer" onClose={() => setOpeningOpen(false)} />}
       {isInvoiceModalOpen && (
         <InvoiceModal key={`${newInvoiceFor?.id || 'new'}${receiptMode ? '-receipt' : ''}`} isOpen={isInvoiceModalOpen} receipt={receiptMode}
-          onClose={() => { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
-          onSave={async (inv) => { await onAddInvoice(inv); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
-          customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice} />
+          onClose={closeInvoiceModal}
+          onSave={async (inv) => { await onAddInvoice(inv); closeInvoiceModal(); }}
+          customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice}
+          saveFailure={lastSaveFailure}
+          onRetrySave={async () => {
+            const failed = lastSaveFailure;
+            const saved = await retryLastSave();
+            if (!saved) return;
+            const input = pendingInvoiceInput;
+            if (failed?.path === 'customers' && input && typeof saved === 'object' && 'id' in saved) {
+              await onAddInvoice({ ...input, customerId: (saved as { id: string }).id });
+            } else if (failed?.path === 'invoices' && failed.operation === 'create' && input && typeof saved === 'object' && 'id' in saved) {
+              const savedInvoice = { ...input, id: (saved as { id: string }).id } as Invoice;
+              await afterInvoiceCreated(savedInvoice, input);
+              if (input.type === 'recurring') await registerRecurringInvoice(savedInvoice);
+            }
+            closeInvoiceModal();
+          }}
+          onDismissSaveFailure={dismissSaveFailure} />
       )}
-      <CustomerModal isOpen={isCustomerModalOpen} onClose={() => setIsCustomerModalOpen(false)}
+      <CustomerModal isOpen={isCustomerModalOpen} onClose={() => { dismissSaveFailure(); setIsCustomerModalOpen(false); }}
         onSave={async (cust) => {
           const saved = await onAddCustomer(cust);
           if (!saved) return false;
           setIsCustomerModalOpen(false);
           return true;
-        }} />
+        }}
+        saveFailure={lastSaveFailure}
+        onRetrySave={async () => {
+          const saved = await retryLastSave();
+          if (saved) setIsCustomerModalOpen(false);
+        }}
+        onDismissSaveFailure={dismissSaveFailure} />
       {isPaymentModalOpen && paymentDocumentId && paymentContactId && (
         <ReceivePaymentModal isOpen={isPaymentModalOpen} onClose={() => setIsPaymentModalOpen(false)}
           defaultDirection="received" defaultDocumentId={paymentDocumentId} defaultContactId={paymentContactId} />

@@ -7,6 +7,8 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
+import type { SaveFailure } from '../../lib/saveRetry';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { X, Save, CreditCard } from 'lucide-react';
@@ -21,10 +23,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import AsyncButton from '../ui/AsyncButton';
 import { evaluateApprovalRequirement } from '../../lib/approvalWorkflow';
-import { billBookCents, billLimitCents } from '../../lib/billApproval';
-import { workspaceRole } from '../../lib/periodLock';
+import { billBookCents, billLimitCents, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { approvesInPlace } from '../../lib/approvalDelegation';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
@@ -46,6 +46,10 @@ interface BillModalProps {
   accounts: ChartAccount[];
   /** Pre-filled bill, e.g. from a purchase order (BE-11). */
   initialBill?: Partial<Bill>;
+  /** F-8: the last save that failed on the way out, offered again from this form. */
+  saveFailure?: SaveFailure | null;
+  onRetrySave?: () => void | Promise<unknown>;
+  onDismissSaveFailure?: () => void;
 }
 
 /** A bill line as the dialog edits it: everything it carries (labels, J-08 stock item and units, BA-03 landed cost). */
@@ -59,7 +63,7 @@ const copyLine = (s: NonNullable<Bill['splits']>[number], keepOrder = true) => (
 });
 
 /** Modal form for creating or editing a vendor bill and its line-level accounts, stock items, and dimension labels. */
-export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill }: BillModalProps) {
+export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure }: BillModalProps) {
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Payables parity with invoices (BE-04/A8-034): only an owner or an accountant signs a bill off, plus
   // whoever an approver named to act in their place until a date (BG-07). The server does not enforce this
@@ -67,9 +71,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const uid = useAuthStore(s => s.user?.uid);
   // Nobody signed in (demo, guest, fixture) has no role to judge: keep the button as it was and let the
-  // server decide. A signed-in member is held to the approver roles, or a delegation made to them.
-  const mayApproveBill = !uid || isGuest || ['owner', 'accountant'].includes(workspaceRole(workspace, uid))
-    || Boolean(approvesInPlace(workspace, uid, getLocalDateISO()));
+  // server decide. A signed-in member is held to the approver roles, or a delegation made to them that is
+  // still running on the workspace's own day (its time zone, as the server checks it — not the browser's).
+  const mayApproveBill = mayDecideHeldBills(workspace, uid, new Date().toISOString(), isGuest);
   // a non-approver may open a held bill (to look at it or to fix its details) but must not be able to
   // move it out of review by picking another status and saving
   const statusLockedToPending = initialBill?.status === 'pending' && !mayApproveBill;
@@ -632,6 +636,24 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
           </DocumentMoreOptions>
         </form>
+
+        {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+        <div className="px-3 md:px-6 pt-2">
+          <SaveRetryBanner
+            failure={saveFailure}
+            busy={isSubmitting}
+            onRetry={async () => {
+              if (isSubmitting) return;
+              setIsSubmitting(true);
+              try {
+                await onRetrySave?.();
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+            onDismiss={onDismissSaveFailure}
+          />
+        </div>
 
         <div id="bill-save-footer" className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex flex-col w-full sm:w-auto min-w-0">
