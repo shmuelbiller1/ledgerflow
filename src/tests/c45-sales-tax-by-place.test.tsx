@@ -19,9 +19,6 @@ import { unnamedInteractives, assertKeyboardReachable, assertTablesNamed, assert
 // D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
 globalThis.ResizeObserver = window.ResizeObserver;
 
-// D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
-globalThis.ResizeObserver = window.ResizeObserver;
-
 afterEach(() => {
   cleanup();
   mock.restoreAll();
