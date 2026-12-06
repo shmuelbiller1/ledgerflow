@@ -123,3 +123,19 @@ test('C-52: the suggestion panel passes the C-3/C-4 checks — named aside, focu
   assert.equal(document.activeElement, accept, 'Accept is where the keyboard lands');
   await assertNoSeriousAxeViolations(view.container, 'tax code suggestion panel');
 });
+
+test('C-52: the reach contract rejects a control the real Tab order skips (tabindex="-1")', () => {
+  // Codex P1 on #1201: .focus() succeeds on a tabindex="-1" button, so a focus-only check would
+  // report keyboard reach for a control no Tab press can ever land on. The contract must fail it.
+  seed([savedInvoice('a', '2026-11-01', 'vat18'), savedInvoice('b', '2026-11-15', 'vat18'), savedInvoice('c', '2026-12-01', 'vat18')] as Invoice[]);
+  const view = render(<TaxCodeSuggestionPanel contactId="c1" itemId="i1" codes={[{ id: 'vat18', name: 'VAT 18%' }]} onAccept={() => {}} />);
+  const trap = document.createElement('button');
+  trap.tabIndex = -1;
+  trap.textContent = 'programmatic focus only';
+  view.container.appendChild(trap);
+  assert.throws(
+    () => assertKeyboardReachable(view.container),
+    /tabindex=-1/,
+    'a control outside the Tab order must fail the reach contract, not pass it',
+  );
+});

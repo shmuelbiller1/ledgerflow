@@ -5,6 +5,7 @@ import { useDialog } from '../../../hooks/useDialog';
 import ReportSkeleton from '../ReportSkeleton';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useUIStore } from '../../../stores/useUIStore';
 import { formatCurrency, getLocalDateISO } from '../../../lib/utils';
 import { PACK_REPORTS, packReportUrl, packSection } from '../../../lib/reportPack';
 import type { PackReport, PackSection } from '../../../lib/reportPack';
@@ -23,6 +24,9 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
   const workspace = useAuthStore(s => s.workspaces.find(w => w.id === s.currentWorkspaceId));
   const accounts = useLedgerStore(s => s.accounts);
   const { titleId, dialogProps } = useDialog(onClose);
+  // C-51/P2: the pack is portalled into document.body, so it carries the reader's direction
+  // itself (the document root already sets dir; this keeps the dialog self-contained, print included).
+  const language = useUIStore(s => s.language);
   // H-8: every date a reader sees on the pack follows the reader's own date format. Declared above
   // the lifecycle early-return below, so the hook order never depends on the context check.
   const reportDates = useReportDates();
@@ -137,7 +141,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
   }
   if (user?.uid !== originalContext.uid || workspaceId !== originalContext.workspaceId) return null;
   const control = 'min-h-11 px-3 py-2 border border-[var(--line)] rounded-lg';
-  return createPortal(<div {...dialogProps} className="report-pack-overlay fixed inset-0 z-[100] bg-[var(--surface)] overflow-auto p-4 text-[var(--text)]">
+  return createPortal(<div {...dialogProps} dir={language === 'he' ? 'rtl' : 'ltr'} className="report-pack-overlay fixed inset-0 z-[100] bg-[var(--surface)] overflow-auto p-4 text-[var(--text)]">
     <div data-print-hide className="max-w-4xl mx-auto space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={titleId} className="text-xl font-bold">{reportText('r.pack.title', 'Report pack')}</h2><button className={control} onClick={onClose}>{reportText('r.close', 'Close')}</button></div>
       <p>{fill(reportText('r.pack.intro-accrual', 'Accrual statements: {period}. Aging uses current balances and the server’s current-day overdue buckets, separately dated when retrieved.'), { period: reportDates.periodText(startDate, endDate) })}</p>

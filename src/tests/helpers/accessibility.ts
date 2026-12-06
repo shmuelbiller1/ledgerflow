@@ -41,11 +41,14 @@ export function unnamedInteractives(root: HTMLElement): string[] {
   return unnamed;
 }
 
-/** Keyboard reach: every enabled control takes focus (native Tab/Enter/Space behaviour, C-4). */
+/** Keyboard reach: every enabled control sits in the real Tab order and takes focus (native Tab/Enter/Space behaviour, C-4). */
 export function assertKeyboardReachable(root: HTMLElement): void {
   for (const el of root.querySelectorAll<HTMLElement>('button, select, input, a[href]')) {
     if (el instanceof HTMLButtonElement && el.disabled) continue;
     if (el instanceof HTMLInputElement && el.type === 'hidden') continue;
+    // A negative tabindex still answers .focus() while the browser's Tab order can never land
+    // there — the false assurance this contract exists to prevent (Codex P1 on #1201).
+    assert.ok(el.tabIndex >= 0, `the Tab order skips this control (tabindex=${el.tabIndex}): ${el.outerHTML.slice(0, 120)}`);
     el.focus();
     assert.equal(document.activeElement, el, `the keyboard must reach: ${el.outerHTML.slice(0, 120)}`);
   }
