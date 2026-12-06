@@ -97,6 +97,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const { formRef, showFieldError } = useNativeFormErrors(isOpen, initial);
   const noun = side === 'customer' ? 'Customer' : 'Vendor';
   const editing = Boolean(initial?.id);
+  const [saving, setSaving] = useState(false);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const customerGroups = normalizeCustomerGroups(useAuthStore(s => s.getCurrentWorkspace()?.customerGroups)); // CC-11
   const blank = () => ({
@@ -172,15 +173,21 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
       party.metadata = metadata;
     }
     if (contacts.length || (editing && initial?.contacts?.length)) party.contacts = contacts;
-    const saveResult = onSave(editing ? { ...party, id: initial!.id } : party);
-    if (!editing) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const saveResult = onSave(editing ? { ...party, id: initial!.id } : party);
       if (isPromiseLike(saveResult)) {
         void Promise.resolve(saveResult)
-          .then(result => { if (result !== false) setForm(blank()); })
-          .catch(() => { /* Preserve the form so a failed save can be retried. */ });
-      } else if (saveResult !== false) {
-        setForm(blank());
+          .then(result => { if (!editing && result !== false) setForm(blank()); })
+          .catch(() => { /* Preserve the form so a failed save can be retried. */ })
+          .finally(() => setSaving(false));
+      } else {
+        if (!editing && saveResult !== false) setForm(blank());
+        setSaving(false);
       }
+    } catch {
+      setSaving(false);
     }
   };
 
@@ -347,11 +354,24 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           </fieldset>
 
           {/* F-8: a save that never reached the server keeps the form and offers Retry */}
-          <SaveRetryBanner failure={saveFailure} onRetry={() => onRetrySave?.()} onDismiss={onDismissSaveFailure} />
+          <SaveRetryBanner
+            failure={saveFailure}
+            busy={saving}
+            onRetry={async () => {
+              if (saving) return;
+              setSaving(true);
+              try {
+                await onRetrySave?.();
+              } finally {
+                setSaving(false);
+              }
+            }}
+            onDismiss={onDismissSaveFailure}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Save {noun}</button>
+            <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-50">Save {noun}</button>
           </div>
         </form>
       </div>

@@ -186,6 +186,7 @@ export default function CreditNotesView() {
   };
 
   const resetForm = () => {
+    dismissSaveFailure();
     setCustomerId('');
     setVendorId('');
     setInvoiceId('');
@@ -197,7 +198,12 @@ export default function CreditNotesView() {
     setShowCreateModal(false);
   };
 
-  const { dialogProps, titleId } = useDialog(() => setShowCreateModal(false), showCreateModal);
+  const closeCreateModal = () => {
+    dismissSaveFailure();
+    setShowCreateModal(false);
+  };
+
+  const { dialogProps, titleId } = useDialog(closeCreateModal, showCreateModal);
 
   return (
     <div className="w-full min-w-0 p-6 max-w-7xl mx-auto space-y-6">
@@ -512,7 +518,7 @@ columns={[
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={closeCreateModal}
                   className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                 >
                   Cancel
@@ -527,10 +533,16 @@ columns={[
               {/* F-8: a save that never reached the server keeps the form and offers Retry */}
               <SaveRetryBanner
                 failure={lastSaveFailure}
+                busy={saving}
                 onRetry={async () => {
-                  // F-8: the retry went through, so the form's job is done — close it like a saved save
-                  const saved = await retryLastSave();
-                  if (saved) setShowCreateModal(false);
+                  if (saving) return;
+                  setSaving(true);
+                  try {
+                    const saved = await retryLastSave();
+                    if (saved) resetForm();
+                  } finally {
+                    setSaving(false);
+                  }
                 }}
                 onDismiss={dismissSaveFailure}
               />

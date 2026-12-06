@@ -385,22 +385,23 @@ export default function Purchases() {
         <BillModal
           key={editingBill?.id || 'new'}
           isOpen={isBillModalOpen}
-          onClose={() => { setIsBillModalOpen(false); setEditingBill(undefined); }}
+          onClose={() => { dismissSaveFailure(); setPendingBillInput(null); setIsBillModalOpen(false); setEditingBill(undefined); }}
           onSave={handleAddBill}
           vendors={vendors}
           accounts={accounts}
           initialBill={editingBill}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
-            // F-8: the entity write was re-sent (idempotently). On success resume the post-save steps
-            // (attachments, recurring) with the saved bill, then close.
+            const failed = lastSaveFailure;
             const saved = await retryLastSave();
-            if (saved && typeof saved === 'object' && 'id' in saved) {
-              const input = pendingBillInput;
-              setPendingBillInput(null);
-              if (input) await finishBillSave(saved as { id: string }, input);
+            if (!saved) return;
+            if (failed?.path === 'bills' && failed.operation === 'create' && pendingBillInput && typeof saved === 'object' && 'id' in saved) {
+              await finishBillSave(saved as { id: string }, pendingBillInput);
             }
-            if (saved) { setIsBillModalOpen(false); setEditingBill(undefined); }
+            dismissSaveFailure();
+            setPendingBillInput(null);
+            setIsBillModalOpen(false);
+            setEditingBill(undefined);
           }}
           onDismissSaveFailure={dismissSaveFailure}
         />
@@ -408,7 +409,7 @@ export default function Purchases() {
 
       <VendorModal
         isOpen={isVendorModalOpen}
-        onClose={() => setIsVendorModalOpen(false)}
+        onClose={() => { dismissSaveFailure(); setIsVendorModalOpen(false); }}
         onSave={handleAddVendor}
         saveFailure={lastSaveFailure}
         onRetrySave={async () => {

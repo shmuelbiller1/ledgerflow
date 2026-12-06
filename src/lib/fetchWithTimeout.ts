@@ -74,12 +74,12 @@ export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs
     const wrap = <T>(read: () => Promise<T>) =>
       () => withDeadline(read, timeoutMs, controller.signal, () => clearTimeout(abortTimer));
     return new Proxy(response, {
-      get(target, prop, receiver) {
+      get(target, prop) {
         if (prop === 'json') return wrap(() => target.json());
         if (prop === 'text') return wrap(() => target.text());
         if (prop === 'blob') return wrap(() => target.blob());
         if (prop === 'arrayBuffer') return wrap(() => target.arrayBuffer());
-        const value = Reflect.get(target, prop, receiver);
+        const value = Reflect.get(target, prop, target);
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });

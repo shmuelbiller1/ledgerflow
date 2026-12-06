@@ -24,13 +24,18 @@ interface MoneyInputProps {
   invalid?: boolean;
   /** The id of the element holding this field's error message. */
   ariaDescribedBy?: string;
+  /** Show an empty box (and `placeholder`) when the amount is zero, e.g. journal debit/credit cells. */
+  emptyWhenZero?: boolean;
 }
 
-/** The value as the text an amount field shows (1230 cents of USD → "12.30"; 1000 yen → "1000"). */
-function editText(value: number, currency?: string): string {
+/**
+ * The value as the text an amount field shows: whole major amounts stay plain ("120", "45"),
+ * while fractional amounts use the currency's own decimals (1230 USD cents → "12.30"; 1234 KWD fils → "1.234").
+ */
+function editText(value: number, currency?: string, emptyWhenZero = false): string {
+  if (emptyWhenZero && value === 0) return '';
   const major = minorToMajor(value, currency);
-  // the currency's own decimals, not a fixed two: yen has none, dinars three, accounting units four
-  return major.toFixed(currencyDigits(currency));
+  return Number.isInteger(major) ? String(major) : major.toFixed(currencyDigits(currency));
 }
 
 /**
@@ -57,22 +62,44 @@ export function MoneyInput({
   disabled,
   invalid,
   ariaDescribedBy,
+  emptyWhenZero = false,
 }: MoneyInputProps) {
-  const [text, setText] = useState(() => editText(value, currency));
-  const [accepted, setAccepted] = useState(() => editText(value, currency));
+  const [text, setText] = useState(() => editText(value, currency, emptyWhenZero));
+  const [accepted, setAccepted] = useState(() => editText(value, currency, emptyWhenZero));
   const [badText, setBadText] = useState(false);
-  const [lastSynced, setLastSynced] = useState({ value, currency });
+  const [prevProps, setPrevProps] = useState({ value, currency, emptyWhenZero });
+  const [lastEmitted, setLastEmitted] = useState<number | null>(null);
 
-  // An external change (a line total recomputed, a document loaded) refreshes the field. The
-  // render-phase adjustment is the React-recommended way to react to a prop change without an effect.
-  if (lastSynced.value !== value || lastSynced.currency !== currency) {
-    setLastSynced({ value, currency });
-    setText(editText(value, currency));
-    setAccepted(editText(value, currency));
+  // An external change (an item picked, a template loaded, the currency switched) refreshes the
+  // field, while a prop update echoing the value this input just emitted leaves the typed text
+  // intact so keystroke-by-keystroke typing is never reformatted mid-entry.
+  if (
+    prevProps.value !== value
+    || prevProps.currency !== currency
+    || prevProps.emptyWhenZero !== emptyWhenZero
+  ) {
+    const modeChanged =
+      prevProps.currency !== currency || prevProps.emptyWhenZero !== emptyWhenZero;
+    setPrevProps({ value, currency, emptyWhenZero });
+    if (modeChanged || value !== lastEmitted) {
+      const formatted = editText(value, currency, emptyWhenZero);
+      setText(formatted);
+      setAccepted(formatted);
+      setLastEmitted(null);
+    }
     setBadText(false);
   }
 
   const accept = (raw: string): boolean => {
+    if (emptyWhenZero && raw === '') {
+      if (min !== undefined && min > 0) return false;
+      if (raw === accepted) return true;
+      setAccepted('');
+      setLastEmitted(0);
+      onChange(0);
+      onCommit?.();
+      return true;
+    }
     // "12." is still being typed: not a finished amount
     if (/[.,]$/.test(raw)) return false;
     const minorUnits = readAmountCents(raw, { currency });
@@ -80,6 +107,7 @@ export function MoneyInput({
     if (min !== undefined && minorUnits < min) return false;
     if (raw === accepted) return true; // already committed: don't commit twice
     setAccepted(raw);
+    setLastEmitted(minorUnits);
     onChange(minorUnits);
     onCommit?.();
     return true;
@@ -112,7 +140,7 @@ export function MoneyInput({
       onBlur={() => {
         if (!accept(text)) {
           // a partial or malformed amount is not committed: show the last good value
-          setText(editText(value, currency));
+          setText(editText(value, currency, emptyWhenZero));
           setBadText(true);
         }
       }}
@@ -120,7 +148,7 @@ export function MoneyInput({
         if (event.key === 'Enter') {
           event.preventDefault();
           if (!accept(text)) {
-            setText(editText(value, currency));
+            setText(editText(value, currency, emptyWhenZero));
             setBadText(true);
           }
         }

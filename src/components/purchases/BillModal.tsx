@@ -618,7 +618,20 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">
-          <SaveRetryBanner failure={saveFailure} onRetry={() => onRetrySave?.()} onDismiss={onDismissSaveFailure} />
+          <SaveRetryBanner
+            failure={saveFailure}
+            busy={isSubmitting}
+            onRetry={async () => {
+              if (isSubmitting) return;
+              setIsSubmitting(true);
+              try {
+                await onRetrySave?.();
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+            onDismiss={onDismissSaveFailure}
+          />
         </div>
 
         <div id="bill-save-footer" className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">

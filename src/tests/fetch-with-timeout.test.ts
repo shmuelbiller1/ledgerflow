@@ -32,10 +32,15 @@ test('F-26: a request that never answers is aborted with a quotable error', asyn
 
 test('F-26: a request that answers normally returns its response', async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (() => Promise.resolve(new Response('{}', { status: 200 }))) as typeof fetch;
+  globalThis.fetch = (() => Promise.resolve(
+    new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }),
+  )) as typeof fetch;
   try {
     const response = await fetchWithTimeout('/api/ai/process', { method: 'POST' }, 120_000);
+    assert.equal(response.ok, true);
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'application/json');
+    assert.deepEqual(await response.json(), { ok: true });
   } finally {
     globalThis.fetch = originalFetch;
   }

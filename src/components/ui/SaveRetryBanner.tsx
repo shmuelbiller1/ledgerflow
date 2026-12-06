@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AlertTriangle, RotateCw, X } from 'lucide-react';
 import type { SaveFailure } from '../../lib/saveRetry';
 
@@ -5,6 +6,7 @@ interface SaveRetryBannerProps {
   failure: SaveFailure | null | undefined;
   onRetry: () => void | Promise<unknown>;
   onDismiss?: () => void;
+  busy?: boolean;
 }
 
 /**
@@ -16,8 +18,10 @@ interface SaveRetryBannerProps {
  * `role="status"` (not alert): the toast already announced the failure; this is the persistent
  * affordance on the form itself, read politely by screen readers.
  */
-export function SaveRetryBanner({ failure, onRetry, onDismiss }: SaveRetryBannerProps) {
+export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: SaveRetryBannerProps) {
+  const [running, setRunning] = useState(false);
   if (!failure || !failure.retryable) return null;
+  const locked = busy || running;
   const noun =
     failure.operation === 'create' ? 'save' : failure.operation === 'update' ? 'update' : 'save';
   return (
@@ -40,10 +44,19 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss }: SaveRetryBanner
       <div className="flex items-center gap-2 pl-6">
         <button
           type="button"
-          onClick={() => {
-            void onRetry();
+          disabled={locked}
+          onClick={async () => {
+            if (locked) return;
+            setRunning(true);
+            try {
+              await onRetry();
+            } catch {
+              // Hook/caller records the failure and keeps the form open.
+            } finally {
+              setRunning(false);
+            }
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--text)] min-h-[44px]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--text)] min-h-[44px] disabled:opacity-50"
         >
           <RotateCw size={15} aria-hidden="true" />
           Retry the {noun}
@@ -51,8 +64,9 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss }: SaveRetryBanner
         {onDismiss ? (
           <button
             type="button"
+            disabled={locked}
             onClick={onDismiss}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] min-h-[44px] disabled:opacity-50"
           >
             <X size={15} aria-hidden="true" />
             Dismiss

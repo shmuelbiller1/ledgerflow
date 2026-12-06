@@ -201,7 +201,7 @@ describe('F-8: retry on the forms', () => {
     // only the invoice.create saves carry the request identity (a customer.balance sync is a
     // separate, non-save call and has its own key)
     const keys = server.saves().filter(call => call.url.includes('invoice.create')).map(call => call.headers['idempotency-key']);
-    assert.ok(keys.every(k => typeof k === 'string' && k.length > 0), 'every save carries an idempotency key');
+    assert.ok(keys.every(k => typeof k === 'string' && /^[A-Za-z0-9]{32}$/.test(k)), 'every save carries a dashless 32-char idempotency key');
     assert.equal(new Set(keys).size, 1, `the retry reuses the original idempotency key: ${JSON.stringify(keys)}`);
 
     // F-8: the retry replays the identical payload — the same createdAt, so the server's request-body
@@ -231,7 +231,7 @@ describe('F-8: retry on the forms', () => {
     assert.ok(screen.getByText('Save & Close'), 'the bill dialog stays open');
     assert.equal(value('Vendor'), 'v1');
     assert.equal(value('Description'), DRAFT);
-    assert.equal(value(/^Amount \(/), '120.00');
+    assert.equal(value(/^Amount \(/), '120');
     assert.ok(document.querySelector('[data-save-retry-banner]'), 'the retry banner is shown');
 
     server.answer({ status: 200, body: { status: 'success' } });

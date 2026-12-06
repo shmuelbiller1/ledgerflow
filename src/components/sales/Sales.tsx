@@ -251,8 +251,6 @@ export default function Sales() {
     if (data.id) {
       const { id, ...updates } = data;
       res = await updateEntity('invoices', id, updates);
-      // A failed update returns false (the F-8 save-retry path keeps the form open with a Retry
-      // banner); throw so onSave does not close the modal — the same guard the create path has.
       if (!res) throw new Error('Invoice not saved');
     } else {
       res = await addEntity('invoices', data);
@@ -382,33 +380,33 @@ export default function Sales() {
     onEnterInvoice: cust => { setNewInvoiceFor({ customerId: cust.id, customerName: cust.name }); setIsInvoiceModalOpen(true); },
   }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity]);
 
+  const closeInvoiceModal = () => { dismissSaveFailure(); setPendingInvoiceInput(null); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); };
   const modals = (
     <>
       {openingOpen && <OpeningDocumentsDialog side="customer" onClose={() => setOpeningOpen(false)} />}
       {isInvoiceModalOpen && (
         <InvoiceModal key={`${newInvoiceFor?.id || 'new'}${receiptMode ? '-receipt' : ''}`} isOpen={isInvoiceModalOpen} receipt={receiptMode}
-          onClose={() => { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
-          onSave={async (inv) => { await onAddInvoice(inv); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }}
+          onClose={closeInvoiceModal}
+          onSave={async (inv) => { await onAddInvoice(inv); closeInvoiceModal(); }}
           customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
-            // F-8: the entity write was re-sent (idempotently, same identity). On success resume the
-            // rest of the save workflow — receipt, attachments, recurring — with the saved document,
-            // then close. The entity write itself is not repeated (that would be a second create).
+            const failed = lastSaveFailure;
             const saved = await retryLastSave();
-            if (saved && typeof saved === 'object' && 'id' in saved) {
-              const input = pendingInvoiceInput;
-              setPendingInvoiceInput(null);
-              if (input) {
-                await afterInvoiceCreated(saved as Invoice, input);
-                if ((saved as Invoice).type === 'recurring') await registerRecurringInvoice(saved as Invoice);
-              }
+            if (!saved) return;
+            const input = pendingInvoiceInput;
+            if (failed?.path === 'customers' && input && typeof saved === 'object' && 'id' in saved) {
+              await onAddInvoice({ ...input, customerId: (saved as { id: string }).id });
+            } else if (failed?.path === 'invoices' && failed.operation === 'create' && input && typeof saved === 'object' && 'id' in saved) {
+              const savedInvoice = { ...input, id: (saved as { id: string }).id } as Invoice;
+              await afterInvoiceCreated(savedInvoice, input);
+              if (input.type === 'recurring') await registerRecurringInvoice(savedInvoice);
             }
-            if (saved) { finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); }
+            closeInvoiceModal();
           }}
           onDismissSaveFailure={dismissSaveFailure} />
       )}
-      <CustomerModal isOpen={isCustomerModalOpen} onClose={() => setIsCustomerModalOpen(false)}
+      <CustomerModal isOpen={isCustomerModalOpen} onClose={() => { dismissSaveFailure(); setIsCustomerModalOpen(false); }}
         onSave={async (cust) => {
           const saved = await onAddCustomer(cust);
           if (!saved) return false;

@@ -298,6 +298,7 @@ return (<MoneyInput
                             id={`je-line-${side}-${idx}`}
                             currency={currency}
                             value={sideValue}
+                            emptyWhenZero
                             ariaLabel={`${labelPrefix} amount for line ${idx + 1}`}
                             placeholder="0.00"
                             className="w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] text-right font-mono font-bold text-[var(--text)]"
@@ -466,7 +467,6 @@ return (<MoneyInput
                     currency={currency}
                     value={line.rateCents}
                     min={0}
-                    ariaLabel={`Rate for line ${idx + 1}`}
                     invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
                     ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono"
@@ -540,7 +540,6 @@ return (<MoneyInput
                   id={`bill-split-amount-${idx}`}
                   currency={currency}
                   value={line.amountCents}
-                  ariaLabel={`Amount for split line ${idx + 1}`}
                   invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
                   ariaDescribedBy={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
                   className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono tabular-nums"

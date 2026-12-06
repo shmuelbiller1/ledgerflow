@@ -499,7 +499,20 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         </form>
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">
-          <SaveRetryBanner failure={saveFailure} onRetry={() => onRetrySave?.()} onDismiss={onDismissSaveFailure} />
+          <SaveRetryBanner
+            failure={saveFailure}
+            busy={isSubmitting}
+            onRetry={async () => {
+              if (isSubmitting) return;
+              setIsSubmitting(true);
+              try {
+                await onRetrySave?.();
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+            onDismiss={onDismissSaveFailure}
+          />
         </div>
         <div className="px-3 md:px-6"><CreditLimitRefusalPanel busy={isSubmitting} onIssueAnyway={reason => handleAction(null, lastStatus.current, { reason })} /></div>
         <InvoiceModalFooter

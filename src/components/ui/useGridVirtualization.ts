@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 /** F-10: the height of one grid row (px-4 py-3 over a text-xs line). */
 export const GRID_ROW_HEIGHT = 44;
@@ -26,8 +26,8 @@ export interface GridVirtualization<T> {
   virtualEnd: number;
   virtualRows: T[];
   firstRowRef: React.RefObject<HTMLTableRowElement | null>;
-  setScrollTop: React.Dispatch<React.SetStateAction<number>>;
-  setViewportHeight: React.Dispatch<React.SetStateAction<number>>;
+  ensureIndexVisible: (index: number) => void;
+  onGridScroll: React.UIEventHandler<HTMLDivElement>;
 }
 
 /**
@@ -46,6 +46,11 @@ export function useGridVirtualization<T>(
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(560);
   const [regionOverflows, setRegionOverflows] = useState(false);
+  // F-10: row height is measured from the rendered rows (some cells are taller than the default
+  // padding — a min-h-11 link, a wrapped description), not assumed. Window bounds, spacers, and
+  // keyboard navigation all share this measured height.
+  const [rowHeight, setRowHeight] = useState(GRID_ROW_HEIGHT);
+  const firstRowRef = useRef<HTMLTableRowElement | null>(null);
 
   useEffect(() => {
     const node = gridRef.current;
@@ -60,19 +65,16 @@ export function useGridVirtualization<T>(
     };
   }, [showCards, gridRef]);
 
+  const effectiveRowHeight = rowHeight > 0 ? rowHeight : GRID_ROW_HEIGHT;
   const virtualize =
     !showCards && !printing && visibleRows.length > GRID_VIRTUAL_THRESHOLD && regionOverflows;
-  const virtualStart = virtualize ? Math.max(0, Math.floor(scrollTop / GRID_ROW_HEIGHT) - GRID_OVERSCAN) : 0;
+  const virtualStart = virtualize
+    ? Math.max(0, Math.floor(scrollTop / effectiveRowHeight) - GRID_OVERSCAN)
+    : 0;
   const virtualEnd = virtualize
-    ? Math.min(visibleRows.length, Math.ceil((scrollTop + viewportHeight) / GRID_ROW_HEIGHT) + GRID_OVERSCAN)
+    ? Math.min(visibleRows.length, Math.ceil((scrollTop + viewportHeight) / effectiveRowHeight) + GRID_OVERSCAN)
     : visibleRows.length;
   const virtualRows = virtualize ? visibleRows.slice(virtualStart, virtualEnd) : visibleRows;
-
-  // F-10: row height is measured from the rendered rows (some cells are taller than the default
-  // padding — a min-h-11 link, a wrapped description), not assumed. The first rendered row stands
-  // in for the grid's row height; the spacers and the window math use it.
-  const [rowHeight, setRowHeight] = useState(GRID_ROW_HEIGHT);
-  const firstRowRef = useRef<HTMLTableRowElement | null>(null);
 
   useEffect(() => {
     const row = firstRowRef.current;
@@ -82,8 +84,6 @@ export function useGridVirtualization<T>(
       setRowHeight(h);
     };
     measure();
-    // ResizeObserver is not in every environment (jsdom); the one-shot measure above still sets
-    // the height, and a real browser gets the live updates.
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(measure);
       observer.observe(row);
@@ -91,17 +91,38 @@ export function useGridVirtualization<T>(
     }
   }, [virtualize, virtualStart]);
 
+  const ensureIndexVisible = useCallback((index: number) => {
+    if (!virtualize || index < 0) return;
+    const rowTop = index * effectiveRowHeight;
+    setScrollTop(prev => {
+      if (rowTop >= prev && rowTop + effectiveRowHeight <= prev + viewportHeight) return prev;
+      const next = Math.max(0, rowTop - viewportHeight / 2 + effectiveRowHeight / 2);
+      try {
+        if (gridRef.current) gridRef.current.scrollTop = next;
+      } catch {
+        // Synthetic test stubs may define a read-only scrollTop getter.
+      }
+      return next;
+    });
+  }, [virtualize, effectiveRowHeight, viewportHeight, gridRef]);
+
+  const onGridScroll = useCallback<React.UIEventHandler<HTMLDivElement>>(event => {
+    const node = event.currentTarget;
+    setScrollTop(node.scrollTop);
+    setViewportHeight(node.clientHeight);
+  }, []);
+
   return {
     scrollTop,
     viewportHeight,
-    rowHeight,
+    rowHeight: effectiveRowHeight,
     regionOverflows,
     virtualize,
     virtualStart,
     virtualEnd,
     virtualRows,
     firstRowRef,
-    setScrollTop,
-    setViewportHeight,
+    ensureIndexVisible,
+    onGridScroll,
   };
 }

@@ -369,18 +369,8 @@ export function TanStackDataGrid<TData extends object>({
   const rowIds = useMemo(() => visibleRows.map(row => resolveRowId(row.original as TData, row.index)), [visibleRows, resolveRowId]);
   const activeRowVisible = activeRowId !== null && rowIds.includes(activeRowId);
 
-  const {
-    virtualize,
-    virtualStart,
-    virtualEnd,
-    virtualRows,
-    rowHeight,
-    firstRowRef,
-    viewportHeight,
-    setScrollTop,
-    setViewportHeight,
-  } = useGridVirtualization({ gridRef, visibleRows, showCards, printing });
-
+  const { virtualize, virtualStart, virtualEnd, virtualRows, rowHeight, firstRowRef, ensureIndexVisible, onGridScroll } =
+    useGridVirtualization({ gridRef, visibleRows, showCards, printing });
 
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a
@@ -396,24 +386,14 @@ export function TanStackDataGrid<TData extends object>({
       if (next === null) return;
       event.preventDefault();
       setActiveRowId(next);
-      // A virtualized list only renders the rows inside the window, so the next row may not be in
-      // the DOM yet and a rendered-row scrollIntoView would do nothing. Move the container so the
-      // next row lands inside the virtual window; the re-render then paints and focuses it.
-      const nextIndex = rowIds.findIndex(id => id === next);
-      if (virtualize && nextIndex >= 0) {
-        const rowTop = nextIndex * rowHeight;
-        setScrollTop(prev => {
-          if (rowTop >= prev && rowTop + rowHeight <= prev + viewportHeight) return prev;
-          return Math.max(0, rowTop - viewportHeight / 2 + rowHeight / 2);
-        });
-      }
+      ensureIndexVisible(rowIds.indexOf(next));
       Array.from(node.querySelectorAll<HTMLElement>('[data-grid-row-keyboard]')).find(row => row.dataset.gridRowKeyboard === next)?.scrollIntoView({ block: 'nearest' });
     };
     node.addEventListener('keydown', onKeyDown);
     return () => node.removeEventListener('keydown', onKeyDown);
     // `showCards` is a dependency because the region element itself changes: the cards and the table are
     // two different nodes, so a viewport crossing the breakpoint must re-attach the listener to the new one
-  }, [rowIds, activeRowId, showCards, virtualize, rowHeight, viewportHeight, setScrollTop]);
+  }, [rowIds, activeRowId, showCards, ensureIndexVisible]);
 
   const rowKeyboardProps = (id: string) => ({
     'data-grid-row-keyboard': id,
@@ -603,11 +583,7 @@ export function TanStackDataGrid<TData extends object>({
           aria-label={caption}
           tabIndex={0 /* NOSONAR: S6845 — this labelled scrolling region needs keyboard focus for scrolling */}
           className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
-          onScroll={event => {
-            const node = event.currentTarget;
-            setScrollTop(node.scrollTop);
-            setViewportHeight(node.clientHeight);
-          }}
+          onScroll={onGridScroll}
         >
           <table data-list-table={columnScope} className="w-full text-start border-collapse">
             <caption className="sr-only">{caption}</caption>
