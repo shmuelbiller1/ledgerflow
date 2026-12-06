@@ -17,6 +17,8 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { profitByLabel } from '../server/reports/byLabel';
 import { labelBreakdownRows, plLabelFilterFromParams, plLabelLink, withPlLabelParams } from '../lib/labelBreakdown';
+import { lineHasLabel, stableLabelValue } from '../lib/dimensionUtils';
+import type { DimensionNode } from '../model/ledger';
 import LabelProfitReportView from '../components/reporting/LabelProfitReportView';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -59,6 +61,44 @@ describe('D-56 the breakdown rows', () => {
   test('KWD: costs are stock cost plus expenses, to the fil', () => {
     const rows = labelBreakdownRows([{ value: 'A', income: 12345, cogs: 2000, expense: 345, netIncome: 10000 }], () => 'Branch A', '—');
     assert.deepEqual(rows.map(row => [row.label, row.income, row.costs, row.net]), [['Branch A', 12345, 2345, 10000]]);
+  });
+
+  // CodeRabbit on #1170: the server keeps "Haifa" and "haifa" apart, the P&L filter does not (AU-2: any case, a node's
+  // name and alias are one value) — so the chart adds such columns into one bar, the figures its link opens
+  const matchKey = (nodes: DimensionNode[]) => (value: string) => stableLabelValue(value, 'location', nodes).normalize('NFC').toLowerCase();
+
+  test('JPY: "Haifa", "haifa" and "HAIFA" are one bar whose figures are exactly what its P&L link counts', () => {
+    // by hand: income ¥120,000 + ¥30,000 = ¥150,000; costs ¥45,000; net ¥150,000 − ¥45,000 = ¥105,000. Tel Aviv ¥20,000.
+    const haifaTx: Transaction[] = [
+      tx('h1', '2026-03-02', [{ accountId: 'cash', amountCents: 170000 }, { accountId: 'rent-in', amountCents: -120000, dimensions: { location: 'Haifa' } }, { accountId: 'rent-in', amountCents: -30000, dimensions: { location: 'haifa' } }, { accountId: 'rent-in', amountCents: -20000, dimensions: { location: 'Tel Aviv' } }]),
+      tx('h2', '2026-03-03', [{ accountId: 'repairs', amountCents: 45000, dimensions: { location: 'HAIFA' } }, { accountId: 'cash', amountCents: -45000 }]),
+    ];
+    const report = profitByLabel(accounts, haifaTx, 'location', '2026-03-01', '2026-03-31');
+    assert.equal(report.columns.filter(c => c.value.toLowerCase() === 'haifa').length, 3, 'the server keeps the three spellings apart');
+    const rows = labelBreakdownRows(report.columns, value => value, 'Without a value', matchKey([]));
+    const haifa = rows.filter(row => row.value.toLowerCase() === 'haifa');
+    assert.equal(haifa.length, 1, 'one bar, and so one link');
+    assert.deepEqual([haifa[0].income, haifa[0].costs, haifa[0].net], [150000, 45000, 105000]);
+    assert.deepEqual(rows.filter(row => row.value === 'Tel Aviv').map(row => [row.income, row.costs, row.net]), [[20000, 0, 20000]]);
+    // what the P&L opened from that link counts: every line its label filter keeps
+    const filter = { dimensionId: 'location', value: haifa[0].value };
+    const kept = haifaTx.flatMap(t => t.lines.filter(line => lineHasLabel(line, t, filter)));
+    assert.equal(-kept.reduce((sum, line) => sum + line.amountCents, 0), haifa[0].net);
+    assert.equal(rows.reduce((sum, row) => sum + row.net, 0), 125000, 'the bars still add up to the report: ¥105,000 + ¥20,000');
+  });
+
+  test('KWD: a node’s name and its alias are one bar, to the fil', () => {
+    // by hand: income 1.250 + 3.500 = 4.750 KD; costs 0.125 KD; net 4.750 − 0.125 = 4.625 KD (4,625 fils)
+    const nodes: DimensionNode[] = [{ id: 'loc-hfa', dimensionId: 'location', description: 'Haifa', aliases: ['חיפה'] }];
+    const rows = labelBreakdownRows([
+      { value: 'Haifa', income: 1250, cogs: 0, expense: 0, netIncome: 1250 },
+      { value: 'חיפה', income: 3500, cogs: 0, expense: 125, netIncome: 3375 },
+      { value: 'Unassigned', income: 0, cogs: 0, expense: 10, netIncome: -10 },
+    ], () => 'Haifa branch', 'Without a value', matchKey(nodes));
+    assert.deepEqual(rows.map(row => [row.label, row.value, row.income, row.costs, row.net]), [
+      ['Haifa branch', 'Haifa', 4750, 125, 4625],
+      ['Without a value', '', 0, 10, -10],
+    ]);
   });
 
   test('the P&L link carries the period and the value, and the P&L reads back exactly that', () => {

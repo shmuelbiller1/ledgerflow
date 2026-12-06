@@ -182,7 +182,8 @@ export default function LabelProfitReportView() {
       )}
       {report && report.columns.length > 0 && (() => {
         // D-56: the same columns as a chart, each value linked to the P&L filtered to it
-        const rows = labelBreakdownRows(report.columns, valueName, reportText('r.label-breakdown-without', 'Without a value'));
+        const rows = labelBreakdownRows(report.columns, valueName, reportText('r.label-breakdown-without', 'Without a value'),
+          value => stableLabelValue(value, dimensionId, nodes || []).normalize('NFC').toLowerCase());
         const series: ChartSeries[] = [
           { key: 'income', name: SECTION_NAMES.income, color: chartColors.revenue },
           { key: 'costs', name: reportText('r.pl-trend-costs', 'Costs and expenses'), color: chartColors.expense },

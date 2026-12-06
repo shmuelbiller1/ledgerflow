@@ -22,11 +22,33 @@ export interface LabelBreakdownRow {
   [key: string]: string | number;
 }
 
-/** One chart row per value, in the report's order (the lines without a value last, as the report puts them). */
-export function labelBreakdownRows(columns: LabelColumnFigures[], valueName: (value: string) => string, unassignedName: string): LabelBreakdownRow[] {
-  return columns.map(column => {
+/**
+ * One chart row per value, in the report's order (the lines without a value last, as the report puts them).
+ *
+ * `matchKey` is the key the P&L's label filter compares values by (`lineHasLabel`: the stable node id, NFC, any
+ * case). Columns the server kept apart but the filter treats as one value ("Haifa" and "haifa", or a node's name and
+ * its alias) become one row with their figures added, named after the first, so each bar shows what its link opens.
+ * Codex/CodeRabbit on #1170.
+ */
+export function labelBreakdownRows(
+  columns: LabelColumnFigures[],
+  valueName: (value: string) => string,
+  unassignedName: string,
+  matchKey: (value: string) => string = value => value,
+): LabelBreakdownRow[] {
+  const rows: LabelBreakdownRow[] = [];
+  const byKey = new Map<string, LabelBreakdownRow>();
+  for (const column of columns) {
     const unassigned = column.value === UNASSIGNED;
-    return {
+    const key = unassigned ? '__unassigned__' : `value:${matchKey(column.value)}`;
+    const seen = byKey.get(key);
+    if (seen) {
+      seen.income += column.income;
+      seen.costs += column.cogs + column.expense;
+      seen.net += column.netIncome;
+      continue;
+    }
+    const row: LabelBreakdownRow = {
       id: unassigned ? '__unassigned__' : `value:${column.value}`,
       label: unassigned ? unassignedName : valueName(column.value),
       value: unassigned ? '' : column.value,
@@ -34,7 +56,10 @@ export function labelBreakdownRows(columns: LabelColumnFigures[], valueName: (va
       costs: column.cogs + column.expense,
       net: column.netIncome,
     };
-  });
+    byKey.set(key, row);
+    rows.push(row);
+  }
+  return rows;
 }
 
 /** URL keys the P&L reads its label filter from when it opens (`plLabelFilterFromParams`). */
