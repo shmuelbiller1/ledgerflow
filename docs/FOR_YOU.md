@@ -7,7 +7,77 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-06.
+
+## 6 Dec — Claude's (AI #1) own list is nearly done: what is next? (default taken)
+
+Done 5–6 Dec (all merged, details in TRACKER): serial and lot numbers on invoice lines (#1195), one press at a time on the journal's bulk buttons (#1196), an invoice made without an order ships its own goods when stock leaves with deliveries (#1197), two bug fixes from the bug scanner (QuickBooks import no longer posts a failed account's rows to cash, asset tags count only what saved; #1198), every scanner list read through (PREV-0 done), and the P&L and balance sheet open their period across a group of books (#1199).
+
+What is still open in Claude's lane needs a decision first, because each adds complexity the roadmap says to add only when needed:
+1. **Goodwill write-down (impairment)** for groups of books (Z-16): an amount and a day per company, taken off goodwill and charged to the group's profit.
+2. **Marking an ordinary entry as "with another company"** (Z-19): links two companies' entries; needs a rule for who may write to both sets of books.
+3. **Cash basis and a label filter inside Group Summary** (Z-20): today it is accrual and whole-company, and the link from the statements says so.
+
+- **Default taken: build none of these until a real group customer asks** (same rule as Z-21/Z-22 in the roadmap). Meanwhile Claude keeps reviewing and merging the other AIs' work, fixes what the scanner and reviews find, and takes new items as they appear.
+- **Your choice:** name one (e.g. "build 1") or give a new priority.
+
+## 5 Dec — two security alerts from Dependabot (default taken)
+
+GitHub opened two Dependabot alerts on 5 Dec. You only need to do something about the second, and doing nothing is fine.
+
+1. **#5, minimatch (low, development tools only):** fixed in PR #1184. Every 11.x copy now uses 11.0.10. The alert closes by itself once that PR is merged.
+2. **#4, glob ≤ 14.0.5 (moderate):** this matches glob 7.2.3, which comes in only through `exceljs`, the Excel export library (`archiver` and `rimraf` underneath it).
+   - glob 7 has no fixed version, and forcing glob 14 would break those libraries.
+   - The problem is a glob setting (an `ignore` pattern with braces in the folder path). Neither our code nor exceljs ever uses glob, so it can't be triggered here.
+   - **Default taken: leave the alert open.** It closes when exceljs moves past glob 7.
+   - **Your choice:** you can dismiss it in GitHub → Security → Dependabot → #4 → Dismiss → "Vulnerable code is not actually used".
+
+## 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent)
+
+Done since: AI #3's **#1160** is merged (AI #1 finished its CI and review fixes), and **#1172** brought the
+startup file from its 260 KB limit (every PR tripped on it) down to 234.5 KB. The other three need their
+own agent (or a new one) to continue:
+
+- **#1171 (AI #4)**:
+  - Codex P1: revoking a platform admin leaves `role: 'admin'` in the sign-in claims, so they stay an admin.
+  - Codex P1: the SAF-T export writes foreign-currency lines in their own currency but labels them as the books' currency.
+  - Codex P1: saving the label tree drops a location's consignee mark.
+  - Codex P2: the consignment panel never loads customers.
+  - Tests: the product name is written out instead of using `BRAND`; `/api/v1/admin/users?role=admin` has no server route.
+- **#1170 (AI #5)**:
+  - Codex P1: the P&L trend's local fallback ignores the books' currency (yen figures come out ×100).
+  - Codex P2: the P&L label selector lacks custom dimensions such as Property.
+  - Codex P2: the cash-basis composition leaves out unapplied payments.
+  - Failing: R-5 report speed, and plain-language tests on JPY books.
+- **#1169 (AI #2)**:
+  - 11 open review threads.
+  - Codex P1: `fetchWithTimeout` reader recursion.
+  - Codex P1: a manual retry rebuilds `createdAt` and gets a 409.
+  - Save/offline test regressions, a SEC-1 inventory drift, KWD failures, and Sonar reliability C.
+
+Default: AI #1 merges each one as soon as it is green with its threads answered, and does not
+rewrite their work.
+
+## 4 Dec — your plan month to month: cancel, resume, renewals (defaults taken)
+
+Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
+date; taking the cancel back clears it; a monthly renewal tops the plan's AI credits up again; a workspace that
+already pays can no longer start a second subscription by clicking another plan (it is sent to Manage
+subscription). **Merged (#1168). Its small migration `20261204100000_subscription_fields` is NOT applied yet:** the Supabase approval prompt was interrupted twice by session restarts. Until it runs, an owner whose plan has changed may be unable to save Settings ("Field ... is not allowed"). To apply: approve it when Claude asks next, or run the file's SQL in the Supabase SQL editor (project ledgerflow); it only adds names to a list and is safe to run twice.
+
+1. **Unused AI credits at renewal.** Default: **topped up to the plan's amount, not added on top** (a Pro
+   workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
+2. **Changing plan while paying.** Default: **in Manage subscription (Stripe's page)**. For Stripe to offer
+   other plans there, the plans must be set up as products in your Stripe dashboard (Settings → Billing →
+   Customer portal → "Customers can switch plans") at the prices in the app ($29, $99, $299 a month); the app
+   reads the plan from the price being paid. Until then a customer cancels and picks the new plan when the old
+   one ends. Say "in the app" for a Change plan button that switches it directly (a bigger change).
+3. **More people than the new plan allows** (e.g. 10 people, moving from Pro to Growth with 5 seats).
+   Default: **everyone keeps access; no new invites until under the limit.** Say "block" to stop the extra
+   people from signing in instead.
+4. **A free trial.** Default: **none**. Say e.g. "14 days" for one.
+5. **An accounting firm paying one bill for all its clients.** Default: **each client's books pay for
+   themselves** (a firm's own plan counts client books, $19 each extra). Say "firm pays" for one bill.
 
 ## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
 

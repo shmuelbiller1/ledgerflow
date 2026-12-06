@@ -4,6 +4,10 @@ export const PACK_REPORTS = {
   pl: 'Profit and loss', bs: 'Balance sheet', ar: 'Receivables aging',
   tb: 'Trial balance', cf: 'Cash flow', ap: 'Payables aging',
   budget: 'Budget vs actual', stock: 'Stock on hand by age',
+  // C-50: the period's tax summary (registered report tax-summary), one line per tax jurisdiction/rate.
+  tax: 'Tax summary',
+  // C-64: the Israel VAT return figures, one block per Israeli registration (computed like the VAT screen).
+  ilvat: 'Israel VAT return',
 } as const;
 export type PackReport = keyof typeof PACK_REPORTS;
 export interface PackRow { id: string; label: string; cents: number; total?: boolean }
@@ -30,6 +34,28 @@ const stockSchema = z.object({ asOf: z.string(), items: z.array(z.object({
   buckets: ageBuckets, oldestDays: z.number().nullable().optional(), lastSold: z.string().nullable().optional(),
   daysSinceSold: z.number().nullable().optional(),
 })) });
+/** C-50: the registered tax-summary report's own answer (GET /reports/registry/tax-summary). */
+const taxRowSchema = z.object({ id: z.string().optional(), cells: z.object({
+  direction: z.string(), taxName: z.string(), documentCount: z.number().int().safe().optional(),
+  taxableBaseCents: amount.nullable().optional(), taxCents: amount,
+}) });
+const taxSummarySchema = z.object({
+  rows: z.array(taxRowSchema),
+  metadata: z.object({
+    outputTaxCents: amount.optional(), inputTaxCents: amount.optional(),
+    netTaxLiabilityCents: amount.optional(), documentCount: z.number().int().safe().optional(),
+  }).optional(),
+  totals: z.object({ taxCents: amount.nullable().optional() }).optional(),
+});
+/** C-64: one registration's Israel VAT return, the shape `israelVatReturn` produces (the VAT screen's figures). */
+const ilVatReturnSchema = z.object({
+  registration: z.string().min(1),
+  taxableSalesCents: amount, outputVatCents: amount, zeroRatedSalesCents: amount, exemptSalesCents: amount,
+  fixedAssetInputVatCents: amount, otherInputVatCents: amount, toPayCents: amount,
+  documentCount: z.number().int().safe().optional(),
+  /** counted bills that mix equipment and operating lines (their input VAT is under "other") */
+  mixedBills: z.number().int().nonnegative().safe().optional(),
+});
 /** the bucket order the stock screen uses (src/lib/stockMoves.ts AGE_BUCKETS), for printing */
 const STOCK_BUCKETS: ReadonlyArray<readonly [string, string]> = [
   ['d30', '0–30 days'], ['d90', '31–90 days'], ['d180', '91–180 days'], ['d365', '181–365 days'], ['older', 'Over a year'],
@@ -117,6 +143,43 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     }
     if (data.items.length) row('Total stock on hand', total, true);
     if (undated) warnings.push(`${undated} ${undated === 1 ? 'item includes units' : 'items include units'} from before the stock history began, so their age is unknown.`);
+  } else if (kind === 'tax') {
+    // C-50: the service's own buckets — one row per jurisdiction/rate, then the direction totals and
+    // the net liability exactly as the registered report's metadata reports them.
+    const data = taxSummarySchema.parse(input);
+    let outputTaxCents = 0;
+    let inputTaxCents = 0;
+    for (const item of data.rows) {
+      row(`${item.cells.direction} · ${item.cells.taxName}`, item.cells.taxCents);
+      if (item.cells.direction === 'Output Tax (Sales)') outputTaxCents += item.cells.taxCents;
+      else inputTaxCents += -item.cells.taxCents;
+    }
+    const meta = data.metadata;
+    const outputCents = meta?.outputTaxCents ?? outputTaxCents;
+    const inputCents = meta?.inputTaxCents ?? inputTaxCents;
+    const netCents = meta?.netTaxLiabilityCents ?? outputCents - inputCents;
+    row('Total output tax', outputCents, true);
+    row('Total input tax', inputCents, true);
+    row('Net tax liability', netCents, true);
+  } else if (kind === 'ilvat') {
+    // C-64: one block per Israeli registration; the figures are `israelVatReturn`'s own numbers,
+    // passed in by the pack dialog exactly as the VAT screen computes them.
+    const returns = z.array(ilVatReturnSchema).parse(input);
+    let totalToPay = 0;
+    for (const r of returns) {
+      const prefix = returns.length > 1 ? `${r.registration} · ` : '';
+      row(`${prefix}Taxable sales`, r.taxableSalesCents);
+      row(`${prefix}Output VAT`, r.outputVatCents);
+      row(`${prefix}Zero-rated sales`, r.zeroRatedSalesCents);
+      row(`${prefix}Exempt sales`, r.exemptSalesCents);
+      row(`${prefix}Input VAT (fixed assets)`, r.fixedAssetInputVatCents);
+      row(`${prefix}Input VAT (other)`, r.otherInputVatCents);
+      row(`${prefix}Total input VAT`, r.fixedAssetInputVatCents + r.otherInputVatCents);
+      row(`${prefix}To pay / (refund)`, r.toPayCents, true);
+      totalToPay += r.toPayCents;
+      if (r.mixedBills) warnings.push(`${prefix}${r.mixedBills} ${r.mixedBills === 1 ? 'bill mixes' : 'bills mix'} equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.`);
+    }
+    if (returns.length > 1) row('Total to pay / (refund) across registrations', totalToPay, true);
   } else {
     const data = cfSchema.parse(input);
     for (const key of ['operating', 'investing', 'financing'] as const) {
@@ -130,12 +193,15 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
 }
 export function packReportUrl(kind: PackReport, workspaceId: string, startDate: string, endDate: string): string {
   const query = new URLSearchParams({ workspaceId });
-  const path = { pl: 'profit-and-loss', bs: 'balance-sheet', ar: 'aging', ap: 'aging', tb: 'trial-balance', cf: 'cash-flow', budget: 'budget-vs-actual', stock: 'stock-aging' }[kind];
+  // C-64: the Israel VAT return is computed in the browser from the workspace's own documents
+  // (there is no server report for it); the dialog builds that section without a URL.
+  if (kind === 'ilvat') throw new Error('The Israel VAT return section has no report URL; the pack dialog computes it.');
+  const path = { pl: 'profit-and-loss', bs: 'balance-sheet', ar: 'aging', ap: 'aging', tb: 'trial-balance', cf: 'cash-flow', budget: 'budget-vs-actual', stock: 'stock-aging', tax: 'registry/tax-summary' }[kind];
   if (kind === 'ar' || kind === 'ap') query.set('type', kind);
   else if (kind === 'tb') query.set('asOfDate', endDate);
   // C-84: the budget report is one month at a time, so the pack asks for the month it ends in
   else if (kind === 'budget') query.set('month', endDate.slice(0, 7));
   else if (kind === 'stock') query.set('asOf', endDate);
-  else { query.set('endDate', endDate); if (kind === 'pl' || kind === 'cf') query.set('startDate', startDate); }
+  else { query.set('endDate', endDate); if (kind === 'pl' || kind === 'cf' || kind === 'tax') query.set('startDate', startDate); }
   return `/api/v1/reports/${path}?${query}`;
 }

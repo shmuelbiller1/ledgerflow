@@ -5,6 +5,7 @@ import { getDb, FieldValue } from "../db/firestore";
 import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../services/stripeService";
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
+import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
 import { logger } from "../utils/logger";
 
 /** Routes moved out of server.ts (F-01). Registered before the JSON body parser: Stripe signs the raw body. */
@@ -53,7 +54,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
           const plan = session.metadata?.plan || 'pro';
           
           if (workspaceId) {
-            const creditsToGrant = plan === 'enterprise' ? 10000000 : 1000000;
+            const creditsToGrant = planCredits(plan);
             const wsRef = db.collection("workspaces").doc(workspaceId);
             
             const subResult = await db.runTransaction(async (t) => {
@@ -78,6 +79,8 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
                 computeLimit: creditsToGrant,
                 stripeCustomerId: stripeId(session.customer),
                 stripeSubscriptionId: incomingSubId,
+                subscriptionStatus: 'active',
+                planEndsAt: null,
                 lastUpgradedAt: new Date().toISOString()
               };
 
@@ -129,6 +132,8 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               plan: 'starter',
               billingCycle: 'free',
               stripeSubscriptionId: null,
+              subscriptionStatus: 'canceled',
+              planEndsAt: null,
               lastDowngradedAt: new Date().toISOString()
             }, { merge: true });
           }
@@ -141,6 +146,14 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
             processedAt: FieldValue.serverTimestamp()
           });
         });
+      } else if (event.type === 'customer.subscription.updated') {
+        // cancel at the end of the paid month, resume, status, a plan changed in Stripe
+        const outcome = await recordSubscriptionUpdated(db, eventId, event.type, event.data.object as unknown as Parameters<typeof recordSubscriptionUpdated>[3]);
+        if (outcome === 'already_processed') return res.json({ received: true, skipped: true });
+      } else if (event.type === 'invoice.paid') {
+        // a monthly renewal tops the plan's credits up again
+        const outcome = await recordSubscriptionRenewed(db, eventId, event.type, event.data.object as unknown as Parameters<typeof recordSubscriptionRenewed>[3]);
+        if (outcome === 'already_processed') return res.json({ received: true, skipped: true });
       } else if (event.type === 'checkout.session.async_payment_failed' && (event.data.object as Stripe.Checkout.Session).metadata?.invoiceId) {
         // S-05: a customer's bank payment for an invoice did not go through
         const outcome = await recordInvoicePaymentFailed(db, eventId, event.type, event.data.object as Stripe.Checkout.Session);

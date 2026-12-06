@@ -14,6 +14,7 @@ import type { BalanceSheetModel } from './BalanceSheetView';
 import { StatementColumns } from './StatementColumns';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
 import ReportPeriodHeading from '../reporting/ReportPeriodHeading';
+import { GroupViewLink } from '../reporting/GroupViewLink';
 import ReportEmptyState from '../reporting/ReportEmptyState';
 import ReportNote from '../reporting/ReportNote';
 import { useReportText } from '../reporting/useReportText';
@@ -95,13 +96,17 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       {/* AUD-10: where these figures come from */}
       <ReportProvenanceNote id="bs-statement-provenance" provenance={provenance} onRefresh={loadServerReport} busy={loadingStates.balanceSheet} />
       {/* A-220: the as-of date in the reader's own date style */}
-      <ReportPeriodHeading
-        asOf
-        className="text-sm font-medium text-[var(--muted)] tabular-nums"
-        startDate={columnStartDate}
-        endDate={asOfDate}
-        compareEndDate={isComparative ? priorDate : undefined}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ReportPeriodHeading
+          asOf
+          className="text-sm font-medium text-[var(--muted)] tabular-nums"
+          startDate={columnStartDate}
+          endDate={asOfDate}
+          compareEndDate={isComparative ? priorDate : undefined}
+        />
+        {/* Z-20: the balances on this day across a group of books (the year so far for its profit) */}
+        <GroupViewLink startDate={columnStartDate} endDate={asOfDate} basis={cashBasis ? 'cash' : 'accrual'} />
+      </div>
       {/* R-4: the note for the date on screen */}
       <ReportNote key={`balance-sheet|${asOfDate}`} report="balance-sheet" startDate={asOfDate} endDate={asOfDate} />
       {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">Balances include every entry through {serverAsOf} as summed by the server, plus the loaded entries after it.</p>}

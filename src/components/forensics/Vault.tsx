@@ -64,6 +64,14 @@ export default function Vault() {
   const [selectedDoc, setSelectedDoc] = useState<CloudDocument | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [extractedData, setExtractedData] = useState<(Omit<import("../../lib/receiptIngestion").ParsedReceiptData, 'totalAmountCents'> & { totalAmountCents?: number; merchant?: string; description?: string; category?: string; confidence: number; needsReview?: string[] }) | null>(null);
+  // stale-async: the open document and its scanned draft belong to the books they were opened in, so
+  // changing books closes them (reset while rendering, React's pattern for state that follows a value)
+  const [docBooks, setDocBooks] = useState(workspaceId);
+  if (docBooks !== workspaceId) {
+    setDocBooks(workspaceId);
+    setSelectedDoc(null);
+    setExtractedData(null);
+  }
   const selectDoc = (doc: CloudDocument | null) => {
     setSelectedDoc(doc);
     setExtractedData(null);
@@ -172,6 +180,8 @@ export default function Vault() {
     if (!selectedDoc || isScanning) return;
     
     const toastId = toast.loading('Initializing Deep OCR Scan...');
+    const scanFor = workspaceId;
+    const sameBooks = () => useAuthStore.getState().currentWorkspaceId === scanFor;
     setIsScanning(true);
     setExtractedData(null);
 
@@ -195,6 +205,7 @@ export default function Vault() {
       // SBX-2 Part 6: the reader returns a draft; anything it could not read exactly is left empty and
       // listed in needsReview rather than guessed, and nothing is recorded until the person does it.
       const draft = parsedData as (typeof parsedData & { status?: string; needsReview?: string[]; confidence?: number }) | null;
+      if (!sameBooks()) { toast.dismiss(toastId); return; }
       if (draft && (draft.totalAmountCents !== undefined || draft.status === 'draft')) {
         setExtractedData({ ...draft, confidence: draft.confidence ?? 0 });
         const unclear = draft.needsReview ?? [];
@@ -204,6 +215,7 @@ export default function Vault() {
         throw new Error("Could not extract meaningful ledger data from document.");
       }
     } catch (err) {
+      if (!sameBooks()) { toast.dismiss(toastId); return; }
       toast.error('AI processing failed', { 
         id: toastId,
         description: (err as Error)?.message || 'Unknown network error'
@@ -215,6 +227,10 @@ export default function Vault() {
 
   const handleInjectTransaction = async () => {
     if (!selectedDoc || !extractedData) return;
+    if (workspaceId && selectedDoc.workspaceId && selectedDoc.workspaceId !== workspaceId) {
+      toast.error('This document belongs to other books. Open it there to record it.');
+      return;
+    }
     if (selectedDoc.linkedTransactionId) {
       toast.info('This document is already linked to a ledger entry.');
       return;

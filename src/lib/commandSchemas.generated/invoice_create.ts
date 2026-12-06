@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "settledByRecordsCents": COMMAND_SCHEMA_PARTS.part138,
         "currency": COMMAND_SCHEMA_PARTS.part53,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part79,
-        "status": COMMAND_SCHEMA_PARTS.part227,
+        "status": COMMAND_SCHEMA_PARTS.part228,
         "date": COMMAND_SCHEMA_PARTS.part26,
         "dueDate": COMMAND_SCHEMA_PARTS.part26,
         "paymentToken": COMMAND_SCHEMA_PARTS.part26,
@@ -41,7 +41,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "paymentDate": COMMAND_SCHEMA_PARTS.part26,
         "paidAt": COMMAND_SCHEMA_PARTS.part26,
         "posted": COMMAND_SCHEMA_PARTS.part29,
-        "approval": COMMAND_SCHEMA_PARTS.part291,
+        "approval": COMMAND_SCHEMA_PARTS.part292,
         "discountCents": COMMAND_SCHEMA_PARTS.part138,
         "retainageCents": COMMAND_SCHEMA_PARTS.part138,
         "depositCents": COMMAND_SCHEMA_PARTS.part138,
@@ -52,7 +52,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part159,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part62,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part176,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part276,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part277,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part29
       },
       "required": [
@@ -60,7 +60,7 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part26,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part229
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part230
   },
   "required": [
     "invoice"

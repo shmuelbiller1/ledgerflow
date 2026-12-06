@@ -205,6 +205,61 @@ export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { 
   },
 };
 
+export const apiKeyRenameInput = z.object({
+  /** The key's workspace; the runner checks the caller against it. */
+  workspaceId: z.string().min(1).max(200),
+  keyId: z.string().min(1).max(200),
+  /** The new name, as the key list shows it (I-22: renamed in place). */
+  name: z.string().trim().min(1, 'Give the key a name.').max(120),
+}).strict();
+
+/** I-22: an API key's name changes in place in the key list; its secret, scopes and limits stay as they are. */
+export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { keyId: string; name: string; previousName: string }> = {
+  name: 'apikey.rename', apiKeyScope: 'write:workspaces',
+  input: apiKeyRenameInput,
+  roles: ['owner'],
+  peopleOnly: true,
+  async prepare(ctx, input) {
+    const snapshot = await ctx.db.collection('apiKeys').doc(input.keyId).get();
+    const key = snapshot.exists ? snapshot.data() || {} : null;
+    if (!key || key.workspaceId !== input.workspaceId) throw Object.assign(new Error('API key not found.'), { status: 404 });
+    return { previousName: String(key.name || input.keyId) };
+  },
+  async handler(ctx, tx, input) {
+    const ref = ctx.db.collection('apiKeys').doc(input.keyId);
+    const snapshot = await tx.get(ref);
+    const key = snapshot.exists ? snapshot.data() || {} : null;
+    // revoked (or moved) between the check and the write: nothing to rename
+    if (!key || key.workspaceId !== input.workspaceId) throw Object.assign(new Error('API key not found.'), { status: 404 });
+    const previousName = String(key.name || input.keyId);
+    if (previousName !== input.name) tx.update(ref, { name: input.name });
+    return { keyId: input.keyId, name: input.name, previousName };
+  },
+  async preview(_ctx, input) {
+    return { title: `Rename the API key to "${input.name}"`, lines: ['Only the name changes; the key keeps working as before'] };
+  },
+  audit(_input, result) {
+    return {
+      action: 'API_KEY_RENAMED',
+      entityType: 'api_key',
+      entityId: result.keyId,
+      description: `Renamed API key "${result.previousName}" to "${result.name}"`,
+    };
+  },
+  inverse(input, result) {
+    return { command: 'apikey.rename', input: { workspaceId: input.workspaceId, keyId: input.keyId, name: result.previousName } };
+  },
+  risk: 'normal',
+  describe: {
+    sentence: 'Rename one of the workspace\'s API keys; do not use it to change what a key may read — mint a new one with the scopes you want.',
+    example: { workspaceId: 'ws_123', keyId: 'lf_id_ab12cd34ef56', name: 'Reporting (read only)' },
+    refusals: [
+      { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask an owner to rename the key.' },
+    ],
+  },
+};
+
 // --------------------------------------------------------------------------- the person's own Gemini key
 
 export const userAiKeySetInput = z.object({
@@ -346,6 +401,7 @@ export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokeP
 export const API_KEY_COMMANDS = [
   apiKeyProvisionCommand,
   apiKeyRevokeCommand,
+  apiKeyRenameCommand,
   apiKeyRevokePersonalCommand,
   userAiKeySetCommand,
   userAiKeyRemoveCommand,

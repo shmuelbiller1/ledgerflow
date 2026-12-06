@@ -1,5 +1,5 @@
 import { runCommand } from '../../../lib/runCommand';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Split } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -7,6 +7,8 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { allocationRulesProblem, type AllocationRule } from '../../../lib/allocationRules';
 import InlineEdit from '../../ui/InlineEdit';
+import { suggestionsFrom } from '../../../lib/inlineEdit';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -34,6 +36,11 @@ export default function AllocationRulesSettings() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const accounts = useLedgerStore(s => s.accounts);
+  // I-23: a rule matches the vendor or the description, so the vendors' names are offered while typing
+  useLedgerCollections('vendors');
+  const vendors = useLedgerStore(s => s.vendors);
+  const vendorNames = suggestionsFrom(vendors || [], v => v.name, 200);
+  const matchListId = useId();
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
@@ -102,6 +109,7 @@ export default function AllocationRulesSettings() {
                   value={r.match}
                   display={<bdi>{r.match}</bdi>}
                   label={`Text rule ${r.name} matches`}
+                  suggestions={vendorNames}
                   canEdit={canChange && !busy && !draft}
                   validate={next => allocationRulesProblem(withRule(index, { match: String(next).trim() }))}
                   onSave={next => save(withRule(index, { match: String(next).trim() }), `${r.name} now matches “${String(next).trim()}”`, true)}
@@ -124,7 +132,8 @@ export default function AllocationRulesSettings() {
               <input value={draft.name} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, name: e.target.value } }))} className={field} />
             </label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">Vendor or description contains
-              <input value={draft.match} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, match: e.target.value } }))} className={field} />
+              <input value={draft.match} list={vendorNames.length ? matchListId : undefined} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, match: e.target.value } }))} className={field} />
+              {vendorNames.length > 0 && <datalist id={matchListId}>{vendorNames.map(n => <option key={n} value={n} />)}</datalist>}
             </label>
           </div>
           <div role="group" aria-label="Shares" className="space-y-2">

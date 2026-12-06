@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import TransactionRow from '../components/transactions/TransactionRow';
 import SelectionBar from '../components/transactions/SelectionBar';
 import { VirtualRow, type VirtualRowProps } from '../components/ledger/TransactionGridShared';
-import { categoryChoices, descriptionSuggestions, recategorizeLines, soleCategoryLine } from '../lib/accountChoices';
+import { categoryChoices, descriptionSuggestions, lineFieldSuggestions, recategorizeLines, soleCategoryLine } from '../lib/accountChoices';
 import { amountChange, isDocumentEntry, isHandEntered } from '../lib/transactionEdits';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Transaction } from '../types';
@@ -106,6 +106,19 @@ describe('Transaction list: date, description and amount in place', () => {
     const txs = [plain, { ...plain, id: 'x' }, split, { ...split, id: 'y', description: ' github ' }, { ...split, id: 'z', description: '' }];
     assert.deepEqual(descriptionSuggestions(txs), ['GitHub', 'Mixed']);
     assert.equal(descriptionSuggestions(txs), descriptionSuggestions(txs));
+  });
+
+  test('I-23: class and location suggest the values already on the lines, the most used first', async () => {
+    const tagged = (id: string, cls: string, loc?: string) => ({ ...split, id, lines: (split.lines || []).map(l => ({ ...l, class: cls, ...(loc ? { location: loc } : {}) })) });
+    const txs = [tagged('t1', 'Retail', 'Haifa'), tagged('t2', 'Retail'), tagged('t3', ' wholesale ', 'Haifa'), plain];
+    assert.deepEqual(lineFieldSuggestions(txs, 'class'), ['Retail', 'wholesale']);
+    assert.deepEqual(lineFieldSuggestions(txs, 'location'), ['Haifa']);
+    assert.equal(lineFieldSuggestions(txs, 'class'), lineFieldSuggestions(txs, 'class'), 'one list for every row');
+    useLedgerStore.setState({ transactions: txs });
+    row(plain, () => {});
+    fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Class of GitHub') }));
+    const input = screen.getByLabelText('Class of GitHub') as HTMLInputElement;
+    assert.deepEqual([...(input.list?.querySelectorAll('option') || [])].map(o => o.getAttribute('value')), ['Retail', 'wholesale']);
   });
 
   test('type a new amount, date or description on a typed-in entry', async () => {

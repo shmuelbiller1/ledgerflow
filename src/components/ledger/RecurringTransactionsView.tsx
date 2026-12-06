@@ -15,6 +15,7 @@ import {
   Receipt
 } from 'lucide-react';
 import InlineEdit from '../ui/InlineEdit';
+import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RecurringTransaction } from '../../types';
 import { formatCurrency } from '../../lib/utils';
@@ -40,6 +41,8 @@ const FREQUENCIES: RecurringTransaction['frequency'][] = ['daily', 'weekly', 'mo
 
 export default function RecurringTransactionsView() {
   const recurring = useLedgerStore(s => s.recurring);
+  // I-23: a schedule's name suggests the names and payees the other schedules use, most used first
+  const scheduleNames = useMemo(() => suggestionsFrom(recurring || [], r => [r.description, r.payee]), [recurring]);
   const [searchTerm, setSearchTerm] = useState('');
   const focusedId = useRecordFocus('recurring', { ready: recurring.length > 0, onFocus: () => setSearchTerm('') });
   const { loading } = useLedgerCollections('recurring');
@@ -191,7 +194,7 @@ columns={[
                           : rule.type === 'bill' ? <Receipt aria-hidden="true" size={16} aria-label="Bill" /> : <DollarSign aria-hidden="true" size={16} aria-label="Entry" />}
                       </div>
                       <div>
-                        <InlineEdit value={rule.description} label={`Name of schedule ${rule.description}`} canEdit={canEdit}
+                        <InlineEdit value={rule.description} label={`Name of schedule ${rule.description}`} canEdit={canEdit} suggestions={scheduleNames}
                           validate={v => (String(v).trim() ? null : 'A schedule needs a name')}
                           onSave={v => updateEntity('recurring', rule.id, { description: String(v) }, 'Name saved')}
                           className="text-sm font-semibold text-[var(--text)]" />

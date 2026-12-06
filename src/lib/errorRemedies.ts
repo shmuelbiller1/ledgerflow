@@ -29,6 +29,9 @@ const isolate = (value: string) => `\u2068${value}\u2069`;
  * plain words with the operation it was doing.
  */
 export type ErrorRemedyRule =
+  | 'billApprovalRole'
+  | 'billApprovalSecondPerson'
+  | 'billApprovalBeforePayment'
   | 'fieldNotAllowed'
   | 'lockedPeriod'
   | 'sessionEnded'
@@ -42,6 +45,11 @@ export type ErrorRemedyRule =
 
 /** The rules, in the order they are tried. Each entry is the pattern and the id it stands for. */
 const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
+  // N-12: the three bill-approval refusals from src/server/services/billApprovalGuard.ts, checked
+  // first so their own words are never swallowed by a broader rule below
+  { id: 'billApprovalRole', test: /only owners and accountants approve or reject a bill/ },
+  { id: 'billApprovalSecondPerson', test: /someone else approves a bill you entered/ },
+  { id: 'billApprovalBeforePayment', test: /approved before it is paid/ },
   { id: 'fieldNotAllowed', test: /field ".*" is not allowed|is not allowed on/ },
   { id: 'lockedPeriod', test: /lock(ed)? (date|period)|period is (locked|closed)|closed period|this period is locked|on or before the lock/ },
   { id: 'sessionEnded', test: /sign in required|unauthenticated|jwt|session (has )?expired|not signed in|\b401\b/ },

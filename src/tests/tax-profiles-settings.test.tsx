@@ -47,9 +47,10 @@ test('mixed-language nested profiles show inherited fields and their exact sourc
   assert.match(country.className,/muted/);
   const city=screen.getByText('City').nextElementSibling!;
   // #628: the branch is in the US (from world:entity), so the Israeli books' city is not inherited across the border
-  assert.equal(city.textContent,'Not set');
+  // the value shown (an owner's fields are buttons to edit in place, with a hidden "Edit …" label)
+  assert.equal(city.querySelector('bdi')?.textContent,'Not set');
   const name=screen.getByText('Name').nextElementSibling!;
-  assert.equal(name.textContent,'סניף Branch');assert.doesNotMatch(name.className,/muted/);
+  assert.equal(name.querySelector('bdi')?.textContent,'סניף Branch');assert.doesNotMatch(name.className,/muted/);
   assert.match(screen.getByText(/saving a profile does not verify/).textContent||'',/declarations/);
 });
 
@@ -260,4 +261,139 @@ test('VAT format warnings do not block the existing confirmed profile save',asyn
   save();await screen.findByText('Tax profile saved.');
   assert.equal(sent?.books?.registrations?.[0].number,'review-needed');
   assert.equal(sent?.books?.registrations?.[0].place.country,'DE');
+});
+
+test('I-22: a field changes in place, keeping the other profiles as they are now', async () => {
+  profiles({books:{name:'Before',place:{country:'IL',city:'Haifa'}},labels:{'world:entity':{name:'Parent'}}});
+  render(<TaxProfilesSettings/>);
+  latest.taxProfiles={...latest.taxProfiles,labels:{'world:entity':{name:'Parent changed elsewhere'}}};
+  let sent:TaxProfiles|undefined;
+  globalThis.fetch=async(input,init)=>{assert.match(String(input),/\/tax-profiles$/);sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of the books/}));
+  const city=screen.getByLabelText('City of the books') as HTMLInputElement;
+  fireEvent.change(city,{target:{value:'ירושלים'}});fireEvent.keyDown(city,{key:'Enter'});
+  await screen.findByText('Tax profile saved.');
+  assert.deepEqual(sent?.books,{name:'Before',place:{country:'IL',city:'ירושלים'}});
+  assert.equal(sent?.labels?.['world:entity'].name,'Parent changed elsewhere','another profile is sent as it is now');
+  assert.equal(useAuthStore.getState().getCurrentWorkspace()?.taxProfiles?.books?.place?.city,'ירושלים');
+  // emptied: the books' own value is cleared
+  globalThis.fetch=async(_input,init)=>{sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  latest.taxProfiles=sent;
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  const name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:''}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.equal(sent?.books?.name,undefined));
+});
+
+test('I-22: a profile changed elsewhere, a bad rate or a server refusal keeps the typed value open with the reason', async () => {
+  profiles({books:{name:'Before'}});
+  render(<TaxProfilesSettings/>);
+  let writes=0;
+  latest.taxProfiles={books:{name:'Changed elsewhere'}};
+  globalThis.fetch=async()=>{writes++;return api({});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  let name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/changed while you were editing/));
+  assert.equal(writes,0);
+  name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  assert.equal(name.value,'Mine','the typed value is still there');
+  fireEvent.keyDown(name,{key:'Escape'});
+  fireEvent.click(screen.getByRole('button',{name:/Edit Advance income-tax rate/}));
+  const rate=screen.getByLabelText(/Advance income-tax rate .* of the books/) as HTMLInputElement;
+  fireEvent.change(rate,{target:{value:'140'}});fireEvent.keyDown(rate,{key:'Enter'});
+  assert.match(screen.getByRole('alert').textContent||'',/Enter a rate from 0 to 100/);
+  assert.equal(writes,0);
+  fireEvent.keyDown(rate,{key:'Escape'});
+  latest.taxProfiles={books:{name:'Before'}};
+  globalThis.fetch=async()=>{writes++;return api({message:'Server refused'},403);};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine again'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/Server refused/));
+  assert.equal(writes,1);
+  assert.equal((screen.getByLabelText('Name of the books') as HTMLInputElement).value,'Mine again');
+  assert.equal(useAuthStore.getState().getCurrentWorkspace()?.taxProfiles?.books?.name,'Before');
+});
+
+test('I-22: viewers see the fields as text, with nothing to edit', () => {
+  workspace=setComponentWorkspace('viewer');profiles({books:{name:'Read only'}});render(<TaxProfilesSettings/>);
+  assert.equal(screen.queryByRole('button',{name:/Edit Name/}),null);
+  assert.ok(screen.getByText('Read only'));
+});
+
+test('I-22: a change by another editor while a field is typed is refused, not overwritten (Codex P2 on #1173)', async () => {
+  profiles({books:{name:'Before'}});
+  render(<TaxProfilesSettings/>);
+  let writes=0;
+  globalThis.fetch=async()=>{writes++;return api({});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  // the other editor's change reaches this browser (the workspace subscription) and the server while this one types
+  latest.taxProfiles={books:{name:'Other editor'}};
+  act(()=>useAuthStore.getState().setWorkspaces([{...workspace,taxProfiles:{books:{name:'Other editor'}}}]));
+  const name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/changed while you were editing/));
+  assert.equal(writes,0);
+});
+
+test('I-22: an open in-place draft stays with its profile when another profile is picked (Codex P2 on #1173)', async () => {
+  profiles({books:{name:'Books'},labels:{'world:entity':{name:'Entity'}}});
+  render(<TaxProfilesSettings/>);
+  latest.taxProfiles={books:{name:'Changed elsewhere'},labels:{'world:entity':{name:'Entity'}}};
+  let writes=0;
+  globalThis.fetch=async()=>{writes++;return api({});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Name of the books/}));
+  const name=screen.getByLabelText('Name of the books') as HTMLInputElement;
+  fireEvent.change(name,{target:{value:'Mine'}});fireEvent.keyDown(name,{key:'Enter'});
+  await waitFor(()=>assert.match(screen.getByRole('alert').textContent||'',/changed while you were editing/));
+  select('world:entity');
+  assert.equal(screen.queryByLabelText('Name of the books'),null,'the books draft is not shown under another profile');
+  assert.equal(screen.queryByLabelText('Name of world:entity'),null,'the other profile opens closed');
+  assert.ok(screen.getByRole('button',{name:/Edit Name of world:entity/}));
+  assert.equal(writes,0);
+});
+
+test('I-22: a label profile that inherits its place changes its city in place, keeping the country shown (Codex P1 on #1173)', async () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch'}}});
+  render(<TaxProfilesSettings/>);select('world:entity');
+  let sent:TaxProfiles|undefined;
+  globalThis.fetch=async(_input,init)=>{sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of world:entity/}));
+  const city=screen.getByLabelText('City of world:entity') as HTMLInputElement;
+  fireEvent.change(city,{target:{value:'Haifa'}});fireEvent.keyDown(city,{key:'Enter'});
+  await screen.findByText('Tax profile saved.');
+  assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL',city:'Haifa'});
+  // the country is now the profile's own: emptying the city keeps it
+  latest.taxProfiles=sent;
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of world:entity/}));
+  const again=screen.getByLabelText('City of world:entity') as HTMLInputElement;
+  fireEvent.change(again,{target:{value:''}});fireEvent.keyDown(again,{key:'Enter'});
+  await waitFor(()=>assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL'}));
+});
+
+test('I-22: a postal code typed on a profile that inherits its place takes the country shown (Codex P1 on #1173)', async () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch'}}});
+  render(<TaxProfilesSettings/>);select('world:entity');
+  let sent:TaxProfiles|undefined;
+  globalThis.fetch=async(_input,init)=>{sent=JSON.parse(String(init?.body)).profiles;return api({status:'success',profiles:sent});};
+  fireEvent.click(screen.getByRole('button',{name:/Edit Postal code of world:entity/}));
+  const postal=screen.getByLabelText('Postal code of world:entity') as HTMLInputElement;
+  fireEvent.change(postal,{target:{value:'61000'}});fireEvent.keyDown(postal,{key:'Enter'});
+  await screen.findByText('Tax profile saved.');
+  assert.deepEqual(sent?.labels?.['world:entity'].place,{country:'IL',postalCode:'61000'});
+});
+
+test('I-22: an in-place field suggests what the workspace\'s profiles already use; the country also ISO codes (Codex P1 on #1173)', () => {
+  profiles({books:{name:'Books',place:{country:'IL',city:'Tel Aviv'}},labels:{'world:entity':{name:'Branch',place:{country:'IL',city:'Haifa'}}}});
+  render(<TaxProfilesSettings/>);
+  fireEvent.click(screen.getByRole('button',{name:/Edit City of the books/}));
+  const city=screen.getByLabelText('City of the books') as HTMLInputElement;
+  const options=(input:HTMLInputElement)=>[...(input.list?.querySelectorAll('option')||[])].map(o=>o.getAttribute('value'));
+  assert.deepEqual(options(city).sort(),['Haifa','Tel Aviv']);
+  fireEvent.keyDown(city,{key:'Escape'});
+  fireEvent.click(screen.getByRole('button',{name:/Edit Country of the books/}));
+  const country=screen.getByLabelText('Country of the books') as HTMLInputElement;
+  assert.ok(options(country).includes('IL'));
+  assert.ok(options(country).includes('US'),'ISO codes the workspace has not used yet');
 });

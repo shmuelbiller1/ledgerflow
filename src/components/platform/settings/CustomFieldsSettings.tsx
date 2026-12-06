@@ -16,6 +16,7 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import InlineEdit from '../../ui/InlineEdit';
+import { suggestionsFrom } from '../../../lib/inlineEdit';
 import { downloadCsv } from '../../../lib/csvExport';
 import { secureId } from '../../../lib/secureId';
 import ReportTableScroll from '../../reporting/ReportTableScroll';
@@ -66,6 +67,10 @@ export default function CustomFieldsSettings() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [customers, vendors, items, valuesType, workspaceId]);
   const columns = customFieldColumns(defs, valuesType);
+  // I-23: per field, what the records of this kind already hold, most used first (worked out once, not per cell)
+  const usedValues = useMemo(() => new Map(customFieldColumns(defs, valuesType).map(c =>
+    [c.key, suggestionsFrom(records, r => ((r.metadata?.customFields || {}) as Record<string, unknown>)[c.key])]
+  )), [defs, valuesType, records]);
 
   const change = (next: CustomFieldDef[]) => setDraft(next);
 
@@ -220,6 +225,8 @@ return (def ? (
                             label={`${def.label} of ${record.name}`}
                             canEdit={canChange}
                             placeholder="—"
+                            // I-23: a text field suggests what the records of this kind already hold for it
+                            suggestions={def.type === 'text' ? usedValues.get(column.key) : undefined}
                             validate={next => fieldValueProblem(def, next)}
                             onSave={next => saveValue(record, column.key, next)}
                           />

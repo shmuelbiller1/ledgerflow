@@ -182,6 +182,19 @@ export function serialListProblem(text: string): string | null {
   return null;
 }
 
+/**
+ * Q-03: why the serials typed on a sale line cannot be recorded, or null. The list rules above, and
+ * no more serials than the line's units (fewer is fine: not every unit has to be numbered).
+ */
+export function saleLineSerialProblem(text: string, quantity: number): string | null {
+  const listProblem = serialListProblem(text);
+  if (listProblem) return listProblem;
+  const count = parseSerialList(text).length;
+  const units = Number(quantity) || 0;
+  if (count > units) return `${count} ${count === 1 ? 'serial number' : 'serial numbers'} for ${units} ${units === 1 ? 'unit' : 'units'}: remove some or raise the quantity.`;
+  return null;
+}
+
 export const SERIAL_LOOKUP_CSV_HEADERS = ['Serial', 'Document', 'Type', 'Date', 'Line', 'Description', 'Lot'];
 
 export function serialLookupCsvRows(placements: SerialPlacement[]): Array<Array<string | number>> {

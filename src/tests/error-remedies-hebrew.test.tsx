@@ -23,6 +23,10 @@ const HEBREW = /\p{Script=Hebrew}/u;
  * `where` says who returns it, so the next reader can check the wording at its source.
  */
 const REFUSALS: ReadonlyArray<{ rule: ErrorRemedyRule; message: string; where: string }> = [
+  // N-12: the three bill-approval refusals, copied from src/server/services/billApprovalGuard.ts
+  { rule: 'billApprovalRole', message: 'Only owners and accountants approve or reject a bill over the approval limit', where: 'billApprovalGuard' },
+  { rule: 'billApprovalSecondPerson', message: 'Someone else approves a bill you entered', where: 'billApprovalGuard' },
+  { rule: 'billApprovalBeforePayment', message: 'A bill over the approval limit is approved before it is paid', where: 'billApprovalGuard (raised by paymentService)' },
   { rule: 'sessionEnded', message: 'Sign in required', where: 'the authenticated routes (401)' },
   // "Unauthorized" here is a membership refusal, not an expired session: it is answered with the
   // permission remedy (ask an owner), which is the rule this string has always matched.

@@ -84,15 +84,18 @@ export default function GroupSummaryReportView() {
   const openRecord = useUIStore(s => s.openRecord);
   const [groups, setGroups] = useState<WorkspaceGroup[] | null>(null);
   const [picked, setGroupId] = useState('');
-  const [startDate, setStartDate] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
-  const [endDate, setEndDate] = useState(getLocalDateISO());
+  // Z-20: opened from the P&L or the balance sheet, it takes that period, account by account (once)
+  const [request] = useState(() => useUIStore.getState().groupSummaryRequest);
+  useEffect(() => { if (request) useUIStore.getState().takeGroupSummaryRequest(); }, [request]);
+  const [startDate, setStartDate] = useState(request?.startDate || `${getLocalDateISO().slice(0, 4)}-01-01`);
+  const [endDate, setEndDate] = useState(request?.endDate || getLocalDateISO());
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
   // the group chosen, else the first one, else this workspace on its own
   const groupId = picked || groups?.[0]?.id || (groups ? selfId : '');
   const [reportCurrency, setReportCurrency] = useState('');
   // Z-20: each account across the companies as well
-  const [byAccount, setByAccount] = useState(false);
+  const [byAccount, setByAccount] = useState(Boolean(request));
   // Z-20: asked again after the owner combines lines
   const [version, setVersion] = useState(0);
   // what was typed, for one reporting currency and period; over the rates kept for it (Z-17)

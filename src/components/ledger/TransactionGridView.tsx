@@ -43,7 +43,7 @@ function useFillWindowHeight() {
   return { ref, style: height ? { height } : undefined };
 }
 export function TransactionGridView(model: TransactionGridModel) {
- const { filterCriteria, onFilterApplied, txActions, onUpdate, isCompactMode, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, splittingTransaction, selectedTransactions, handleBulkUpdate, handleDrag, handleDrop } = model;
+ const { filterCriteria, onFilterApplied, txActions, onUpdate, isCompactMode, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, splittingTransaction, selectedTransactions, handleBulkUpdate, bulkBusy, handleDrag, handleDrop } = model;
  const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
  const { ref: fillRef, style: fillStyle } = useFillWindowHeight();
  return (
@@ -159,6 +159,7 @@ export function TransactionGridView(model: TransactionGridModel) {
             }}
             onClear={() => setSelectedIds(new Set())}
             onBulkUpdate={handleBulkUpdate}
+            busy={bulkBusy}
             accounts={accounts}
             formatCurrency={formatCurrency}
           />

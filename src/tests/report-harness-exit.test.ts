@@ -32,8 +32,9 @@ test(
     assert.equal(child.error, undefined, output);
     assert.equal(child.signal, null, output);
     assert.equal(child.status, 0, output);
-    assert.match(output, /tests 2\b/);
-    assert.match(output, /pass 2\b/);
+    // the P&L, trial balance, balance sheet and cash flow screen tests (BUG-02)
+    assert.match(output, /tests 4\b/);
+    assert.match(output, /pass 4\b/);
     assert.match(output, /cancelled 0\b/);
   },
 );

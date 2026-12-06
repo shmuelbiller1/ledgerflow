@@ -16,6 +16,7 @@ import { UNDO_WINDOW_MS, errorMessage, isConflictError } from './shared';
 import type { PostingHelpers } from './postingHelpers';
 import type { RuleActions } from './ruleActions';
 import { ensureTransactionDimensionNodes } from '../../lib/dimensionNodeActions';
+import { UNDO_MS } from '../../lib/undoableChange';
 import { isDocumentEntry } from '../../lib/transactionEdits';
 import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
@@ -299,8 +300,10 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
         })
       }));
       
-      toast.success(`Updated ${updatesMap.size} transaction${updatesMap.size === 1 ? '' : 's'}${skipped.length ? `; ${skipped.length} transfer or journal entr${skipped.length === 1 ? 'y' : 'ies'} left as they were (change those one by one)` : ''}.`, { 
+      toast.success(`Updated ${updatesMap.size} transaction${updatesMap.size === 1 ? '' : 's'}${skipped.length ? `; ${skipped.length} transfer or journal entr${skipped.length === 1 ? 'y' : 'ies'} left as they were (change those one by one)` : ''}.`, {
         id: loader,
+        // EU-B5: categorise and Set label act at once; the Undo stays up for ten seconds
+        duration: UNDO_MS,
         action: {
           label: 'Undo',
           onClick: async () => {

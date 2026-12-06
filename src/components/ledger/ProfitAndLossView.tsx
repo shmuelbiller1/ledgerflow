@@ -28,6 +28,7 @@ import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrow
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import ReportEmptyState from '../reporting/ReportEmptyState';
 import ReportPeriodHeading from '../reporting/ReportPeriodHeading';
+import { GroupViewLink } from '../reporting/GroupViewLink';
 import { statementTotalDrill, type StatementTotal } from '../../lib/statementDrill';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { BudgetComparisonNotice } from './BudgetComparisonNotice';
@@ -379,11 +380,15 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
 
       {/* Period navigation/actions and aligned report filters. */}
       {/* A-220: the period these figures cover, written the way the reader's locale writes dates */}
-      <ReportPeriodHeading
-        className="text-sm font-medium text-[var(--muted)] tabular-nums"
-        startDate={dateRange.start}
-        endDate={dateRange.end}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ReportPeriodHeading
+          className="text-sm font-medium text-[var(--muted)] tabular-nums"
+          startDate={dateRange.start}
+          endDate={dateRange.end}
+        />
+        {/* Z-20: the same period across a group of books */}
+        <GroupViewLink startDate={dateRange.start} endDate={dateRange.end} basis={basis} labelFiltered={Boolean(labelFilter)} />
+      </div>
 
       <div data-testid="report-controls" role="region" aria-label={reportText('r.report-filters', 'Report filters')} className="p-4 sm:p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
