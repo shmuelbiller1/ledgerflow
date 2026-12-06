@@ -1,10 +1,10 @@
 import { RowTable } from '../ui/RowTable';
+import { MoneyInput } from '../ui/MoneyInput';
 import { itemDocumentDefaultsOf, type DocumentDefaults } from '../../lib/documentDefaults';
 import { bundleInvoiceLines, isBundle } from '../../lib/itemBundles';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { amountStep, minorToMajor } from '../../lib/currencyMinorUnits';
 import { billItemProblem } from '../../lib/billStock';
 import {
   customerPricer,
@@ -14,7 +14,6 @@ import {
   taxCodeToFillFromItem,
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
-import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -296,14 +295,15 @@ return (<div className="relative">
 ...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? 'Debit' : 'Credit', headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
                       const sideValue = isDebit ? line.debit : line.credit;
                       const labelPrefix = isDebit ? 'Debit' : 'Credit';
-return (<input
+return (<MoneyInput
                             id={`je-line-${side}-${idx}`}
-                            aria-label={`${labelPrefix} amount for line ${idx + 1}`}
-                            type="number"
-                            step={amountStep(currency)}
-                            value={sideValue > 0 ? minorToMajor(sideValue, currency) : ''}
-                            onChange={e => {
-                              const cents = TruthEngine.parseAmountToCents(e.target.value || '0', currency);
+                            currency={currency}
+                            value={sideValue}
+                            emptyWhenZero
+                            ariaLabel={`${labelPrefix} amount for line ${idx + 1}`}
+                            placeholder="0.00"
+                            className="w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] text-right font-mono font-bold text-[var(--text)]"
+                            onChange={cents => {
                               updateAt(idx, current => {
                                 if (!isJournalLine(current)) return current;
                                 const nextDebit = isDebit ? cents : (cents > 0 ? 0 : current.debit);
@@ -316,8 +316,6 @@ return (<input
                                 } as T;
                               });
                             }}
-                            placeholder="0.00"
-                            className="w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] text-right font-mono font-bold text-[var(--text)]"
                           />); } }))),
 { header: <span className="sr-only">Actions</span>, headClassName: "p-3.5 w-12", className: "p-2.5 text-center", cell: ({ line: _line, idx }) => (<button
                         type="button"
@@ -465,19 +463,15 @@ return (<input
                 </div>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
                   <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Rate ({currency})</label>
-                  <input
+                  <MoneyInput
                     id={`inv-item-rate-${idx}`}
-                    aria-invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
-                    aria-describedby={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
-                    type="number"
-                    step={amountStep(currency)}
-                    min="0"
-                    value={minorToMajor(line.rateCents, currency)}
-                    onChange={event => {
-                      const rateCents = TruthEngine.parseAmountToCents(event.target.value || '0', currency);
-                      updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T);
-                    }}
+                    currency={currency}
+                    value={line.rateCents}
+                    min={0}
+                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
+                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono"
+                    onChange={rateCents => updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T)}
                   />
                   <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
                 </div>
@@ -543,18 +537,14 @@ return (<input
             ) : !invoice ? (
               <div className="col-span-8 md:col-span-3 min-w-0 space-y-1">
                 <label htmlFor={`bill-split-amount-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">Amount ({currency})</label>
-                <input
+                <MoneyInput
                   id={`bill-split-amount-${idx}`}
-                  type="number"
-                  step={amountStep(currency)}
-                  aria-invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
-                  aria-describedby={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
-                  value={minorToMajor(line.amountCents, currency)}
-                  onChange={event => updateAt(idx, current => ({
-                    ...current,
-                    amountCents: TruthEngine.parseAmountToCents(event.target.value || '0', currency),
-                  }) as T)}
+                  currency={currency}
+                  value={line.amountCents}
+                  invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
+                  ariaDescribedBy={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
                   className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono tabular-nums"
+                  onChange={amountCents => updateAt(idx, current => ({ ...current, amountCents }) as T)}
                 />
                 <EditorFieldError id={`bill-split-amount-${idx}`} errors={fieldErrors} />
               </div>

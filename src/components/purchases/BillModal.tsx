@@ -7,6 +7,8 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
+import { SaveRetryBanner } from '../ui/SaveRetryBanner';
+import type { SaveFailure } from '../../lib/saveRetry';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { X, Save, CreditCard } from 'lucide-react';
@@ -44,6 +46,10 @@ interface BillModalProps {
   accounts: ChartAccount[];
   /** Pre-filled bill, e.g. from a purchase order (BE-11). */
   initialBill?: Partial<Bill>;
+  /** F-8: the last save that failed on the way out, offered again from this form. */
+  saveFailure?: SaveFailure | null;
+  onRetrySave?: () => void | Promise<unknown>;
+  onDismissSaveFailure?: () => void;
 }
 
 /** A bill line as the dialog edits it: everything it carries (labels, J-08 stock item and units, BA-03 landed cost). */
@@ -57,7 +63,7 @@ const copyLine = (s: NonNullable<Bill['splits']>[number], keepOrder = true) => (
 });
 
 /** Modal form for creating or editing a vendor bill and its line-level accounts, stock items, and dimension labels. */
-export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill }: BillModalProps) {
+export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure }: BillModalProps) {
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Payables parity with invoices (BE-04/A8-034): only an owner or an accountant signs a bill off, plus
   // whoever an approver named to act in their place until a date (BG-07). The server does not enforce this
@@ -630,6 +636,24 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
           </DocumentMoreOptions>
         </form>
+
+        {/* F-8: a save that never reached the server keeps the form and offers Retry */}
+        <div className="px-3 md:px-6 pt-2">
+          <SaveRetryBanner
+            failure={saveFailure}
+            busy={isSubmitting}
+            onRetry={async () => {
+              if (isSubmitting) return;
+              setIsSubmitting(true);
+              try {
+                await onRetrySave?.();
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+            onDismiss={onDismissSaveFailure}
+          />
+        </div>
 
         <div id="bill-save-footer" className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex flex-col w-full sm:w-auto min-w-0">

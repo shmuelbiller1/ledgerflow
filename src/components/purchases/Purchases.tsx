@@ -72,7 +72,7 @@ export default function Purchases() {
   useLedgerCollections('recurring');
   // A-235: the same notice every screen uses when its data could not be loaded
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'recurring', 'accounts']);
-  const { addEntity, updateEntity, deleteEntity } = useEntityOperations();
+  const { addEntity, updateEntity, deleteEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const currentRole = useCurrentRole();
   const canEditContacts = currentRole !== 'viewer';
   const openRecord = useUIStore(s => s.openRecord);
@@ -165,9 +165,14 @@ export default function Purchases() {
     return true;
   };
 
+  // F-8: the bill input of the save being retried, so the retry can resume the post-save steps
+  // (attachments, recurring) after the entity write is re-sent idempotently.
+  const [pendingBillInput, setPendingBillInput] = useState<BillDraft | null>(null);
+
   /** Ensures bill dimension labels exist in the workspace, then creates or updates the bill and its attachments. */
   const handleAddBill = async (input: BillDraft) => {
-    const { recurringInterval, attachmentFiles, ...rawData } = input;
+    setPendingBillInput(input);
+    const { recurringInterval: _ri, attachmentFiles: _af, ...rawData } = input;
     let data: typeof rawData;
     try {
       data = await ensureBillDimensionNodes(rawData);
@@ -181,16 +186,23 @@ export default function Purchases() {
     } else {
       const created = await addEntity('bills', data, 'Bill successfully recorded');
       if (!created) throw new Error('Bill was not saved');
-      const uid = useAuthStore.getState().user?.uid;
-      if (created && uid && attachmentFiles?.length) {
-        const { ok, message } = attachSummary(await attachFiles(useAuthStore.getState().currentWorkspaceId || '', uid, { collection: 'bills', id: created.id, label: `Bill ${data.number || ''}`.trim() }, attachmentFiles));
-        if (ok) toast.success(message); else toast.error(message);
-      }
-      if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), 'Recurring bill scheduled');
+      await finishBillSave(created, input);
     }
     setIsBillModalOpen(false);
     setEditingBill(undefined);
   };
+
+  /** F-8: the post-save steps of a new bill — attachments and the recurring schedule. A Retry of a
+   *  failed save runs them with the saved bill, so the workflow resumes instead of closing half done. */
+  const finishBillSave = useCallback(async (created: { id: string }, input: BillDraft) => {
+    const { recurringInterval, attachmentFiles, ...data } = input;
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid && attachmentFiles?.length) {
+      const { ok, message } = attachSummary(await attachFiles(useAuthStore.getState().currentWorkspaceId || '', uid, { collection: 'bills', id: created.id, label: `Bill ${data.number || ''}`.trim() }, attachmentFiles));
+      if (ok) toast.success(message); else toast.error(message);
+    }
+    if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), 'Recurring bill scheduled');
+  }, [addEntity]);
 
   const recordExpected = (e: ExpectedBill) => {
     const last = bills.find(b => b.id === e.lastBillId);
@@ -231,7 +243,7 @@ export default function Purchases() {
         rows.splice(at < 0 ? rows.length : Math.min(at, rows.length), 0, b);
         return { bills: rows };
       }),
-      commit: () => deleteEntity('bills', b.id),
+      commit: async () => { await deleteEntity('bills', b.id); },
     });
   }, [deleteEntity]);
 
@@ -393,18 +405,38 @@ export default function Purchases() {
         <BillModal
           key={editingBill?.id || 'new'}
           isOpen={isBillModalOpen}
-          onClose={() => { setIsBillModalOpen(false); setEditingBill(undefined); }}
+          onClose={() => { dismissSaveFailure(); setPendingBillInput(null); setIsBillModalOpen(false); setEditingBill(undefined); }}
           onSave={handleAddBill}
           vendors={vendors}
           accounts={accounts}
           initialBill={editingBill}
+          saveFailure={lastSaveFailure}
+          onRetrySave={async () => {
+            const failed = lastSaveFailure;
+            const saved = await retryLastSave();
+            if (!saved) return;
+            if (failed?.path === 'bills' && failed.operation === 'create' && pendingBillInput && typeof saved === 'object' && 'id' in saved) {
+              await finishBillSave(saved as { id: string }, pendingBillInput);
+            }
+            dismissSaveFailure();
+            setPendingBillInput(null);
+            setIsBillModalOpen(false);
+            setEditingBill(undefined);
+          }}
+          onDismissSaveFailure={dismissSaveFailure}
         />
       )}
 
       <VendorModal
         isOpen={isVendorModalOpen}
-        onClose={() => setIsVendorModalOpen(false)}
+        onClose={() => { dismissSaveFailure(); setIsVendorModalOpen(false); }}
         onSave={handleAddVendor}
+        saveFailure={lastSaveFailure}
+        onRetrySave={async () => {
+          const saved = await retryLastSave();
+          if (saved) setIsVendorModalOpen(false);
+        }}
+        onDismissSaveFailure={dismissSaveFailure}
       />
 
       {spreadingBill && <SpreadBillDialog bill={spreadingBill} onClose={() => setSpreadingBill(null)} />}

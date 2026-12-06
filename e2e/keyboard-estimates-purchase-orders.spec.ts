@@ -86,3 +86,35 @@ test('H-13 purchase orders: Tab visits both row controls and previews, Escape re
   }
   expect(errors).toEqual([]);
 });
+
+test('H-13 purchase order line: Escape cancels an edit and returns focus without writing', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, requests } = await mountJourney(page, { workspaceId, ledger: { vendors: [{ ...identity, id: 'vendor-1', name: 'Parts' }] }, mounts: [] });
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/rest/v1/purchaseOrders') && request.method() !== 'GET') writes.push(request.method());
+  });
+  await page.route('**/rest/v1/purchaseOrders**', route => route.fulfill({ json: orders.map(order => ({ id: order.id, workspace_id: workspaceId, data: order })) }));
+  await page.evaluate(async () => {
+    await (window as unknown as { __journeyRender: (mounts: unknown[]) => Promise<void> }).__journeyRender([{ module: '/src/components/purchases/PurchaseOrdersView.tsx' }]);
+  });
+  const opener = page.getByRole('button', { name: 'Lines of PO-1', exact: true });
+  await page.getByRole('region', { name: 'Purchase orders table' }).focus();
+  await tabTo(page, opener);
+  await page.keyboard.press('Enter');
+  await expect(opener).toHaveAttribute('aria-expanded', 'true');
+  const lines = page.getByRole('table', { name: 'Lines of PO-1', exact: true });
+  const edit = lines.getByRole('button', { name: /Edit Item on PO-1.*Item 1/ });
+  await tabTo(page, edit);
+  await page.keyboard.press('Enter');
+  const input = lines.getByRole('combobox', { name: 'Item on PO-1', exact: true });
+  await expect(input).toBeFocused();
+  await input.fill('A discarded change');
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  await expect(edit).toContainText('Item 1');
+  await expect(opener).toHaveAttribute('aria-expanded', 'true');
+  expect(writes).toEqual([]);
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});

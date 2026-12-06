@@ -9,6 +9,7 @@ import { getIdToken } from "../firebase";
 import { useAuthStore } from "../stores/useAuthStore";
 import { maskCardNumbers } from '../lib/cardNumberMask';
 import { countBeforeWord } from '../lib/textShape';
+import { fetchWithTimeout } from '../lib/fetchWithTimeout';
 
 const UNMASKED_PAYLOAD_KEYS = new Set([
   'workspaceId',
@@ -58,22 +59,30 @@ export interface StrategicDirectives {
 }
 
 class AIService {
+  /**
+   * F-26 (client half): every client call to the AI route gets a hard timeout (the server
+   * already bounds the model calls in externalTimeouts.ts, but a stalled response would
+   * otherwise leave the UI waiting forever). An AI answer is never posted money, and every
+   * caller degrades to a local fallback on failure, so aborting is safe.
+   */
+  private static readonly AI_CALL_TIMEOUT_MS = 120_000;
+
   private async callBackend<T>(task: string, payload: Record<string, unknown>): Promise<T> {
     const idToken = await getIdToken();
     const isGuest = typeof window !== 'undefined' && localStorage.getItem('isGuest') === 'true';
     if (!idToken && !isGuest) throw new Error("Authentication required for AI operations - falling back to local heuristic");
-    
+
     const selectedModel = typeof window !== 'undefined' ? (localStorage.getItem('lf_selected_ai_model') || 'Gemini 3.8 Flash (Default)') : 'Gemini 3.8 Flash (Default)';
     const workspaceId = payload?.workspaceId || useAuthStore.getState().currentWorkspaceId;
     const safePayload = scrubAiPayloadCards(payload);
-    const response = await fetch("/api/ai/process", {
+    const response = await fetchWithTimeout("/api/ai/process", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${idToken || 'guest-token'}`
       },
       body: JSON.stringify({ task, payload: { ...safePayload, workspaceId, selectedModel } })
-    });
+    }, AIService.AI_CALL_TIMEOUT_MS);
 
     if (!response.ok) {
       let message = "AI Backend Failure";
