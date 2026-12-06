@@ -6,15 +6,8 @@ import React from 'react';
  * add it anyway as a second record. Update is offered only when the row matches exactly one record. The
  * choices are sent with the import (`duplicates`); a row left alone is skipped, as before.
  */
-export type DuplicateChoice = 'skip' | 'update' | 'create';
-
-export interface ImportMatch {
-  row: number;
-  label: string;
-  existing: Array<{ id: string; name: string }>;
-  on: Array<'name' | 'email' | 'taxId'>;
-  choice: DuplicateChoice;
-}
+import type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
+export type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
 
 export interface ImportDuplicateChoicesProps {
   noun: 'customer' | 'vendor';

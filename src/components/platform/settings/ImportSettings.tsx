@@ -34,7 +34,8 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
-import ImportDuplicateChoices, { type DuplicateChoice, type ImportMatch } from './ImportDuplicateChoices';
+import ImportDuplicateChoices from './ImportDuplicateChoices';
+import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome } from '../../../lib/importDuplicateChoices';
 import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
@@ -69,15 +70,12 @@ const normalizeSourceTable = (source: CsvSource, kind: ImportKind, cells: string
  * all rows at once or none. Recent imports can be undone.
  */
 
-interface ImportResult {
+interface ImportResult extends DuplicateOutcome {
   batchId: string | null;
   created: number;
   skipped: ImportIssue[];
   openingStockCents: number;
   dryRun: boolean;
-  /** J-3: customers or vendors already there that the import updated, and every row found already there */
-  updated?: number;
-  matches?: ImportMatch[];
 }
 
 interface RecentImport {
@@ -352,9 +350,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setCheck(null);
     setServerIssues([]);
     try {
-      // J-3: only the rows not left on skip; the server skips every other match
-      const chosen = Object.entries(duplicateChoices).filter(([, choice]) => choice !== 'skip');
-      const duplicates = (kind === 'customers' || kind === 'vendors') && chosen.length > 0 ? Object.fromEntries(chosen) : undefined;
+      const duplicates = duplicatesToSend(kind, duplicateChoices);
       const body = { kind, rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
       const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
       if (!isCurrent()) return;
@@ -367,7 +363,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         if (iif) setIif({ ...iif, tables: { ...iif.tables, [kind]: [] } });
         else clearFile();
         setDuplicateChoices({});
-        toast.success(`Imported ${res.created} ${definition.label.toLowerCase()}${res.updated ? `, updated ${res.updated}` : ''}${res.skipped.length ? ` (${res.skipped.length} already existed)` : ''}.`);
+        toast.success(importDoneMessage(res, definition.label.toLowerCase()));
         loadRecent();
       }
     } catch (err) {
@@ -382,8 +378,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     try {
       const res = await post<{ removed: number; kept: string[]; restored?: number; changedSince?: string[] }>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records/${encodeURIComponent(batchId)}/undo`, {}, signal);
       if (!isCurrent()) return;
-      const changedSince = res.changedSince || [];
-      toast.success(`Removed ${res.removed} imported record${res.removed === 1 ? '' : 's'}${res.kept.length ? `; kept ${res.kept.length} already in use (${res.kept.slice(0, 3).join(', ')}${res.kept.length > 3 ? '…' : ''})` : ''}${res.restored ? `; put back ${res.restored} updated` : ''}${changedSince.length ? ` (changes made since kept on ${changedSince.slice(0, 3).join(', ')}${changedSince.length > 3 ? '…' : ''})` : ''}.`);
+      toast.success(undoDoneMessage(res));
       if (result?.batchId === batchId) setResult(null);
       loadRecent();
     } catch (err) {
