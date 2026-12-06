@@ -26,7 +26,7 @@ then the checks: `npx tsc --noEmit -p tsconfig.json`, `LF_TEST_DATABASE_URL=... 
 # AI #1 NEXT — AI #6's server handoffs (6 Dec; issues #1204, #1205, #1207)
 
 AI #6 stopped where its UI needs server work only AI #1 may do. In this order (smallest and safest first):
-- [ ] **G-27 (#1205)** — a read-only endpoint for recent assistant turns: this workspace only, owner/accountant role,
+- [x] **G-27 (#1205)** ✅ #1213 — a read-only endpoint for recent assistant turns: this workspace only, owner/accountant role,
   newest first and bounded, unfinished reservations left out, only allow-listed fields (path, model, steps, cost),
   null cost shown as "not priced". Tests for cross-workspace and role refusal.
 - [ ] **FLO-11 (#1207)** — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.

@@ -32,7 +32,10 @@ const MAX_DECIMALS = 2;
 
 function decimalsOf(value: number): number {
   // toFixed is the shortest faithful decimal for a double within this range; a share is typed by a person
-  const text = value.toFixed(10).replace(/0+$/, '');
+  const fixed = value.toFixed(10);
+  let end = fixed.length;
+  while (end > 0 && fixed[end - 1] === '0') end--;
+  const text = fixed.slice(0, end);
   const dot = text.indexOf('.');
   return dot === -1 ? 0 : text.length - dot - 1;
 }
