@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { mountJourney } from './support/journeyFixture';
+import { mountJourney, remountJourney } from './support/journeyFixture';
 
 for (const width of [390, 1280]) test(`floating assistant preserves page work and can be moved and resized ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 850 });
@@ -135,4 +135,38 @@ for (const theme of ['light', 'dark'] as const) test(`floating assistant accessi
   await page.getByRole('button', { name: 'Start assistant' }).waitFor();
   const result = await new AxeBuilder({ page }).include('#floating-assistant').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
+});
+
+test('FLO-13: floating and full assistant keep the same draft and conversation when switching', async ({ page }) => {
+  const drafts = [1, 2].map(n => ({ id: `draft-${n}`, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-24T00:00:00Z', pendingSteps: 0 }));
+  const floating = { module: '/src/components/intelligence/FloatingAssistant.tsx' };
+  const full = { module: '/src/components/intelligence/Copilot.tsx' };
+  const { errors, requests } = await mountJourney(page, {
+    workspaceId: 'flo-shared', ledger: {}, mounts: [floating],
+    api: ({ url, method }) => {
+      if (url.endsWith('/sandboxes')) return { json: { sandboxes: drafts } };
+      if (url.endsWith('/assistant/turn') && method === 'POST') return { json: { status: 'success', answer: 'Shared answer.', path: 'code' } };
+      return { status: 404, json: { message: 'not found' } };
+    },
+  });
+  await page.getByRole('button', { name: 'Ask Flo' }).click();
+  const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await panel.getByLabel('Draft workspace').selectOption('draft-2');
+  await panel.getByLabel('Your question').fill('Tell me about the books');
+  await panel.getByRole('button', { name: 'Send question' }).click();
+  await expect(panel.getByText('Shared answer.')).toBeVisible();
+  await remountJourney(page, [full]);
+  await expect(page.getByText('Shared answer.')).toBeVisible();
+  await expect(page.getByLabel('Draft workspace')).toHaveValue('draft-2');
+  await page.getByLabel('Your question').fill('Another question');
+  await remountJourney(page, [floating]);
+  await page.getByRole('button', { name: 'Ask Flo' }).click();
+  const returned = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await expect(returned.getByText('Shared answer.')).toBeVisible();
+  await expect(returned.getByLabel('Draft workspace')).toHaveValue('draft-2');
+  await expect(returned.getByLabel('Your question')).toHaveValue('Another question');
+  const turns = requests.filter(request => request.url.endsWith('/assistant/turn'));
+  expect(turns).toHaveLength(1);
+  expect(turns[0].url).toContain('/draft-2/assistant/turn');
+  expect(errors).toEqual([]);
 });
