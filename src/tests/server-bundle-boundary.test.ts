@@ -197,9 +197,11 @@ describe('Server and serverless bundle boundary isolation', () => {
     // The guard is a bloat ceiling, not a target. It was 7.8 MB; the production-review fixes in this
     // change add server-side command, guard and executor logic, so the compact bundle now sits just over
     // it. Raised to 7.9 MB to keep the guard meaningful while accommodating that legitimate growth.
+    // 6 Dec (G-27, #1205): main sat a few bytes under 7.9 MB, so any new route crossed it; 8.0 MB leaves
+    // room for ordinary features while still catching a dependency or client code pulled into the server.
     assert.ok(
-      bundledBytes > 1_000_000 && bundledBytes < 7_900_000,
-      `Bundled minified serverless API should stay compact (<7.9 MB), got ${bundledBytes} B`,
+      bundledBytes > 1_000_000 && bundledBytes < 8_000_000,
+      `Bundled minified serverless API should stay compact (<8.0 MB), got ${bundledBytes} B`,
     );
   });
 });
