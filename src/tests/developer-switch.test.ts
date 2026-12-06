@@ -34,6 +34,8 @@ describe('Developer switch', () => {
     const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
     assert.match(header, /setActiveTab\('support'/);
     assert.match(header, /'Support inbox'/);
+    // on phones the header is already full: the button shows from the sm width up
+    assert.match(header, /setActiveTab\('support'[^\n]*\n[^\n]*\n\s*className="hidden sm:inline-flex/);
   });
 
   test('no fake success endpoints on the server', () => {

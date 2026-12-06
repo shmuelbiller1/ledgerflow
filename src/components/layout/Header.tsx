@@ -149,7 +149,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
           <button
             type="button"
             onClick={() => setActiveTab('support' as unknown as string)}
-            className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+            // phones keep the header's existing buttons within the width; there Support stays in the menu
+            className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
             title={isAdmin ? 'Support inbox: messages from all users' : 'Contact support'}
             aria-label={isAdmin ? 'Support inbox' : 'Contact support'}
           >
