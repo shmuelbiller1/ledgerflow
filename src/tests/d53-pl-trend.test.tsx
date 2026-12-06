@@ -13,7 +13,7 @@ import './helpers/dom';
 import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { computeReportColumns } from '../lib/reportColumns';
 import { plTrendAnchor, plTrendPeriods, plTrendRows, plTrendSelection } from '../lib/plTrend';
 import ProfitAndLossTrend from '../components/ledger/ProfitAndLossTrend';
@@ -113,6 +113,31 @@ describe('D-53 on the P&L page', () => {
     assert.ok(chart.textContent?.includes('$1,234.56'), 'January’s income, formatted in dollars');
     fireEvent.change(screen.getByLabelText('Profit and loss by month brush start'), { target: { value: '9' } });
     assert.deepEqual(chosen.at(-1), { start: '2026-01-01', end: '2026-03-31' });
+  });
+
+  // CodeRabbit on #1170: the months live in the part that stays mounted, so closing the trend does not lose them
+  test('closing and reopening keeps the same twelve months while the report’s dates stay inside them', () => {
+    const props = { accounts, transactions: [entry('2026-01-10', 'income', 123456, 'USD')], currency: 'USD', onPeriodChange: () => {} };
+    const view = render(<ProfitAndLossTrend {...props} endDate="2026-03-31" />);
+    const details = screen.getByText('Trend: the last 12 months').closest('details')!;
+    const toggle = (open: boolean) => { details.open = open; fireEvent(details, new window.Event('toggle')); };
+    const months = () => {
+      fireEvent.click(within(screen.getByRole('region', { name: 'Profit and loss by month' })).getByRole('button', { name: 'Table' }));
+      const text = screen.getByRole('region', { name: 'Profit and loss by month' }).textContent || '';
+      return ['Mar 2025', 'Apr 2025', 'Feb 2026', 'Mar 2026'].filter(month => text.includes(month));
+    };
+    toggle(true);
+    assert.deepEqual(months(), ['Apr 2025', 'Feb 2026', 'Mar 2026'], 'April 2025 to March 2026');
+    view.rerender(<ProfitAndLossTrend {...props} endDate="2026-02-28" />); // the brush chose January–February
+    toggle(false);
+    assert.equal(screen.queryByRole('region', { name: 'Profit and loss by month' }), null);
+    toggle(true);
+    assert.deepEqual(months(), ['Apr 2025', 'Feb 2026', 'Mar 2026'], 'still April 2025 to March 2026, not March 2025 to February 2026');
+    // dates outside the window while it is closed still move it
+    toggle(false);
+    view.rerender(<ProfitAndLossTrend {...props} endDate="2025-03-31" />);
+    toggle(true);
+    assert.deepEqual(months(), ['Mar 2025'], 'April 2024 to March 2025');
   });
 });
 

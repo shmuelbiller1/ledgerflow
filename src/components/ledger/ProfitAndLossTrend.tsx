@@ -24,20 +24,21 @@ interface ProfitAndLossTrendProps {
 export default function ProfitAndLossTrend(props: ProfitAndLossTrendProps) {
   const reportText = useReportText();
   const [open, setOpen] = useState(false);
+  // the twelve months stay put while the brush moves the report's dates inside them (plTrendAnchor). Kept here,
+  // which stays mounted, so closing and reopening the trend keeps the same months (CodeRabbit on #1170)
+  const [anchor, setAnchor] = useState(props.endDate);
+  const nextAnchor = plTrendAnchor(anchor, props.endDate);
+  if (nextAnchor !== anchor) setAnchor(nextAnchor);
   return (
     <details className="border border-[var(--line)] rounded-xl bg-[var(--panel)]" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary className="min-h-11 px-4 flex items-center cursor-pointer font-semibold">{reportText('r.pl-trend-summary', 'Trend: the last 12 months')}</summary>
-      {open && <TrendChart {...props} />}
+      {open && <TrendChart {...props} anchor={nextAnchor} />}
     </details>
   );
 }
 
-function TrendChart({ accounts, transactions, endDate, currency, onPeriodChange }: ProfitAndLossTrendProps) {
+function TrendChart({ accounts, transactions, currency, onPeriodChange, anchor: nextAnchor }: ProfitAndLossTrendProps & { anchor: string }) {
   const reportText = useReportText();
-  // the twelve months stay put while the brush moves the report's dates inside them (plTrendAnchor)
-  const [anchor, setAnchor] = useState(endDate);
-  const nextAnchor = plTrendAnchor(anchor, endDate);
-  if (nextAnchor !== anchor) setAnchor(nextAnchor);
   const periods = useMemo(() => plTrendPeriods(nextAnchor), [nextAnchor]);
   const noPrevious = useMemo(() => [], []);
   const report = useStatementColumns('pl', accounts, transactions, periods, noPrevious, true, currency);
