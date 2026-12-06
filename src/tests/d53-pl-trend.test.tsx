@@ -115,3 +115,34 @@ describe('D-53 on the P&L page', () => {
     assert.deepEqual(chosen.at(-1), { start: '2026-01-01', end: '2026-03-31' });
   });
 });
+
+/**
+ * Codex on #1170: the months shown while the server answers (or when it does not) are worked out in the browser, so
+ * an entry in another currency with no stored home amount must convert at the books' decimals, not USD's.
+ *   JPY books: a US$1.00 sale (100 cents) at 150 yen a dollar → ¥150 (USD's scale would make it 15,000)
+ *   KWD books: a US$1.00 sale at 0.307 dinar a dollar → 0.307 KD = 307 fils (USD's scale would make it 31)
+ */
+describe('D-53 the browser-side months use the books’ currency', () => {
+  const foreignSale = (rate: number) => makeTransaction({
+    id: `fx${rate}`, date: '2026-01-10', currency: 'USD', exchangeRate: rate, totalAmountCents: 100,
+    lines: [{ accountId: 'cash', amountCents: 100 }, { accountId: 'income', amountCents: -100 }],
+  });
+
+  test('a dollar sale on JPY and KWD books, worked by hand', () => {
+    const jan = (currency: string, rate: number) => plTrendRows(computeReportColumns('pl', accounts, [foreignSale(rate)], plTrendPeriods('2026-01-31', 1), [], currency))[0].income;
+    assert.equal(jan('JPY', 150), 150);
+    assert.equal(jan('KWD', 0.307), 307);
+    assert.equal(plTrendRows(computeReportColumns('pl', accounts, [foreignSale(150)], plTrendPeriods('2026-01-31', 1)))[0].income, 15000, 'without the currency the old USD scale stays (other callers unchanged)');
+  });
+
+  test('on the page: the trend passes the books’ currency to the months it works out itself', () => {
+    render(<ProfitAndLossTrend accounts={accounts} transactions={[foreignSale(150)]} endDate="2026-01-31" currency="JPY" onPeriodChange={() => {}} />);
+    const details = screen.getByText('Trend: the last 12 months').closest('details')!;
+    details.open = true;
+    fireEvent(details, new window.Event('toggle'));
+    const chart = screen.getByRole('region', { name: 'Profit and loss by month' });
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    assert.ok(chart.textContent?.includes('¥150'), chart.textContent || '');
+    assert.ok(!chart.textContent?.includes('¥15,000'));
+  });
+});

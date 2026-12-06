@@ -25,6 +25,8 @@ export function useStatementColumns(
   periods: ReportPeriod[],
   previousPeriods: ReportPeriod[],
   requestPeriods: boolean,
+  /** the books' currency for the local figures shown while loading or when a request fails (Codex on #1170) */
+  homeCurrency?: string,
 ) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const { fetchPL, fetchBalanceSheet } = useFinancialReporting();
@@ -36,8 +38,9 @@ export function useStatementColumns(
         transactions,
         periods,
         previousPeriods,
+        homeCurrency,
       ),
-    [kind, accounts, transactions, periods, previousPeriods],
+    [kind, accounts, transactions, periods, previousPeriods, homeCurrency],
   );
   const key = JSON.stringify([workspaceId, kind, periods, previousPeriods]);
   const [remote, setRemote] = useState<RemoteColumns | null>(null);

@@ -40,7 +40,7 @@ function TrendChart({ accounts, transactions, endDate, currency, onPeriodChange 
   if (nextAnchor !== anchor) setAnchor(nextAnchor);
   const periods = useMemo(() => plTrendPeriods(nextAnchor), [nextAnchor]);
   const noPrevious = useMemo(() => [], []);
-  const report = useStatementColumns('pl', accounts, transactions, periods, noPrevious, true);
+  const report = useStatementColumns('pl', accounts, transactions, periods, noPrevious, true, currency);
   const rows = useMemo(() => plTrendRows(report.columns), [report.columns]);
   const series: ChartSeries[] = useMemo(() => [
     { key: 'income', name: reportText('r.section-income', 'Income'), color: chartColors.revenue },
