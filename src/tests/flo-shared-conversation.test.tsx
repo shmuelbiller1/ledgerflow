@@ -173,3 +173,49 @@ test('FLO-13: an old draft-list response cannot change the active draft during a
   await screen.findByText('Completed');
   assert.equal((screen.getByLabelText('Draft workspace') as HTMLSelectElement).value, 'draft-2');
 });
+
+test('FLO-13: a token refresh for the same person preserves an in-flight conversation', async () => {
+  setComponentWorkspace('owner');
+  let finish!: (result: Response) => void;
+  globalThis.fetch = (async (input) => {
+    const path = String(input);
+    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
+    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
+    return Response.json({}, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await screen.findByLabelText('Draft workspace');
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Keep this question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.ok(finish));
+  const user = useAuthStore.getState().user!;
+  // Auth forwards TOKEN_REFRESHED to setUser, with the same uid and books.
+  act(() => useAuthStore.getState().setUser({ ...user }));
+  assert.ok(screen.getByText('Keep this question', { selector: 'p' }));
+  assert.ok((screen.getByLabelText('Your question') as HTMLTextAreaElement).disabled);
+  await act(async () => finish(Response.json({ status: 'success', answer: 'Still here' })));
+  await screen.findByText('Still here');
+});
+
+test('FLO-13: sign-out removes chat and drops an answer even if the same person signs in again', async () => {
+  const workspace = setComponentWorkspace('owner');
+  const user = useAuthStore.getState().user!;
+  let finish!: (result: Response) => void;
+  globalThis.fetch = (async (input) => {
+    const path = String(input);
+    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
+    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
+    return Response.json({}, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await screen.findByLabelText('Draft workspace');
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Old session question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.ok(finish));
+  act(() => useAuthStore.setState({ user: null }));
+  act(() => useAuthStore.setState({ user, currentWorkspaceId: workspace.id, workspaces: [workspace] }));
+  await screen.findByLabelText('Draft workspace');
+  await act(async () => finish(Response.json({ status: 'success', answer: 'Old session answer' })));
+  assert.equal(screen.queryByText('Old session question'), null);
+  assert.equal(screen.queryByText('Old session answer'), null);
+});

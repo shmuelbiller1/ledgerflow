@@ -1095,6 +1095,8 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 
 - **AI #6: 6 Dec 2026:** B-8 done for the To review inbox using the existing EU-C2 shortcut set, no second set: expanded `e2e/eu-c2-keyboard-inbox.spec.ts` for actual ↑/↓, C, selection and Enter plus all 50 rows (mocked server). Separate bank reconciliation shortcuts are not claimed.
 
-- **AI #6: 6 Dec 2026:** FLO-13 done in this batch: one ephemeral in-tab conversation and selected draft for the floating and full assistant, synchronized busy/review state, stale response and identity/workspace/role isolation; six component tests and a mocked-API browser view-switch journey. Page sharing remains explicit and local to the floating panel; no chat storage or server changes.
+- **AI #6: 6 Dec 2026:** FLO-13 done in this batch: one ephemeral in-tab conversation and selected draft for the floating and full assistant, synchronized busy/review state, stale response and identity/workspace/role isolation; eight component tests (including routine token refresh and sign-out) and a mocked-API browser view-switch journey. Page sharing remains explicit and local to the floating panel; no chat storage or server changes.
 
 - **AI #6: 6 Dec 2026:** B-7 partial: fixed To review guess-row wrapping and off-screen reconciliation confirmation, added 390px light/dark Chromium coverage with hit-tested 44px actions; full single-filled-button policy and physical devices still open.
+
+- **AI #6: 6 Dec 2026:** addressed #1209 review: normal same-person token refresh retains the conversation and pending reply; sign-out, a different person, workspace or draft-permission change still clears it. Both refresh and same-person re-login after sign-out are tested.

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Check, ChevronDown, Paperclip, Sparkles } from 'lucide-react';
-import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { runCommand } from '../../lib/runCommand';
 import { sendFloTurn } from '../../lib/floTurn';
@@ -41,13 +41,12 @@ function rememberAssistantDraft(workspaceId: string, sandboxId: string) {
 export default function Copilot({ preservePage = false }: { preservePage?: boolean }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const user = useAuthStore(s => s.user);
-  const identity = useAuthStore(() => currentIdentity());
   const guest = useAuthStore(s => s.isGuest);
   const canOpenDraft = useCurrentRole() !== 'viewer';
   const t = useAssistantText();
   // A new component instance drops messages and in-flight results on person/workspace changes.
   if (!workspaceId || !user || guest || user.isAnonymous) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
-  const key = `${identity}:${workspaceId}:${canOpenDraft}`;
+  const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
   return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} preservePage={preservePage} canOpenDraft={canOpenDraft} />;
 }
 
