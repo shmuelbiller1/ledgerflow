@@ -72,6 +72,14 @@ export interface ImportMatch {
 
 /** J-3: what an update replaced on an existing record, kept on it so undo can put it back. */
 interface ImportUpdateRecord { batchId: string; at: string; uid: string; previous: Record<string, unknown>; written: Record<string, ImportValue> }
+/**
+ * J-3: one undo record per import that updated the contact, oldest first, so a later import does not erase an
+ * earlier one's undo; `importUpdateBatchIds` holds the same batch ids for the undo query (array-contains).
+ */
+const IMPORT_UPDATES = 'importUpdates';
+const IMPORT_UPDATE_BATCH_IDS = 'importUpdateBatchIds';
+const importUpdatesOf = (data: Record<string, unknown>): ImportUpdateRecord[] =>
+  Array.isArray(data[IMPORT_UPDATES]) ? (data[IMPORT_UPDATES] as ImportUpdateRecord[]) : [];
 
 const CONTACT_KINDS: ReadonlySet<ImportKind> = new Set(['customers', 'vendors']);
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -308,8 +316,9 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   for (const u of updates) {
     const stored = u.doc.data() || {};
     const previous = Object.fromEntries(Object.keys(u.changes).map(k => [k, stored[k] ?? null]));
-    const importUpdate: ImportUpdateRecord = { batchId, at: now, uid: input.uid, previous, written: u.changes };
-    t.update(u.doc.ref, { ...u.changes, importUpdate, updatedAt: now });
+    const record: ImportUpdateRecord = { batchId, at: now, uid: input.uid, previous, written: u.changes };
+    const history = [...importUpdatesOf(stored), record];
+    t.update(u.doc.ref, { ...u.changes, [IMPORT_UPDATES]: history, [IMPORT_UPDATE_BATCH_IDS]: history.map(h => h.batchId), updatedAt: now });
   }
   if (openingTx) {
     ledgerCreate(t, db.collection('transactions').doc(String(openingTx.id)), { ...openingTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
@@ -440,7 +449,7 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
     for (const def of Object.values(IMPORT_DEFINITIONS)) {
       const snap = await t.get(db.collection(def.collection).where('workspaceId', '==', input.workspaceId).where('importBatchId', '==', input.batchId));
       const updatedSnap = CONTACT_KINDS.has(def.id)
-        ? await t.get(db.collection(def.collection).where('workspaceId', '==', input.workspaceId).where('importUpdate.batchId', '==', input.batchId))
+        ? await t.get(db.collection(def.collection).where('workspaceId', '==', input.workspaceId).where(IMPORT_UPDATE_BATCH_IDS, 'array-contains', input.batchId))
         : null;
       if (!snap.empty || (updatedSnap && !updatedSnap.empty)) {
         kind = def.id;
@@ -504,8 +513,10 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
     const changedSince: string[] = [];
     for (const d of updatedDocs) {
       const data = d.data() || {};
-      const record = data.importUpdate as ImportUpdateRecord | undefined;
-      if (!record || record.batchId !== input.batchId) continue;
+      const history = importUpdatesOf(data);
+      const record = history.find(h => h.batchId === input.batchId);
+      if (!record) continue;
+      // a field a later import (or a person) changed since holds something else now, so it is kept below
       const restore: Record<string, unknown> = {};
       let kept = false;
       for (const [field, written] of Object.entries(record.written || {})) {
@@ -513,7 +524,14 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
         const before = record.previous?.[field];
         restore[field] = before === null || before === undefined ? FieldValue.delete() : before;
       }
-      t.update(d.ref, { ...restore, importUpdate: FieldValue.delete(), updatedAt: new Date().toISOString() });
+      // the other imports that updated this contact stay undoable
+      const rest = history.filter(h => h !== record);
+      t.update(d.ref, {
+        ...restore,
+        [IMPORT_UPDATES]: rest.length ? rest : FieldValue.delete(),
+        [IMPORT_UPDATE_BATCH_IDS]: rest.length ? rest.map(h => h.batchId) : FieldValue.delete(),
+        updatedAt: new Date().toISOString(),
+      });
       restoredNames.push(String(data.name || d.id));
       if (kept) changedSince.push(String(data.name || d.id));
     }

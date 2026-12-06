@@ -105,3 +105,44 @@ test('J-3: the review now says a shared email or tax ID is skipped, not made int
   assert.match(text, /A row with the same email address or tax ID is skipped unless you choose otherwise after the check/);
   assert.doesNotMatch(text, /normally creates a separate record/);
 });
+
+test('J-3: when the server refuses the choices, they stay on screen to be changed (Codex review of #1214)', async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  const twoOnAcme = {
+    ...CHECK,
+    skipped: CHECK.skipped.slice(0, 2),
+    matches: CHECK.matches.slice(0, 2),
+  };
+  globalThis.fetch = async (input, init) => {
+    if (!String(input).endsWith('/import-records')) return Response.json({});
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    sent.push(body);
+    if (body.dryRun) return Response.json(twoOnAcme);
+    const duplicates = body.duplicates as Record<string, string>;
+    if (duplicates['2'] === 'update' && duplicates['3'] === 'update') {
+      return Response.json({ message: 'Rows 2 and 3 would both update Acme Ltd. Choose update for one of them.' }, { status: 400 });
+    }
+    return Response.json({ ...twoOnAcme, dryRun: false, created: 1, updated: 1, skipped: [twoOnAcme.skipped[1]], batchId: 'imp_00000000000000aa' });
+  };
+  const error = mock.method(toast, 'error', () => '');
+  try {
+    render(<ImportSettings />);
+    await upload('customers.csv', FILE);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check against existing customers' })); });
+    const row = (n: number) => within(screen.getByTestId('import-duplicate-choices')).getByRole('radiogroup', { name: new RegExp(`^Row ${n}:`) });
+    fireEvent.click(within(row(2)).getByRole('radio', { name: 'Update “Acme Ltd”' }));
+    fireEvent.click(within(row(3)).getByRole('radio', { name: 'Update “Acme Ltd”' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Import 4 customers/ })); });
+
+    assert.match(String(error.mock.calls.at(-1)?.arguments[0]), /Rows 2 and 3 would both update Acme Ltd/);
+    // the choices are still there, as chosen, and one can be changed
+    assert.equal((within(row(3)).getByRole('radio', { name: 'Update “Acme Ltd”' }) as HTMLInputElement).checked, true);
+    fireEvent.click(within(row(3)).getByRole('radio', { name: 'Skip' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Import 4 customers/ })); });
+    assert.deepEqual(sent.at(-1)?.duplicates, { 2: 'update' });
+    assert.match(document.body.textContent || '', /Imported 1 customers\. Updated 1 already there\./);
+  } finally {
+    error.mock.restore();
+  }
+});
+

@@ -35,7 +35,7 @@ import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
-import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome } from '../../../lib/importDuplicateChoices';
+import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
 import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
@@ -178,8 +178,9 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const [fileError, setFileError] = useState('');
   const [check, setCheck] = useState<ImportResult | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
-  // J-3: skip / update / add anyway, by row number, for rows the check found already there
+  const [matches, setMatches] = useState<ImportMatch[] | null>(null); // J-3: kept when a request is refused, to change a choice
   const [duplicateChoices, setDuplicateChoices] = useState<Record<number, DuplicateChoice>>({});
+  const clearDuplicates = () => { setDuplicateChoices({}); setMatches(null); };
   const [importCountSnapshot, setImportCountSnapshot] = useState<{ sourceRows: number; preparedRows: number } | null>(null);
   const [serverIssues, setServerIssues] = useState<ImportIssue[]>([]);
   const [recent, setRecent] = useState<RecentImport[]>([]);
@@ -267,8 +268,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setCheck(null);
     setResult(null);
     setImportCountSnapshot(null);
-    setServerIssues([]);
-    setDuplicateChoices({});
+    setServerIssues([]); clearDuplicates();
   };
 
   const resetContactCleanupAcceptance = () => {
@@ -356,13 +356,14 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       if (!isCurrent()) return;
       if (dryRun) {
         setCheck(res);
+        setMatches(res.matches ?? null);
       } else {
         setResult(res);
         setImportCountSnapshot({ sourceRows: rows.length, preparedRows: prepared.records.length });
         // In an IIF only the chosen section was submitted; the others are still available.
         if (iif) setIif({ ...iif, tables: { ...iif.tables, [kind]: [] } });
         else clearFile();
-        setDuplicateChoices({});
+        clearDuplicates();
         toast.success(importDoneMessage(res, definition.label.toLowerCase()));
         loadRecent();
       }
@@ -697,10 +698,10 @@ return (shown); } },
               </p>
             )}
 
-            {check?.matches && (kind === 'customers' || kind === 'vendors') && (
+            {matches && (kind === 'customers' || kind === 'vendors') && (
               <ImportDuplicateChoices
                 noun={kind === 'customers' ? 'customer' : 'vendor'}
-                matches={check.matches}
+                matches={matches}
                 choices={duplicateChoices}
                 disabled={busy}
                 onChange={(row, choice) => setDuplicateChoices(current => ({ ...current, [row]: choice }))}

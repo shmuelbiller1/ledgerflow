@@ -136,7 +136,8 @@ describe('J-3 import: skip / update / add anyway', { skip: !url && 'LF_TEST_DATA
     const back = await acme();
     assert.equal(back.phone, '03-1000000');
     assert.equal('website' in back, false, 'a field the import added is removed again');
-    assert.equal('importUpdate' in back, false);
+    assert.equal('importUpdates' in back, false);
+    assert.equal('importUpdateBatchIds' in back, false);
     assert.deepEqual((await customers()).map(c => c.name), ['Acme Ltd', 'Beta Co']);
   });
 
@@ -150,6 +151,34 @@ describe('J-3 import: skip / update / add anyway', { skip: !url && 'LF_TEST_DATA
     const after = await acme();
     assert.equal(after.phone, '03-7777777', 'the later change stays');
     assert.equal('website' in after, false, 'the untouched field still goes back');
+  });
+
+  test('two imports update the same contact: each stays undoable, in either order', async () => {
+    // Codex review of #1214: the second import's undo record used to replace the first one's
+    for (const order of ['later first', 'earlier first'] as const) {
+      await db.collection('customers').doc('cust-acme').set({ workspaceId: ws, uid: OWNER, name: 'Acme Ltd', phone: '03-1000000' });
+      const a = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', phone: '03-2222222' }], duplicates: { 2: 'update' } });
+      const b = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', website: 'acme.example' }], duplicates: { 2: 'update' } });
+      assert.equal(a.body.updated, 1, JSON.stringify(a.body));
+      assert.equal(b.body.updated, 1, JSON.stringify(b.body));
+      assert.deepEqual((await acme()).importUpdateBatchIds, [a.body.batchId, b.body.batchId]);
+      const [first, second] = order === 'later first' ? [b, a] : [a, b];
+      const undoFirst = await post(`import-records/${first.body.batchId}/undo`);
+      assert.equal(undoFirst.status, 200, `${order}: ${JSON.stringify(undoFirst.body)}`);
+      assert.equal(undoFirst.body.restored, 1);
+      const between = await acme();
+      assert.equal(between.phone, order === 'later first' ? '03-2222222' : '03-1000000', `${order}: only the undone import's field goes back`);
+      assert.equal('website' in between, order === 'earlier first', order);
+      assert.deepEqual(between.importUpdateBatchIds, [second.body.batchId], `${order}: the other import is still undoable`);
+      const undoSecond = await post(`import-records/${second.body.batchId}/undo`);
+      assert.equal(undoSecond.status, 200, `${order}: ${JSON.stringify(undoSecond.body)}`);
+      assert.equal(undoSecond.body.restored, 1);
+      assert.deepEqual(undoSecond.body.changedSince, []);
+      const back = await acme();
+      assert.equal(back.phone, '03-1000000', order);
+      assert.equal('website' in back, false, order);
+      assert.equal('importUpdates' in back, false, order);
+    }
   });
 
   test('refused, nothing written: an update matching two records, two rows updating one, and bad choices', async () => {
@@ -172,6 +201,6 @@ describe('J-3 import: skip / update / add anyway', { skip: !url && 'LF_TEST_DATA
     assert.equal(done.status, 200, JSON.stringify(done.body));
     assert.equal(done.body.updated, 0);
     assert.deepEqual(done.body.skipped, [{ row: 2, message: 'Acme Ltd is already up to date' }]);
-    assert.equal('importUpdate' in await acme(), false);
+    assert.equal('importUpdates' in await acme(), false);
   });
 });

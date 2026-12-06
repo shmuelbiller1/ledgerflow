@@ -193,12 +193,9 @@ describe('.vercelignore deployment context boundary', () => {
     const tracked = getTrackedFiles();
     const kept = ig.filter(tracked);
     const keptBytes = kept.reduce((sum, rel) => sum + fs.statSync(path.join(ROOT, rel)).size, 0);
-    // The line catches documentation, audits or screenshots slipping into the upload (docs/ alone is
-    // 48 MiB). Measured 4 Dec 2026 with `git ls-files`: main kept 19.98 MiB of runtime code, fonts and
-    // the lockfile, so the next ordinary feature crossed 20 MiB; 24 MiB keeps that purpose with room.
     assert.ok(
-      keptBytes < 24 * 1024 * 1024,
-      `Expected filtered Vercel context < 24 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 20 * 1024 * 1024,
+      `Expected filtered Vercel context < 20 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 
