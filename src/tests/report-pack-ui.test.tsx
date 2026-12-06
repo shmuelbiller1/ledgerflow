@@ -9,6 +9,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { useUIStore } from '../stores/useUIStore';
 import { computeProfitAndLoss, computeBalanceSheet } from '../server/reports/computeReports';
 afterEach(cleanup);
 const aging = { current: 12345, '1-30': 0, '31-60': 0, '61-90': 0, '90+': 0, total: 12345 };
@@ -66,4 +67,21 @@ test('changing workspace during token retrieval refuses old requests and closes 
   fireEvent.click(view.getByRole('button', { name: 'Prepare pack' }));
   await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'other' }); resolve('old-token'); });
   assert.equal(calls, 0); assert.ok(closed > 0); assert.equal(view.queryByRole('dialog'), null);
+});
+
+test('C-51: the pack dialog reads in Hebrew — section names, buttons and cover from the EN/HE dictionary', () => {
+  setup();
+  useUIStore.setState({ language: 'he' });
+  try {
+    const view = render(<ReportPackDialog startDate="2024-01-01" endDate="2024-01-31" onClose={() => {}} />);
+    for (const name of ['רווח והפסד', 'מאזן', 'גיול חייבים', 'מאזן בוחן', 'תזרים מזומנים', 'גיול זכאים', 'תקציב מול בפועל', 'מלאי קיים לפי גיל', 'סיכום מס', 'דוח מע״מ']) {
+      assert.ok(view.getByRole('checkbox', { name }), `section checkbox: ${name}`);
+    }
+    assert.ok(view.getByRole('button', { name: 'הכנת ערכת הדוחות' }), 'the prepare button reads in Hebrew');
+    assert.ok(view.getByRole('button', { name: 'הדפסה / PDF' }), 'the print button reads in Hebrew');
+    assert.ok(view.getByRole('button', { name: 'סגירה' }), 'the close button reads in Hebrew');
+  } finally {
+    useUIStore.setState({ language: 'en' });
+    cleanup();
+  }
 });

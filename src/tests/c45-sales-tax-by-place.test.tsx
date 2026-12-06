@@ -14,6 +14,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { unnamedInteractives, assertKeyboardReachable, assertTablesNamed, assertNoSeriousAxeViolations } from './helpers/accessibility';
 
 afterEach(() => {
   cleanup();
@@ -244,4 +245,41 @@ test('C-45: standard taxed invoice stays taxable even if customer later receives
   fireEvent.change(screen.getByLabelText('Reporting period end date'), { target: { value: '2026-05-31' } });
   await waitFor(() => assert.ok(screen.getByText('Tel Aviv')));
   assert.equal((screen.getByLabelText('Country') as HTMLSelectElement).value, 'ALL');
+});
+
+test('C-52: sales tax by place passes the C-3/C-4 checks — named filter and drills, keyboard reach, captioned table, axe', async () => {
+  setComponentWorkspace('accountant');
+  markComponentCollectionsLoaded('invoices', 'creditNotes', 'customers');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ isGuest: true, workspaces: [{ ...ws, currency: 'USD' }] });
+  useLedgerStore.setState({
+    invoices: [{
+      id: 'inv-a11y',
+      invoiceNumber: 'INV-45',
+      customerId: 'c1',
+      customerName: 'Austin Buyer',
+      status: 'sent',
+      date: '2026-04-10',
+      dueDate: '2026-05-10',
+      currency: 'USD',
+      taxVersion: 2,
+      taxAmountCents: 1650,
+      amountCents: 21650,
+      taxTreatment: 'standard',
+      metadata: { taxPlace: { country: 'US', state: 'TX', county: 'Travis', city: 'Austin' } },
+      items: [],
+    }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
+    creditNotes: [],
+    customers: [],
+  });
+  const view = render(<SalesTaxByPlaceReportView startDate="2026-04-01" endDate="2026-04-30" />);
+  await waitFor(() => assert.ok(screen.getByText('Austin')));
+  // C-3: the country filter and the drill-through are named controls.
+  assert.deepEqual(unnamedInteractives(view.container), []);
+  assert.ok((screen.getByLabelText('Country') as HTMLSelectElement).options.length >= 2, 'the filter lists its countries');
+  assert.ok(screen.getByRole('button', { name: '1' }), 'the document-count drill is a button');
+  // C-4: keyboard reach on every enabled control.
+  assertKeyboardReachable(view.container);
+  assertTablesNamed(view.container);
+  await assertNoSeriousAxeViolations(view.container, 'sales tax by place');
 });
