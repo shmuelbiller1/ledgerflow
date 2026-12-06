@@ -9,6 +9,14 @@ removed from this list.
 
 Last updated: 2026-12-06.
 
+## 6 Dec — Live database checked: nothing left to run (done)
+
+Every merged migration is now on the live database. Today Claude applied `support_ticket_tags` and
+`subscription_fields`. The four Flo sandbox migrations (17–20 Nov) were already in effect on live:
+the sandbox schemas, role, functions and the "undone" step state are all there. They were not run again,
+because running them again would undo the later fix for totals in cents. Your login is marked as admin. Turn on
+Settings → Developer → "Developer switch" to see the Admin Panel; support messages are under Help → Support.
+
 ## 6 Dec — Claude's (AI #1) own list is nearly done: what is next? (default taken)
 
 Done 5–6 Dec (all merged, details in TRACKER): serial and lot numbers on invoice lines (#1195), one press at a time on the journal's bulk buttons (#1196), an invoice made without an order ships its own goods when stock leaves with deliveries (#1197), two bug fixes from the bug scanner (QuickBooks import no longer posts a failed account's rows to cash, asset tags count only what saved; #1198), every scanner list read through (PREV-0 done), and the P&L and balance sheet open their period across a group of books (#1199).
