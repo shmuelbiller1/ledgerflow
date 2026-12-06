@@ -9614,7 +9614,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19257,7 +19258,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19299,7 +19301,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19339,7 +19342,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19379,7 +19383,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19422,7 +19427,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19462,7 +19468,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19502,7 +19509,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43362,7 +43370,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },

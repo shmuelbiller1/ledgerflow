@@ -46,7 +46,7 @@
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:262 — (anonymous)
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:274 — (anonymous)
 - [ ] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
-- [ ] `silent-catch` src/stores/useUIStore.ts:453 — setDeveloperMode
+- [ ] `silent-catch` src/stores/useUIStore.ts:460 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
