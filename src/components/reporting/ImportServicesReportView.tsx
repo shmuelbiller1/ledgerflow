@@ -7,6 +7,7 @@ import { importBillsReview, importBillsCsvRows, IMPORT_BILLS_CSV_HEADERS } from 
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill, Vendor } from '../../types';
 import { RowTable } from '../ui/RowTable';
@@ -57,7 +58,7 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
         <input aria-label={reportText('r.import-review-to-date', 'Import review to date')} type="date" className={field} value={to} readOnly />
       </label>
       <button type="button" className="btn-secondary min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
-        `purchases-from-abroad-${from}-${to}.csv`, IMPORT_BILLS_CSV_HEADERS, importBillsCsvRows(review),
+        `purchases-from-abroad-${from}-${to}.csv`, [...IMPORT_BILLS_CSV_HEADERS, 'Capability'], importBillsCsvRows(review).map(row => [...row, taxCapabilityCsvValue('purchases-from-abroad')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

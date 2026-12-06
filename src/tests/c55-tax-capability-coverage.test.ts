@@ -70,3 +70,30 @@ test('C-55: the shell skips exactly the screens whose TaxReportFrame prints its 
     'FRAME_CAPABILITY_SCREENS must equal the screens whose component renders TaxReportFrame itself',
   );
 });
+
+test('C-55: every tax screen that exports CSV carries the Capability column', () => {
+  const byComponent = new Map(REPORT_TABS_REGISTRY.map(tab => [tab.id, tab.componentName]));
+  for (const screenId of Object.keys(TAX_CAPABILITY_TABLE)) {
+    const componentName = byComponent.get(screenId);
+    if (!componentName) continue; // app tabs (Tax Manager, Tax return) have no CSV export here
+    const lazy = registrySource.match(
+      new RegExp(`'${componentName}': lazy\\(\\(\\) => import\\('([^']+)'\\)\\)`),
+    );
+    assert.ok(lazy, `REPORT_COMPONENTS must lazy-import ${componentName} for ${screenId}`);
+    const base = path.resolve(root, 'src/config', lazy[1]);
+    const componentPath = [base, `${base}.tsx`, `${base}.ts`].find(candidate => fs.existsSync(candidate));
+    assert.ok(componentPath, `component file for ${screenId} (${componentName}) must exist`);
+    const componentSource = fs.readFileSync(componentPath, 'utf8');
+    if (!componentSource.includes('downloadCsv(')) continue; // this screen exports nothing
+    assert.match(
+      componentSource,
+      /'Capability'/,
+      `${componentName} exports CSV without the C-55 Capability column`,
+    );
+    assert.match(
+      componentSource,
+      /taxCapabilityCsvValue\('/,
+      `${componentName} exports CSV without a taxCapabilityCsvValue(...) row value`,
+    );
+  }
+});

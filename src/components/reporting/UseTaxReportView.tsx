@@ -8,6 +8,7 @@ import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX } from '../../lib/tax/usStateSal
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
@@ -67,7 +68,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
         <input aria-label={reportText('r.use-tax-to-date', 'Use tax to date')} type="date" className={field} value={to} readOnly />
       </label>
       <button type="button" className="btn-secondary min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
-        `use-tax-review-${chosenState || 'state'}-${from}-${to}.csv`, USE_TAX_CSV_HEADERS, reviewUseTaxCsvRows(review),
+        `use-tax-review-${chosenState || 'state'}-${from}-${to}.csv`, [...USE_TAX_CSV_HEADERS, 'Capability'], reviewUseTaxCsvRows(review).map(row => [...row, taxCapabilityCsvValue('use-tax-review')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

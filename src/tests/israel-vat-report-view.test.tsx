@@ -12,6 +12,7 @@ import {
   ilVatReportCsvRows,
 } from '../lib/ilVatReportCsv';
 import { csvMoney, toCsv } from '../lib/csvExport';
+import { taxCapabilityCsvValue } from '../lib/tax/capability';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -350,7 +351,7 @@ describe('C-40: Israel VAT Report View (IsraelVatReportView)', () => {
       assert.ok(blob);
       const downloadedBlob = blob;
       await act(async () => {
-        assert.deepEqual(Buffer.from(await downloadedBlob.arrayBuffer()), Buffer.from('\uFEFF' + toCsv(IL_VAT_REPORT_CSV_HEADERS, ilVatReportCsvRows(report))));
+        assert.deepEqual(Buffer.from(await downloadedBlob.arrayBuffer()), Buffer.from('\uFEFF' + toCsv([...IL_VAT_REPORT_CSV_HEADERS, 'Capability'], ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]))));
         await new Promise(resolve => setTimeout(resolve, 0));
       });
     } finally {
@@ -410,7 +411,7 @@ describe('C-40: Israel VAT Report View (IsraelVatReportView)', () => {
       await act(async () => {
         assert.deepEqual(
           Buffer.from(await downloaded.arrayBuffer()),
-          Buffer.from('\uFEFF' + toCsv(ilVatReportCsvHeaders('USD'), ilVatReportCsvRows(csvReport)))
+          Buffer.from('\uFEFF' + toCsv([...ilVatReportCsvHeaders('USD'), 'Capability'], ilVatReportCsvRows(csvReport).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')])))
         );
         await new Promise(resolve => setTimeout(resolve, 0));
       });

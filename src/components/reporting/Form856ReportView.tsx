@@ -11,6 +11,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { form856Notes, form856Rows, form856Summary, form856Year } from '../../lib/tax/form856';
 import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../lib/tax/form856ReviewExport';
@@ -128,7 +129,7 @@ export default function Form856ReportView() {
         <button type="button" disabled={!canDownloadWorksheet}
           onClick={() => {
             if (!canDownloadWorksheet) return;
-            downloadCsv(`form-856-review-${year}.csv`, [...worksheet.headers], worksheet.rows);
+            downloadCsv(`form-856-review-${year}.csv`, [...worksheet.headers, 'Capability'], worksheet.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
           }}
           className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
           {reportText('r.download-review-worksheet-csv', 'Download review worksheet CSV')}
@@ -152,7 +153,7 @@ export default function Form856ReportView() {
             <button type="button" disabled={!canDownloadAuthority}
               onClick={() => {
                 if (!canDownloadAuthority) return;
-                downloadCsv(`form-856-authority-${year}.csv`, authority.headers, authority.rows);
+                downloadCsv(`form-856-authority-${year}.csv`, [...authority.headers, 'Capability'], authority.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
               }}
               className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
               {reportText('r.download-authority-order-csv-draft', 'Download authority-order CSV (draft)')}

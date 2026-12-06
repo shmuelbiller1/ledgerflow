@@ -9,6 +9,7 @@ import {db} from '../../firebase';
 import {getLocalDateISO} from '../../lib/utils';
 import {vendorTaxRecords} from '../../lib/vendorTaxRecords';
 import {downloadCsv} from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {RelatedRecordEditButton} from '../common/RecordDetailsLauncher';
 import type {Vendor} from '../../types';
 import { useReportText } from './useReportText';
@@ -32,7 +33,7 @@ function ScopedVendors(){
     catch{if(current())setError('Could not read the complete vendor list. The preview is retained; retry before exporting.');}
     finally{pending.current=false;if(current())setBusy(false);}
   }
-  function exportCsv(){if(!confirmed||busy||error||!current())return;downloadCsv('Vendor_tax_records_masked.csv',['Vendor','Recorded country','Masked Tax/VAT ID','ID status','Recorded withholding expiry','Certificate status','Follow-up','Assessment day','Retrieved at'],rows.map(row=>[row.vendor,row.country,row.maskedId,row.identityStatus,row.expires,row.certificateState,row.reminders.join('; '),today,confirmed.retrieved]));}
+  function exportCsv(){if(!confirmed||busy||error||!current())return;downloadCsv('Vendor_tax_records_masked.csv',['Vendor','Recorded country','Masked Tax/VAT ID','ID status','Recorded withholding expiry','Certificate status','Follow-up','Assessment day','Retrieved at','Capability'],rows.map(row=>[row.vendor,row.country,row.maskedId,row.identityStatus,row.expires,row.certificateState,row.reminders.join('; '),today,confirmed.retrieved,taxCapabilityCsvValue('vendor-tax-records')]));}
   if(!uid&&!guest)return <p>{reportText('r.sign-in-to-review-vendor-tax-records', 'Sign in to review vendor tax records.')}</p>;
   if(!workspaceId)return <p>{reportText('r.select-a-workspace-to-review-vendor-tax-records', 'Select a workspace to review vendor tax records.')}</p>;
   return <section aria-label={reportText('r.vendor-tax-records', 'Vendor tax records')} className="p-4 space-y-4 min-w-0"><h2>{reportText('r.vendor-tax-records', 'Vendor tax records')}</h2><p>{reportText('r.recorded-tax-vat-identifiers-and-withholding-cer', 'Recorded tax/VAT identifiers and withholding-certificate expiries, assessed on')} {today}{reportText('r.follow-up-rows-appear-first-ids-are-masked-on-sc', '. Follow-up rows appear first. IDs are masked on screen and in CSV.')}</p>
