@@ -70,7 +70,8 @@ export function runModelEval(categories: CategoryFixtureRow[], taxRows: TaxFixtu
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
 const pct = (value: number | null) => (value === null ? 'not reached' : percent.format(value));
 const ece = (value: number | null) => (value === null ? '—' : value.toFixed(3));
-const cell = (text: string) => text.replace(/\|/g, '\\|');
+// a markdown table cell: backslashes first, so an input's own backslash cannot undo the escape of a | after it
+const cell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 function scoreTable(groups: ScoredGroup[]): string {
   const coverages = groups[0]?.scores.atCoverage.map(point => `P@${Math.round(point.coverage * 100)}%`) || [];

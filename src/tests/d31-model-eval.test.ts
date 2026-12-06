@@ -56,6 +56,10 @@ describe('D-31 the harness, on a set small enough to work by hand', () => {
     assert.match(md, /`def`/);
     assert.match(md, /not reached/);
     assert.match(md, /\| 2026-04-03 \| a \\\| b \| X \| \(no answer\) \| — \|/);
+    // CodeQL: the input a\| b (a backslash, then a pipe) → a\\\| b: the backslash is escaped, then the pipe, so the pipe stays text
+    const tricky = modelEvalMarkdown({ ...result, taxCodes: { ...result.taxCodes, wrong: [{ date: '2026-04-03', input: 'a\\| b', expected: 'X', predicted: null, confidence: 0 }] } },
+      { date: '2026-12-04', categoriesFile: CATEGORIES, categoriesSha256: 'abc', taxFile: TAX, taxSha256: 'def' });
+    assert.ok(tricky.includes('| 2026-04-03 | a\\\\\\| b | X |'), tricky.split('\n').find(line => line.startsWith('| 2026-04-03')));
   });
 });
 
