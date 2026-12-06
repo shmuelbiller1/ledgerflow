@@ -252,7 +252,7 @@ const Sidebar = React.memo(({
            {uiStore.isSidebarOpen && <kbd aria-hidden="true" className="text-xs font-mono text-[var(--faint)] border border-[var(--line)] rounded px-1">⌘K</kbd>}
          </button>
          
-         {isAdmin && uiStore.developerMode && (
+         {isAdmin && (
            <button
              onClick={() => setActiveTab('system-command-center' as unknown as string)}
              className={cn(
