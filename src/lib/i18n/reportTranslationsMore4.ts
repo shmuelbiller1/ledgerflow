@@ -692,7 +692,7 @@ export const FIFTH_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.pack.could-not', en: 'Could not prepare the report pack.', he: 'לא ניתן היה להכין את ערכת הדוחות.' },
   { key: 'r.pack.cover-period', en: 'Reporting period: {period}', he: 'תקופת הדיווח: {period}' },
   { key: 'r.pack.cover-basis', en: 'P&L / balance sheet basis: accrual · Currency: {currency}', he: 'בסיס רווח והפסד / מאזן: מצטבר · מטבע: {currency}' },
-  { key: 'r.pack.cover-made', en: 'Made: {date}', he: 'נוצר: {date}' },
+  { key: 'r.pack.cover-made', en: 'Made: {made}', he: 'נוצר: {made}' },
   { key: 'r.pack.cover-aging', en: 'Aging shows current outstanding balances retrieved at {made}. It is not a historical balance at {date}.', he: 'הגיול מציג את היתרות הפתוחות הנוכחיות שנקראו ב-{made}. זהו לא היסטורי נכון ל-{date}.' },
   { key: 'r.pack.cover-budget', en: 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.', he: 'תקציב מול בפועל מכסה חודש אחד בלבד: {month} (החודש שבו מסתיימת תקופת הדיווח). הוא משווה את התקציבים השמורים בסביבת העבודה מול הפקודות שנרשמו באותו חודש.' },
   { key: 'r.pack.cover-stock', en: 'Stock on hand is a position at {date}, from the stock-moves history; it is not a movement report for the period.', he: 'המלאי הקיים הוא מצב נכון ל-{date}, מתוך היסטוריית תנועות המלאי; זהו לא דוח תנועות לתקופה.' },
