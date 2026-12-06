@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { needYouFirst, reconciliationSummary } from '../../lib/reconciliationSummary';
 import { CreateFromBankLine } from './CreateFromBankLine';
+import BankLineDetails from './BankLineDetails';
 import { ArrowLeftRight, Sparkles, Search, AlertCircle, ArrowRight, ShieldCheck, Zap, RefreshCw, Link as LinkIcon, X, Check, Loader2, Lock, History, Info, Layers, Maximize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, resolveAccountName, formatDate } from '../../lib/utils';
@@ -285,6 +286,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         </div>
                       </div>
                     </motion.div>
+                    {isSelected && <BankLineDetails line={btx} transactions={safeTransactions} />}
                     </div>
                   );
                 })}
@@ -457,6 +459,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                </AsyncButton>
                              </div>
                           </div>
+                          {isSelected && <BankLineDetails line={line} transactions={safeTransactions} />}
                         </div>
                       );
                     })}
