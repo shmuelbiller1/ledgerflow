@@ -59,3 +59,48 @@ What it means:
 
 - A screen's own code is small (5–50 KB). Most of what it downloads is shared. The translation table `screenTranslations` (182.3 KB, every screen's English and Hebrew strings in one module) comes with 166 of the 234 screens, and `pageLabels` (84.4 KB) with 92. Recharts (`vendor-viz`, 121.3 KB) comes with the 13 chart screens.
 - So splitting the three biggest screens on their own would save little. Splitting the translation table by screen would save up to about 180 KB on most of them. That changes how every Hebrew screen gets its strings (today they are read synchronously), so it is left for its own change. See the PR's questions for the owner.
+
+# Startup time and first-screen bundle split (F-11)
+
+Measured 2026-12-04 on `npm run build` + `node scripts/check-perf-budgets.mjs` (`src/tests/f11-startup-bundle-split.test.ts`). Every registered screen in `src/config/registry.tsx` (`234` lazy views) and heavy overlays in `src/core/layout/RootLayout.tsx` (`CommandPalette`, `ShortcutOverlay`, `FloatingAssistant`, `DiagnosticConsole`) are split out of the initial startup graph via `React.lazy` / `createRetryableLazy`.
+
+| Bundle metric | Budget (`perf/budgets.json`) | Measured (`dist/`, gzip KB) | Share of total JS |
+| --- | ---: | ---: | ---: |
+| First-load JS (`dist/index.html` entry graph) | 360.0 KB | 322.0 KB | 9.9% |
+| Total JS across all lazy screen & vendor chunks | 3,300.0 KB | 3,260.7 KB | 100.0% |
+| Deferred per-screen & heavy-vendor JS (`exceljs`, `recharts`, 234 views) | — | 2,938.7 KB | 90.1% |
+| First-load CSS (`index.css`) | 60.0 KB | 35.7 KB | — |
+| Largest single lazy chunk (`exceljs.min.js`, loaded on `.xlsx` import/export only) | 300.0 KB | 263.6 KB | — |
+| `RootLayout` shell chunk / `Dashboard` first-screen chunk | — | 30.6 KB / 36.5 KB | — |
+
+What it means:
+
+- **90.1% of application and library JavaScript stays off the startup path**: opening the app downloads `322.0 KB` of gzipped JS + `35.7 KB` CSS, and `src/tests/f11-startup-bundle-split.test.ts` guards `src/config/registry.tsx`, `src/main.tsx`, `src/App.tsx`, and `src/core/layout/RootLayout.tsx` against eager static screen or heavy-library (`recharts`, `exceljs`, `pdf-lib`) imports.
+
+# Slow-screen finder across registered views (F-6)
+
+Complementing the D-60 advisory speed report (`e2e/screen-speed.spec.ts`), `e2e/f6-slow-screen-finder.spec.ts` opens each of the 20 core registered views in `perf/budgets.json` (`budgets.screens`) on a warmed browser context, records in-page `performance.now()` first-heading layout time via `MutationObserver`, attaches a sorted JSON speed report (`slow-screen-finder-report.json`), and **fails CI** if any registered screen exceeds the hard regression ceiling (`5×` its `firstRenderMs` budget on shared CI runners / `3×` locally).
+
+# Memory and listener leak checks across 50 navigations and long Dashboard sessions (F-12 & F-31)
+
+Verified in both deterministic unit tests (`src/tests/f12-f31-listener-and-dashboard-leak.test.tsx`) and Chromium CDP browser profiling (`e2e/f12-f31-memory-leak-check.spec.ts`):
+
+- **F-12 (50 screen navigations):** Cycling 50 sequential screen transitions verifies zero leaked `setInterval` timers, bounded `window` / `document` event listeners, and bounded post-GC `JSHeapUsedSize` (`<= 45 MB` delta after chunk warm-up via `HeapProfiler.collectGarbage`).
+- **F-31 (long Dashboard session):** Running 40 live ledger/visibility/focus refresh cycles on `Dashboard` verifies bounded DOM node count, zero leaked intervals or listeners during the session, and `getActiveSnapshotListenerCounts()` returning `0` retained `localListeners` and `0` `fullReloadListeners` on unmount (`<= 20 MB` post-GC heap delta in Chromium).
+
+# 200-line PDF and print view stability (F-18)
+
+Measured 2026-12-04 in Node 22 (`npx tsx --test src/tests/f18-print-200-lines-stability.test.tsx`), rendering 200 line items across every server document PDF type (`generateDocumentPdf`) and 200 posted balanced ledger entries across the four primary print/report views (`GeneralLedgerView`, `ProfitAndLossView`, `BalanceSheetView`, `TrialBalanceView`) against a hard `< 3,000 ms` budget.
+
+| View / PDF generator (200 lines / 200 posted entries) | Hard budget | Measured time |
+| --- | ---: | ---: |
+| `generateDocumentPdf('invoice')` (multi-page `%PDF-`) | 3,000 ms | ~480–580 ms |
+| `generateDocumentPdf('estimate')` | 3,000 ms | ~450–510 ms |
+| `generateDocumentPdf('creditNote')` | 3,000 ms | ~430–470 ms |
+| `generateDocumentPdf('purchaseOrder')` | 3,000 ms | ~440–480 ms |
+| `generateDocumentPdf('statement')` | 3,000 ms | ~420–460 ms |
+| `generateDocumentPdf('payment')` | 3,000 ms | ~420–470 ms |
+| `generateDocumentPdf('bill')` | 3,000 ms | ~450–500 ms |
+| `generateDocumentPdf('vendorCredit')` | 3,000 ms | ~430–470 ms |
+| `GeneralLedgerView`, `ProfitAndLossView`, `BalanceSheetView`, `TrialBalanceView` (each) | 3,000 ms | ~50–90 ms |
+

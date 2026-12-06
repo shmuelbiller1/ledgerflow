@@ -135,16 +135,40 @@ const Sidebar = React.memo(({
     };
   }, [realProjects, accounts]);
 
+  React.useEffect(() => {
+    if (!uiStore.isSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+      const state = useUIStore.getState();
+      if (state.isCommandPaletteOpen || state.isShortcutOverlayOpen || document.querySelector('[role="dialog"]')) {
+        return;
+      }
+      state.setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [uiStore.isSidebarOpen]);
+
   return (
     <div 
       role="navigation"
       aria-label="Main navigation"
+      data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
       className={cn(
-        "h-[100dvh] lg:h-full bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] border-e border-[var(--line)] shrink-0 transition-all duration-300",
-        "fixed lg:sticky top-0 start-0",
-        uiStore.isSidebarOpen ? "w-[240px] translate-x-0 opacity-100" : "hidden border-e-0 lg:flex lg:w-[70px]"
+        "bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] shrink-0 transition-all duration-300",
+        "fixed inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl border-t border-[var(--line)] shadow-2xl",
+        "lg:sticky lg:top-0 lg:bottom-auto lg:inset-x-auto lg:start-0 lg:h-full lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-e lg:shadow-none",
+        uiStore.isSidebarOpen
+          ? "w-full lg:w-[240px] translate-y-0 lg:translate-x-0 opacity-100"
+          : "hidden border-0 lg:flex lg:border-e lg:w-[70px]"
       )}
     >
+      {/* F-19: phone bottom-sheet drag indicator (hidden on desktop rail) */}
+      <div aria-hidden="true" data-testid="mobile-sheet-handle" className="lg:hidden flex justify-center pt-2 pb-1 shrink-0">
+        <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
+      </div>
+
       {/* Brand & Workspace Switcher */}
       <div className="h-16 flex items-center px-4 shrink-0 border-b border-[var(--line)]">
         {uiStore.isSidebarOpen ? (
