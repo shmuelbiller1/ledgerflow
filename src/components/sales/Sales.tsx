@@ -393,7 +393,7 @@ export default function Sales() {
             // rest of the save workflow — receipt, attachments, recurring — with the saved document,
             // then close. The entity write itself is not repeated (that would be a second create).
             const saved = await retryLastSave();
-            if (saved && saved && typeof saved === 'object' && 'id' in saved) {
+            if (saved && typeof saved === 'object' && 'id' in saved) {
               const input = pendingInvoiceInput;
               setPendingInvoiceInput(null);
               if (input) {

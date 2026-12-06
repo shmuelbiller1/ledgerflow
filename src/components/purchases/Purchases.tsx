@@ -395,7 +395,7 @@ export default function Purchases() {
             // F-8: the entity write was re-sent (idempotently). On success resume the post-save steps
             // (attachments, recurring) with the saved bill, then close.
             const saved = await retryLastSave();
-            if (saved && saved && typeof saved === 'object' && 'id' in saved) {
+            if (saved && typeof saved === 'object' && 'id' in saved) {
               const input = pendingBillInput;
               setPendingBillInput(null);
               if (input) await finishBillSave(saved as { id: string }, input);
