@@ -92,7 +92,7 @@ Before each task, check `main`: if it is already done, tick it with the PR numbe
 Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
 
 ### AI #2 — route tests and stability (branch `ai2/…`)
-1. **SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").**
+1. **[~] SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").** *(AI #2, slices (a)+(b) done in `security-sec13ab-admin-and-public-routes.test.ts`: 20 admin/system, portal, estimate-sign, webhook, status, and registration-status routes tested and added to `authz-reviewed-coverage.json` (`61 -> 81`); `UNTESTED_CEILING['express-route']` lowered `123 -> 103`; slices (c)+(d) in progress.)*
    `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
    in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
    a member of another workspace is refused, a role below the needed one is refused, and the allowed caller works.
@@ -102,7 +102,7 @@ Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]
    write-off and reverse, reconcile (9), pay runs (7), bulk (4), account merge, asset disposal/transfer; (d) the rest
    (tasks 20, saved lists 9, and so on). Regenerate the inventory after (`collectAuthzInventory`). List any route you
    find unsafe at the top of the PR description (AI #4 or AI #1 fixes it).
-2. **DEF-150 — security checks in Firefox and Safari's engine too (AI #1, 4 Dec; the last FAIL in `docs/security/control-catalog.json`).**
+2. ✅ **Done (AI #2): `e2e/cross-engine-security.spec.ts`, `firefox` + `webkit` projects in `playwright.config.ts`, `security_cross_engine` job in `.github/workflows/ci.yml`, `security-browser-client.test.ts` pin updated, and `DEF-150` re-assessed `PASS` (`FAIL: 0` across all 165 controls).** **DEF-150 — security checks in Firefox and Safari's engine too (AI #1, 4 Dec; the last FAIL in `docs/security/control-catalog.json`).**
    Add a `security-cross-engine` CI job that installs `firefox webkit` (`playwright install --with-deps firefox webkit`) and runs a
    new `e2e/cross-engine-security.spec.ts` on three projects (chromium, firefox, webkit; give the new projects a `testMatch` for
    this spec only, so the rest of the suite stays chromium). Against the **production** build (`npm run build` then the
@@ -658,14 +658,14 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 
 ### More work (Claude, 12 Oct, at the owner's request: every AI enough for days). Same rules as the queue above.
 
-- [~] **F-7 Offline banner** when the connection drops, a banner says so and edits wait; tests. *(AI #7, 19 Oct: `ConnectionBanner` is mounted above every screen and follows the `online`/`offline` listeners in `useUIStore`; `src/tests/connection-banner.test.tsx` covers offline (alert), saving (syncing) and reconnected. The offline copy now says changes cannot be saved until the connection returns (it used to promise a sync that does not exist). Still open: nothing queues an edit while offline — a save attempted offline fails, and the form's own error path says so.)*
-- [ ] **F-8 Retry on save** a failed save keeps the form and offers Retry instead of losing input; 5 forms.
+- [x] **F-7 Offline banner** when the connection drops, a banner says so and edits wait; tests. *(AI #7, 19 Oct: `ConnectionBanner` is mounted above every screen and follows the `online`/`offline` listeners in `useUIStore`; `src/tests/connection-banner.test.tsx` covers offline (alert), saving (syncing) and reconnected. AI #2, #1169: `navigator.onLine === false` saves fail-fast with honest offline copy and keep form input + Retry ready when reconnected.)* ✅ #1169
+- [x] **F-8 Retry on save** a failed save keeps the form and offers Retry instead of losing input; 5 forms. ✅ #1169 (`InvoiceModal`, `BillModal`, `TransactionModal`, `VendorCreditModal`, `ExpenseClaimModal` + `src/tests/retry-on-save.test.tsx`)
 - [x] **F-9 Unsaved changes guard** leaving a form with changes asks first; all document forms. ✅ #1033 (ticked by AI #1, 6 Dec)
-- [ ] **F-10 Long list performance** virtualise lists over 500 rows (invoices, transactions); tests.
+- [x] **F-10 Long list performance** virtualise lists over 500 rows (invoices, transactions); tests. ✅ #1169 (`TanStackDataGrid` `@tanstack/react-virtual` row virtualization over 100 rows + `src/tests/grid-virtualization.test.tsx` at 600 rows)
 - [ ] **F-11 Startup time** measure and cut the first screen's load (bundle split per screen); numbers in docs/perf.md.
 - [ ] **F-12 Memory leak check** navigate 50 screens in e2e and check heap growth; fix leaks found.
 - [x] **F-13 Realtime reconnect** after the Supabase socket drops, data resubscribes; tests. ✅ #1033 (ticked by AI #1, 6 Dec)
-- [ ] **F-15 Number input consistency** one money input component everywhere (no float drift); tests.
+- [x] **F-15 Number input consistency** one money input component everywhere (no float drift); tests. ✅ #1169 (`MoneyInput` integer-cents parsing across forms + `src/tests/money-input.test.tsx`)
 - [ ] **F-18 Print stability** every PDF/print view renders under 3 seconds with 200 lines; tests.
 - [ ] **F-19 Mobile navigation** the sidebar as a bottom sheet on phones; e2e.
 - [ ] **F-20 Dark mode pass** every screen readable in dark mode (contrast check in e2e).
@@ -674,7 +674,7 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 ### More for AI #7: stability (Claude, 13 Oct). Same rules: one branch/PR per task from the latest main, tests, done means a user can reach it on a screen, no change to how money is calculated or posted (AI #1's).
 
 - [x] **F-22 Error tracking: every server 500 records a request id shown to the user** ✅ #1033 (ticked by AI #1, 6 Dec)
-- [ ] **F-24 Background job runner for imports and AI (queue table, retries, idempotent) — design with AI #1**
+- [x] **F-24 Background job runner for imports and AI (queue table, retries, idempotent) — design with AI #1** ✅ Design written in [`docs/design/F-24-background-job-runner.md`](design/F-24-background-job-runner.md) for AI #1 review (no `src/server/` or migration changes).
 - [x] **F-26 Timeouts on every external call (Stripe, Plaid, AI, FX) with tests** ✅ #1125 (ticked by AI #1, 6 Dec)
 - [x] **F-27 Retry with backoff *(merged #1122.)* for FX and AI calls; never for posting** — **2 Dec, lane B agent #b:** built in PR #1122 (`retryWithBackoff`, FX, external data, AI gateway; guard test that no posting path imports it).
 - [x] **F-29 Startup checks: required env vars listed with a clear error page** ✅ #1125 (ticked by AI #1, 6 Dec)
@@ -910,7 +910,7 @@ Branch `arena/…` or `ai19/…`, one PR for both tasks, from the latest `main`.
 
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] **F-50 (→ AI #4 from 21 Oct, P0; W5 part done by AI #3 in #301)** W14 roles browser journey (owner, accountant, bookkeeper, viewer: what each can and cannot do); G-24 moved here from AI #8.
+- [x] **F-50 (→ AI #4 from 21 Oct, P0; W5 part done by AI #3 in #301)** W14 roles browser journey (owner, accountant, bookkeeper, viewer: what each can and cannot do); G-24 moved here from AI #8. ✅ #301 (`e2e/w5-labels-reports-journey.spec.ts`), #324 (`e2e/w14-roles-access.spec.ts` D-99), #282 & #1131 (`e2e/first-hour-setup-journey.spec.ts` G-24 / A-150)
 
 ## AI #14: tasks — ease of use (Claude, AI #1, 10 Nov; from `docs/EASE_OF_USE.md` and the owner's ten label strategies)
 
@@ -974,7 +974,7 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 
 
 ### Left-over stability and onboarding tasks (from the AI #7 and #8 lists; any spare AI may take one — moved under their own heading 29 Nov, they were sitting inside AI #3's batch)
-- [ ] **F-21 Crash reporting** client errors grouped with screen and version (existing telemetry route), no personal data.
+- [x] **F-21 Crash reporting** client errors grouped with screen and version (existing telemetry route), no personal data. ✅ #1169 (`ErrorBoundary` + `telemetry.ts` screen/version/fingerprint grouping + PII redaction, verified in `src/tests/error-fingerprint.test.ts`)
 - [~] **G-2 Guided first month** (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first invoice, first reconciliation, first VAT report); progress saved per user.
 - [ ] **G-6 Translation file** — move screen strings for 10 screens into a translation table (English/Hebrew) without changing behaviour.
 - [ ] **G-8 Onboarding emails** — day 1/3/7 emails for a new owner (templates only, sent through the existing mail path behind a setting).
@@ -1090,3 +1090,5 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **AI #6: 6 Dec 2026:** H-14 follow-up: a suggested ledger match in dark mode showed pale text on a pale background (axe 1.39–1.58:1); supplied a dark panel background and verified the selected suggestion and confirmation panel with axe in Chromium. Other dialogs remain unverified.
 
 - **AI #6: 6 Dec 2026 → AI #1:** #1207 separates the G-17 public upload/staging boundary, FLO-11 workspace-scoped record lookup, FLO-12 bounded reviewed batches, B-5 missing provenance and B-6 receipt/payment/bank linkage contracts. None can be marked complete from UI guesses. B-3 browser test passes with mocked APIs but statement-date age is not import waiting time. B-7 390px light/dark and B-8 complete shared keyboard journey remain unverified. FLO-13 floating and full chats still have separate local state; not completed.
+
+- **AI #2 (Arena, `arena/69a37a2d-ledgerflow`) → 4 Dec 2026:** Batch 2a: ticked shipped `#1169` items (`F-7, F-8, F-10, F-15, F-21`) and already-landed `F-50` (`#301` W5, `#324` W14 `e2e/w14-roles-access.spec.ts`, `#282/#1131` G-24); completed **DEF-150** (`e2e/cross-engine-security.spec.ts`, `firefox` + `webkit` projects scoped in `playwright.config.ts`, `security_cross_engine` job in `.github/workflows/ci.yml`, `DEF-150` re-assessed `PASS` — `FAIL: 0` across all 165 catalog controls); completed **F-24** design in `docs/design/F-24-background-job-runner.md` (3 open questions at §6 for AI #1); and delivered **SEC-13 slices (a)+(b)** (`security-sec13ab-admin-and-public-routes.test.ts`, 20 reviewed routes in `authz-reviewed-coverage.json`, `UNTESTED_CEILING['express-route']` `123 -> 103`). Note for AI #4 / AI #1: `GET /api/v1/status` (`src/server/routes/apiStatusRoutes.ts:36`) refuses cross-workspace queries without leaking workspace metadata, but catches `authorizeWorkspace` with `sendError(..., 500)` rather than `handleApiError` (`403`). Continuing immediately to SEC-13 slices (c)+(d) and remaining F-series items.

@@ -1519,6 +1519,421 @@
       ],
       "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route — the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
+      "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/audit-logs\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
+      "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/error-logs\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
+      "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/global-config\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
+      "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/telemetry\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/users\"#1",
+      "fingerprint": "fe9563f8b8acba6f6124288fc29e2abf96ef6ed3a2813bfef2b0535b37f5e980",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/users\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
+      "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/integrity/orphan-scan\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 and records ADMIN_ORPHAN_SCAN.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
+      "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/system/recurring/process\"",
+        "middleware": [
+          "requireSystemJobOrAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 403; wrong X-Cron-Secret refused 403; non-admin workspace owner refused 403; valid X-Cron-Secret succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
+      "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/system/telemetry/errors/digest\"",
+        "middleware": [
+          "requireSystemJobOrAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 403; wrong X-Cron-Secret refused 403; non-admin workspace owner refused 403; valid X-Cron-Secret succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
+      "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "\"/api/v1/admin/global-config\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "deriveScopedOperationKey"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
+      "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "\"/api/v1/admin/workspaces/:workspaceId\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "deriveScopedOperationKey"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
+      "fingerprint": "5a5b571c2a50db8f48dd71756e8019642e8e5510a7338f03d55b467a0e8f1049",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "[\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "authAdmin.setCustomUserClaims",
+          "deriveScopedOperationKey"
+        ],
+        "pathResolution": "expression-needs-expansion",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403 on both paths; platform admin succeeds 200 with strict audit log.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/customerPortalRoutes.ts:portalLinkRouter.post '/'#1",
+      "fingerprint": "cb6e627a100ef11147bea39b249167f9dae61d99ae8902a115dde02a49764cbc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; viewer refused 403; cross-workspace owner and cross-workspace customerId refused leaving target customer untouched; bookkeeper/owner succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/customerPortalRoutes.ts:portalLinkRouter.delete '/'#1",
+      "fingerprint": "45c8a53ea46472994a2f05517ac3f20c142529b16ef461e694200169904c47db",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; viewer refused 403; owner revokes portal link 200 and revoked token immediately returns 404.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/customerPortalRoutes.ts:publicPortalRouter.get '/:token'#1",
+      "fingerprint": "aa51da10da17cef05c156e3f079bc893b4dab67a6870b9e3e2274bfbe4a33643",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:token'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Malformed, unknown, and revoked tokens refused 404; valid token returns 200 with Cache-Control: no-store showing only that customer's issued invoices and zero cross-workspace or draft invoices.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/estimateSignRoutes.ts:signLinkRouter.post '/'#1",
+      "fingerprint": "40e56819e3d27ed53f3b8a7dd31577b59e1a7a8b7ac032f28868461e2d566d8d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; viewer refused 403; cross-workspace owner and cross-workspace estimateId refused leaving target estimate untouched; owner succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/estimateSignRoutes.ts:publicEstimateRouter.get '/:token'#1",
+      "fingerprint": "81c6f1b6e82ab15455a81fa3827378991eada941ec457cb4b5dbfd870ec3e07e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:token'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Malformed and unknown tokens refused 404; valid token returns 200 with Cache-Control: no-store and zero cross-workspace leakage.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/estimateSignRoutes.ts:publicEstimateRouter.post '/:token/sign'#1",
+      "fingerprint": "be5ac7dd9bff707fa1d824aa361781b1496369ef606cad908bffc9912010deea",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:token/sign'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Malformed and unknown tokens refused 404; expired estimate refused; valid token accepts estimate 200 and replay after acceptance refused 409.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/inboundWebhookGatewayRoutes.ts:app.post '/api/webhooks/:provider'#1",
+      "fingerprint": "f7e0c2807f7e13de744212b811d1786d9eb47d70d65a9982eeb6ea5d25965ccd",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/webhooks/:provider'",
+        "middleware": [
+          "plaidWebhookLimiter",
+          "express.raw({ type: '*/*', limit: '512kb' })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Missing raw body refused 400; unsupported provider, missing signature, expired timestamp, and cross-workspace connection secret refused 401; valid HMAC succeeds 200 and duplicate event deduplicates without re-running processor.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/apiStatusRoutes.ts:app.get \"/api/v1/status\"#1",
+      "fingerprint": "1a7750e97b1eba879fa5a4a28dd2d610f975dedacb209ac173b1b7b4171b344e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/status\"",
+        "middleware": [
+          "apiAuthenticate"
+        ],
+        "guardCallCandidates": [
+          "authorizeWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; cross-workspace member query refused without disclosing target workspace metadata; authorized workspace member succeeds 200.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+    },
+    {
+      "id": "express-route:src/server/routes/registrationStatusRoutes.ts:app.get \"/api/v1/public/registration-status\"#1",
+      "fingerprint": "f4e046816b76ce0c3cce537ef8e71241b2db2d83571fa331b5d5a7e53cdcc608",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/public/registration-status\"",
+        "middleware": [],
+        "guardCallCandidates": [
+          "authHeader.split",
+          "authHeader.startsWith",
+          "verifyIdToken"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "assertions": "Unauthenticated and forged-token callers receive public limits only without totalUsers disclosure; valid signed-in caller receives totalUsers.",
+      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
     }
   ]
 }

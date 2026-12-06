@@ -653,7 +653,7 @@ jobs:
           # reporter is separate. A test past eight minutes is named in annotations.
           WATCH_LIMIT_MINUTES=8 node scripts/watch-hung-tests.mjs &
           watcher=$!
-          npm run test:e2e -- --shard=${{ matrix.shard }}/5 --reporter=list,json,blob,./scripts/playwright-live-reporter.mjs
+          npm run test:e2e -- --project=chromium --shard=${{ matrix.shard }}/5 --reporter=list,json,blob,./scripts/playwright-live-reporter.mjs
           browser_exit=$?
           kill "$watcher" 2>/dev/null
           node scripts/playwright-ci-feedback.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME"
@@ -722,7 +722,7 @@ jobs:
             throw new Error('Expected a nonempty list of browser spec paths');
           }
           console.log('Testing changed browser specs:', files.join(', '));
-          const result = spawnSync('npm', ['run', 'test:e2e', '--', ...files,
+          const result = spawnSync('npm', ['run', 'test:e2e', '--', '--project=chromium', ...files,
             '--reporter=list,json,blob,./scripts/playwright-live-reporter.mjs'],
             { stdio: 'inherit', env: process.env });
           if (result.error) throw result.error;
@@ -798,3 +798,102 @@ jobs:
             targeted) test "$TARGET_RESULT" = success ;;
             *) echo "::error::Invalid browser mode: $BROWSER_MODE"; exit 1 ;;
           esac
+
+  # DEF-150: verify CSP, HttpOnly cookies, cross-origin Web Storage isolation, and Referrer-Policy
+  # across Chromium, Firefox, and WebKit against the production build and server.
+  security_cross_engine:
+    name: security-cross-engine
+    needs: changes
+    if: ${{ needs.changes.outputs.browser_mode == 'full' || contains(needs.changes.outputs.targeted_specs, '"e2e/cross-engine-security.spec.ts"') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
+          POSTGRES_DB: lf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      LF_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+        env:
+          NODE_ENV: development
+          npm_config_production: false
+          HUSKY: 0
+
+      - name: Install Chromium, Firefox, and WebKit
+        run: node_modules/.bin/playwright install --with-deps chromium firefox webkit
+
+      - name: Prepare the test database (Supabase migrations)
+        run: npm run db:test-setup
+
+      - name: Build production client and server
+        run: npm run build
+
+      - name: Boot production server and verify security invariants on all 3 engines
+        run: |
+          set -euo pipefail
+          SESSION_VAL="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          SALT_VAL="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          INVITE_VAL="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          echo "::add-mask::$SESSION_VAL"
+          echo "::add-mask::$SALT_VAL"
+          echo "::add-mask::$INVITE_VAL"
+
+          NODE_ENV=production \
+          PORT=3000 \
+          APP_URL=http://127.0.0.1:3000 \
+          SESSION_SECRET="$SESSION_VAL" \
+          SYSTEM_SALT="$SALT_VAL" \
+          INVITE_SECRET="$INVITE_VAL" \
+          node build/server.cjs > /tmp/lf-cross-engine-prod.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          SERVER_READY=0
+          for _ in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+              SERVER_READY=1
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "Production server exited before becoming healthy:" >&2
+              cat /tmp/lf-cross-engine-prod.log >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$SERVER_READY" -ne 1 ]; then
+            echo "Timed out waiting for http://127.0.0.1:3000/api/health:" >&2
+            cat /tmp/lf-cross-engine-prod.log >&2 || true
+            exit 1
+          fi
+
+          LF_EXTERNAL_WEB_SERVER=1 \
+          LF_REQUIRE_PRODUCTION_SECURITY=1 \
+          PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \
+          node_modules/.bin/playwright test e2e/cross-engine-security.spec.ts --project=chromium --project=firefox --project=webkit

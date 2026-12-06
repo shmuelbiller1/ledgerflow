@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1c24a42469799bf0601d6afb32966fd8ed9a5ae4",
+  "sourceRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9885,6 +9885,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -10203,6 +10204,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -10521,6 +10523,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -10839,6 +10842,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -11157,6 +11161,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -11475,6 +11480,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -11793,6 +11799,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -12111,6 +12118,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -12429,6 +12437,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -12747,6 +12756,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -13798,6 +13808,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -14116,6 +14127,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -14434,6 +14446,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -14752,6 +14765,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -15070,6 +15084,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -15388,6 +15403,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25094,6 +25110,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25152,6 +25169,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25210,6 +25228,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25269,6 +25288,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25328,6 +25348,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25387,6 +25408,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25445,6 +25467,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25504,6 +25527,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25563,6 +25587,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25622,6 +25647,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25681,6 +25707,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25740,6 +25767,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25798,6 +25826,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25857,6 +25886,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25915,6 +25945,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -25974,6 +26005,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26033,6 +26065,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26091,6 +26124,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26150,6 +26184,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26209,6 +26244,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26268,6 +26304,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26327,6 +26364,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26386,6 +26424,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26445,6 +26484,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26504,6 +26544,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26563,6 +26604,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26622,6 +26664,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26681,6 +26724,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26737,6 +26781,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26795,6 +26840,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26853,6 +26899,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26912,6 +26959,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -26971,6 +27019,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -27030,6 +27079,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
@@ -32000,7 +32050,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32022,7 +32074,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32044,7 +32098,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32066,7 +32122,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32088,7 +32146,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32110,7 +32170,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32131,7 +32193,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32152,7 +32216,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32176,7 +32242,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32200,7 +32268,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32225,7 +32295,9 @@
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32508,7 +32580,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33924,7 +33998,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33945,7 +34021,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33964,7 +34042,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34435,7 +34515,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34454,7 +34536,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34475,7 +34559,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34670,7 +34756,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -37093,7 +37181,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -43703,7 +43793,8 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/evt1-int1-postgres.test.ts",
-        "src/tests/int1-gateway-sync-and-ingestion.test.tsx"
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
