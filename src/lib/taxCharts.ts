@@ -25,21 +25,28 @@ function lastDay(month: string): string {
   return `${month}-${days}`;
 }
 
-function nextMonth(month: string): string {
+/** A month counted from year 0 (`year * 12 + month - 1`), and back to `YYYY-MM` with a four-digit year. */
+const monthIndex = (month: string) => {
   const [, y, m] = MONTH.exec(month) as RegExpExecArray;
-  const n = Number(y) * 12 + Number(m); // the month after, counted from year 0
-  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
-}
+  return Number(y) * 12 + Number(m) - 1;
+};
+const monthOf = (index: number) => `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
 
-/** The calendar months a period touches, each clipped to the period, the latest `max` of them. */
+/**
+ * The calendar months a period touches, each clipped to the period, the latest `max` of them. Counted by month
+ * index and stopped at the period's own last month, so a year like 0001 keeps four digits and December 9999 does not
+ * step into a year 10000 (CodeRabbit on #1170).
+ */
 export function periodMonths(startDate: string, endDate: string, max = TAX_CHART_MAX_MONTHS): Array<{ month: string; start: string; end: string }> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || startDate > endDate) return [];
+  if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(startDate) || !/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(endDate) || startDate > endDate || max < 1) return [];
+  const last = monthIndex(endDate.slice(0, 7));
   const months: Array<{ month: string; start: string; end: string }> = [];
-  for (let month = startDate.slice(0, 7); month <= endDate.slice(0, 7); month = nextMonth(month)) {
-    const first = `${month}-01`, last = lastDay(month);
-    months.push({ month, start: first < startDate ? startDate : first, end: last > endDate ? endDate : last });
+  for (let index = Math.max(monthIndex(startDate.slice(0, 7)), last - max + 1); index <= last; index++) {
+    const month = monthOf(index);
+    const first = `${month}-01`, lastOfMonth = lastDay(month);
+    months.push({ month, start: first < startDate ? startDate : first, end: lastOfMonth > endDate ? endDate : lastOfMonth });
   }
-  return months.slice(-max);
+  return months;
 }
 
 export interface VatDocuments { invoices: TaxableDocument[]; bills: TaxableDocument[]; creditNotes?: TaxableDocument[]; vendorCredits?: TaxableDocument[] }
@@ -76,12 +83,14 @@ export interface WithholdingByMonth { rows: TaxChartRow[]; incomplete: boolean }
  */
 export function withholdingByMonth(payments: Payment[], workspaceId: string, endMonth: string, baseCurrency: string, months = 12): WithholdingByMonth {
   if (!validWithholdingMonth(endMonth) || months < 1) return { rows: [], incomplete: false };
-  const [, y, m] = MONTH.exec(endMonth) as RegExpExecArray;
-  const endIndex = Number(y) * 12 + Number(m) - 1;
+  const endIndex = monthIndex(endMonth);
   const rows: TaxChartRow[] = [];
   let incomplete = false;
   for (let index = endIndex - months + 1; index <= endIndex; index++) {
-    const month = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+    const month = monthOf(index);
+    // a window near the start of the supported calendar (e.g. ending 1900-01) leaves out the months before it,
+    // rather than asking the report for a month it refuses (CodeRabbit on #1170)
+    if (!validWithholdingMonth(month)) continue;
     const report = vendorWithholdingReport(payments, workspaceId, month, baseCurrency);
     if (report.problems.length) incomplete = true;
     rows.push({ id: month, label: month, withheld: report.rows.filter(row => row.currency === baseCurrency).reduce((sum, row) => sum + row.withheldCents, 0) });
