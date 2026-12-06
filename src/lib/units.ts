@@ -130,4 +130,37 @@ export function priceUnitLabel(measurementUnit?: string | null): string {
   return label ? `per ${label}` : '';
 }
 
+const COMPANION_UNIT: Record<string, string> = {
+  kg: 'lb', lb: 'kg', g: 'kg', oz: 'g', t: 'kg',
+  l: 'gal', gal: 'l', ml: 'l',
+  m: 'ft', ft: 'm', cm: 'in', in: 'cm',
+  day: 'hour', month: 'hour',
+};
+
+/**
+ * Display-only unit and same-kind conversion note for an invoice, bill, or quote line:
+ * - Package counts: "2 packs (24 each)"
+ * - Measured units with a companion in the same kind: "5 kg · 11.023 lb", "2 days · 48 hours"
+ * - Plain 'each' without a multi-unit package returns '' so single-count lines stay uncluttered.
+ * Never alters posted quantities, stock moves, cost, or money.
+ */
+export function lineUnitSummary(
+  quantity: number,
+  measurementUnit?: string | null,
+  unitsPerPackage?: number | null,
+): string {
+  if (!measurementUnit || !Number.isFinite(quantity) || quantity <= 0) return '';
+  const trimmed = measurementUnit.trim();
+  if (!trimmed) return '';
+  const normalized = trimmed.toLowerCase();
+  const hasPackage = Boolean(unitsPerPackage && unitsPerPackage > 1);
+  if (normalized === 'each' && !hasPackage) return '';
+  const base = lineQuantityLabel(quantity, trimmed, unitsPerPackage);
+  const target = COMPANION_UNIT[normalized];
+  if (!target) return base;
+  const converted = convertQuantity(quantity, normalized, target);
+  if (converted === undefined) return base;
+  return `${base} · ${formatQuantity(converted, target)}`;
+}
+
 export const UNIT_IDS = UNITS.map(u => u.id);

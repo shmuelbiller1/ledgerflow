@@ -24,6 +24,7 @@ import { BudgetLeft } from './BudgetLeft';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
+import { LineUnitNote } from './LineUnitNote';
 
 interface LineBase {
   id: string;
@@ -462,6 +463,7 @@ return (<input
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono"
                   />
                   <EditorFieldError id={`inv-item-qty-${idx}`} errors={fieldErrors} />
+                  <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={inventoryItems} />
                 </div>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
                   <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Rate ({currency})</label>
@@ -620,6 +622,7 @@ return (<input
                       className="w-full sm:w-24 min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-mono"
                     />
                     <EditorFieldError id={`bill-split-units-${idx}`} errors={fieldErrors} />
+                    <LineUnitNote quantity={line.quantity} itemId={line.itemId} items={inventoryItems} />
                   </div>
                 )}
                 {line.itemId && <span className="pb-2 w-full sm:w-auto text-[var(--muted)]">{billItemProblem(line) || 'Posts to Inventory; the units come in with the bill.'}</span>}

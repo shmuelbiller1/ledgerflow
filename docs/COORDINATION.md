@@ -360,7 +360,7 @@ before:
 
 ### Big queue for AI #3 (Claude, 11 Oct evening). Rules: one branch and PR per task, from the latest main; tables carry `validFrom`/`validTo` and an official `source`; no change to how money is calculated or posted (that is AI #1's); tests for each; a line under Messages.
 
-- [~] **A-32 Commodities / units on items** (tracker M-13, CG-02; AI #3, implemented 11 Oct on `arena/3659d972-ledgerflow`): units of measure on items (each, kg, hour) with conversions shown on lines; no stock or cost change.
+- [x] **A-32 Commodities / units on items** (tracker M-13, CG-02; AI #3, implemented 11 Oct on `arena/3659d972-ledgerflow`; **finished AI #4**): `lineUnitSummary` (`src/lib/units.ts`) + `LineUnitNote` (`src/components/common/LineUnitNote.tsx`) surfaced beneath quantity inputs on invoice/bill lines (`DocumentLineEditor.tsx`) and quote/order lines (`EstimateLinesEditor.tsx`), showing package counts (`2 packs (24 each)`) and same-kind unit conversions (`5 kg · 11.023 lb`, `2.5 days · 60 hours`) with zero stock, cost, or posting change; tested across USD, JPY, and KWD in `src/tests/a32-line-units-ui.test.tsx`. units of measure on items (each, kg, hour) with conversions shown on lines; no stock or cost change.
   Done: the unit list, exact same-kind conversions, package/singles and line labels (`src/lib/units.ts`,
   `units-and-consignment.test.ts`) and the item editor's unit suggestions. Showing conversions on invoice/estimate
   lines waits on the reserved sales files; asked under Messages.
