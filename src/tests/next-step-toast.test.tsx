@@ -118,7 +118,7 @@ test('a reply that lands in another workspace says where it went and offers noth
 
 test('a sale receipt speaks for itself: the invoice save does not offer to take the payment it just took', () => {
   const source = fs.readFileSync(path.join('src', 'components', 'sales', 'Sales.tsx'), 'utf8');
-  const receipt = source.slice(source.indexOf('if (res && receiptPayment)'));
+  const receipt = source.slice(source.indexOf('if (receiptPayment)'));
   const offer = receipt.slice(receipt.indexOf('} else {'), receipt.indexOf('const uid = useAuthStore'));
   assert.match(offer, /showSavedToast\(/, 'an invoice that is only saved ends with the offer');
   assert.doesNotMatch(receipt.slice(0, receipt.indexOf('} else {')), /showSavedToast\(/, 'a receipt payment is announced by the receipt, not twice');

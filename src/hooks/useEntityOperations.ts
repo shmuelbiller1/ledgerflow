@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { useCallback, useRef, useState } from 'react';
 import { db } from '../firebase';
 import { useCurrentRole } from '../hooks/useCurrentRole';
 import { deliveryPhrase, preferredDelivery, sendsByEmail } from '../lib/delivery';
@@ -6,6 +7,8 @@ import { collection, doc } from '../lib/db/firestore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
 import { workspaceActor } from '../lib/guestActor';
+import { classifySaveFailure, type SaveFailure, type SaveOperation } from '../lib/saveRetry';
+import { reportError } from '../lib/utils';
 import {
   approvalForSave,
   holdsSending,
@@ -42,6 +45,25 @@ interface EntityInput {
   status?: string;
   forceSend?: boolean;
   lines?: { accountId?: string; accountName?: string }[];
+}
+
+/**
+ * F-8: request identity of one save attempt (reused on retry so the server deduplicates/replays it).
+ */
+interface SaveAttemptIdentity {
+  id: string;
+  operationId: string;
+  timestamp: string;
+  postingDay: string;
+}
+
+function newSaveAttemptIdentity(id: string): SaveAttemptIdentity {
+  return {
+    id,
+    operationId: crypto.randomUUID().replaceAll('-', ''),
+    timestamp: new Date().toISOString(),
+    postingDay: postingToday(),
+  };
 }
 
 interface InvoiceForEmail {
@@ -141,7 +163,11 @@ export function useEntityOperations() {
     }
   };
 
-  const approvalStamp = (merged: Invoice, wasIssued: boolean): { approval?: InvoiceApprovalRecord } => {
+  const approvalStamp = (
+    merged: Invoice,
+    wasIssued: boolean,
+    now: string,
+  ): { approval?: InvoiceApprovalRecord } => {
     const ws = useAuthStore.getState().getCurrentWorkspace();
     const settings = normalizeInvoiceApproval(ws?.invoiceApproval);
     if (!settings.enabled) return {};
@@ -149,7 +175,7 @@ export function useEntityOperations() {
     const stamp = approvalForSave(
       merged,
       settings,
-      { role, uid: user?.uid, now: new Date().toISOString(), twoPerson: ws?.twoPersonRule === true },
+      { role, uid: user?.uid, now, twoPerson: ws?.twoPersonRule === true },
       homeCurrency,
     );
     return stamp ? { approval: stamp } : {};
@@ -160,19 +186,98 @@ export function useEntityOperations() {
     else toast.success(message);
   };
 
-  const addEntity = async <T extends object>(path: string, data: T & EntityInput, successMsg?: string) => {
+  /**
+   * F-8: the last save that failed on the way out (never reached the server). The form shows it
+   * and offers Retry; the retry re-sends the identical save, so nothing the person typed is lost
+   * and nothing is recorded twice. Only failures that are safe to resend are remembered.
+   */
+  const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
+  const retryRef = useRef<{ failure: SaveFailure; rerun: () => Promise<unknown> } | null>(null);
+  const saveSeqRef = useRef(0);
+  const retryingRef = useRef(false);
+
+  const beginAttempt = (id: string, identity?: SaveAttemptIdentity) => {
+    if (!identity) {
+      saveSeqRef.current += 1;
+      retryRef.current = null;
+      setSaveFailure(null);
+    }
+    return { attempt: identity ?? newSaveAttemptIdentity(id), seq: saveSeqRef.current };
+  };
+
+  const recordSaveFailure = (
+    error: unknown,
+    operation: SaveOperation,
+    rerun: () => Promise<unknown>,
+    seq: number,
+    path?: string,
+    id?: string,
+  ): boolean => {
+    const failure = classifySaveFailure(error, operation, path, id);
+    if (!failure) return false;
+    if (seq === saveSeqRef.current) {
+      retryRef.current = { failure, rerun };
+      setSaveFailure(failure);
+    }
+    return true;
+  };
+
+  /**
+   * F-8: re-send the saved save that failed. Resolves with the rerun's own result — the saved
+   * document for a create, true/false for an update or delete — or false when the retry failed
+   * again. Callers use the result (an invoice create needs its id to finish the save workflow).
+   */
+  const retryLastSave = useCallback(async (): Promise<unknown> => {
+    if (retryingRef.current) return false;
+    const attempt = retryRef.current;
+    if (!attempt) return false;
+    const seq = saveSeqRef.current;
+    retryingRef.current = true;
+    retryRef.current = null;
+    setSaveFailure(null);
+    try {
+      const result = await attempt.rerun();
+      if (result === false) return false;
+      return result;
+    } catch (error) {
+      // The retry failed too: keep the affordance with the newest failure (or drop it when the
+      // server has now answered with a refusal — retrying a refusal is not an option).
+      const failure = classifySaveFailure(error, attempt.failure.operation, attempt.failure.path, attempt.failure.id);
+      if (failure && seq === saveSeqRef.current) {
+        retryRef.current = { failure, rerun: attempt.rerun };
+        setSaveFailure(failure);
+      }
+      return false;
+    } finally {
+      retryingRef.current = false;
+    }
+  }, []);
+
+  const dismissSaveFailure = useCallback(() => {
+    saveSeqRef.current += 1;
+    retryRef.current = null;
+    setSaveFailure(null);
+  }, []);
+
+  const addEntity = async <T extends object>(
+    path: string,
+    data: T & EntityInput,
+    successMsg?: string,
+    identity?: SaveAttemptIdentity,
+  ) => {
     if (!user || !currentWorkspaceId) return;
     const sampleSession = guestSession();
+    const { attempt, seq } = beginAttempt(doc(collection(db, path)).id, identity);
     try {
       assertCustomerHistoryServerManaged(path, data as Record<string, unknown>);
-      let docId = doc(collection(db, path)).id;
+      let docId = attempt.id;
       const finalData = {
         ...data,
         id: docId,
         uid: user.uid,
         workspaceId: currentWorkspaceId,
-        createdAt: new Date().toISOString(),
-        ...(path === 'invoices' ? approvalStamp(data as unknown as Invoice, false) : {}),
+        createdAt: attempt.timestamp,
+        ...(path === 'invoices' ? approvalStamp(data as unknown as Invoice, false, attempt.timestamp) : {}),
       };
 
       if (path === 'invoices') {
@@ -182,10 +287,10 @@ export function useEntityOperations() {
           currentWorkspaceId,
           {
             invoice: document,
-            postingDay: postingToday(),
+            postingDay: attempt.postingDay,
             ...(override ? { creditLimitOverride: override } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
         if (finalData.customerId) void syncEntityBalance('customers', finalData.customerId, sampleSession);
@@ -193,42 +298,43 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'bill.create',
           currentWorkspaceId,
-          { bill: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { bill: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (finalData.vendorId) void syncEntityBalance('vendors', finalData.vendorId, sampleSession);
       } else if (path === 'creditNotes') {
         await runDocumentCommand(
           'creditnote.create',
           currentWorkspaceId,
-          { creditNote: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { creditNote: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
         await runDocumentCommand(
           'vendorcredit.create',
           currentWorkspaceId,
-          { vendorCredit: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { vendorCredit: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers') {
         const customer = { ...data, id: docId, workspaceId: currentWorkspaceId } as Record<string, unknown>;
         delete customer.uid;
         delete customer.createdAt;
         delete customer.balanceCents;
-        await runDocumentCommand('customer.create', currentWorkspaceId, { customer }, { sampleSession, localRecord: finalData });
+        await runDocumentCommand('customer.create', currentWorkspaceId, { customer }, { sampleSession, localRecord: finalData, operationId: attempt.operationId });
       } else if (path === 'vendors') {
         const vendor = { ...data, id: docId, workspaceId: currentWorkspaceId } as Record<string, unknown>;
         delete vendor.uid;
         delete vendor.createdAt;
         delete vendor.updatedAt;
         delete vendor.balanceCents;
-        await runDocumentCommand('vendor.create', currentWorkspaceId, { vendor }, { sampleSession, localRecord: finalData });
+        await runDocumentCommand('vendor.create', currentWorkspaceId, { vendor }, { sampleSession, localRecord: finalData, operationId: attempt.operationId });
       } else if (path === 'transactions') {
         await runServerCommand({
           path: '/api/v1/transactions',
           method: 'POST',
           body: { workspaceId: currentWorkspaceId, transaction: finalData },
+          headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
         throw new Error(`Direct browser creation on ${path} is disabled; use the server ledger API.`);
@@ -244,12 +350,15 @@ export function useEntityOperations() {
             ...(account.category ? { category: String(account.category) } : {}),
             ...(account.description ? { description: String(account.description) } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         const createdId = (created as { id?: unknown } | undefined)?.id;
         if (typeof createdId === 'string' && createdId) docId = createdId;
       } else {
-        await savePlainRecord(currentWorkspaceId, path, docId, finalData, { create: true });
+        await savePlainRecord(currentWorkspaceId, path, docId, finalData, {
+          create: true,
+          operationId: attempt.operationId,
+        });
       }
 
       if (data.description || data.vendorName || data.customerName) {
@@ -269,6 +378,10 @@ export function useEntityOperations() {
 
       return doc(db, path, docId);
     } catch (error) {
+      if (recordSaveFailure(error, 'create', () => addEntity(path, data, successMsg, attempt), seq, path)) {
+        reportError(error, OperationType.CREATE, path, undefined);
+        throw error;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.CREATE, path);
     }
   };
@@ -312,19 +425,30 @@ export function useEntityOperations() {
     }
   };
 
-  const updateEntity = async <T extends object>(path: string, id: string, updates: T & EntityInput, successMsg?: string) => {
+  const updateEntity = async <T extends object>(
+    path: string,
+    id: string,
+    updates: T & EntityInput,
+    successMsg?: string,
+    identity?: SaveAttemptIdentity,
+  ) => {
     const sampleSession = guestSession();
+    const { attempt, seq } = beginAttempt(id, identity);
     try {
       const { forceSend, ...changes } = updates || {};
       const finalData = {
         ...changes,
-        updatedAt: new Date().toISOString(),
+        updatedAt: attempt.timestamp,
       };
       assertCustomerHistoryServerManaged(path, finalData as Record<string, unknown>);
 
       const previousInvoice = path === 'invoices' ? await readSavedDocumentRecord<Invoice>('invoices', id) : undefined;
       if (path === 'invoices' && previousInvoice) {
-        const stamped = approvalStamp({ ...previousInvoice, ...finalData } as Invoice, isIssuedForApproval(previousInvoice.status));
+        const stamped = approvalStamp(
+          { ...previousInvoice, ...finalData } as Invoice,
+          isIssuedForApproval(previousInvoice.status),
+          attempt.timestamp,
+        );
         if (stamped.approval) Object.assign(finalData, stamped);
       }
       const emailAfterSave = path === 'invoices' && finalData.status === 'sent' && (previousInvoice?.status !== 'sent' || Boolean(forceSend));
@@ -339,10 +463,10 @@ export function useEntityOperations() {
           {
             id,
             data: document,
-            postingDay: postingToday(),
+            postingDay: attempt.postingDay,
             ...(override ? { creditLimitOverride: override } : {}),
           },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
         for (const custId of new Set(
@@ -358,8 +482,8 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'bill.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { id, data: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         for (const vendId of new Set(
           [finalData.vendorId, existingBill.vendorId].filter((v): v is string => Boolean(v)),
@@ -371,16 +495,16 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'creditnote.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { id, data: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a vendor credit.');
         await runDocumentCommand(
           'vendorcredit.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: postingToday() },
-          { sampleSession, localRecord: finalData },
+          { id, data: finalData, postingDay: attempt.postingDay },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers' || path === 'vendors') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating this contact.');
@@ -389,54 +513,61 @@ export function useEntityOperations() {
           path === 'customers' ? 'customer.update' : 'vendor.update',
           currentWorkspaceId,
           { id, data },
-          { sampleSession, localRecord: finalData },
+          { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'transactions' && currentWorkspaceId) {
         await runServerCommand({
           path: `/api/v1/transactions/${encodeURIComponent(id)}`,
           method: 'PUT',
           body: { workspaceId: currentWorkspaceId, partialUpdate: finalData },
+          headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
-        throw new Error(`Direct browser updates on ${path} are disabled; use the server ledger API.`);
+        throw new Error(`Direct browser updates on ${path} is disabled; use the server ledger API.`);
       } else {
         const localData: Record<string, unknown> = { ...finalData };
         if (!currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating this record.');
-        await savePlainRecord(currentWorkspaceId, path, id, localData);
+        await savePlainRecord(currentWorkspaceId, path, id, localData, { operationId: attempt.operationId });
       }
 
       if (successMsg) announceSaved(successMsg, currentWorkspaceId);
       if (emailAfterSave) await sendInvoiceEmail(id, { ...(previousInvoice || {}), ...finalData });
       return true;
     } catch (error) {
+      if (recordSaveFailure(error, 'update', () => updateEntity(path, id, updates, successMsg, attempt), seq, path, id)) {
+        reportError(error, OperationType.UPDATE, `${path}/${id}`, undefined);
+        throw error;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.UPDATE, `${path}/${id}`);
       return false;
     }
   };
 
-  const deleteEntity = async (path: string, id: string, successMsg?: string) => {
+  const deleteEntity = async (path: string, id: string, successMsg?: string, identity?: SaveAttemptIdentity) => {
     const sampleSession = guestSession();
+    const { attempt, seq } = beginAttempt(id, identity);
     try {
       if (path === 'invoices') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting an invoice.');
         const existingInvoice = await readSavedDocumentRecord<Invoice>('invoices', id);
-        await runDocumentCommand('invoice.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('invoice.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
         if (existingInvoice?.customerId) void syncEntityBalance('customers', existingInvoice.customerId, sampleSession);
       } else if (path === 'bills') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a bill.');
         const existingBill = await readSavedDocumentRecord<{ vendorId?: string }>('bills', id);
-        await runDocumentCommand('bill.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('bill.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
         if (existingBill?.vendorId) void syncEntityBalance('vendors', existingBill.vendorId, sampleSession);
       } else if (path === 'creditNotes') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a credit note.');
-        await runDocumentCommand('creditnote.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('creditnote.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'vendorCredits') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a vendor credit.');
-        await runDocumentCommand('vendorcredit.delete', currentWorkspaceId, { id, postingDay: postingToday() }, { sampleSession });
+        await runDocumentCommand('vendorcredit.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'transactions' && currentWorkspaceId) {
         await runServerCommand({
           path: `/api/v1/transactions/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(currentWorkspaceId)}`,
           method: 'DELETE',
+          headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
         throw new Error(
@@ -446,12 +577,18 @@ export function useEntityOperations() {
         );
       } else {
         if (!currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting this record.');
-        await deletePlainRecord(currentWorkspaceId, path, id);
+        await deletePlainRecord(currentWorkspaceId, path, id, attempt.operationId);
       }
 
       if (successMsg) announceSaved(successMsg, currentWorkspaceId);
+      return true;
     } catch (error) {
+      if (recordSaveFailure(error, 'delete', () => deleteEntity(path, id, successMsg, attempt), seq, path, id)) {
+        reportError(error, OperationType.DELETE, `${path}/${id}`, undefined);
+        throw error;
+      }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.DELETE, `${path}/${id}`);
+      return false;
     }
   };
 
@@ -462,5 +599,14 @@ export function useEntityOperations() {
     return result;
   };
 
-  return { addEntity, updateEntity, deleteEntity, sendInvoiceEmail, runCommand };
+  return {
+    addEntity,
+    updateEntity,
+    deleteEntity,
+    sendInvoiceEmail,
+    runCommand,
+    lastSaveFailure: saveFailure,
+    retryLastSave,
+    dismissSaveFailure,
+  };
 }

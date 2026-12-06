@@ -98,9 +98,9 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     assert.match(ops, /path === 'vendors'/);
     assert.match(transportSources, /Boolean\(sampleSession\) \|\| workspaceId === SAMPLE_WORKSPACE_ID/);
     // the generic door is a command now; the sample company's own copy is the local store
-    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, docId, finalData, \{ create: true \}\)/, 'an ordinary record is created by naming record.save');
-    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, id, localData\)/, 'an ordinary record is saved by naming record.save');
-    assert.match(ops, /await deletePlainRecord\(currentWorkspaceId, path, id\)/, 'an ordinary record is deleted by naming record.delete');
+    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, docId, finalData, \{\s*create: true(?:,\s*operationId: attempt\.operationId,?)?\s*\}\)/, 'an ordinary record is created by naming record.save');
+    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, id, localData(?:, \{ operationId: attempt\.operationId \})?\)/, 'an ordinary record is saved by naming record.save');
+    assert.match(ops, /await deletePlainRecord\(currentWorkspaceId, path, id(?:, attempt\.operationId)?\)/, 'an ordinary record is deleted by naming record.delete');
     assert.ok(!/setDoc\(doc\(db, path, docId\)/.test(ops), 'no browser write may remain on the generic path');
   });
 

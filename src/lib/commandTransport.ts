@@ -26,6 +26,12 @@ export interface CommandTransportContext {
   sampleSession?: object | null;
   patternCount?: number;
   localRecord?: Record<string, unknown>;
+  /**
+   * F-8: the idempotency key of this request. When the caller owns it (a save that failed on the
+   * way out and offers Retry), the retry reuses the same key so the server deduplicates it against
+   * the original attempt instead of treating the retry as a new request.
+   */
+  operationId?: string;
 }
 
 export interface CommandTransport {
@@ -75,7 +81,7 @@ export class ServerCommandTransport implements CommandTransport {
     if (!this.isContextCurrent(actorUid, workspaceId)) {
       throw new StaleDocumentCommandContextError();
     }
-    const operationId = crypto.randomUUID().replaceAll('-', '');
+    const operationId = ctx.operationId ?? crypto.randomUUID().replaceAll('-', '');
     let payload: unknown;
     for (let attempt = 0; ; attempt++) {
       if (!this.isContextCurrent(actorUid, workspaceId)) {
