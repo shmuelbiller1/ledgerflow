@@ -13,6 +13,22 @@ const drafts = [1, 2].map(n => ({ id: `draft-${n}`, createdAt: '2026-11-23T00:00
 const originalFetch = globalThis.fetch;
 afterEach(async () => { cleanup(); useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] }); globalThis.fetch = originalFetch; getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
+async function startPendingQuestion(question: string): Promise<(result: Response) => void> {
+  let finish!: (result: Response) => void;
+  globalThis.fetch = (async (input) => {
+    const path = String(input);
+    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
+    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
+    return Response.json({}, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await screen.findByLabelText('Draft workspace');
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: question } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.ok(finish));
+  return finish;
+}
+
 test('FLO-13: floating and full page share draft, question and an in-flight turn across unmounts', async () => {
   setComponentWorkspace('owner');
   let finish!: (result: Response) => void;
@@ -55,18 +71,7 @@ test('FLO-13: floating and full page share draft, question and an in-flight turn
 
 test('FLO-13: switching books discards old chat and ignores a delayed turn, including after returning', async () => {
   const workspace = setComponentWorkspace('owner');
-  let finish!: (result: Response) => void;
-  globalThis.fetch = (async (input) => {
-    const path = String(input);
-    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
-    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
-    return Response.json({}, { status: 404 });
-  }) as typeof fetch;
-  render(<Copilot />);
-  await screen.findByLabelText('Draft workspace');
-  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Sensitive old question' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  await waitFor(() => assert.ok(finish));
+  const finish = await startPendingQuestion('Sensitive old question');
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other', workspaces: [workspace, { ...workspace, id: 'other' }] }));
   await screen.findByLabelText('Draft workspace');
   await act(async () => finish(Response.json({ status: 'success', answer: 'Old private answer' })));
@@ -176,18 +181,7 @@ test('FLO-13: an old draft-list response cannot change the active draft during a
 
 test('FLO-13: a token refresh for the same person preserves an in-flight conversation', async () => {
   setComponentWorkspace('owner');
-  let finish!: (result: Response) => void;
-  globalThis.fetch = (async (input) => {
-    const path = String(input);
-    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
-    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
-    return Response.json({}, { status: 404 });
-  }) as typeof fetch;
-  render(<Copilot />);
-  await screen.findByLabelText('Draft workspace');
-  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Keep this question' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  await waitFor(() => assert.ok(finish));
+  const finish = await startPendingQuestion('Keep this question');
   const user = useAuthStore.getState().user!;
   // Auth forwards TOKEN_REFRESHED to setUser, with the same uid and books.
   act(() => useAuthStore.getState().setUser({ ...user }));
@@ -200,18 +194,7 @@ test('FLO-13: a token refresh for the same person preserves an in-flight convers
 test('FLO-13: sign-out removes chat and drops an answer even if the same person signs in again', async () => {
   const workspace = setComponentWorkspace('owner');
   const user = useAuthStore.getState().user!;
-  let finish!: (result: Response) => void;
-  globalThis.fetch = (async (input) => {
-    const path = String(input);
-    if (path.endsWith('/sandboxes')) return Response.json({ sandboxes: drafts });
-    if (path.endsWith('/assistant/turn')) return new Promise<Response>(resolve => { finish = resolve; });
-    return Response.json({}, { status: 404 });
-  }) as typeof fetch;
-  render(<Copilot />);
-  await screen.findByLabelText('Draft workspace');
-  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Old session question' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  await waitFor(() => assert.ok(finish));
+  const finish = await startPendingQuestion('Old session question');
   act(() => useAuthStore.setState({ user: null }));
   act(() => useAuthStore.setState({ user, currentWorkspaceId: workspace.id, workspaces: [workspace] }));
   await screen.findByLabelText('Draft workspace');
