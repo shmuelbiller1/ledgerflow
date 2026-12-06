@@ -35,3 +35,27 @@ What it means:
 
 - Line tax is the slowest part, and that is because there are 50,000 lines in one go. The invoice form resolves a few lines at a time, so this is the cost of re-checking a whole year's invoices, not of typing one.
 - The return and the screen stay well under the 1 s report budget at this size.
+
+# Bundle size per route (D-62)
+
+`npm run bundle:routes` (after `LF_ROUTE_MANIFEST=1 npx vite build`) lists, for each of the 234 lazy screens in `src/config/registry.tsx`, what opening it first downloads on top of the first load: its own chunk, plus every chunk and stylesheet it imports statically that the first load did not already bring (gzip). A chunk shared by several screens counts for each, because each alone would download it. CI's build job writes the largest 30 to its job summary on every run.
+
+Measured 2026-12-04 on this branch (first load 321.8 KB, as `check-perf-budgets` reports):
+
+| Route (tab) | Downloads on opening (gzip KB) | Its own chunk (gzip KB) |
+| --- | ---: | ---: |
+| `intelligence` | 653.9 | 16.3 |
+| `sales` | 589.8 | 30.8 |
+| `purchases` | 553.8 | 22.7 |
+| `ToolSandbox` | 521.1 | 4.9 |
+| `PNLView` | 461.5 | 11.5 |
+| `BalanceSheetReportView` | 450.7 | 11.9 |
+| `SalesTaxByPlaceReportView` | 431.5 | 4.5 |
+| `tax-liability` | 427.2 | 4.7 |
+| `purchase-orders` | 422.9 | 10.1 |
+| `month-end-close` | 409.8 | 20.2 |
+
+What it means:
+
+- A screen's own code is small (5–50 KB). Most of what it downloads is shared. The translation table `screenTranslations` (182.3 KB, every screen's English and Hebrew strings in one module) comes with 166 of the 234 screens, and `pageLabels` (84.4 KB) with 92. Recharts (`vendor-viz`, 121.3 KB) comes with the 13 chart screens.
+- So splitting the three biggest screens on their own would save little. Splitting the translation table by screen would save up to about 180 KB on most of them. That changes how every Hebrew screen gets its strings (today they are read synchronously), so it is left for its own change. See the PR's questions for the owner.
