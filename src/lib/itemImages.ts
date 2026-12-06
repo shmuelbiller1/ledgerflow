@@ -2,7 +2,7 @@
  * Item photos are ordinary workspace-scoped document attachments. They are visual references only:
  * they never affect price, stock, tax, or a posted document.
  */
-import { MAX_ATTACHMENT_BYTES, attachmentProblem, type Attachment } from './attachments';
+import { attachmentProblem, type Attachment } from './attachments';
 
 export const ITEM_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
@@ -28,5 +28,3 @@ export function itemImages(files: readonly Attachment[]): Attachment[] {
 export function latestItemImage(files: readonly Attachment[]): Attachment | undefined {
   return itemImages(files)[0];
 }
-
-export const ITEM_IMAGE_MAX_BYTES = MAX_ATTACHMENT_BYTES;

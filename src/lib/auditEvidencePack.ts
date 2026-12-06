@@ -12,7 +12,7 @@
 import { auditDescription, auditTime } from './auditFormat';
 import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
 import {
-  ACCESS_ROLE_LABELS, ACCESS_REVIEW_HEADERS, accessReviewCsvRows, localDay, twoStepLimitNote, TWO_STEP_LABELS,
+  ACCESS_REVIEW_HEADERS, accessReviewCsvRows, localDay, twoStepLimitNote,
   type AccessReviewRow, type AuditDetails,
 } from './accessReview';
 import { trimChar } from './textShape';
@@ -306,7 +306,3 @@ export function evidencePackFileName(workspace: Pick<EvidenceWorkspace, 'name' |
   const base = clean(workspace.name) || clean(workspace.id) || 'workspace';
   return `${base}-audit-evidence-${period.from}-to-${period.to}.zip`;
 }
-
-/** The role labels are exported for the screen's legend; kept here so both copies read the same table. */
-export const accessRoleLabels = ACCESS_ROLE_LABELS;
-export const twoStepLabels = TWO_STEP_LABELS;

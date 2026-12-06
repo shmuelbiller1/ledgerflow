@@ -361,8 +361,3 @@ export function warehouseOrders(estimates: Estimate[], workspaceId: string): Est
     .filter(order => order.workspaceId === workspaceId && isOrder(order))
     .sort((a, b) => String(a.number || a.id).localeCompare(String(b.number || b.id), undefined, { numeric: true, sensitivity: 'base' }));
 }
-
-/** For a quick screen summary: how many stock lines are waiting to be picked. */
-export function pickListQuantity(rows: PickListLine[]): number {
-  return rows.reduce((total, row) => total + row.quantityToPick, 0);
-}

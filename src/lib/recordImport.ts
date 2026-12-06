@@ -270,7 +270,6 @@ export function identityKeys(kind: ImportKind, data: Record<string, unknown>): s
 
 /** J-3: what an imported customer or vendor can match an existing one on. */
 export type ContactMatchField = 'name' | 'email' | 'taxId';
-export const CONTACT_MATCH_FIELDS: readonly ContactMatchField[] = ['name', 'email', 'taxId'];
 
 /**
  * J-3: the keys a customer or vendor is "already there" by — the same name (as identityKeys), the same email

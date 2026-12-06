@@ -95,18 +95,6 @@ export function getFiscalQuarter(
 }
 
 /**
- * Returns a human-friendly fiscal period label.
- */
-export function getFiscalPeriodLabel(
-  targetDate: string | Date = new Date(),
-  fiscalYearStartMonth = 1,
-  fiscalYearStartDay = 1
-): string {
-  const q = getFiscalQuarter(targetDate, fiscalYearStartMonth, fiscalYearStartDay);
-  return q.label;
-}
-
-/**
  * Computes the prior period date range of equivalent length preceding the given date range.
  */
 export function getPrevPeriod(startDate: string, endDate: string): { startDate: string; endDate: string } {
