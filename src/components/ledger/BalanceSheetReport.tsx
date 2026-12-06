@@ -102,7 +102,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           compareEndDate={isComparative ? priorDate : undefined}
         />
         {/* Z-20: the balances on this day across a group of books (the year so far for its profit) */}
-        <GroupViewLink startDate={columnStartDate} endDate={asOfDate} />
+        <GroupViewLink startDate={columnStartDate} endDate={asOfDate} basis={cashBasis ? 'cash' : 'accrual'} />
       </div>
       {/* R-4: the note for the date on screen */}
       <ReportNote key={`balance-sheet|${asOfDate}`} report="balance-sheet" startDate={asOfDate} endDate={asOfDate} />

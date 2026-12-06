@@ -48,6 +48,12 @@ describe('Z-20: a statement opens its period across a group of books', () => {
     await waitFor(() => assert.equal(useUIStore.getState().groupSummaryRequest, null, 'taken once'));
   });
 
+  test('from a cash-basis statement the link says Group Summary is accrual (it has no cash basis)', () => {
+    render(<GroupViewLink startDate="2026-04-01" endDate="2026-04-30" basis="cash" />);
+    const link = screen.getByRole('button', { name: 'Across a group of books (accrual basis)' });
+    assert.match(link.getAttribute('title') || '', /accrual figures only/);
+  });
+
   test('opened on its own, Group Summary keeps its own period and the summary view', async () => {
     render(<GroupSummaryReportView />);
     await waitFor(() => assert.ok(asked.some(url => url.startsWith('/api/v1/reports/group-summary'))));
