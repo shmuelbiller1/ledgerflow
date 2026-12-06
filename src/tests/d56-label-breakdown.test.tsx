@@ -126,4 +126,24 @@ describe('D-56 the P&L opens filtered from the link', () => {
     assert.ok(!has(expectedMoney(50000)), 'not the whole 500.00');
     assert.ok(!has(expectedMoney(10000)), 'Tel Aviv rent left out');
   });
+
+  // Codex on #1170: a link for a label kind of the workspace's own (Property) used to filter the figures while the
+  // selector, which knew only the four built-in kinds, said "All"
+  test('a link for the workspace’s own label kind: the selector names it, and only that property’s lines count', async () => {
+    stubFetch(404);
+    const ws = setComponentWorkspace('owner');
+    useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', dimensions: [{ id: 'world', name: 'World', isWorld: true }, { id: 'property', name: 'Property' }] }] } as never);
+    useLedgerStore.setState({ accounts, transactions, journalEntries: [], isDataTruncated: false } as never);
+    window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'P6' }, '2026-03-01', '2026-03-31')}`);
+    const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+    const kind = view.getByLabelText('Label kind') as HTMLSelectElement;
+    assert.equal(kind.value, 'property');
+    assert.equal(kind.selectedOptions[0]?.textContent, 'Property');
+    assert.ok(![...kind.options].some(option => option.value === 'world'), 'a world is not a label kind');
+    // P6: rent 1,000.00 and the repair 450.00 → net 550.00; P5's 2,000.00 and the fee are left out
+    const has = (text: string) => view.queryAllByText(text).length > 0;
+    await waitFor(() => assert.ok(has(expectedMoney(55000)), 'P6 net 550.00'));
+    assert.ok(!has(expectedMoney(253500)), 'not the whole month');
+  });
 });
+

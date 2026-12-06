@@ -78,6 +78,17 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [labelDimension, setLabelDimension] = useState(linkedLabel?.dimensionId || '');
   const [labelValue, setLabelValue] = useState(linkedLabel?.value || '');
   const labelFilter = useMemo(() => (labelDimension && labelValue.trim() ? { dimensionId: labelDimension, value: labelValue.trim() } : null), [labelDimension, labelValue]);
+  // the workspace's own label kinds (Property, Region…) beside the four built in, and a linked kind that is neither,
+  // so the selector always names the filter that is applied (Codex on #1170: a Property link showed "All")
+  const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
+  const extraLabelKinds = useMemo(() => {
+    const builtIn = new Set(['location', 'class', 'project', 'department']);
+    const kinds = (workspaceDimensions || [])
+      .filter(dimension => dimension && typeof dimension.id === 'string' && dimension.id && !builtIn.has(dimension.id) && !dimension.isWorld)
+      .map(dimension => ({ id: dimension.id, name: dimension.name || dimension.id }));
+    if (labelDimension && !builtIn.has(labelDimension) && !kinds.some(kind => kind.id === labelDimension)) kinds.push({ id: labelDimension, name: labelDimension });
+    return kinds;
+  }, [workspaceDimensions, labelDimension]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter)), [allTransactions, labelFilter]);
   const accounts = useLedgerStore(s => s.accounts);
@@ -400,7 +411,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           {basis === 'accrual' && <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
             <label htmlFor={`${formId}-label-kind`}>{reportText('r.label', 'Label')}</label>
             <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={labelDimension} onChange={e => setLabelDimension(e.target.value)} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal">
-              <option value="">{reportText('r.all', 'All')}</option><option value="location">{reportText('r.location', 'Location')}</option><option value="class">{reportText('r.class', 'Class')}</option><option value="project">{reportText('r.project', 'Project')}</option><option value="department">{reportText('r.department', 'Department')}</option>
+              <option value="">{reportText('r.all', 'All')}</option><option value="location">{reportText('r.location', 'Location')}</option><option value="class">{reportText('r.class', 'Class')}</option><option value="project">{reportText('r.project', 'Project')}</option><option value="department">{reportText('r.department', 'Department')}</option>{extraLabelKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.name}</option>)}
             </select>
             {labelDimension && <><label htmlFor={`${formId}-label-value`}>{reportText('r.label-value', 'Label value')}</label><input id={`${formId}-label-value`} aria-label={reportText('r.label-value', 'Label value')} value={labelValue} onChange={e => setLabelValue(e.target.value)} placeholder={reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv')} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" /></>}
           </div>}
