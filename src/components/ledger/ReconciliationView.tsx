@@ -479,9 +479,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             initial={{ y: 50, opacity: 0, x: '-50%' }}
             animate={{ y: 0, opacity: 1, x: '-50%' }}
             exit={{ y: 50, opacity: 0, x: '-50%' }}
-            className="fixed bottom-20 lg:bottom-10 left-1/2 -translate-x-1/2 w-full max-w-6xl z-[80] px-4 md:px-6"
+            className="fixed bottom-20 lg:bottom-10 left-1/2 w-full max-w-6xl z-[80] px-4 md:px-6"
           >
-            <div className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-2xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative overflow-hidden">
+            <div className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-2xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
               {/* Top row - Side-by-side nodes comparison matrix */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
 
@@ -597,7 +597,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
               <div className="flex flex-col sm:flex-row items-center justify-between border-t border-white/10 pt-4 gap-4">
                 <button
                   onClick={() => { setSelectedBankId(null); setSelectedLedgerId(null); }}
-                  className="px-6 py-3 text-xs font-black uppercase tracking-[0.2em] text-white/30 hover:text-white transition-colors cursor-pointer w-full sm:w-auto"
+                  className="px-6 py-3 text-xs font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer w-full sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -639,7 +639,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             initial={{ y: 50, opacity: 0, x: '-50%' }}
             animate={{ y: 0, opacity: 1, x: '-50%' }}
             exit={{ y: 50, opacity: 0, x: '-50%' }}
-            className="fixed bottom-20 lg:bottom-10 left-1/2 -translate-x-1/2 w-full max-w-xl z-[80] px-4 md:px-6"
+            className="fixed bottom-20 lg:bottom-10 left-1/2 w-full max-w-xl z-[80] px-4 md:px-6"
           >
             <div className="bg-zinc-950 text-white p-5 rounded-[32px] border border-white/10 shadow-3xl flex flex-col gap-3">
                <div className="flex items-center gap-3 pl-2">
