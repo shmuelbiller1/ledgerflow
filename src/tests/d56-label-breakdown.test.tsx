@@ -18,7 +18,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { profitByLabel } from '../server/reports/byLabel';
 import { labelBreakdownRows, plLabelFilterFromParams, plLabelLink, withPlLabelParams } from '../lib/labelBreakdown';
 import { lineHasLabel, stableLabelValue } from '../lib/dimensionUtils';
-import type { DimensionNode } from '../model/ledger';
 import LabelProfitReportView from '../components/reporting/LabelProfitReportView';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -26,7 +25,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { getSupabase } from '../lib/db/client';
-import type { Transaction } from '../types';
+import type { DimensionNode, Transaction } from '../types';
 
 globalThis.ResizeObserver = window.ResizeObserver; // recharts measures its box
 
