@@ -23,7 +23,8 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { billMayBeVoided } from './billVoidEligibility';
-import type { BillApprovalRecord } from '../../lib/billApproval';
+import { billHeldForApproval, mayDecideHeldBills, type BillApprovalRecord } from '../../lib/billApproval';
+import BillApprovalDecision from './BillApprovalDecision';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -52,6 +53,8 @@ export default function BillRecordPage({
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const actor = useAuthStore(s => s.user?.uid || '');
   const actorEmail = useAuthStore(s => s.user?.email || '');
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const role = useCurrentRole();
   const { updateEntity } = useEntityOperations();
 
@@ -130,9 +133,15 @@ export default function BillRecordPage({
     if (uid === actor && actorEmail) return actorEmail;
     return peopleByEmail.get(uid) || uid;
   };
+  // the reason a reviewer gave when rejecting it (P-1: "the person who entered the bill sees this reason"),
+  // shown only while the bill stays rejected — a bill sent for approval again starts a new decision
+  const rawReason = (bill.metadata as { rejectionReason?: unknown } | undefined)?.rejectionReason;
+  const rejectedNow = bill.status === 'rejected' || approvalRecord?.state === 'rejected';
+  const rejectionReason = rejectedNow && typeof rawReason === 'string' && rawReason.trim() ? rawReason.trim() : null;
   const approvalNotice = ((): string | null => {
     const he = language === 'he';
     if (!approvalRecord) {
+      if (rejectionReason) return he ? 'החשבונית נדחתה.' : 'This bill was rejected.';
       if (bill.status !== 'pending') return null;
       return he
         ? 'ממתין לאישור: חשבונית מעל הסכום מוחזקת עד להחלטה של בעל עסק או רואה חשבון.'
@@ -157,6 +166,29 @@ export default function BillRecordPage({
     return he ? `נדחה על ידי ${who} בתאריך ${date}${self}.` : `Rejected by ${who} on ${date}${self}.`;
   })();
   const canEdit = role !== 'viewer';
+  // P-1: a bill held over the limit is decided here by whoever may decide it — the same people the bill
+  // dialog lets approve (owners, accountants, an active delegate; nobody signed in is left to the server).
+  // Who may really decide, and the second-person rule, stay the server's (billApprovalGuard).
+  const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
+  const mayDecideHeld = canEdit && mayDecideHeldBills(workspace, actor, new Date().toISOString(), isGuest);
+  const showDecision = heldOverLimit && mayDecideHeld;
+  const decide = async (decision: 'approved' | 'rejected', reason?: string): Promise<boolean> => {
+    // the approval record is the server's: never send it back, only the status (and a reject's reason)
+    const { approval: _serverRecord, ...ownMetadata } = (bill.metadata || {}) as Record<string, unknown>;
+    const metadata: Record<string, unknown> = {
+      ...ownMetadata,
+      ...(ownMetadata.approvalHeld ? { approvalHeld: false } : {}),
+      ...(decision === 'rejected' && reason ? { rejectionReason: reason } : {}),
+    };
+    const changed = decision === 'rejected' || ownMetadata.approvalHeld;
+    try {
+      return await updateEntity('bills', bill.id, { status: decision, ...(changed ? { metadata } : {}) },
+        decision === 'approved' ? `${label} approved` : `${label} rejected`);
+    } catch {
+      // the save already told the person why, in plain words (reportError → errorRemedies)
+      return false;
+    }
+  };
   // A submitted expense claim is decided by the existing owner/accountant action, not by
   // opening an ordinary bill editor (whose Approve Bill button does not decide the claim).
   const canEditBill = canEdit && !isClosed && claim?.state !== 'submitted';
@@ -178,6 +210,8 @@ export default function BillRecordPage({
       if (!decisionProblem(claim, role, actor)) {
         nextStepAction = { label: 'Approve claim', onClick: () => onApproveClaim(bill) };
       }
+    } else if (showDecision) {
+      // the decision panel in the banner is the next step; no second Approve button that opens the editor
     } else if (isDraft || bill.status === 'pending') {
       nextStepAction = { label: 'Review and approve', onClick: () => onEdit(bill) };
     } else if (bill.vendorId && remaining > 0 &&
@@ -214,7 +248,10 @@ export default function BillRecordPage({
       banner={<>{dataNotice}{approvalNotice && <p role="status" data-testid="bill-approval-notice"
         className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
         {approvalNotice}
-      </p>}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
+        {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
+          {language === 'he' ? 'הסיבה: ' : 'Reason: '}<bdi>{rejectionReason}</bdi>
+        </span>}
+      </p>}{showDecision && <BillApprovalDecision billLabel={label} language={language === 'he' ? 'he' : 'en'} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
       </p>}</>}
       metrics={metrics}

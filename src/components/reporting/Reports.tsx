@@ -42,9 +42,23 @@ import { entriesForAccounts } from '../../lib/statementDrill';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import ReportNote from './ReportNote';
 import { useReportText } from './useReportText';
+import TaxCapabilityNotice from './TaxCapabilityNotice';
+import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 
 /** R-4: these reports move their own dates, so each shows its note for the dates on screen. */
 const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet']);
+
+/**
+ * C-55: these report screens print their own capability notice from inside TaxReportFrame, so the
+ * shell must not add a second badge above them. Every other screen in TAX_CAPABILITY_TABLE gets
+ * its badge from this shell (guarded by c55-tax-capability-coverage.test.ts).
+ */
+const FRAME_CAPABILITY_SCREENS: ReadonlySet<string> = new Set([
+  'tax-returns-by-registration',
+  'sales-tax-by-place',
+  'rule-outcomes',
+  'il-allocation-numbers',
+]);
 
 /** The report settings in the address bar when the page opened (a shared link), if any. */
 function linkedReportParams(): URLSearchParams {
@@ -66,6 +80,8 @@ const Reports = React.memo(() => {
   const activeTab = useUIStore(state => state.activeReportTab || 'pnl');
   const setActiveTab = useUIStore(state => state.setActiveReportTab);
   const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
+  // C-55/C-60: the capability badge also warns when tax-profile facts back the figures on screen.
+  const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   /** An applied saved view becomes the new explicit link state, so auto-defaults cannot replace it. */
   const [linked, setLinked] = useState<ReportUrlState>(() => {
     return reportStateFromParams(linkedReportParams(), {
@@ -516,6 +532,9 @@ const Reports = React.memo(() => {
               return (
                 <ViewErrorBoundary key={tab.id} viewName={reportTitle}>
                   <div data-report-view={tab.id} className="min-w-0">
+                    {TAX_CAPABILITY_TABLE[tab.id] && !FRAME_CAPABILITY_SCREENS.has(tab.id) && (
+                      <TaxCapabilityNotice screenId={tab.id} profiles={taxProfiles} />
+                    )}
                     <Component {...standardProps} />
                   </div>
                 </ViewErrorBoundary>

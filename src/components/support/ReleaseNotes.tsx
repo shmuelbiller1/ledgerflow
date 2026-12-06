@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CHANGELOG_TAGS,
   type ChangelogTag,
@@ -6,12 +6,21 @@ import {
 } from '../../lib/changelogEntries';
 
 import { BRAND_NAME } from '../../config/brand';
+import { takeWhatsNewHistoryRequest } from '../../lib/whatsNew';
+
+/** Help → What's new: every release in src/content/whats-new.json plus the earlier weekly notes, newest first. */
 export default function ReleaseNotes() {
   const [selectedTag, setSelectedTag] = useState<ChangelogTag | 'All'>('All');
   const releases = useMemo(() => filterChangelogReleases(selectedTag), [selectedTag]);
+  // arriving from "See all updates" on the Overview card: open the history and bring it into view
+  const [openOnArrival] = useState(takeWhatsNewHistoryRequest);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (openOnArrival) detailsRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [openOnArrival]);
 
   return (
-    <details className="max-w-7xl mx-auto mt-5 rounded-xl border border-[var(--line)] bg-[var(--panel)]">
+    <details ref={detailsRef} open={openOnArrival || undefined} id="whats-new" data-testid="release-notes" className="max-w-7xl mx-auto mt-5 rounded-xl border border-[var(--line)] bg-[var(--panel)]">
       <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
         What’s new
       </summary>

@@ -22,7 +22,9 @@ const KB = 1024;
 /** Tabs and the source file each one lazily imports, from the registry's `'tab': lazy(() => import('…'))` lines. */
 export function registryRoutes(source) {
   const routes = [];
-  for (const match of source.matchAll(/^\s*'([^']+)':\s*lazy\(\(\)\s*=>\s*import\('\.\.\/([^']+)'\)/gm)) {
+  for (const line of source.split(/\r?\n/)) {
+    const match = /^'([^']+)':\s*lazy\(\(\)\s*=>\s*import\('\.\.\/([^']+)'\)/.exec(line.trimStart());
+    if (!match) continue;
     routes.push({ tab: match[1], module: `src/${match[2]}` });
   }
   return routes;

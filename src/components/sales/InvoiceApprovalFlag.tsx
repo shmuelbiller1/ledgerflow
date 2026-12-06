@@ -4,8 +4,7 @@ import {
   type InvoiceApprovalRecord, type InvoiceApprovalSettings,
 } from '../../lib/invoiceApproval';
 import { mayApprove } from '../../lib/twoPersonRule';
-import { approvesInPlace } from '../../lib/approvalDelegation';
-import { getLocalDateISO } from '../../lib/utils';
+import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { useAuthStore } from '../../stores/useAuthStore';
 
 /**
@@ -29,8 +28,12 @@ export interface InvoiceApprovalFlagProps {
 export function InvoiceApprovalFlag({ invoice, settings, currency, canDecide, onDecide }: InvoiceApprovalFlagProps) {
   const uid = useAuthStore(s => s.user?.uid);
   const twoPerson = useAuthStore(s => s.getCurrentWorkspace()?.twoPersonRule === true);
-  // BG-07: approving in someone's place counts as an approver
-  const inPlace = useAuthStore(s => Boolean(approvesInPlace(s.getCurrentWorkspace(), s.user?.uid, getLocalDateISO())));
+  // BG-07: approving in someone's place counts as an approver — until the last day in the workspace's own
+  // time zone, the day the server checks (workspaceToday), not the browser's
+  const inPlace = useAuthStore(s => {
+    const ws = s.getCurrentWorkspace();
+    return Boolean(approvesInPlace(ws, s.user?.uid, workspaceToday(ws, new Date().toISOString())));
+  });
   const state = approvalStatus(invoice, settings, currency || 'USD');
   if (state !== 'awaiting' && state !== 'rejected') return null;
   const mayApproveIt = mayApprove(twoPerson, uid, invoice.approval?.requestedBy || invoice.uid);

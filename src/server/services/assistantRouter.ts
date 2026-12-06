@@ -100,7 +100,7 @@ export function routeQuestion(raw: string): RouteDecision {
 
   // the Hebrew example question on the empty chat ("what is my cash balance?") is answered as its English original:
   // ask_books reads English account words, and the example must not need the model (Codex on #1143)
-  if (/^\s*מה יתרת המזומנים( שלי| שלנו)?\s*\??\s*$/.test(question)) {
+  if (/^מה יתרת המזומנים( שלי| שלנו)?(?: \?|\?)?$/.test(question)) {
     return { path: 'code', route: { tool: 'ask_books', args: { question: 'What is my cash balance?' }, template: 'balance' } };
   }
   // a balance ("what is my cash balance", "how much is in the bank"): the accounts come from ask_books,

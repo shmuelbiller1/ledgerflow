@@ -87,7 +87,10 @@ export class TransactionQueryEngine {
     const typedBound = (text: string, direction: 'up' | 'down') => {
       const digits = currencyDigits(currency);
       const m = /^(\d+)(?:\.(\d*))?$/.exec(text.replace(/,/g, ''));
-      const fraction = (m?.[2] || '').replace(/0+$/, '');
+      const rawFraction = m?.[2] || '';
+      let end = rawFraction.length;
+      while (end > 0 && rawFraction[end - 1] === '0') end--;
+      const fraction = rawFraction.slice(0, end);
       if (!m || fraction.length <= digits) return typedAmount(text);
       const kept = Number(m[1]) * 10 ** digits + Number(fraction.slice(0, digits) || 0);
       return (direction === 'up' ? kept + 1 : kept) / 100;

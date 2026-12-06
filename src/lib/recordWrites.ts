@@ -163,7 +163,11 @@ export async function setEstimateStatus(workspaceId: string, id: string, status:
 }
 
 /** One account's own fields: its name, code, description, category, group, archived state, workpapers. */
-export async function saveChartAccount(workspaceId: string, fields: Record<string, unknown> & { id: string }): Promise<void> {
+export async function saveChartAccount(
+  workspaceId: string,
+  fields: Record<string, unknown> & { id: string },
+  operationId?: string,
+): Promise<void> {
   if (guestSession()) {
     const { id, archived, ...rest } = fields;
     await localRow('chartAccounts', id, {
@@ -173,7 +177,7 @@ export async function saveChartAccount(workspaceId: string, fields: Record<strin
     });
     return;
   }
-  await runNamedCommand('chartaccount.update', fields, { workspaceId });
+  await runNamedCommand('chartaccount.update', fields, { workspaceId, operationId });
 }
 
 /**
@@ -182,7 +186,11 @@ export async function saveChartAccount(workspaceId: string, fields: Record<strin
  * An account starts at zero by the command's own rule (`chartaccount.create`), so the form sends the row's
  * *description* — code, name, type, category, group — and nothing about money.
  */
-export async function addChartAccount(workspaceId: string, fields: Record<string, unknown>): Promise<{ id: string }> {
+export async function addChartAccount(
+  workspaceId: string,
+  fields: Record<string, unknown>,
+  operationId?: string,
+): Promise<{ id: string }> {
   if (guestSession()) {
     const created = await localAdd('chartAccounts', {
       ...fields,
@@ -193,7 +201,7 @@ export async function addChartAccount(workspaceId: string, fields: Record<string
     });
     return { id: created };
   }
-  return runNamedCommand<{ id: string }>('chartaccount.create', fields, { workspaceId });
+  return runNamedCommand<{ id: string }>('chartaccount.create', fields, { workspaceId, operationId });
 }
 
 /**
@@ -210,7 +218,7 @@ export async function savePlainRecord(
   collection: string,
   id: string,
   data: Record<string, unknown>,
-  options: { create?: boolean } = {},
+  options: { create?: boolean; operationId?: string } = {},
 ): Promise<string> {
   if (guestSession()) {
     // the sample company has no server: its own copy is the whole database, and its own write handles sentinels
@@ -235,17 +243,22 @@ export async function savePlainRecord(
   }
   const saved = await runNamedCommand<{ id: string }>('record.save', {
     collection, id, data: fields, ...(unset.length ? { unset } : {}), ...(options.create ? { create: true } : {}),
-  }, { workspaceId });
+  }, { workspaceId, operationId: options.operationId });
   return saved?.id || id;
 }
 
 /** Delete one ordinary record; a guest deletes from its own copy. */
-export async function deletePlainRecord(workspaceId: string, collection: string, id: string): Promise<void> {
+export async function deletePlainRecord(
+  workspaceId: string,
+  collection: string,
+  id: string,
+  operationId?: string,
+): Promise<void> {
   if (guestSession()) {
     await localDelete(collection, id);
     return;
   }
-  await runNamedCommand('record.delete', { collection, id }, { workspaceId });
+  await runNamedCommand('record.delete', { collection, id }, { workspaceId, operationId });
 }
 
 /** The server-owned half of a document row: a tab that built the whole record does not send these back. */
