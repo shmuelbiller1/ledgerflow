@@ -330,6 +330,33 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     useUIStore.setState({ language: 'en' });
   });
 
+  test('G-10: report-specific and general guides appear once, with specific guides first in EN and HE', () => {
+    for (const language of ['en', 'he'] as const) {
+      useUIStore.setState({ language });
+      for (const report of ['by-label', 'il-month-journey', 'us-quarter-journey', 'group-summary']) {
+        const entry = currentScreenHelp('reports', report, 'export', '');
+        assert.ok(entry, `help exists for ${report}`);
+        const specific = articlesForScreen(report);
+        const overlap = specific.filter(article => articlesForScreen('reports').some(general => general.id === article.id));
+        assert.ok(overlap.length, `${report} exercises overlap`);
+        render(<ScreenHelpDialog entry={entry} activeTab="reports" onClose={() => {}} />);
+        const summaries = Array.from(screen.getByRole('dialog').querySelectorAll('summary')).map(node => node.textContent);
+        for (const article of overlap) {
+          const title = language === 'he' ? article.titleHe : article.titleEn;
+          assert.equal(summaries.filter(text => text === title).length, 1, `${article.id} appears once on ${report} in ${language}`);
+        }
+        const titles = specific.map(article => language === 'he' ? article.titleHe : article.titleEn);
+        const specificPositions = titles.map(title => summaries.indexOf(title));
+        assert.ok(specificPositions.every(index => index >= 0));
+        assert.deepEqual(specificPositions, [...specificPositions].sort((a, b) => a - b));
+        const generalOnly = articlesForScreen('reports').find(article => !specific.some(item => item.id === article.id));
+        if (generalOnly) assert.ok(summaries.indexOf(language === 'he' ? generalOnly.titleHe : generalOnly.titleEn) > Math.max(...specificPositions));
+        cleanup();
+      }
+    }
+    useUIStore.setState({ language: 'en' });
+  });
+
   test('ScreenHelpDialog keeps Close help first and Open Help & Guide last for focus wrap', () => {
     render(
       <ScreenHelpDialog

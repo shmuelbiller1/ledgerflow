@@ -27,9 +27,12 @@ export function ScreenHelpDialog({
   // Reports have individual guides; Settings and the Ledger lenses share their screen’s Help button.
   const screenId = activeTab === "reports" ? entry.id : activeTab;
   const screenDoc = findScreenHelpDoc(screenId);
+  const specific = articlesForScreen(screenId);
+  const specificIds = new Set(specific.map(article => article.id));
   const related = [
-    ...articlesForScreen(screenId),
-    ...(activeTab === "reports" && screenId !== "reports" ? articlesForScreen("reports") : []),
+    ...specific,
+    ...(activeTab === "reports" && screenId !== "reports"
+      ? articlesForScreen("reports").filter(article => !specificIds.has(article.id)) : []),
   ];
 
   return createPortal(
