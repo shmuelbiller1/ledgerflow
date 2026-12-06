@@ -4,6 +4,11 @@ import Stripe from "stripe";
 
 let stripeClient: Stripe | null = null;
 
+/** Test-only injection seam (#942 / S-5) so processor-backed routes can run against a deterministic stub. */
+export function setStripeForTest(mock: Stripe | null): void {
+  stripeClient = mock;
+}
+
 export function getStripe(): Stripe {
   if (!stripeClient) {
     const key = process.env.STRIPE_SECRET_KEY;

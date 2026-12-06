@@ -87,6 +87,10 @@ const FILES = [
     'TransactionsByReferenceView', 'TransactionsByVendorView', 'UsQuarterJourneyReportView', 'VendorTaxRecordsView', 'WarehouseOperationsReportView',
     'TaxCapabilityNotice', 'TaxReportFrame', 'TaxReturnsByRegistrationView', 'SalesTaxByPlaceReportView', 'RuleOutcomeViewerReportView', 'IlAllocationNumbersReportView',
     'partyTransactionsShared'].map(name => `../components/reporting/${name}.tsx`),
+  // C-51: the tax screens outside reporting/ — the suggestion panel on the invoice and bill
+  // forms, and the report pack dialog that now carries the tax summary and Israel VAT sections.
+  '../components/transactions/TaxCodeSuggestionPanel.tsx',
+  '../components/reporting/reportPack/ReportPackDialog.tsx',
 ];
 
 test('Reports: the default eight are the ones this guard covers', () => {

@@ -19,7 +19,7 @@ afterEach(cleanup);
 for (const preset of BUSINESS_PRESETS) test(`${preset.name}: daily tools, Pro recommendations, every screen discoverable`, () => {
   const visible = APP_TABS.filter(t => isTabVisible(t, { ...base, businessType: preset.id }));
   assert.deepEqual(visible.map(t => t.id), APP_TABS.filter(t => DAILY_TOOL_IDS.some(id => id === t.id)).map(t => t.id));
-  const index = pageIndex('en', { developerMode: true });
+  const index = pageIndex('en', { developerMode: true, isAdmin: true });
   for (const tab of APP_TABS) {
     assert.equal(typeof tab.isAdvanced, 'boolean', tab.id);
     assert.ok(tab.businessTypes.length, tab.id);

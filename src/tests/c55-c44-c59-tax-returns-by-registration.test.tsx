@@ -22,6 +22,7 @@ import type { TaxProfiles } from '../lib/tax/profile';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { unnamedInteractives, assertKeyboardReachable, assertTablesNamed, assertNoSeriousAxeViolations } from './helpers/accessibility';
 
 afterEach(() => {
   cleanup();
@@ -657,3 +658,41 @@ test('C-44 & C-59: disables return-box and summary CSV exports when a US sale ha
 
 
 
+
+test('C-52: the tax returns screen passes the C-3/C-4 checks — named controls, keyboard reach, captioned tables, axe', async () => {
+  seedViewWorkspace({
+    currency: 'USD',
+    taxProfiles: {
+      books: {
+        name: 'Books Entity',
+        place: { country: 'IL' },
+        registrations: [{ kind: 'vat', number: '515000999', place: { country: 'IL' }, filing: 'monthly' }],
+      },
+    },
+    invoices: [{
+      id: 'inv-a11y',
+      invoiceNumber: 'INV-1',
+      customerId: 'c1',
+      customerName: 'Buyer',
+      status: 'sent',
+      date: '2026-02-10',
+      dueDate: '2026-03-10',
+      currency: 'USD',
+      subtotalCents: 1000,
+      taxCents: 180,
+      amountCents: 1180,
+      taxTreatment: 'standard',
+      items: [],
+    }],
+  });
+  const view = render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
+  await waitFor(() => assert.ok(screen.getByText(/Books Entity · 515000999/)));
+  // C-3: every control carries an accessible name; the registration drill and the exports are buttons.
+  assert.deepEqual(unnamedInteractives(view.container), []);
+  assert.ok(screen.getByRole('button', { name: 'Books Entity · 515000999' }), 'the drill names its registration');
+  // C-4: every enabled control takes keyboard focus (native Tab/Enter/Space behaviour).
+  assertKeyboardReachable(view.container);
+  // Screen reader: tables are announced by their caption, not as bare "table".
+  assertTablesNamed(view.container);
+  await assertNoSeriousAxeViolations(view.container, 'tax returns by registration');
+});

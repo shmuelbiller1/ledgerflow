@@ -12,25 +12,25 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part26,
           "workspaceId": COMMAND_SCHEMA_PARTS.part26,
-          "date": COMMAND_SCHEMA_PARTS.part127,
-          "description": COMMAND_SCHEMA_PARTS.part101,
-          "currency": COMMAND_SCHEMA_PARTS.part59,
+          "date": COMMAND_SCHEMA_PARTS.part129,
+          "description": COMMAND_SCHEMA_PARTS.part103,
+          "currency": COMMAND_SCHEMA_PARTS.part60,
           "originalCurrency": COMMAND_SCHEMA_PARTS.part26,
-          "exchangeRate": COMMAND_SCHEMA_PARTS.part117,
+          "exchangeRate": COMMAND_SCHEMA_PARTS.part119,
           "payee": COMMAND_SCHEMA_PARTS.part26,
-          "status": COMMAND_SCHEMA_PARTS.part243,
-          "type": COMMAND_SCHEMA_PARTS.part223,
-          "lines": COMMAND_SCHEMA_PARTS.part306,
-          "tags": COMMAND_SCHEMA_PARTS.part136,
-          "reference": COMMAND_SCHEMA_PARTS.part60,
+          "status": COMMAND_SCHEMA_PARTS.part246,
+          "type": COMMAND_SCHEMA_PARTS.part226,
+          "lines": COMMAND_SCHEMA_PARTS.part312,
+          "tags": COMMAND_SCHEMA_PARTS.part138,
+          "reference": COMMAND_SCHEMA_PARTS.part61,
           "projectId": COMMAND_SCHEMA_PARTS.part26,
-          "isCleared": COMMAND_SCHEMA_PARTS.part70,
+          "isCleared": COMMAND_SCHEMA_PARTS.part71,
           "createdAt": COMMAND_SCHEMA_PARTS.part26,
           "updatedAt": COMMAND_SCHEMA_PARTS.part26,
           "parentEventId": COMMAND_SCHEMA_PARTS.part26,
           "eventId": COMMAND_SCHEMA_PARTS.part26,
           "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
-          "metadata": COMMAND_SCHEMA_PARTS.part162
+          "metadata": COMMAND_SCHEMA_PARTS.part164
         },
         "required": [
           "date",
@@ -59,7 +59,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "type": "string",
                 "maxLength": 1000
               },
-              "amountCents": COMMAND_SCHEMA_PARTS.part159,
+              "amountCents": COMMAND_SCHEMA_PARTS.part161,
               "status": {
                 "default": "pending",
                 "type": "string",
@@ -74,7 +74,7 @@ export const COMMAND_INPUT_SCHEMA = {
                   "null"
                 ]
               },
-              "accountId": COMMAND_SCHEMA_PARTS.part62,
+              "accountId": COMMAND_SCHEMA_PARTS.part63,
               "importIdentity": {
                 "description": "Source fingerprint used to skip previously imported statement lines",
                 "type": "string",
@@ -108,7 +108,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "update"
               ]
             },
-            "data": COMMAND_SCHEMA_PARTS.part162
+            "data": COMMAND_SCHEMA_PARTS.part164
           },
           "required": [
             "collection",

@@ -6,6 +6,7 @@ import { useUIStore } from '../../../stores/useUIStore';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { runNamedCommand } from '../../../lib/commandByName';
 import AsyncButton from '../../ui/AsyncButton';
+import RememberedChoices from './RememberedChoices';
 import { attempt, failed, ok, runOnce, type ActionResult } from '../../../lib/serverAction';
 
 /** Model and provider configuration belongs to the server; this screen must not imply otherwise. */
@@ -65,6 +66,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { wo
       </fieldset>
       <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white">Open AI assistant</button>
     </section>
+    <RememberedChoices />
     <section className="ledger-card space-y-4 p-6" aria-labelledby="matching-title">
       <h2 id="matching-title" className="text-xl font-bold">Matching preferences</h2>
       <label htmlFor="matching-threshold" className="block text-sm font-semibold">Matching confidence: {Math.round(threshold * 100)}%</label>

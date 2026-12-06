@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import {
   buildResetDemoWorkspace,
   canUseDemoSandbox,
@@ -36,6 +36,8 @@ import HelpGuideView from '../components/support/HelpGuideView';
 import ScreenHelpHeader, { ScreenHelpDialog } from '../components/support/ScreenHelpHeader';
 import ReleaseNotes from '../components/support/ReleaseNotes';
 import { useAuthStore } from '../stores/useAuthStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { computeBalanceSheet, computeProfitAndLoss, computeTrialBalance } from '../server/reports/computeReports';
 
@@ -120,6 +122,46 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
       saved,
     );
     assert.equal(fullEval.completedCount, 5);
+  });
+
+  test('the first-month checklist uses only explicit marks, isolates each user and workspace, and survives remounts', () => {
+    const workspace = setComponentWorkspace('owner');
+    const original = useLedgerStore.getState();
+    // Neither arbitrary entries nor a tax rate prove opening balances or a tax return were reviewed.
+    useLedgerStore.setState({ accounts: [{ id: 'a' }, { id: 'b' }], transactions: [{ id: 'ordinary' }], taxRates: [{ id: 'tax' }], reconciliations: [{ id: 'unfinished' }] } as never);
+    try {
+      const view = render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      assert.ok(screen.getByText(/Progress is saved in this browser/));
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ currentWorkspaceId: 'other', workspaces: [{ ...workspace, id: 'other' }] }));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ currentWorkspaceId: workspace.id, workspaces: [workspace] }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      const firstUser = useAuthStore.getState().user!;
+      act(() => useAuthStore.setState({ user: { ...firstUser, uid: 'other-user' } }));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ user: firstUser }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      view.unmount();
+      render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+    } finally {
+      useLedgerStore.setState({ accounts: original.accounts, transactions: original.transactions, taxRates: original.taxRates, reconciliations: original.reconciliations });
+    }
+  });
+
+  test('the first-month checklist reports storage failure rather than claiming a saved mark', () => {
+    setComponentWorkspace('owner');
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
+    try {
+      render(<FirstMonthOnboardingHub />);
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      assert.ok(screen.getByRole('alert').textContent?.includes('could not be saved'));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+    } finally { Storage.prototype.setItem = original; }
   });
 
   test('builds Day 1, Day 3, and Day 7 templates in both English and Hebrew with deep links', () => {
@@ -245,6 +287,28 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     } finally {
       useUIStore.setState({ language: 'en' });
     }
+  });
+
+  test('G-11: the how-to screen filters by English and Hebrew and opens the matching article', () => {
+    render(<HelpGuideView />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`How-to \\(${HOW_TO_ARTICLES.length} EN/HE\\)`, 'i') }));
+    const search = screen.getByRole('textbox', { name: 'Search guide and workflows' });
+    fireEvent.change(search, { target: { value: 'read-only customer invoice portal' } });
+    assert.ok(screen.getByRole('heading', { name: 'Share the read-only customer invoice portal' }));
+    assert.equal(screen.queryByRole('heading', { name: 'Record supplier bills and attach documents' }), null);
+    fireEvent.change(search, { target: { value: 'שיתוף פורטל חשבוניות לקריאה ללקוח' } });
+    assert.ok(screen.getByRole('heading', { name: 'Share the read-only customer invoice portal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    assert.ok(screen.getByRole('heading', { name: 'שיתוף פורטל חשבוניות לקריאה ללקוח' }));
+    fireEvent.change(search, { target: { value: 'no-such-help-article-xyz' } });
+    assert.ok(screen.getByText(new RegExp(`0 of ${HOW_TO_ARTICLES.length} articles`)));
+  });
+
+  test('G-10: the sales help dialog exposes related articles beyond the first three', () => {
+    render(<ScreenHelpHeader activeTab="sales" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Help for Sales' }));
+    const dialog = screen.getByRole('dialog');
+    assert.ok(within(dialog).getByText('Share the read-only customer invoice portal'));
   });
 
   test('ScreenHelpDialog keeps Close help first and Open Help & Guide last for focus wrap', () => {
