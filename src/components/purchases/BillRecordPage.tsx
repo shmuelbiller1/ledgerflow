@@ -133,9 +133,15 @@ export default function BillRecordPage({
     if (uid === actor && actorEmail) return actorEmail;
     return peopleByEmail.get(uid) || uid;
   };
+  // the reason a reviewer gave when rejecting it (P-1: "the person who entered the bill sees this reason"),
+  // shown only while the bill stays rejected — a bill sent for approval again starts a new decision
+  const rawReason = (bill.metadata as { rejectionReason?: unknown } | undefined)?.rejectionReason;
+  const rejectedNow = bill.status === 'rejected' || approvalRecord?.state === 'rejected';
+  const rejectionReason = rejectedNow && typeof rawReason === 'string' && rawReason.trim() ? rawReason.trim() : null;
   const approvalNotice = ((): string | null => {
     const he = language === 'he';
     if (!approvalRecord) {
+      if (rejectionReason) return he ? 'החשבונית נדחתה.' : 'This bill was rejected.';
       if (bill.status !== 'pending') return null;
       return he
         ? 'ממתין לאישור: חשבונית מעל הסכום מוחזקת עד להחלטה של בעל עסק או רואה חשבון.'
@@ -242,6 +248,9 @@ export default function BillRecordPage({
       banner={<>{dataNotice}{approvalNotice && <p role="status" data-testid="bill-approval-notice"
         className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
         {approvalNotice}
+        {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
+          {language === 'he' ? 'הסיבה: ' : 'Reason: '}<bdi>{rejectionReason}</bdi>
+        </span>}
       </p>}{showDecision && <BillApprovalDecision billLabel={label} language={language === 'he' ? 'he' : 'en'} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
       </p>}</>}

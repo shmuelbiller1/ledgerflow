@@ -306,6 +306,56 @@ describe('BillRecordPage on the shared record shell', () => {
     assert.ok(within(panel).getByRole('button', { name: 'Approve' }), 'the decision is still there to try again or reject');
   });
 
+  test('P-1: the person who entered a rejected bill reads the reason on its page', async () => {
+    setComponentWorkspace('owner');
+    const currency = TEST_CURRENCY;
+    const held = heldBill(currency, { metadata: { memo: 'October paper' } });
+    useLedgerStore.setState({ bills: [held] });
+    const sent = captureBillUpdates();
+    mountRecord();
+    const panel = screen.getByTestId('bill-approval-decision');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reject' }));
+    fireEvent.change(within(panel).getByLabelText('Why is it rejected?'), { target: { value: 'כפילות של B-23 — duplicate' } });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Reject with this reason' })); });
+    cleanup();
+    // the saved bill as the server returns it: what was sent, plus the server's own decision record
+    const data = sent[0].input?.data || {};
+    useLedgerStore.setState({ bills: [{ ...held, status: data.status as Bill['status'], metadata: { ...(data.metadata as object),
+      approval: { state: 'rejected', thresholdCents: 500000, requestedBy: 'u-sam', requestedAt: '2026-12-01T09:30:00Z', decidedBy: 'another-owner', decidedAt: '2026-12-02T10:00:00Z' } } }] });
+    setComponentWorkspace('bookkeeper', currency);
+    mountRecord();
+    assert.match(screen.getByTestId('bill-approval-notice').textContent || '', /Rejected by .* on /);
+    assert.equal(screen.getByTestId('bill-rejection-reason').textContent, 'Reason: כפילות של B-23 — duplicate');
+    assert.equal(screen.queryByTestId('bill-approval-decision'), null, 'a rejected bill is no longer decided here');
+    cleanup();
+    useUIStore.setState({ language: 'he' });
+    try {
+      mountRecord();
+      assert.equal(screen.getByTestId('bill-rejection-reason').textContent, 'הסיבה: כפילות של B-23 — duplicate');
+    } finally {
+      useUIStore.setState({ language: 'en' });
+    }
+  });
+
+  test('P-1: the reason shows only while the bill stays rejected; an older bill with no record still shows it', () => {
+    setComponentWorkspace('bookkeeper');
+    const currency = TEST_CURRENCY;
+    // sent for approval again: a new decision, the old reason is not the current state
+    useLedgerStore.setState({ bills: [heldBill(currency, { metadata: { rejectionReason: 'Duplicate',
+      approval: { state: 'awaiting', thresholdCents: 500000, requestedBy: 'test-user', requestedAt: '2026-12-03T09:00:00Z' } } })] });
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-rejection-reason'), null);
+    cleanup();
+    useLedgerStore.setState({ bills: [currentBill({ status: 'rejected', metadata: { rejectionReason: '  Wrong vendor  ' } })] });
+    mountRecord();
+    assert.match(screen.getByTestId('bill-approval-notice').textContent || '', /This bill was rejected\./);
+    assert.equal(screen.getByTestId('bill-rejection-reason').textContent, 'Reason: Wrong vendor');
+    cleanup();
+    useLedgerStore.setState({ bills: [currentBill({ status: 'rejected', metadata: { rejectionReason: '   ' } })] });
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-rejection-reason'), null, 'a blank reason is not a reason');
+  });
+
   test('P-1: the decision panel speaks Hebrew', () => {
     setComponentWorkspace('owner');
     const currency = TEST_CURRENCY;
