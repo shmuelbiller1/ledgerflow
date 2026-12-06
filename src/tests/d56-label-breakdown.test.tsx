@@ -166,6 +166,35 @@ describe('D-56 the P&L opens filtered from the link', () => {
     assert.ok(!has(expectedMoney(10000)), 'Tel Aviv rent left out');
   });
 
+  // Codex on #1170: the bar adds a node's name and its alias together, so the P&L its link opens must too
+  test('a link for Haifa counts the lines tagged with its alias חיפה as well, as the bar did', async () => {
+    stubFetch(404);
+    useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] });
+    // by hand: income 1,250 (Haifa) + 3,500 (חיפה) = 4,750; rent 125 (חיפה); net 4,750 − 125 = 4,625. Tel Aviv's 9,000 left out.
+    useLedgerStore.setState({
+      accounts: [
+        makeChartAccount({ id: 'cash', code: '1000', name: 'Cash', type: 'asset', category: 'Cash' }),
+        makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'income', category: 'Revenue' }),
+        makeChartAccount({ id: 'rent', code: '6100', name: 'Rent', type: 'expense', category: 'Operating' }),
+      ],
+      dimensionNodes: [{ id: 'loc-hfa', dimensionId: 'location', description: 'Haifa', aliases: ['חיפה'] }],
+      transactions: [
+        makeTransaction({ id: 'a1', date: '2026-03-02', status: 'completed', posted: true, lines: [{ accountId: 'cash', amountCents: 1250 }, { accountId: 'sales', amountCents: -1250, dimensions: { location: 'Haifa' } }] }),
+        makeTransaction({ id: 'a2', date: '2026-03-03', status: 'completed', posted: true, lines: [{ accountId: 'cash', amountCents: 3500 }, { accountId: 'sales', amountCents: -3500, dimensions: { location: 'חיפה' } }] }),
+        makeTransaction({ id: 'a3', date: '2026-03-04', status: 'completed', posted: true, lines: [{ accountId: 'rent', amountCents: 125, dimensions: { location: 'חיפה' } }, { accountId: 'cash', amountCents: -125 }] }),
+        makeTransaction({ id: 'a4', date: '2026-03-05', status: 'completed', posted: true, lines: [{ accountId: 'cash', amountCents: 9000 }, { accountId: 'sales', amountCents: -9000, dimensions: { location: 'Tel Aviv' } }] }),
+      ],
+      journalEntries: [], isDataTruncated: false,
+    } as never);
+    window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'location', value: 'Haifa' }, '2026-03-01', '2026-03-31')}`);
+    const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+    const has = (text: string) => view.queryAllByText(moneyMatcher(text)).length > 0;
+    await waitFor(() => assert.ok(has(expectedMoney(4625)), 'net 4,625: Haifa and חיפה together'));
+    assert.ok(has(expectedMoney(4750)), 'income 4,750');
+    assert.ok(!has(expectedMoney(13625)), 'not the whole month (13,750 − 125)');
+    useLedgerStore.setState({ dimensionNodes: [] } as never);
+  });
+
   // Codex on #1170: a link for a label kind of the workspace's own (Property) used to filter the figures while the
   // selector, which knew only the four built-in kinds, said "All"
   test('a link for the workspace’s own label kind: the selector names it, and only that property’s lines count', async () => {

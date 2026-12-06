@@ -104,7 +104,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     return kinds;
   }, [workspaceDimensions, labelDimension]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
-  const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter)), [allTransactions, labelFilter]);
+  // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter, dimensionNodes || [])), [allTransactions, labelFilter, dimensionNodes]);
   const accounts = useLedgerStore(s => s.accounts);
   const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   useLedgerCollections('budgets'); // R-2: "compare to budget"
