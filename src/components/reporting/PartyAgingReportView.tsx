@@ -18,6 +18,8 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { ReportProvenanceNote } from './ReportProvenanceNote';
 import { useReportDates } from './useReportDates';
+import { useReportLabelFilter } from './ReportLabelFilter';
+import { scopeDocumentsToLabel } from '../../lib/reportLabelScope';
 
 interface PartyAgingReportViewProps {
   side: 'customer' | 'vendor';
@@ -56,6 +58,16 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
 
   const parties = isCustomer ? rawCustomers : rawVendors;
   const documents = isCustomer ? rawInvoices : rawBills;
+  // EU-E4: one label's documents only. The filter is gated on completeness everywhere — once the
+  // document history is partial it is off (and the control hidden), so a partial ledger never shows
+  // scoped figures with no control left to clear (Codex P2 on #1160).
+  const labelNodes = useLedgerStore(s => s.dimensionNodes);
+  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const effectiveFilter = docsPartial ? null : labelFilter;
+  const scopedDocuments = useMemo(
+    () => scopeDocumentsToLabel<(typeof documents)[number]>(documents, effectiveFilter, labelNodes || []),
+    [documents, effectiveFilter, labelNodes],
+  );
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
@@ -65,17 +77,18 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const today = getLocalDateISO();
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const agingUrl = workspaceId ? `/api/v1/reports/party-aging?${new URLSearchParams({ workspaceId, side, asOfDate: today })}` : '';
+  // EU-E4: the server's aging has no label in it — while a label is chosen, only the scoped browser rows are shown
   const serverRows = useServerOperationalReport<PartyAgingRow[]>(
-    docsPartial && Boolean(workspaceId),
+    docsPartial && !effectiveFilter && Boolean(workspaceId),
     agingUrl,
     `${workspaceId}:${side}:${today}:${currency}:${collectionStamp(parties, documents)}`,
     body => (Array.isArray(body.rows) ? (body.rows as PartyAgingRow[]) : undefined),
   );
 
   // open documents with something still owed (src/lib/aging.ts, shared with the /aging API; L-159)
-  const outstandingDocs = useMemo(() => documents.filter(doc => outstandingBaseCents(doc, side, currency) > 0), [documents, side, currency]);
-  const localAgingRows: PartyAgingRow[] = useMemo(() => computePartyAging(parties, documents, side, today, currency), [parties, documents, side, today, currency]);
-  const agingRows = serverRows || localAgingRows;
+  const outstandingDocs = useMemo(() => scopedDocuments.filter(doc => outstandingBaseCents(doc, side, currency) > 0), [scopedDocuments, side, currency]);
+  const localAgingRows: PartyAgingRow[] = useMemo(() => computePartyAging(parties, scopedDocuments, side, today, currency), [parties, scopedDocuments, side, today, currency]);
+  const agingRows = effectiveFilter ? localAgingRows : serverRows || localAgingRows;
   const partial = docsPartial && !serverRows;
   const canShowFigures = Boolean(serverRows) || health.ready;
 
@@ -153,6 +166,8 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
           <p className="text-sm text-[var(--muted)]">{fill(reportText('r.aging-current-date', 'Current unpaid balances on {day}, across all documents. Changing the report period does not change this aging.'), { day: reportDates.dateText(today) })}</p>
         </div>
         <div className="flex items-center gap-2">
+          {/* EU-E4: hidden, not ignored, when the document history is incomplete */}
+          {!docsPartial && labelControl}
           <button
             type="button"
             onClick={exportToCSV}

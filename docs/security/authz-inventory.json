@@ -541,6 +541,39 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_apikey_rename#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_apikey_rename",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "apikey.rename",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_apikey_revoke#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_apikey_revoke",
@@ -9340,6 +9373,7 @@
         "src/tests/agent7-ui-and-export-regressions.test.tsx",
         "src/tests/ai8-surfaces-and-exports.test.tsx",
         "src/tests/allocation-rules.test.tsx",
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx",
         "src/tests/api-parity-entry-links.test.tsx",
         "src/tests/api-parity-invoice-email.test.tsx",
@@ -9455,6 +9489,7 @@
         "src/tests/invoice-approval-ui.test.tsx",
         "src/tests/invoice-destination.test.tsx",
         "src/tests/invoice-modal.test.tsx",
+        "src/tests/invoice-record-suggestions.test.tsx",
         "src/tests/israeli-bank-codes-view.test.tsx",
         "src/tests/item-categories.test.tsx",
         "src/tests/item-register.test.tsx",
@@ -9505,6 +9540,7 @@
         "src/tests/purchase-orders-inline.test.tsx",
         "src/tests/purchase-requisitions.test.tsx",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
@@ -9572,6 +9608,7 @@
         "src/tests/w5bs-balance-sheet-by-label.test.tsx",
         "src/tests/w7-gold.test.tsx",
         "src/tests/w8-gold.test.tsx",
+        "src/tests/warehouse-bin-suggestions.test.tsx",
         "src/tests/warehouse-operations-view.test.tsx",
         "src/tests/widget-refresh.test.tsx",
         "src/tests/withholding-at-source.test.ts",
@@ -9579,7 +9616,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -15584,7 +15622,7 @@
       "operation": "apikey.provision",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15603,6 +15641,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15613,12 +15652,45 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/apiKeys.ts:apikey.rename#1",
+      "kind": "command",
+      "operation": "apikey.rename",
+      "source": "src/server/commands/apiKeys.ts",
+      "line": 1,
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
+        "src/tests/api-key-commands.test.ts",
+        "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revoke#1",
       "kind": "command",
       "operation": "apikey.revoke",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15637,6 +15709,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15650,7 +15723,7 @@
       "operation": "apikey.revokepersonal",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15672,6 +15745,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15685,7 +15759,7 @@
       "operation": "user.aikeyremove",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15707,6 +15781,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15720,7 +15795,7 @@
       "operation": "user.aikeyset",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15742,6 +15817,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -16131,6 +16207,7 @@
       "relatedTests": [
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/eu-c2-keyboard-review.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
@@ -19252,7 +19329,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19294,7 +19372,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19334,7 +19413,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19374,7 +19454,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19417,7 +19498,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19457,7 +19539,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19497,7 +19580,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -32193,7 +32277,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 102,
+      "line": 123,
       "operation": "app.delete \"/api/v1/user/ai-key\"",
       "fingerprint": "af09ae2d75c2b02e8d42c861537c945a4cec65b19bfaeedcd9e6e4310b852b32",
       "policy": "route-unreviewed",
@@ -32219,7 +32303,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 165,
+      "line": 186,
       "operation": "app.get \"/api/v1/integrations\"",
       "fingerprint": "86e9f0b2bd10130ecba1ccea3a468c51f103e73a680b3558b3aef78fb22668ee",
       "policy": "route-unreviewed",
@@ -32268,7 +32352,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/user/ai-key-status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 113,
+      "line": 134,
       "operation": "app.get \"/api/v1/user/ai-key-status\"",
       "fingerprint": "42db50ef63662b4af8fc5a0b3a74e4707f896c50c7bfb2bd359c51333eab0e14",
       "policy": "route-unreviewed",
@@ -32294,7 +32378,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 133,
+      "line": 154,
       "operation": "app.get \"/api/v1/webhooks\"",
       "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
       "policy": "route-unreviewed",
@@ -32307,6 +32391,32 @@
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/aud09-app-routes.test.ts",
+        "src/tests/openapi.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/apiKeysRoutes.ts",
+      "line": 78,
+      "operation": "app.patch \"/api/v1/keys/:keyId\"",
+      "fingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "\"/api/v1/keys/:keyId\"",
+        "middleware": [
+          "authenticate"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -32349,7 +32459,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 78,
+      "line": 99,
       "operation": "app.post \"/api/v1/user/ai-key\"",
       "fingerprint": "7d948ac1622d68e65e17bb18f0b748b4692706a71281c56717d2a88caa6de548",
       "policy": "route-unreviewed",
@@ -42497,7 +42607,7 @@
       "id": "outbound-call-candidate:src/components/forensics/Vault.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/forensics/Vault.tsx",
-      "line": 186,
+      "line": 196,
       "operation": "fetch",
       "fingerprint": "e7b5fc9372f847848520d7be9d02e47e2233ea444f2cdfbe00add9ae1fe6d5ca",
       "policy": "outbound-unreviewed",
@@ -42564,7 +42674,7 @@
       "id": "outbound-call-candidate:src/components/platform/useApiHubModel.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/platform/useApiHubModel.ts",
-      "line": 572,
+      "line": 593,
       "operation": "fetch",
       "fingerprint": "bd6fd22592ca0c7561dd93fe8f043dbd946b2bc3fd8f67cdc2cdecf5d92d8827",
       "policy": "outbound-unreviewed",
@@ -42573,6 +42683,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -43157,6 +43268,7 @@
         "src/tests/agent7-ui-and-export-regressions.test.tsx",
         "src/tests/ai8-surfaces-and-exports.test.tsx",
         "src/tests/allocation-rules.test.tsx",
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx",
         "src/tests/api-parity-entry-links.test.tsx",
         "src/tests/api-parity-invoice-email.test.tsx",
@@ -43272,6 +43384,7 @@
         "src/tests/invoice-approval-ui.test.tsx",
         "src/tests/invoice-destination.test.tsx",
         "src/tests/invoice-modal.test.tsx",
+        "src/tests/invoice-record-suggestions.test.tsx",
         "src/tests/israeli-bank-codes-view.test.tsx",
         "src/tests/item-categories.test.tsx",
         "src/tests/item-register.test.tsx",
@@ -43322,6 +43435,7 @@
         "src/tests/purchase-orders-inline.test.tsx",
         "src/tests/purchase-requisitions.test.tsx",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
@@ -43389,6 +43503,7 @@
         "src/tests/w5bs-balance-sheet-by-label.test.tsx",
         "src/tests/w7-gold.test.tsx",
         "src/tests/w8-gold.test.tsx",
+        "src/tests/warehouse-bin-suggestions.test.tsx",
         "src/tests/warehouse-operations-view.test.tsx",
         "src/tests/widget-refresh.test.tsx",
         "src/tests/withholding-at-source.test.ts",
@@ -43396,7 +43511,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43434,6 +43550,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-refusals.test.ts",
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
@@ -43454,6 +43571,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-refusals.test.ts",
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
@@ -46634,6 +46752,10 @@
     {
       "method": "GET",
       "path": "/api/v1/invoices/public/portal/:token"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/keys/:keyId"
     },
     {
       "method": "POST",

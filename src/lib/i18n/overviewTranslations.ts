@@ -107,6 +107,12 @@ const SCREEN_STRINGS = {
     he: 'הגדירו חשבון בנק בתרשים החשבונות. זה לא מחבר תזרים חי מהבנק.',
   },
   'firstWeek.step.bank.action': { en: 'Open Banking', he: 'פתיחת בנקים' },
+  'firstWeek.step.bank-line.title': { en: 'Import a bank statement', he: 'ייבוא תדפיס בנק' },
+  'firstWeek.step.bank-line.description': {
+    en: 'A line imported from a statement counts; matching it is a later step.',
+    he: 'שורת תנועה שיובאה מתדפיס נחשבת; ההתאמה שלה היא שלב מאוחר יותר.',
+  },
+  'firstWeek.step.bank-line.action': { en: 'Open bank import', he: 'פתיחת ייבוא בנק' },
   'firstWeek.step.customer.title': { en: 'Add a customer', he: 'הוספת לקוח' },
   'firstWeek.step.customer.description': { en: 'Save a customer record in this workspace.', he: 'שמרו כרטיס לקוח בסביבת העבודה הזו.' },
   'firstWeek.step.customer.action': { en: 'Open Customers', he: 'פתיחת לקוחות' },
@@ -150,10 +156,11 @@ export function overviewTextWith(
   return fillOnboarding(overviewText(key, language), values);
 }
 
-export type FirstWeekStepIdLike = 'bank' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
+export type FirstWeekStepIdLike = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
 const STEP_KEYS: Readonly<Record<FirstWeekStepIdLike, { title: OverviewStringKey; description: OverviewStringKey; action: OverviewStringKey }>> = {
   bank: { title: 'firstWeek.step.bank.title', description: 'firstWeek.step.bank.description', action: 'firstWeek.step.bank.action' },
+  'bank-line': { title: 'firstWeek.step.bank-line.title', description: 'firstWeek.step.bank-line.description', action: 'firstWeek.step.bank-line.action' },
   customer: { title: 'firstWeek.step.customer.title', description: 'firstWeek.step.customer.description', action: 'firstWeek.step.customer.action' },
   invoice: { title: 'firstWeek.step.invoice.title', description: 'firstWeek.step.invoice.description', action: 'firstWeek.step.invoice.action' },
   payment: { title: 'firstWeek.step.payment.title', description: 'firstWeek.step.payment.description', action: 'firstWeek.step.payment.action' },

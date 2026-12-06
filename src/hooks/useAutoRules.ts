@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { db } from '../firebase';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { localDelete, localSet, localUpdate, localUpdateMany } from '../lib/db/localStore';
-import { dryRunRules, ruleGroupName } from '../lib/rulesEngine';
+import { dryRunRules, hasEffectiveRuleCondition, ruleGroupName } from '../lib/rulesEngine';
 import { describeError } from '../lib/errorRemedies';
 import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
 import { useCurrentRole } from './useCurrentRole';
@@ -119,6 +119,34 @@ export function useAutoRules() {
     if (!currentContext()) return;
     const rules = useLedgerStore.getState().autoRules as AutoRule[];
     useLedgerStore.getState().setAutoRules(rules.map(rule => rule.id === ruleId ? { ...rule, priority } : rule));
+  }, [currentContext, workspaceId, runCommand]);
+
+  /**
+   * I-22: a rule's name, or the text it matches, changed in place from the rules list. The match text is sent as the
+   * rule's whole condition (the update replaces it), so the rule's other conditions are kept. Throws to refuse.
+   */
+  const setRuleText = useCallback(async (ruleId: string, field: 'name' | 'descriptionContains', value: string) => {
+    if (!currentContext()) throw new Error('Your role cannot edit rules.');
+    const rule = (useLedgerStore.getState().autoRules as AutoRule[]).find(r => r.id === ruleId && r.workspaceId === workspaceId);
+    if (!rule) throw new Error('This rule is not in the current workspace.');
+    const text = value.trim();
+    let patch: Partial<AutoRule>;
+    if (field === 'name') {
+      if (!text) throw new Error('Give the rule a name.');
+      patch = { name: text };
+    } else {
+      const condition = { ...rule.condition };
+      if (text) condition.descriptionContains = text;
+      else delete condition.descriptionContains;
+      // a rule with no condition left would match every transaction
+      if (!hasEffectiveRuleCondition(condition)) throw new Error('A rule needs something to match: keep the text, or add another condition in the rule.');
+      patch = { condition };
+    }
+    if (isLocalSampleWorkspace(workspaceId)) await localUpdate('autoRules', ruleId, patch as never);
+    else await runCommand('autorule.update', { id: ruleId, data: patch });
+    if (!currentContext()) return;
+    const rules = useLedgerStore.getState().autoRules as AutoRule[];
+    useLedgerStore.getState().setAutoRules(rules.map(r => r.id === ruleId ? { ...r, ...patch } : r));
   }, [currentContext, workspaceId, runCommand]);
 
   /** Create or replace a rule (keeps its creator and workspace when editing). */
@@ -273,5 +301,5 @@ export function useAutoRules() {
     } finally { applying.current = false; }
   }, [user, workspaceId, currentContext, runCommand]);
 
-  return { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, isUpdatingGroup, applyError };
+  return { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, setRuleText, isUpdatingGroup, applyError };
 }

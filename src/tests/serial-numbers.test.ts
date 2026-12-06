@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  saleLineSerialProblem,
   SERIAL_LOOKUP_CSV_HEADERS, duplicateSerials, findSerial, lineSerials, lotProblem, lotRows, lotExpiryProblem, normalizeLot, normalizeSerial, parseSerialList, serialListProblem, serialLookupCsvRows, serialProblem, serialsForItem, withSerial, withoutSerial,
 } from '../lib/serialNumbers';
 
@@ -71,4 +72,13 @@ test('A-112: lots, expiry days and typed serial lists are validated in plain wor
   assert.equal(serialListProblem(''), null);
   assert.equal(serialListProblem('SN-1, sn-1'), '"sn-1" is typed twice.');
   assert.equal(serialListProblem('x'.repeat(81)), 'A serial number can be up to 80 characters.');
+});
+
+test('Q-03: a sale line takes no more serials than its units; fewer is fine', () => {
+  assert.equal(saleLineSerialProblem('', 0), null);
+  assert.equal(saleLineSerialProblem('SN-1, SN-2', 2), null);
+  assert.equal(saleLineSerialProblem('SN-1', 3), null);
+  assert.equal(saleLineSerialProblem('SN-1, SN-2, SN-3', 2), '3 serial numbers for 2 units: remove some or raise the quantity.');
+  assert.equal(saleLineSerialProblem('SN-1', 0), '1 serial number for 0 units: remove some or raise the quantity.');
+  assert.equal(saleLineSerialProblem('SN-1, sn-1', 5), '"sn-1" is typed twice.');
 });

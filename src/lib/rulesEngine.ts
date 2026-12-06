@@ -22,6 +22,19 @@ export function sortRulesByPriority(rules: AutoRule[]): AutoRule[] {
   });
 }
 
+/**
+ * Whether a condition limits anything, by the same tests `evaluateRuleCondition` applies: blank text, zero or
+ * negative amounts and an empty date range are ignored there, so a condition made only of those matches every entry.
+ */
+export function hasEffectiveRuleCondition(cond: AutoRule['condition'] | undefined): boolean {
+  if (!cond) return false;
+  const text = (v: string | undefined) => typeof v === 'string' && v.trim().length > 0;
+  const positive = (v: number | null | undefined) => typeof v === 'number' && v > 0;
+  return text(cond.descriptionContains) || text(cond.descriptionStartsWith) || text(cond.vendor) || text(cond.project) || text(cond.category)
+    || positive(cond.amountThreshold) || positive(cond.exactAmount) || positive(cond.minAmountCents) || positive(cond.maxAmountCents)
+    || Boolean(cond.dateRange?.start || cond.dateRange?.end);
+}
+
 export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean {
   if (rule.isActive === false || rule.groupIsActive === false) return false;
   const cond = rule.condition;

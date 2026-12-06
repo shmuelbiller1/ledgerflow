@@ -73,3 +73,26 @@ test('with no bank account in the books, nothing is imported', async () => {
   fireEvent.click(button);
   assert.equal(calls, 0);
 });
+
+test('stale-async: suggestions finished after the books changed are not staged in the new books', async () => {
+  let releaseRules: (() => void) | undefined;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/api/upload-bank-csv')) return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    // the workspace's rules are read first: hold that read while the person changes books
+    if (url.includes('autoRules')) await new Promise<void>(resolve => { releaseRules = resolve; });
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  const accounts = [makeChartAccount({ id: 'checking', name: 'Business Checking', type: 'asset', category: 'Cash' })];
+  render(<BankFeedImport workspaceId="component-workspace" accounts={accounts} onImport={() => {}} onClose={() => {}} />);
+  const input = screen.getByLabelText('Upload bank statement') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['date,amount\n'], 'statement.csv', { type: 'text/csv' })] } });
+  fireEvent.click(await screen.findByRole('button', { name: /process|upload|analy/i }));
+  await waitFor(() => assert.ok(releaseRules, 'the rule read started'));
+  const { useAuthStore } = await import('../stores/useAuthStore');
+  useAuthStore.setState({ currentWorkspaceId: 'other-books' });
+  releaseRules!();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(screen.queryByText('Coffee'), null, 'the rows mapped for the other books are not staged');
+  assert.match(screen.queryByRole('button', { name: 'Import selected rows' })?.textContent || 'Import 0 rows', /Import 0 rows/, 'nothing is ready to import');
+});

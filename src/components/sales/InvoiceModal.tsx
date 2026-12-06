@@ -21,7 +21,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
-import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt';
+import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -447,6 +447,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   <option value="custom">Other rate…</option>
                 </select>{fieldError("inv-tax-code")}
                 {salesCodes.length === 0 && <p className="text-xs text-[var(--muted)]">No sales tax rates are set up yet. Add them in Settings → Tax, or choose “Other rate…” and type the rate.</p>}
+                {/* C-46: what the saved documents suggest for this customer and item — the person accepts. */}
+                <TaxCodeSuggestionPanel contactId={invoice.customerId} itemId={items[0]?.itemId} currentTaxCodeId={invoice.taxCodeId} codes={salesCodes}
+                  onAccept={id => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: id, taxRate: 0, metadata: { ...invoice.metadata, customTaxParts: undefined } }); }} />
                 {taxChoice === 'custom' && (
                   <input id="inv-custom-tax-rate" aria-invalid={Boolean(fieldErrors['inv-custom-tax-rate'])} aria-describedby={fieldErrors['inv-custom-tax-rate'] ? 'inv-custom-tax-rate-error' : undefined}
                     aria-label="Tax rate (%)"

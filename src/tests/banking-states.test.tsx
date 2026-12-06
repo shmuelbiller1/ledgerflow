@@ -112,3 +112,27 @@ test('guest import refusal is explained beside the disabled action without grant
   fireEvent.click(button);
   assert.equal(useUIStore.getState().isImporterOpen, false);
 });
+
+test('stale-async: a bank sync that answers after the books changed says nothing in the new books', async t => {
+  const { toast } = await import('sonner');
+  const said: string[] = [];
+  for (const kind of ['success', 'info', 'warning', 'error'] as const) t.mock.method(toast, kind, (message: string) => { said.push(String(message)); return kind; });
+  useDataNeedsStore.setState({ loaded: { accounts: true } });
+  useLedgerStore.setState({ accounts: [bankAccount()] });
+  let answer: ((r: Response) => void) | undefined;
+  globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes('/api/v1/plaid/sync')
+    ? new Promise<Response>(resolve => { answer = resolve; })
+    : new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
+  render(<Banking />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Sync Feed/ })); });
+  await act(async () => {});
+  assert.ok(answer, 'the sync was asked for');
+  // the person moves to other books while the bank answers
+  act(() => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
+  await act(async () => {
+    answer!(new Response(JSON.stringify({ success: true, needsReconnect: [{ bankId: 'b1', institutionName: 'Old Books Bank' }], failed: ['x'] }), { status: 200 }));
+  });
+  await act(async () => {});
+  assert.equal(screen.queryByText(/Old Books Bank/), null, 'the other books\' reconnect list is not shown here');
+  assert.deepEqual(said, [], 'no toast about the other books\' sync');
+});

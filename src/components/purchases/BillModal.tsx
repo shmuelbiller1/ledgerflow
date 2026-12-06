@@ -23,6 +23,7 @@ import AsyncButton from '../ui/AsyncButton';
 import { evaluateApprovalRequirement } from '../../lib/approvalWorkflow';
 import { billBookCents, billLimitCents } from '../../lib/billApproval';
 import { workspaceRole } from '../../lib/periodLock';
+import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { approvesInPlace } from '../../lib/approvalDelegation';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
@@ -507,6 +508,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 {purchaseCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
               </select>
               {purchaseCodes.length === 0 && <p className="text-xs text-[var(--muted)]">Add tax codes in Taxes.</p>}
+              {/* C-46: what the saved bills suggest for this vendor and item — the person accepts. */}
+              <TaxCodeSuggestionPanel contactId={bill.vendorId} itemId={splits[0]?.itemId} currentTaxCodeId={bill.taxCodeId} codes={purchaseCodes}
+                onAccept={id => { defaults.markTax(); setBill({ ...bill, taxCodeId: id }); }} />
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="bill-prices-include-tax" className="flex items-center gap-2 cursor-pointer">

@@ -1,5 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import InlineEdit from '../../ui/InlineEdit';
+import { listCompletions, suggestionsFrom } from '../../../lib/inlineEdit';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import React, { useRef, useState } from 'react';
 import { CalendarClock, Send, Trash2 } from 'lucide-react';
@@ -29,6 +30,9 @@ export default function ScheduledReportsSettings() {
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
   const schedules = workspace?.scheduledReports || [];
+  // I-23: the addresses these schedules already send to, most used first, and the signed-in person's; the box is
+  // a comma-separated list, so a suggestion adds one address to those typed
+  const knownRecipients = [...new Set([...suggestionsFrom(schedules, x => x.recipients, 200), ...(userEmail ? [userEmail] : [])].map(e => e.toLowerCase()))];
   const [report, setReport] = useState<ScheduledReportKind>('profit-and-loss');
   const [frequency, setFrequency] = useState<ReportFrequency>('monthly');
   const [sendDay, setSendDay] = useState(1); // C-86: Monday / the 1st
@@ -132,6 +136,7 @@ export default function ScheduledReportsSettings() {
                 display={<bdi>{s.recipients.join(', ')}</bdi>}
                 label={`Who ${SCHEDULED_REPORTS[s.report] || s.report} ${s.frequency} is sent to`}
                 canEdit={canChange && !busy}
+                suggestions={draft => listCompletions(draft, knownRecipients)}
                 validate={next => scheduleProblem({ ...s, recipients: parseRecipients(String(next)) })}
                 onSave={async next => {
                   // I-22: the addresses change in place; a refusal keeps what was typed open

@@ -14,6 +14,7 @@ import FixedAssetsView from '../components/assets/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
+import { toast } from 'sonner';
 import type { FixedAsset } from '../types';
 
 const realFetch = globalThis.fetch;
@@ -69,5 +70,33 @@ describe('Asset tags', () => {
     await waitFor(() => assert.equal(dialog.querySelectorAll('img').length, 2));
     assert.match(dialog.textContent || '', /AT-0007Press/);
     assert.match((dialog.querySelector('img') as HTMLImageElement).src, /^data:image\/png;base64,/);
+  });
+
+  test('a tag the server refused is not counted: the message says how many were saved (PREV-0)', async () => {
+    setComponentWorkspace('bookkeeper');
+    useLedgerStore.setState({ assets: register, accounts: [] } as never);
+    markComponentCollectionsLoaded('assets');
+    const said: string[] = [];
+    const realSuccess = toast.success;
+    const realError = toast.error;
+    (toast as { success: unknown }).success = (m: unknown) => { said.push(`ok: ${String(m)}`); return 1; };
+    (toast as { error: unknown }).error = (m: unknown) => { said.push(`error: ${String(m)}`); return 1; };
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/commands/record.save') && typeof init?.body === 'string') {
+          const { input: sent } = JSON.parse(init.body) as { input: { collection: string; id: string } };
+          if (sent.id === 'van') return new Response(JSON.stringify({ ok: false, error: { message: 'Refused' } }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+          return new Response(JSON.stringify({ ok: true, data: { collection: sent.collection, id: sent.id, created: false, updatedAt: new Date().toISOString() } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+      render(<FixedAssetsView />);
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Give tags (2)' })); });
+      await waitFor(() => assert.ok(said.some(m => m.includes('1 of 2 assets tagged')), said.join(' | ')));
+      assert.equal(said.some(m => m.startsWith('ok: ')), false, 'no success message for a run with a refused save');
+    } finally {
+      (toast as { success: unknown }).success = realSuccess;
+      (toast as { error: unknown }).error = realError;
+    }
   });
 });

@@ -28,6 +28,8 @@ export function useApiHubModel() {
   const [nowMs] = useState(() => Date.now());
   const [apiKey, setApiKey] = useState('');
   const [apiLogs, setApiLogs] = useState<ApiLogEntry[]>([]);
+  // a failed read says so: an empty list would read as "no requests yet" / "no keys" (silent-catch)
+  const [logsError, setLogsError] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   // bumped when a new key replaces the shown one: a copy of the old key must not mark the new one copied
@@ -39,6 +41,7 @@ export function useApiHubModel() {
   const [docLang, setDocLang] = useState<'curl' | 'python' | 'node'>('curl');
 
   const [publicKeys, setPublicKeys] = useState<PublicKeyRow[]>([]);
+  const [keysError, setKeysError] = useState<string | null>(null);
   const [newKeyName, setNewKeyName] = useState('Production Integration Key');
   const [selectedScopes, setSelectedScopes] = useState<string[]>(AVAILABLE_SCOPES.map(s => s.id));
   const [expiration, setExpiration] = useState<'never' | '1h' | '24h' | '30d' | '90d'>('never');
@@ -134,8 +137,10 @@ export function useApiHubModel() {
         };
       });
       setPublicKeys(keys);
+      setKeysError(null);
     } catch (e) {
-      console.error(e);
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      setKeysError(errorMessage(e) || 'The API keys could not be loaded.');
     }
   }, [workspaceId, userUid]);
 
@@ -151,8 +156,10 @@ export function useApiHubModel() {
       });
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setApiLogs(data);
+      setLogsError(null);
     } catch (e) {
-      console.error("Failed to fetch logs", e);
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      setLogsError(errorMessage(e) || 'The request log could not be loaded.');
     }
   }, [apiKey, workspaceId, userUid]);
 
@@ -254,6 +261,20 @@ export function useApiHubModel() {
       console.error(e);
       toast.error('Failed to revoke key', { description: errorMessage(e) });
     }
+  };
+
+  // I-22: a key's name changes in place; a refusal throws, and InlineEdit keeps the box open with it
+  const renameKey = async (keyId: string, name: string) => {
+    const requestedWorkspace = currentWorkspace?.id;
+    if (!requestedWorkspace || !user) throw new Error('Choose a workspace first.');
+    const data = await runCommand<{ key?: { id: string; name: string } }>({
+      path: `/api/v1/keys/${encodeURIComponent(keyId)}`,
+      method: 'PATCH',
+      body: { name },
+    });
+    if (useAuthStore.getState().currentWorkspaceId !== requestedWorkspace) return;
+    const saved = data?.key?.name ?? name.trim();
+    setPublicKeys(keys => keys.map(k => (k.id === keyId ? { ...k, name: saved } : k)));
   };
 
   const copyKey = () => {
@@ -608,5 +629,5 @@ export function useApiHubModel() {
     }
   };
 
-  return { overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, simSeatsCount, setSimSeatsCount, simRequestsCount, setSimRequestsCount, isSimulatingBurst, setIsSimulatingBurst, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, handleCheckout, fetchLogs, generateNewKey, revokeKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
+  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, simSeatsCount, setSimSeatsCount, simRequestsCount, setSimRequestsCount, isSimulatingBurst, setIsSimulatingBurst, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, handleCheckout, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
 }

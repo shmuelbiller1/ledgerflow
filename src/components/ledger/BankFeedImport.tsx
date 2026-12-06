@@ -248,9 +248,12 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
         return { ...t, ...resolvedAI };
       });
 
+      // stale-async: suggestions worked out from other books' rules and history are not offered here
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setMappedTransactions(combined);
       setSelectedIndices(new Set(combined.keys()));
     } catch (err) {
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       reportError(err, OperationType.SYNC, 'bank_auto_map');
     } finally {
       setIsMapping(false);

@@ -59,6 +59,31 @@ export function recategorizeLines<L extends { accountId: string; accountName?: s
 const descriptionCache = new WeakMap<Transaction[], string[]>();
 
 /** Descriptions offered while typing one (I-23): the workspace's own, the most used first. */
+const lineFieldCache = new WeakMap<Transaction[], Map<string, string[]>>();
+/**
+ * I-23: the values already on the workspace's entry lines for one label field (class, location…), most used
+ * first, for help while typing. Cached per transactions list, like the descriptions.
+ */
+export function lineFieldSuggestions(transactions: Transaction[], field: 'class' | 'location' | 'project' | 'department'): string[] {
+  let byField = lineFieldCache.get(transactions);
+  if (!byField) { byField = new Map(); lineFieldCache.set(transactions, byField); }
+  const hit = byField.get(field);
+  if (hit) return hit;
+  const counts = new Map<string, { value: string; n: number }>();
+  for (const tx of transactions) {
+    for (const line of tx.lines || []) {
+      const value = String(line[field] ?? '').trim();
+      if (!value) continue;
+      const key = value.toLocaleLowerCase();
+      const seen = counts.get(key);
+      if (seen) seen.n++; else counts.set(key, { value, n: 1 });
+    }
+  }
+  const list = [...counts.values()].sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)).slice(0, 50).map(c => c.value);
+  byField.set(field, list);
+  return list;
+}
+
 export function descriptionSuggestions(transactions: Transaction[]): string[] {
   const hit = descriptionCache.get(transactions);
   if (hit) return hit;

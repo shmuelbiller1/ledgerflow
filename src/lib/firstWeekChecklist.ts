@@ -1,7 +1,7 @@
 import { resolveAccountRole } from './accountUtils';
-import type { ChartAccount, Customer, Invoice, Payment } from '../types';
+import type { BankStatementLine, ChartAccount, Customer, Invoice, Payment } from '../types';
 
-export type FirstWeekStepId = 'bank' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
+export type FirstWeekStepId = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
 export interface FirstWeekSignals {
   workspaceId: string;
@@ -9,6 +9,8 @@ export interface FirstWeekSignals {
   customers: readonly Customer[];
   invoices: readonly Invoice[];
   payments: readonly Payment[];
+  /** EU-A3 (§A-3): a bank line imported from a statement is its own tick, not the account's. */
+  bankLines: readonly BankStatementLine[];
   profitAndLossVisited: boolean;
 }
 
@@ -48,6 +50,7 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
   const paymentRecorded = inWorkspace(input.payments).some(payment =>
     payment.direction === 'received' && payment.status === 'posted',
   );
+  const bankLineImported = inWorkspace(input.bankLines).length > 0;
 
   return [
     {
@@ -57,6 +60,14 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
       action: 'Open Banking',
       page: { tab: 'banking' },
       done: bankAdded,
+    },
+    {
+      id: 'bank-line',
+      title: 'Import a bank statement',
+      description: 'A line imported from a statement counts; matching it is a later step.',
+      action: 'Open bank import',
+      page: { tab: 'banking' },
+      done: bankLineImported,
     },
     {
       id: 'customer',

@@ -79,3 +79,24 @@ test('viewers see the codes but cannot change them', () => {
   assert.ok(screen.getByText('VAT'));
   assert.equal(screen.queryByRole('button', { name: /Edit Name of tax|New tax|Delete tax/ }), null);
 });
+
+test('silent-catch: the estimate says when it uses a rate the person did not set for the year', () => {
+  stubFetchWithBodies(200, null);
+  // no Income rate at all: the default is named
+  const first = render(<TaxManager />);
+  assert.match(screen.getByRole('note').textContent || '', /No income tax rate is set, so this uses a default 21% rate/);
+  first.unmount();
+
+  // dated rates that do not reach the selected year: the rate used is named, not silently swapped
+  const year = new Date().getFullYear();
+  useLedgerStore.setState({ taxRates: [vat, { id: 'inc', name: 'Income', type: 'Income', rate: 0.25, workspaceId: 'component-workspace',
+    timeSeries: [{ value: 0.3, validFrom: '2001-01-01', validTo: '2001-12-31' }] } as unknown as TaxRate] });
+  const second = render(<TaxManager />);
+  assert.match(screen.getByRole('note').textContent || '', new RegExp(`dated income tax rate for ${year} could not be worked out, so this uses the rate of 25%`));
+  second.unmount();
+
+  // a rate the person set: nothing to explain
+  useLedgerStore.setState({ taxRates: [vat, { id: 'inc', name: 'Income', type: 'Income', rate: 0.25, workspaceId: 'component-workspace' } as TaxRate] });
+  render(<TaxManager />);
+  assert.equal(screen.queryByRole('note'), null);
+});

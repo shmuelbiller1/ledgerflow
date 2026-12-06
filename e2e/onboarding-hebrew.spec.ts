@@ -137,9 +137,9 @@ for (const width of [390, 1280]) {
 
     const checklist = page.getByRole('region', { name: 'השבוע הראשון שלכם' });
     await expect(checklist).toBeVisible();
-    await expect(checklist.getByRole('listitem')).toHaveCount(5);
+    await expect(checklist.getByRole('listitem')).toHaveCount(6);
     // the count is part of the Hebrew sentence: no digits stranded beside English words
-    await expect(checklist.getByText('0 מתוך 5 שלבים הושלמו')).toBeVisible();
+    await expect(checklist.getByText('0 מתוך 6 שלבים הושלמו')).toBeVisible();
     await expect(checklist.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' })).toBeVisible();
     expect(await checklist.evaluate(el => getComputedStyle(el).direction)).toBe('rtl');
     expect(await latinWordsLeft(checklist)).toEqual([]);
@@ -157,7 +157,7 @@ for (const width of [390, 1280]) {
     ]);
     const guideEn = page.getByRole('region', { name: 'First-hour bookkeeping guide' });
     await expect(guideEn.getByRole('listitem')).toHaveCount(8);
-    await expect(page.getByRole('region', { name: 'Your first week' }).getByText('0 of 5 steps complete')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Your first week' }).getByText('0 of 6 steps complete')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your first week' }).getByRole('button', { name: 'Hide first-week checklist' })).toBeVisible();
     expect(await page.getByRole('region', { name: 'Your first week' }).evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
     await testInfo.attach(`overview-en-${width}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });

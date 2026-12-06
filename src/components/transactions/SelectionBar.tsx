@@ -16,6 +16,8 @@ interface SelectionBarProps {
   onBulkUpdate: (updates: Partial<Transaction> & { accountId?: string; labels?: Record<string, string> }) => void | Promise<unknown>;
   accounts: ChartAccount[];
   formatCurrency: (cents: number) => string;
+  /** PREV-1: another bulk save is running; Apply and Set wait for it (the typed text stays). */
+  busy?: boolean;
 }
 
 export default function SelectionBar({ 
@@ -25,7 +27,8 @@ export default function SelectionBar({
   onClear,
   onBulkUpdate,
   accounts,
-  formatCurrency
+  formatCurrency,
+  busy = false,
 }: SelectionBarProps) {
   // categories only (no bank accounts), the most used first; applied on Enter or Apply, never while typing
   const choices = useLedgerStore(state => categoryChoices(accounts, state.transactions));
@@ -37,9 +40,10 @@ export default function SelectionBar({
   // the typed account stays if the save was refused (the save already said why)
   const [accountBusy, setAccountBusy] = useState(false);
   const apply = () => {
-    if (!match || accountBusy) return; // one save at a time
+    if (!match || accountBusy || busy) return; // one save at a time
     setAccountBusy(true);
-    void Promise.resolve(onBulkUpdate({ accountId: match.id })).then(() => setText(''), () => undefined).finally(() => setAccountBusy(false));
+    // `false` is a press skipped while another bulk save ran: nothing was saved, so the text stays
+    void Promise.resolve(onBulkUpdate({ accountId: match.id })).then(ran => { if (ran !== false) setText(''); }, () => undefined).finally(() => setAccountBusy(false));
   };
   // EU-E2: "Set label" — one label and its value on every selected entry (through the same bulk save and Undo)
   const labelDefs = (useAuthStore(state => state.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
@@ -53,10 +57,10 @@ export default function SelectionBar({
   const [labelBusy, setLabelBusy] = useState(false);
   /** the typed value stays until the save went through (a refused save already said why); one save at a time */
   const applyLabel = () => {
-    if (!chosenLabel || !valueId || labelBusy) return;
+    if (!chosenLabel || !valueId || labelBusy || busy) return;
     setLabelBusy(true);
     void Promise.resolve(onBulkUpdate({ labels: { [chosenLabel.id]: valueId } }))
-      .then(() => setValueText(''), () => undefined)
+      .then(ran => { if (ran !== false) setValueText(''); }, () => undefined)
       .finally(() => setLabelBusy(false));
   };
   return (
@@ -96,7 +100,7 @@ export default function SelectionBar({
           </datalist>
         </div>
         {/* one filled button per bar: Apply is the one the selection exists for, Set label beside it */}
-        <button type="button" onClick={apply} disabled={!match || accountBusy} className="btn-primary h-8 px-3">
+        <button type="button" onClick={apply} disabled={!match || accountBusy || busy} className="btn-primary h-8 px-3">
           Apply
         </button>
         
@@ -113,7 +117,7 @@ export default function SelectionBar({
             <datalist id="selection-label-values">
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>
-            <button type="button" onClick={applyLabel} disabled={!typedValue || labelBusy} className="btn-tonal h-8 px-3">
+            <button type="button" onClick={applyLabel} disabled={!typedValue || labelBusy || busy} className="btn-tonal h-8 px-3">
               Set
             </button>
           </div>

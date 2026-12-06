@@ -26,7 +26,7 @@ export default function StockPolicySwitch() {
     return (
       <>
         {refuse && <p className="text-xs text-[var(--muted)]">Sales beyond stock are refused: record stock received before invoicing it.</p>}
-        {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">Stock leaves with deliveries: deliver from the order (Sales → Estimates); invoices book no cost of goods.</p>}
+        {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">Stock leaves with deliveries: deliver from the order (Sales → Estimates); an invoice made from an order books no cost of goods, and an invoice made without an order ships its own goods.</p>}
       </>
     );
   }
@@ -60,7 +60,7 @@ export default function StockPolicySwitch() {
         </label>
         <label className="flex items-start gap-2">
           <input type="radio" name="goods-leave-with" className="mt-0.5" checked={leaves === 'delivery'} onChange={() => void leaveWith('delivery')} />
-          <span>A delivery from the order <span className="text-[var(--muted)]">(Deliver on the order lowers stock and books the cost; invoices book none)</span></span>
+          <span>A delivery from the order <span className="text-[var(--muted)]">(Deliver on the order lowers stock and books the cost; an invoice made from the order books none, and one made without an order ships its own goods)</span></span>
         </label>
       </fieldset>
     </div>

@@ -13,7 +13,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 /** One row of the API request log, as the model keeps it. */
 type ApiLog = ReturnType<typeof useApiHubModel>['apiLogs'][number];
 export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel> }) {
- const { apiLogs, fetchLogs } = model;
+ const { apiLogs, fetchLogs, logsError } = model;
 
   /**
    * One row per request. The path names the row; the credit cost and the credential label are worked
@@ -85,6 +85,11 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
             </div>
           </div>
 
+          {logsError && (
+            <p role="alert" className="text-sm text-[var(--text)] border border-[var(--line)] rounded-lg p-3">
+              The request log could not be loaded: {logsError}. The rows below may be out of date; use Sync Feed to try again.
+            </p>
+          )}
           {/* Table display */}
           <TanStackDataGrid
             caption="API request log"

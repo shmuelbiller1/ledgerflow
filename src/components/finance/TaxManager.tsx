@@ -224,12 +224,15 @@ export default function TaxManager({
     const incomeTaxConfig = taxRates.find(r => r.type === 'Income');
     
     let effectiveTaxRate = incomeTaxConfig?.rate ?? 0.21;
+    // silent-catch: the estimate says which rate it used when it is not the one the person set for the year
+    let rateSource: 'set' | 'default' | 'fallback' = incomeTaxConfig?.rate === undefined ? 'default' : 'set';
     if (incomeTaxConfig?.timeSeries && incomeTaxConfig.timeSeries.length > 0) {
       try {
         // Evaluate the tax rate specifically for the end of the selected fiscal year
         effectiveTaxRate = TruthEngine.resolveEffectiveValue(incomeTaxConfig.timeSeries, `${selectedYear}-12-31`);
-      } catch (err) {
-        console.warn('Temporal Integrity resolution failed for tax rate, falling back to static rate', err);
+        rateSource = 'set';
+      } catch {
+        rateSource = 'fallback';
       }
     }
 
@@ -252,7 +255,9 @@ export default function TaxManager({
       expenses,
       netProfit,
       estimatedTax,
-      salesTaxCollected
+      salesTaxCollected,
+      effectiveTaxRate,
+      rateSource,
     };
   }, [transactions, selectedYear, accounts, taxRates, includeSE, serverMonths, activity]);
 
@@ -326,6 +331,13 @@ export default function TaxManager({
              <Calculator size={12} />
              Basis: {((taxMetrics.estimatedTax / Math.max(1, taxMetrics.netProfit)) * 100).toFixed(1)}% Eff. Factor
           </div>
+          {taxMetrics.rateSource !== 'set' && (
+            <p role="note" className="mt-3 text-xs text-[var(--text)] relative z-10">
+              {taxMetrics.rateSource === 'default'
+                ? `No income tax rate is set, so this uses a default ${Math.round(taxMetrics.effectiveTaxRate * 1000) / 10}% rate. Add an Income tax rate below for your own.`
+                : `The dated income tax rate for ${selectedYear} could not be worked out, so this uses the rate of ${Math.round(taxMetrics.effectiveTaxRate * 1000) / 10}%. Check the rate's dates below.`}
+            </p>
+          )}
         </div>
 
         <div className="p-6 md:p-8 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm relative overflow-hidden group">
