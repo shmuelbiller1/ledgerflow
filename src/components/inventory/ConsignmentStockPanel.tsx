@@ -13,8 +13,10 @@ import { formatCurrency } from '../../lib/utils';
 import { runNamedCommand } from '../../lib/commandByName';
 import { commandErrorMessage } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
-import { loadWorkspaceStockMoves } from '../../lib/cycleCountApi';
-import type { StockMove } from '../../lib/stockMoves';
+import { loadWorkspaceStockMoves, subscribeStockMovesChanged } from '../../lib/cycleCountApi';
+import { db } from '../../firebase';
+import { collection, onSnapshot, query, where } from '../../lib/db/firestore';
+import { orderedMoves, type StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -74,18 +76,43 @@ export default function ConsignmentStockPanel({
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [savingMark, setSavingMark] = useState(false);
 
+  const itemsQtySignature = useMemo(
+    () => items.map(it => `${it.id}:${it.quantityAtHand}:${it.unitCostCents}`).join('|'),
+    [items],
+  );
+  const consigneeNodeIdsKey = useMemo(
+    () => consigneeNodes.map(n => n.id).sort((a, b) => a.localeCompare(b)).join('|'),
+    [consigneeNodes],
+  );
+
   useEffect(() => {
-    if (propMoves !== undefined || !workspaceId || consigneeNodes.length === 0) return;
+    if (propMoves !== undefined || !workspaceId || !consigneeNodeIdsKey) return;
     let active = true;
-    void loadWorkspaceStockMoves(workspaceId)
-      .then(result => {
-        if (active) setLoadedMoves(result);
-      })
-      .catch(() => undefined);
+    const refresh = () => {
+      void loadWorkspaceStockMoves(workspaceId)
+        .then(result => {
+          if (active) setLoadedMoves(result);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    const q = query(collection(db, 'stockMoves'), where('workspaceId', '==', workspaceId));
+    const unsubSnap = onSnapshot(
+      q,
+      snapshot => {
+        if (active) {
+          setLoadedMoves(orderedMoves(snapshot.docs.map(d => ({ ...(d.data() as StockMove), id: d.id }))));
+        }
+      },
+      () => undefined,
+    );
+    const unsubLocal = subscribeStockMovesChanged(workspaceId, refresh);
     return () => {
       active = false;
+      unsubSnap();
+      unsubLocal();
     };
-  }, [propMoves, workspaceId, consigneeNodes.length]);
+  }, [propMoves, workspaceId, consigneeNodeIdsKey, itemsQtySignature]);
 
   const effectiveMoves = propMoves ?? loadedMoves;
   const locRows = useMemo(

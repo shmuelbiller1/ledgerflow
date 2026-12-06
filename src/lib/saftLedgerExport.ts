@@ -41,6 +41,7 @@ export interface SaftLedgerInput {
     currency?: string;
     taxId?: string;
     country?: string;
+    taxProfiles?: { books?: { place?: { country?: string } } };
   };
   accounts?: ChartAccount[];
   customers?: Customer[];
@@ -162,6 +163,14 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
   const rawCurrency = (input.workspace.currency || '').trim().toUpperCase();
   if (!CURRENCY_CODE.test(rawCurrency)) {
     throw new Error('Workspace currency is required (3-letter ISO 4217 code) to build a SAF-T general ledger export.');
+  }
+  const rawCountry = (
+    input.workspace.taxProfiles?.books?.place?.country ||
+    input.workspace.country ||
+    ''
+  ).trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(rawCountry)) {
+    throw new Error('Workspace country is required (2-letter ISO code in Tax Profiles or export selection) to build a SAF-T general ledger export.');
   }
   // Verify Intl knows the currency minor-unit digits up front
   const digits = currencyDigits(rawCurrency);
@@ -362,9 +371,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
   }
 
   const fmt = (minor: number) => formatMinorFixed(minor, rawCurrency);
-  const country = /^[A-Z]{2}$/.test((input.workspace.country || '').toUpperCase())
-    ? (input.workspace.country || '').toUpperCase()
-    : 'US';
+  const country = rawCountry;
   const companyName = (input.workspace.name || input.workspace.id).trim();
   const registrationNo = (input.workspace.taxId || input.workspace.id).trim();
 
@@ -657,6 +664,9 @@ export function validateSaftLedgerXml(xml: string): SaftValidationResult {
 
   if (textOf(header, 'AuditFileVersion') !== '2.00') {
     errors.push('Header/AuditFileVersion must be "2.00"');
+  }
+  if (!/^[A-Z]{2}$/.test(textOf(header, 'AuditFileCountry'))) {
+    errors.push('Header/AuditFileCountry must be a 2-letter ISO country code');
   }
   if (!ISO_DATE.test(textOf(header, 'AuditFileDateCreated'))) {
     errors.push('Header/AuditFileDateCreated must be YYYY-MM-DD');

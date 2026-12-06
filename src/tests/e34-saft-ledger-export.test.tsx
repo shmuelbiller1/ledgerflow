@@ -219,8 +219,12 @@ describe('E-34: buildSaftLedgerExport + validateSaftLedgerXml (USD, JPY, KWD wor
       /Workspace currency is required/i,
     );
     assert.throws(
+      () => buildSaftLedgerExport({ workspace: { id: 'ws-no-country', currency: 'ILS' } }),
+      /Workspace country is required/i,
+    );
+    assert.throws(
       () => buildSaftLedgerExport({
-        workspace: { id: 'ws-bad', currency: 'ILS' },
+        workspace: { id: 'ws-bad', currency: 'ILS', country: 'IL' },
         accounts: [
           { id: 'a1', uid: 'u', workspaceId: 'ws-bad', code: '1010', name: 'Bank', type: 'asset', balanceCents: 0 },
           { id: 'a2', uid: 'u', workspaceId: 'ws-bad', code: '4010', name: 'Sales', type: 'revenue', balanceCents: 0 },
@@ -340,7 +344,12 @@ describe('E-34: SaftLedgerExport UI card on Backup & Export', () => {
     const backupSource = {
       schemaVersion: 1,
       exportedAt: '2026-12-04T05:00:00.000Z',
-      workspace: { id: 'component-workspace', name: 'Tokyo Export KK', currency: 'JPY', country: 'JP' },
+      workspace: {
+        id: 'component-workspace',
+        name: 'Tokyo Export KK',
+        currency: 'JPY',
+        taxProfiles: { books: { place: { country: 'JP' } } },
+      },
       transactions: [{
         id: 'tx-ui-1',
         uid: 'u',
@@ -383,6 +392,7 @@ describe('E-34: SaftLedgerExport UI card on Backup & Export', () => {
     await waitFor(() => assert.ok(downloadedBlob, 'SAF-T XML blob downloaded'));
     const xmlText = await downloadedBlob!.text();
     assert.ok(xmlText.includes('<DefaultCurrencyCode>JPY</DefaultCurrencyCode>'));
+    assert.ok(xmlText.includes('<AuditFileCountry>JP</AuditFileCountry>'));
     assert.ok(xmlText.includes('<TotalDebit>95000</TotalDebit>'));
     assert.deepEqual(validateSaftLedgerXml(xmlText), { valid: true, errors: [] });
   });

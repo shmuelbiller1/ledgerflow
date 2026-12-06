@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "773162a4be4b79294490a3a96915b5f9c559835b",
+  "sourceRevision": "90bf095b97950f8062facbab5a0b8818bf272697",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -17384,7 +17384,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17417,7 +17417,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17451,7 +17451,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17485,7 +17485,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -36008,7 +36008,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 458,
+      "line": 401,
       "operation": "paymentRouter.get '/volume-summary'",
       "fingerprint": "246f1611de67a572a377f89cc7cb58a77b8123088905cce42ce3f426b06ba9bf",
       "policy": "route-unreviewed",
@@ -36369,7 +36369,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 455,
+      "line": 398,
       "operation": "paymentRouter.post '/payout-run'",
       "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "policy": "route-unreviewed",
@@ -43884,50 +43884,12 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 317,
+      "line": 282,
       "operation": "stripe.transfers.create",
-      "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
+      "fingerprint": "367b860005f786debf17fa689ecacc848eda315dcbac7d8219344886b30a8fb9",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "transferParams",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "relatedTests": [
-        "src/tests/advance-payments.test.ts",
-        "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/audit-f4-f5-payments.test.ts",
-        "src/tests/audit-il01-il02-form856.test.ts",
-        "src/tests/audit-pm01-04-payment-allocations.test.ts",
-        "src/tests/audit-rp08-cash-basis-deferral-schedule.test.ts",
-        "src/tests/credit-auto-apply.test.ts",
-        "src/tests/credits.test.ts",
-        "src/tests/deposits.test.ts",
-        "src/tests/estimate-deposit.test.ts",
-        "src/tests/fx-gold.test.ts",
-        "src/tests/l123-balance-snapshots.test.ts",
-        "src/tests/l123-step2-reports.test.ts",
-        "src/tests/main-path.test.ts",
-        "src/tests/payment-atomicity.test.ts",
-        "src/tests/payment-types.test.ts",
-        "src/tests/s5-942-payout-run-idempotency.test.ts",
-        "src/tests/security-sec7-control-catalog.test.ts",
-        "src/tests/validation-guard.test.ts",
-        "src/tests/w3w4-gold.test.ts",
-        "src/tests/w8-gold.test.tsx",
-        "src/tests/year-end-gold.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#2",
-      "kind": "outbound-call-candidate",
-      "source": "src/server/routes/paymentRoutes.ts",
-      "line": 392,
-      "operation": "stripe.transfers.create",
-      "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "transferParams",
+        "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, platformFeeCents: Stri",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [

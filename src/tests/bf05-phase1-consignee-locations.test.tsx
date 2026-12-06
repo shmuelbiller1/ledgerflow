@@ -253,13 +253,19 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
     assert.equal(unmarkBlocked.ok, false);
     if (!unmarkBlocked.ok) assert.equal(unmarkBlocked.status, 409);
 
-    // Bulk replacement (`workspace.dimensionnodes`) also enforces consignee held-unit guards
-    // and preserves consignee marks when `consignment` is supplied.
-    const { dimensionNodesCommand } = await import('../server/commands/dimensions');
+    // Bulk replacement (`workspace.dimensionnodes`) and migration (`workspace.dimensionnodesmigrate`)
+    // both enforce consignee held-unit guards and preserve consignee marks when `consignment` is supplied.
+    const { dimensionNodesCommand, dimensionNodesMigrateCommand } = await import('../server/commands/dimensions');
     const runBulk = (nodes: unknown[]) =>
       runRegisteredCommand(
         fakeRequest(owner, { nodes }),
         { definition: dimensionNodesCommand, workspaceId, input: { nodes } },
+        runnerDependencies(db),
+      );
+    const runMigrate = (nodes: unknown[]) =>
+      runRegisteredCommand(
+        fakeRequest(owner, { nodes }),
+        { definition: dimensionNodesMigrateCommand, workspaceId, input: { nodes } },
         runnerDependencies(db),
       );
 
@@ -268,6 +274,22 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
     ]);
     assert.equal(bulkDropBlocked.ok, false);
     if (!bulkDropBlocked.ok) assert.equal(bulkDropBlocked.status, 409);
+
+    const migrateDropBlocked = await runMigrate([
+      { id: 'LOC-LYON', dimensionId: 'location', description: 'Atelier Lyon', status: 'active' },
+    ]);
+    assert.equal(migrateDropBlocked.ok, false);
+    if (!migrateDropBlocked.ok) assert.equal(migrateDropBlocked.status, 409);
+
+    // Negative balance on an unrelated item (-12 lamps) cannot cancel +12 chairs at LOC-LYON
+    db.seed('stockMoves/m-neg-lamp', { workspaceId, itemId: 'lamp-1', locationId: 'LOC-LYON', quantity: -12, seq: '1b' });
+    const negOtherItemBlocked = await run({
+      dimensionId: 'location',
+      nodeId: 'LOC-LYON',
+      fields: { consignment: null },
+    });
+    assert.equal(negOtherItemBlocked.ok, false);
+    if (!negOtherItemBlocked.ok) assert.equal(negOtherItemBlocked.status, 409);
 
     const bulkKeepOk = await runBulk([
       {
@@ -297,8 +319,19 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
     assert.equal(aliasHeldConflict.ok, false);
     if (!aliasHeldConflict.ok) assert.equal(aliasHeldConflict.status, 409);
 
-    // Move those 5 units out via canonical ID -> combined net balance (5 - 5 = 0) allows archiving
+    // Move those 5 units out via canonical ID -> clearing consignment to `null`, whole-node save with `consignment: null`, and archiving all succeed
     db.seed('stockMoves/m4', { workspaceId, itemId: 'chair-1', locationId: 'LOC-LYON', quantity: -5, seq: '4' });
+    const clearOk = await run({
+      dimensionId: 'location',
+      nodeId: 'LOC-LYON',
+      fields: { consignment: null },
+    });
+    assert.equal(clearOk.ok, true);
+    const bulkWithClearedNull = await runBulk([
+      { id: 'LOC-LYON', dimensionId: 'location', description: 'Atelier Lyon Renamed', status: 'active', consignment: null },
+    ]);
+    assert.equal(bulkWithClearedNull.ok, true);
+
     const archiveOk = await run({
       dimensionId: 'location',
       nodeId: 'LOC-LYON',

@@ -11128,23 +11128,30 @@
                 "maxLength": 120
               },
               "consignment": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "const": "at-customer"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "at-customer"
+                      },
+                      "customerId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "customerId"
+                    ],
+                    "additionalProperties": false
                   },
-                  "customerId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                  {
+                    "type": "null"
                   }
-                },
-                "required": [
-                  "kind",
-                  "customerId"
-                ],
-                "additionalProperties": false
+                ]
               },
               "createdAt": {
                 "type": "string",
@@ -11295,23 +11302,30 @@
                   "maxLength": 120
                 },
                 "consignment": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "at-customer"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "at-customer"
+                        },
+                        "customerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "customerId"
+                      ],
+                      "additionalProperties": false
                     },
-                    "customerId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 120
+                    {
+                      "type": "null"
                     }
-                  },
-                  "required": [
-                    "kind",
-                    "customerId"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "createdAt": {
                   "type": "string",
@@ -11384,23 +11398,30 @@
                   "maxLength": 120
                 },
                 "consignment": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "at-customer"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "at-customer"
+                        },
+                        "customerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "customerId"
+                      ],
+                      "additionalProperties": false
                     },
-                    "customerId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 120
+                    {
+                      "type": "null"
                     }
-                  },
-                  "required": [
-                    "kind",
-                    "customerId"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "createdAt": {
                   "type": "string",

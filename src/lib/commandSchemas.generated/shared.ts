@@ -619,36 +619,38 @@ const schemaPart267 = {
 } as const;
 const schemaPart268 = { "type": "object", "properties": schemaPart240, "additionalProperties": false } as const;
 const schemaPart269 = [schemaPart194, schemaPart191] as const;
-const schemaPart270 = {
+const schemaPart270 = [schemaPart267, schemaPart20] as const;
+const schemaPart271 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart170,
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
-const schemaPart271 = {
+const schemaPart272 = { "anyOf": schemaPart270 } as const;
+const schemaPart273 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart185,
   "required": schemaPart14,
   "additionalProperties": false
 } as const;
-const schemaPart272 = {
+const schemaPart274 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart195,
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
-const schemaPart273 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart266 } as const;
-const schemaPart274 = { "type": "object", "properties": schemaPart257, "required": schemaPart43 } as const;
-const schemaPart275 = {
+const schemaPart275 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart266 } as const;
+const schemaPart276 = { "type": "object", "properties": schemaPart257, "required": schemaPart43 } as const;
+const schemaPart277 = {
   "billLine": schemaPart140,
   "itemId": schemaPart108,
   "quantity": schemaPart80,
   "valueCents": schemaPart140
 } as const;
-const schemaPart276 = {
+const schemaPart278 = {
   "id": schemaPart26,
   "accountId": schemaPart26,
   "projectId": schemaPart26,
@@ -656,51 +658,51 @@ const schemaPart276 = {
   "amountCents": schemaPart140,
   "notes": schemaPart67
 } as const;
-const schemaPart277 = {
+const schemaPart279 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart216,
   "required": schemaPart9,
   "additionalProperties": false
 } as const;
-const schemaPart278 = {
+const schemaPart280 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart219,
   "required": schemaPart17,
   "additionalProperties": false
 } as const;
-const schemaPart279 = {
+const schemaPart281 = {
   "type": "object",
   "propertyNames": schemaPart105,
   "additionalProperties": schemaPart254
 } as const;
-const schemaPart280 = {
+const schemaPart282 = {
   "type": "object",
   "properties": schemaPart253,
   "required": schemaPart78,
   "additionalProperties": false
 } as const;
-const schemaPart281 = { "maxItems": 10, "type": "array", "items": schemaPart274 } as const;
-const schemaPart282 = [schemaPart241, schemaPart244] as const;
-const schemaPart283 = {
+const schemaPart283 = { "maxItems": 10, "type": "array", "items": schemaPart276 } as const;
+const schemaPart284 = [schemaPart241, schemaPart244] as const;
+const schemaPart285 = {
   "type": "object",
   "properties": schemaPart259,
   "required": schemaPart87,
   "additionalProperties": false
 } as const;
-const schemaPart284 = { "type": "object", "properties": schemaPart276, "required": schemaPart8 } as const;
-const schemaPart285 = { "maxItems": 500, "type": "array", "items": schemaPart280 } as const;
-const schemaPart286 = {
+const schemaPart286 = { "type": "object", "properties": schemaPart278, "required": schemaPart8 } as const;
+const schemaPart287 = { "maxItems": 500, "type": "array", "items": schemaPart282 } as const;
+const schemaPart288 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": schemaPart256,
   "required": schemaPart30,
   "additionalProperties": false
 } as const;
-const schemaPart287 = { "type": "array", "items": schemaPart284 } as const;
-const schemaPart288 = { "type": "object", "properties": schemaPart275, "required": schemaPart93 } as const;
-const schemaPart289 = {
+const schemaPart289 = { "type": "array", "items": schemaPart286 } as const;
+const schemaPart290 = { "type": "object", "properties": schemaPart277, "required": schemaPart93 } as const;
+const schemaPart291 = {
   "state": schemaPart143,
   "thresholdCents": schemaPart140,
   "requestedAt": schemaPart58,
@@ -709,8 +711,8 @@ const schemaPart289 = {
   "decidedBy": schemaPart63,
   "note": schemaPart67
 } as const;
-const schemaPart290 = { "maxItems": 500, "type": "array", "items": schemaPart288 } as const;
-const schemaPart291 = {
+const schemaPart292 = { "maxItems": 500, "type": "array", "items": schemaPart290 } as const;
+const schemaPart293 = {
   "date": schemaPart108,
   "description": schemaPart108,
   "amount": schemaPart108,
@@ -719,18 +721,18 @@ const schemaPart291 = {
   "payee": schemaPart108,
   "memo": schemaPart108
 } as const;
-const schemaPart292 = [schemaPart235, schemaPart260, schemaPart199] as const;
-const schemaPart293 = [schemaPart238, schemaPart245, schemaPart244] as const;
-const schemaPart294 = { "type": "object", "properties": schemaPart291, "additionalProperties": false } as const;
-const schemaPart295 = {
+const schemaPart294 = [schemaPart235, schemaPart260, schemaPart199] as const;
+const schemaPart295 = [schemaPart238, schemaPart245, schemaPart244] as const;
+const schemaPart296 = { "type": "object", "properties": schemaPart293, "additionalProperties": false } as const;
+const schemaPart297 = {
   "type": "object",
-  "properties": schemaPart289,
+  "properties": schemaPart291,
   "required": schemaPart45,
   "additionalProperties": false
 } as const;
-const schemaPart296 = [schemaPart247, schemaPart223, schemaPart237, schemaPart198] as const;
-const schemaPart297 = [schemaPart238, schemaPart245, schemaPart244, schemaPart210] as const;
-const schemaPart298 = {
+const schemaPart298 = [schemaPart247, schemaPart223, schemaPart237, schemaPart198] as const;
+const schemaPart299 = [schemaPart238, schemaPart245, schemaPart244, schemaPart210] as const;
+const schemaPart300 = {
   "vendor": schemaPart63,
   "project": schemaPart63,
   "category": schemaPart63,
@@ -742,19 +744,8 @@ const schemaPart298 = {
   "maxAmountCents": schemaPart25,
   "dateRange": schemaPart250
 } as const;
-const schemaPart299 = { "type": "object", "properties": schemaPart298, "additionalProperties": false } as const;
-const schemaPart300 = {
-  "id": schemaPart105,
-  "dimensionId": schemaPart105,
-  "description": schemaPart64,
-  "aliases": schemaPart157,
-  "status": schemaPart98,
-  "parentId": schemaPart105,
-  "consignment": schemaPart267,
-  "createdAt": schemaPart56,
-  "updatedAt": schemaPart56
-} as const;
-const schemaPart301 = [
+const schemaPart301 = { "type": "object", "properties": schemaPart300, "additionalProperties": false } as const;
+const schemaPart302 = [
   "*",
   "invoice.created",
   "invoice.updated",
@@ -795,16 +786,27 @@ const schemaPart301 = [
   "tax_return.filed",
   "command.committed"
 ] as const;
-const schemaPart302 = [schemaPart264, schemaPart261, schemaPart258, schemaPart244] as const;
-const schemaPart303 = { "type": "string", "enum": schemaPart301 } as const;
-const schemaPart304 = { "minItems": 1, "type": "array", "items": schemaPart303 } as const;
-const schemaPart305 = {
+const schemaPart303 = {
+  "id": schemaPart105,
+  "dimensionId": schemaPart105,
+  "description": schemaPart64,
+  "aliases": schemaPart157,
+  "status": schemaPart98,
+  "parentId": schemaPart105,
+  "consignment": schemaPart272,
+  "createdAt": schemaPart56,
+  "updatedAt": schemaPart56
+} as const;
+const schemaPart304 = [schemaPart264, schemaPart261, schemaPart258, schemaPart244] as const;
+const schemaPart305 = { "type": "string", "enum": schemaPart302 } as const;
+const schemaPart306 = { "minItems": 1, "type": "array", "items": schemaPart305 } as const;
+const schemaPart307 = {
   "type": "object",
-  "properties": schemaPart300,
+  "properties": schemaPart303,
   "required": schemaPart70,
   "additionalProperties": false
 } as const;
-const schemaPart306 = {
+const schemaPart308 = {
   "type": schemaPart79,
   "targetAccountId": schemaPart108,
   "targetTransactionKind": schemaPart104,
@@ -826,8 +828,8 @@ const schemaPart306 = {
   "setAmountCents": schemaPart161,
   "deleteTransaction": schemaPart29
 } as const;
-const schemaPart307 = { "type": "object", "properties": schemaPart306, "additionalProperties": false } as const;
-const schemaPart308 = {
+const schemaPart309 = { "type": "object", "properties": schemaPart308, "additionalProperties": false } as const;
+const schemaPart310 = {
   "accountId": schemaPart52,
   "accountName": schemaPart26,
   "amountCents": schemaPart161,
@@ -839,17 +841,17 @@ const schemaPart308 = {
   "project": schemaPart26,
   "dimensions": schemaPart164,
   "tags": schemaPart85,
-  "splitAllocations": schemaPart287,
+  "splitAllocations": schemaPart289,
   "taxRate": schemaPart89,
   "taxAmountCents": schemaPart140,
   "taxCodeId": schemaPart63,
   "taxTreatment": schemaPart178,
-  "taxBreakdown": schemaPart281,
+  "taxBreakdown": schemaPart283,
   "quantity": schemaPart80,
   "unitPriceCents": schemaPart140
 } as const;
-const schemaPart309 = { "type": "object", "properties": schemaPart308, "required": schemaPart46 } as const;
-const schemaPart310 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart309 } as const;
+const schemaPart311 = { "type": "object", "properties": schemaPart310, "required": schemaPart46 } as const;
+const schemaPart312 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart311 } as const;
 
 export const COMMAND_SCHEMA_PARTS = {
   part0: schemaPart0,
@@ -1163,4 +1165,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part308: schemaPart308,
   part309: schemaPart309,
   part310: schemaPart310,
+  part311: schemaPart311,
+  part312: schemaPart312,
 } as const;

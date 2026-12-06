@@ -39,11 +39,11 @@ export interface ConsignmentRow {
   measurementUnit?: string;
 }
 
-export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = [
+export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = /* @__PURE__ */ (() => [
   { value: '', label: 'Not consignment', description: 'Ordinary stock of this business.' },
   { value: 'from-supplier', label: 'Held from a supplier', description: 'The supplier still owns it; it sits here until it sells.' },
   { value: 'at-customer', label: 'Ours, held elsewhere', description: 'Our stock is at a customer, showroom or repair shop.' },
-];
+])();
 
 /** The direction of an item's mark, or undefined when it is ordinary stock. */
 export function consignmentKind(item: { consignment?: string } | null | undefined): ConsignmentKind | undefined {
@@ -114,7 +114,7 @@ export function consignmentCsvRows(items: ConsignmentItem[], currency?: string):
   ]);
 }
 
-export const CONSIGNMENT_CSV_HEADERS = ['Item', 'SKU', 'Direction', 'Quantity', 'Unit', 'Unit cost', 'Value'];
+export const CONSIGNMENT_CSV_HEADERS = /* @__PURE__ */ (() => ['Item', 'SKU', 'Direction', 'Quantity', 'Unit', 'Unit cost', 'Value'])();
 
 /* -------------------------------------------------------------------------- */
 /* BF-05 phase 1: Consignee locations (ours held at a customer)               */

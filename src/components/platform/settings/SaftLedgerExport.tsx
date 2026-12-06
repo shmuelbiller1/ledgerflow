@@ -16,6 +16,17 @@ import type { ChartAccount, Customer, Transaction, Vendor } from '../../../types
 import { BRAND } from '../../../config/brand';
 import { readVerifiedBackup, saveBlob, useServerExport } from '../../../hooks/useServerExport';
 
+function readBooksCountry(ws: Record<string, unknown> | null | undefined): string {
+  if (!ws || typeof ws !== 'object') return '';
+  const taxProfiles = ws.taxProfiles as { books?: { place?: { country?: unknown } } } | undefined;
+  const fromProfile = typeof taxProfiles?.books?.place?.country === 'string'
+    ? taxProfiles.books.place.country.trim().toUpperCase()
+    : '';
+  if (/^[A-Z]{2}$/.test(fromProfile)) return fromProfile;
+  const fromTop = typeof ws.country === 'string' ? ws.country.trim().toUpperCase() : '';
+  return /^[A-Z]{2}$/.test(fromTop) ? fromTop : '';
+}
+
 export default function SaftLedgerExport() {
   const scope = useAuthStore(s => String(s.user?.uid || 'guest') + ':' + String(s.currentWorkspaceId || 'none'));
   return <SaftLedgerExportBody key={scope} />;
@@ -31,6 +42,7 @@ function SaftLedgerExportBody() {
   const [error, setError] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [countryOverride, setCountryOverride] = useState(() => readBooksCountry(workspace as unknown as Record<string, unknown>));
   const [lastSkipped, setLastSkipped] = useState<SaftSkippedItem[]>([]);
   const allowed = !isGuest && (role === 'owner' || role === 'accountant') && Boolean(uid && workspaceId);
   const failure = 'The server export failed. No incomplete SAF-T XML file was downloaded.';
@@ -51,6 +63,14 @@ function SaftLedgerExportBody() {
         : undefined;
       const wsRecord = (source.workspace && typeof source.workspace === 'object' ? source.workspace : {}) as Record<string, unknown>;
       const currency = String(wsRecord.currency || metaCurrency || workspace?.currency || '').trim();
+      const resolvedCountry = (
+        readBooksCountry(wsRecord) ||
+        countryOverride.trim().toUpperCase() ||
+        readBooksCountry(workspace as unknown as Record<string, unknown>)
+      );
+      if (!/^[A-Z]{2}$/.test(resolvedCountry)) {
+        throw new Error('Set the books country in Settings → Tax Profiles or enter a 2-letter ISO country code before exporting SAF-T XML.');
+      }
 
       const today = getLocalDateISO();
       const result = buildSaftLedgerExport({
@@ -59,7 +79,8 @@ function SaftLedgerExportBody() {
           name: String(wsRecord.name || workspace?.name || selectedId),
           currency,
           taxId: typeof wsRecord.taxId === 'string' ? wsRecord.taxId : undefined,
-          country: typeof wsRecord.country === 'string' ? wsRecord.country : undefined,
+          country: resolvedCountry,
+          taxProfiles: wsRecord.taxProfiles as { books?: { place?: { country?: string } } } | undefined,
         },
         accounts: collections.accounts as ChartAccount[] | undefined,
         customers: collections.customers as Customer[] | undefined,
@@ -112,6 +133,18 @@ function SaftLedgerExportBody() {
             value={toDate}
             onChange={e => setToDate(e.target.value)}
             className="min-h-9 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-[var(--text)]"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          Country (ISO-2)
+          <input
+            type="text"
+            maxLength={2}
+            aria-label="SAF-T country code"
+            placeholder="e.g. IL, US"
+            value={countryOverride}
+            onChange={e => setCountryOverride(e.target.value.toUpperCase())}
+            className="min-h-9 w-24 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 uppercase text-[var(--text)]"
           />
         </label>
       </div>
