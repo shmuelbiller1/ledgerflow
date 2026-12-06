@@ -37,7 +37,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
-import { plLabelFilterFromParams } from '../../lib/labelBreakdown';
+import { plLabelFilterFromParams, withPlLabelParams } from '../../lib/labelBreakdown';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -65,6 +65,15 @@ interface ProfitAndLossViewProps {
   compareEndDate?: string;
 }
 
+/** Writes the P&L's label filter into the address (or removes it), keeping every other parameter. */
+function replacePlLabelParams(filter: { dimensionId: string; value: string } | null): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  const query = withPlLabelParams(url.searchParams, filter).toString();
+  const next = `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
+  if (next !== `${url.pathname}${url.search}${url.hash}`) window.history.replaceState(window.history.state, '', next);
+}
+
 const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDate, compareStartDate, compareEndDate }) => {
   const reportText = useReportText();
   // A-235: the P&L reads the entries and the chart of accounts
@@ -79,6 +88,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [labelDimension, setLabelDimension] = useState(linkedLabel?.dimensionId || '');
   const [labelValue, setLabelValue] = useState(linkedLabel?.value || '');
   const labelFilter = useMemo(() => (labelDimension && labelValue.trim() ? { dimensionId: labelDimension, value: labelValue.trim() } : null), [labelDimension, labelValue]);
+  // the address follows the filter, so a reload or a shared link shows the statement on screen (Codex on #1170); the
+  // keys go when the P&L closes, as a filter set here never outlived the page before
+  useEffect(() => { replacePlLabelParams(labelFilter); }, [labelFilter]);
+  useEffect(() => () => replacePlLabelParams(null), []);
   // the workspace's own label kinds (Property, Region…) beside the four built in, and a linked kind that is neither,
   // so the selector always names the filter that is applied (Codex on #1170: a Property link showed "All")
   const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);

@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { profitByLabel } from '../server/reports/byLabel';
-import { labelBreakdownRows, plLabelFilterFromParams, plLabelLink } from '../lib/labelBreakdown';
+import { labelBreakdownRows, plLabelFilterFromParams, plLabelLink, withPlLabelParams } from '../lib/labelBreakdown';
 import LabelProfitReportView from '../components/reporting/LabelProfitReportView';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -144,6 +144,38 @@ describe('D-56 the P&L opens filtered from the link', () => {
     const has = (text: string) => view.queryAllByText(moneyMatcher(text)).length > 0;
     await waitFor(() => assert.ok(has(expectedMoney(55000)), 'P6 net 550.00'));
     assert.ok(!has(expectedMoney(253500)), 'not the whole month');
+  });
+
+  // Codex on #1170: after a link opens the P&L, the address follows the filter, so a reload or a shared link shows the
+  // statement on screen and never brings back the link's old value
+  test('the address follows the label filter, keeps the report and its dates, and drops the keys when the P&L closes', () => {
+    stubFetch(404);
+    useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] });
+    useLedgerStore.setState({ accounts, transactions, journalEntries: [], isDataTruncated: false } as never);
+    window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'location', value: 'Haifa' }, '2026-03-01', '2026-03-31')}`);
+    const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+    const address = () => new URLSearchParams(window.location.search);
+    assert.deepEqual([address().get('plLabel'), address().get('plLabelValue')], ['location', 'Haifa']);
+    fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Tel Aviv' } });
+    assert.deepEqual([address().get('plLabel'), address().get('plLabelValue')], ['location', 'Tel Aviv']);
+    assert.deepEqual(plLabelFilterFromParams(address()), { dimensionId: 'location', value: 'Tel Aviv' }, 'a reload opens Tel Aviv');
+    fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
+    assert.deepEqual([address().has('plLabel'), address().has('plLabelValue')], [false, false], 'All: no label in the address');
+    assert.equal(address().get('report'), 'pnl', 'the report stays');
+    assert.equal(window.location.hash, '#reports');
+    fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
+    fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Haifa' } });
+    assert.equal(address().get('plLabelValue'), 'Haifa');
+    view.unmount();
+    assert.equal(address().has('plLabel'), false, 'closing the P&L takes its filter out of the address');
+    assert.equal(address().get('report'), 'pnl');
+  });
+
+  test('withPlLabelParams sets both keys or removes both, and keeps the rest', () => {
+    const start = new URLSearchParams('report=pnl&start=2026-03-01&plLabel=location&plLabelValue=Haifa');
+    assert.equal(withPlLabelParams(start, { dimensionId: 'property', value: 'P6' }).toString(), 'report=pnl&start=2026-03-01&plLabel=property&plLabelValue=P6');
+    assert.equal(withPlLabelParams(start, null).toString(), 'report=pnl&start=2026-03-01');
+    assert.equal(start.get('plLabelValue'), 'Haifa', 'the input is not changed');
   });
 });
 

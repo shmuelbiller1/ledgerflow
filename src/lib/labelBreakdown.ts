@@ -49,6 +49,22 @@ export function plLabelLink(filter: { dimensionId: string; value: string }, star
   return `?${params.toString()}#reports`;
 }
 
+/**
+ * The same address with the P&L's label filter as it is now: both keys set, or both removed when no filter applies.
+ * Every other parameter (the report, its dates) is kept. Codex on #1170: a link's filter must not outlive the filter.
+ */
+export function withPlLabelParams(params: URLSearchParams, filter: { dimensionId: string; value: string } | null): URLSearchParams {
+  const next = new URLSearchParams(params);
+  if (filter) {
+    next.set(PL_LABEL_PARAM, filter.dimensionId);
+    next.set(PL_LABEL_VALUE_PARAM, filter.value);
+  } else {
+    next.delete(PL_LABEL_PARAM);
+    next.delete(PL_LABEL_VALUE_PARAM);
+  }
+  return next;
+}
+
 /** The label filter a link asked the P&L for, or null (only on a P&L link, and only with both parts). */
 export function plLabelFilterFromParams(params: URLSearchParams): { dimensionId: string; value: string } | null {
   if (params.get('report') !== 'pnl') return null;
