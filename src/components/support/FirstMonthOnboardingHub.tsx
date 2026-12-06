@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Mail } from 'lucide-react';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import {
   evaluateFirstMonthChecklist,
@@ -13,39 +11,28 @@ import {
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 
 export default function FirstMonthOnboardingHub() {
-  useLedgerCollections('invoices', 'bills', 'bankLines', 'taxRates', 'reconciliations');
+  const uid = useAuthStore(s => s.user?.uid);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  return <FirstMonthOnboardingContent key={JSON.stringify([uid, workspaceId])} />;
+}
+
+function FirstMonthOnboardingContent() {
   const user = useAuthStore(s => s.user);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
 
-  const accounts = useLedgerStore(s => s.accounts);
-  const transactions = useLedgerStore(s => s.transactions);
-  const invoices = useLedgerStore(s => s.invoices);
-  const bankLines = useLedgerStore(s => s.bankLines);
-  const reconciliations = useLedgerStore(s => s.reconciliations);
-  const taxRates = useLedgerStore(s => s.taxRates);
-
   const [language, setLanguage] = useState<'en' | 'he'>('en');
-  const [manual, setManual] = useState(() =>
-    loadFirstMonthManualState(user?.uid, currentWorkspaceId),
-  );
+  const [manual, setManual] = useState(() => loadFirstMonthManualState(user?.uid, currentWorkspaceId));
+  const [storageError, setStorageError] = useState(false);
   const [selectedDay, setSelectedDay] = useState<OnboardingEmailDay>(1);
 
-  const evaluation = useMemo(
-    () =>
-      evaluateFirstMonthChecklist(
-        {
-          hasBankActivity: bankLines.length > 0,
-          hasOpeningBalance: accounts.length >= 2 && transactions.length > 0,
-          hasIssuedInvoice: invoices.some(inv => inv.status !== 'draft' && inv.status !== 'void'),
-          hasReconciledStatement: reconciliations.length > 0,
-          hasTaxSetupOrReturn: taxRates.length > 0,
-        },
-        manual,
-      ),
-    [bankLines.length, accounts.length, transactions.length, invoices, reconciliations.length, taxRates.length, manual],
-  );
+  // A generic transaction, tax rate, or reconciliation record does not prove the corresponding
+  // milestone was completed. The person marks each step; the loaded browser cache is not evidence.
+  const evaluation = useMemo(() => evaluateFirstMonthChecklist({
+    hasBankActivity: false, hasOpeningBalance: false, hasIssuedInvoice: false,
+    hasReconciledStatement: false, hasTaxSetupOrReturn: false,
+  }, manual), [manual]);
 
   const emails = useMemo(
     () =>
@@ -60,8 +47,13 @@ export default function FirstMonthOnboardingHub() {
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];
 
   const handleToggleManual = (stepId: FirstMonthStepId, currentlyManual: boolean) => {
-    const next = saveFirstMonthStep(user?.uid, currentWorkspaceId, stepId, !currentlyManual);
-    setManual(next);
+    try {
+      const next = saveFirstMonthStep(user?.uid, currentWorkspaceId, stepId, !currentlyManual);
+      setManual(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   };
 
   return (
@@ -77,8 +69,8 @@ export default function FirstMonthOnboardingHub() {
             </h3>
             <p className="text-sm text-[var(--muted)] mt-0.5">
               {language === 'he'
-                ? `${evaluation.completedCount} מתוך ${evaluation.totalCount} שלבים הושלמו בספרים אלה`
-                : `${evaluation.completedCount} of ${evaluation.totalCount} first-month milestones completed`}
+                ? `${evaluation.completedCount} מתוך ${evaluation.totalCount} שלבים סומנו כהושלמו`
+                : `${evaluation.completedCount} of ${evaluation.totalCount} first-month milestones marked complete`}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label="First month checklist language">
@@ -101,6 +93,10 @@ export default function FirstMonthOnboardingHub() {
           </div>
         </div>
 
+        <p className="text-sm text-[var(--muted)]">{language === 'he'
+          ? 'סמנו את השלבים בעצמכם לאחר השלמתם. ההתקדמות נשמרת בדפדפן זה עבור המשתמש והספרים האלה ואינה מאומתת אוטומטית.'
+          : 'Mark steps yourself after completing them. Progress is saved in this browser for this user and workspace; it is not verified automatically.'}</p>
+        {storageError && <p role="alert">{language === 'he' ? 'לא ניתן לשמור את ההתקדמות בדפדפן זה.' : 'Progress could not be saved in this browser.'}</p>}
         <ol className="divide-y divide-[var(--line)]">
           {evaluation.steps.map(step => (
             <li key={step.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">
