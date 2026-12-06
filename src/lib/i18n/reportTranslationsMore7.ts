@@ -85,4 +85,10 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.tax-chart-state-none', en: '{country}, no state', he: '{country}, ללא מדינה' },
   { key: 'r.tax-chart-withholding-title', en: 'Tax withheld by month', he: 'ניכוי במקור לפי חודש' },
   { key: 'r.tax-chart-withholding-incomplete', en: 'Some vendor payments in the last 12 months could not be read, so they are not counted by month.', he: 'חלק מהתשלומים לספקים ב-12 החודשים האחרונים לא נקראו, ולכן אינם נספרים לפי חודש.' },
+  { key: 'r.cash-runway-title', en: 'Cash runway', he: 'לכמה זמן יספיק המזומן' },
+  { key: 'r.cash-runway-series', en: 'Projected cash', he: 'מזומן צפוי' },
+  { key: 'r.cash-runway-empty', en: 'Needs a cash balance and some spending in the period to project the runway.', he: 'כדי לחשב לכמה זמן יספיק המזומן צריך יתרת מזומנים וגם הוצאות בתקופה.' },
+  { key: 'r.cash-runway-runs-out', en: 'At {burn} a month, the {cash} in the bank runs out in {month}.', he: 'בקצב של {burn} לחודש, ה-{cash} שבבנק ייגמרו ב{month}.' },
+  { key: 'r.cash-runway-lasts', en: 'At {burn} a month, the {cash} in the bank lasts more than {months} months.', he: 'בקצב של {burn} לחודש, ה-{cash} שבבנק יספיקו ליותר מ-{months} חודשים.' },
+  { key: 'r.cash-runway-assumes', en: 'It assumes spending stays at the average and no money comes in.', he: 'החישוב מניח שההוצאות יישארו בממוצע ושלא ייכנס כסף.' },
 ];

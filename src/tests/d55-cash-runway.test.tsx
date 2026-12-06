@@ -16,6 +16,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { cashRunwayProjection, RUNWAY_MAX_MONTHS } from '../lib/cashRunway';
 import CashRunwayChart from '../components/charts/CashRunwayChart';
+import { useUIStore } from '../stores/useUIStore';
 
 globalThis.ResizeObserver = window.ResizeObserver; // recharts measures its box
 afterEach(cleanup);
@@ -53,10 +54,23 @@ describe('D-55 the runway projection', () => {
 describe('D-55 on the charts dashboard', () => {
   test('the chart lists the months and says when the cash runs out, in dollars', () => {
     render(<CashRunwayChart totalCashCents={1000000} avgBurnCents={300000} startMonth="2026-12" currency="USD" />);
-    assert.equal(screen.getByTestId('cash-runway-summary').textContent, 'At $3,000.00 a month, the $10,000.00 in the bank runs out in 2027-04. It assumes spending stays at the average and no money comes in.');
+    assert.equal(screen.getByTestId('cash-runway-summary').textContent, 'At $3,000.00 a month, the $10,000.00 in the bank runs out in April 2027. It assumes spending stays at the average and no money comes in.');
     const chart = screen.getByRole('region', { name: 'Cash runway' });
     fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     for (const text of ['2026-12', '$10,000.00', '2027-03', '$1,000.00', '2027-04', '-$2,000.00']) assert.ok(chart.textContent?.includes(text), text);
+  });
+  test('Hebrew, in yen: the title, the series, the month and the sentence follow the language (CodeRabbit on #1170)', () => {
+    // by hand: ¥1,000,000 − 4 × ¥300,000 = −¥200,000, so the cash runs out in the fourth month after December 2026
+    useUIStore.setState({ language: 'he' });
+    try {
+      render(<CashRunwayChart totalCashCents={1000000} avgBurnCents={300000} startMonth="2026-12" currency="JPY" />);
+      const summary = screen.getByTestId('cash-runway-summary').textContent || '';
+      assert.match(summary, /^בקצב של .*300,000 לחודש, ה-.*1,000,000 שבבנק ייגמרו באפריל 2027\. החישוב מניח/);
+      assert.ok(summary.includes('¥') || summary.includes('JP¥') || summary.includes('￥'), summary);
+      assert.ok(screen.getByRole('region', { name: 'לכמה זמן יספיק המזומן' }));
+    } finally {
+      useUIStore.setState({ language: 'en' });
+    }
   });
   test('no spending: it says what it needs instead of drawing a flat line', () => {
     render(<CashRunwayChart totalCashCents={1000000} avgBurnCents={0} startMonth="2026-12" currency="USD" />);
