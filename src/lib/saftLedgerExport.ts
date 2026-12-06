@@ -9,9 +9,10 @@
  * formatted with `minorToMajor(minor, currency)` (0 decimals for JPY, 2 for USD/ILS/EUR, 3 for KWD).
  * Never hardcodes `/ 100`, `.toFixed(2)`, or `|| 'USD'`.
  */
+import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Transaction, TransactionLine, Vendor } from '../types';
 import { currencyDigits } from './currencyMinorUnits';
-import { isPostable } from './txFilters';
+import { isPostable, lineAmount } from './txFilters';
 
 /** Exact integer string formatting of minor units using `currencyDigits(currency)` (0 for JPY, 2 for USD, 3 for KWD). */
 export function formatMinorFixed(minorUnits: number, currency: string): string {
@@ -103,18 +104,27 @@ function unescapeXml(value: string): string {
     .replace(/&amp;/g, '&');
 }
 
-/** Extract integer debit & credit minor units from a LedgerFlow TransactionLine. */
-function lineDebitCreditMinor(line: TransactionLine): { debitMinor: number; creditMinor: number } {
+/** Extract integer home-currency debit & credit minor units from a TransactionLine. */
+function lineDebitCreditMinor(
+  line: TransactionLine,
+  tx: Transaction,
+  homeCurrency: string,
+): { debitMinor: number; creditMinor: number } {
+  if (Number.isInteger(line.baseAmountCents) || (typeof line.amountCents === 'number' && line.amountCents !== 0)) {
+    const homeSigned = lineAmount(line, tx, homeCurrency);
+    const legacySide = (line as { type?: string }).type;
+    if (legacySide === 'debit') return { debitMinor: Math.abs(homeSigned), creditMinor: 0 };
+    if (legacySide === 'credit') return { debitMinor: 0, creditMinor: Math.abs(homeSigned) };
+    return homeSigned >= 0 ? { debitMinor: homeSigned, creditMinor: 0 } : { debitMinor: 0, creditMinor: -homeSigned };
+  }
   const explicitDebit = Math.round(Number(line.debitCents) || 0);
   const explicitCredit = Math.round(Number(line.creditCents) || 0);
   if (explicitDebit > 0 || explicitCredit > 0) {
-    return { debitMinor: Math.max(0, explicitDebit), creditMinor: Math.max(0, explicitCredit) };
+    const netForeign = Math.max(0, explicitDebit) - Math.max(0, explicitCredit);
+    const homeSigned = lineAmount({ ...line, amountCents: netForeign }, tx, homeCurrency);
+    return homeSigned >= 0 ? { debitMinor: homeSigned, creditMinor: 0 } : { debitMinor: 0, creditMinor: -homeSigned };
   }
-  const raw = Math.round(Number(line.amountCents) || 0);
-  const legacySide = (line as { type?: string }).type;
-  if (legacySide === 'debit') return { debitMinor: Math.abs(raw), creditMinor: 0 };
-  if (legacySide === 'credit') return { debitMinor: 0, creditMinor: Math.abs(raw) };
-  return raw >= 0 ? { debitMinor: raw, creditMinor: 0 } : { debitMinor: 0, creditMinor: -raw };
+  return { debitMinor: 0, creditMinor: 0 };
 }
 
 function saftAccountType(type: string | undefined): string {
@@ -174,7 +184,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     allPostable.push(tx);
   }
 
-  const sortedDates = allPostable.map(t => String(t.date).slice(0, 10)).sort();
+  const sortedDates = allPostable.map(t => String(t.date).slice(0, 10)).sort((a, b) => a.localeCompare(b));
   const createdDate = input.createdDate && ISO_DATE.test(input.createdDate)
     ? input.createdDate
     : sortedDates[sortedDates.length - 1] || '2026-01-01';
@@ -280,7 +290,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     const preparedLines: PreparedLine[] = [];
 
     for (const [idx, line] of rawLines.entries()) {
-      const { debitMinor, creditMinor } = lineDebitCreditMinor(line);
+      const { debitMinor, creditMinor } = lineDebitCreditMinor(line, tx, rawCurrency);
       if (debitMinor === 0 && creditMinor === 0) continue;
       if (!line.accountId) {
         throw new Error(`Transaction "${tx.id}" line ${idx + 1} has no accountId.`);
@@ -358,8 +368,8 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     '    <AuditFileVersion>2.00</AuditFileVersion>',
     `    <AuditFileCountry>${escapeXml(country)}</AuditFileCountry>`,
     `    <AuditFileDateCreated>${escapeXml(createdDate)}</AuditFileDateCreated>`,
-    '    <SoftwareCompanyName>LedgerFlow</SoftwareCompanyName>',
-    '    <SoftwareID>LedgerFlow General Ledger</SoftwareID>',
+    `    <SoftwareCompanyName>${escapeXml(BRAND.name)}</SoftwareCompanyName>`,
+    `    <SoftwareID>${escapeXml(BRAND.name)} General Ledger</SoftwareID>`,
     '    <SoftwareVersion>1.0</SoftwareVersion>',
     '    <Company>',
     `      <RegistrationNumber>${escapeXml(registrationNo)}</RegistrationNumber>`,
@@ -491,34 +501,79 @@ interface XmlNode {
   text: string;
 }
 
-/** Lightweight strict XML tree parser so SAF-T schema validation runs identically in Node and browser runtimes. */
+const isXmlNameStart = (code: number) =>
+  (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 58;
+const isXmlNameChar = (code: number) =>
+  isXmlNameStart(code) || (code >= 48 && code <= 57) || code === 45 || code === 46;
+const isXmlSpace = (code: number) => code === 32 || code === 9 || code === 10 || code === 13;
+
+function parseXmlAttributes(raw: string): { attrs?: Record<string, string>; error?: string } {
+  const attrs: Record<string, string> = {};
+  let i = 0;
+  const n = raw.length;
+  while (i < n) {
+    while (i < n && isXmlSpace(raw.charCodeAt(i))) i++;
+    if (i >= n) break;
+    if (!isXmlNameStart(raw.charCodeAt(i))) {
+      return { error: `Unexpected attribute character "${raw[i]}"` };
+    }
+    const nameStart = i;
+    i++;
+    while (i < n && isXmlNameChar(raw.charCodeAt(i))) i++;
+    const attrName = raw.slice(nameStart, i);
+    while (i < n && isXmlSpace(raw.charCodeAt(i))) i++;
+    if (raw[i] !== '=') return { error: `Expected "=" after attribute "${attrName}"` };
+    i++;
+    while (i < n && isXmlSpace(raw.charCodeAt(i))) i++;
+    if (raw[i] !== '"') return { error: `Expected quoted value for attribute "${attrName}"` };
+    i++;
+    const valEnd = raw.indexOf('"', i);
+    if (valEnd === -1) return { error: `Unclosed quote in attribute "${attrName}"` };
+    attrs[attrName] = unescapeXml(raw.slice(i, valEnd));
+    i = valEnd + 1;
+  }
+  return { attrs };
+}
+
+/** Linear-time O(n) strict XML tree parser (no backtracking regexes) for Node and browser runtimes. */
 function parseStrictXml(xml: string): { root?: XmlNode; error?: string } {
   const trimmed = xml.trim();
   if (!trimmed.startsWith('<?xml ')) {
     return { error: 'Missing <?xml version="1.0" encoding="UTF-8"?> declaration' };
   }
-  const body = trimmed.replace(/^<\?xml[^?]*\?>\s*/, '');
-  const tokenRe = /<(\/?)([A-Za-z_][A-Za-z0-9_.:-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  const declEnd = trimmed.indexOf('?>');
+  if (declEnd === -1) {
+    return { error: 'Unclosed <?xml ...?> declaration' };
+  }
+  const body = trimmed.slice(declEnd + 2).trim();
   const stack: XmlNode[] = [];
   let root: XmlNode | undefined;
   let cursor = 0;
 
-  for (const m of body.matchAll(tokenRe)) {
-    if (m.index !== cursor) {
-      return { error: `Unexpected XML syntax at offset ${cursor}` };
+  while (cursor < body.length) {
+    const lt = body.indexOf('<', cursor);
+    if (lt === -1) {
+      const trailing = body.slice(cursor);
+      if (trailing.trim()) {
+        if (stack.length === 0) return { error: 'Unexpected text outside root element' };
+        stack[stack.length - 1].text += unescapeXml(trailing);
+      }
+      break;
     }
-    cursor += m[0].length;
-    if (m[5] !== undefined) {
-      if (stack.length > 0) stack[stack.length - 1].text += unescapeXml(m[5]);
-      else if (m[5].trim()) return { error: 'Unexpected text outside root element' };
-      continue;
+    if (lt > cursor) {
+      const chunk = body.slice(cursor, lt);
+      if (stack.length > 0) stack[stack.length - 1].text += unescapeXml(chunk);
+      else if (chunk.trim()) return { error: 'Unexpected text outside root element' };
     }
-    const closing = m[1] === '/';
-    const tag = m[2];
-    const attrText = m[3] || '';
-    const selfClosing = m[4] === '/';
+    const gt = body.indexOf('>', lt + 1);
+    if (gt === -1) {
+      return { error: `Unclosed XML tag at offset ${lt}` };
+    }
+    const inner = body.slice(lt + 1, gt);
+    cursor = gt + 1;
 
-    if (closing) {
+    if (inner.startsWith('/')) {
+      const tag = inner.slice(1).trim();
       const top = stack.pop();
       if (!top || top.tag !== tag) {
         return { error: `Mismatched closing tag </${tag}> (expected </${top?.tag || 'none'}>)` };
@@ -526,11 +581,24 @@ function parseStrictXml(xml: string): { root?: XmlNode; error?: string } {
       continue;
     }
 
-    const attrs: Record<string, string> = {};
-    for (const am of attrText.matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)="([^"]*)"/g)) {
-      attrs[am[1]] = unescapeXml(am[2]);
+    const selfClosing = inner.endsWith('/');
+    const tagContent = selfClosing ? inner.slice(0, -1) : inner;
+    if (!tagContent.length || !isXmlNameStart(tagContent.charCodeAt(0))) {
+      return { error: `Invalid XML tag syntax at offset ${lt}` };
     }
-    const node: XmlNode = { tag, attrs, children: [], text: '' };
+    let nameEnd = 1;
+    while (nameEnd < tagContent.length && isXmlNameChar(tagContent.charCodeAt(nameEnd))) nameEnd++;
+    const tag = tagContent.slice(0, nameEnd);
+    const attrSlice = tagContent.slice(nameEnd);
+    if (attrSlice.length > 0 && !isXmlSpace(attrSlice.charCodeAt(0))) {
+      return { error: `Unexpected character in tag <${tag}>` };
+    }
+    const parsedAttrs = parseXmlAttributes(attrSlice);
+    if (parsedAttrs.error || !parsedAttrs.attrs) {
+      return { error: parsedAttrs.error || `Invalid attributes on <${tag}>` };
+    }
+
+    const node: XmlNode = { tag, attrs: parsedAttrs.attrs, children: [], text: '' };
     if (stack.length === 0) {
       if (root) return { error: 'Multiple root elements in XML' };
       root = node;
@@ -540,7 +608,6 @@ function parseStrictXml(xml: string): { root?: XmlNode; error?: string } {
     if (!selfClosing) stack.push(node);
   }
 
-  if (cursor !== body.length) return { error: 'Trailing unparsed XML content' };
   if (stack.length > 0) return { error: `Unclosed XML element <${stack[stack.length - 1].tag}>` };
   if (!root) return { error: 'Empty XML document' };
   return { root };

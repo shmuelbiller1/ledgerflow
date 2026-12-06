@@ -147,7 +147,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
         dimensionId: node.dimensionId,
         nodeId: node.id,
         current,
-        nextConsignment: node.consignment,
+        nextConsignment: node.consignment ?? null,
         nextStatus: node.status,
       });
       const { updatedAt: _sentAt, ...rest } = node;
@@ -366,10 +366,32 @@ export const dimensionNodesCommand: CommandDefinition<typeof dimensionNodesInput
   input: dimensionNodesInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodesInput) {
-    const now = new Date().toISOString();
+    // Deduplicate by (dimensionId, id) keeping the last entry so read-before-write validation
+    // sees the exact final state `tx.set` will persist for each row.
+    const finalByRowId = new Map<string, z.output<typeof nodeSchema>>();
     for (const node of input.nodes) {
+      finalByRowId.set(nodeRowId(ctx.workspaceId, node.dimensionId, node.id), node);
+    }
+    const entries = [...finalByRowId.entries()];
+    const existingSnaps = await Promise.all(
+      entries.map(([rowId]) => tx.get(ctx.db.collection('dimensionNodes').doc(rowId))),
+    );
+    for (let i = 0; i < entries.length; i++) {
+      const [, node] = entries[i];
+      const current = existingSnaps[i].data();
+      assertNodeMayBeSaved(current, ctx.workspaceId);
+      await assertConsigneeRules(ctx, tx, {
+        dimensionId: node.dimensionId,
+        nodeId: node.id,
+        current,
+        nextConsignment: node.consignment ?? null,
+        nextStatus: node.status,
+      });
+    }
+    const now = new Date().toISOString();
+    for (const [rowId, node] of entries) {
       const { updatedAt: _sentAt, ...rest } = node;
-      tx.set(ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, node.dimensionId, node.id)), {
+      tx.set(ctx.db.collection('dimensionNodes').doc(rowId), {
         ...rest,
         workspaceId: ctx.workspaceId,
         updatedAt: now,

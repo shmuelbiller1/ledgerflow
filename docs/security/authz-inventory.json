@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "43a67c949a1c2c73524d623cae29a32be07cdb8e",
+  "sourceRevision": "773162a4be4b79294490a3a96915b5f9c559835b",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -17307,7 +17307,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
+      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17340,7 +17340,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
+      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17374,7 +17374,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
+      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17408,7 +17408,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "95b689a55bba56ab845acfab70353c5fc5e31c3432eca7382cb4befcf9e3e63a",
+      "fingerprint": "9948888fda9c97388afef855bc2bfce05c4fc7c5ce644a2e480280a71e955ae6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -34508,9 +34508,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 155,
+      "line": 169,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "33b17e3184fe713c5603fd5f386c428016f8ca680e34834334480053aefb55e5",
+      "fingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

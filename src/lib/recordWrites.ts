@@ -283,8 +283,8 @@ export async function saveDimensionNodes<T extends { id: string; dimensionId: st
   // the screen's nodes came out of the collection, so they carry `workspaceId` and whatever else was stored: the
   // command's allowlist is what a value *is*, and the rest is the row's own bookkeeping
   const value = (node: Record<string, unknown>) => {
-    const { id, dimensionId, description, aliases, status, parentId, createdAt } = node;
-    return { id, dimensionId, description, aliases, status, parentId, createdAt };
+    const { id, dimensionId, description, aliases, status, parentId, consignment, createdAt } = node;
+    return { id, dimensionId, description, aliases, status, parentId, consignment, createdAt };
   };
   for (let i = 0; i < nodes.length; i += 450) {
     await runNamedCommand('workspace.dimensionnodes', { nodes: nodes.slice(i, i + 450).map(node => value(node as unknown as Record<string, unknown>)) }, { workspaceId });

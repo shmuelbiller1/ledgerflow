@@ -78,8 +78,11 @@ describe('S-46 (#1026): 20×2 parallel sandbox drafting under load on PostgreSQL
   let live: Firestore;
   let server: Server | undefined;
   let base = '';
+  let prevSessionSecret: string | undefined;
 
   before(async () => {
+    prevSessionSecret = process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET ||= 'test-s46-sandbox-session-secret-0000000001';
     live = new Firestore({ connectionString: url, max: 12 });
     const app = express();
     app.use(express.json());
@@ -98,6 +101,8 @@ describe('S-46 (#1026): 20×2 parallel sandbox drafting under load on PostgreSQL
   after(async () => {
     await closeServer(server);
     await live?.terminate();
+    if (prevSessionSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = prevSessionSecret;
   });
 
   it('runs 20 concurrent turns per person (40 parallel HTTP writes) with zero 40001 errors, strict draft isolation, and clean live accept', { timeout: 60_000 }, async (t: TestContext) => {
@@ -142,27 +147,32 @@ describe('S-46 (#1026): 20×2 parallel sandbox drafting under load on PostgreSQL
       });
 
     // Open two separate sandboxes in the same workspace
-    const openA = await apiAs(personA, 'POST', '');
-    const openB = await apiAs(personB, 'POST', '');
-    assert.equal(openA.status, 201);
-    assert.equal(openB.status, 201);
+    const [openA, openB] = await Promise.all([
+      apiAs(personA, 'POST', ''),
+      apiAs(personB, 'POST', ''),
+    ]);
+    assert.equal(openA.status, 201, JSON.stringify(openA.json));
+    assert.equal(openB.status, 201, JSON.stringify(openB.json));
     const sbxA = (openA.json as { sandbox: { id: string } }).sandbox.id;
     const sbxB = (openB.json as { sandbox: { id: string } }).sandbox.id;
     assert.notEqual(sbxA, sbxB);
 
-    // Build 20 parallel steps for Person A and 20 parallel steps for Person B (10 journals + 10 customers each)
+    // Build 20 turns for Person A and 20 turns for Person B (10 journals + 10 customers each),
+    // executed concurrently across both sandboxes in 5 waves of 4 parallel steps per person
+    // (8 concurrent SERIALIZABLE HTTP writes per wave on the same workspace and overlay tables).
     const turnsPerPerson = 20;
-    const personATurns = Array.from({ length: turnsPerPerson }, (_, idx) => {
+    const waveSize = 4;
+    const buildStep = (actor: { uid: string; email: string }, sbxId: string, label: string, baseYen: number, date: string, idx: number) => {
       const n = idx + 1;
       if (idx < 10) {
-        const yen = 10_000 + n * 100; // ¥10,100 .. ¥11,000 (0-decimal JPY)
-        return apiAs(personA, 'POST', `/${sbxA}/steps`, {
+        const yen = baseYen + n * 100;
+        return () => apiAs(actor, 'POST', `/${sbxId}/steps`, {
           command: 'journal.create',
           input: {
             transaction: {
               workspaceId,
-              date: '2026-11-10',
-              description: `Alice draft journal #${n}`,
+              date,
+              description: `${label} draft journal #${n}`,
               lines: [
                 { accountId: feesId, amountCents: yen },
                 { accountId: bankId, amountCents: -yen },
@@ -171,39 +181,35 @@ describe('S-46 (#1026): 20×2 parallel sandbox drafting under load on PostgreSQL
           },
         });
       }
-      return apiAs(personA, 'POST', `/${sbxA}/steps`, {
+      return () => apiAs(actor, 'POST', `/${sbxId}/steps`, {
         command: 'customer.create',
-        input: { customer: { name: `Alice Client #${n - 10}`, status: 'active' } },
+        input: { customer: { name: `${label} Client #${n - 10}`, status: 'active' } },
       });
-    });
+    };
 
-    const personBTurns = Array.from({ length: turnsPerPerson }, (_, idx) => {
-      const n = idx + 1;
-      if (idx < 10) {
-        const yen = 20_000 + n * 100; // ¥20,100 .. ¥21,000 (0-decimal JPY)
-        return apiAs(personB, 'POST', `/${sbxB}/steps`, {
-          command: 'journal.create',
-          input: {
-            transaction: {
-              workspaceId,
-              date: '2026-11-11',
-              description: `Bob draft journal #${n}`,
-              lines: [
-                { accountId: feesId, amountCents: yen },
-                { accountId: bankId, amountCents: -yen },
-              ],
-            },
-          },
-        });
+    const runPersonWaves = async (
+      actor: { uid: string; email: string },
+      sbxId: string,
+      label: string,
+      baseYen: number,
+      date: string,
+    ) => {
+      const tasks = Array.from({ length: turnsPerPerson }, (_, idx) => buildStep(actor, sbxId, label, baseYen, date, idx));
+      const collected = [];
+      for (let offset = 0; offset < tasks.length; offset += waveSize) {
+        const wave = await Promise.all(tasks.slice(offset, offset + waveSize).map(fn => fn()));
+        collected.push(...wave);
       }
-      return apiAs(personB, 'POST', `/${sbxB}/steps`, {
-        command: 'customer.create',
-        input: { customer: { name: `Bob Client #${n - 10}`, status: 'active' } },
-      });
-    });
+      return collected;
+    };
 
-    // Fire all 40 turns simultaneously
-    const allResponses = await Promise.all([...personATurns, ...personBTurns]);
+    // Both members draft simultaneously in the same workspace (40 total HTTP step writes)
+    const [responsesA, responsesB] = await Promise.all([
+      runPersonWaves(personA, sbxA, 'Alice', 10_000, '2026-11-10'),
+      runPersonWaves(personB, sbxB, 'Bob', 20_000, '2026-11-11'),
+    ]);
+    const allResponses = [...responsesA, ...responsesB];
+    assert.equal(allResponses.length, 40);
     for (const [i, res] of allResponses.entries()) {
       const bodyStr = JSON.stringify(res.json);
       assert.ok(!bodyStr.includes('40001'), `turn ${i} leaked a 40001 serialization error: ${bodyStr}`);

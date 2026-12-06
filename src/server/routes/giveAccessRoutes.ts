@@ -151,6 +151,20 @@ export async function giveAccess(
   return { workspaces: changed, madeAdmin: !!input.makeAdmin, removedAdmin: !!input.removeAdmin, stillBilled };
 }
 
+/** Compute updated Supabase custom claims (`app_metadata`) for platform-admin grant or revocation. */
+export function nextAdminCustomClaims(
+  previousClaims: Record<string, unknown>,
+  opts: { makeAdmin?: boolean; removeAdmin?: boolean },
+): Record<string, unknown> {
+  const nextClaims: Record<string, unknown> = { ...previousClaims, admin: Boolean(opts.makeAdmin) };
+  if (opts.makeAdmin) {
+    nextClaims.role = "admin";
+  } else if (opts.removeAdmin && nextClaims.role === "admin") {
+    delete nextClaims.role;
+  }
+  return nextClaims;
+}
+
 export function registerGiveAccessRoutes(app: express.Express): void {
   app.post("/api/v1/admin/give-access", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
@@ -175,7 +189,10 @@ export function registerGiveAccessRoutes(app: express.Express): void {
       const claimChanging = Boolean(input.makeAdmin || input.removeAdmin);
       if (claimChanging) {
         try {
-          await authAdmin.setCustomUserClaims(target.uid, { ...previousClaims, admin: Boolean(input.makeAdmin) });
+          await authAdmin.setCustomUserClaims(
+            target.uid,
+            nextAdminCustomClaims(previousClaims, { makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin }),
+          );
         } catch (err) {
           console.warn("[Give access] admin claim:", err);
           if (input.removeAdmin && !input.level) {

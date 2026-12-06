@@ -6,7 +6,7 @@
  * remain at the location. Also keeps legacy item-level marks (`InventoryItem.consignment`) visible
  * until phase 4 retires them. Read-only for postings: nothing here writes to the ledger.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency } from '../../lib/utils';
@@ -18,6 +18,7 @@ import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import {
   CONSIGNEE_LOCATION_CSV_HEADERS,
@@ -48,12 +49,14 @@ export default function ConsignmentStockPanel({
   nodes: propNodes,
   customers: propCustomers,
 }: ConsignmentStockPanelProps) {
+  useLedgerCollections('customers');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const storeNodes = useLedgerStore(s => s.dimensionNodes || []);
   const setStoreNodes = useLedgerStore(s => s.setDimensionNodes);
   const storeCustomers = useLedgerStore(s => s.customers || []);
   const role = useCurrentRole();
   const canEditLocations = Boolean(workspaceId && hasRoleAtLeast(role, 'bookkeeper'));
+  const latestAssignSeq = useRef(0);
 
   const nodes = propNodes ?? storeNodes;
   const customers = propCustomers ?? storeCustomers;
@@ -102,16 +105,20 @@ export default function ConsignmentStockPanel({
 
   const assignConsignee = async (nodeId: string, customerId: string | null) => {
     if (!workspaceId || !nodeId) return;
+    const targetWorkspaceId = workspaceId;
+    const seq = ++latestAssignSeq.current;
     setSavingMark(true);
     try {
       const nextConsignment = customerId ? { kind: 'at-customer' as const, customerId } : null;
       await runNamedCommand(
         'workspace.dimensionnode',
         { dimensionId: 'location', nodeId, fields: { consignment: nextConsignment } },
-        { workspaceId },
+        { workspaceId: targetWorkspaceId },
       );
+      if (seq !== latestAssignSeq.current || useAuthStore.getState().currentWorkspaceId !== targetWorkspaceId) return;
+      const latestNodes = useLedgerStore.getState().dimensionNodes || [];
       setStoreNodes(
-        storeNodes.map(n =>
+        latestNodes.map(n =>
           n.dimensionId === 'location' && n.id === nodeId
             ? { ...n, consignment: nextConsignment }
             : n,
@@ -121,9 +128,10 @@ export default function ConsignmentStockPanel({
       setSelectedLocId('');
       setSelectedCustomerId('');
     } catch (err) {
+      if (seq !== latestAssignSeq.current || useAuthStore.getState().currentWorkspaceId !== targetWorkspaceId) return;
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
-      setSavingMark(false);
+      if (seq === latestAssignSeq.current) setSavingMark(false);
     }
   };
 

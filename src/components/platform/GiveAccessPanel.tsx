@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 
+const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
+
 const LEVELS = [
   { id: 'full', label: 'Full (free, no limits)' },
   { id: 'pro', label: 'Pro plan' },
@@ -20,8 +22,8 @@ interface PlatformAdminRow {
 
 /**
  * ACC-1 & S-27: give a person access by email; every workspace they own changes, each with an audit
- * line. Also lists current platform admins (`GET /api/v1/admin/users?role=admin`) and lets an admin
- * grant or revoke platform-admin rights by email (`POST /api/v1/admin/give-access`), audited strictly.
+ * line. Also lists current platform admins and lets an admin grant or revoke platform-admin rights
+ * by email (`POST /api/v1/admin/give-access`), audited strictly.
  */
 export function GiveAccessPanel() {
   const ids = { email: useId(), level: useId(), admin: useId(), adminsTitle: useId() };
@@ -36,24 +38,33 @@ export function GiveAccessPanel() {
   const [removingEmail, setRemovingEmail] = useState<string | null>(null);
   // the answer shown belongs to the latest press only
   const latestRequest = useRef(0);
+  const latestAdminListSeq = useRef(0);
+  const mountedRef = useRef(true);
 
-  const loadAdmins = useCallback(async () => {
+  const loadAdmins = useCallback(async function fetchPlatformAdmins() {
+    const seq = ++latestAdminListSeq.current;
     try {
-      const res = await fetchWithAuth('/api/v1/admin/users?role=admin');
+      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`);
       const data = await res.json().catch(() => ({}));
-      if (res.ok && Array.isArray(data?.users)) {
+      if (!mountedRef.current || seq !== latestAdminListSeq.current) return;
+      if (!res.ok) throw new Error(data?.message || 'Could not load platform admins');
+      if (Array.isArray(data?.users)) {
         setAdmins(data.users as PlatformAdminRow[]);
       }
-    } catch {
-      // keep existing list if background refresh fails
+    } catch (err) {
+      if (!mountedRef.current || seq !== latestAdminListSeq.current) return;
+      toast.error(err instanceof Error ? err.message : 'Could not load platform admins');
     } finally {
-      setLoadingAdmins(false);
+      if (mountedRef.current && seq === latestAdminListSeq.current) {
+        setLoadingAdmins(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     let active = true;
-    void fetchWithAuth('/api/v1/admin/users?role=admin')
+    void fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`)
       .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
       .then(({ ok, data }) => {
         if (active && ok && Array.isArray(data?.users)) {
@@ -66,6 +77,7 @@ export function GiveAccessPanel() {
       });
     return () => {
       active = false;
+      mountedRef.current = false;
     };
   }, []);
 
@@ -80,7 +92,7 @@ export function GiveAccessPanel() {
         body: JSON.stringify({ email, level, makeAdmin }),
       });
       const data = await res.json().catch(() => ({}));
-      if (requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Access could not be given');
       const names = (data.workspaces as { name: string }[]).map(w => w.name);
       setDone(
@@ -94,16 +106,17 @@ export function GiveAccessPanel() {
       }
       if (data.madeAdmin) void loadAdmins();
     } catch (err) {
-      if (requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestRequest.current) return;
       toast.error(err instanceof Error ? err.message : 'Access could not be given');
     } finally {
-      if (requestId === latestRequest.current) setBusy(false);
+      if (mountedRef.current && requestId === latestRequest.current) setBusy(false);
     }
   };
 
   const revokeAdminByEmail = async (targetEmail: string) => {
     const trimmed = targetEmail.trim();
     if (!trimmed) return;
+    const requestId = ++latestRequest.current;
     setRemovingEmail(trimmed);
     setDone(null);
     try {
@@ -113,14 +126,16 @@ export function GiveAccessPanel() {
         body: JSON.stringify({ email: trimmed, removeAdmin: true }),
       });
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== latestRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
       setDone(`Removed platform admin rights from ${trimmed}.`);
       toast.success('Platform admin removed');
       await loadAdmins();
     } catch (err) {
+      if (!mountedRef.current || requestId !== latestRequest.current) return;
       toast.error(err instanceof Error ? err.message : 'Admin rights could not be removed');
     } finally {
-      setRemovingEmail(null);
+      if (mountedRef.current && requestId === latestRequest.current) setRemovingEmail(null);
     }
   };
 

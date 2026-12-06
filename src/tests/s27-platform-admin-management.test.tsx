@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Firestore } from '../server/db/firestore';
-import { GiveAccessSchema, giveAccess, listPlatformAdmins } from '../server/routes/giveAccessRoutes';
+import { GiveAccessSchema, giveAccess, listPlatformAdmins, nextAdminCustomClaims } from '../server/routes/giveAccessRoutes';
 import { GiveAccessPanel } from '../components/platform/GiveAccessPanel';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
@@ -24,6 +24,18 @@ describe('S-27: GiveAccessSchema + listPlatformAdmins + giveAccess revoke/grant'
 
     assert.throws(() => GiveAccessSchema.parse({ email: 'a@b.co', makeAdmin: true, removeAdmin: true }));
     assert.throws(() => GiveAccessSchema.parse({ email: 'a@b.co' }));
+
+    // Admins created with scripts/grant-admin.ts carry both { admin: true, role: 'admin' };
+    // revoking must clear `role: 'admin'` so verifyIdToken / requireAdmin no longer treat them as admin.
+    const revokedClaims = nextAdminCustomClaims(
+      { admin: true, role: 'admin', tier: 'pro' },
+      { removeAdmin: true },
+    );
+    assert.deepEqual(revokedClaims, { admin: false, tier: 'pro' });
+    assert.equal('role' in revokedClaims, false);
+
+    const grantedClaims = nextAdminCustomClaims({ tier: 'pro' }, { makeAdmin: true });
+    assert.deepEqual(grantedClaims, { tier: 'pro', admin: true, role: 'admin' });
   });
 
   it('lists admins (ignoring globalConfig), grants & revokes in lockstep with public.admins + auditLogs, and refuses self-removal', async () => {

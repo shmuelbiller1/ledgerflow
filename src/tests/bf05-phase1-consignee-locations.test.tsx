@@ -253,6 +253,37 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
     assert.equal(unmarkBlocked.ok, false);
     if (!unmarkBlocked.ok) assert.equal(unmarkBlocked.status, 409);
 
+    // Bulk replacement (`workspace.dimensionnodes`) also enforces consignee held-unit guards
+    // and preserves consignee marks when `consignment` is supplied.
+    const { dimensionNodesCommand } = await import('../server/commands/dimensions');
+    const runBulk = (nodes: unknown[]) =>
+      runRegisteredCommand(
+        fakeRequest(owner, { nodes }),
+        { definition: dimensionNodesCommand, workspaceId, input: { nodes } },
+        runnerDependencies(db),
+      );
+
+    const bulkDropBlocked = await runBulk([
+      { id: 'LOC-LYON', dimensionId: 'location', description: 'Atelier Lyon', status: 'active' },
+    ]);
+    assert.equal(bulkDropBlocked.ok, false);
+    if (!bulkDropBlocked.ok) assert.equal(bulkDropBlocked.status, 409);
+
+    const bulkKeepOk = await runBulk([
+      {
+        id: 'LOC-LYON',
+        dimensionId: 'location',
+        description: 'Atelier Lyon Renamed',
+        status: 'active',
+        consignment: { kind: 'at-customer', customerId: 'cust-1' },
+      },
+    ]);
+    assert.equal(bulkKeepOk.ok, true);
+    assert.deepEqual(
+      (db.read(`dimensionNodes/${workspaceId}_location_LOC-LYON`) as { consignment?: unknown } | undefined)?.consignment,
+      { kind: 'at-customer', customerId: 'cust-1' },
+    );
+
     // Return the remaining 12 units -> archiving now succeeds
     db.seed('stockMoves/m2', { workspaceId, itemId: 'chair-1', locationId: 'LOC-LYON', quantity: -12 });
     const archiveOk = await run({

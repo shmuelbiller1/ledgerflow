@@ -275,6 +275,58 @@ describe('E-34: buildSaftLedgerExport + validateSaftLedgerXml (USD, JPY, KWD wor
     assert.equal(danglingAccount.valid, false);
     assert.ok(danglingAccount.errors.some(e => e.includes('unknown AccountID "ghost"')));
   });
+
+  it('converts foreign-currency JPY entries to USD home-currency amounts (JPY 185,000 -> USD 1,258.00)', () => {
+    const out = buildSaftLedgerExport({
+      workspace: { id: 'ws-usd-fx', name: 'Global Studio Inc', currency: 'USD', country: 'US' },
+      fromDate: '2026-11-01',
+      toDate: '2026-11-30',
+      accounts: [
+        { id: 'exp-1', uid: 'u', workspaceId: 'ws-usd-fx', code: '6100', name: 'Subcontractors', type: 'expense', balanceCents: 0 },
+        { id: 'ap-1', uid: 'u', workspaceId: 'ws-usd-fx', code: '2000', name: 'Accounts Payable', type: 'liability', balanceCents: 0 },
+      ],
+      transactions: [
+        {
+          id: 'tx-jpy-base',
+          uid: 'u',
+          workspaceId: 'ws-usd-fx',
+          date: '2026-11-05',
+          description: 'Stored baseAmountCents JPY bill',
+          status: 'completed',
+          type: 'journal',
+          currency: 'JPY',
+          exchangeRate: 0.0068,
+          totalAmountCents: 125_800,
+          lines: [
+            { accountId: 'exp-1', amountCents: 185_000, baseAmountCents: 125_800 },
+            { accountId: 'ap-1', amountCents: -185_000, baseAmountCents: -125_800 },
+          ],
+        },
+        {
+          id: 'tx-jpy-rate',
+          uid: 'u',
+          workspaceId: 'ws-usd-fx',
+          date: '2026-11-12',
+          description: 'Exchange-rate converted JPY bill',
+          status: 'completed',
+          type: 'journal',
+          currency: 'JPY',
+          exchangeRate: 0.0068,
+          totalAmountCents: 125_800,
+          lines: [
+            { accountId: 'exp-1', amountCents: 185_000 },
+            { accountId: 'ap-1', amountCents: -185_000 },
+          ],
+        },
+      ],
+    });
+
+    assert.equal(validateSaftLedgerXml(out.xml).valid, true);
+    assert.equal(out.totals.totalDebitFormatted, '2516.00');
+    assert.equal(out.totals.totalCreditFormatted, '2516.00');
+    assert.ok(out.xml.includes('<Amount>1258.00</Amount>'));
+    assert.ok(!out.xml.includes('1850.00'));
+  });
 });
 
 describe('E-34: SaftLedgerExport UI card on Backup & Export', () => {
