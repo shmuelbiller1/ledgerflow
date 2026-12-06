@@ -151,12 +151,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   };
 
   const developerMode = useUIStore(state => state.developerMode);
+  const isAdmin = useAuthStore(state => state.isAdmin);
   // BB-07: modules turned off are not offered
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
-  const pages = useMemo(() => pageIndex(language, { developerMode, modules }), [language, developerMode, modules]);
+  const pages = useMemo(() => pageIndex(language, { developerMode, modules, isAdmin }), [language, developerMode, modules, isAdmin]);
 
   // Map commands to the currently active UI language
   const localizedCommands = React.useMemo(() => {

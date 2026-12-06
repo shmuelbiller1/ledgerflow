@@ -23,6 +23,13 @@ describe('Developer switch', () => {
     }
   });
 
+  test('the page search offers the Admin Panel to the platform admin only', async () => {
+    const { pageIndex } = await import('../config/pageIndex');
+    const has = (isAdmin: boolean) => pageIndex('en', { isAdmin }).some(p => p.page.tab === 'system-command-center');
+    assert.equal(has(false), false);
+    assert.equal(has(true), true);
+  });
+
   test('Support is one press away in the top bar; for the platform admin it is the inbox of all users', () => {
     const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
     assert.match(header, /setActiveTab\('support'/);
