@@ -60,6 +60,7 @@ test('H-14: suggested bank match is readable in dark mode', async ({ page }) => 
   await noContrastViolations(page);
   await page.getByRole('button', { name: /Sep 03.*Operating Bank.*ACME SUPPLIES/ }).click({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Confirm match' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm match' }).hover();
   await settleAnimations(page, 1500);
   await noContrastViolations(page);
   expect(errors).toEqual([]);

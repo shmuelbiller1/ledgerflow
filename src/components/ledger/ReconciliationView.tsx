@@ -329,7 +329,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       className={cn(
                         "w-full text-start p-5 rounded-xl transition-all cursor-pointer border flex items-center justify-between group relative overflow-hidden",
                         isSelected
-                          ? "bg-emerald-600 text-white border-emerald-600 shadow-lg ring-1 ring-white/10"
+                          ? "bg-emerald-800 text-white border-emerald-800 shadow-lg ring-1 ring-white/10"
                           : isPossibleMatch
                             ? "bg-emerald-50/70 border-emerald-200 ring-2 ring-emerald-500/10 hover:bg-emerald-50 dark:bg-[var(--panel)] dark:border-emerald-600 dark:hover:bg-[var(--panel)]"
                             : "bg-[var(--ink)] border-[var(--line)] hover:border-slate-350 hover:bg-slate-100/50"
@@ -610,7 +610,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         setSelectedBankId(null);
                         setSelectedLedgerId(null);
                       }}
-                      className="px-8 h-12 bg-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-emerald-500 transition-all cursor-pointer shadow-lg shadow-emerald-900/30 w-full sm:w-auto"
+                      className="px-8 h-12 bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-emerald-800 transition-all cursor-pointer shadow-lg shadow-emerald-900/30 w-full sm:w-auto"
                     >
                       <ShieldCheck aria-hidden="true" size={18} />
                       Confirm match
@@ -619,7 +619,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     <AsyncButton
                       onClick={() => handleUndoAlignment(selectedBankLine!.id, selectedBankLine!.matchedTransactionId)}
                       loadingText="Undoing..."
-                      className="px-8 h-12 bg-rose-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-rose-500 transition-all cursor-pointer shadow-lg shadow-rose-900/30 w-full sm:w-auto"
+                      className="px-8 h-12 bg-rose-700 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-rose-800 transition-all cursor-pointer shadow-lg shadow-rose-900/30 w-full sm:w-auto"
                     >
                       <X aria-hidden="true" size={18} />
                       Undo match
