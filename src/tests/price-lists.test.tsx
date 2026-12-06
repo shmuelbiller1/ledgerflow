@@ -114,11 +114,11 @@ describe('On screen', () => {
       render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} customers={[makeCustomer({ id: 'c1', name: 'Acme Ltd' }), makeCustomer({ id: 'c2', name: 'Walk-in' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
       fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'Acme Ltd' } });
       fireEvent.change(screen.getByLabelText('Item / Description'), { target: { value: 'Chair' } });
-      assert.equal((screen.getByLabelText(/^Rate/) as HTMLInputElement).value, '45');
+      assert.equal((screen.getByLabelText(/^Rate/) as HTMLInputElement).value, '45.00');
       fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'Walk-in' } });
       fireEvent.click(screen.getByText('Add Item'));
       fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Chair' } });
-      assert.equal((screen.getAllByLabelText(/^Rate/)[1] as HTMLInputElement).value, '50', 'not on a list: the item\'s price');
+      assert.equal((screen.getAllByLabelText(/^Rate/)[1] as HTMLInputElement).value, '50.00', 'not on a list: the item\'s price');
     });
 
     test('an estimate: the same', () => {

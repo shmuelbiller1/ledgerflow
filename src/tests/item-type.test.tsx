@@ -41,7 +41,7 @@ describe('Service items', () => {
       render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} customers={[makeCustomer({ id: 'c1', name: 'Acme Ltd' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
       fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'Acme Ltd' } });
       fireEvent.change(screen.getByLabelText('Item / Description'), { target: { value: 'Setup' } });
-      assert.equal((screen.getByLabelText(/^Rate/) as HTMLInputElement).value, '120');
+      assert.equal((screen.getByLabelText(/^Rate/) as HTMLInputElement).value, '120.00');
       await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
       await waitFor(() => assert.equal(saved.length, 1));
       assert.deepEqual(saved[0].items?.map(i => [i.description, i.itemId, i.rateCents]), [['Setup', undefined, 12000]]);

@@ -66,7 +66,7 @@ describeSaveFailures({
     assert.ok(screen.getByText('Save & Close'), 'the invoice dialog stays open');
     assert.equal(value('Customer'), 'Acme Ltd');
     assert.equal(value('Item / Description'), DRAFT_TEXT);
-    assert.equal(value(/^Rate/), '150');
+    assert.equal(value(/^Rate/), '150.00');
   },
 });
 
@@ -84,7 +84,7 @@ describeSaveFailures({
   draftKept() {
     assert.ok(screen.getByText('Edit invoice INV-7'), 'the invoice dialog stays open');
     assert.equal(value('Item / Description'), DRAFT_TEXT);
-    assert.equal(value(/^Rate/), '75');
+    assert.equal(value(/^Rate/), '75.00');
     assert.equal(useLedgerStore.getState().invoices.find(i => i.id === 'a-inv')?.amountCents, 5000, 'the saved invoice is as it was');
   },
 });
