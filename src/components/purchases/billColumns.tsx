@@ -27,12 +27,14 @@ export interface BillColumnDeps {
   onPay: (bill: Bill) => void;
   onVoid: (bill: Bill) => Promise<void>;
   onDelete: (bill: Bill) => Promise<void>;
+  /** P-3: held for approval (pending and over the limit) — shown as "Waiting for approval", never offered Pay */
+  isHeld?: (bill: Bill) => boolean;
 }
 
 /** Only bill columns/row actions differ; the list and the single-record layout remain shared. */
 export function buildBillColumns({
   purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord,
-  onPreviewPdf, onEdit, onUndoSpread, onSpread, onPay, onVoid, onDelete,
+  onPreviewPdf, onEdit, onUndoSpread, onSpread, onPay, onVoid, onDelete, isHeld = () => false,
 }: BillColumnDeps): ColumnDef<Bill, unknown>[] {
   // A submitted claim is approved or rejected in ExpenseClaims, not in an ordinary bill editor.
   const canEditBill = (bill: Bill) => canEditContacts && claimOf(bill)?.state !== 'submitted';
@@ -129,6 +131,14 @@ export function buildBillColumns({
               {b.status === 'paid' ? <CheckCircle size={10} aria-hidden="true" /> : <AlertCircle size={10} aria-hidden="true" />}
               {b.status || purchasesText('status.unpaid', 'Unpaid')}
             </span>
+            {isHeld(b) && (
+              <div className="mt-1">
+                <span data-testid="bill-held-badge" title={purchasesText('title.waitingApproval', 'Over the approval limit: an owner or an accountant decides it before it can be paid')}
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
+                  {purchasesText('status.waitingApproval', 'Waiting for approval')}
+                </span>
+              </div>
+            )}
             {b.prepaidSchedule && <div className="mt-1 text-xs text-[var(--muted)]">{spreadProgress(b.prepaidSchedule, getLocalDateISO())}</div>}
             <StageChip kind="bill" id={b.id} label={`bill ${b.number || ''}`.trim()} />
             {claimOf(b) && (
@@ -198,7 +208,7 @@ export function buildBillColumns({
               </button>
             ))}
             {canEditContacts && Boolean(b.vendorId) && calculateAmountDue(b) > 0 &&
-              ['approved', 'unpaid', 'overdue', 'partially_paid'].includes(b.status) && claimOf(b)?.state !== 'submitted' && (
+              ['approved', 'unpaid', 'overdue', 'partially_paid'].includes(b.status) && claimOf(b)?.state !== 'submitted' && !isHeld(b) && (
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onPay(b); }}

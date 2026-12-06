@@ -24,6 +24,7 @@ import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
 
 import { useShallow } from 'zustand/react/shallow';
 import SinceLastVisitCard from './SinceLastVisitCard';
+import WhatsNewPanel from './support/WhatsNewPanel';
 
 const DASHBOARD_COLLECTIONS = ['accounts', 'transactions', 'invoices', 'bills', 'bankLines'] as const;
 
@@ -142,6 +143,9 @@ export default function Dashboard() {
         onRetry={dataHealth.retry}
         what="your overview"
       />
+
+      {/* Q-4: what changed since the last release, once per person (signed-in only: a guest has no one to remember) */}
+      {!isGuest && <WhatsNewPanel />}
 
       {!isGuest && (role === 'owner' || role === 'accountant') && !currentWorkspace?.openingBalanceDate && (
         <section className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-3" aria-labelledby="bring-in-numbers">
