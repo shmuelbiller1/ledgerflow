@@ -54,6 +54,15 @@ describe('Z-20: a statement opens its period across a group of books', () => {
     assert.match(link.getAttribute('title') || '', /accrual figures only/);
   });
 
+  test('from a P&L narrowed to one label the link says Group Summary shows all labels; both changes are named together', () => {
+    render(<GroupViewLink startDate="2026-04-01" endDate="2026-04-30" labelFiltered />);
+    assert.match(screen.getByRole('button', { name: 'Across a group of books (all labels)' }).getAttribute('title') || '', /no label filter/);
+    cleanup();
+    render(<GroupViewLink startDate="2026-04-01" endDate="2026-04-30" basis="cash" labelFiltered />);
+    const both = screen.getByRole('button', { name: 'Across a group of books (accrual basis, all labels)' });
+    assert.match(both.getAttribute('title') || '', /accrual figures only.*no label filter/);
+  });
+
   test('opened on its own, Group Summary keeps its own period and the summary view', async () => {
     render(<GroupSummaryReportView />);
     await waitFor(() => assert.ok(asked.some(url => url.startsWith('/api/v1/reports/group-summary'))));

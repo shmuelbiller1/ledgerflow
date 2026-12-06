@@ -371,7 +371,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           endDate={dateRange.end}
         />
         {/* Z-20: the same period across a group of books */}
-        <GroupViewLink startDate={dateRange.start} endDate={dateRange.end} basis={basis} />
+        <GroupViewLink startDate={dateRange.start} endDate={dateRange.end} basis={basis} labelFiltered={Boolean(labelFilter)} />
       </div>
 
       <div data-testid="report-controls" role="region" aria-label={reportText('r.report-filters', 'Report filters')} className="p-4 sm:p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs space-y-4">
