@@ -9,8 +9,6 @@
  * Pure: no screen, no I/O.
  */
 import { US_FICA_FUTA_HISTORY, US_FEDERAL_WITHHOLDING_ANNUAL } from '../../lib/tax/usFederalPayroll';
-import { US_STATE_WITHHOLDING_TABLES } from '../../lib/tax/usStatePayrollWithholding';
-import { US_SUTA_RATES } from '../../lib/tax/usStateUnemployment';
 import { US_1099_THRESHOLDS } from '../../lib/tax/us1099Thresholds';
 import { US_MILEAGE_RATES } from '../../lib/tax/usMileageRates';
 import { UK_VAT_RATES } from '../../lib/tax/ukVat';
@@ -43,14 +41,9 @@ const ROWS: Record<Exclude<TaxTableFamily, 'us-federal-payroll'>, readonly Dated
 /** The last day each family's table covers, worked out from its rows (`TAX_TABLES` in taxTableLastDays.ts must agree). */
 export function taxTableLastDay(family: TaxTableFamily): string {
   if (family === 'us-federal-payroll') {
-    // federal withholding, FICA/FUTA, state withholding (A-293) and SUTA (A-294) must all cover the day
-    const ends = [
-      lastCoveredDay(US_FICA_FUTA_HISTORY),
-      lastCoveredDay(US_FEDERAL_WITHHOLDING_ANNUAL),
-      lastCoveredDay(US_STATE_WITHHOLDING_TABLES),
-      lastCoveredDay(US_SUTA_RATES),
-    ];
-    return ends.reduce((min, cur) => (cur < min ? cur : min));
+    // both the withholding tables and FICA/FUTA must cover the day: the earlier of the two ends decides
+    const a = lastCoveredDay(US_FICA_FUTA_HISTORY), b = lastCoveredDay(US_FEDERAL_WITHHOLDING_ANNUAL);
+    return a < b ? a : b;
   }
   return lastCoveredDay(ROWS[family]);
 }

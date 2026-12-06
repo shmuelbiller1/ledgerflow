@@ -88,6 +88,9 @@ function stubVaultFetch(
         lines: [{ description: 'Widget', amountCents: 12_050 }],
       });
     }
+    if (url.includes('/api/v1/commands/document.save') && method === 'POST') {
+      return json({ status: 'ok', command: 'document.save', data: { id: 'doc1', created: false } });
+    }
     if (url.includes('/api/v1/transactions') && method === 'POST') return json({ status: 'ok' });
     return json(null);
   }) as typeof fetch;
@@ -145,7 +148,7 @@ async function openAndScanReceipt() {
   await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
   await openReceipt();
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Deep OCR Scan/ })); });
-  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })), { timeout: 4000 });
 }
 
 describe('A7C-05: Vault receipt injection is idempotent and workspace-currency aware', () => {

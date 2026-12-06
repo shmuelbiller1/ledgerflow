@@ -130,12 +130,12 @@ export function priceUnitLabel(measurementUnit?: string | null): string {
   return label ? `per ${label}` : '';
 }
 
-const COMPANION_UNIT: Record<string, string> = {
-  kg: 'lb', lb: 'kg', g: 'kg', oz: 'g', t: 'kg',
-  l: 'gal', gal: 'l', ml: 'l',
-  m: 'ft', ft: 'm', cm: 'in', in: 'cm',
-  day: 'hour', month: 'hour',
-};
+const COMPANION_UNIT = new Map<string, string>([
+  ['kg', 'lb'], ['lb', 'kg'], ['g', 'kg'], ['oz', 'g'], ['t', 'kg'],
+  ['l', 'gal'], ['gal', 'l'], ['ml', 'l'],
+  ['m', 'ft'], ['ft', 'm'], ['cm', 'in'], ['in', 'cm'],
+  ['day', 'hour'], ['month', 'hour'],
+]);
 
 /**
  * Display-only unit and same-kind conversion note for an invoice, bill, or quote line:
@@ -156,10 +156,10 @@ export function lineUnitSummary(
   const hasPackage = Boolean(unitsPerPackage && unitsPerPackage > 1);
   if (normalized === 'each' && !hasPackage) return '';
   const base = lineQuantityLabel(quantity, trimmed, unitsPerPackage);
-  const target = COMPANION_UNIT[normalized];
+  const target = COMPANION_UNIT.get(normalized);
   if (!target) return base;
   const converted = convertQuantity(quantity, normalized, target);
-  if (converted === undefined) return base;
+  if (converted === undefined || converted <= 0) return base;
   return `${base} · ${formatQuantity(converted, target)}`;
 }
 

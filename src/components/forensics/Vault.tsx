@@ -63,6 +63,7 @@ export default function Vault() {
   const [loadVersion, setLoadVersion] = useState(0);
   const [selectedDoc, setSelectedDoc] = useState<CloudDocument | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [unsavedOcr, setUnsavedOcr] = useState<{ docId: string; text: string } | null>(null);
   const [extractedData, setExtractedData] = useState<(Omit<import("../../lib/receiptIngestion").ParsedReceiptData, 'totalAmountCents'> & { totalAmountCents?: number; merchant?: string; description?: string; category?: string; confidence: number; needsReview?: string[] }) | null>(null);
   // stale-async: the open document and its scanned draft belong to the books they were opened in, so
   // changing books closes them (reset while rendering, React's pattern for state that follows a value)
@@ -71,10 +72,12 @@ export default function Vault() {
     setDocBooks(workspaceId);
     setSelectedDoc(null);
     setExtractedData(null);
+    setUnsavedOcr(null);
   }
   const selectDoc = (doc: CloudDocument | null) => {
     setSelectedDoc(doc);
     setExtractedData(null);
+    setUnsavedOcr(null);
   };
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => selectDoc(null), !!selectedDoc);
   const { setSafeTimeout } = useTimeout();
@@ -84,10 +87,6 @@ export default function Vault() {
       setSafeTimeout(() => setLoading(false), 0);
       return;
     }
-
-    // J-7: the screen lists the workspace's documents, not only the ones this user uploaded. Files a
-    // colleague attached to an invoice belong on a bookkeeper's Documents screen, and the database's
-    // own workspace rules already decide who may read them.
     const q = query(collection(db, 'documents'), where('workspaceId', '==', workspaceId));
 
     return onSnapshot(q, (snapshot) => {
@@ -176,45 +175,54 @@ export default function Vault() {
     }
   };
 
+  const persistDocOcr = async (doc: CloudDocument, ocrText: string, toastId?: string | number): Promise<boolean> => {
+    const scanFor = workspaceId;
+    try {
+      await saveDocument(workspaceId || doc.workspaceId, { id: doc.id, ocrText });
+      if (useAuthStore.getState().currentWorkspaceId !== scanFor) return false;
+      const nextMeta = { ...(doc.metadata || {}), ocrText };
+      setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, metadata: nextMeta } : d));
+      setSelectedDoc(prev => (prev?.id === doc.id ? { ...prev, metadata: nextMeta } : prev));
+      setUnsavedOcr(null);
+      return true;
+    } catch (saveErr) {
+      if (useAuthStore.getState().currentWorkspaceId !== scanFor) return false;
+      setUnsavedOcr({ docId: doc.id, text: ocrText });
+      toast.error('Scanned draft is ready, but searchable OCR text could not be saved', {
+        ...(toastId !== undefined ? { id: toastId } : {}),
+        description: (saveErr as Error)?.message || 'Save failed',
+      });
+      return false;
+    }
+  };
+
   const handleScanReceipt = async () => {
     if (!selectedDoc || isScanning) return;
-    
     const toastId = toast.loading('Initializing Deep OCR Scan...');
     const scanFor = workspaceId;
     const sameBooks = () => useAuthStore.getState().currentWorkspaceId === scanFor;
     setIsScanning(true);
     setExtractedData(null);
+    setUnsavedOcr(null);
 
     try {
-      // #915: the row is writable by every member, so only a stored data: file or an https link is read.
       const sourceUrl = safeEmbeddedDocumentUrl(selectedDoc.fileUrl);
       if (!sourceUrl) {
         toast.error('This file address is not a PDF, image or https link, so it cannot be scanned.', { id: toastId });
         return;
       }
-      // Create a temporary File object from the blob URL
       const response = await fetch(sourceUrl);
       if (!response.ok) throw new Error(`The document could not be fetched (HTTP ${response.status}).`);
       const blob = await response.blob();
       const file = new window.File([blob], selectedDoc.name, { type: selectedDoc.mimeType });
-
       toast.loading('Analyzing document structure...', { id: toastId });
-      
       const parsedData = await aiService.parseReceipt(file);
-      
-      // SBX-2 Part 6: the reader returns a draft; anything it could not read exactly is left empty and
-      // listed in needsReview rather than guessed, and nothing is recorded until the person does it.
       const draft = parsedData as (typeof parsedData & { status?: string; needsReview?: string[]; confidence?: number }) | null;
       if (!sameBooks()) { toast.dismiss(toastId); return; }
       if (draft && (draft.totalAmountCents !== undefined || draft.status === 'draft')) {
         setExtractedData({ ...draft, confidence: draft.confidence ?? 0 });
         const ocrText = buildScannedOcrText(draft);
-        if (ocrText) {
-          const nextMeta = { ...(selectedDoc.metadata || {}), ocrText };
-          setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, metadata: nextMeta } : d));
-          setSelectedDoc(prev => (prev?.id === selectedDoc.id ? { ...prev, metadata: nextMeta } : prev));
-          inBackground(saveDocument(workspaceId || selectedDoc.workspaceId, { id: selectedDoc.id, metadata: nextMeta }).catch(() => {}));
-        }
+        if (ocrText && !(await persistDocOcr(selectedDoc, ocrText, toastId))) return;
         const unclear = draft.needsReview ?? [];
         if (unclear.length) toast.warning(`Draft ready. Check before recording: ${unclear.join(', ')}`, { id: toastId });
         else toast.success('Document analysis complete', { id: toastId });
@@ -223,10 +231,7 @@ export default function Vault() {
       }
     } catch (err) {
       if (!sameBooks()) { toast.dismiss(toastId); return; }
-      toast.error('AI processing failed', { 
-        id: toastId,
-        description: (err as Error)?.message || 'Unknown network error'
-      });
+      toast.error('AI processing failed', { id: toastId, description: (err as Error)?.message || 'Unknown network error' });
     } finally {
       setIsScanning(false);
     }
@@ -731,6 +736,12 @@ export default function Vault() {
                         </div>
                         {!!extractedData.needsReview?.length && (
                           <p className="mt-4 text-xs font-bold text-amber-700" role="status">Check before recording: {extractedData.needsReview.join(', ')}</p>
+                        )}
+                        {unsavedOcr?.docId === selectedDoc.id && (
+                          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-amber-100/70 px-3 py-2 text-xs font-bold text-amber-900" role="status">
+                            <span>Searchable OCR text is not saved yet.</span>
+                            <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success('Searchable OCR text saved'); }} className="underline hover:opacity-80">Retry saving OCR text</button>
+                          </div>
                         )}
                         <button 
                           onClick={handleInjectTransaction}

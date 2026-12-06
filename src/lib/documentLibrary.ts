@@ -19,6 +19,9 @@
  */
 import type { CloudDocument } from '../model/operations';
 import { byCodeUnit } from './codeUnitOrder';
+import { formatMoney } from './moneyFormat';
+import { readerCentsToMinor, receiptAmountText } from './snapReceipt';
+import { normalizeSearchText } from './textNormalization';
 
 export type DocumentFileType = 'pdf' | 'image' | 'spreadsheet' | 'document' | 'other';
 
@@ -48,13 +51,54 @@ export interface DocumentLike {
 }
 
 const foldSearch = (value: string): string =>
-  value
-    .normalize('NFKC')
-    .toLowerCase()
+  normalizeSearchText(value.normalize('NFKC'))
     .replace(/[\u0591-\u05C7]/g, '')
     .replace(/["'`׳״]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+/** Folds `source` with `foldSearch` semantics while mapping every folded character back to `source` UTF-16 bounds. */
+function foldWithOffsets(source: string): { folded: string; startMap: number[]; endMap: number[] } {
+  let folded = '';
+  const startMap: number[] = [];
+  const endMap: number[] = [];
+  let pendingSpaceStart = -1;
+  let pendingSpaceEnd = -1;
+  let i = 0;
+  while (i < source.length) {
+    const cp = source.codePointAt(i) ?? 0;
+    const step = cp > 0xffff ? 2 : 1;
+    const rawPiece = source.slice(i, i + step);
+    const piece = normalizeSearchText(rawPiece.normalize('NFKC'))
+      .replace(/[\u0591-\u05C7]/g, '')
+      .replace(/["'`׳״]/g, '');
+    for (let k = 0; k < piece.length; k++) {
+      const ch = piece[k];
+      if (/\s/.test(ch)) {
+        if (folded.length > 0) {
+          if (pendingSpaceStart < 0) pendingSpaceStart = i;
+          pendingSpaceEnd = i + step;
+        }
+      } else {
+        if (pendingSpaceStart >= 0) {
+          folded += ' ';
+          startMap.push(pendingSpaceStart);
+          endMap.push(pendingSpaceEnd);
+          pendingSpaceStart = -1;
+          pendingSpaceEnd = -1;
+        }
+        folded += ch;
+        startMap.push(i);
+        endMap.push(i + step);
+      }
+    }
+    i += step;
+  }
+  return { folded, startMap, endMap };
+}
+
+const EMBEDDED_TEXT_CACHE = new Map<string, string>();
+const MAX_EMBEDDED_CACHE = 256;
 
 function decodeBase64Bytes(b64: string): Uint8Array | null {
   try {
@@ -70,6 +114,83 @@ function decodeBase64Bytes(b64: string): Uint8Array | null {
   }
 }
 
+/** Linearly extracts literal `(...)` text operands before `Tj` or inside `[...] TJ` without regex backtracking. */
+function readPdfLiteral(raw: string, start: number): { text: string; next: number } | null {
+  if (raw[start] !== '(') return null;
+  let out = '';
+  let depth = 1;
+  let i = start + 1;
+  const limit = Math.min(raw.length, start + 800);
+  while (i < limit && depth > 0) {
+    const ch = raw[i];
+    if (ch === '\\' && i + 1 < limit) {
+      const esc = raw[i + 1];
+      out += esc === 'n' || esc === 'r' || esc === 't' ? ' ' : esc;
+      i += 2;
+      continue;
+    }
+    if (ch === '(') depth++;
+    else if (ch === ')') {
+      depth--;
+      if (depth === 0) return { text: out, next: i + 1 };
+    }
+    if (depth > 0) out += ch;
+    i++;
+  }
+  return null;
+}
+
+function skipAsciiWs(raw: string, pos: number): number {
+  let i = pos;
+  while (i < raw.length && (raw[i] === ' ' || raw[i] === '\t' || raw[i] === '\r' || raw[i] === '\n')) i++;
+  return i;
+}
+
+function extractPdfTextOperands(raw: string): string {
+  const parts: string[] = [];
+  let i = 0;
+  while (i < raw.length && parts.length < 2_000) {
+    if (raw[i] === '(') {
+      const lit = readPdfLiteral(raw, i);
+      if (lit) {
+        const opPos = skipAsciiWs(raw, lit.next);
+        if (raw.startsWith('Tj', opPos) && !/[A-Za-z]/.test(raw[opPos + 2] || '')) {
+          const clean = lit.text.trim();
+          if (clean) parts.push(clean);
+        }
+        i = lit.next;
+        continue;
+      }
+    } else if (raw[i] === '[') {
+      const close = raw.indexOf(']', i + 1);
+      if (close > i && close - i <= 2_400) {
+        const opPos = skipAsciiWs(raw, close + 1);
+        if (raw.startsWith('TJ', opPos) && !/[A-Za-z]/.test(raw[opPos + 2] || '')) {
+          let seg = '';
+          let j = i + 1;
+          while (j < close) {
+            if (raw[j] === '(') {
+              const lit = readPdfLiteral(raw, j);
+              if (lit && lit.next <= close) {
+                seg += lit.text;
+                j = lit.next;
+                continue;
+              }
+            }
+            j++;
+          }
+          const clean = seg.replace(/\s+/g, ' ').trim();
+          if (clean) parts.push(clean);
+        }
+        i = close + 1;
+        continue;
+      }
+    }
+    i++;
+  }
+  return parts.join(' ').slice(0, 20_000).trim();
+}
+
 /**
  * E-51: Extracts embedded UTF-8 text from safe data-URL documents (text/csv/json/xml and
  * uncompressed PDF text literals `(...) Tj` / `[...] TJ`) so attached documents are searchable
@@ -77,58 +198,74 @@ function decodeBase64Bytes(b64: string): Uint8Array | null {
  */
 export function extractEmbeddedDocumentText(fileUrl?: string, mimeType?: string): string {
   const url = String(fileUrl || '');
-  const m = url.match(/^data:([^;,]+)(?:;charset=[^;,]+)?;base64,(.+)$/i);
-  if (!m) return '';
-  const mime = String(mimeType || m[1] || '').toLowerCase().split(';')[0].trim();
-  const bytes = decodeBase64Bytes(m[2]);
-  if (!bytes || !bytes.length) return '';
-  if (mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml') {
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes).slice(0, 20_000).trim();
-  }
-  if (mime === 'application/pdf') {
-    const raw = new TextDecoder('latin1').decode(bytes);
-    const parts: string[] = [];
-    const unescapePdf = (s: string) => s.replace(/\\([()\\])/g, '$1').replace(/\\n/g, ' ');
-    for (const tj of raw.matchAll(/\((?:\\.|[^\\()]){1,400}\)\s*Tj/g)) {
-      const inner = tj[0].slice(1, tj[0].lastIndexOf(')'));
-      const text = unescapePdf(inner).trim();
-      if (text) parts.push(text);
+  if (!url.slice(0, 5).toLowerCase().startsWith('data:')) return '';
+  const cacheKey = `${String(mimeType || '')}\n${url}`;
+  const cached = EMBEDDED_TEXT_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const marker = ';base64,';
+  const markerIdx = url.slice(0, 128).toLowerCase().indexOf(marker);
+  if (markerIdx < 5) return '';
+  const headerMime = url.slice(5, markerIdx).split(';')[0].trim();
+  const mime = String(mimeType || headerMime || '').toLowerCase().split(';')[0].trim();
+  const bytes = decodeBase64Bytes(url.slice(markerIdx + marker.length));
+  let extracted = '';
+  if (bytes && bytes.length) {
+    if (mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml') {
+      extracted = new TextDecoder('utf-8', { fatal: false }).decode(bytes).slice(0, 20_000).trim();
+    } else if (mime === 'application/pdf') {
+      extracted = extractPdfTextOperands(new TextDecoder('latin1').decode(bytes));
     }
-    for (const arr of raw.matchAll(/\[((?:\\.|[^\]]){1,1200})\]\s*TJ/g)) {
-      const seg = [...arr[1].matchAll(/\((?:\\.|[^\\()]){1,400}\)/g)]
-        .map(x => unescapePdf(x[0].slice(1, -1)))
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (seg) parts.push(seg);
-    }
-    return parts.join(' ').slice(0, 20_000).trim();
   }
-  return '';
+  if (EMBEDDED_TEXT_CACHE.size >= MAX_EMBEDDED_CACHE) {
+    const oldest = EMBEDDED_TEXT_CACHE.keys().next().value;
+    if (oldest !== undefined) EMBEDDED_TEXT_CACHE.delete(oldest);
+  }
+  EMBEDDED_TEXT_CACHE.set(cacheKey, extracted);
+  return extracted;
 }
 
-/** Builds a persisted searchable OCR string from a scanned receipt/invoice draft. */
+/**
+ * Builds a persisted searchable OCR string from a scanned receipt/invoice draft.
+ * Amounts are formatted strictly in the receipt's own explicit ISO currency minor units
+ * (never guessing a fallback currency or hardcoding 2 decimals, so JPY 4950 -> 4950 / ¥4,950
+ * and KWD 18250 -> 18.250 / KWD 18.250).
+ */
 export function buildScannedOcrText(scan: {
   vendorName?: string | null;
   merchant?: string | null;
   documentNumber?: string | null;
   date?: string | null;
   currency?: string | null;
+  totalMinor?: number | null;
   totalAmountCents?: number | null;
+  needsReview?: string[] | null;
   description?: string | null;
   lines?: Array<{ description?: string | null; amountCents?: number | null }> | null;
 }): string {
   const parts: string[] = [];
-  for (const v of [scan.vendorName, scan.merchant, scan.documentNumber, scan.date, scan.currency, scan.description]) {
+  const rawCurrency = typeof scan.currency === 'string' ? scan.currency.trim().toUpperCase() : '';
+  const currencyUnclear = Array.isArray(scan.needsReview) && scan.needsReview.includes('currency');
+  const explicitCurrency = /^[A-Z]{3}$/.test(rawCurrency) && !currencyUnclear ? rawCurrency : '';
+
+  for (const v of [scan.vendorName, scan.merchant, scan.documentNumber, scan.date, explicitCurrency || null, scan.description]) {
     if (v && String(v).trim()) parts.push(String(v).trim());
   }
-  if (typeof scan.totalAmountCents === 'number' && Number.isFinite(scan.totalAmountCents)) {
-    parts.push((scan.totalAmountCents / 100).toFixed(2));
+  if (explicitCurrency) {
+    const minor =
+      typeof scan.totalMinor === 'number' && Number.isFinite(scan.totalMinor)
+        ? Math.trunc(scan.totalMinor)
+        : typeof scan.totalAmountCents === 'number' && Number.isFinite(scan.totalAmountCents)
+          ? readerCentsToMinor(scan.totalAmountCents, explicitCurrency)
+          : null;
+    if (minor !== null) {
+      parts.push(receiptAmountText(minor, explicitCurrency));
+      parts.push(formatMoney(minor, explicitCurrency, { locale: 'en-US' }));
+    }
   }
   for (const line of scan.lines || []) {
     if (line?.description && String(line.description).trim()) parts.push(String(line.description).trim());
   }
-  return [...new Set(parts)].join(' · ');
+  return [...new Set(parts)].join(' · ').slice(0, 20_000);
 }
 
 /** E-51: Full OCR + attachment text indexed for a document row. */
@@ -141,17 +278,19 @@ export function documentSearchableText(doc: DocumentLike): string {
     .join('\n');
 }
 
-/** E-51: Returns a short context snippet when `query` matches inside a document's OCR/attachment text. */
+/** E-51: Returns a short context snippet from original display text when `query` matches inside a document's OCR/attachment text. */
 export function documentOcrMatchSnippet(doc: DocumentLike, query: string): string | null {
   const needle = foldSearch(String(query || ''));
   if (!needle) return null;
   const full = documentSearchableText(doc).replace(/\s+/g, ' ').trim();
   if (!full) return null;
-  const folded = foldSearch(full);
+  const { folded, startMap, endMap } = foldWithOffsets(full);
   const idx = folded.indexOf(needle);
   if (idx < 0) return null;
-  const start = Math.max(0, idx - 24);
-  const end = Math.min(full.length, idx + needle.length + 48);
+  const srcStart = startMap[idx] ?? 0;
+  const srcEnd = endMap[idx + needle.length - 1] ?? full.length;
+  const start = Math.max(0, srcStart - 24);
+  const end = Math.min(full.length, srcEnd + 48);
   return `${start > 0 ? '…' : ''}${full.slice(start, end).trim()}${end < full.length ? '…' : ''}`;
 }
 

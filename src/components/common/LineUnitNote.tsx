@@ -23,7 +23,7 @@ export function LineUnitNote({ quantity, itemId, description, items }: LineUnitN
   const text = lineUnitSummary(quantity, matched.measurementUnit, matched.unitsPerPackage);
   if (!text) return null;
   return (
-    <p data-testid="line-unit-note" className="text-[11px] text-[var(--muted)] font-mono leading-tight mt-0.5">
+    <p data-testid="line-unit-note" className="text-xs text-[var(--muted)] font-mono leading-tight mt-0.5">
       {text}
     </p>
   );

@@ -4,9 +4,9 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part108,
-    "keyId": COMMAND_SCHEMA_PARTS.part108,
-    "name": COMMAND_SCHEMA_PARTS.part105
+    "workspaceId": COMMAND_SCHEMA_PARTS.part109,
+    "keyId": COMMAND_SCHEMA_PARTS.part109,
+    "name": COMMAND_SCHEMA_PARTS.part106
   },
   "required": [
     "workspaceId",

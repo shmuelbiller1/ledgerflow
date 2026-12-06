@@ -43,6 +43,9 @@ describe('A-32 / M-13: lineUnitSummary pure conversions', () => {
     assert.equal(lineUnitSummary(3, 'each'), '');
     assert.equal(lineUnitSummary(1, 'each', 6), '1 each (6 each)');
     assert.equal(lineUnitSummary(0, 'kg'), '');
+    assert.equal(lineUnitSummary(0.4, 'g'), '0.4 g', 'omits companion when positive quantity rounds to 0 kg');
+    assert.equal(lineUnitSummary(2, 'constructor'), '2 constructor', 'ignores Object.prototype keys');
+    assert.equal(lineUnitSummary(2, '__proto__'), '2 __proto__', 'ignores __proto__ without throwing');
     assert.equal(lineUnitSummary(2, undefined), '');
   });
 });
