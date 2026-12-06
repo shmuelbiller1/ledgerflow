@@ -16,7 +16,7 @@ import DocumentBulkBar from '../ui/DocumentBulkBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { Bill, Vendor } from '../../types';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
-import { formatCurrency, safeConfirm } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { undoSpreadRequest } from '../../services/spreadActions';
 import SpreadBillDialog from './SpreadBillDialog';
 import PaymentRunDialog from './PaymentRunDialog';
@@ -34,7 +34,8 @@ import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/Pa
 import VendorRecordPage from './VendorRecordPage';
 import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
-import { billHeldForApproval } from '../../lib/billApproval';
+import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
+import BillApprovalsInbox from './BillApprovalsInbox';
 import { billMayBeVoided } from './billVoidEligibility';
 import ReceivePaymentModal from '../sales/ReceivePaymentModal';
 import { toast } from 'sonner';
@@ -114,6 +115,12 @@ export default function Purchases() {
   const isHeld = useCallback((b: Bill) => billHeldForApproval(b, homeCurrency, approvalSettings), [homeCurrency, approvalSettings]);
   const heldCount = useMemo(() => bills.filter(isHeld).length, [bills, isHeld]);
   const [heldOnly, setHeldOnly] = useState(false);
+  // P-2: the approvals inbox, for whoever may decide a held bill (owners, accountants, an active delegate)
+  const inboxRows = useMemo(() => billApprovalInbox(bills, homeCurrency, approvalSettings), [bills, homeCurrency, approvalSettings]);
+  const inboxActor = useAuthStore(s => s.user);
+  const inboxGuest = useAuthStore(s => s.isGuest && !s.user);
+  const inboxWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, getLocalDateISO(), inboxGuest);
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
       if (heldOnly && !isHeld(b)) return false;
@@ -516,6 +523,9 @@ export default function Purchases() {
 
       {activeSubTab === 'bills' && (
         <>
+          {showInbox && <BillApprovalsInbox rows={inboxRows} purchasesText={purchasesText}
+            actorUid={inboxActor?.uid || ''} actorEmail={inboxActor?.email || ''}
+            onOpen={id => openRecord({ type: 'bill', id })} />}
           <ExpectedBills bills={bills} vendors={vendors} schedules={schedules} canEdit={canEditContacts} onRecord={recordExpected} onDismiss={stopExpecting} />
           <ExpenseClaims bills={bills} vendors={vendors} accounts={accounts} userRole={currentRole} uid={currentUser?.uid || ''} currency={homeCurrency}
             onSubmit={submitClaim} onDecide={decideClaim} />

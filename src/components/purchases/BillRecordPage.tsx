@@ -23,9 +23,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { billMayBeVoided } from './billVoidEligibility';
-import { billHeldForApproval, type BillApprovalRecord } from '../../lib/billApproval';
-import { workspaceRole } from '../../lib/periodLock';
-import { approvesInPlace } from '../../lib/approvalDelegation';
+import { billHeldForApproval, mayDecideHeldBills, type BillApprovalRecord } from '../../lib/billApproval';
 import BillApprovalDecision from './BillApprovalDecision';
 
 export interface BillRecordPageProps {
@@ -166,8 +164,7 @@ export default function BillRecordPage({
   // dialog lets approve (owners, accountants, an active delegate; nobody signed in is left to the server).
   // Who may really decide, and the second-person rule, stay the server's (billApprovalGuard).
   const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
-  const mayDecideHeld = canEdit && (!actor || isGuest || ['owner', 'accountant'].includes(workspaceRole(workspace, actor))
-    || Boolean(approvesInPlace(workspace, actor, getLocalDateISO())));
+  const mayDecideHeld = canEdit && mayDecideHeldBills(workspace, actor, getLocalDateISO(), isGuest);
   const showDecision = heldOverLimit && mayDecideHeld;
   const decide = async (decision: 'approved' | 'rejected', reason?: string): Promise<boolean> => {
     // the approval record is the server's: never send it back, only the status (and a reject's reason)

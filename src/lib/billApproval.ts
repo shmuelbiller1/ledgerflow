@@ -1,4 +1,6 @@
 import { toBaseCents } from '../server/reports/partyReports';
+import { workspaceRole } from './periodLock';
+import { approvesInPlace } from './approvalDelegation';
 
 /**
  * Bill approval (G-19, #893). A bill over the workspace's limit is held as 'pending' until an owner or
@@ -47,4 +49,54 @@ export function billBookCents(bill: { amountCents?: unknown; splits?: unknown; e
     ? Number(bill.amountCents) || 0
     : splits.reduce((sum, line) => sum + (Number(line?.amountCents) || 0), 0);
   return toBaseCents(amount, typeof bill.exchangeRate === 'number' ? bill.exchangeRate : undefined, typeof bill.currency === 'string' ? bill.currency : null, bookCurrency);
+}
+
+/**
+ * P-1/P-2: whether the screen offers this person the decision on a held bill — owners, accountants and
+ * whoever approves in their place today (BG-07). Nobody signed in (demo, guest) is left to the server, as
+ * the bill dialog does. The server decides for real (billApprovalGuard); this only hides buttons.
+ */
+export function mayDecideHeldBills(workspace: { uid?: string; roles?: unknown; approvalDelegates?: unknown } | null | undefined, uid: string | null | undefined, today: string, guest = false): boolean {
+  if (!uid || guest) return true;
+  return ['owner', 'accountant'].includes(workspaceRole(workspace as Parameters<typeof workspaceRole>[0], uid)) || Boolean(approvesInPlace(workspace, uid, today));
+}
+
+export interface BillApprovalInboxRow {
+  id: string;
+  number: string;
+  vendorName: string;
+  amountCents: number;
+  currency: string;
+  requestedBy?: string;
+  requestedAt?: string;
+}
+
+/**
+ * P-2: the bills waiting for an approval decision — held (pending, over the limit) and not already decided
+ * on the server's record (`metadata.approval.state` is 'awaiting', or missing on a bill held before the
+ * server kept records) — oldest request first, the bill's own date standing in for a missing request time.
+ */
+export function billApprovalInbox(
+  bills: ReadonlyArray<{ id: string; number?: string; vendorName?: string; status?: unknown; amountCents?: number; splits?: unknown; exchangeRate?: unknown; currency?: string; date?: string; createdAt?: string; metadata?: unknown }>,
+  bookCurrency: string,
+  invoiceApproval: unknown,
+): BillApprovalInboxRow[] {
+  const rows: Array<BillApprovalInboxRow & { since: string }> = [];
+  for (const bill of bills || []) {
+    if (!bill || !billHeldForApproval(bill, bookCurrency, invoiceApproval)) continue;
+    const record = (bill.metadata as { approval?: BillApprovalRecord } | undefined)?.approval;
+    if (record && record.state !== 'awaiting') continue;
+    rows.push({
+      id: bill.id,
+      number: bill.number || '',
+      vendorName: bill.vendorName || '',
+      amountCents: Number(bill.amountCents) || 0,
+      currency: bill.currency || bookCurrency,
+      requestedBy: record?.requestedBy,
+      requestedAt: record?.requestedAt,
+      since: String(record?.requestedAt || bill.createdAt || bill.date || ''),
+    });
+  }
+  rows.sort((a, b) => a.since.localeCompare(b.since) || a.number.localeCompare(b.number) || a.id.localeCompare(b.id));
+  return rows.map(({ since: _since, ...row }) => row);
 }

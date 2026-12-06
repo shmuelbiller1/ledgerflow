@@ -439,6 +439,44 @@ test('P-3: held bills carry a "Waiting for approval" badge, a filter of their ow
   assert.ok(rowFor('A-1'), 'turning the filter off shows every bill again');
 });
 
+test('P-2: the approvals inbox lists held bills oldest first with vendor, amount and who asked, and opens the bill page', () => {
+  // the books' currency of this run; 750000 and 900000 minor units are over the 500000 default limit
+  const { currency } = setComponentWorkspace('owner');
+  const line = (amountCents: number) => [{ amountCents, accountId: 'exp-1', description: 'Paper' }];
+  act(() => useLedgerStore.setState({
+    bills: [
+      currentBill({ id: 'newer', number: 'H-2', vendorName: 'Beta Ltd', status: 'pending', currency, amountCents: 900000, splits: line(900000),
+        metadata: { approval: { state: 'awaiting', thresholdCents: 500000, requestedBy: 'test-user', requestedAt: '2026-12-03T09:00:00Z' } } }),
+      currentBill({ id: 'older', number: 'H-1', status: 'pending', currency, amountCents: 750000, splits: line(750000),
+        metadata: { approval: { state: 'awaiting', thresholdCents: 500000, requestedBy: 'u-sam', requestedAt: '2026-12-01T09:30:00Z' } } }),
+      currentBill({ id: 'small', number: 'S-1', status: 'pending', currency, amountCents: 12000, splits: line(12000) }),
+    ],
+    auditLogs: [{ id: 'log-1', uid: 'u-sam', email: 'sam@acme.test', action: 'bill.create', entityType: 'bill', entityId: 'older', details: {}, timestamp: '2026-12-01T09:30:00Z' }],
+  }));
+  markComponentCollectionsLoaded('accounts', 'auditLogs', 'bills', 'creditNotes', 'customers', 'invoices', 'inventory', 'payments', 'recurring', 'taxRates', 'vendors');
+  render(<Purchases />);
+  const inbox = screen.getByRole('region', { name: 'Bills waiting for your approval' });
+  assert.match(within(inbox).getByRole('heading').textContent || '', /\(2\)/);
+  const rows = within(inbox).getAllByRole('button');
+  assert.deepEqual(rows.map(r => r.getAttribute('aria-label')), ['Open bill H-1 to decide it', 'Open bill H-2 to decide it'], 'oldest request first; the small bill is not held');
+  assert.match(rows[0].textContent || '', new RegExp(`${vendor.name}.*H-1.*Asked by sam@acme\\.test.*${moneyPattern(750000)}`));
+  assert.match(rows[1].textContent || '', /Beta Ltd.*H-2.*Asked by test@example\.test/);
+  assert.match(rows[1].textContent || '', new RegExp(moneyPattern(900000)));
+  fireEvent.click(rows[0]);
+  assert.ok(screen.getByRole('heading', { name: 'Bill H-1', level: 1 }), 'the row opens the bill page');
+  assert.ok(screen.getByTestId('bill-approval-decision'), 'where the decision is made (P-1)');
+});
+
+test('P-2: an empty inbox says so; a bookkeeper sees no inbox', () => {
+  render(<Purchases />);
+  const inbox = screen.getByRole('region', { name: 'Bills waiting for your approval' });
+  assert.match(inbox.textContent || '', /Nothing is waiting for approval/);
+  cleanup();
+  setComponentWorkspace('bookkeeper');
+  render(<Purchases />);
+  assert.equal(screen.queryByRole('region', { name: 'Bills waiting for your approval' }), null);
+});
+
 test('P-3: no held bills, no filter button', () => {
   render(<Purchases />);
   assert.equal(screen.queryByRole('button', { name: /Waiting for approval only/ }), null);
