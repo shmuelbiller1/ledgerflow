@@ -42,7 +42,7 @@
     "test:currency": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx --test --test-force-exit --test-timeout=300000 --test-shard=${TEST_SHARD:-1/1} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/currency-reporter.mjs --test-reporter-destination=${CURRENCY_REPORT:-currency-run.jsonl} src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts; tsx scripts/currency-run-check.ts ${CURRENCY_REPORT:-currency-run.jsonl} --runner-exit=$?",
     "currency:scan": "tsx scripts/currency-patterns.ts",
     "test:shard:cov": "mkdir -p coverage && NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx --test --test-force-exit --test-shard=${TEST_SHARD:?set TEST_SHARD, e.g. 1/4} --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/tests/**' --test-coverage-exclude='src/**/*.test.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/shard-${TEST_SHARD_INDEX:-1}.lcov src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts",
-    "coverage:gate": "node scripts/coverage-merge.mjs --lines=75 --branches=72 --functions=73 --report=coverage/folders --folder=src/lib/tax:85 --folder=src/lib/rules:80 coverage/shard-*.lcov",
+    "coverage:gate": "node scripts/coverage-merge.mjs --lines=75 --branches=72 --functions=73 --report=coverage/folders --folder=src/lib/tax:90 --folder=src/lib/rules:88 coverage/shard-*.lcov",
     "check:rule-sources": "tsx scripts/check-rule-sources.ts",
     "check:prod-env": "tsx scripts/check-prod-env.ts",
     "csp:vercel": "tsx scripts/vercel-csp.ts --write",
