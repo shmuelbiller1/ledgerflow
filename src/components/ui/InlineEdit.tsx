@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
@@ -51,6 +51,15 @@ export default function InlineEdit({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const done = useRef(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!editing && returnFocus.current) {
+      returnFocus.current = false;
+      editButton.current?.focus();
+    }
+  }, [editing]);
 
   const shown = display ?? (value === null || value === undefined || value === '' ? null : String(value));
   if (!canEdit) return <span className={className}>{shown ?? <span className="text-[var(--faint)]">—</span>}</span>;
@@ -93,7 +102,7 @@ export default function InlineEdit({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); void finish(false); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); returnFocus.current = true; void finish(false); }
     else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); void finish(true); }
   };
 
@@ -132,7 +141,7 @@ export default function InlineEdit({
   return (
     <>
     <span id={`${listId}-edit-label`} hidden>Edit {label}:</span>
-    <button type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
+    <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
       disabled={saving} aria-busy={saving || undefined}
       className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border border-transparent hover:border-dashed hover:border-[var(--line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
       <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--faint)] italic">{placeholder || 'Add'}</span>}</span>
