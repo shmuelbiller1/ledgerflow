@@ -16,6 +16,7 @@ import {
   type ChartControls,
   type ChartSeries,
 } from "./ChartFrame";
+import { chartColor, chartColors, chartTick } from "../../lib/chartPalette";
 
 /** Presentation only: each shape receives the very same signed minor-unit rows. */
 export default function FinancialSeriesPlot({
@@ -28,16 +29,17 @@ export default function FinancialSeriesPlot({
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={rows} accessibilityLayer>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="label" />
+        <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+        <XAxis dataKey="label" tick={chartTick} />
         <YAxis
           width={85}
+          tick={chartTick}
           tickFormatter={(amount) => formatCurrency(Number(amount), currency)}
         />
         <Tooltip
           content={<ChartTooltip currency={currency} series={series} />}
         />
-        {series.map((item) => {
+        {series.map((item, index) => {
           const common = {
             dataKey: item.key,
             name: item.name,
@@ -45,13 +47,13 @@ export default function FinancialSeriesPlot({
             isAnimationActive: false,
           };
           return kind === "bar" ? (
-            <Bar key={item.key} {...common} fill={item.color} />
+            <Bar key={item.key} {...common} fill={item.color ?? chartColor(index)} />
           ) : kind === "line" ? (
             <Line
               key={item.key}
               {...common}
               type="linear"
-              stroke={item.color}
+              stroke={item.color ?? chartColor(index)}
               dot={rows.length === 1}
             />
           ) : (
@@ -59,8 +61,8 @@ export default function FinancialSeriesPlot({
               key={item.key}
               {...common}
               type="linear"
-              stroke={item.color}
-              fill={item.color}
+              stroke={item.color ?? chartColor(index)}
+              fill={item.color ?? chartColor(index)}
               fillOpacity={0.15}
               dot={rows.length === 1}
             />

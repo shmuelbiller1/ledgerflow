@@ -6,6 +6,7 @@ import type { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import ReportSchedule from '../reporting/ReportSchedule';
 import { fill, useReportText } from '../reporting/useReportText';
+import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 
 interface Props { transactions: Transaction[]; formatCurrency: (val: number) => string }
 type Mode = 'all' | 'high-yield' | 'loss';
@@ -71,14 +72,14 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
       <ChartFrame title={reportText('r.project-chart', 'Project income, expenses and margin')} rows={chart} series={series} currency={currency}>
         {({ rows: visible, hidden }) => <div dir="ltr" className="h-full"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={visible} margin={{ top: 12, right: 0, left: 0, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-            <YAxis yAxisId="money" tick={{ fontSize: 11, fill: 'var(--muted)' }} tickFormatter={value => formatCurrency(Number(value))} />
-            <YAxis yAxisId="margin" orientation="right" width={42} tick={{ fontSize: 11, fill: 'var(--muted)' }} tickFormatter={n => `${n}%`} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
+            <XAxis dataKey="label" tick={{ ...chartTick, fontSize: 11 }} />
+            <YAxis yAxisId="money" tick={{ ...chartTick, fontSize: 11 }} tickFormatter={value => formatCurrency(Number(value))} />
+            <YAxis yAxisId="margin" orientation="right" width={42} tick={{ ...chartTick, fontSize: 11 }} tickFormatter={n => `${n}%`} />
             <Tooltip content={<ChartTooltip currency={currency} series={series} />} />
-            <Bar isAnimationActive={false} yAxisId="money" dataKey="income" name={incomeLabel} hide={hidden.has('income')} fill="#3b82f6" maxBarSize={40} />
-            <Bar isAnimationActive={false} yAxisId="money" dataKey="expense" name={expenseLabel} hide={hidden.has('expense')} fill="#ef4444" maxBarSize={40} />
-            <Line isAnimationActive={false} yAxisId="margin" dataKey="margin" name={marginLabel} hide={hidden.has('margin')} stroke="#8b5cf6" strokeWidth={3} />
+            <Bar isAnimationActive={false} yAxisId="money" dataKey="income" name={incomeLabel} hide={hidden.has('income')} fill={chartColors.revenue} maxBarSize={40} />
+            <Bar isAnimationActive={false} yAxisId="money" dataKey="expense" name={expenseLabel} hide={hidden.has('expense')} fill={chartColors.expense} maxBarSize={40} />
+            <Line isAnimationActive={false} yAxisId="margin" dataKey="margin" name={marginLabel} hide={hidden.has('margin')} stroke={chartColor(4)} strokeWidth={3} />
           </ComposedChart>
         </ResponsiveContainer></div>}
       </ChartFrame>

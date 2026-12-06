@@ -22,6 +22,8 @@ import ReportSchedule from './ReportSchedule';
 import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHelpers';
 import TaxReportFrame from './TaxReportFrame';
 import { fill, useReportText } from './useReportText';
+import TaxChart from './TaxChart';
+import { salesTaxByState } from '../../lib/taxCharts';
 
 const COLLECTIONS = ['invoices', 'creditNotes', 'customers'] as const;
 
@@ -277,6 +279,17 @@ export default function SalesTaxByPlaceReportView({
                 <div className="mt-1 text-sm font-black text-[var(--text)]">{renderMoney(result.totals.grossSalesCents)}</div>
               </div>
             </div>
+          )}
+
+          {result && rows.length > 0 && (
+            <TaxChart
+              chartId="tax-sales-tax-by-state"
+              title={reportText('r.tax-chart-state-title', 'Tax collected by state')}
+              rows={salesTaxByState(rows, country => fill(reportText('r.tax-chart-state-none', '{country}, no state'), { country }))}
+              series={{ key: 'tax', name: reportText('r.stp.total.tax', 'Tax collected') }}
+              tone="collected"
+              currency={currency}
+            />
           )}
 
           <ReportSchedule<SalesTaxPlaceRow>

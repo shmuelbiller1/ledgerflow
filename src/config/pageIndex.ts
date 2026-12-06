@@ -87,15 +87,15 @@ export function foldForSearch(text: string): string {
     .toLowerCase();
 }
 
-type Labelled = { id: string; label: Record<string, string>; developerOnly?: boolean };
+type Labelled = { id: string; label: Record<string, string>; developerOnly?: boolean; requiresOwner?: boolean };
 const name = (entry: Labelled, language: string) => entry.label[language] || entry.label.en;
 
 /** Every page someone can go to: main screens, each report and each settings tab, plus turned-off module links. */
-export function pageIndex(language = 'en', opts: { developerMode?: boolean; modules?: Modules } = {}): PageEntry[] {
+export function pageIndex(language = 'en', opts: { developerMode?: boolean; modules?: Modules; isAdmin?: boolean } = {}): PageEntry[] {
   // BB-07: a module turned off leaves the active screens out, while offering a shortcut to turn it on in Settings → Modules
   // every sidebar screen is listed, developers-only ones only in developer mode. The Admin Panel used to
   // be missing from this list entirely, so only the two places that already knew its name could open it.
-  const main = (APP_TABS as Labelled[]).filter(t => (!t.developerOnly || opts.developerMode) && (!moduleOfTab(t.id) || isModuleOn(opts.modules, moduleOfTab(t.id)!)))
+  const main = (APP_TABS as Labelled[]).filter(t => (!t.developerOnly || opts.developerMode) && (!t.requiresOwner || opts.isAdmin) && (!moduleOfTab(t.id) || isModuleOn(opts.modules, moduleOfTab(t.id)!)))
     .map(t => ({ page: { tab: t.id }, label: name(t, language), keywords: `${t.id} ${name(t, 'en')}` }));
   // Screens that exist outside the sidebar (Audit checks, Time Machine, Tax Manager, Consolidation,
   // Assisted Entry, Ask Ledger, the Architecture Map) were reachable only from a sub-tab of a sub-tab,
@@ -103,7 +103,7 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
   const sidebarIds = new Set<string>(APP_TABS.map(t => t.id));
   const extras = (SCREEN_TABS_REGISTRY as Labelled[])
     .filter(t => !sidebarIds.has(t.id) && t.id !== 'accept-invite')
-    .filter(t => !t.developerOnly || opts.developerMode)
+    .filter(t => (!t.developerOnly || opts.developerMode) && (!t.requiresOwner || opts.isAdmin))
     .map(t => ({
       page: { tab: t.id },
       label: name(t, language),

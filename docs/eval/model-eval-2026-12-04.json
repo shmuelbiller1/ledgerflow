@@ -1,0 +1,544 @@
+{
+  "date": "2026-12-04",
+  "cutoff": "2026-04-01",
+  "classifier": {
+    "trained": 91,
+    "overall": {
+      "lines": 40,
+      "answered": 38,
+      "correct": 37,
+      "answerRate": 0.95,
+      "accuracy": 0.925,
+      "atCoverage": [
+        {
+          "coverage": 0.25,
+          "shown": 10,
+          "precision": 1
+        },
+        {
+          "coverage": 0.5,
+          "shown": 20,
+          "precision": 1
+        },
+        {
+          "coverage": 0.8,
+          "shown": 32,
+          "precision": 1
+        },
+        {
+          "coverage": 1,
+          "shown": 40,
+          "precision": null
+        }
+      ],
+      "calibrationError": 0.019218421052631753
+    },
+    "byLanguage": [
+      {
+        "name": "en",
+        "scores": {
+          "lines": 16,
+          "answered": 14,
+          "correct": 14,
+          "answerRate": 0.875,
+          "accuracy": 0.875,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 8,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 13,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 16,
+              "precision": null
+            }
+          ],
+          "calibrationError": 0.05176428571428575
+        }
+      },
+      {
+        "name": "he",
+        "scores": {
+          "lines": 14,
+          "answered": 14,
+          "correct": 13,
+          "answerRate": 1,
+          "accuracy": 0.9285714285714286,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 7,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 12,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 14,
+              "precision": 0.9285714285714286
+            }
+          ],
+          "calibrationError": 0.027557142857142763
+        }
+      },
+      {
+        "name": "mixed",
+        "scores": {
+          "lines": 10,
+          "answered": 10,
+          "correct": 10,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 3,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 5,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 8,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 10,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0.008519999999999861
+        }
+      }
+    ],
+    "wrong": [
+      {
+        "date": "2026-05-08",
+        "input": "SUNOCO 0412",
+        "expected": "Fuel",
+        "predicted": null,
+        "confidence": 0
+      },
+      {
+        "date": "2026-06-15",
+        "input": "ALDI 4471 CHICAGO",
+        "expected": "Groceries",
+        "predicted": null,
+        "confidence": 0
+      },
+      {
+        "date": "2026-08-22",
+        "input": "ארקפה סניף",
+        "expected": "Travel & Meals",
+        "predicted": "Groceries",
+        "confidence": 0.6293
+      }
+    ]
+  },
+  "taxCodes": {
+    "history": 129,
+    "overall": {
+      "lines": 61,
+      "answered": 61,
+      "correct": 54,
+      "answerRate": 1,
+      "accuracy": 0.8852459016393442,
+      "atCoverage": [
+        {
+          "coverage": 0.25,
+          "shown": 16,
+          "precision": 1
+        },
+        {
+          "coverage": 0.5,
+          "shown": 31,
+          "precision": 1
+        },
+        {
+          "coverage": 0.8,
+          "shown": 49,
+          "precision": 0.8571428571428571
+        },
+        {
+          "coverage": 1,
+          "shown": 61,
+          "precision": 0.8852459016393442
+        }
+      ],
+      "calibrationError": 0.19311475409836085
+    },
+    "byCase": [
+      {
+        "name": "domestic across the VAT rise",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0.09999999999999987
+        }
+      },
+      {
+        "name": "domestic, after the rise",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0
+        }
+      },
+      {
+        "name": "foreign client, zero-rated",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0
+        }
+      },
+      {
+        "name": "moved abroad Feb 2026",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 0,
+          "answerRate": 1,
+          "accuracy": 0,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 0
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 0
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 0
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 0
+            }
+          ],
+          "calibrationError": 0.75
+        }
+      },
+      {
+        "name": "new customer, new item",
+        "scores": {
+          "lines": 5,
+          "answered": 5,
+          "correct": 5,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 3,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 5,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0.48
+        }
+      },
+      {
+        "name": "new domestic client, no history",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0.45999999999999996
+        }
+      },
+      {
+        "name": "NY retail sale",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0
+        }
+      },
+      {
+        "name": "reseller: two errors, then the certificate",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0.030000000000000138
+        }
+      },
+      {
+        "name": "residential lease, exempt",
+        "scores": {
+          "lines": 7,
+          "answered": 7,
+          "correct": 7,
+          "answerRate": 1,
+          "accuracy": 1,
+          "atCoverage": [
+            {
+              "coverage": 0.25,
+              "shown": 2,
+              "precision": 1
+            },
+            {
+              "coverage": 0.5,
+              "shown": 4,
+              "precision": 1
+            },
+            {
+              "coverage": 0.8,
+              "shown": 6,
+              "precision": 1
+            },
+            {
+              "coverage": 1,
+              "shown": 7,
+              "precision": 1
+            }
+          ],
+          "calibrationError": 0
+        }
+      }
+    ],
+    "wrong": [
+      {
+        "date": "2026-04-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-05-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-06-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-07-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-08-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-09-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      },
+      {
+        "date": "2026-10-25",
+        "input": "c-umbrella · i-consult · IL",
+        "expected": "IL-ZERO-EXPORT",
+        "predicted": "IL-VAT-18",
+        "confidence": 0.75
+      }
+    ]
+  }
+}

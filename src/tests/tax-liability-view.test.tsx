@@ -14,6 +14,9 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import type { Workspace } from '../types';
 import { makeBill, makeInvoice } from './fixtures';
 
+// D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
+globalThis.ResizeObserver = window.ResizeObserver;
+
 const period = { startDate: '2026-07-01', endDate: '2026-09-30' };
 
 function setup(role: 'owner' | 'viewer') {

@@ -19,6 +19,9 @@ import { makeChartAccount } from './fixtures';
 import { getSupabase } from '../lib/db/client';
 import type { Transaction } from '../types';
 
+// D-56: the report now draws a chart (recharts measures its box), as chart-kinds.test.tsx does
+globalThis.ResizeObserver = window.ResizeObserver;
+
 const accounts = [
   makeChartAccount({ id: 'cash', name: 'Cash', type: 'asset' }),
   makeChartAccount({ id: 'rent-in', name: 'Rent received', type: 'income', code: '4000' }),
