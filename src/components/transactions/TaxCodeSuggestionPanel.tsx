@@ -5,6 +5,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
 import { historyFromDocuments } from '../reporting/taxCodeSuggestionHistory';
 import { getLocalDateISO } from '../../lib/utils';
+import { useReportText, fill } from '../reporting/useReportText';
 
 /**
  * C-46: the side panel on the invoice and bill forms that shows what the saved documents
@@ -12,14 +13,21 @@ import { getLocalDateISO } from '../../lib/utils';
  * matching documents and how many there were), plus a warning when the chosen code differs
  * from what the same customer/vendor and item usually get (`unusualTaxCode`).
  * Never applied silently: the person presses Accept, and Accept is the only writer.
+ *
+ * C-51: every visible string goes through `reportText` (EN/HE, checked by the reports
+ * translation guard), so the panel reads in Hebrew like the rest of the tax screens.
  */
-const MATCH_WHY: Record<string, string> = {
-  'contact+item+entity': 'the same customer or vendor, item and entity',
-  'contact+item': 'the same customer or vendor and item',
-  contact: 'the same customer or vendor',
-  item: 'the same item',
-  entity: 'the same entity',
-};
+type ReportText = (key: string, fallback: string) => string;
+
+/** The match that won, in the reader's language — literal keys so the translation guard can check each. */
+function whyText(match: string, reportText: ReportText): string {
+  if (match === 'contact+item+entity') return reportText('r.tsp.why.contact-item-entity', 'the same customer or vendor, item and entity');
+  if (match === 'contact+item') return reportText('r.tsp.why.contact-item', 'the same customer or vendor and item');
+  if (match === 'contact') return reportText('r.tsp.why.contact', 'the same customer or vendor');
+  if (match === 'item') return reportText('r.tsp.why.item', 'the same item');
+  if (match === 'entity') return reportText('r.tsp.why.entity', 'the same entity');
+  return match;
+}
 
 export interface TaxCodeSuggestionPanelProps {
   /** customerId on an invoice, vendorId on a bill */
@@ -34,6 +42,7 @@ export interface TaxCodeSuggestionPanelProps {
 
 export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, codes, onAccept }: TaxCodeSuggestionPanelProps) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const reportText = useReportText();
   // the history is read from both lists, which load on demand
   useLedgerCollections('bills', 'invoices');
   const invoices = useLedgerStore(s => s.invoices);
@@ -67,19 +76,24 @@ export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, co
 
   if (!suggestion) return null;
   const name = codes.find(c => c.id === suggestion.taxCodeId)?.name || suggestion.taxCodeId;
-  const why = MATCH_WHY[suggestion.match] || suggestion.match;
-  const howOften = `${Math.round(suggestion.share * 100)}% of ${suggestion.basedOn} matching document${suggestion.basedOn === 1 ? '' : 's'}`;
+  const why = whyText(suggestion.match, reportText);
+  const howOften = fill(
+    suggestion.basedOn === 1
+      ? reportText('r.tsp.how.one', '{share}% of {n} matching document')
+      : reportText('r.tsp.how.many', '{share}% of {n} matching documents'),
+    { share: Math.round(suggestion.share * 100), n: suggestion.basedOn },
+  );
   const already = Boolean(currentTaxCodeId && currentTaxCodeId === suggestion.taxCodeId);
 
   return (
-    <aside aria-label="Tax code suggestion" data-testid="tax-code-suggestion-panel" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2 text-sm">
-      <p className="micro-label">Suggested tax code</p>
+    <aside aria-label={reportText('r.tsp.aria', 'Tax code suggestion')} data-testid="tax-code-suggestion-panel" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2 text-sm">
+      <p className="micro-label">{reportText('r.tsp.title', 'Suggested tax code')}</p>
       <p data-testid="tax-code-suggestion-body">
-        <b>{name}</b> — learned from documents that used it for {why}: {howOften}.
+        <b>{name}</b> — {fill(reportText('r.tsp.body', 'learned from documents that used it for {why}: {howOften}'), { why, howOften })}.
       </p>
       {unusual && (
         <p role="status" data-testid="tax-code-unusual" className="text-xs text-amber-700 dark:text-amber-400">
-          The chosen code differs from what {why} usually get.
+          {fill(reportText('r.tsp.unusual', 'The chosen code differs from what {why} usually get.'), { why })}
         </p>
       )}
       <button
@@ -88,7 +102,9 @@ export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, co
         disabled={already}
         className="min-h-11 px-4 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-60"
       >
-        {already ? `Using ${name}` : `Accept ${name}`}
+        {already
+          ? fill(reportText('r.tsp.using', 'Using {name}'), { name })
+          : fill(reportText('r.tsp.accept', 'Accept {name}'), { name })}
       </button>
     </aside>
   );

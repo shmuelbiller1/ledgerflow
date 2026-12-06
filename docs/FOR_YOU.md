@@ -9,6 +9,13 @@ removed from this list.
 
 Last updated: 2026-12-06.
 
+## 6 Dec — Codex code reviews hit their usage limit (default: wait for the limit to reset)
+
+On #1169 Codex answered that the account has reached its code-review usage limit. Every pull request
+waits for a Codex review of its latest commit before it is merged, so merges pause until the limit resets.
+To avoid the wait: add credits or upgrade in the Codex usage settings (chatgpt.com → Codex → Settings →
+Usage). Default: Claude waits for the reset and asks Codex again; CI and CodeRabbit still run meanwhile.
+
 ## 6 Dec — Live database checked: nothing left to run (done)
 
 Every merged migration is now on the live database. Today Claude applied `support_ticket_tags` and

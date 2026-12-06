@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "90bf095b97950f8062facbab5a0b8818bf272697",
+  "sourceRevision": "1c24a42469799bf0601d6afb32966fd8ed9a5ae4",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9553,6 +9553,7 @@
         "src/tests/record-loading-a282.test.tsx",
         "src/tests/recurring-view.test.tsx",
         "src/tests/refresh-tick.test.tsx",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/reorder-suggestions-location-view.test.tsx",
         "src/tests/reorder-suggestions-view.test.tsx",
         "src/tests/repeat-document.test.tsx",
@@ -17820,6 +17821,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/remembered-decisions-sbx2.test.ts",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
@@ -43451,6 +43453,7 @@
         "src/tests/record-loading-a282.test.tsx",
         "src/tests/recurring-view.test.tsx",
         "src/tests/refresh-tick.test.tsx",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/reorder-suggestions-location-view.test.tsx",
         "src/tests/reorder-suggestions-view.test.tsx",
         "src/tests/repeat-document.test.tsx",
