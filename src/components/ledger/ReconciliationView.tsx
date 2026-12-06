@@ -329,7 +329,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         isSelected
                           ? "bg-emerald-600 text-white border-emerald-600 shadow-lg ring-1 ring-white/10"
                           : isPossibleMatch
-                            ? "bg-emerald-50/70 border-emerald-200 ring-2 ring-emerald-500/10 hover:bg-emerald-50"
+                            ? "bg-emerald-50/70 border-emerald-200 ring-2 ring-emerald-500/10 hover:bg-emerald-50 dark:bg-[var(--panel)] dark:border-emerald-600 dark:hover:bg-[var(--panel)]"
                             : "bg-[var(--ink)] border-[var(--line)] hover:border-slate-350 hover:bg-slate-100/50"
                       )}
                     >
