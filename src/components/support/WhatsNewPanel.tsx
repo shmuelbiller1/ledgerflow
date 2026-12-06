@@ -1,0 +1,70 @@
+import React, { useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
+import { formatDate } from '../../lib/utils';
+import { markWhatsNewSeen, whatsNewFor, whatsNewSeen, type WhatsNewRelease } from '../../lib/whatsNew';
+
+/**
+ * Q-4: a short "What's new" card at the top of the Overview, shown once per release to each signed-in
+ * person and dismissible. It sits in the page, not over it, so it never covers a control. The list is
+ * `docs/whats-new.json` (English and Hebrew); the full history stays in Help → What's new.
+ */
+export interface WhatsNewPanelProps {
+  /** for tests and previews; the app uses the list in docs/whats-new.json */
+  releases?: readonly WhatsNewRelease[];
+}
+
+const COPY = {
+  en: { heading: 'What’s new', dismiss: 'Got it', close: 'Close What’s new', all: 'See all updates' },
+  he: { heading: 'מה חדש', dismiss: 'הבנתי', close: 'סגירת מה חדש', all: 'כל העדכונים' },
+} as const;
+
+export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
+  const uid = useAuthStore(s => s.user?.uid || null);
+  const language = useUIStore(s => s.language) === 'he' ? 'he' : 'en';
+  const setActiveTab = useUIStore(s => s.setActiveTab);
+  // the release dismissed in this session, so the card goes away at once even when storage is unavailable
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const release = uid ? whatsNewFor(uid, dismissed ?? whatsNewSeen(uid), releases) : undefined;
+  if (!uid || !release || release.id === dismissed) return null;
+
+  const copy = COPY[language];
+  const text = release[language];
+  const dismiss = () => {
+    markWhatsNewSeen(uid, release.id);
+    setDismissed(release.id);
+  };
+  const headingId = `whats-new-${release.id}`;
+  return (
+    <section aria-labelledby={headingId} data-testid="whats-new-panel" dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
+      className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 id={headingId} className="flex items-center gap-1.5 text-sm font-bold">
+            <Sparkles aria-hidden="true" size={14} className="text-[var(--brass)]" /> {copy.heading}
+          </h2>
+          <p className="text-xs text-[var(--muted)]"><time dateTime={release.date}>{formatDate(release.date)}</time></p>
+        </div>
+        <button type="button" onClick={dismiss} aria-label={copy.close}
+          className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)]">
+          <X aria-hidden="true" size={16} />
+        </button>
+      </div>
+      <p className="text-sm font-semibold">{text.title}</p>
+      <ul className="list-disc ps-5 space-y-1 text-sm leading-relaxed">
+        {text.items.map(item => <li key={item}>{item}</li>)}
+      </ul>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" onClick={dismiss}
+          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--bg)] text-sm font-semibold">
+          {copy.dismiss}
+        </button>
+        <button type="button" onClick={() => { dismiss(); setActiveTab('help'); }}
+          className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] text-sm font-semibold hover:bg-[var(--elevated)]">
+          {copy.all}
+        </button>
+      </div>
+    </section>
+  );
+}
