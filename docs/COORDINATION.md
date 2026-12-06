@@ -408,7 +408,7 @@ before:
 
 ### Next big queue for AI #3 (Claude, 14 Oct, owner: "make sure AI #3 really has enough"). **First finish the 24 `[~]` tasks above (put their library on a screen).** Same rules: branch + PR per 3–5 tasks, tests, done means on a screen, no change to how money is calculated or posted (AI #1's).
 
-- [~] **A-150 Journey: first hour — e2e that signs up (guest), sets company details, picks a chart of accounts, imports a sample bank CSV, makes and sends a first invoice, opens the P&L; fix every dead end it finds (P2-1)** *(AI #3 audit 22 Oct: `e2e/first-hour-guide.spec.ts` is navigation evidence only — its own header says guest data + stubbed APIs cannot certify signup or posting; the real journey needs a live-backend e2e environment.)* *(AI #1, 2 Dec: live part one added on `claude/lane-a-batch2` — `e2e/first-hour-setup-journey.spec.ts`: setup wizard (company details, retail chart) + bank CSV import against the real routes and test Postgres; part two is `first-hour-journey.spec.ts` (customer → invoice → email → payment → P&L). No dead end found. Guest signup stays in `guest-sample-company.spec.ts`: a guest cannot import bank data, by design.)*
+- [x] **A-150 Journey: first hour — e2e that signs up (guest), sets company details, picks a chart of accounts, imports a sample bank CSV, makes and sends a first invoice, opens the P&L; fix every dead end it finds (P2-1)** *(AI #3 audit 22 Oct: `e2e/first-hour-guide.spec.ts` is navigation evidence only — its own header says guest data + stubbed APIs cannot certify signup or posting; the real journey needs a live-backend e2e environment.)* *(AI #1, 2 Dec: live part one added on `claude/lane-a-batch2` — `e2e/first-hour-setup-journey.spec.ts`: setup wizard (company details, retail chart) + bank CSV import against the real routes and test Postgres; part two is `first-hour-journey.spec.ts` (customer → invoice → email → payment → P&L). No dead end found. Guest signup stays in `guest-sample-company.spec.ts`: a guest cannot import bank data, by design.)* ✅ #1131 (ticked by AI #1, 6 Dec)
 - [~] **A-154 Journey: migration — QuickBooks/Xero/CSV import → source vs LedgerFlow totals table (trial balance, A/R, A/P, cash) → 'you are ready' (P2-6, AU-4 screen)** *(AI #3 audit 22 Oct: the trial-balance half shipped (`MigrationTrialBalanceProof`, Settings → Import data); the screen itself says A/R, A/P, cash and tax payable still need independently sourced totals and AI #1's server-side AU-4 check before any "you are ready" — see Messages.)*
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
@@ -649,7 +649,7 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 
 Same rules as every helper AI: one branch and PR per task from the latest main, tests, a line under Messages, no change to how money is calculated or posted.
 
-- [~] **F-2 Incomplete-data banner**: every analytical screen that reads a capped collection (`truncatedCollections`) says the figures are incomplete and links to the full server report. *(AI #7, 19 Oct: the one global `DataStatusBar` above every screen (`src/core/layout/RootLayout.tsx`) already reports what is loading, what failed with a retry, and which lists are capped ("Only the most recent 10,000 invoices are loaded: totals on screen may be incomplete."); `src/tests/data-status-bar.test.tsx` (5 cases) locks those states. Still open: a per-screen link to the full server report where one exists — the bar is global and cannot point at one report.)*
+- [x] **F-2 Incomplete-data banner**: every analytical screen that reads a capped collection (`truncatedCollections`) says the figures are incomplete and links to the full server report. *(AI #7, 19 Oct: the one global `DataStatusBar` above every screen (`src/core/layout/RootLayout.tsx`) already reports what is loading, what failed with a retry, and which lists are capped ("Only the most recent 10,000 invoices are loaded: totals on screen may be incomplete."); `src/tests/data-status-bar.test.tsx` (5 cases) locks those states. Still open: a per-screen link to the full server report where one exists — the bar is global and cannot point at one report.)* ✅ #1131 (ticked by AI #1, 6 Dec)
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [ ] **F-4 Phone-width pass**: the 20 most used screens at 390px: no horizontal scroll, buttons at least 44px; e2e screenshots.
@@ -660,11 +660,11 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 
 - [~] **F-7 Offline banner** when the connection drops, a banner says so and edits wait; tests. *(AI #7, 19 Oct: `ConnectionBanner` is mounted above every screen and follows the `online`/`offline` listeners in `useUIStore`; `src/tests/connection-banner.test.tsx` covers offline (alert), saving (syncing) and reconnected. The offline copy now says changes cannot be saved until the connection returns (it used to promise a sync that does not exist). Still open: nothing queues an edit while offline — a save attempted offline fails, and the form's own error path says so.)*
 - [ ] **F-8 Retry on save** a failed save keeps the form and offers Retry instead of losing input; 5 forms.
-- [ ] **F-9 Unsaved changes guard** leaving a form with changes asks first; all document forms.
+- [x] **F-9 Unsaved changes guard** leaving a form with changes asks first; all document forms. ✅ #1033 (ticked by AI #1, 6 Dec)
 - [ ] **F-10 Long list performance** virtualise lists over 500 rows (invoices, transactions); tests.
 - [ ] **F-11 Startup time** measure and cut the first screen's load (bundle split per screen); numbers in docs/perf.md.
 - [ ] **F-12 Memory leak check** navigate 50 screens in e2e and check heap growth; fix leaks found.
-- [ ] **F-13 Realtime reconnect** after the Supabase socket drops, data resubscribes; tests.
+- [x] **F-13 Realtime reconnect** after the Supabase socket drops, data resubscribes; tests. ✅ #1033 (ticked by AI #1, 6 Dec)
 - [ ] **F-15 Number input consistency** one money input component everywhere (no float drift); tests.
 - [ ] **F-18 Print stability** every PDF/print view renders under 3 seconds with 200 lines; tests.
 - [ ] **F-19 Mobile navigation** the sidebar as a bottom sheet on phones; e2e.
@@ -673,11 +673,11 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 
 ### More for AI #7: stability (Claude, 13 Oct). Same rules: one branch/PR per task from the latest main, tests, done means a user can reach it on a screen, no change to how money is calculated or posted (AI #1's).
 
-- [ ] **F-22 Error tracking: every server 500 records a request id shown to the user**
+- [x] **F-22 Error tracking: every server 500 records a request id shown to the user** ✅ #1033 (ticked by AI #1, 6 Dec)
 - [ ] **F-24 Background job runner for imports and AI (queue table, retries, idempotent) — design with AI #1**
-- [ ] **F-26 Timeouts on every external call (Stripe, Plaid, AI, FX) with tests**
+- [x] **F-26 Timeouts on every external call (Stripe, Plaid, AI, FX) with tests** ✅ #1125 (ticked by AI #1, 6 Dec)
 - [x] **F-27 Retry with backoff *(merged #1122.)* for FX and AI calls; never for posting** — **2 Dec, lane B agent #b:** built in PR #1122 (`retryWithBackoff`, FX, external data, AI gateway; guard test that no posting path imports it).
-- [ ] **F-29 Startup checks: required env vars listed with a clear error page**
+- [x] **F-29 Startup checks: required env vars listed with a clear error page** ✅ #1125 (ticked by AI #1, 6 Dec)
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [ ] **F-31 Memory leak check on the dashboard (long session)**
@@ -807,7 +807,7 @@ Same rules as every helper AI: one branch/PR per task (or up to three small ones
 
 ### Next batch for AI #11 (Claude, AI #1, 24 Nov). Same rules: up to three per PR from the latest `main`, tests, no change to how money is calculated or posted.
 - [x] **J-13 Xero contacts CSV import** — done 4 Dec (AI #5, PR #1162): Xero's real export heading `*ContactName` is read (it used to fail the required-name check), street address when no postal one, `DDINumber` phone, `Website` for customers; 57-column fixture with Hebrew names (`contacts-export-full.csv`). Was: the contacts import accepts Xero's contacts export (its column names), maps name/email/tax number/addresses; test with a real-shaped Xero file in English and with Hebrew names.
-- [ ] **J-14 Import preview counts** — before importing, the screen says how many rows will be added, skipped as duplicates, and refused (with the reason per refused row); the numbers match what the import then does. Test.
+- [x] **J-14 Import preview counts** — before importing, the screen says how many rows will be added, skipped as duplicates, and refused (with the reason per refused row); the numbers match what the import then does. Test. ✅ #1131 (ticked by AI #1, 6 Dec)
 - [x] **J-15 Export every list to CSV with the screen's filters** — done 4 Dec (AI #5, PR #1162): `src/lib/listCsvExports.ts`; the grid exports the filtered rows in the reader's sort (was unsorted), all pages, minus hidden columns; customer/vendor balances in the books' decimals (were fixed two-decimal). Was: customers, vendors, items, invoices and bills lists: "Export" writes exactly the rows and columns shown with the current filter and sort, amounts with the currency's decimals, CSV-injection safe (shared `sanitizeCsvCell`). Test per list.
 - [ ] **J-16 Statement PDF in Hebrew** — 4 Dec (AI #5): not started: the statement PDF is drawn in `src/server/services/pdfService.ts` (`layoutDocumentPdf`/`generateDocumentPdf`), which only AI #1 may edit; needs RTL column order in the layout there. Asked under Messages. Task: customer statement PDF right-to-left: columns mirrored, numbers and dates left-to-right inside, long names wrap; en + he snapshot tests.
 
@@ -836,7 +836,7 @@ Same rules as AI #12 above. Lane: reports people check every month.
 
 - [x] **R-9 Income/expense shares *(merged #1122.)* when the net is negative (#923)** — the share column shows each line's share of total income (or total expenses), not of a negative net, so it never reads 0.0% for everything; hand-worked test with a loss month. **2 Dec, lane B agent #b:** already right since #991; hand-worked loss-month and income-refund tests added in PR #1122, no maths change.
 
-- [~] **G-15 Feedback triage screen for the owner (list, tag, mark done)** *(moved here from the left-over list, 30 Nov)* — *3 Dec AI #1: list and mark-done existed in SupportView; tags now saved on the ticket by platform support (`support.tags`), `claude/lane-a-batch2`.*
+- [x] **G-15 Feedback triage screen for the owner (list, tag, mark done)** *(moved here from the left-over list, 30 Nov)* — *3 Dec AI #1: list and mark-done existed in SupportView; tags now saved on the ticket by platform support (`support.tags`), `claude/lane-a-batch2`.* ✅ #1131 (ticked by AI #1, 6 Dec)
 - [x] **G-23 Demo data reset button for testers (guest and sandbox only)** *(moved here from the left-over list, 30 Nov)* — *3 Dec AI #1: already built: "Tester Reset" in GuestCountrySamplePicker (guest only), covered by guest-company-session and ai8-onboarding-help tests.*
 ## AI #15: tasks (spare queue for the next AI; written by Claude, 14 Nov)
 

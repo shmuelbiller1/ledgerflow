@@ -23,6 +23,25 @@ then the checks: `npx tsc --noEmit -p tsconfig.json`, `LF_TEST_DATABASE_URL=... 
 
 ---
 
+# AI #1 NEXT — AI #6's server handoffs (6 Dec; issues #1204, #1205, #1207)
+
+AI #6 stopped where its UI needs server work only AI #1 may do. In this order (smallest and safest first):
+- [ ] **G-27 (#1205)** — a read-only endpoint for recent assistant turns: this workspace only, owner/accountant role,
+  newest first and bounded, unfinished reservations left out, only allow-listed fields (path, model, steps, cost),
+  null cost shown as "not priced". Tests for cross-workspace and role refusal.
+- [ ] **FLO-11 (#1207)** — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
+  Tests: found, not found, other workspace refused.
+- [ ] **FLO-15 (#1204)** — admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
+  each with a draft-and-replay test; money/payroll/period areas need worked-figure tests and two-step confirmation.
+  The never list stays closed.
+- [ ] **B-5 (#1207)** — bank-line details: confirm where a line came from (file/row, rule) and the read contract.
+- [ ] **FLO-12 (#1207)** — expand a batch request into separate reviewable draft steps, with real-database tests.
+- [ ] **B-6 (#1207)** — define receipt → bill → payment → bank-line linkage (partial payments, several lines).
+- [ ] **G-17 (#1207)** — vendor portal bill PDF upload: scoped public upload to an inbox (token, size limits,
+  file checks), accepted or rejected there; never posts directly. Security review first.
+
+---
+
 # COMMANDS AND THE ASSISTANT — the plan (owner, 15 Nov 2026)
 
 Goal: every change to stored data goes through one list of named commands on the server, then an
