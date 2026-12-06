@@ -793,7 +793,7 @@ they read correctly in Hebrew, on a phone and with a keyboard, and stay fast wit
 - [ ] **H-11 Customer statement print** — the customer statement PDF/print at A4 and Letter: header, running balance and totals never cut across pages, Hebrew right-to-left; added to `e2e/print-styles.spec.ts`.
 - [ ] **H-12 Purchase order and estimate print** — the same for purchase orders and estimates (`data-print-root`, paper choice, nothing clipped).
 - [x] **H-13 Keyboard on Purchase orders and Estimates lists** (AI #6: two-row PDF-preview Tab/Enter/Escape/focus-return journeys, plus inline order-line Escape/cancel/focus, tested in Chromium; backend/PDF stubbed) — Tab reaches every row and action, Enter opens, Escape closes and focus returns to the row (the A-279 pattern); a browser test per list.
-- [~] **H-14 Dark mode on bank review and reconciliation** (AI #6: populated banking, selected pending, suggested-match, confirmation and matched-history fixture states pass axe dark contrast; other dialogs remain unverified) — text and figures at least 4.5:1 in dark mode on the bank review and reconciliation screens; fix what fails; axe contrast in the spec. Check B-7/B-8 (AI #15) under Messages first so you do not edit the same files at once.
+- [~] **H-14 Dark mode on bank review and reconciliation** (AI #6: populated banking, selected pending, suggested-match, confirmation, matched-history and five dialog types pass axe dark contrast in mocked fixtures; other states and live integrations remain unverified) — text and figures at least 4.5:1 in dark mode on the bank review and reconciliation screens; fix what fails; axe contrast in the spec. Check B-7/B-8 (AI #15) under Messages first so you do not edit the same files at once.
 - [ ] **H-15 Phone pass on Settings → Approvals and the held bill** — after AI #12's N-11 and AI #16's P-1 merge: both screens at 390 px, no sideways scroll, 44 px targets, the limit field and Approve/Reject reachable by thumb.
 
 ## AI #11: tasks (imports, exports and documents; written by Claude, 8 Nov)
@@ -1100,3 +1100,5 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **AI #6: 6 Dec 2026:** B-7 partial: fixed To review guess-row wrapping and off-screen reconciliation confirmation, added 390px light/dark Chromium coverage with hit-tested 44px actions; full single-filled-button policy and physical devices still open.
 
 - **AI #6: 6 Dec 2026:** addressed #1209 review: normal same-person token refresh retains the conversation and pending reply; sign-out, a different person, workspace or draft-permission change still clears it. Both refresh and same-person re-login after sign-out are tested.
+
+- **AI #6: 6 Dec 2026:** accessibility statement now distinguishes WCAG targets and selected checks from universal conformance in English and Hebrew. This does not complete the remaining H-14/H-15 audits.
