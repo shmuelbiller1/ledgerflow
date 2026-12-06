@@ -48,17 +48,11 @@ interface EntityInput {
 }
 
 /**
- * F-8: the request identity of one save attempt. A create generates its document ID and idempotency
- * key once; when the save fails on the way out and the form offers Retry, the retry reuses this
- * identity, so the server deduplicates it against the original attempt instead of recording the
- * document a second time.
+ * F-8: request identity of one save attempt (reused on retry so the server deduplicates/replays it).
  */
 interface SaveAttemptIdentity {
   id: string;
   operationId: string;
-  // F-8: timestamps and posting day captured on the first attempt. A retry reuses them so the
-  // rebuilt payload has the identical body hash and the server's assertSameRequest replays any
-  // write that already committed instead of rejecting it with 409.
   timestamp: string;
   postingDay: string;
 }

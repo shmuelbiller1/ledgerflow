@@ -97,11 +97,9 @@ export function useGridVirtualization<T>(
     setScrollTop(prev => {
       if (rowTop >= prev && rowTop + effectiveRowHeight <= prev + viewportHeight) return prev;
       const next = Math.max(0, rowTop - viewportHeight / 2 + effectiveRowHeight / 2);
-      try {
-        if (gridRef.current) gridRef.current.scrollTop = next;
-      } catch {
-        // Synthetic test stubs may define a read-only scrollTop getter.
-      }
+      const node = gridRef.current;
+      const own = node ? Object.getOwnPropertyDescriptor(node, 'scrollTop') : undefined;
+      if (node && (!own || own.writable || Boolean(own.set))) node.scrollTop = next;
       return next;
     });
   }, [virtualize, effectiveRowHeight, viewportHeight, gridRef]);

@@ -45,16 +45,13 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: S
         <button
           type="button"
           disabled={locked}
-          onClick={async () => {
+          onClick={() => {
             if (locked) return;
             setRunning(true);
-            try {
-              await onRetry();
-            } catch {
-              // Hook/caller records the failure and keeps the form open.
-            } finally {
-              setRunning(false);
-            }
+            void Promise.resolve(onRetry()).then(
+              () => setRunning(false),
+              () => setRunning(false),
+            );
           }}
           className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--text)] min-h-[44px] disabled:opacity-50"
         >
