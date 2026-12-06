@@ -1,5 +1,5 @@
 import { useListText } from '../../lib/i18n/useListText';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
   listColumnCss,
@@ -24,6 +24,11 @@ interface Props {
    * the only button that opens the record.
    */
   lockedColumns?: number[];
+  /**
+   * Told the hidden column indexes on mount and after every change, so the list's "Export CSV" can
+   * leave out the columns the reader hid (J-15). Presentation only: nothing is stored by it.
+   */
+  onHiddenChange?: (hidden: number[]) => void;
 }
 
 /**
@@ -37,11 +42,12 @@ export default function ListColumnChooser(props: Props) {
   return <ScopedChooser key={`${key}:${props.columns.length}`} {...props} storageKey={key} />;
 }
 
-function ScopedChooser({ scope, label, columns, storageKey, lockedColumns }: Props & { storageKey: string }) {
+function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHiddenChange }: Props & { storageKey: string }) {
   // a locked column is never hidden, even if an older saved choice hid it
   const listText = useListText();
   const [hidden, setHidden] = useState(() => readListHidden(storageKey, columns.length).filter(index => !lockedColumns?.includes(index)));
   const [storageWarning, setStorageWarning] = useState(false);
+  useEffect(() => { onHiddenChange?.(hidden); }, [hidden, onHiddenChange]);
 
   function change(index: number) {
     const next = toggleListColumn(hidden, index, columns.length);

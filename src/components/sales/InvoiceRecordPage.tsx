@@ -14,6 +14,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { offeredSteps } from '../../hooks/useCommand';
 import InlineEdit from '../ui/InlineEdit';
+import { suggestionsFrom } from '../../lib/inlineEdit';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import RecordNotesPanel from '../common/RecordNotesPanel';
 import { RecordPage, type RecordMetric, type RecordNextAction, type RecordStep } from '../common/RecordPage';
@@ -225,6 +226,15 @@ export default function InvoiceRecordPage({
   const canEditDue = canEdit && !['paid', 'void'].includes(String(invoice.status)) && !(invoice.writtenOffCents && invoice.writtenOffCents > 0);
   const items = Array.isArray(invoice.items) ? invoice.items : [];
   const invoiceNotes = invoice.notes || '';
+  // I-23: references and memos this customer's other invoices use, most used first (the workspace's when it has none)
+  const others = invoices.filter(i => i.id !== invoice.id);
+  const sameCustomer = others.filter(i => i.customerId && i.customerId === invoice.customerId);
+  const pool = (pick: (i: Invoice) => unknown) => {
+    const own = suggestionsFrom(sameCustomer, pick);
+    return own.length ? own : suggestionsFrom(others, pick);
+  };
+  const referenceSuggestions = pool(i => i.milestone);
+  const memoSuggestions = pool(i => (i as Invoice & { notes?: string }).notes);
 
   return (
     <RecordPage
@@ -350,6 +360,7 @@ export default function InvoiceRecordPage({
               <InlineEdit
                 value={invoice.milestone || ''}
                 placeholder="Add milestone or reference"
+                suggestions={referenceSuggestions}
                 label={`Reference of ${invLabel}`}
                 canEdit={canEdit && !isClosed}
                 onSave={v => updateEntity('invoices', invoice.id, { milestone: String(v) }, 'Reference updated')}
@@ -360,6 +371,7 @@ export default function InvoiceRecordPage({
               <p className="text-xs text-[var(--muted)] mb-1">Customer memo</p>
               <InlineEdit
                 value={invoiceNotes}
+                suggestions={memoSuggestions}
                 placeholder="Add memo for this invoice"
                 label={`Memo of ${invLabel}`}
                 canEdit={canEdit && !isClosed}

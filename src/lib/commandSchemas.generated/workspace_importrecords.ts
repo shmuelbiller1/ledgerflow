@@ -20,10 +20,10 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "propertyNames": COMMAND_SCHEMA_PARTS.part26,
-        "additionalProperties": COMMAND_SCHEMA_PARTS.part73
+        "additionalProperties": COMMAND_SCHEMA_PARTS.part74
       }
     },
-    "openingDate": COMMAND_SCHEMA_PARTS.part127,
+    "openingDate": COMMAND_SCHEMA_PARTS.part129,
     "dryRun": COMMAND_SCHEMA_PARTS.part29
   },
   "required": [

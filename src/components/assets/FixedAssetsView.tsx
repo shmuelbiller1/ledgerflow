@@ -82,11 +82,24 @@ export const FixedAssetsView: React.FC = () => {
   const [tagging, setTagging] = useState(false);
   const shown = list.filter(a => assetMatches(a, find));
   const untagged = missingTags(list);
+  // PREV-0 (write-in-loop): only confirmed saves are counted, and a change of books stops the run
   const giveTags = async () => {
+    if (tagging) return;
+    const books = useAuthStore.getState().currentWorkspaceId;
+    const sameBooks = () => useAuthStore.getState().currentWorkspaceId === books;
     setTagging(true);
     try {
-      for (const t of untagged) await updateEntity('assets', t.id, { assetTag: t.assetTag });
-      toast.success(`${untagged.length} asset${untagged.length === 1 ? '' : 's'} tagged`);
+      let saved = 0;
+      for (const t of untagged) {
+        if (!sameBooks()) return;
+        // a refused save already said why (and counts as not saved); the other assets are still tagged
+        const ok = await updateEntity('assets', t.id, { assetTag: t.assetTag }).then(Boolean, () => false);
+        if (ok) saved++;
+      }
+      if (!sameBooks()) return;
+      const failed = untagged.length - saved;
+      if (failed === 0) toast.success(`${saved} asset${saved === 1 ? '' : 's'} tagged`);
+      else toast.error(`${saved} of ${untagged.length} assets tagged; ${failed} not saved (see the messages above).`);
     } finally {
       setTagging(false);
     }

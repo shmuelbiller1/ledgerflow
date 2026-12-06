@@ -7,12 +7,19 @@ import { cn, getLocalDateISO } from '../../lib/utils';
 
 
 import { Labelled } from '../ui/Labelled';
+import InlineEdit from '../ui/InlineEdit';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { suggestionsFrom } from '../../lib/inlineEdit';
 import { AVAILABLE_SCOPES } from './ApiHubShared';
 import type { useApiHubModel } from './useApiHubModel';
 import { inBackground } from '../../lib/inBackground';
 import { BRAND_NAME } from '../../config/brand';
 export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel> }) {
- const { overlayDialogProps, overlayTitleId, formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, copyKey } = model;
+ const { overlayDialogProps, overlayTitleId, formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
+ // I-23: the names already given to keys, for a new name in the same style
+ const keyNames = suggestionsFrom(publicKeys, k => k.name);
+ // only an owner renames a key (the server checks the same)
+ const canRename = useCurrentRole() === 'owner';
  return (<div className="space-y-6">
           <div className="ledger-card p-4 md:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-6">
@@ -77,7 +84,12 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                  <Shield aria-hidden="true" size={16} className="text-slate-450" />
                  Active Credentials ({publicKeys.length})
                </h3>
-               {publicKeys.length === 0 ? (
+               {keysError ? (
+                  <div role="alert" className="text-sm text-[var(--text)] p-6 border border-[var(--line)] rounded-[32px] text-center space-y-3">
+                    <p>The API keys could not be loaded: {keysError}. Nothing is shown rather than an empty list.</p>
+                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+                  </div>
+               ) : publicKeys.length === 0 ? (
                   <div className="text-sm text-[var(--muted)] italic p-6 border border-[var(--line)] bg-[var(--ink)]/50 rounded-[32px] text-center">
                     No active integration keys registered. Generate an API Key above to begin orchestrating external transactions and AI analyses.
                   </div>
@@ -94,7 +106,7 @@ rowHeaderColumn="details"
 hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--ink)]/40 transition-colors" })}
 columns={[
-{ id: 'details', header: "Details", accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-slate-950 text-xs">{k.name}</div>
+{ id: 'details', header: "Details", accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-slate-950 text-xs"><InlineEdit value={k.name} label={`Name of the API key ${k.id}`} onSave={next => renameKey(k.id, String(next))} validate={next => (String(next).trim() ? null : 'Give the key a name.')} suggestions={keyNames} canEdit={canRename} /></div>
                                      <div className="font-mono text-xs text-[var(--muted)] mt-0.5">{k.id}</div>
                                      <div className="text-xs text-slate-400/90 mt-1">Created: {k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—'}</div></>) },
 { id: 'granted-scopes', header: "Granted Scopes", enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="flex flex-wrap gap-1">

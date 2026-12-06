@@ -18,7 +18,7 @@ import {
   requestPayloadHash,
 } from "../utils/idempotency";
 import { requireSystemJobOrAdmin } from "../auth/systemJobAuth";
-import { registerGiveAccessRoutes } from "./giveAccessRoutes";
+import { listPlatformAdmins, registerGiveAccessRoutes } from "./giveAccessRoutes";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -206,6 +206,10 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   app.get("/api/v1/admin/users", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
+      if (req.query.role === "admin") {
+        const users = await listPlatformAdmins(db);
+        return res.json({ status: "success", users });
+      }
       const usersSnap = await db.collection("users").limit(100).get();
       const users = usersSnap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
       

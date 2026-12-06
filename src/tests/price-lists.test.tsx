@@ -146,7 +146,8 @@ describe('On screen', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save price list' })); });
     const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
     assert.deepEqual(sent.body, { lists: [{ name: 'Wholesale', discountPercent: 10, prices: { chair: 4500 }, customerIds: ['c1'] }] });
-    await waitFor(() => assert.ok(screen.getByText(/10% off every item · Chair \$45\.00 · for Acme Ltd/)));
+    // the name and the discount are in-place fields (I-22), so the row is read as a whole
+    await waitFor(() => assert.match(screen.getByRole('listitem').textContent || '', /10% off every item · Chair \$45\.00 · for Acme Ltd/));
   });
 
   test('Settings → Price lists: an owner sets a foreign currency on a price list (A-48)', async () => {
@@ -165,5 +166,68 @@ describe('On screen', () => {
     const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
     assert.deepEqual(sent.body, { lists: [wholesale, { name: 'EU Trade', currency: 'EUR', discountPercent: 15, customerIds: ['c1'] }] });
     await waitFor(() => assert.ok(screen.getByText('(EUR)')));
+  });
+  describe('Settings → Price lists: name and discount change in place (I-22)', () => {
+    const edit = async (title: string, value: string, label: string) => {
+      await act(async () => { fireEvent.click(screen.getByTitle(title)); });
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(input, { target: { value } });
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    };
+    const open = (role: 'owner' | 'accountant' | 'bookkeeper' | 'viewer', reply: unknown = { status: 'success', lists: [wholesale] }) => {
+      const ws = setComponentWorkspace(role);
+      useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', priceLists: [wholesale] }] });
+      useLedgerStore.setState({ inventory: [chair, desk], customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd' })] });
+      const calls = stubFetchWithBodies(200, reply);
+      render(<PriceListsSettings />);
+      return { ws, calls };
+    };
+
+    test('an owner renames a list by typing on it; the rest of the list is sent unchanged', async () => {
+      const { ws, calls } = open('owner', { status: 'success', lists: [{ ...wholesale, name: 'Trade' }] });
+      await edit('Click to edit name of price list wholesale', 'Trade', 'Name of price list Wholesale');
+      const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
+      assert.deepEqual(sent.body, { lists: [{ ...wholesale, name: 'Trade' }] });
+      await waitFor(() => assert.ok(screen.getAllByText('Trade').length > 0));
+    });
+
+    test('an accountant changes the discount; a typed "%" and comma are read', async () => {
+      const { ws, calls } = open('accountant', { status: 'success', lists: [{ ...wholesale, discountPercent: 12.5 }] });
+      await edit('Click to edit discount of price list wholesale, %', '12,5%', 'Discount of price list Wholesale, %');
+      assert.deepEqual(calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!.body, { lists: [{ ...wholesale, discountPercent: 12.5 }] });
+    });
+
+    test('a discount outside 0–100 or a name already used is refused before anything is sent', async () => {
+      const other: PriceList = { id: 'pl_cccccccc', name: 'Retail', discountPercent: 5 };
+      const ws = setComponentWorkspace('owner');
+      useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', priceLists: [wholesale, other] }] });
+      useLedgerStore.setState({ inventory: [chair, desk], customers: [] });
+      const calls = stubFetchWithBodies(200, { status: 'success', lists: [] });
+      render(<PriceListsSettings />);
+      await edit('Click to edit discount of price list wholesale, %', '150', 'Discount of price list Wholesale, %');
+      await edit('Click to edit name of price list retail', 'wholesale', 'Name of price list Retail');
+      assert.equal(calls.filter(c => c.url.endsWith('/price-lists')).length, 0, 'nothing sent');
+    });
+
+    test('a list with no item prices cannot lose its only discount', async () => {
+      const discountOnly: PriceList = { id: 'pl_dddddddd', name: 'Staff', discountPercent: 20 };
+      const ws = setComponentWorkspace('owner');
+      useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', priceLists: [discountOnly] }] });
+      useLedgerStore.setState({ inventory: [], customers: [] });
+      const calls = stubFetchWithBodies(200, { status: 'success', lists: [] });
+      render(<PriceListsSettings />);
+      await edit('Click to edit discount of price list staff, %', '', 'Discount of price list Staff, %');
+      assert.equal(calls.filter(c => c.url.endsWith('/price-lists')).length, 0);
+    });
+
+    test('a bookkeeper or a viewer sees the name and discount as plain text', () => {
+      for (const role of ['bookkeeper', 'viewer'] as const) {
+        open(role);
+        assert.equal(screen.queryByTitle('Click to edit name of price list wholesale'), null, role);
+        assert.equal(screen.queryByTitle('Click to edit discount of price list wholesale, %'), null, role);
+        assert.ok(screen.getByText('Wholesale'));
+        cleanup();
+      }
+    });
   });
 });

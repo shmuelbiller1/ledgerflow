@@ -14,11 +14,14 @@ import type { BalanceSheetModel } from './BalanceSheetView';
 import { StatementColumns } from './StatementColumns';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
 import ReportPeriodHeading from '../reporting/ReportPeriodHeading';
+import { GroupViewLink } from '../reporting/GroupViewLink';
 import ReportEmptyState from '../reporting/ReportEmptyState';
 import ReportNote from '../reporting/ReportNote';
 import { useReportText } from '../reporting/useReportText';
 import { accountValues, buildStatementChange, movementWindow } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
+import BalanceSheetComposition from './BalanceSheetComposition';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { fill as fillText } from '../reporting/useReportText';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
@@ -38,6 +41,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   // On cash basis the server's totals carry cash adjustments the posted lines do not hold (unapplied
   // payments are added to liabilities), so the entries are not opened there and the button says why.
   const cashBasis = basis === 'cash';
+  const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   const drillTotal = (total: StatementTotal) => {
     if (cashBasis) { toast.info('On cash basis the totals include the server’s cash adjustments, so the entries behind them are not listed yet: switch to accrual to see them'); return; }
     const target = statementTotalDrill(total, transactions);
@@ -92,13 +96,17 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       {/* AUD-10: where these figures come from */}
       <ReportProvenanceNote id="bs-statement-provenance" provenance={provenance} onRefresh={loadServerReport} busy={loadingStates.balanceSheet} />
       {/* A-220: the as-of date in the reader's own date style */}
-      <ReportPeriodHeading
-        asOf
-        className="text-sm font-medium text-[var(--muted)] tabular-nums"
-        startDate={columnStartDate}
-        endDate={asOfDate}
-        compareEndDate={isComparative ? priorDate : undefined}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ReportPeriodHeading
+          asOf
+          className="text-sm font-medium text-[var(--muted)] tabular-nums"
+          startDate={columnStartDate}
+          endDate={asOfDate}
+          compareEndDate={isComparative ? priorDate : undefined}
+        />
+        {/* Z-20: the balances on this day across a group of books (the year so far for its profit) */}
+        <GroupViewLink startDate={columnStartDate} endDate={asOfDate} basis={cashBasis ? 'cash' : 'accrual'} />
+      </div>
       {/* R-4: the note for the date on screen */}
       <ReportNote key={`balance-sheet|${asOfDate}`} report="balance-sheet" startDate={asOfDate} endDate={asOfDate} />
       {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">Balances include every entry through {serverAsOf} as summed by the server, plus the loaded entries after it.</p>}
@@ -264,6 +272,8 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         totalData={currentData} previousTotalData={prevData} totalAuthoritative={isServerAuthoritative}
         formatMoney={formatCurrency} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
         onDrillDown={(accountName, selectedTransactions) => setDrillDownTarget({ accountName, transactions: selectedTransactions })} />}
+      {/* D-54: the composition of the statement on screen (cash basis: once the server's answer is in) */}
+      {(basis === 'accrual' || cashReady) && <BalanceSheetComposition data={currentData} accounts={accounts} asOfDate={asOfDate} currency={workspaceCurrency} />}
       {(basis === 'cash' || (columnMode === 'total' && !showPercent && !isComparative)) && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Assets Column */}

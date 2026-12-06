@@ -64,14 +64,14 @@ const CATALOG_PATH = 'docs/security/control-catalog.json';
 const BATCH1_IDS = ['DEF-096', 'DEF-097', 'DEF-098', 'DEF-099', 'DEF-100', 'DEF-101', 'DEF-102', 'DEF-103', 'DEF-104', 'DEF-105', 'DEF-106', 'DEF-107', 'DEF-153', 'DEF-165'];
 
 /** Batch 2 (Identity & session, Authorization, Files & content): expected status per control. */
-const BATCH2_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH2_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-040': 'PASS', 'DEF-041': 'PASS', 'DEF-042': 'NOT_APPLICABLE', 'DEF-043': 'PASS', 'DEF-044': 'NOT_APPLICABLE',
   'DEF-045': 'NOT_APPLICABLE', 'DEF-046': 'PASS', 'DEF-047': 'PASS', 'DEF-048': 'NOT_APPLICABLE', 'DEF-049': 'PASS',
   'DEF-050': 'PASS', 'DEF-152': 'PASS', 'DEF-154': 'NOT_APPLICABLE',
   'DEF-051': 'PASS', 'DEF-052': 'PASS', 'DEF-053': 'PASS', 'DEF-054': 'PASS', 'DEF-055': 'PASS', 'DEF-056': 'PASS',
   'DEF-057': 'PASS', 'DEF-058': 'PASS', 'DEF-059': 'PASS', 'DEF-060': 'PASS',
   'DEF-070': 'PASS', 'DEF-071': 'PASS', 'DEF-072': 'PASS', 'DEF-073': 'PASS', 'DEF-074': 'PASS', 'DEF-075': 'PASS',
-  'DEF-076': 'PASS', 'DEF-077': 'PASS', 'DEF-078': 'PASS', 'DEF-079': 'FAIL', 'DEF-155': 'PASS',
+  'DEF-076': 'PASS', 'DEF-077': 'PASS', 'DEF-078': 'PASS', 'DEF-079': 'PARTIAL', 'DEF-155': 'PASS',
 };
 
 /** Batch 3 (Input & parsing, Injection, HTTP & network): expected status per control. */
@@ -93,9 +93,9 @@ const BATCH4_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 };
 
 /** Batch 5 (Cloud & operations, Database & tenancy): expected status per control. */
-const BATCH5_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH5_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-061': 'PASS', 'DEF-062': 'PASS', 'DEF-063': 'PASS', 'DEF-064': 'PASS', 'DEF-065': 'PASS',
-  'DEF-066': 'PASS', 'DEF-067': 'FAIL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
+  'DEF-066': 'PASS', 'DEF-067': 'PARTIAL', 'DEF-068': 'PASS', 'DEF-069': 'PASS',
   'DEF-120': 'PASS', 'DEF-121': 'PASS', 'DEF-122': 'PASS', 'DEF-123': 'PASS', 'DEF-124': 'PASS',
   'DEF-125': 'PASS', 'DEF-126': 'PASS', 'DEF-127': 'PASS', 'DEF-128': 'PASS', 'DEF-129': 'PASS',
   'DEF-130': 'PASS', 'DEF-131': 'PASS', 'DEF-132': 'PASS', 'DEF-151': 'PASS', 'DEF-156': 'PASS', 'DEF-159': 'PASS',
@@ -112,10 +112,10 @@ const BATCH6_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
 };
 
 /** Batch 7 (AI & agents, Hardware & platform): expected status per control. */
-const BATCH7_EXPECTED: Record<string, 'PASS' | 'FAIL' | 'NOT_APPLICABLE'> = {
+const BATCH7_EXPECTED: Record<string, 'PASS' | 'PARTIAL' | 'FAIL' | 'NOT_APPLICABLE'> = {
   'DEF-133': 'PASS', 'DEF-134': 'PASS', 'DEF-135': 'PASS', 'DEF-136': 'PASS', 'DEF-137': 'PASS',
   'DEF-138': 'PASS', 'DEF-139': 'PASS', 'DEF-140': 'NOT_APPLICABLE', 'DEF-141': 'PASS', 'DEF-142': 'PASS',
-  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'FAIL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
+  'DEF-143': 'PASS', 'DEF-144': 'PASS', 'DEF-160': 'PARTIAL', 'DEF-161': 'NOT_APPLICABLE', 'DEF-162': 'PASS',
   'DEF-163': 'PASS', 'DEF-164': 'PASS',
   'DEF-145': 'NOT_APPLICABLE', 'DEF-146': 'NOT_APPLICABLE', 'DEF-147': 'NOT_APPLICABLE', 'DEF-148': 'PASS',
 };
@@ -170,11 +170,11 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
           for (const test of c.evidenceTests!) {
             assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
           }
-        } else if (expected === 'FAIL') {
-          assert.ok(c.priority === 'P0' || c.priority === 'P1' || c.priority === 'P2', `${id}: a FAIL carries P0/P1/P2 — and only a FAIL may be P0`);
-          assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL carries its tracking record`);
+        } else if (expected === 'FAIL' || expected === 'PARTIAL') {
+          assert.ok(c.priority === 'P0' || c.priority === 'P1' || c.priority === 'P2', `${id}: a FAIL/PARTIAL carries P0/P1/P2 — and only a FAIL may be P0`);
+          assert.ok(c.trackingIssue && c.trackingIssue.length > 20, `${id}: a FAIL/PARTIAL carries its tracking record`);
           assert.ok(c.evidence && c.evidence.length > 40, `${id} carries prose evidence`);
-          assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins the gap`);
+          assert.ok(Array.isArray(c.evidenceTests) && c.evidenceTests.length > 0, `${id} names the test that pins it`);
           for (const test of c.evidenceTests!) {
             assert.ok(evidenceFileExists(test), `${id}: evidence test file missing: ${test}`);
           }
@@ -189,6 +189,7 @@ describe('SEC-7 batch 1: the Financial-logic controls are assessed and their evi
 
   it('statusCounts matches the actual distribution of control statuses', () => {
     const actual: Record<string, number> = { PASS: 0, FAIL: 0, NOT_APPLICABLE: 0, NOT_ASSESSED: 0 };
+    if ('PARTIAL' in catalog.statusCounts) actual.PARTIAL = 0;
     for (const c of catalog.controls) actual[c.status] = (actual[c.status] || 0) + 1;
     assert.deepEqual(catalog.statusCounts, actual);
   });

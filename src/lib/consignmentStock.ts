@@ -12,6 +12,8 @@
 export type ConsignmentKind = 'from-supplier' | 'at-customer';
 
 import { minorToMajor } from './currencyMinorUnits';
+import { stockByLocation, type StockMove } from './stockMoves';
+import type { DimensionNode } from '../types';
 
 export interface ConsignmentItem {
   id: string;
@@ -37,11 +39,11 @@ export interface ConsignmentRow {
   measurementUnit?: string;
 }
 
-export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = [
+export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = /* @__PURE__ */ (() => [
   { value: '', label: 'Not consignment', description: 'Ordinary stock of this business.' },
   { value: 'from-supplier', label: 'Held from a supplier', description: 'The supplier still owns it; it sits here until it sells.' },
   { value: 'at-customer', label: 'Ours, held elsewhere', description: 'Our stock is at a customer, showroom or repair shop.' },
-];
+])();
 
 /** The direction of an item's mark, or undefined when it is ordinary stock. */
 export function consignmentKind(item: { consignment?: string } | null | undefined): ConsignmentKind | undefined {
@@ -112,4 +114,228 @@ export function consignmentCsvRows(items: ConsignmentItem[], currency?: string):
   ]);
 }
 
-export const CONSIGNMENT_CSV_HEADERS = ['Item', 'SKU', 'Direction', 'Quantity', 'Unit', 'Unit cost', 'Value'];
+export const CONSIGNMENT_CSV_HEADERS = /* @__PURE__ */ (() => ['Item', 'SKU', 'Direction', 'Quantity', 'Unit', 'Unit cost', 'Value'])();
+
+/* -------------------------------------------------------------------------- */
+/* BF-05 phase 1: Consignee locations (ours held at a customer)               */
+/* -------------------------------------------------------------------------- */
+
+export interface ConsigneeLocationRow {
+  rowKey: string;
+  locationId: string;
+  locationName: string;
+  customerId: string;
+  customerName: string;
+  itemId: string;
+  itemName: string;
+  sku: string;
+  quantity: number;
+  unitCostCents: number;
+  valueCents: number;
+  measurementUnit?: string;
+}
+
+export interface ConsigneeInvoiceMismatch {
+  locationId: string;
+  locationName: string;
+  consigneeCustomerId: string;
+  consigneeCustomerName: string;
+  invoiceCustomerId?: string;
+  invoiceCustomerName?: string;
+}
+
+export function isConsigneeLocationNode(node: DimensionNode | null | undefined): node is DimensionNode & {
+  consignment: { kind: 'at-customer'; customerId: string };
+} {
+  return Boolean(
+    node &&
+    node.dimensionId === 'location' &&
+    node.consignment?.kind === 'at-customer' &&
+    typeof node.consignment.customerId === 'string' &&
+    node.consignment.customerId.trim().length > 0,
+  );
+}
+
+/** Match a location reference on a move or invoice line (by node id, description, or alias) to a Location DimensionNode. */
+export function resolveLocationNode(rawLocation: string | undefined, nodes: DimensionNode[]): DimensionNode | undefined {
+  const needle = (rawLocation || '').trim();
+  if (!needle) return undefined;
+  const lower = needle.toLocaleLowerCase();
+  for (const node of nodes) {
+    if (node.dimensionId !== 'location') continue;
+    if (node.id === needle || node.id.toLocaleLowerCase() === lower) return node;
+    if ((node.description || '').trim().toLocaleLowerCase() === lower) return node;
+    if ((node.aliases || []).some(a => a.trim().toLocaleLowerCase() === lower)) return node;
+  }
+  return undefined;
+}
+
+/**
+ * BF-05 phase 1: Units and cost at each consignee location from stockMoves (`stockByLocation`).
+ * No posting changes — revenue and COGS post only when an invoice for sold units posts.
+ */
+export function consigneeLocationRows(input: {
+  items: ConsignmentItem[];
+  moves: StockMove[];
+  nodes: DimensionNode[];
+  customers?: Array<{ id: string; name?: string }>;
+}): ConsigneeLocationRow[] {
+  const consigneeNodes = new Map<string, DimensionNode & { consignment: { kind: 'at-customer'; customerId: string } }>();
+  for (const node of input.nodes) {
+    if (isConsigneeLocationNode(node)) consigneeNodes.set(node.id, node);
+  }
+  if (consigneeNodes.size === 0) return [];
+
+  const customerNameById = new Map<string, string>();
+  for (const c of input.customers || []) {
+    if (c.id) customerNameById.set(c.id, (c.name || c.id).trim());
+  }
+
+  const movesByItem = new Map<string, StockMove[]>();
+  for (const m of input.moves) {
+    if (!m.itemId) continue;
+    let bucket = movesByItem.get(m.itemId);
+    if (!bucket) {
+      bucket = [];
+      movesByItem.set(m.itemId, bucket);
+    }
+    bucket.push(m);
+  }
+
+  const rows: ConsigneeLocationRow[] = [];
+  for (const item of input.items) {
+    const itemMoves = movesByItem.get(item.id) || [];
+    if (itemMoves.length === 0) continue;
+    const byLoc = stockByLocation(itemMoves);
+    const qtyByNodeId = new Map<string, number>();
+    for (const [rawLoc, qty] of byLoc.entries()) {
+      if (!rawLoc || qty === 0) continue;
+      const locNode = consigneeNodes.get(rawLoc) || (() => {
+        const resolved = resolveLocationNode(rawLoc, input.nodes);
+        return resolved && isConsigneeLocationNode(resolved) ? resolved : undefined;
+      })();
+      if (!locNode) continue;
+      qtyByNodeId.set(locNode.id, Math.round(((qtyByNodeId.get(locNode.id) || 0) + qty) * 1e6) / 1e6);
+    }
+    for (const [nodeId, qty] of qtyByNodeId.entries()) {
+      if (!(qty > 0)) continue;
+      const locNode = consigneeNodes.get(nodeId)!;
+      const customerId = locNode.consignment.customerId;
+      const valueCents = Math.round(qty * item.unitCostCents);
+      rows.push({
+        rowKey: `${locNode.id}::${item.id}`,
+        locationId: locNode.id,
+        locationName: (locNode.description || locNode.id).trim(),
+        customerId,
+        customerName: customerNameById.get(customerId) || customerId,
+        itemId: item.id,
+        itemName: item.name,
+        sku: item.sku || '',
+        quantity: qty,
+        unitCostCents: item.unitCostCents,
+        valueCents,
+        ...(item.measurementUnit ? { measurementUnit: item.measurementUnit } : {}),
+      });
+    }
+  }
+
+  return rows.sort((a, b) =>
+    a.locationName.localeCompare(b.locationName) || a.itemName.localeCompare(b.itemName),
+  );
+}
+
+/** BF-05 phase 1 guard: a consignee location cannot be archived/unassigned while it holds units (by id, description, or alias). */
+export function consigneeLocationHoldings(locationId: string, moves: StockMove[], nodes?: DimensionNode[]): number {
+  const targetId = locationId.trim();
+  if (!targetId) return 0;
+  const movesByItem = new Map<string, StockMove[]>();
+  for (const m of moves) {
+    const key = m.itemId || '__item__';
+    let bucket = movesByItem.get(key);
+    if (!bucket) {
+      bucket = [];
+      movesByItem.set(key, bucket);
+    }
+    bucket.push(m);
+  }
+  let totalHeld = 0;
+  for (const itemMoves of movesByItem.values()) {
+    const byLoc = stockByLocation(itemMoves);
+    let itemHeld = 0;
+    for (const [rawLoc, qty] of byLoc.entries()) {
+      if (!rawLoc || qty === 0) continue;
+      const matches = rawLoc === targetId || (nodes ? resolveLocationNode(rawLoc, nodes)?.id === targetId : false);
+      if (matches) itemHeld = Math.round((itemHeld + qty) * 1e6) / 1e6;
+    }
+    if (itemHeld > 0) totalHeld = Math.round((totalHeld + itemHeld) * 1e6) / 1e6;
+  }
+  return totalHeld;
+}
+
+/**
+ * BF-05 phase 1 warning (not a block): warn when an invoice line draws from a consignee location
+ * whose assigned customer differs from the invoice's customer.
+ */
+export function invoiceConsigneeCustomerWarnings(input: {
+  customerId?: string;
+  lines: Array<{ quantity?: number; dimensions?: Record<string, string> }>;
+  nodes: DimensionNode[];
+  customers?: Array<{ id: string; name?: string }>;
+}): ConsigneeInvoiceMismatch[] {
+  const customerNameById = new Map<string, string>();
+  for (const c of input.customers || []) {
+    if (c.id) customerNameById.set(c.id, (c.name || c.id).trim());
+  }
+  const seenLocations = new Set<string>();
+  const warnings: ConsigneeInvoiceMismatch[] = [];
+  const invoiceCustomerId = (input.customerId || '').trim();
+
+  for (const line of input.lines) {
+    if ((Number(line.quantity) || 0) <= 0) continue;
+    const rawLoc = line.dimensions?.location;
+    if (!rawLoc) continue;
+    const node = resolveLocationNode(rawLoc, input.nodes);
+    if (!node || !isConsigneeLocationNode(node)) continue;
+    const consigneeCustomerId = node.consignment.customerId;
+    if (invoiceCustomerId && invoiceCustomerId === consigneeCustomerId) continue;
+    if (!invoiceCustomerId) continue;
+    if (seenLocations.has(node.id)) continue;
+    seenLocations.add(node.id);
+    warnings.push({
+      locationId: node.id,
+      locationName: (node.description || node.id).trim(),
+      consigneeCustomerId,
+      consigneeCustomerName: customerNameById.get(consigneeCustomerId) || consigneeCustomerId,
+      invoiceCustomerId,
+      invoiceCustomerName: customerNameById.get(invoiceCustomerId) || invoiceCustomerId,
+    });
+  }
+  return warnings;
+}
+
+export const CONSIGNEE_LOCATION_CSV_HEADERS = [
+  'Location',
+  'Consignee customer',
+  'Item',
+  'SKU',
+  'Quantity',
+  'Unit',
+  'Unit cost',
+  'Value at cost',
+];
+
+export function consigneeLocationCsvRows(
+  rows: ConsigneeLocationRow[],
+  currency?: string,
+): Array<Array<string | number>> {
+  return rows.map(r => [
+    r.locationName,
+    r.customerName,
+    r.itemName,
+    r.sku,
+    r.quantity,
+    r.measurementUnit || '',
+    minorToMajor(r.unitCostCents, currency),
+    minorToMajor(r.valueCents, currency),
+  ]);
+}

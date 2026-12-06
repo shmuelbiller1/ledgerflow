@@ -5,7 +5,8 @@
  * the exact fields that reach the database.
  */
 import { stubFetch, stubFetchWithBodies } from './helpers/dom';
-import { moneyPattern } from './helpers/currencyExpectations';
+import { moneyPattern, TEST_SCALE } from './helpers/currencyExpectations';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -15,6 +16,7 @@ import InvoiceApprovalFlag from '../components/sales/InvoiceApprovalFlag';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
+import { DEFAULT_BILL_LIMIT_CENTS } from '../lib/billApproval';
 import type { InvoiceApprovalSettings } from '../lib/invoiceApproval';
 
 // the save goes through the supabase client, whose auth timers keep node alive after the last test
@@ -107,6 +109,75 @@ describe('the approval rule in the settings', () => {
     assert.equal((screen.getByLabelText(/The amount, in/) as HTMLInputElement).disabled, true);
     // the same sentence the automatic-emails section says: both blocks belong to the same two roles
     assert.equal(screen.getAllByText('Owners and accountants change these settings.').length, 2);
+  });
+
+  // 7500 major units of this run's books currency, in that currency's minor units
+  // (JPY ×1, USD ×100, KWD ×1000) — never a fixed cent conversion
+  const BILL_LIMIT = 7500 * TEST_SCALE;
+
+  test('N-11: the bill limit sits beside the invoice rule and saving the invoice rule keeps it', async () => {
+    setWorkspaceField({ invoiceApproval: { enabled: true, thresholdCents: LIMIT, billThresholdCents: BILL_LIMIT } });
+    const calls = stubFetchWithBodies(200, {});
+    render(<EmailSettings />);
+    const billField = screen.getByLabelText(/Bills over/) as HTMLInputElement;
+    assert.equal(billField.value, '7500', 'the stored bill limit reads back as the amount a person typed');
+    assert.ok(screen.getByLabelText(new RegExp(`Bills over, in ${TEST_CURRENCY}`)), 'it sits beside the invoice and purchase-order limits');
+    fireEvent.change(screen.getByLabelText(/The amount, in/), { target: { value: '3,000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save approval rule' }));
+    await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/workspace.settings')), 'the save reached the server'));
+    const body = calls.find(c => c.url.includes('/commands/workspace.settings'))?.body as
+      { input?: { invoiceApproval?: Record<string, unknown> } };
+    assert.deepEqual(body.input?.invoiceApproval,
+      { enabled: true, thresholdCents: 300000, billThresholdCents: BILL_LIMIT },
+      'the bill limit travels with the invoice rule instead of being dropped');
+    assert.equal(useAuthStore.getState().getCurrentWorkspace()?.invoiceApproval?.billThresholdCents, BILL_LIMIT,
+      'and the screen still shows it');
+  });
+
+  test('N-11: the bill box parses in the books currency — 5000 typed stores that currency in minor units', async () => {
+    const calls = stubFetchWithBodies(200, {});
+    render(<EmailSettings />);
+    fireEvent.change(screen.getByLabelText(/Bills over/), { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save approval rule' }));
+    await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/workspace.settings'))));
+    const body = calls.find(c => c.url.includes('/commands/workspace.settings'))?.body as
+      { input?: { invoiceApproval?: Record<string, unknown> } };
+    assert.equal(body.input?.invoiceApproval?.billThresholdCents, 5000 * TEST_SCALE,
+      `5000 in ${TEST_CURRENCY} books is ${5000 * TEST_SCALE} minor units; a fixed ×100 would break yen books (Codex P1)`);
+  });
+
+  test('N-11: an empty bill box means the default, and clearing a stored limit saves that', async () => {
+    // nothing stored: the box is empty, the hint names the default money, and no bill field is invented
+    render(<EmailSettings />);
+    assert.equal((screen.getByLabelText(/Bills over/) as HTMLInputElement).value, '');
+    assert.match(screen.getByText(/Leave empty for the default/).textContent || '', new RegExp(moneyPattern(DEFAULT_BILL_LIMIT_CENTS)),
+      'the default is named as money in the books currency, not a bare number');
+    cleanup();
+
+    // a stored limit is cleared back to the default by saving an empty box
+    setWorkspaceField({ invoiceApproval: { enabled: false, thresholdCents: 0, billThresholdCents: BILL_LIMIT } });
+    const calls = stubFetchWithBodies(200, {});
+    render(<EmailSettings />);
+    fireEvent.change(screen.getByLabelText(/Bills over/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save approval rule' }));
+    await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/workspace.settings'))));
+    const body = calls.find(c => c.url.includes('/commands/workspace.settings'))?.body as
+      { input?: { invoiceApproval?: Record<string, unknown> } };
+    assert.equal(body.input?.invoiceApproval?.billThresholdCents, 0, 'an explicit 0 clears the stored limit to the default');
+  });
+
+  test('N-11: the bill field has Hebrew words too', async () => {
+    const { useUIStore } = await import('../stores/useUIStore');
+    useUIStore.setState({ language: 'he' });
+    try {
+      setWorkspaceField({ invoiceApproval: { enabled: true, thresholdCents: LIMIT, billThresholdCents: BILL_LIMIT } });
+      render(<EmailSettings />);
+      assert.ok(screen.getByLabelText(/חשבונות ספק מעל/), 'the label is Hebrew');
+      assert.match(screen.getByText(/ברירת המחדל/).textContent || '', new RegExp(moneyPattern(DEFAULT_BILL_LIMIT_CENTS)),
+        'the Hebrew hint names the default as money too');
+    } finally {
+      useUIStore.setState({ language: 'en' });
+    }
   });
 });
 

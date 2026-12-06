@@ -1,21 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { Accessibility, CheckCircle2, Languages } from 'lucide-react';
-import { auditScreenTranslations, SCREEN_TRANSLATION_TABLE } from '../../lib/i18n/screenTranslations';
+import { auditScreenTranslations, SCREEN_TRANSLATION_TABLE, type ScreenTranslationBundle } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { RowTable } from '../ui/RowTable';
 
 interface AccessibilityAndLanguagePanelProps {
   onOpenSupport?: () => void;
+  /** Defaults to the registered catalogue; a smaller catalogue can be supplied for inspection. */
+  bundles?: readonly ScreenTranslationBundle[];
 }
 
-export default function AccessibilityAndLanguagePanel({ onOpenSupport }: AccessibilityAndLanguagePanelProps) {
+export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles = SCREEN_TRANSLATION_TABLE }: AccessibilityAndLanguagePanelProps) {
   const language = useUIStore(state => state.language);
   const setLanguage = useUIStore(state => state.setLanguage);
-  const [selectedScreen, setSelectedScreen] = useState<string>(SCREEN_TRANSLATION_TABLE[0].screenId);
-  const auditRows = useMemo(() => auditScreenTranslations(), []);
-  const activeBundle =
-    SCREEN_TRANSLATION_TABLE.find(bundle => bundle.screenId === selectedScreen) ??
-    SCREEN_TRANSLATION_TABLE[0];
+  const [selectedScreen, setSelectedScreen] = useState<string>(bundles[0]?.screenId ?? '');
+  const [missingOnly, setMissingOnly] = useState(false);
+  const auditRows = useMemo(() => auditScreenTranslations(bundles), [bundles]);
+  const activeBundle = bundles.find(bundle => bundle.screenId === selectedScreen) ?? bundles[0];
+  const visibleStrings = activeBundle?.strings.filter(item => !missingOnly || !item.en.trim() || !item.he.trim()) ?? [];
 
   return (
     <div dir={language === 'he' ? 'rtl' : 'ltr'} className="space-y-6">
@@ -102,8 +104,8 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport }: Accessi
           </h3>
           <p className="text-xs text-[var(--muted)] mt-1">
             {language === 'he'
-              ? 'מציג את כל מפתחות התרגום לפי מסך ומאתר מפתחות חסרים ללא שבירת ברירת המחדל באנגלית.'
-              : 'Inspects English and Hebrew UI strings across all 12 core screen areas while keeping English default unchanged.'}
+              ? 'הבדיקה כוללת רק מחרוזות הרשומות בטבלת המסכים, ומזהה ערכים ריקים באנגלית או בעברית. היא אינה סורקת את כל הטקסט במסכים או בודקת את איכות התרגום.'
+              : 'Checks only strings registered in the screen catalogue for blank English or Hebrew. It does not scan all screen text or assess translation quality.'}
           </p>
         </div>
 
@@ -122,28 +124,37 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport }: Accessi
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pos)]" aria-hidden="true" />
               <bdi>{language === 'he' ? row.screenNameHe : row.screenNameEn}</bdi>
-              <span className="opacity-80 tabular-nums">({row.translatedHeCount}/{row.totalKeys})</span>
+              <span className="opacity-80 tabular-nums">({row.translatedHeCount}/{row.totalKeys} {language === 'he' ? 'בעברית' : 'Hebrew'})</span>
             </button>
           ))}
         </div>
 
-        <div className="overflow-x-auto">
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
+          <input type="checkbox" checked={missingOnly} onChange={event => setMissingOnly(event.target.checked)} />
+          {language === 'he' ? 'הצגת ערכים חסרים בלבד' : 'Show missing values only'}
+        </label>
+        {activeBundle && visibleStrings.length === 0 && (
+          <p role="status" className="text-sm text-[var(--muted)]">
+            {language === 'he' ? 'אין ערכים ריקים בטבלה הרשומה למסך זה.' : 'No blank values in this registered screen bundle.'}
+          </p>
+        )}
+        {activeBundle && <div className="overflow-x-auto">
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b border-[var(--line)]/60"
             caption={(<>English and Hebrew UI strings for {activeBundle.screenNameEn}</>)}
-            rows={activeBundle.strings}
+            rows={visibleStrings}
             rowKey={item => item.key}
             tableClassName="w-full text-sm"
             headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
             bodyClassName=""
             columns={[
               { header: "Key", className: "py-2 pr-3 font-mono text-xs text-[var(--muted)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.key },
-              { header: "English (`en`)", className: "py-2 pr-3 text-[var(--text)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.en },
-              { header: "Hebrew (`he`)", align: 'right', className: "py-2 pl-3 text-[var(--text)]", headClassName: "py-2 pl-3", cellProps: { dir: "rtl" }, cell: (item) => <bdi>{item.he}</bdi> },
+              { header: "English (`en`)", className: "py-2 pr-3 text-[var(--text)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.en.trim() ? item.en : (language === 'he' ? 'חסר' : 'Missing') },
+              { header: "Hebrew (`he`)", align: 'right', className: "py-2 pl-3 text-[var(--text)]", headClassName: "py-2 pl-3", cellProps: { dir: "rtl" }, cell: (item) => <bdi>{item.he.trim() ? item.he : (language === 'he' ? 'חסר' : 'Missing')}</bdi> },
             ]}
           />
-        </div>
+        </div>}
       </section>
     </div>
   );

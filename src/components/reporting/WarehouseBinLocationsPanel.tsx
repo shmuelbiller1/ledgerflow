@@ -10,6 +10,7 @@ import { deleteField } from '../../lib/db/firestore';
 import { binLocationFieldPath, binLocationProblem, itemBinForLocation, warehouseLocationOptions, NO_LOCATION_VALUE } from '../../lib/warehouseWorkflows';
 import type { InventoryItem, ItemBinLocation } from '../../types';
 import InlineEdit from '../ui/InlineEdit';
+import { suggestionsFrom } from '../../lib/inlineEdit';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 
@@ -49,6 +50,10 @@ export default function WarehouseBinLocationsPanel() {
     if (!term) return items;
     return items.filter(item => `${item.name} ${item.sku}`.toLocaleLowerCase().includes(term));
   }, [items, query]);
+
+  // I-23: the bins this location already uses (on every loaded item, not only the filtered ones), most used first
+  const binsInLocation = useMemo(() => (location && location.id !== NO_LOCATION_VALUE
+    ? suggestionsFrom(items, item => itemBinForLocation(item, location.id)) : []), [items, location]);
 
   const saveBin = async (item: InventoryItem, next: string | number) => {
     const bin = String(next).trim();
@@ -127,6 +132,7 @@ export default function WarehouseBinLocationsPanel() {
                   value={current}
                   placeholder={reportText('r.assign-bin', 'Assign bin')}
                   canEdit={canEdit}
+                  suggestions={binsInLocation}
                   onSave={(next) => saveBin(item, next)}
                 />
               ) : (

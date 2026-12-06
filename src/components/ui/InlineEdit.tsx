@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
@@ -14,8 +14,11 @@ export interface InlineEditProps {
   onSave: (next: string | number) => Promise<unknown> | unknown;
   kind?: InlineKind;
   options?: Array<{ value: string; label: string }>;
-  /** I-23: values offered while typing (see suggestionsFrom). */
-  suggestions?: string[];
+  /**
+   * I-23: values offered while typing (see suggestionsFrom). A function gets what is typed so far, for a field
+   * whose options depend on it (a comma-separated list completes its last item and keeps the others).
+   */
+  suggestions?: string[] | ((draft: string) => string[]);
   /** Shown when empty, e.g. "Add email". */
   placeholder?: string;
   /** False: plain text (viewers). */
@@ -48,6 +51,15 @@ export default function InlineEdit({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const done = useRef(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!editing && returnFocus.current) {
+      returnFocus.current = false;
+      editButton.current?.focus();
+    }
+  }, [editing]);
 
   const shown = display ?? (value === null || value === undefined || value === '' ? null : String(value));
   if (!canEdit) return <span className={className}>{shown ?? <span className="text-[var(--faint)]">—</span>}</span>;
@@ -90,11 +102,12 @@ export default function InlineEdit({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); void finish(false); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); returnFocus.current = true; void finish(false); }
     else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); void finish(true); }
   };
 
   if (editing) {
+    const offered = (typeof suggestions === 'function' ? suggestions(draft) : suggestions) || [];
     const common = {
       'aria-label': label,
       'aria-invalid': error ? true : undefined,
@@ -116,10 +129,10 @@ export default function InlineEdit({
           </select>
         ) : (
           <input {...common} type={kind === 'money' ? 'text' : kind === 'number' ? 'text' : kind} inputMode={kind === 'money' || kind === 'number' ? 'decimal' : undefined}
-            list={suggestions?.length ? listId : undefined} onFocus={e => e.currentTarget.select()}
+            list={offered.length ? listId : undefined} onFocus={e => e.currentTarget.select()}
             onChange={e => { setDraft(e.target.value); setError(''); }} />
         )}
-        {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
+        {offered.length ? <datalist id={listId}>{offered.map(s => <option key={s} value={s} />)}</datalist> : null}
         {error && <span role="alert" className="text-xs text-[var(--neg)]">{error}</span>}
       </span>
     );
@@ -128,10 +141,10 @@ export default function InlineEdit({
   return (
     <>
     <span id={`${listId}-edit-label`} hidden>Edit {label}:</span>
-    <button type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
+    <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
       disabled={saving} aria-busy={saving || undefined}
       className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border border-transparent hover:border-dashed hover:border-[var(--line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
-      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--faint)] italic">{placeholder || 'Add'}</span>}</span>
+      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || 'Add'}</span>}</span>
       {saving && <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />}
     </button>
     </>

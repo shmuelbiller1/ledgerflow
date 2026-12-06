@@ -128,6 +128,7 @@ const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'presence.leave',
   'auditlog.append',
   'apikey.provision',
+  'apikey.rename',
   'apikey.revoke',
   'apikey.revokepersonal',
   'user.aikeyset',

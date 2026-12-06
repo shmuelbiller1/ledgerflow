@@ -13,7 +13,7 @@ import { mountJourney, remountJourney, captured, settleStyles, JOURNEY_USER as U
  *   books* (an invoice exists, a customer exists), not from what a spec clicked, so a walk-through
  *   that creates an invoice has to move their counters; and
  * - the numbers the owner reads on the two screens afterwards (the invoice total, the checklist's
- *   "1 of 5") have to be the numbers they just entered.
+ *   "1 of 6") have to be the numbers they just entered.
  *
  * Worked figures, checked by hand: 2 × $120.50 = $241.00, no tax on this workspace, so the invoice
  * is $241.00 and it is not paid — the checklist's bank and payment steps stay open.
@@ -130,10 +130,10 @@ for (const width of [390, 1280]) {
     await expect(guide.getByRole('listitem')).toHaveCount(8);
 
     // The checklist is the part that reads the books. With a bank account, a customer and one sent
-    // invoice — and no payment — three of its five steps are done and two are open.
+    // invoice — no statement imported and no payment — three of its six steps are done and three are open.
     const checklist = page.getByRole('region', { name: 'Your first week' });
     await expect(checklist).toBeVisible();
-    await expect(checklist.getByText('3 of 5 steps complete')).toBeVisible();
+    await expect(checklist.getByText('3 of 6 steps complete')).toBeVisible();
     for (const title of ['Add a bank account', 'Add a customer', 'Send your first invoice', 'Record a customer payment']) {
       await expect(checklist.getByText(title)).toBeVisible();
     }

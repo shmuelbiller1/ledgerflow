@@ -23,8 +23,9 @@ import { REPOST_COGS_TYPE } from './repostMarker';
  * takes them out again.
  *
  * BF-08 step 2: in a workspace where stock leaves with deliveries (`goodsLeaveWith: 'delivery'`), a
- * delivery's cost entry ('delivery-cogs-auto', deliveryService.ts) lowers stock the same way, and an
- * invoice's cost entry is refused: the goods leave once, with the delivery.
+ * delivery's cost entry ('delivery-cogs-auto', deliveryService.ts) lowers stock the same way, and the
+ * cost entry of an invoice made from an order is refused: the goods leave once, with the delivery.
+ * An invoice made from no order has no order to deliver from, so it ships its own goods (Q: BF-08).
  */
 
 export class LedgerPostingError extends Error {
@@ -267,7 +268,9 @@ export async function prepareStockMoves(
   db: Firestore,
   t: DbTransaction,
   workspaceId: string,
-  entries: LedgerEntry[]
+  entries: LedgerEntry[],
+  /** the invoice this request saves, and whether it was made from an order (its stored copy may not exist yet) */
+  saving?: { invoiceId: string; fromOrder: boolean },
 ): Promise<PreparedStockMoves> {
   await stockMovesReady(db, t);
   const deltas = new Map<string, number>();
@@ -357,14 +360,28 @@ export async function prepareStockMoves(
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
-  const invoiceSale = entries.some(e => e.metadata?.type === INVOICE_COGS_TYPE && !reshipped.has(String(e.metadata?.invoiceId)));
+  const sellingInvoices = new Set(entries
+    .filter(e => e.metadata?.type === INVOICE_COGS_TYPE && !reshipped.has(String(e.metadata?.invoiceId)))
+    .map(e => String(e.metadata?.invoiceId)));
+  const invoiceSale = sellingInvoices.size > 0;
   const workspace = invoiceSale || itemIds.some(id => (deltas.get(id) || 0) < 0)
     ? (await t.get(db.collection('workspaces').doc(workspaceId))).data()
     : undefined;
-  // BF-08 step 2: where deliveries ship the goods, a new invoice moves no stock (an invoice that
-  // already shipped its goods, before the switch, keeps doing so when it is edited)
+  // BF-08 step 2: where deliveries ship the goods, a new invoice made from an order moves no stock
+  // (an invoice that already shipped its goods, before the switch, keeps doing so when it is edited).
+  // An invoice from no order ships its own goods; one that cannot be read is refused, as before.
   if (invoiceSale && goodsLeaveWith(workspace) === 'delivery') {
-    throw new LedgerPostingError(409, 'In this workspace stock leaves with deliveries, so an invoice books no cost of goods: save the invoice again (refresh first), and deliver the goods from the order.');
+    for (const invoiceId of sellingInvoices) {
+      let fromOrder: boolean | undefined;
+      if (saving?.invoiceId === invoiceId) fromOrder = saving.fromOrder;
+      else {
+        const stored = (await t.get(db.collection('invoices').doc(invoiceId))).data();
+        if (stored?.workspaceId === workspaceId) fromOrder = Boolean(stored.metadata?.convertedFromEstimateId);
+      }
+      if (fromOrder !== false) {
+        throw new LedgerPostingError(409, 'In this workspace stock leaves with deliveries, so an invoice made from an order books no cost of goods: save the invoice again (refresh first), and deliver the goods from the order.');
+      }
+    }
   }
   // W-06: selling below zero is allowed with a warning, unless an owner chose to refuse it
   const refuseBelowZero = itemIds.some(id => (deltas.get(id) || 0) < 0) && workspace?.refuseNegativeStock === true;

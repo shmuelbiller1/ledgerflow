@@ -63,3 +63,26 @@ export function suggestionsFrom<T>(records: T[], pick: (r: T) => unknown, limit 
   }
   return [...counts.values()].sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)).slice(0, limit).map(c => c.value);
 }
+
+/**
+ * I-23: completions for a comma-separated list typed in one box (tags, email recipients). A datalist option
+ * replaces the whole box, so each option is the items typed so far plus one more from `pool`: the last item
+ * is the one being typed unless it is already a whole value (the box opens with the saved list), items already
+ * there are not offered again, and what is typed now is kept — not the saved list. Any case is one value.
+ */
+export function listCompletions(draft: string, pool: readonly string[], limit = 30): string[] {
+  const typed = draft.split(',').map(t => t.trim());
+  const last = typed[typed.length - 1] || '';
+  const known = new Set(pool.map(t => t.toLocaleLowerCase()));
+  // the part being typed narrows the pool before the limit, so a value past the first `limit` is still offered
+  // once its start is typed (Codex P2 on #1176); a browser matches anywhere in the value, so this does too
+  const partial = known.has(last.toLocaleLowerCase()) ? '' : last.toLocaleLowerCase();
+  if (!known.has(last.toLocaleLowerCase())) typed.pop();
+  const kept = typed.filter(Boolean);
+  const taken = new Set(kept.map(t => t.toLocaleLowerCase()));
+  const before = kept.join(', ');
+  return pool
+    .filter(t => !taken.has(t.toLocaleLowerCase()) && (!partial || t.toLocaleLowerCase().includes(partial)))
+    .slice(0, limit)
+    .map(t => (before ? `${before}, ${t}` : t));
+}

@@ -136,11 +136,8 @@ export function saveFirstMonthStep(
 ): Partial<Record<FirstMonthStepId, boolean>> {
   const current = loadFirstMonthManualState(userId, workspaceId);
   const next: Partial<Record<FirstMonthStepId, boolean>> = { ...current, [stepId]: done };
-  try {
-    localStorage.setItem(firstMonthStorageKey(userId, workspaceId), JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors
-  }
+  // Let the caller report storage failures instead of displaying an unsaved checkmark.
+  localStorage.setItem(firstMonthStorageKey(userId, workspaceId), JSON.stringify(next));
   return next;
 }
 

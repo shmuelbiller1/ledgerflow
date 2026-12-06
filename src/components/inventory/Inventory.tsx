@@ -3,7 +3,7 @@ import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefau
 import { itemTradeFromForm } from '../../lib/itemTrade';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
-import { csvMoneyForBook } from '../../lib/csvExport';
+import { itemListExport } from '../../lib/listCsvExports';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { toast } from 'sonner';
 import { StrategicEngine } from '../../services/strategicEngine';
@@ -44,7 +44,7 @@ import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles'
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
-import { isConsignment } from '../../lib/consignmentStock';
+import { isConsigneeLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
@@ -71,6 +71,7 @@ export default function Inventory() {
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const storeTransactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -84,6 +85,8 @@ export default function Inventory() {
   const [taxCategoryFilter, setTaxCategoryFilter] = useState('');
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
+  // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
+  const itemExport = useMemo(() => itemListExport(baseCurrency, 'Export CSV'), [baseCurrency]);
   const role = useCurrentRole();
   const canChangeStock = role !== 'viewer';
   const canPostStock = canChangeStock && !isGuest;
@@ -490,22 +493,7 @@ export default function Inventory() {
           columnScope="inventory-items"
           columnLabel="Inventory"
           columnNames={['Item / SKU', 'Category', 'Stock Level', 'Unit Cost', 'Unit Price', 'Actions']}
-          exportConfig={{
-            filename: 'items.csv',
-            label: 'Export CSV',
-            headers: ['Name', 'SKU', 'Category', 'Quantity on hand', 'Cost', 'Sale price', 'Unit', 'Reorder point', 'Description'],
-            mapRow: item => [
-              item.name,
-              item.sku || '',
-              item.category || '',
-              String(item.quantityAtHand ?? 0),
-              csvMoneyForBook(baseCurrency)(item.unitCostCents || 0),
-              csvMoneyForBook(baseCurrency)(item.unitPriceCents || 0),
-              item.measurementUnit || '',
-              String(item.reorderPoint ?? 0),
-              item.description || '',
-            ],
-          }}
+          exportConfig={itemExport}
           mobileLayout="cards"
           renderCard={item => (
             <div className="space-y-3">
@@ -603,7 +591,10 @@ export default function Inventory() {
         />
       </div>
 
-      {items.some(isConsignment) && (
+      {(items.some(isConsignment) ||
+        (dimensionNodes || []).some(
+          n => isConsigneeLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
+        )) && (
         <div className="mt-10">
           <ConsignmentStockPanel items={items} currency={baseCurrency} />
         </div>

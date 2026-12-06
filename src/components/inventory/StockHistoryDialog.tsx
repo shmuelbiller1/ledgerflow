@@ -24,6 +24,7 @@ import type { InventoryItem, PurchaseOrder } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
 import { stockTrail, stockTrailSummary, type StockTrailDocs, type TrailStep } from '../../lib/stockTrail';
+import { notifyStockMovesChanged } from '../../lib/cycleCountApi';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 
 export default function StockHistoryDialog({ item, workspaceId, currency, onClose }: { item: InventoryItem; workspaceId: string; currency: string; onClose: () => void }) {
@@ -80,6 +81,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
     setMoving(true);
     try {
       await runCommand<CommandBody>({ path: '/api/v1/inventory/transfer', method: 'POST', body: { workspaceId, itemId: item.id, from: move.from, to: move.to.trim(), quantity: Number(move.quantity), date: move.date } });
+      notifyStockMovesChanged(workspaceId);
       toast.success(`Moved ${move.quantity} to ${locationName(move.to.trim())}`);
       setMove(m => ({ ...m, quantity: '' }));
       setReload(n => n + 1);

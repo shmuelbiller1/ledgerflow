@@ -10,7 +10,7 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
-import type { ChartAccount, Customer, Invoice, Payment } from '../types';
+import type { BankStatementLine, ChartAccount, Customer, Invoice, Payment } from '../types';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
 const realFetch = globalThis.fetch;
@@ -31,15 +31,19 @@ const payment = (overrides: Partial<Payment> = {}): Payment => ({
   amountCents: 1000, method: 'bank_transfer', depositAccountId: 'bank-1', allocations: [], unappliedCents: 1000,
   status: 'posted', createdAt: '2026-11-11T12:00:00.000Z', ...overrides,
 });
+const bankLine = (overrides: Partial<BankStatementLine> = {}): BankStatementLine => ({
+  id: 'line-1', uid: 'test-user', workspaceId: ws, date: '2026-11-10', description: 'Deposit',
+  amountCents: 1000, status: 'pending', ...overrides,
+});
 
 beforeEach(() => {
   setComponentWorkspace();
   globalThis.fetch = (async input => String(input).includes('/rest/v1/')
     ? new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })
     : new Response(JSON.stringify({ status: 'success' }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
-  useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], truncatedCollections: {} });
+  useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
   useDataNeedsStore.setState({ loadedWorkspaceId: ws, failed: {} });
-  markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments');
+  markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments', 'bankLines');
   localStorage.removeItem(firstWeekStorageKey('test-user', ws));
   localStorage.removeItem(`${firstWeekStorageKey('test-user', ws)}:pnl`);
 });
@@ -52,7 +56,7 @@ afterEach(async () => {
 });
 
 function evaluate(overrides: Partial<Parameters<typeof evaluateFirstWeekChecklist>[0]> = {}) {
-  return evaluateFirstWeekChecklist({ workspaceId: ws, accounts: [], customers: [], invoices: [], payments: [], profitAndLossVisited: false, ...overrides });
+  return evaluateFirstWeekChecklist({ workspaceId: ws, accounts: [], customers: [], invoices: [], payments: [], bankLines: [], profitAndLossVisited: false, ...overrides });
 }
 
 describe('N-1 first-week checklist signals', () => {
@@ -82,6 +86,14 @@ describe('N-1 first-week checklist signals', () => {
     assert.equal(evaluate({ profitAndLossVisited: false }).find(step => step.id === 'profit-and-loss')?.done, false);
     assert.equal(evaluate({ profitAndLossVisited: true }).find(step => step.id === 'profit-and-loss')?.done, true);
   });
+
+  test('EU-A3: an imported bank line ticks its own step — the account alone does not', () => {
+    assert.equal(evaluate({ accounts: [account()] }).find(step => step.id === 'bank-line')?.done, false,
+      'a bank account is not a statement import');
+    assert.equal(evaluate({ bankLines: [bankLine()] }).find(step => step.id === 'bank-line')?.done, true);
+    assert.equal(evaluate({ bankLines: [bankLine({ workspaceId: 'other-books' })] }).find(step => step.id === 'bank-line')?.done, false,
+      'another workspace’s lines are excluded');
+  });
 });
 
 describe('N-1 first-week checklist UI', () => {
@@ -92,9 +104,10 @@ describe('N-1 first-week checklist UI', () => {
     await act(async () => {
       useLedgerStore.setState({
         accounts: [account()], customers: [customer()], invoices: [invoice('sent')], payments: [payment()],
+        bankLines: [bankLine()],
       });
     });
-    assert.match(screen.getByText('4 of 5 steps complete').textContent || '', /4 of 5/);
+    assert.match(screen.getByText('5 of 6 steps complete').textContent || '', /5 of 6/);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open profit and loss' })); });
     assert.equal(useUIStore.getState().activeTab, 'reports');
     assert.equal(useUIStore.getState().activeReportTab, 'pnl');

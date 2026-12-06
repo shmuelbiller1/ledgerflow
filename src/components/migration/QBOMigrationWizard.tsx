@@ -481,6 +481,9 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
           return String(candidate);
         };
 
+        // PREV-0 (write-in-loop): an account that could not be created stops the import before any entry,
+        // or its rows would be posted to the cash account instead (accounts already made are reused on retry)
+        const notCreated: string[] = [];
         for (const mapping of accountMappings) {
           const reuse = mi.reusableAccountId(updatedAccounts, mapping);
           if (reuse) {
@@ -499,10 +502,17 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
             if (created && created.id) {
               createdAccountMap[mapping.qbAccount] = created.id;
               updatedAccounts.push({ ...newAcc, id: created.id } as ChartAccount);
+            } else {
+              notCreated.push(mapping.qbAccount);
             }
           } else {
             createdAccountMap[mapping.qbAccount] = mapping.targetAccountId;
           }
+        }
+        if (notCreated.length > 0) {
+          toast.error(`${notCreated.length === 1 ? 'The account' : 'These accounts'} could not be created: ${notCreated.join(', ')}. No entry was imported; fix it and run the import again (accounts already created are reused).`);
+          setIsProcessing(false);
+          return;
         }
 
         // Cache fallback accounts for split offsets

@@ -30,6 +30,11 @@ export interface DimensionDefinition {
   role?: 'informational' | 'attributed' | 'self-balancing';
 }
 
+export interface ConsigneeLocationMark {
+  kind: 'at-customer';
+  customerId: string;
+}
+
 export interface DimensionNode {
   id: string;            // The short code, e.g. "P1"
   dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "property"
@@ -39,6 +44,8 @@ export interface DimensionNode {
   /** EU-E3: the value this one sits under, in the same label (Region → Property → Unit) */
   parentId?: string;
   createdAt?: string;
+  /** BF-05 phase 1: marks a Location label value as ours held at a customer (consignee). */
+  consignment?: ConsigneeLocationMark | null;
 }
 
 export interface SplitAllocation {

@@ -15,7 +15,7 @@ import { scheduledPurgeAt } from '../lib/retention';
 import {
   workspaceInviteCommand, workspaceScheduleDeletionCommand, workspaceUpdateRoleCommand,
 } from '../server/commands/workspaceAdmin';
-import { apiKeyProvisionCommand, apiKeyRevokeCommand, userAiKeyRemoveCommand } from '../server/commands/apiKeys';
+import { apiKeyProvisionCommand, apiKeyRenameCommand, apiKeyRevokeCommand, userAiKeyRemoveCommand } from '../server/commands/apiKeys';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 
 const ws = 'ws-converted';
@@ -134,6 +134,7 @@ test('an API key cannot mint or revoke keys: only a signed-in person can', async
   for (const [definition, input] of [
     [apiKeyProvisionCommand, { workspaceId: ws, scopes: ['read:transactions'] }],
     [apiKeyRevokeCommand, { workspaceId: ws, keyId: 'anything' }],
+    [apiKeyRenameCommand, { workspaceId: ws, keyId: 'anything', name: 'Renamed' }],
   ] as const) {
     const refused = await run(db, counters, definition, input, viaCallerKey);
     assert.equal(refused.ok, false);
@@ -181,6 +182,37 @@ test('a key of another workspace is not found, and a viewer may not revoke at al
   assert.equal(refused.ok, false);
   if (!refused.ok) assert.equal(refused.code, 'ROLE_REQUIRED');
   assert.ok(db.read('apiKeys/mine'), 'the key is untouched');
+});
+
+test('I-22: renaming a key changes only its name, trims it, and audits both names', async () => {
+  const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+  const db = seeded();
+  db.seed('apiKeys/key-1', { id: 'key-1', workspaceId: ws, name: 'Reporting', scopes: ['read:transactions'], rateLimitPerMinute: 120 });
+  const outcome = await run(db, counters, apiKeyRenameCommand, { workspaceId: ws, keyId: 'key-1', name: '  Reporting (read only) ' });
+  assert.equal(outcome.ok, true);
+  if (outcome.ok) assert.deepEqual(outcome.data, { keyId: 'key-1', name: 'Reporting (read only)', previousName: 'Reporting' });
+  assert.deepEqual(db.read('apiKeys/key-1'), { id: 'key-1', workspaceId: ws, name: 'Reporting (read only)', scopes: ['read:transactions'], rateLimitPerMinute: 120 });
+
+  const blank = await run(db, counters, apiKeyRenameCommand, { workspaceId: ws, keyId: 'key-1', name: '   ' });
+  assert.equal(blank.ok, false, 'a blank name is refused');
+  assert.equal((db.read('apiKeys/key-1') as { name: string }).name, 'Reporting (read only)');
+});
+
+test('I-22: a key of another workspace is not renamed, and a viewer may not rename at all', async () => {
+  const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+  const db = seeded({ members: [owner.uid, 'viewer-1'], roles: { 'viewer-1': 'viewer' } });
+  db.seed('apiKeys/other', { id: 'other', workspaceId: 'ws-other', name: 'Elsewhere' });
+  const wrongWorkspace = await run(db, counters, apiKeyRenameCommand, { workspaceId: ws, keyId: 'other', name: 'Taken' });
+  assert.equal(wrongWorkspace.ok, false);
+  if (!wrongWorkspace.ok) assert.equal(wrongWorkspace.status, 404);
+  assert.equal((db.read('apiKeys/other') as { name: string }).name, 'Elsewhere');
+
+  db.seed('apiKeys/mine', { id: 'mine', workspaceId: ws, name: 'Mine' });
+  const viewer: RequestUser = { uid: 'viewer-1', aal: 'aal2' };
+  const refused = await run(db, counters, apiKeyRenameCommand, { workspaceId: ws, keyId: 'mine', name: 'Theirs' }, viewer);
+  assert.equal(refused.ok, false);
+  if (!refused.ok) assert.equal(refused.code, 'ROLE_REQUIRED');
+  assert.equal((db.read('apiKeys/mine') as { name: string }).name, 'Mine');
 });
 
 test('removing an AI key a person never saved says so instead of failing', async () => {

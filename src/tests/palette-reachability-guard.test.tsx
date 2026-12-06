@@ -39,14 +39,15 @@ function resultNames(): string[] {
 
 const index = pageIndex('en');
 const keys = new Set(index.map(entry => `${entry.page.tab}|${entry.page.sub ?? ''}`));
-/** Screens held back for developers on purpose: listed only in developer mode. */
+/** Screens held back on purpose: developer-only ones are listed in developer mode, admin-only ones
+ * (the Admin Panel) to the platform admin. Both are checked with those switches on. */
 const developerOnly = new Set(
-  (APP_TABS as ReadonlyArray<{ id: string; developerOnly?: boolean }>)
-    .filter(tab => tab.developerOnly)
+  (APP_TABS as ReadonlyArray<{ id: string; developerOnly?: boolean; requiresOwner?: boolean }>)
+    .filter(tab => tab.developerOnly || tab.requiresOwner)
     .map(tab => tab.id),
 );
 const indexedInDeveloperMode = new Set(
-  pageIndex('en', { developerMode: true }).map(entry => `${entry.page.tab}|${entry.page.sub ?? ''}`),
+  pageIndex('en', { developerMode: true, isAdmin: true }).map(entry => `${entry.page.tab}|${entry.page.sub ?? ''}`),
 );
 
 describe('every registered screen can be reached by searching for it', () => {
@@ -87,7 +88,7 @@ describe('every registered screen can be reached by searching for it', () => {
     const searchable = SCREEN_TABS_REGISTRY.filter(t => t.id !== 'accept-invite' && !developerOnly.has(t.id));
     check(english, searchable, 'screen', ['en']);
     check(hebrew, searchable, 'screen', ['he']);
-    check(pageIndex('en', { developerMode: true }), SCREEN_TABS_REGISTRY.filter(t => developerOnly.has(t.id)), 'screen (developer mode)', ['en']);
+    check(pageIndex('en', { developerMode: true, isAdmin: true }), SCREEN_TABS_REGISTRY.filter(t => developerOnly.has(t.id)), 'screen (developer mode)', ['en']);
     check(english, REPORT_TABS_REGISTRY, 'report', ['en']);
     // Hebrew screen names are not part of this slice of work: the index carries the name as
     // registered, and folding Hebrew for search is its own change. Reports and settings are checked in

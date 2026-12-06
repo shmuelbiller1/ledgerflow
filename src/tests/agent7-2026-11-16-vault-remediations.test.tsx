@@ -131,21 +131,29 @@ describe('A7C-04: Vault deletes go through the server', () => {
   });
 });
 
+/** Signed-in owner books in ILS with the vault's accounts; `others` adds more books the person can switch to. */
+function vaultBooks(others: Array<{ id: string; name: string }> = []) {
+  const ws = setComponentWorkspace('owner');
+  useAuthStore.setState({ workspaces: [{ ...ws, currency: 'ILS' }, ...others.map(o => ({ ...ws, ...o }))] });
+  useLedgerStore.setState({ accounts: vaultAccounts, transactions: [] });
+  window.confirm = () => true;
+}
+
+/** Lists receipt.png, opens it and scans it, until "Inject & Sync Ledger" is offered. */
+async function openAndScanReceipt() {
+  render(<Vault />);
+  await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
+  await openReceipt();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Deep OCR Scan/ })); });
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })));
+}
+
 describe('A7C-05: Vault receipt injection is idempotent and workspace-currency aware', () => {
-  beforeEach(() => {
-    const ws = setComponentWorkspace('owner');
-    useAuthStore.setState({ workspaces: [{ ...ws, currency: 'ILS' }] });
-    useLedgerStore.setState({ accounts: vaultAccounts, transactions: [] });
-    window.confirm = () => true;
-  });
+  beforeEach(() => vaultBooks());
 
   test('inject posts one deterministic entry in the workspace currency with the document timestamp', async () => {
     const calls = stubVaultFetch([docRow('doc1', 'receipt.png', '2026-11-10T09:00:00.000Z')]);
-    render(<Vault />);
-    await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
-    await openReceipt();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Deep OCR Scan/ })); });
-    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })));
+    await openAndScanReceipt();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Inject & Sync Ledger' })); });
     await waitFor(() => assert.ok(calls.some(c => c.url.includes('/api/v1/transactions') && c.method === 'POST')));
     const posts = calls.filter(c => c.url.includes('/api/v1/transactions') && c.method === 'POST');
@@ -186,5 +194,18 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null);
     assert.equal((screen.getByRole('button', { name: /Already Synced/ }) as HTMLButtonElement).disabled, true);
     assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions')).length, 0, 'nothing was posted');
+  });
+});
+
+describe('stale-async: a receipt is recorded only in the books it was opened in', () => {
+  beforeEach(() => vaultBooks([{ id: 'other-books', name: 'Other books' }]));
+
+  test('changing books closes the scanned receipt, so it cannot be recorded in the new books', async () => {
+    const calls = stubVaultFetch([docRow('doc1', 'receipt.png', '2026-11-10T09:00:00.000Z')]);
+    await openAndScanReceipt();
+    await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
+    // the detail panel closes (it animates out)
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null, 'the other books\' draft is gone'), { timeout: 3000 });
+    assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions') && c.method === 'POST').length, 0, 'nothing was recorded');
   });
 });

@@ -24,6 +24,7 @@ import { euReverseChargePack } from './euReverseChargePack';
 import { ukSchemesPack } from './ukSchemesPack';
 import { usUseTaxPack } from '../../tax/usUseTax';
 import { ilImportServicesPack } from '../../tax/ilImportServices';
+import { ilForeignResidentServicesPack } from '../../tax/ilForeignResidentServices';
 import { ilVatFrequencyPack } from '../../tax/ilVatFilingFrequency';
 import { usSalesTaxHolidayPack } from './usSalesTaxHolidayPack';
 import type { TaxEffect, TaxRulePack, UnmappedRow } from './shared';
@@ -43,6 +44,7 @@ export { euReverseChargePack, EU_MEMBER_STATES, EU_MEMBER_STATE_CODES } from './
 export { ukSchemesPack, ukStandardRuleIds } from './ukSchemesPack';
 export { usUseTaxPack } from '../../tax/usUseTax';
 export { ilImportServicesPack } from '../../tax/ilImportServices';
+export { ilForeignResidentServicesPack } from '../../tax/ilForeignResidentServices';
 export { ilVatFrequencyPack } from '../../tax/ilVatFilingFrequency';
 export { usSalesTaxHolidayPack } from './usSalesTaxHolidayPack';
 // the packs' own tooling (A-59, A-60): what the source pages answered, and what changed since a snapshot
@@ -59,14 +61,14 @@ export {
   type LocalKeyAttribute, type LocalRateEffect, type LocalRateKeyResult,
 } from './usLocalRatePack';
 export { filingPack } from './filingPack';
-export { rateRule, where, slug, type TaxEffect, type TaxRulePack, type RateEffect, type NexusEffect, type RegistrationThresholdEffect, type RegistrationThresholdWindow, type UnmappedRow, type FilingEffect, type MarketplaceEffect, type WithholdingDefaultEffect, type ReverseChargeEffect, type FlatRateSchemeEffect, type UseTaxEffect, type SchemeThresholdEffect, type SalesTaxHolidayEffect } from './shared';
+export { rateRule, where, slug, type TaxEffect, type TaxRulePack, type RateEffect, type NexusEffect, type RegistrationThresholdEffect, type RegistrationThresholdWindow, type UnmappedRow, type FilingEffect, type MarketplaceEffect, type WithholdingDefaultEffect, type ReverseChargeEffect, type FlatRateSchemeEffect, type UseTaxEffect, type SchemeThresholdEffect, type ForeignResidentServicesEffect, type SalesTaxHolidayEffect } from './shared';
 
 /** Every pack, in the order a screen should list them. */
 export function taxRulePacks(): TaxRulePack[] {
   return [
     ilVatPack(), usSalesTaxPack(), usNexusPack(), productTaxabilityPack(), canadaVatPack(), ukVatPack(), euVatPack(),
     registrationThresholdPack(), filingPack(), marketplaceChannelPack(), ilWithholdingPack(),
-    caFilingPack(), euReverseChargePack(), ukSchemesPack(), usUseTaxPack(), ilImportServicesPack(), ilVatFrequencyPack(),
+    caFilingPack(), euReverseChargePack(), ukSchemesPack(), usUseTaxPack(), ilImportServicesPack(), ilForeignResidentServicesPack(), ilVatFrequencyPack(),
     usSalesTaxHolidayPack(),
   ];
 }

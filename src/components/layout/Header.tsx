@@ -1,7 +1,7 @@
 // Keep translations reachable for the structural module guard.
 import { t as _t } from '../../locales/i18n';
 import React from 'react';
-import { Menu, Search, Sun, Moon, Compass, ShieldCheck, HelpCircle, Bell, Users } from 'lucide-react';
+import { Menu, Search, Sun, Moon, Compass, ShieldCheck, HelpCircle, Bell, Users, Headphones } from 'lucide-react';
 import QuickCreateMenu from './QuickCreateMenu';
 import { PinPageButton } from './PinnedPagesBar';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -58,7 +58,6 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
 
 
   const isAdmin = useAuthStore(state => state.isAdmin);
-  const developerMode = useUIStore(state => state.developerMode);
   const setActiveTab = useUIStore(state => state.setActiveTab);
 
   return (
@@ -145,6 +144,20 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
           <HelpCircle aria-hidden="true" size={17} />
         </button>
 
+        {/* Support: one press from every screen; for platform admins it is the inbox of every user's messages */}
+        {user && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('support' as unknown as string)}
+            // phones keep the header's existing buttons within the width; there Support stays in the menu
+            className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+            title={isAdmin ? 'Support inbox: messages from all users' : 'Contact support'}
+            aria-label={isAdmin ? 'Support inbox' : 'Contact support'}
+          >
+            <Headphones aria-hidden="true" size={17} />
+          </button>
+        )}
+
         {/* Notification Bell */}
         <button
           onClick={() => setDrawerOpen(true)}
@@ -175,7 +188,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
 
         {user ? (
           <div className="flex items-center gap-2">
-            {isAdmin && developerMode && (
+            {isAdmin && (
               <button
                 onClick={() => setActiveTab('system-command-center' as unknown as string)}
                 title="Open Admin Control Panel"

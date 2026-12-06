@@ -18,13 +18,13 @@ import DeepSearchBar from '../ui/DeepSearchBar';
 import type { TransactionGridModel } from './TransactionGrid';
 import { BRAND } from '../../config/brand';
 export function TransactionGridToolbar({ model }: { model: TransactionGridModel }) {
- const { columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep } = model;
+ const { columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
 
  const [moreOpen, setMoreOpen] = useState(false);
  // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
- const btn = "min-h-11 md:min-h-0 md:h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] shrink-0 cursor-pointer";
- const menuItem = "w-full text-left px-3 py-2 text-sm rounded-md hover:bg-[var(--ink)] flex items-center justify-between gap-3";
+ const btn = "min-h-11 md:min-h-0 md:h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait";
+ const menuItem = "w-full text-left px-3 py-2 text-sm rounded-md hover:bg-[var(--ink)] flex items-center justify-between gap-3 disabled:opacity-50 disabled:cursor-wait";
  const exportCsv = () => {
    // EU-E9: one column per label, after the fixed ones
    const labelCols = currentLabelColumns();
@@ -78,7 +78,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             <div ref={moreRef} role="menu" tabIndex={-1} aria-label="More actions" className="absolute top-full mt-1 right-0 z-[150] w-60 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-1.5">
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); exportCsv(); }}>Export CSV</button>
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); handleExportCSV(); }}>Export with all columns</button>
-              <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); handleBulkSweep(); }}>Suggest categories</button>
+              <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }}>Suggest categories</button>
               <div className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={menuItem} onClick={() => { setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot'); setMoreOpen(false); }}>Pivot table {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
               <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={menuItem} onClick={() => setCompactMode(!isCompactMode)}>Compact rows {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
@@ -102,11 +102,11 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg">
           <span className="text-xs font-semibold text-[var(--text)] px-2">{selectedIds.size} selected</span>
           <button type="button" onClick={toggleSelectAll} className={btn}>{selectedIds.size === transactionsWithBalance.length ? 'Clear all' : 'Select all'}</button>
-          <button type="button" onClick={() => handleBulkUpdate({ isLocked: true })} className={btn}>Lock</button>
-          <button type="button" onClick={() => handleBulkUpdate({ isLocked: false })} className={btn}>Unlock</button>
-          <button type="button" onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn}>Approve</button>
-          <button type="button" onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn}>Flag</button>
-          <button type="button" onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-rose-600')}>Void</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: true })} className={btn}>Lock</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: false })} className={btn}>Unlock</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn}>Approve</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn}>Flag</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-rose-600')}>Void</button>
           <div className="flex-1" />
           <button type="button" aria-label="Clear transaction selection" onClick={() => setSelectedIds(new Set())} className="p-1.5 rounded hover:bg-black/5 text-[var(--muted)]"><X aria-hidden="true" size={14} /></button>
         </div>

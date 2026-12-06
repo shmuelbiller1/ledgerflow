@@ -249,8 +249,8 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     titleHe: 'משימות, שעות עבודה, עזרה ותמיכה',
     summaryEn: 'Track bookkeeping tasks and billable hours, search EN/HE how-to guides, and triage support feedback.',
     summaryHe: 'ניהול משימות ושעות לחיוב, חיפוש במדריכי עזרה בעברית ובאנגלית וניהול פניות משוב.',
-    keyTasksEn: ['Track open close tasks and billable client hours.', 'Search 20 EN/HE step-by-step how-to guides.', 'Submit or triage workspace support tickets.'],
-    keyTasksHe: ['מעקב משימות פתוחות ורישום שעות עבודה.', 'חיפוש ב-20 מדריכי הפעלה קצרים בעברית ובאנגלית.', 'פתיחה וניהול סטטוס של קריאות משוב ותמיכה.'],
+    keyTasksEn: ['Track open close tasks and billable client hours.', 'Search the EN/HE step-by-step how-to guides.', 'Submit or triage workspace support tickets.'],
+    keyTasksHe: ['מעקב משימות פתוחות ורישום שעות עבודה.', 'חיפוש מדריכי הפעלה צעדים-אחר-צעד בעברית ובאנגלית.', 'פתיחה וניהול סטטוס של קריאות משוב ותמיכה.'],
   },
   {
     slug: 'inventory-and-assets',
@@ -511,7 +511,7 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
   },
   {
     id: 'howto-15-month-end-close-reopen',
-    screenId: 'forensics',
+    screenId: 'month-end-close',
     target: { tab: 'month-end-close' },
     category: 'Controls',
     titleEn: 'Close a month with workpapers or reopen with audit reason',
@@ -583,6 +583,48 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
     stepsEn: ['Open Help & Guide -> First month & demo while browsing as an unsigned guest.', 'Switch between the Israel (ILS, EN/HE) and United States (USD) synthetic 2025 companies.', 'Click Reset to starter demo or Clear to empty books anytime during testing.'],
     stepsHe: ['פתחו עזרה ומדריכים -> חודש ראשון ודמו במצב אורח ללא התחברות.', 'עברו בין חברת הדמו הישראלית (ש״ח, עברית/אנגלית) לחברת הדמו האמריקאית (דולר).', 'לחצו על איפוס לדמו התחלתי או ניקוי מלא בכל שלב במהלך הבדיקות.'],
   },
+  {
+    id: 'howto-21-flo-can-cannot',
+    screenId: 'copilot',
+    target: { tab: 'copilot' },
+    category: 'Assistant',
+    titleEn: 'What Flo can and cannot do',
+    titleHe: 'מה פלו יכולה ומה לא',
+    summaryEn: 'Flo reads your books and drafts changes in a sandbox you review; it never posts by itself.',
+    summaryHe: 'פלו קוראת את הספרים ומכינה טיוטות בשטח חול שאתם בודקים; היא אינה מבצעת רישומים בעצמה.',
+    stepsEn: [
+      'Flo can answer questions from your books (balances, totals, an invoice by number) and draft invoices, bills, journal entries and other documents.',
+      'Drafts open in a sandbox you review. Nothing changes your books until you accept a step. You can reject any step before accepting it; after accepting, most steps can be undone, but some (such as changes to the chart of accounts) cannot and must be corrected by hand.',
+      'Flo cannot post by itself, cannot see form values you did not share, and does not read employee records or payroll. Money maths and posting stay on the server.',
+      'Flo does not send email or payments on its own and cannot change tax rules. It can propose chart-of-accounts changes as draft steps, which change your books only if you accept them. Check every answer before you act on it.',
+    ],
+    stepsHe: [
+      'פלו יכולה לענות על שאלות מהספרים (יתרות, סכומים, חשבונית לפי מספר) ולהכין טיוטות של חשבוניות, חשבונות ספק, רשומות יומן ומסמכים אחרים.',
+      'הטיוטות נפתחות בשטח חול שאתם בודקים. דבר אינו משתנה בספרים עד שתאשרו צעד. אפשר לדחות כל צעד לפני שמאשרים אותו; אחרי האישור את רוב הצעדים אפשר לבטל, אבל חלקם (כמו שינויים בתבנית החשבונות) אי אפשר, ויש לתקן אותם ידנית.',
+      'פלו אינה יכולה לבצע רישום בעצמה, אינה רואה ערכים מטפסים שלא שיתפתם, ואינה קוראת רשומות עובדים או שכר. חישובי הכסף והרישום נשארים בשרת.',
+      'פלו אינה שולחת דואר או תשלומים בעצמה ואינה משנה כללי מס. היא יכולה להציע שינויים בתבנית החשבונות כצעדי טיוטה, שמשנים את הספרים רק אם תאשרו אותם. בדקו כל תשובה לפני שפועלים לפיה.',
+      ],
+    },
+    {
+    id: 'howto-22-approving-bills',
+    screenId: 'purchases',
+    target: { tab: 'purchases' },
+    category: 'Purchases',
+    titleEn: 'Approve a bill held for approval',
+    titleHe: 'אישור חשבונית ספק שממתינה לאישור',
+    summaryEn: 'Who approves a bill over the limit, the second-person rule, where the limit is set, and why a held bill cannot be paid yet.',
+    summaryHe: 'מי מאשר חשבונית מעל הסכום, כלל שני האנשים, היכן משנים את הסכום ומדוע חשבונית מוחזקת עדיין לא משולמת.',
+    stepsEn: [
+      'A bill over the limit in Settings -> Emails & Reminders (Bills over) is held as "pending": open it and the record page says who asked and when. Only an owner or an accountant (or someone approving in their place) can approve or reject it.',
+      'Nobody approves a bill they entered: a different owner or accountant decides it, unless they are the only approver in the workspace — then they may approve their own and the record says "approved their own: only approver".',
+      'A held bill cannot be paid — the payment is refused until a decision is recorded. To change the limit, an owner opens Settings -> Emails & Reminders and edits the "Bills over" amount; leaving it empty means the default limit.',
+    ],
+    stepsHe: [
+      'חשבונית ספק מעל הסכום (הגדרות ← מיילים ותזכורות, "חשבונות ספק מעל") מוחזקת כ"ממתינה": כרטיס החשבונית מציג מי ביקש ומתי. רק בעל עסק או רואה חשבון (או מי שמאשר במקומם) יכולים לאשר או לדחות.',
+      'איש לא מאשר חשבונית שהוא עצמו הזין: בעל עסק או רואה חשבון אחר מחליטים, אלא אם הם המאשרים היחידים בספרים — אז הם רשאים לאשר את שלהם והרשומה מציגה "אישר את שלו: המאשר היחיד".',
+      'חשבונית מוחזקת לא ניתן לשלם — התשלום נדחה עד לרישום ההחלטה. לשינוי הסכום, בעל העסק פותח הגדרות ← מיילים ותזכורות ועורך את סכום "חשבונות ספק מעל"; ריק משמעו ברירת המחדל.',
+    ],
+  },
 ];
 
 export function normalizeHelpQuery(query: string): string {
@@ -600,7 +642,7 @@ export function articlesForScreen(activeTab: string): HowToArticle[] {
   return HOW_TO_ARTICLES.filter(article => article.screenId === activeTab || (article.target.tab === 'reports' && article.target.sub === activeTab));
 }
 
-/** G-11: Bilingual search across all 20 EN/HE how-to articles AND screen help docs. */
+/** G-11: Bilingual search across all EN/HE how-to articles AND screen help docs. */
 export function searchHowToArticles(
   query: string,
   category = 'All',

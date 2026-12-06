@@ -18,7 +18,11 @@ const FILES = [
   '../components/reporting/stockMovementText.ts',
   '../components/reporting/certificateFieldText.ts',
   '../components/ledger/ProfitAndLossView.tsx',
+  // D-53: the trend chart the P&L opens
+  '../components/ledger/ProfitAndLossTrend.tsx',
   '../components/ledger/BalanceSheetView.tsx',
+  // D-54: the composition chart the balance sheet opens
+  '../components/ledger/BalanceSheetComposition.tsx',
   // R-7: "why did this change?" — the panel both statements show
   '../components/reporting/StatementChangePanel.tsx',
   '../components/reporting/YearEndPackView.tsx',
@@ -83,6 +87,10 @@ const FILES = [
     'TransactionsByReferenceView', 'TransactionsByVendorView', 'UsQuarterJourneyReportView', 'VendorTaxRecordsView', 'WarehouseOperationsReportView',
     'TaxCapabilityNotice', 'TaxReportFrame', 'TaxReturnsByRegistrationView', 'SalesTaxByPlaceReportView', 'RuleOutcomeViewerReportView', 'IlAllocationNumbersReportView',
     'partyTransactionsShared'].map(name => `../components/reporting/${name}.tsx`),
+  // C-51: the tax screens outside reporting/ — the suggestion panel on the invoice and bill
+  // forms, and the report pack dialog that now carries the tax summary and Israel VAT sections.
+  '../components/transactions/TaxCodeSuggestionPanel.tsx',
+  '../components/reporting/reportPack/ReportPackDialog.tsx',
 ];
 
 test('Reports: the default eight are the ones this guard covers', () => {

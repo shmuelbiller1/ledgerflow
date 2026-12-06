@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import {
   buildResetDemoWorkspace,
   canUseDemoSandbox,
@@ -34,8 +34,12 @@ import FirstMonthOnboardingHub from '../components/support/FirstMonthOnboardingH
 import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';
 import HelpGuideView from '../components/support/HelpGuideView';
 import ScreenHelpHeader, { ScreenHelpDialog } from '../components/support/ScreenHelpHeader';
+import { currentScreenHelp } from '../lib/screenHelpIndex';
 import ReleaseNotes from '../components/support/ReleaseNotes';
 import { useAuthStore } from '../stores/useAuthStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useUIStore } from '../stores/useUIStore';
 import { computeBalanceSheet, computeProfitAndLoss, computeTrialBalance } from '../server/reports/computeReports';
 
 afterEach(() => {
@@ -121,6 +125,46 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     assert.equal(fullEval.completedCount, 5);
   });
 
+  test('the first-month checklist uses only explicit marks, isolates each user and workspace, and survives remounts', () => {
+    const workspace = setComponentWorkspace('owner');
+    const original = useLedgerStore.getState();
+    // Neither arbitrary entries nor a tax rate prove opening balances or a tax return were reviewed.
+    useLedgerStore.setState({ accounts: [{ id: 'a' }, { id: 'b' }], transactions: [{ id: 'ordinary' }], taxRates: [{ id: 'tax' }], reconciliations: [{ id: 'unfinished' }] } as never);
+    try {
+      const view = render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      assert.ok(screen.getByText(/Progress is saved in this browser/));
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ currentWorkspaceId: 'other', workspaces: [{ ...workspace, id: 'other' }] }));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ currentWorkspaceId: workspace.id, workspaces: [workspace] }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      const firstUser = useAuthStore.getState().user!;
+      act(() => useAuthStore.setState({ user: { ...firstUser, uid: 'other-user' } }));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      act(() => useAuthStore.setState({ user: firstUser }));
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+      view.unmount();
+      render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
+    } finally {
+      useLedgerStore.setState({ accounts: original.accounts, transactions: original.transactions, taxRates: original.taxRates, reconciliations: original.reconciliations });
+    }
+  });
+
+  test('the first-month checklist reports storage failure rather than claiming a saved mark', () => {
+    setComponentWorkspace('owner');
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
+    try {
+      render(<FirstMonthOnboardingHub />);
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      assert.ok(screen.getByRole('alert').textContent?.includes('could not be saved'));
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+    } finally { Storage.prototype.setItem = original; }
+  });
+
   test('builds Day 1, Day 3, and Day 7 templates in both English and Hebrew with deep links', () => {
     const sequence = buildOnboardingEmails({
       ownerName: 'Dana',
@@ -149,9 +193,10 @@ describe('G-1, G-4, G-6, G-7, G-10, G-11, G-22: Bilingual help center, docs, cha
     assert.equal(fs.existsSync(path.resolve(process.cwd(), 'docs/ACCESSIBILITY.md')), true);
   });
 
-  test('provides 20 bilingual EN/HE how-to guides searchable in both English and Hebrew', () => {
-    assert.equal(HOW_TO_ARTICLES.length, 20);
-    assert.equal(searchHowToArticles('').length, 20);
+  test('provides the full set of bilingual EN/HE how-to guides searchable in both English and Hebrew', () => {
+    // N-13 added howto-22-approving-bills (after howto-21-flo-can-cannot); the count is the list itself, so the heading and search stay honest
+    assert.equal(HOW_TO_ARTICLES.length, 22);
+    assert.equal(searchHowToArticles('').length, 22);
     assert.ok(searchHowToArticles('PCN874').length >= 1);
     assert.ok(searchHowToArticles('מע״מ').length >= 1);
     assert.ok(searchHowToArticles('התאמת חשבון בנק').length >= 1);
@@ -203,11 +248,113 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
       </>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /How-to \(20 EN\/HE\)/i }));
-    assert.ok(screen.getByText(/20 Step-by-Step How-To Articles/i));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`How-to \\(${HOW_TO_ARTICLES.length} EN/HE\\)`, 'i') }));
+    assert.ok(screen.getByText(new RegExp(`${HOW_TO_ARTICLES.length} Step-by-Step How-To Articles`, 'i')));
 
     fireEvent.click(screen.getAllByRole('button', { name: /Load Israel 1-year sample \(ILS\)/i })[0]);
     assert.ok(screen.getByText(/Loaded Galil Design Studio/i));
+  });
+
+  test('N-13: the bill page help button opens the approving-bills guide, in English and Hebrew', () => {
+    // the bill page's help button is the header Help control for the Purchases screen
+    render(<ScreenHelpHeader activeTab="purchases" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
+    const dialog = screen.getByRole('dialog');
+    const openArticle = (title: string) => {
+      const summary = Array.from(dialog.querySelectorAll('summary'))
+        .find(node => node.textContent === title);
+      assert.ok(summary, `"${title}" is listed on the Purchases help dialog`);
+      fireEvent.click(summary!);
+      return summary!;
+    };
+    openArticle('Approve a bill held for approval');
+    assert.ok(within(dialog).getAllByText(/record page says who asked and when/).length >= 1,
+      'opening the link shows the guide: who approves, the second-person rule and the limit');
+    assert.ok(within(dialog).getAllByText(/held bill cannot be paid/).length >= 1,
+      'and why a held bill cannot be paid yet');
+    // and the same guide in Hebrew
+    cleanup();
+    useUIStore.setState({ language: 'he' });
+    try {
+      render(<ScreenHelpHeader activeTab="purchases" />);
+      // the header control's aria-label is the screen's own (English) name in every language
+      fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
+      const heDialog = screen.getByRole('dialog');
+      const heSummary = Array.from(heDialog.querySelectorAll('summary'))
+        .find(node => node.textContent === 'אישור חשבונית ספק שממתינה לאישור');
+      assert.ok(heSummary, 'the Hebrew title is on the Hebrew help dialog');
+      fireEvent.click(heSummary!);
+      assert.ok(within(heDialog).getByText(/כלל שני האנשים/), 'the Hebrew guide opens with its steps');
+    } finally {
+      useUIStore.setState({ language: 'en' });
+    }
+  });
+
+  test('G-11: the how-to screen filters by English and Hebrew and opens the matching article', () => {
+    render(<HelpGuideView />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`How-to \\(${HOW_TO_ARTICLES.length} EN/HE\\)`, 'i') }));
+    const search = screen.getByRole('textbox', { name: 'Search guide and workflows' });
+    fireEvent.change(search, { target: { value: 'read-only customer invoice portal' } });
+    assert.ok(screen.getByRole('heading', { name: 'Share the read-only customer invoice portal' }));
+    assert.equal(screen.queryByRole('heading', { name: 'Record supplier bills and attach documents' }), null);
+    fireEvent.change(search, { target: { value: 'שיתוף פורטל חשבוניות לקריאה ללקוח' } });
+    assert.ok(screen.getByRole('heading', { name: 'Share the read-only customer invoice portal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    assert.ok(screen.getByRole('heading', { name: 'שיתוף פורטל חשבוניות לקריאה ללקוח' }));
+    fireEvent.change(search, { target: { value: 'no-such-help-article-xyz' } });
+    assert.ok(screen.getByText(new RegExp(`0 of ${HOW_TO_ARTICLES.length} articles`)));
+  });
+
+  test('G-10: the sales help dialog exposes related articles beyond the first three', () => {
+    render(<ScreenHelpHeader activeTab="sales" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Help for Sales' }));
+    const dialog = screen.getByRole('dialog');
+    assert.ok(within(dialog).getByText('Share the read-only customer invoice portal'));
+  });
+
+  test('G-10: every article appears in its declared screen help in both languages', () => {
+    for (const language of ['en', 'he'] as const) {
+      useUIStore.setState({ language });
+      for (const tab of new Set(HOW_TO_ARTICLES.map(article => article.screenId))) {
+        const entry = currentScreenHelp(tab, 'pnl', 'export', '');
+        assert.ok(entry, `registered help for ${tab}`);
+        render(<ScreenHelpDialog entry={entry} activeTab={tab} onClose={() => {}} />);
+        const dialog = screen.getByRole('dialog');
+        for (const article of HOW_TO_ARTICLES.filter(item => item.screenId === tab)) {
+          const title = language === 'he' ? article.titleHe : article.titleEn;
+          assert.ok(within(dialog).getByText(title), `${article.id} linked from ${tab} in ${language}`);
+        }
+        cleanup();
+      }
+    }
+    useUIStore.setState({ language: 'en' });
+  });
+
+  test('G-10: report-specific and general guides appear once, with specific guides first in EN and HE', () => {
+    for (const language of ['en', 'he'] as const) {
+      useUIStore.setState({ language });
+      for (const report of ['by-label', 'il-month-journey', 'us-quarter-journey', 'group-summary']) {
+        const entry = currentScreenHelp('reports', report, 'export', '');
+        assert.ok(entry, `help exists for ${report}`);
+        const specific = articlesForScreen(report);
+        const overlap = specific.filter(article => articlesForScreen('reports').some(general => general.id === article.id));
+        assert.ok(overlap.length, `${report} exercises overlap`);
+        render(<ScreenHelpDialog entry={entry} activeTab="reports" onClose={() => {}} />);
+        const summaries = Array.from(screen.getByRole('dialog').querySelectorAll('summary')).map(node => node.textContent);
+        for (const article of overlap) {
+          const title = language === 'he' ? article.titleHe : article.titleEn;
+          assert.equal(summaries.filter(text => text === title).length, 1, `${article.id} appears once on ${report} in ${language}`);
+        }
+        const titles = specific.map(article => language === 'he' ? article.titleHe : article.titleEn);
+        const specificPositions = titles.map(title => summaries.indexOf(title));
+        assert.ok(specificPositions.every(index => index >= 0));
+        assert.deepEqual(specificPositions, [...specificPositions].sort((a, b) => a - b));
+        const generalOnly = articlesForScreen('reports').find(article => !specific.some(item => item.id === article.id));
+        if (generalOnly) assert.ok(summaries.indexOf(language === 'he' ? generalOnly.titleHe : generalOnly.titleEn) > Math.max(...specificPositions));
+        cleanup();
+      }
+    }
+    useUIStore.setState({ language: 'en' });
   });
 
   test('ScreenHelpDialog keeps Close help first and Open Help & Guide last for focus wrap', () => {

@@ -738,6 +738,36 @@
       }
     },
     {
+      "name": "propose_apikey_rename",
+      "description": "Propose apikey.rename for review; never apply it to the live books. Rename one of the workspace's API keys; do not use it to change what a key may read — mint a new one with the scopes you want.\nExample input: {\"workspaceId\":\"ws_123\",\"keyId\":\"lf_id_ab12cd34ef56\",\"name\":\"Reporting (read only)\"}\nNOT_FOUND: No such key, or it belongs to another workspace. Check the key id in Settings → API keys.\nROLE_REQUIRED: The caller is not an owner. Ask an owner to rename the key.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "keyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "workspaceId",
+          "keyId",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_apikey_revoke",
       "description": "Propose apikey.revoke for review; never apply it to the live books. Revoke one of the workspace's API keys so it can no longer be used; do not use it to change what a key may read — mint a new one with the scopes you want.\nExample input: {\"workspaceId\":\"ws_123\",\"keyId\":\"lf_id_ab12cd34ef56\"}\nNOT_FOUND: No such key, or it belongs to another workspace. Check the key id in Settings → API keys.\nROLE_REQUIRED: The caller is not an owner. Ask an owner to revoke the key.",
       "parametersJsonSchema": {
@@ -11097,6 +11127,32 @@
                 "minLength": 1,
                 "maxLength": 120
               },
+              "consignment": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "at-customer"
+                      },
+                      "customerId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "customerId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "createdAt": {
                 "type": "string",
                 "maxLength": 40
@@ -11161,6 +11217,32 @@
                   }
                 ]
               },
+              "consignment": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "at-customer"
+                      },
+                      "customerId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "customerId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "updatedAt": {
                 "type": "string",
                 "maxLength": 40
@@ -11218,6 +11300,32 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
+                },
+                "consignment": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "at-customer"
+                        },
+                        "customerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "customerId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "createdAt": {
                   "type": "string",
@@ -11288,6 +11396,32 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
+                },
+                "consignment": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "at-customer"
+                        },
+                        "customerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "customerId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "createdAt": {
                   "type": "string",

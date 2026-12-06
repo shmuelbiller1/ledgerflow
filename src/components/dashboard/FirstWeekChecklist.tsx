@@ -31,11 +31,12 @@ export default function FirstWeekChecklist() {
   const userId = useAuthStore(state => state.user?.uid);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
-  const { loading } = useLedgerCollections('accounts', 'customers', 'invoices', 'payments');
+  const { loading } = useLedgerCollections('accounts', 'customers', 'invoices', 'payments', 'bankLines');
   const accounts = useLedgerStore(state => state.accounts);
   const customers = useLedgerStore(state => state.customers);
   const invoices = useLedgerStore(state => state.invoices);
   const payments = useLedgerStore(state => state.payments);
+  const bankLines = useLedgerStore(state => state.bankLines);
   const truncated = useLedgerStore(state => state.truncatedCollections);
   const failed = useDataNeedsStore(state => state.failed);
   const retry = useDataNeedsStore(state => state.retry);
@@ -44,13 +45,13 @@ export default function FirstWeekChecklist() {
   const [profitAndLossVisited, setProfitAndLossVisited] = useState(() => loadProfitAndLossVisited(userId, workspaceId));
 
   const steps = useMemo(() => evaluateFirstWeekChecklist({
-    workspaceId: workspaceId || '', accounts, customers, invoices, payments, profitAndLossVisited,
-  }), [workspaceId, accounts, customers, invoices, payments, profitAndLossVisited]);
+    workspaceId: workspaceId || '', accounts, customers, invoices, payments, bankLines, profitAndLossVisited,
+  }), [workspaceId, accounts, customers, invoices, payments, bankLines, profitAndLossVisited]);
   const shown = useMemo(() => steps.map(step => ({ ...step, ...firstWeekStepText(step, language) })), [steps, language]);
 
   if (isGuest || !workspaceId || dismissed) return null;
 
-  const failedCollections = (['accounts', 'customers', 'invoices', 'payments'] as const).filter(key => Boolean(failed[key]));
+  const failedCollections = (['accounts', 'customers', 'invoices', 'payments', 'bankLines'] as const).filter(key => Boolean(failed[key]));
   if (failedCollections.length) {
     return (
       <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
@@ -89,7 +90,7 @@ export default function FirstWeekChecklist() {
           <X size={16} aria-hidden="true" />
         </button>
       </div>
-      {anyCollectionCapped(truncated, ['accounts', 'customers', 'invoices', 'payments']) && <p role="note" className="mt-3 text-xs text-[var(--muted)]">{t('firstWeek.capped')}</p>}
+      {anyCollectionCapped(truncated, ['accounts', 'customers', 'invoices', 'payments', 'bankLines']) && <p role="note" className="mt-3 text-xs text-[var(--muted)]">{t('firstWeek.capped')}</p>}
       <ol className="mt-3 divide-y divide-[var(--line)]">
         {shown.map(step => (
           <li key={step.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">

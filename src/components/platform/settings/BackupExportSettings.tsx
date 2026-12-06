@@ -19,6 +19,7 @@ import WorkspaceArchiveExport from './WorkspaceArchiveExport';
 import AccountArchive from './AccountArchive';
 import YearEndArchiveExport from './YearEndArchiveExport';
 import IifListExport from './IifListExport';
+import SaftLedgerExport from './SaftLedgerExport';
 import { backupChecksum, backupFromWorkspaceArchive, verifiedBackupCollections, type JsonObject } from '../../../lib/workspaceArchive';
 import { BRAND } from '../../../config/brand';
 
@@ -345,6 +346,8 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         <YearEndArchiveExport />
 
         <IifListExport />
+
+        <SaftLedgerExport />
 
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">

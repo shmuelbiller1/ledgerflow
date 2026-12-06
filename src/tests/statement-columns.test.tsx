@@ -331,3 +331,31 @@ test('export template restores the chosen monthly statement periods without chan
   assert.deepEqual(within(row).getAllByRole('cell').map(cell => cell.textContent), ['', '0.00']);
   localStorage.clear();
 });
+
+/**
+ * Codex on #1170: the month columns are worked out in the browser, so a sale in another currency with no stored home
+ * amount must convert at the books' decimals, not USD's. Worked by hand:
+ *   JPY books: a US$1.00 sale (100 cents) at 150 yen a dollar → ¥150 (USD's scale made it 15,000)
+ *   KWD books: a US$1.00 sale at 0.307 dinar a dollar → 0.307 KD = 307 fils (USD's scale made it 31)
+ */
+for (const [currency, rate, expected, usdScale] of [["JPY", 150, "150", "15000"], ["KWD", 0.307, "307", "31"]] as const) {
+  test(`${currency} books: month columns convert a dollar sale at the books' decimals`, () => {
+    useAuthStore.setState({ currentWorkspaceId: "w-fx", workspaces: [{ id: "w-fx", name: "Books", currency }] } as never);
+    const sale = makeTransaction({
+      id: `fx-${currency}`, date: "2024-02-10", currency: "USD", exchangeRate: rate, totalAmountCents: 100,
+      lines: [{ accountId: "cash", amountCents: 100 }, { accountId: "income", amountCents: -100 }],
+    });
+    const view = render(
+      <StatementColumns kind="pl" title="Statement" accounts={accounts} transactions={[sale]}
+        startDate="2024-02-01" endDate="2024-03-31" compareStartDate="2023-02-01" compareEndDate="2023-03-31"
+        compare={false} mode="months" onModeChange={() => {}} showPercent={false} onPercentChange={() => {}}
+        totalData={computeProfitAndLoss(accounts, [sale], "2024-02-01", "2024-03-31", currency)}
+        previousTotalData={computeProfitAndLoss(accounts, [], "2023-02-01", "2023-03-31", currency)}
+        totalAuthoritative={false} formatMoney={(value) => String(value)} onSort={() => {}} onDrillDown={() => {}} />,
+    );
+    const row = view.getAllByRole("row").find((item) => item.textContent?.includes("Sales"))!;
+    const cells = within(row).getAllByRole("cell").map((cell) => cell.textContent);
+    assert.equal(cells[1], expected, cells.join(" | "));
+    assert.ok(!cells.includes(usdScale), cells.join(" | "));
+  });
+}

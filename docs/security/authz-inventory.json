@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "824dd2e4327a0e341810ebc4790cf00d4d14f016",
+  "sourceRevision": "1c24a42469799bf0601d6afb32966fd8ed9a5ae4",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -528,6 +528,39 @@
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
         "recentSignInSec": 1800,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_apikey_rename#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_apikey_rename",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "apikey.rename",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
         "authorizeInput": false,
         "dated": null,
         "capacity": null
@@ -9327,6 +9360,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -9339,6 +9373,7 @@
         "src/tests/agent7-ui-and-export-regressions.test.tsx",
         "src/tests/ai8-surfaces-and-exports.test.tsx",
         "src/tests/allocation-rules.test.tsx",
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx",
         "src/tests/api-parity-entry-links.test.tsx",
         "src/tests/api-parity-invoice-email.test.tsx",
@@ -9373,6 +9408,7 @@
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock-ui.test.tsx",
         "src/tests/bill-stock.test.ts",
+        "src/tests/bill-usual-due-days.test.tsx",
         "src/tests/blanket-orders-view.test.tsx",
         "src/tests/branding-profiles-settings.test.tsx",
         "src/tests/budget-actual-ui.test.tsx",
@@ -9394,6 +9430,9 @@
         "src/tests/currencies-settings.test.tsx",
         "src/tests/custom-fields-settings.test.tsx",
         "src/tests/customer-portal-ui.test.tsx",
+        "src/tests/d37-tax-load.test.tsx",
+        "src/tests/d38-tax-charts.test.tsx",
+        "src/tests/d56-label-breakdown.test.tsx",
         "src/tests/dashboard-startup.test.tsx",
         "src/tests/dashboard-widgets.test.tsx",
         "src/tests/data-quality-checks.test.tsx",
@@ -9453,6 +9492,7 @@
         "src/tests/invoice-approval-ui.test.tsx",
         "src/tests/invoice-destination.test.tsx",
         "src/tests/invoice-modal.test.tsx",
+        "src/tests/invoice-record-suggestions.test.tsx",
         "src/tests/israeli-bank-codes-view.test.tsx",
         "src/tests/item-categories.test.tsx",
         "src/tests/item-register.test.tsx",
@@ -9503,6 +9543,7 @@
         "src/tests/purchase-orders-inline.test.tsx",
         "src/tests/purchase-requisitions.test.tsx",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
@@ -9512,6 +9553,7 @@
         "src/tests/record-loading-a282.test.tsx",
         "src/tests/recurring-view.test.tsx",
         "src/tests/refresh-tick.test.tsx",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/reorder-suggestions-location-view.test.tsx",
         "src/tests/reorder-suggestions-view.test.tsx",
         "src/tests/repeat-document.test.tsx",
@@ -9523,6 +9565,7 @@
         "src/tests/rma-cumulative-capacity-view.test.tsx",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/sales-orders.test.tsx",
         "src/tests/sales-purchases-states.test.tsx",
         "src/tests/sales-reps.test.tsx",
@@ -9570,6 +9613,7 @@
         "src/tests/w5bs-balance-sheet-by-label.test.tsx",
         "src/tests/w7-gold.test.tsx",
         "src/tests/w8-gold.test.tsx",
+        "src/tests/warehouse-bin-suggestions.test.tsx",
         "src/tests/warehouse-operations-view.test.tsx",
         "src/tests/widget-refresh.test.tsx",
         "src/tests/withholding-at-source.test.ts",
@@ -9577,7 +9621,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -9591,6 +9636,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -9637,7 +9683,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -9811,7 +9856,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -9832,6 +9879,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -9905,6 +9954,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -9951,7 +10001,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10125,7 +10174,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10146,6 +10197,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -10219,6 +10272,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10265,7 +10319,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10439,7 +10492,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10460,6 +10515,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -10533,6 +10590,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10579,7 +10637,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -10753,7 +10810,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -10774,6 +10833,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -10847,6 +10908,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -10893,7 +10955,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11067,7 +11128,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11088,6 +11151,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -11161,6 +11226,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11207,7 +11273,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11381,7 +11446,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11402,6 +11469,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -11475,6 +11544,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11521,7 +11591,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -11695,7 +11764,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -11716,6 +11787,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -11789,6 +11862,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -11835,7 +11909,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12009,7 +12082,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12030,6 +12105,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -12103,6 +12180,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -12149,7 +12227,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12323,7 +12400,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12344,6 +12423,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -12417,6 +12498,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -12463,7 +12545,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -12637,7 +12718,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -12658,6 +12741,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -13464,6 +13549,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -13510,7 +13596,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -13684,7 +13769,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -13705,6 +13792,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -13778,6 +13867,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -13824,7 +13914,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -13998,7 +14087,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14019,6 +14110,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -14092,6 +14185,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14138,7 +14232,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14312,7 +14405,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14333,6 +14428,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -14406,6 +14503,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14452,7 +14550,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14626,7 +14723,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14647,6 +14746,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -14720,6 +14821,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -14766,7 +14868,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -14940,7 +15041,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -14961,6 +15064,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -15034,6 +15139,7 @@
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
@@ -15080,7 +15186,6 @@
         "src/tests/audit-rp06-report-timestamp-bound.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
         "src/tests/aup10-14-api-reads.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/aup28-29-developer-metrics.test.ts",
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
@@ -15254,7 +15359,9 @@
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sales-reps.test.tsx",
         "src/tests/sales-returns.test.tsx",
         "src/tests/sandbox-assistant-token-routes.test.ts",
@@ -15275,6 +15382,8 @@
         "src/tests/security-s15-person-erasure.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-s48-deletion-email-scan.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -15518,7 +15627,7 @@
       "operation": "apikey.provision",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15537,6 +15646,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15547,12 +15657,45 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/apiKeys.ts:apikey.rename#1",
+      "kind": "command",
+      "operation": "apikey.rename",
+      "source": "src/server/commands/apiKeys.ts",
+      "line": 1,
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
+        "src/tests/api-key-commands.test.ts",
+        "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/recent-sign-in-941.test.ts",
+        "src/tests/sec12-security-alerts.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revoke#1",
       "kind": "command",
       "operation": "apikey.revoke",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15571,6 +15714,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15584,7 +15728,7 @@
       "operation": "apikey.revokepersonal",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15606,6 +15750,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15619,7 +15764,7 @@
       "operation": "user.aikeyremove",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15641,6 +15786,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15654,7 +15800,7 @@
       "operation": "user.aikeyset",
       "source": "src/server/commands/apiKeys.ts",
       "line": 1,
-      "fingerprint": "1adc759422be84bf8e0c0fb70a703cb218c07fa3d80541aa45ed7e4152b4cfed",
+      "fingerprint": "8cb002ffb0d79a4be78aedf9dc005aefb252c9e2027e79fdfd8f0d08eb920576",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15676,6 +15822,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-key-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -15963,7 +16110,8 @@
         "src/tests/attachments.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
-        "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
+        "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16064,6 +16212,7 @@
       "relatedTests": [
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/eu-c2-keyboard-review.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
@@ -16270,7 +16419,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/a231-utc-dates.test.ts"
+        "src/tests/a231-utc-dates.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16329,6 +16479,7 @@
       },
       "relatedTests": [
         "src/tests/bootstrap-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16455,6 +16606,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
@@ -16803,6 +16955,7 @@
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
@@ -16812,6 +16965,7 @@
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/use-command.test.tsx"
       ],
@@ -16959,6 +17113,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17000,6 +17155,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17041,6 +17197,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/inventory-item-commands.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts",
         "src/tests/person-commands-api-key.test.ts",
@@ -17086,6 +17243,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
@@ -17128,6 +17286,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17171,6 +17330,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17212,6 +17372,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/record-fields-command.test.ts",
@@ -17228,7 +17389,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17248,6 +17409,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17260,7 +17422,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17281,6 +17443,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17293,7 +17456,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17314,6 +17477,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17326,7 +17490,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "6aa2e4dacf750a4918d21ba120f5ef981c0724c68b228bfadd7d380d82b0977f",
+      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17347,6 +17511,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
@@ -17638,6 +17803,7 @@
         "src/tests/etag.test.ts",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/evt1-int1-postgres.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -17656,6 +17822,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/remembered-decisions-sbx2.test.ts",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
@@ -17941,6 +18108,7 @@
         "src/tests/eg5-credit-limit.test.ts",
         "src/tests/eg6-landed-cost-post.test.ts",
         "src/tests/etag.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -18250,6 +18418,7 @@
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/flo-agent-first-ui.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/invoice-cogs.test.ts",
         "src/tests/iss130-stock-revaluation.test.ts",
@@ -18997,6 +19166,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
       ],
@@ -19091,7 +19261,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19121,7 +19293,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19162,7 +19336,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19204,7 +19379,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19244,7 +19420,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19284,7 +19461,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19327,7 +19505,8 @@
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19367,7 +19546,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19407,7 +19587,8 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/w12-gold.test.ts",
-        "src/tests/workspace-groups.test.tsx"
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -19569,6 +19750,7 @@
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
       ],
@@ -19602,6 +19784,7 @@
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
       ],
@@ -20264,6 +20447,7 @@
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/error-digest.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/palette-role-filter.test.ts",
@@ -20271,6 +20455,7 @@
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
@@ -20771,6 +20956,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/idempotency-route-inventory.test.ts",
         "src/tests/l123-balance-snapshots.test.ts",
@@ -21357,6 +21543,7 @@
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
@@ -21464,6 +21651,7 @@
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
@@ -21531,6 +21719,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/purchase-order-approval-server.test.ts",
         "src/tests/purchase-orders-inline.test.tsx",
@@ -21673,6 +21862,7 @@
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/project-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
@@ -22738,6 +22928,7 @@
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-record-reads.test.ts",
         "src/tests/sandbox-review.test.ts",
@@ -23098,6 +23289,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23396,6 +23588,7 @@
       "relatedTests": [
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/ledger-integrity-slice3.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23790,6 +23983,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec12-security-alerts.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23853,6 +24047,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
@@ -23920,6 +24115,7 @@
       "relatedTests": [
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -23950,6 +24146,7 @@
         "capacity": "seats"
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -23980,6 +24177,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24010,6 +24208,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24039,6 +24238,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24204,6 +24404,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
@@ -24302,6 +24503,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
@@ -24335,6 +24537,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
@@ -24552,7 +24755,8 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace-admin.test.ts",
-        "src/tests/commands-workspace.test.ts"
+        "src/tests/commands-workspace.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24583,7 +24787,8 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24717,6 +24922,7 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts"
@@ -24876,12 +25082,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -24932,12 +25140,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -24988,12 +25198,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25045,12 +25257,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25102,12 +25316,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25159,12 +25375,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25215,12 +25433,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25272,12 +25492,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25329,12 +25551,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25386,12 +25610,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25443,12 +25669,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25500,12 +25728,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25556,12 +25786,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25613,12 +25845,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25669,12 +25903,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25726,12 +25962,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25783,12 +26021,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25839,12 +26079,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25896,12 +26138,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -25953,12 +26197,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26010,12 +26256,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26067,12 +26315,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26124,12 +26374,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26181,12 +26433,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26238,12 +26492,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26295,12 +26551,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26352,12 +26610,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26409,12 +26669,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26463,12 +26725,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26519,12 +26783,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26575,12 +26841,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26632,12 +26900,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26689,12 +26959,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -26746,12 +27018,14 @@
         "src/tests/refusal-codes.test.ts",
         "src/tests/refusal-status-914.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-audit.test.ts",
         "src/tests/security-s11-session-hardening.test.ts",
         "src/tests/security-s26-admin-audit.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
@@ -27477,7 +27751,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27505,7 +27780,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27528,7 +27804,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27553,7 +27830,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27580,7 +27858,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -31706,7 +31985,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 316,
+      "line": 320,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
       "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
       "policy": "route-unreviewed",
@@ -31728,7 +32007,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 340,
+      "line": 344,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
       "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
       "policy": "route-unreviewed",
@@ -31750,7 +32029,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 385,
+      "line": 389,
       "operation": "app.get \"/api/v1/admin/global-config\"",
       "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
       "policy": "route-unreviewed",
@@ -31796,7 +32075,7 @@
       "source": "src/server/routes/adminRoutes.ts",
       "line": 206,
       "operation": "app.get \"/api/v1/admin/users\"",
-      "fingerprint": "cbe1b1ff0351493f63ef5ba45581397de1bdff490e5ac7d012ca474dc70a0ae3",
+      "fingerprint": "fe9563f8b8acba6f6124288fc29e2abf96ef6ed3a2813bfef2b0535b37f5e980",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31816,7 +32095,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 451,
+      "line": 455,
       "operation": "app.post \"/api/v1/admin/integrity/orphan-scan\"",
       "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
       "policy": "route-unreviewed",
@@ -31838,7 +32117,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 358,
+      "line": 362,
       "operation": "app.post \"/api/v1/system/recurring/process\"",
       "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
       "policy": "route-unreviewed",
@@ -31859,7 +32138,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 370,
+      "line": 374,
       "operation": "app.post \"/api/v1/system/telemetry/errors/digest\"",
       "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
       "policy": "route-unreviewed",
@@ -31880,7 +32159,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 396,
+      "line": 400,
       "operation": "app.put \"/api/v1/admin/global-config\"",
       "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
       "policy": "route-unreviewed",
@@ -31928,7 +32207,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 222,
+      "line": 226,
       "operation": "app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
       "fingerprint": "5a5b571c2a50db8f48dd71756e8019642e8e5510a7338f03d55b467a0e8f1049",
       "policy": "route-unreviewed",
@@ -32005,7 +32284,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 102,
+      "line": 123,
       "operation": "app.delete \"/api/v1/user/ai-key\"",
       "fingerprint": "af09ae2d75c2b02e8d42c861537c945a4cec65b19bfaeedcd9e6e4310b852b32",
       "policy": "route-unreviewed",
@@ -32031,7 +32310,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 165,
+      "line": 186,
       "operation": "app.get \"/api/v1/integrations\"",
       "fingerprint": "86e9f0b2bd10130ecba1ccea3a468c51f103e73a680b3558b3aef78fb22668ee",
       "policy": "route-unreviewed",
@@ -32080,7 +32359,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/user/ai-key-status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 113,
+      "line": 134,
       "operation": "app.get \"/api/v1/user/ai-key-status\"",
       "fingerprint": "42db50ef63662b4af8fc5a0b3a74e4707f896c50c7bfb2bd359c51333eab0e14",
       "policy": "route-unreviewed",
@@ -32106,7 +32385,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 133,
+      "line": 154,
       "operation": "app.get \"/api/v1/webhooks\"",
       "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
       "policy": "route-unreviewed",
@@ -32119,6 +32398,32 @@
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/aud09-app-routes.test.ts",
+        "src/tests/openapi.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/apiKeysRoutes.ts",
+      "line": 78,
+      "operation": "app.patch \"/api/v1/keys/:keyId\"",
+      "fingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "\"/api/v1/keys/:keyId\"",
+        "middleware": [
+          "authenticate"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -32161,7 +32466,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 78,
+      "line": 99,
       "operation": "app.post \"/api/v1/user/ai-key\"",
       "fingerprint": "7d948ac1622d68e65e17bb18f0b748b4692706a71281c56717d2a88caa6de548",
       "policy": "route-unreviewed",
@@ -32918,9 +33223,9 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.get \"/status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 189,
+      "line": 194,
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "4d4f0e1fa184f0a634e5790a01546204db7eb68d2b838be12ab49e2ec1df01dd",
+      "fingerprint": "23731c02826f5704dc7c9e8e4e1e99e0110fe1fb3834fff01f6f0e84f08bd709",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -32934,7 +33239,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -32947,7 +33251,7 @@
       "source": "src/server/routes/billingRoutes.ts",
       "line": 38,
       "operation": "billingRouter.post \"/checkout\"",
-      "fingerprint": "1cb72d3c78c8a33e16343171a4f387d2f6f230ae1dc2ac94deadf75523cd2f2e",
+      "fingerprint": "f7c648dae67c39039e48324b8d14a0970acf6039f004d6458946298cc6a0380b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -32962,7 +33266,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -32973,7 +33276,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/portal\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 94,
+      "line": 99,
       "operation": "billingRouter.post \"/portal\"",
       "fingerprint": "d96dfd7e369b2ae5ba46fc43d8f45b5dd01b114aa433c46c59006ee036f76253",
       "policy": "route-unreviewed",
@@ -32990,7 +33293,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33001,7 +33303,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/record-compute\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 230,
+      "line": 237,
       "operation": "billingRouter.post \"/record-compute\"",
       "fingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
       "policy": "route-unreviewed",
@@ -33017,7 +33319,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -33028,7 +33329,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 124,
+      "line": 129,
       "operation": "billingRouter.post \"/verify-session\"",
       "fingerprint": "baeb7d56d49387afa1ae195188424a47936c26b25953e41e6f10585ebfdfb15f",
       "policy": "route-unreviewed",
@@ -33046,7 +33347,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -34325,9 +34625,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 88,
+      "line": 169,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "19b0d8a793710954caff06a6a59940777616861848d97aaa2af5298e68d4346c",
+      "fingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -34346,7 +34646,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc1-give-access.test.ts"
+        "src/tests/acc1-give-access.test.ts",
+        "src/tests/s27-platform-admin-management.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -35714,7 +36015,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 434,
+      "line": 401,
       "operation": "paymentRouter.get '/volume-summary'",
       "fingerprint": "246f1611de67a572a377f89cc7cb58a77b8123088905cce42ce3f426b06ba9bf",
       "policy": "route-unreviewed",
@@ -35746,6 +36047,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35787,6 +36089,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35831,6 +36134,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35875,6 +36179,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35920,6 +36225,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -35965,6 +36271,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36010,6 +36317,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36055,6 +36363,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -36067,20 +36376,15 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 195,
+      "line": 398,
       "operation": "paymentRouter.post '/payout-run'",
-      "fingerprint": "4aac46628fff136edb0cac9c384a45c1b326a3250090ae6eeb341036ba8d5ce3",
+      "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/payout-run'",
         "middleware": [],
-        "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
-          "['owner', 'accountant', 'bookkeeper'].includes",
-          "getWorkspaceUserRole",
-          "validateWorkspaceMember"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -36101,6 +36405,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -37827,7 +38132,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37855,7 +38161,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37883,7 +38190,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37909,7 +38217,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37937,7 +38246,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37964,7 +38274,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37991,7 +38302,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38018,7 +38330,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38044,7 +38357,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38072,7 +38386,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38100,7 +38415,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38128,7 +38444,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38156,7 +38473,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38184,7 +38502,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38213,7 +38532,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38241,7 +38561,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38269,7 +38590,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38297,7 +38619,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38325,7 +38648,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38352,7 +38676,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38379,7 +38704,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38407,7 +38733,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38435,7 +38762,8 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-s46-sandbox-load-isolation.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38745,9 +39073,9 @@
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
       "kind": "express-route",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
-      "line": 13,
+      "line": 14,
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "3a2106f7172e941d15b1f6615347aa5b67f6610f28daecdd1d9467eb7a48ae22",
+      "fingerprint": "914b2db2aa24a15a7fead2de680372fbcfb5980c1cb6852f4467c374951dffba",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -38762,7 +39090,6 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -42287,7 +42614,7 @@
       "id": "outbound-call-candidate:src/components/forensics/Vault.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/forensics/Vault.tsx",
-      "line": 186,
+      "line": 196,
       "operation": "fetch",
       "fingerprint": "e7b5fc9372f847848520d7be9d02e47e2233ea444f2cdfbe00add9ae1fe6d5ca",
       "policy": "outbound-unreviewed",
@@ -42354,7 +42681,7 @@
       "id": "outbound-call-candidate:src/components/platform/useApiHubModel.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/platform/useApiHubModel.ts",
-      "line": 572,
+      "line": 593,
       "operation": "fetch",
       "fingerprint": "bd6fd22592ca0c7561dd93fe8f043dbd946b2bc3fd8f67cdc2cdecf5d92d8827",
       "policy": "outbound-unreviewed",
@@ -42363,6 +42690,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -42934,6 +43262,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -42946,6 +43275,7 @@
         "src/tests/agent7-ui-and-export-regressions.test.tsx",
         "src/tests/ai8-surfaces-and-exports.test.tsx",
         "src/tests/allocation-rules.test.tsx",
+        "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx",
         "src/tests/api-parity-entry-links.test.tsx",
         "src/tests/api-parity-invoice-email.test.tsx",
@@ -42980,6 +43310,7 @@
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock-ui.test.tsx",
         "src/tests/bill-stock.test.ts",
+        "src/tests/bill-usual-due-days.test.tsx",
         "src/tests/blanket-orders-view.test.tsx",
         "src/tests/branding-profiles-settings.test.tsx",
         "src/tests/budget-actual-ui.test.tsx",
@@ -43001,6 +43332,9 @@
         "src/tests/currencies-settings.test.tsx",
         "src/tests/custom-fields-settings.test.tsx",
         "src/tests/customer-portal-ui.test.tsx",
+        "src/tests/d37-tax-load.test.tsx",
+        "src/tests/d38-tax-charts.test.tsx",
+        "src/tests/d56-label-breakdown.test.tsx",
         "src/tests/dashboard-startup.test.tsx",
         "src/tests/dashboard-widgets.test.tsx",
         "src/tests/data-quality-checks.test.tsx",
@@ -43060,6 +43394,7 @@
         "src/tests/invoice-approval-ui.test.tsx",
         "src/tests/invoice-destination.test.tsx",
         "src/tests/invoice-modal.test.tsx",
+        "src/tests/invoice-record-suggestions.test.tsx",
         "src/tests/israeli-bank-codes-view.test.tsx",
         "src/tests/item-categories.test.tsx",
         "src/tests/item-register.test.tsx",
@@ -43110,6 +43445,7 @@
         "src/tests/purchase-orders-inline.test.tsx",
         "src/tests/purchase-requisitions.test.tsx",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
@@ -43119,6 +43455,7 @@
         "src/tests/record-loading-a282.test.tsx",
         "src/tests/recurring-view.test.tsx",
         "src/tests/refresh-tick.test.tsx",
+        "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/reorder-suggestions-location-view.test.tsx",
         "src/tests/reorder-suggestions-view.test.tsx",
         "src/tests/repeat-document.test.tsx",
@@ -43130,6 +43467,7 @@
         "src/tests/rma-cumulative-capacity-view.test.tsx",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/sales-orders.test.tsx",
         "src/tests/sales-purchases-states.test.tsx",
         "src/tests/sales-reps.test.tsx",
@@ -43177,6 +43515,7 @@
         "src/tests/w5bs-balance-sheet-by-label.test.tsx",
         "src/tests/w7-gold.test.tsx",
         "src/tests/w8-gold.test.tsx",
+        "src/tests/warehouse-bin-suggestions.test.tsx",
         "src/tests/warehouse-operations-view.test.tsx",
         "src/tests/widget-refresh.test.tsx",
         "src/tests/withholding-at-source.test.ts",
@@ -43184,7 +43523,8 @@
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-switch-remount.test.tsx",
         "src/tests/workspace-usage.test.tsx",
-        "src/tests/year-end-gold.test.ts"
+        "src/tests/year-end-gold.test.ts",
+        "src/tests/z20-group-from-statement.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43239,6 +43579,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-refusals.test.ts",
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
@@ -43260,6 +43601,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-refusals.test.ts",
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
@@ -43464,7 +43806,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.billingPortal.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 112,
+      "line": 117,
       "operation": "stripe.billingPortal.sessions.create",
       "fingerprint": "2fa5b963c1628f4423af2b3c501840b3088ad98d3b326dd319ea61b273648af5",
       "policy": "outbound-unreviewed",
@@ -43474,7 +43816,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43485,7 +43826,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 80,
+      "line": 85,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "010b9c7f004bbc79efd38713940c8ebb8469c5ff4650297a3acd0f65a2b7035a",
       "policy": "outbound-unreviewed",
@@ -43495,7 +43836,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43506,7 +43846,7 @@
       "id": "outbound-call-candidate:src/server/routes/billingRoutes.ts:stripe.checkout.sessions.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 134,
+      "line": 139,
       "operation": "stripe.checkout.sessions.retrieve",
       "fingerprint": "cf97a15557e5c4bb0df197dad866477d52bdf458404dd8323908424444402205",
       "policy": "outbound-unreviewed",
@@ -43516,7 +43856,6 @@
       },
       "relatedTests": [
         "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/cmd1-billing-compute.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
@@ -43576,12 +43915,12 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 301,
+      "line": 282,
       "operation": "stripe.transfers.create",
-      "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
+      "fingerprint": "367b860005f786debf17fa689ecacc848eda315dcbac7d8219344886b30a8fb9",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "transferParams",
+        "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, platformFeeCents: Stri",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
@@ -43601,43 +43940,7 @@
         "src/tests/main-path.test.ts",
         "src/tests/payment-atomicity.test.ts",
         "src/tests/payment-types.test.ts",
-        "src/tests/security-sec7-control-catalog.test.ts",
-        "src/tests/validation-guard.test.ts",
-        "src/tests/w3w4-gold.test.ts",
-        "src/tests/w8-gold.test.tsx",
-        "src/tests/year-end-gold.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#2",
-      "kind": "outbound-call-candidate",
-      "source": "src/server/routes/paymentRoutes.ts",
-      "line": 371,
-      "operation": "stripe.transfers.create",
-      "fingerprint": "d9377c2bc777c0ce7559d000d953d22efe6a766ee535f7d874f45ffffaa1ee0f",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "transferParams",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "relatedTests": [
-        "src/tests/advance-payments.test.ts",
-        "src/tests/aud09-outside-routers.test.ts",
-        "src/tests/audit-f4-f5-payments.test.ts",
-        "src/tests/audit-il01-il02-form856.test.ts",
-        "src/tests/audit-pm01-04-payment-allocations.test.ts",
-        "src/tests/audit-rp08-cash-basis-deferral-schedule.test.ts",
-        "src/tests/credit-auto-apply.test.ts",
-        "src/tests/credits.test.ts",
-        "src/tests/deposits.test.ts",
-        "src/tests/estimate-deposit.test.ts",
-        "src/tests/fx-gold.test.ts",
-        "src/tests/l123-balance-snapshots.test.ts",
-        "src/tests/l123-step2-reports.test.ts",
-        "src/tests/main-path.test.ts",
-        "src/tests/payment-atomicity.test.ts",
-        "src/tests/payment-types.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/validation-guard.test.ts",
         "src/tests/w3w4-gold.test.ts",
@@ -43867,7 +44170,7 @@
       "id": "outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
-      "line": 26,
+      "line": 27,
       "operation": "stripe.webhooks.constructEvent",
       "fingerprint": "4a2e3d888e00a42cb52c22f8c70e59a2216d81f37eef28855a2badc6846da289",
       "policy": "outbound-unreviewed",
@@ -43876,7 +44179,6 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/aup15-billing-credit-once.test.ts",
         "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -44331,6 +44633,23 @@
       },
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/subscriptionLifecycleService.ts:getStripe().subscriptions.retrieve#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/subscriptionLifecycleService.ts",
+      "line": 66,
+      "operation": "getStripe().subscriptions.retrieve",
+      "fingerprint": "3c99467684cf9b47610ca906f5812d5a3be4e092001387302fa336f986f712bb",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "sub.id",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/subscription-lifecycle.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46407,6 +46726,10 @@
     {
       "method": "GET",
       "path": "/api/v1/invoices/public/portal/:token"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/keys/:keyId"
     },
     {
       "method": "POST",

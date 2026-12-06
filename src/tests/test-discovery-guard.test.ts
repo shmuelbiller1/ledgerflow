@@ -25,3 +25,14 @@ test('every src/**/*.test.ts(x) file is matched by the npm test globs', () => {
     assert.deepEqual(missed, [], `${script} does not run these test files; widen its globs`);
   }
 });
+
+// CI-HANG (5 Dec): a test that never settles once left a unit shard silent until the job's 30-minute cancel, with no
+// name. A per-test timeout ends it within minutes and names the test, so the hang can be fixed instead of re-run.
+test('the unit test scripts end a test that never settles, naming it', () => {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
+  for (const script of ['test', 'test:shard', 'test:currency']) {
+    const timeout = /--test-timeout=(\d+)/.exec(pkg.scripts[script])?.[1];
+    assert.ok(timeout, `${script} has no --test-timeout`);
+    assert.ok(Number(timeout) <= 10 * 60_000, `${script}: a timeout of ${timeout} ms is too close to the CI job's own 30-minute cancel`);
+  }
+});

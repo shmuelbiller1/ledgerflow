@@ -9,6 +9,18 @@ import type { DescribedError, ErrorRemedyRule } from './errorRemedies';
  */
 
 export const ENGLISH: Record<ErrorRemedyRule, DescribedError> = {
+  billApprovalRole: {
+    title: 'Only an owner or an accountant can decide this bill',
+    remedy: 'A bill over the approval limit is decided by an owner or an accountant (or someone approving in their place). Ask an owner or an accountant to approve or reject it.',
+  },
+  billApprovalSecondPerson: {
+    title: 'Someone else has to approve this bill',
+    remedy: 'The person who entered the bill cannot approve it. Ask an owner or a different accountant to decide it — if they are the only approver, they may approve their own and the record says so.',
+  },
+  billApprovalBeforePayment: {
+    title: 'Approve the bill before paying it',
+    remedy: 'A bill over the approval limit must be approved first. Ask an owner or an accountant to approve it, then record the payment.',
+  },
   fieldNotAllowed: {
     title: "This change couldn't be saved",
     remedy: "The app sent a detail the database doesn't accept. Please report it (Help → Support) with what you were doing.",
@@ -53,6 +65,18 @@ export const ENGLISH: Record<ErrorRemedyRule, DescribedError> = {
 };
 
 export const HEBREW: Record<ErrorRemedyRule, DescribedError> = {
+  billApprovalRole: {
+    title: 'רק בעל עסק או רואה חשבון יכולים להחליט על החשבונית הזו',
+    remedy: 'חשבונית ספק מעל סכום האישור מוחלטת על ידי בעל עסק או רואה חשבון (או מי שמאשר במקומם). בקשו מבעל עסק או רואה חשבון לאשר או לדחות אותה.',
+  },
+  billApprovalSecondPerson: {
+    title: 'מישהו אחר צריך לאשר את החשבונית הזו',
+    remedy: 'מי שהזין את החשבונית אינו יכול לאשר אותה. בקשו מבעל עסק או רואה חשבון אחר להחליט — אם הם המאשרים היחידים, הם רשאים לאשר את שלהם והרשומה מציינת זאת.',
+  },
+  billApprovalBeforePayment: {
+    title: 'אשרו את החשבונית לפני התשלום',
+    remedy: 'חשבונית מעל סכום האישור חייבת להיות מאושרת קודם. בקשו מבעל עסק או רואה חשבון לאשר אותה, ואז רשמו את התשלום.',
+  },
   fieldNotAllowed: {
     title: 'לא הצלחנו לשמור את השינוי',
     remedy: 'האפליקציה שלחה פרט שהמסד לא מקבל. אפשר לדווח על כך (עזרה ← תמיכה) ולציין מה ניסיתם לעשות.',

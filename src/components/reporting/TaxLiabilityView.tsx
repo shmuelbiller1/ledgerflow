@@ -14,12 +14,17 @@ import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { TAX_TREATMENTS } from '../../lib/taxCodes';
 import type { TaxReturnBox, TaxTreatment } from '../../lib/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { wholeWorkspaceReturn } from '../../lib/tax/filedReturns';
 import { RowTable } from '../ui/RowTable';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useReportText } from './useReportText';
+import TaxChart from './TaxChart';
+import { vatToPayByMonth } from '../../lib/taxCharts';
+import { useReportLabelFilter } from './ReportLabelFilter';
+import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
 
 const TAX_RETURN_COLLECTIONS = ['bills', 'creditNotes', 'invoices', 'vendorCredits'] as const;
 
@@ -62,21 +67,43 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   const [startDate, setStartDate] = usePageSyncedState(pageStartDate || '', pageStartDate, () => `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(pageEndDate || '', pageEndDate, getLocalDateISO);
 
+  // EU-E4: one label's documents only — a credit note follows the invoice/bill it credits. The filter is
+  // gated on completeness everywhere: while any of these collections is capped it is off and the control
+  // hidden, so a partial ledger never shows scoped boxes with no control left to clear (Codex P2)
+  const truncated = useLedgerStore(s => s.truncatedCollections);
+  const labelNodes = useLedgerStore(s => s.dimensionNodes);
+  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const labelCapped = anyCollectionCapped(truncated, TAX_RETURN_COLLECTIONS);
+  const effectiveFilter = labelCapped ? null : labelFilter;
+  const scopedDocs = useMemo(() => scopeTaxReturnDocuments({
+    invoices: invoices || [], bills: bills || [],
+    creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
+  }, effectiveFilter, labelNodes || []), [effectiveFilter, labelNodes, invoices, bills, creditNotes, vendorCredits]);
+
   const taxReturn = useMemo(() => buildTaxReturn({
-    invoices: (invoices || []) as unknown as TaxableDocument[],
-    bills: (bills || []) as unknown as TaxableDocument[],
-    creditNotes: (creditNotes || []) as unknown as TaxableDocument[],
-    vendorCredits: (vendorCredits || []) as unknown as TaxableDocument[],
+    invoices: scopedDocs.invoices as unknown as TaxableDocument[],
+    bills: scopedDocs.bills as unknown as TaxableDocument[],
+    creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
+    vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
     startDate, endDate, baseCurrency: currency,
-  }), [invoices, bills, creditNotes, vendorCredits, startDate, endDate, currency]);
+  }), [scopedDocs, startDate, endDate, currency]);
 
   const byRate = useMemo(() => taxByRate({
-    invoices: (invoices || []) as unknown as TaxableDocument[],
-    bills: (bills || []) as unknown as TaxableDocument[],
-    creditNotes: (creditNotes || []) as unknown as TaxableDocument[],
-    vendorCredits: (vendorCredits || []) as unknown as TaxableDocument[],
+    invoices: scopedDocs.invoices as unknown as TaxableDocument[],
+    bills: scopedDocs.bills as unknown as TaxableDocument[],
+    creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
+    vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
     startDate, endDate, baseCurrency: currency,
-  }), [invoices, bills, creditNotes, vendorCredits, startDate, endDate, currency]);
+  }), [scopedDocs, startDate, endDate, currency]);
+
+  // D-38: box 5 for each month of the period, from the same (label-scoped) documents as the boxes, so the months
+  // always add up to the return shown above them
+  const vatByMonth = useMemo(() => vatToPayByMonth({
+    invoices: scopedDocs.invoices as unknown as TaxableDocument[],
+    bills: scopedDocs.bills as unknown as TaxableDocument[],
+    creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
+    vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
+  }, startDate, endDate, currency), [scopedDocs, startDate, endDate, currency]);
 
   const [filedState, setFiledState] = useState<{ workspaceId: string; returns: FiledReturn[] | null; error: string | null }>({
     workspaceId: '',
@@ -112,7 +139,9 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
 
   // CON-4b review: this view is the whole workspace's return; a return filed for one registration is not compared with it
   const filedThisPeriod = wholeWorkspaceReturn(filed, startDate, endDate);
-  const changes = filedThisPeriod ? returnChanges(filedThisPeriod, taxReturn) : [];
+  // EU-E4: a label filter scopes the figures on screen; the filed copy is the whole period, so the
+  // difference notice stays off until the label is cleared instead of reporting the filter as a change
+  const changes = filedThisPeriod && !effectiveFilter ? returnChanges(filedThisPeriod, taxReturn) : [];
   const money = (cents: number) => formatCurrency(cents, currency);
   const renderMoney = (cents: number) => (
     <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{money(cents)}</bdi>
@@ -175,6 +204,8 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <label htmlFor="tax-to" className="block text-xs font-semibold mb-1">{reportText('r.to', 'To')}</label>
           <input id="tax-to" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
         </div>
+        {/* EU-E4: hidden, not ignored, while any tax collection is capped in this browser */}
+        {!labelCapped && labelControl}
         <p className="text-xs text-[var(--muted)]">{taxReturn.documentCount} {reportText('r.documents', 'documents')}</p>
       </div>
 
@@ -194,7 +225,9 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
         </div>
       )}
 
-      {filedThisPeriod && (
+      {/* EU-E4: no comparison while the preview is label-scoped — an empty `changes` would otherwise
+          read as "nothing has changed" for a comparison that was never made (Codex P2 on #1160) */}
+      {filedThisPeriod && !effectiveFilter && (
         <div className={`p-4 rounded-xl border text-sm ${changes.length ? 'border-[var(--neg)]' : 'border-[var(--pos)]'}`} role="status">
           <p className="font-semibold inline-flex items-center gap-2">
             {changes.length ? <AlertTriangle className="w-4 h-4 text-[var(--neg)]" aria-hidden="true" /> : <FileCheck2 className="w-4 h-4 text-[var(--pos)]" aria-hidden="true" />}
@@ -233,6 +266,17 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           },
         ]}
       />
+
+      {vatByMonth.length > 1 && (
+        <TaxChart
+          chartId="tax-vat-by-month"
+          title={reportText('r.tax-chart-vat-title', 'Tax to pay by month')}
+          rows={vatByMonth}
+          series={{ key: 'net', name: reportText('r.tax-chart-vat-series', 'Net tax to pay (negative: to reclaim)') }}
+          tone="owed"
+          currency={currency}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {(['sales', 'purchases'] as const).map(side => (
@@ -285,10 +329,12 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
             <label htmlFor="tax-ref" className="block text-xs font-semibold mb-1">{reportText('r.reference-optional', 'Reference (optional)')}</label>
             <input id="tax-ref" value={reference} maxLength={100} onChange={e => setReference(e.target.value)} placeholder={reportText('r.e-g-q3-2026', 'e.g. Q3 2026')} className="min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
           </div>
-          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0} onClick={fileReturn} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">
+          {/* EU-E4: filing records the whole period (the server recomputes it) — never offer it over a
+              label-scoped preview the person cannot be filing (Codex P2 on #1160) */}
+          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">
             {reportText('r.file-this-return', 'File this return')}
           </button>
-          <p className="text-xs text-[var(--muted)]">{reportText('r.keeps-a-copy-of-these-numbers-submitting-to-the', 'Keeps a copy of these numbers. Submitting to the tax office is done on their website.')}</p>
+          <p className="text-xs text-[var(--muted)]">{effectiveFilter ? reportText('r.clear-the-label-to-file-this-return', 'Clear the label to file this return.') : reportText('r.keeps-a-copy-of-these-numbers-submitting-to-the', 'Keeps a copy of these numbers. Submitting to the tax office is done on their website.')}</p>
         </div>
       )}
 

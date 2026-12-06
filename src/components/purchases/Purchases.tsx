@@ -45,7 +45,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
 import { EmptyState } from '../ui/EmptyState';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import { csvMoney, csvMoneyIn } from '../../lib/csvExport';
+import { billListExport, vendorListExport } from '../../lib/listCsvExports';
 import ExpectedBills from './ExpectedBills';
 import type { ExpectedBill } from '../../lib/expectedBills';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -90,6 +90,9 @@ export default function Purchases() {
   const [pickedBills, setPickedBills] = useState<Set<string>>(() => new Set());
   const pdfWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
+  const billExport = useMemo(() => billListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);
+  const vendorExport = useMemo(() => vendorListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);
   // A record link (#purchases/bill/<id>, e.g. from Data Health) opens this bill's record page.
   const focusedBillId = useRecordFocus('bill', { ready: bills.length > 0, onFocus: () => { setActiveSubTab('bills'); setSelectedVendorId(null); setSearchTerm(''); } });
   const billOpenerId = useDetailReturnFocus(focusedBillId);
@@ -577,17 +580,7 @@ export default function Purchases() {
                 onClear={() => setPickedBills(new Set())}
               />
             ) : undefined}
-            exportConfig={{
-              filename: 'bills_export.csv',
-              label: purchasesText('action.exportCsv', 'Export CSV'),
-              headers: ['Vendor Name', 'Bill Number', 'Date', 'Due Date', 'Status', 'Amount', 'Amount Due', 'Currency'],
-              mapRow: b => {
-                // each row's money is written with its own currency's decimals, so JPY/KWD re-import exactly (Gitar on #925)
-                const cur = b.currency || homeCurrency;
-                const money = csvMoneyIn(cur);
-                return [b.vendorName || 'Unknown Vendor', b.number || b.id, b.date || '', b.dueDate || '', b.status || 'unpaid', money(b.amountCents || 0), money(calculateAmountDue(b)), cur];
-              },
-            }}
+            exportConfig={billExport}
             mobileLayout="table"
             getRowProps={b => ({
               id: recordElementId('bill', b.id),
@@ -656,12 +649,7 @@ export default function Purchases() {
               columnScope="purchase-vendors"
               columnLabel="Vendors"
               columnNames={['Vendor Name', 'Category', 'Email', 'Phone', 'Outstanding balance', ...(canEditContacts ? ['Actions'] : [])]}
-              exportConfig={{
-                filename: 'vendors.csv',
-                label: purchasesText('action.exportCsv', 'Export CSV'),
-                headers: ['Vendor', 'Category', 'Email', 'Phone', 'Outstanding Balance'],
-                mapRow: v => [v.name, v.category || 'Standard', v.email || '', v.phone || '', csvMoney(v.balanceCents || 0)],
-              }}
+              exportConfig={vendorExport}
               mobileLayout="cards"
               renderCard={v => (
                 <div className="space-y-3">

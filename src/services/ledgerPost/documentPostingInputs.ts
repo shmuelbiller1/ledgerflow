@@ -34,6 +34,7 @@ export const NOT_DOCUMENT_JOURNAL_INPUTS: Record<string, string> = {
   prepaidSchedule: 'the schedule itself',
   metadata: 'only metadata.rateUsed feeds the amounts; the rest is bookkeeping',
   'metadata.cogsPending': 'a flag the posting writes back; cost of goods is its own entry',
+  'metadata.convertedFromEstimateId': 'BF-08: decides only whether the invoice books its own cost of goods (delivery mode), a separate entry; the document journal is the same',
 };
 
 const pathValue = (record: Record<string, unknown>, path: string): unknown =>

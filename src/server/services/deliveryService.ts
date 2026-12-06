@@ -398,7 +398,7 @@ export async function setGoodsLeaveWithInTransaction(db: Firestore, t: DbTransac
     t.update(ref, { goodsLeaveWith: input.value, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'STOCK_POLICY_SET', entityType: 'workspaces', entityId: input.workspaceId,
-      details: { description: input.value === 'delivery' ? 'Stock now leaves with deliveries (invoices book no cost of goods)' : 'Stock leaves with the invoice again' },
+      details: { description: input.value === 'delivery' ? 'Stock now leaves with deliveries (invoices made from an order book no cost of goods; invoices made without an order ship their own goods)' : 'Stock leaves with the invoice again' },
     }, { db, tx: t });
     return { goodsLeaveWith: input.value };
   }
