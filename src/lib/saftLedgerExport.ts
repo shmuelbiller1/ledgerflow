@@ -1,13 +1,7 @@
 /**
  * E-34: Generic SAF-T-like General Ledger XML export (`urn:OECD:StandardAuditFile-Taxation/2.00`).
- *
- * Exports chart of accounts (with opening/closing debit & credit balances), customers, suppliers,
- * and postable balanced general-ledger entries for a workspace, then validates the generated XML
- * against the SAF-T structural, referential, and debit/credit balance schema before returning.
- *
- * Money rule: every amount is kept in integer minor units of its explicit ISO-4217 currency and
- * formatted with `minorToMajor(minor, currency)` (0 decimals for JPY, 2 for USD/ILS/EUR, 3 for KWD).
- * Never hardcodes `/ 100`, `.toFixed(2)`, or `|| 'USD'`.
+ * Formats every amount in integer minor units via `currencyDigits(currency)` (0/2/3 decimals) and
+ * validates the XML against structural, referential, and debit/credit balance invariants before returning.
  */
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Transaction, TransactionLine, Vendor } from '../types';
@@ -47,11 +41,8 @@ export interface SaftLedgerInput {
   customers?: Customer[];
   vendors?: Vendor[];
   transactions?: Transaction[];
-  /** Inclusive YYYY-MM-DD selection start; defaults to earliest postable entry date (or createdDate). */
   fromDate?: string;
-  /** Inclusive YYYY-MM-DD selection end; defaults to latest postable entry date (or createdDate). */
   toDate?: string;
-  /** YYYY-MM-DD creation date stamped in Header. */
   createdDate?: string;
 }
 
@@ -61,27 +52,13 @@ export interface SaftSkippedItem {
   reason: string;
 }
 
-export interface SaftValidationResult {
-  valid: boolean;
-  errors: string[];
-}
+export interface SaftValidationResult { valid: boolean; errors: string[] }
 
 export interface SaftLedgerExportResult {
   xml: string;
   currency: string;
-  counts: {
-    accounts: number;
-    customers: number;
-    suppliers: number;
-    entries: number;
-    lines: number;
-  };
-  totals: {
-    totalDebitMinor: number;
-    totalCreditMinor: number;
-    totalDebitFormatted: string;
-    totalCreditFormatted: string;
-  };
+  counts: { accounts: number; customers: number; suppliers: number; entries: number; lines: number };
+  totals: { totalDebitMinor: number; totalCreditMinor: number; totalDebitFormatted: string; totalCreditFormatted: string };
   skipped: SaftSkippedItem[];
 }
 
@@ -750,17 +727,11 @@ export function validateSaftLedgerXml(xml: string): SaftValidationResult {
       if (lines.length === 0) errors.push(`Transaction "${txId}" has no Line elements`);
       for (const line of lines) {
         const accId = textOf(line, 'AccountID');
-        if (!knownAccounts.has(accId)) {
-          errors.push(`Transaction "${txId}" references unknown AccountID "${accId}"`);
-        }
+        if (!knownAccounts.has(accId)) errors.push(`Transaction "${txId}" references unknown AccountID "${accId}"`);
         const custId = textOf(line, 'CustomerID');
-        if (custId && !knownCustomers.has(custId)) {
-          errors.push(`Transaction "${txId}" references unknown CustomerID "${custId}"`);
-        }
+        if (custId && !knownCustomers.has(custId)) errors.push(`Transaction "${txId}" references unknown CustomerID "${custId}"`);
         const supId = textOf(line, 'SupplierID');
-        if (supId && !knownSuppliers.has(supId)) {
-          errors.push(`Transaction "${txId}" references unknown SupplierID "${supId}"`);
-        }
+        if (supId && !knownSuppliers.has(supId)) errors.push(`Transaction "${txId}" references unknown SupplierID "${supId}"`);
         const debitNode = child(line, 'DebitAmount');
         const creditNode = child(line, 'CreditAmount');
         if ((debitNode ? 1 : 0) + (creditNode ? 1 : 0) !== 1) {
@@ -776,9 +747,7 @@ export function validateSaftLedgerXml(xml: string): SaftValidationResult {
         if (debitNode) txDebit += amtMinor;
         else txCredit += amtMinor;
       }
-      if (txDebit !== txCredit) {
-        errors.push(`Transaction "${txId}" does not balance (${txDebit} != ${txCredit})`);
-      }
+      if (txDebit !== txCredit) errors.push(`Transaction "${txId}" does not balance (${txDebit} != ${txCredit})`);
       sumDebitMinor += txDebit;
       sumCreditMinor += txCredit;
     }
