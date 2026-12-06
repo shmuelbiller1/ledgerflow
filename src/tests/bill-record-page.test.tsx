@@ -16,6 +16,7 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { makeBill, makeCustomer, makePayment, makeVendor } from './fixtures';
 import { stubFetch } from './helpers/dom';
 import { moneyPattern } from './helpers/currencyExpectations';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import { formatDate } from '../lib/utils';
 import { toast } from 'sonner';
 import type { Bill } from '../types';
@@ -221,7 +222,8 @@ describe('BillRecordPage on the shared record shell', () => {
   };
 
   test('P-1: an owner approves a held bill with bill.update and the status only — never the approval record', async () => {
-    const { currency } = setComponentWorkspace('owner');
+    setComponentWorkspace('owner');
+    const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
     const sent = captureBillUpdates();
     mountRecord();
@@ -240,7 +242,8 @@ describe('BillRecordPage on the shared record shell', () => {
   });
 
   test('P-1: reject asks for a reason and sends it as metadata.rejectionReason', async () => {
-    const { currency } = setComponentWorkspace('accountant');
+    setComponentWorkspace('accountant');
+    const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency, { metadata: { memo: 'October paper' } })] });
     const sent = captureBillUpdates();
     mountRecord();
@@ -258,7 +261,8 @@ describe('BillRecordPage on the shared record shell', () => {
   });
 
   test('P-1: an active delegate decides; a bookkeeper, a viewer and a bill at the limit get no decision', () => {
-    const { currency } = setComponentWorkspace('bookkeeper');
+    setComponentWorkspace('bookkeeper');
+    const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
     mountRecord();
     assert.equal(screen.queryByTestId('bill-approval-decision'), null, 'a bookkeeper may not decide');
@@ -285,7 +289,8 @@ describe('BillRecordPage on the shared record shell', () => {
   });
 
   test('P-1: the server refuses the approver who entered the bill — said in plain words, and the bill stays held', async (t) => {
-    const { currency } = setComponentWorkspace('owner');
+    setComponentWorkspace('owner');
+    const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
     const errors = t.mock.method(toast, 'error', () => 'error');
     const sent = captureBillUpdates('Someone else approves a bill you entered');
@@ -302,7 +307,8 @@ describe('BillRecordPage on the shared record shell', () => {
   });
 
   test('P-1: the decision panel speaks Hebrew', () => {
-    const { currency } = setComponentWorkspace('owner');
+    setComponentWorkspace('owner');
+    const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
     useUIStore.setState({ language: 'he' });
     try {
@@ -412,7 +418,8 @@ test('Purchases gates Pay and Void in bill rows by approval, settlement and role
 test('P-3: held bills carry a "Waiting for approval" badge, a filter of their own, and no Pay', () => {
   // the books' currency of this run; the default limit is 500000 minor units, so 750000 is held and
   // 500000 (exactly the limit) and 12000 are not; an approved 750000 bill was decided and is not held
-  const { currency } = setComponentWorkspace('owner');
+  setComponentWorkspace('owner');
+  const currency = TEST_CURRENCY;
   const line = (amountCents: number) => [{ amountCents, accountId: 'exp-1', description: 'Paper' }];
   act(() => useLedgerStore.setState({ bills: [
     currentBill({ id: 'held', number: 'H-1', status: 'pending', currency, amountCents: 750000, splits: line(750000) }),
@@ -441,7 +448,8 @@ test('P-3: held bills carry a "Waiting for approval" badge, a filter of their ow
 
 test('P-2: the approvals inbox lists held bills oldest first with vendor, amount and who asked, and opens the bill page', () => {
   // the books' currency of this run; 750000 and 900000 minor units are over the 500000 default limit
-  const { currency } = setComponentWorkspace('owner');
+  setComponentWorkspace('owner');
+  const currency = TEST_CURRENCY;
   const line = (amountCents: number) => [{ amountCents, accountId: 'exp-1', description: 'Paper' }];
   act(() => useLedgerStore.setState({
     bills: [
