@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b",
+  "sourceRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -15878,6 +15878,7 @@
         "src/tests/pwa-bundle-optimization.test.ts",
         "src/tests/s5-1133-headerless-retry.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -15914,6 +15915,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -15949,6 +15951,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -15984,6 +15987,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16019,6 +16023,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16054,6 +16059,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16089,6 +16095,7 @@
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/loan-asset-commands.test.ts",
         "src/tests/pwa-bundle-optimization.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -16127,7 +16134,8 @@
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
-        "src/tests/flo-tool-boundary.test.ts"
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16162,7 +16170,8 @@
         "src/tests/attachments-ui.test.tsx",
         "src/tests/attachments.test.ts",
         "src/tests/document-link-912.test.ts",
-        "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
+        "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17562,7 +17571,8 @@
       },
       "relatedTests": [
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17593,7 +17603,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17624,7 +17635,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17655,7 +17667,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17686,7 +17699,8 @@
       },
       "relatedTests": [
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17716,7 +17730,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/lifecycle-commands.test.ts"
+        "src/tests/lifecycle-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20393,6 +20408,7 @@
       },
       "relatedTests": [
         "src/tests/journal-intercompany-command.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20426,6 +20442,7 @@
       "relatedTests": [
         "src/tests/journal-reverse-command.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -21109,7 +21126,8 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21143,7 +21161,8 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21177,7 +21196,8 @@
         "src/tests/commands.test.ts",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
-        "src/tests/payroll-and-journal-commands.test.ts"
+        "src/tests/payroll-and-journal-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21209,7 +21229,8 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
-        "src/tests/payroll-and-journal-commands.test.ts"
+        "src/tests/payroll-and-journal-commands.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21242,7 +21263,8 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21278,7 +21300,8 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21311,7 +21334,8 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21981,7 +22005,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22014,7 +22039,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22047,7 +22073,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22079,7 +22106,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22112,7 +22140,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22145,7 +22174,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22178,7 +22208,8 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23276,6 +23307,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23306,6 +23338,7 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23408,6 +23441,7 @@
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
@@ -23525,6 +23559,7 @@
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-s5-idempotency-matrix.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
@@ -24289,7 +24324,8 @@
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24320,7 +24356,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24354,7 +24391,8 @@
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24388,7 +24426,8 @@
         "src/tests/commands.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24423,7 +24462,8 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24455,7 +24495,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24487,7 +24528,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24521,7 +24563,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24555,7 +24598,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24586,7 +24630,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24617,7 +24662,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24647,7 +24693,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24679,7 +24726,8 @@
         "src/tests/commands.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24710,7 +24758,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24741,7 +24790,8 @@
       },
       "relatedTests": [
         "src/tests/housekeeping-commands.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27552,7 +27602,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -27957,7 +28009,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -27979,7 +28033,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -28001,7 +28057,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -28023,7 +28081,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -31460,7 +31520,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -31481,7 +31543,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32603,7 +32667,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32624,7 +32690,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32645,7 +32713,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32666,7 +32736,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32687,7 +32759,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32909,7 +32983,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -32930,7 +33006,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33497,7 +33575,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33516,7 +33596,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33537,7 +33619,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33558,7 +33642,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33579,7 +33665,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33600,7 +33688,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33621,7 +33711,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34580,7 +34672,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34599,7 +34693,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -34777,7 +34873,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35228,7 +35326,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35247,7 +35347,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35268,7 +35370,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35291,7 +35395,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35314,7 +35420,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35338,7 +35446,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35362,7 +35472,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35386,7 +35498,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35481,7 +35595,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35504,7 +35620,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35529,7 +35647,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35888,7 +36008,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35909,7 +36031,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35930,7 +36054,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35951,7 +36077,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35972,7 +36100,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -35991,7 +36121,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36012,7 +36144,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36033,7 +36167,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36054,7 +36190,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36075,7 +36213,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36096,7 +36236,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36520,7 +36662,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36711,7 +36855,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -36732,7 +36878,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -37137,7 +37285,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -37158,7 +37308,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38051,7 +38203,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38072,7 +38226,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38149,7 +38305,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38170,7 +38328,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38875,7 +39035,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38896,7 +39058,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38917,7 +39081,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38938,7 +39104,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38959,7 +39127,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -38980,7 +39150,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39002,7 +39174,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39023,7 +39197,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39044,7 +39220,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39132,7 +39310,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39156,7 +39336,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39248,7 +39430,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39269,7 +39453,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39288,7 +39474,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39307,7 +39495,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39326,7 +39516,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39345,7 +39537,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39364,7 +39558,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39383,7 +39579,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39402,7 +39600,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39421,7 +39621,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39440,7 +39642,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39459,7 +39663,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39478,7 +39684,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39497,7 +39705,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39516,7 +39726,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39535,7 +39747,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39554,7 +39768,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39573,7 +39789,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39592,7 +39810,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39611,7 +39831,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39630,7 +39852,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39649,7 +39873,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39668,7 +39894,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39687,7 +39915,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39708,7 +39938,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39755,7 +39987,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39776,7 +40010,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39797,7 +40033,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -39818,7 +40056,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40156,7 +40396,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40177,7 +40419,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40198,7 +40442,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40219,7 +40465,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40240,7 +40488,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40261,7 +40511,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40282,7 +40534,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40303,7 +40557,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40324,7 +40580,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40345,7 +40603,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40366,7 +40626,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40387,7 +40649,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40408,7 +40672,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -43999,7 +44265,9 @@
         "targetExpression": "d => ({ id: d.id, ...d.data() })",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
