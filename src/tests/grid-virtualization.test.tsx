@@ -27,7 +27,9 @@ function rows(count: number): Row[] {
 function makeScrollable(scroller: HTMLElement, clientHeight = 560) {
   Object.defineProperty(scroller, 'clientHeight', { value: clientHeight, configurable: true });
   Object.defineProperty(scroller, 'scrollHeight', { value: 5000 * 44, configurable: true });
-  scroller.dispatchEvent(new (scroller.ownerDocument.defaultView!.Event)('scroll'));
+  const view = scroller.ownerDocument.defaultView;
+  assert.ok(view, 'jsdom provides a window for scroll events');
+  scroller.dispatchEvent(new (view.Event)('scroll'));
 }
 
 test('F-10: a large list renders a window of rows, not the whole body', async () => {
@@ -47,7 +49,9 @@ test('F-10: scrolling moves the window and the rows follow', async () => {
   Object.defineProperty(scroller, 'clientHeight', { value: 560, configurable: true });
   Object.defineProperty(scroller, 'scrollHeight', { value: 5000 * 44, configurable: true });
   act(() => {
-    scroller.dispatchEvent(new (scroller.ownerDocument.defaultView!.Event)('scroll'));
+    const view = scroller.ownerDocument.defaultView;
+  assert.ok(view, 'jsdom provides a window for scroll events');
+  scroller.dispatchEvent(new (view.Event)('scroll'));
   });
   // 40000px / 44px per row: the window is now around row 909
   const moved = await screen.findByText('Row 909', {}, { timeout: 1000 });

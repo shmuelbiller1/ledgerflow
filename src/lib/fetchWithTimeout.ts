@@ -25,7 +25,7 @@ function withDeadline<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new FetchTimeoutError(timeoutMs));
+      settle(() => reject(new FetchTimeoutError(timeoutMs)));
     }, timeoutMs);
     const settle = (fn: () => void) => {
       clearTimeout(timer);

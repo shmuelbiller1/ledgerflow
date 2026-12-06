@@ -35,9 +35,9 @@ describe('F-8: classifySaveFailure', () => {
   test('a 5xx is retryable', () => {
     const failure = classifySaveFailure(new ServerCommandError(500, 'Database unavailable'), 'create', 'bills');
     assert.ok(failure);
-    assert.equal(failure!.retryable, true);
-    assert.equal(failure!.path, 'bills');
-    assert.equal(failure!.operation, 'create');
+    assert.equal(failure?.retryable, true);
+    assert.equal(failure?.path, 'bills');
+    assert.equal(failure?.operation, 'create');
   });
 
   test('a 4xx refusal is not retryable (the same input is refused again)', () => {
@@ -50,8 +50,8 @@ describe('F-8: classifySaveFailure', () => {
   });
 
   test('a stalled connection is retryable', () => {
-    assert.equal(classifySaveFailure(new TypeError('Failed to fetch'), 'create')!.retryable, true);
-    assert.equal(classifySaveFailure(new Error('The request timed out'), 'update')!.retryable, true);
+    assert.equal(classifySaveFailure(new TypeError('Failed to fetch'), 'create')?.retryable, true);
+    assert.equal(classifySaveFailure(new Error('The request timed out'), 'update')?.retryable, true);
   });
 
   test('a stale context is not retryable', () => {
@@ -67,7 +67,7 @@ describe('F-8: classifySaveFailure', () => {
     // ServerCommandError as its `cause`. A 503 must still be offered for retry, and a 422 refusal
     // must still be refused, through the wrapper.
     const wrapped503 = new Error('Database unavailable', { cause: new ServerCommandError(503, 'Database unavailable') });
-    assert.equal(classifySaveFailure(wrapped503, 'create', 'bills')!.retryable, true, 'a wrapped 5xx is retryable');
+    assert.equal(classifySaveFailure(wrapped503, 'create', 'bills')?.retryable, true, 'a wrapped 5xx is retryable');
 
     const wrapped422 = new Error('This period is locked', { cause: new ServerCommandError(422, 'This period is locked') });
     assert.equal(classifySaveFailure(wrapped422, 'update', 'invoices', 'i1'), null, 'a wrapped 4xx is refused');
@@ -92,8 +92,8 @@ describe('F-8: SaveRetryBanner', () => {
     rerender(<SaveRetryBanner failure={retryable} onRetry={() => {}} />);
     const banner = document.querySelector('[data-save-retry-banner]');
     assert.ok(banner, 'the banner is shown');
-    assert.match(banner!.textContent || '', /didn't go through/);
-    assert.match(banner!.textContent || '', /kept/i);
+    assert.match(banner?.textContent || '', /didn't go through/);
+    assert.match(banner?.textContent || '', /kept/i);
     assert.ok(screen.getByRole('button', { name: /Retry the save/ }));
   });
 
