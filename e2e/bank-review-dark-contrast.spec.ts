@@ -65,3 +65,37 @@ test('H-14: suggested bank match is readable in dark mode', async ({ page }) => 
   await noContrastViolations(page);
   expect(errors).toEqual([]);
 });
+
+test('H-14: banking money and transfer dialogs in dark mode', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors } = await mountJourney(page, { workspaceId, ledger: { accounts: [bank], bankLines: lines }, mounts: [{ module: '/src/components/banking/Banking.tsx' }] });
+  await dark(page);
+  for (const name of ['Money in', 'Money out', 'Transfer Funds', 'Make deposit']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await settleAnimations(page, 500);
+    await noContrastViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('H-14: suggested-match batch review dialog in dark mode', async ({ page }) => {
+  test.setTimeout(120_000);
+  const expense = { id: 'expense-5000', uid: 'journey-user', workspaceId, code: '5000', name: 'Office expense', type: 'expense', category: 'Expenses' };
+  const transaction = { id: 'tx-acme', uid: 'journey-user', workspaceId, date: '2026-09-03', description: 'ACME SUPPLIES', totalAmountCents: 42000, currency: 'USD', status: 'posted', lines: [
+    { accountId: bank.id, amountCents: -42000 }, { accountId: expense.id, amountCents: 42000 },
+  ] };
+  const { errors } = await mountJourney(page, { workspaceId, ledger: { accounts: [bank, expense], bankLines: [lines[0]], transactions: [transaction] }, mounts: [{ module: '/src/components/ledger/Reconciliation.tsx' }] });
+  await dark(page);
+  await page.getByRole('button', { name: /Review 1 suggested matches/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Review suggested matches' })).toBeVisible();
+  await settleAnimations(page, 1500);
+  await noContrastViolations(page);
+  await page.getByRole('button', { name: 'Apply selected matches' }).hover();
+  await settleAnimations(page, 500);
+  await noContrastViolations(page);
+  expect(errors).toEqual([]);
+});

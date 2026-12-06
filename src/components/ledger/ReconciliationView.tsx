@@ -718,7 +718,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              onClick={() => setSelectedBatchIds(prev => ({ ...prev, [btx.id]: !prev[btx.id] }))}
                              className={cn(
                                "w-full text-start flex items-center gap-4 p-4 rounded-xl border transition-all cursor-pointer",
-                               isChecked ? "border-emerald-200 bg-emerald-50/20" : "border-slate-150 bg-[var(--ink)]/50 opacity-60 hover:opacity-100 hover:border-slate-300"
+                               isChecked ? "border-emerald-200 bg-emerald-50/20 dark:border-emerald-700 dark:bg-[var(--surface)]" : "border-[var(--line)] bg-[var(--surface)] hover:border-slate-300"
                              )}
                            >
                               {/* Stateful Row Checkbox wrapper */}
@@ -770,7 +770,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <button
                         onClick={executeSelectedBatchMatches}
                         disabled={isProcessing}
-                        className="bg-[#018669] hover:bg-emerald-500 cursor-pointer transition-all text-white px-8 h-12 rounded-xl font-black uppercase text-xs tracking-widest flex items-center gap-2.5 disabled:opacity-50"
+                        className="bg-emerald-700 hover:bg-emerald-800 cursor-pointer transition-all text-white px-8 h-12 rounded-xl font-black uppercase text-xs tracking-widest flex items-center gap-2.5 disabled:opacity-50"
                       aria-label="Apply selected matches">
                         {isProcessing ? <Loader2 aria-hidden="true" size={16} className="animate-spin" /> : <ShieldCheck aria-hidden="true" size={16} />}
                         Apply selected matches ({Object.values(selectedBatchIds).filter(Boolean).length})

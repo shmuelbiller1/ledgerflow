@@ -163,7 +163,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   return (
     <div {...overlayDialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-neutral-200">
+      <div className="bg-white text-neutral-900 rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-neutral-200">
         <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
           <div className="flex items-center gap-2">
             <ArrowRightLeft aria-hidden="true" className="w-4 h-4 text-neutral-800" />
