@@ -10,12 +10,14 @@ import { offeredSteps } from '../hooks/useCommand';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useUIStore } from '../stores/useUIStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeBill, makeCustomer, makePayment, makeVendor } from './fixtures';
 import { stubFetch } from './helpers/dom';
 import { moneyPattern } from './helpers/currencyExpectations';
 import { formatDate } from '../lib/utils';
+import { toast } from 'sonner';
 import type { Bill } from '../types';
 
 const realFetch = globalThis.fetch;
@@ -192,6 +194,126 @@ describe('BillRecordPage on the shared record shell', () => {
     act(() => { useLedgerStore.setState({ bills: [currentBill({ status: 'rejected', metadata: { approval: rejected } })] }); });
     assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
       new RegExp(`Rejected by sam@acme\\.test on ${formatDate('2026-12-03').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  });
+
+  // P-1: the books' currency of this run (USD, JPY or KWD in CI). The default limit is 500000 minor
+  // units (DEFAULT_BILL_LIMIT_CENTS: $5,000.00 / ¥500,000 / KWD 500.000); 750000 minor units is over
+  // it in every currency, and 500000 exactly is not ("over the limit" means strictly more).
+  const heldBill = (currency: string, overrides: Partial<Bill> = {}) => currentBill({
+    status: 'pending', currency, amountCents: 750000,
+    splits: [{ amountCents: 750000, accountId: 'exp-1', description: 'Paper' }],
+    metadata: { memo: 'October paper', approvalHeld: true,
+      approval: { state: 'awaiting', thresholdCents: 500000, requestedBy: 'u-sam', requestedAt: '2026-12-01T09:30:00Z' } },
+    ...overrides,
+  });
+  const captureBillUpdates = (refusal?: string) => {
+    const sent: Array<{ input?: { id?: string; data?: Record<string, unknown> } }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/commands/bill.update')) {
+        sent.push(JSON.parse(String(init?.body)));
+        return refusal
+          ? Response.json({ status: 'error', message: refusal }, { status: 403 })
+          : Response.json({ status: 'success', data: {} });
+      }
+      return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    return sent;
+  };
+
+  test('P-1: an owner approves a held bill with bill.update and the status only — never the approval record', async () => {
+    const { currency } = setComponentWorkspace('owner');
+    useLedgerStore.setState({ bills: [heldBill(currency)] });
+    const sent = captureBillUpdates();
+    mountRecord();
+    const panel = screen.getByTestId('bill-approval-decision');
+    assert.equal(screen.queryByRole('button', { name: 'Review and approve' }), null, 'one way to decide, not two');
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Approve' })); });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].input?.id, 'bill-1');
+    const data = sent[0].input?.data || {};
+    assert.equal(data.status, 'approved');
+    const metadata = (data.metadata || {}) as Record<string, unknown>;
+    assert.equal('approval' in metadata, false, 'metadata.approval is written by the server only');
+    assert.equal(metadata.approvalHeld, false, 'the hold flag the dialog set is cleared with the decision');
+    assert.equal(metadata.memo, 'October paper', 'the rest of the bill metadata is kept');
+    assert.equal('amountCents' in data, false, 'a decision does not resend the amount');
+  });
+
+  test('P-1: reject asks for a reason and sends it as metadata.rejectionReason', async () => {
+    const { currency } = setComponentWorkspace('accountant');
+    useLedgerStore.setState({ bills: [heldBill(currency, { metadata: { memo: 'October paper' } })] });
+    const sent = captureBillUpdates();
+    mountRecord();
+    const panel = screen.getByTestId('bill-approval-decision');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reject' }));
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Reject with this reason' })); });
+    assert.equal(sent.length, 0, 'no reason, no rejection');
+    assert.match(within(panel).getByRole('alert').textContent || '', /Write a reason/);
+    fireEvent.change(within(panel).getByLabelText('Why is it rejected?'), { target: { value: '  Duplicate of B-23  ' } });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Reject with this reason' })); });
+    assert.equal(sent.length, 1);
+    const data = sent[0].input?.data || {};
+    assert.equal(data.status, 'rejected');
+    assert.deepEqual(data.metadata, { memo: 'October paper', rejectionReason: 'Duplicate of B-23' });
+  });
+
+  test('P-1: an active delegate decides; a bookkeeper, a viewer and a bill at the limit get no decision', () => {
+    const { currency } = setComponentWorkspace('bookkeeper');
+    useLedgerStore.setState({ bills: [heldBill(currency)] });
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-approval-decision'), null, 'a bookkeeper may not decide');
+    assert.ok(screen.getByTestId('bill-approval-notice'), 'but is told the bill waits for approval');
+    cleanup();
+    // the same bookkeeper, named to approve in the owner's place until the end of 2099
+    useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, approvalDelegates: [{ from: 'another-owner', to: 'test-user', until: '2099-12-31' }] })) }));
+    mountRecord();
+    assert.ok(screen.getByTestId('bill-approval-decision'), 'an active delegate decides');
+    cleanup();
+    useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, approvalDelegates: [{ from: 'another-owner', to: 'test-user', until: '2020-01-31' }] })) }));
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-approval-decision'), null, 'an expired delegation does not');
+    cleanup();
+    setComponentWorkspace('viewer', currency);
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-approval-decision'), null);
+    cleanup();
+    setComponentWorkspace('owner', currency);
+    useLedgerStore.setState({ bills: [heldBill(currency, { amountCents: 500000, splits: [{ amountCents: 500000, accountId: 'exp-1' }] })] });
+    mountRecord();
+    assert.equal(screen.queryByTestId('bill-approval-decision'), null, 'exactly at the limit is not held');
+    assert.ok(screen.getByRole('button', { name: 'Review and approve' }), 'an ordinary pending bill still opens the editor');
+  });
+
+  test('P-1: the server refuses the approver who entered the bill — said in plain words, and the bill stays held', async (t) => {
+    const { currency } = setComponentWorkspace('owner');
+    useLedgerStore.setState({ bills: [heldBill(currency)] });
+    const errors = t.mock.method(toast, 'error', () => 'error');
+    const sent = captureBillUpdates('Someone else approves a bill you entered');
+    mountRecord();
+    const panel = screen.getByTestId('bill-approval-decision');
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Approve' })); });
+    await waitFor(() => assert.match(within(panel).getByText(/Nothing changed/).textContent || '', /still waiting for approval/));
+    assert.equal(sent.length, 1);
+    assert.equal(errors.mock.callCount(), 1);
+    assert.equal(errors.mock.calls[0].arguments[0], 'Someone else has to approve this bill');
+    assert.match(String((errors.mock.calls[0].arguments[1] as { description?: string })?.description), /The person who entered the bill cannot approve it/);
+    assert.equal(useLedgerStore.getState().bills[0].status, 'pending', 'the bill is as it was');
+    assert.ok(within(panel).getByRole('button', { name: 'Approve' }), 'the decision is still there to try again or reject');
+  });
+
+  test('P-1: the decision panel speaks Hebrew', () => {
+    const { currency } = setComponentWorkspace('owner');
+    useLedgerStore.setState({ bills: [heldBill(currency)] });
+    useUIStore.setState({ language: 'he' });
+    try {
+      mountRecord();
+      const panel = screen.getByTestId('bill-approval-decision');
+      assert.ok(within(panel).getByRole('button', { name: 'אישור' }));
+      fireEvent.click(within(panel).getByRole('button', { name: 'דחייה' }));
+      assert.ok(within(panel).getByLabelText('מדוע היא נדחית?'));
+    } finally {
+      useUIStore.setState({ language: 'en' });
+    }
   });
 
   test('N-12: a bill with no approval record keeps the banner quiet', () => {
