@@ -100,7 +100,8 @@ export default function ConsignmentStockPanel({
   const legacyRows = useMemo(() => consignmentRows(items), [items]);
   const legacySummary = useMemo(() => consignmentSummary(items), [items]);
 
-  if (!locRows.length && !legacyRows.length && locationNodes.length === 0) return null;
+  const canShowAssigner = canEditLocations && locationNodes.length > 0;
+  if (!locRows.length && !legacyRows.length && !consigneeNodes.length && !canShowAssigner) return null;
   const money = (cents: number) => formatCurrency(cents, currency);
 
   const assignConsignee = async (nodeId: string, customerId: string | null) => {

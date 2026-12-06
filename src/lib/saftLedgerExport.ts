@@ -11,6 +11,7 @@
  */
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Transaction, TransactionLine, Vendor } from '../types';
+import { openingDebitCents } from './accountUtils';
 import { currencyDigits } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -244,9 +245,17 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
   }
   suppliersOut.sort((a, b) => a.id.localeCompare(b.id));
 
-  // Compute opening (date < startDate) and period (startDate <= date <= endDate) balances per account
+  // Compute opening (stored account opening + date < startDate) and period (startDate <= date <= endDate) balances per account
   const openingNetByAccount = new Map<string, number>();
   const closingNetByAccount = new Map<string, number>();
+  for (const acc of input.accounts || []) {
+    if (!acc?.id || !accountById.has(acc.id)) continue;
+    const storedOpening = Math.round(openingDebitCents(acc));
+    if (storedOpening !== 0) {
+      openingNetByAccount.set(acc.id, storedOpening);
+      closingNetByAccount.set(acc.id, storedOpening);
+    }
+  }
 
   interface PreparedLine {
     recordId: string;

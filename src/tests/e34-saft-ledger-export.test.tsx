@@ -386,4 +386,26 @@ describe('E-34: SaftLedgerExport UI card on Backup & Export', () => {
     assert.ok(xmlText.includes('<TotalDebit>95000</TotalDebit>'));
     assert.deepEqual(validateSaftLedgerXml(xmlText), { valid: true, errors: [] });
   });
+
+  it('includes stored ChartAccount openingBalanceCents via openingDebitCents in opening and closing balances', () => {
+    const out = buildSaftLedgerExport({
+      workspace: { id: 'ws-openings', name: 'Openings Studio', currency: 'USD', country: 'US' },
+      fromDate: '2026-11-01',
+      toDate: '2026-11-30',
+      accounts: [
+        { id: 'bank-1', uid: 'u', workspaceId: 'ws-openings', code: '1010', name: 'Checking', type: 'asset', balanceCents: 50_000, openingBalanceCents: 50_000 },
+        { id: 'eq-1', uid: 'u', workspaceId: 'ws-openings', code: '3010', name: 'Owner Equity', type: 'equity', balanceCents: 50_000, openingBalanceCents: 50_000 },
+      ],
+      transactions: [],
+    });
+    assert.deepEqual(validateSaftLedgerXml(out.xml), { valid: true, errors: [] });
+    assert.match(
+      out.xml,
+      /<AccountID>bank-1<\/AccountID>[\s\S]*?<OpeningDebitBalance>500\.00<\/OpeningDebitBalance>[\s\S]*?<ClosingDebitBalance>500\.00<\/ClosingDebitBalance>/,
+    );
+    assert.match(
+      out.xml,
+      /<AccountID>eq-1<\/AccountID>[\s\S]*?<OpeningCreditBalance>500\.00<\/OpeningCreditBalance>[\s\S]*?<ClosingCreditBalance>500\.00<\/ClosingCreditBalance>/,
+    );
+  });
 });

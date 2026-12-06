@@ -284,14 +284,50 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
       { kind: 'at-customer', customerId: 'cust-1' },
     );
 
-    // Return the remaining 12 units -> archiving now succeeds
-    db.seed('stockMoves/m2', { workspaceId, itemId: 'chair-1', locationId: 'LOC-LYON', quantity: -12 });
+    // Return the remaining 12 units -> archiving would succeed once alias stock is zero too
+    db.seed('stockMoves/m2', { workspaceId, itemId: 'chair-1', locationId: 'LOC-LYON', quantity: -12, seq: '2' });
+
+    // Stock moved under the location's description ('Atelier Lyon Renamed') also blocks clearing consignee mark!
+    db.seed('stockMoves/m3', { workspaceId, itemId: 'chair-1', locationId: 'Atelier Lyon Renamed', quantity: 5, seq: '3' });
+    const aliasHeldConflict = await run({
+      dimensionId: 'location',
+      nodeId: 'LOC-LYON',
+      fields: { consignment: null },
+    });
+    assert.equal(aliasHeldConflict.ok, false);
+    if (!aliasHeldConflict.ok) assert.equal(aliasHeldConflict.status, 409);
+
+    // Move those 5 units out via canonical ID -> combined net balance (5 - 5 = 0) allows archiving
+    db.seed('stockMoves/m4', { workspaceId, itemId: 'chair-1', locationId: 'LOC-LYON', quantity: -5, seq: '4' });
     const archiveOk = await run({
       dimensionId: 'location',
       nodeId: 'LOC-LYON',
       fields: { status: 'archived' },
     });
     assert.equal(archiveOk.ok, true);
+  });
+
+  it('combines positive alias moves and negative node-ID moves before filtering positive consignee rows', () => {
+    const nodes: DimensionNode[] = [{
+      id: 'LOC-LYON',
+      dimensionId: 'location',
+      description: 'Atelier Lyon',
+      status: 'active',
+      consignment: { kind: 'at-customer', customerId: 'cust-lyon' },
+    }];
+    const rows = consigneeLocationRows({
+      items: [{ id: 'chair-1', name: 'Oak Chair', sku: 'CH-1', quantityAtHand: 15, unitCostCents: 1_000 }],
+      nodes,
+      customers: [{ id: 'cust-lyon', name: 'Atelier Lyon' }],
+      moves: [
+        mkMove({ seq: '1', kind: 'transfer-in', quantity: 20, unitCostCents: 1_000, locationId: 'Atelier Lyon' }),
+        mkMove({ seq: '2', kind: 'sale', quantity: -5, unitCostCents: 1_000, locationId: 'LOC-LYON' }),
+      ],
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].rowKey, 'LOC-LYON::chair-1');
+    assert.equal(rows[0].quantity, 15);
+    assert.equal(rows[0].valueCents, 15_000);
   });
 
   it('renders ConsignmentStockPanel consignee table and ConsigneeInvoiceWarning banner', () => {

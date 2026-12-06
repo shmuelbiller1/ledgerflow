@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { consigneeLocationHoldings } from '../../lib/consignmentStock';
+import type { StockMove } from '../../lib/stockMoves';
+import type { DimensionNode } from '../../types';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -119,10 +122,16 @@ async function assertConsigneeRules(
     (opts.nextConsignment !== undefined && opts.nextConsignment.customerId !== prevConsignment?.customerId)
   );
   if (wasConsignee && (archiving || clearingOrChangingConsignee)) {
-    const movesSnap = await tx.get(
-      ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId).where('locationId', '==', opts.nodeId),
-    );
-    const heldUnits = movesSnap.docs.reduce((sum, doc) => sum + (Number(doc.data().quantity) || 0), 0);
+    const [locSnap, movesSnap] = await Promise.all([
+      tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
+      tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
+    ]);
+    const locNodes = locSnap.docs.map(d => d.data() as unknown as DimensionNode);
+    if (opts.current && !locNodes.some(n => n.id === opts.nodeId)) {
+      locNodes.push({ ...(opts.current as unknown as DimensionNode), id: opts.nodeId, dimensionId: 'location' });
+    }
+    const allMoves = movesSnap.docs.map(d => d.data() as unknown as StockMove);
+    const heldUnits = consigneeLocationHoldings(opts.nodeId, allMoves, locNodes);
     if (heldUnits > 0) {
       throw new CommandRefusal(
         `Move or invoice the remaining ${heldUnits} unit(s) out of consignee location ${opts.nodeId} before archiving or reassigning it.`,

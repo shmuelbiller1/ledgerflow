@@ -6,7 +6,7 @@ import './helpers/dom';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Firestore } from '../server/db/firestore';
 import { GiveAccessSchema, giveAccess, listPlatformAdmins, nextAdminCustomClaims } from '../server/routes/giveAccessRoutes';
 import { GiveAccessPanel } from '../components/platform/GiveAccessPanel';
@@ -167,5 +167,47 @@ describe('S-27: GiveAccessPanel lists platform admins and revokes by email', () 
       assert.equal(screen.queryAllByText('dana@ledgerflow.test').length, 0);
     });
     assert.ok(screen.getByRole('status').textContent?.includes('Removed platform admin rights from dana@ledgerflow.test'));
+  });
+
+  it('disables admin Remove buttons while a Give access grant request is pending', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({
+      user: state.user ? { ...state.user, uid: 'u-self', email: 'founder@ledgerflow.test' } : state.user,
+    }));
+    let resolveGrant: ((res: Response) => void) | null = null;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return Promise.resolve(new Response(JSON.stringify({
+          status: 'success',
+          users: [{ uid: 'u-other', email: 'dana@ledgerflow.test', role: 'admin' }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
+        return new Promise<Response>(resolve => { resolveGrant = resolve; });
+      }
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    }) as typeof fetch;
+
+    render(<GiveAccessPanel />);
+    const removeBtn = await screen.findByRole('button', { name: /Remove dana@ledgerflow\.test/i });
+    assert.equal((removeBtn as HTMLButtonElement).disabled, false);
+
+    fireEvent.change(screen.getByLabelText(/^Email/i), { target: { value: 'new@ledgerflow.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Give access' }));
+    await waitFor(() => {
+      assert.equal((screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }) as HTMLButtonElement).disabled, true);
+    });
+
+    await act(async () => {
+      resolveGrant?.(new Response(JSON.stringify({ status: 'success', workspaces: [], madeAdmin: false, stillBilled: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }));
+    });
+    await waitFor(() => {
+      assert.equal((screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }) as HTMLButtonElement).disabled, false);
+      assert.equal((screen.getByRole('button', { name: 'Give access' }) as HTMLButtonElement).disabled, false);
+    });
   });
 });

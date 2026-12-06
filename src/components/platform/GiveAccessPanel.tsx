@@ -37,9 +37,11 @@ export function GiveAccessPanel() {
   const [loadingAdmins, setLoadingAdmins] = useState(true);
   const [removingEmail, setRemovingEmail] = useState<string | null>(null);
   // the answer shown belongs to the latest press only
-  const latestRequest = useRef(0);
+  const latestGrantRequest = useRef(0);
+  const latestRevokeRequest = useRef(0);
   const latestAdminListSeq = useRef(0);
   const mountedRef = useRef(true);
+  const actionPending = busy || removingEmail !== null;
 
   const loadAdmins = useCallback(async function fetchPlatformAdmins() {
     const seq = ++latestAdminListSeq.current;
@@ -83,7 +85,8 @@ export function GiveAccessPanel() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const requestId = ++latestRequest.current;
+    if (busy || removingEmail !== null) return;
+    const requestId = ++latestGrantRequest.current;
     setBusy(true); setDone(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/give-access', {
@@ -92,7 +95,7 @@ export function GiveAccessPanel() {
         body: JSON.stringify({ email, level, makeAdmin }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestGrantRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Access could not be given');
       const names = (data.workspaces as { name: string }[]).map(w => w.name);
       setDone(
@@ -106,17 +109,17 @@ export function GiveAccessPanel() {
       }
       if (data.madeAdmin) void loadAdmins();
     } catch (err) {
-      if (!mountedRef.current || requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestGrantRequest.current) return;
       toast.error(err instanceof Error ? err.message : 'Access could not be given');
     } finally {
-      if (mountedRef.current && requestId === latestRequest.current) setBusy(false);
+      if (mountedRef.current && requestId === latestGrantRequest.current) setBusy(false);
     }
   };
 
   const revokeAdminByEmail = async (targetEmail: string) => {
     const trimmed = targetEmail.trim();
-    if (!trimmed) return;
-    const requestId = ++latestRequest.current;
+    if (!trimmed || busy || removingEmail !== null) return;
+    const requestId = ++latestRevokeRequest.current;
     setRemovingEmail(trimmed);
     setDone(null);
     try {
@@ -126,16 +129,16 @@ export function GiveAccessPanel() {
         body: JSON.stringify({ email: trimmed, removeAdmin: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestRevokeRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
       setDone(`Removed platform admin rights from ${trimmed}.`);
       toast.success('Platform admin removed');
       await loadAdmins();
     } catch (err) {
-      if (!mountedRef.current || requestId !== latestRequest.current) return;
+      if (!mountedRef.current || requestId !== latestRevokeRequest.current) return;
       toast.error(err instanceof Error ? err.message : 'Admin rights could not be removed');
     } finally {
-      if (mountedRef.current && requestId === latestRequest.current) setRemovingEmail(null);
+      if (mountedRef.current && requestId === latestRevokeRequest.current) setRemovingEmail(null);
     }
   };
 
@@ -155,10 +158,10 @@ export function GiveAccessPanel() {
           <label htmlFor={ids.admin} className="text-xs text-[var(--text)] flex items-center gap-2 min-h-11">
             <input id={ids.admin} type="checkbox" checked={makeAdmin} onChange={e => setMakeAdmin(e.target.checked)} /> Also make a platform admin
           </label>
-          <button type="submit" disabled={busy || !email} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Give access'}</button>
+          <button type="submit" disabled={actionPending || !email} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Give access'}</button>
           <button
             type="button"
-            disabled={busy || Boolean(removingEmail) || !email.trim()}
+            disabled={actionPending || !email.trim()}
             onClick={() => void revokeAdminByEmail(email)}
             className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold text-rose-600 hover:bg-[var(--elevated)] disabled:opacity-50"
           >
@@ -188,7 +191,7 @@ export function GiveAccessPanel() {
                   {!isSelf && admin.email && (
                     <button
                       type="button"
-                      disabled={Boolean(removingEmail)}
+                      disabled={actionPending}
                       onClick={() => void revokeAdminByEmail(admin.email)}
                       className="text-rose-600 hover:underline disabled:opacity-50"
                     >

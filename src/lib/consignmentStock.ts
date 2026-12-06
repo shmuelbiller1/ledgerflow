@@ -207,13 +207,19 @@ export function consigneeLocationRows(input: {
     const itemMoves = movesByItem.get(item.id) || [];
     if (itemMoves.length === 0) continue;
     const byLoc = stockByLocation(itemMoves);
+    const qtyByNodeId = new Map<string, number>();
     for (const [rawLoc, qty] of byLoc.entries()) {
-      if (!(qty > 0)) continue;
+      if (!rawLoc || qty === 0) continue;
       const locNode = consigneeNodes.get(rawLoc) || (() => {
         const resolved = resolveLocationNode(rawLoc, input.nodes);
         return resolved && isConsigneeLocationNode(resolved) ? resolved : undefined;
       })();
       if (!locNode) continue;
+      qtyByNodeId.set(locNode.id, Math.round(((qtyByNodeId.get(locNode.id) || 0) + qty) * 1e6) / 1e6);
+    }
+    for (const [nodeId, qty] of qtyByNodeId.entries()) {
+      if (!(qty > 0)) continue;
+      const locNode = consigneeNodes.get(nodeId)!;
       const customerId = locNode.consignment.customerId;
       const valueCents = Math.round(qty * item.unitCostCents);
       rows.push({
@@ -238,12 +244,32 @@ export function consigneeLocationRows(input: {
   );
 }
 
-/** BF-05 phase 1 guard: a consignee location cannot be archived/unassigned while it holds units. */
-export function consigneeLocationHoldings(locationId: string, moves: StockMove[]): number {
-  if (!locationId.trim()) return 0;
-  return moves
-    .filter(m => m.locationId === locationId)
-    .reduce((sum, m) => sum + (Number(m.quantity) || 0), 0);
+/** BF-05 phase 1 guard: a consignee location cannot be archived/unassigned while it holds units (by id, description, or alias). */
+export function consigneeLocationHoldings(locationId: string, moves: StockMove[], nodes?: DimensionNode[]): number {
+  const targetId = locationId.trim();
+  if (!targetId) return 0;
+  const movesByItem = new Map<string, StockMove[]>();
+  for (const m of moves) {
+    const key = m.itemId || '__item__';
+    let bucket = movesByItem.get(key);
+    if (!bucket) {
+      bucket = [];
+      movesByItem.set(key, bucket);
+    }
+    bucket.push(m);
+  }
+  let totalHeld = 0;
+  for (const itemMoves of movesByItem.values()) {
+    const byLoc = stockByLocation(itemMoves);
+    let itemHeld = 0;
+    for (const [rawLoc, qty] of byLoc.entries()) {
+      if (!rawLoc || qty === 0) continue;
+      const matches = rawLoc === targetId || (nodes ? resolveLocationNode(rawLoc, nodes)?.id === targetId : false);
+      if (matches) itemHeld = Math.round((itemHeld + qty) * 1e6) / 1e6;
+    }
+    if (itemHeld > 0) totalHeld = Math.round((totalHeld + itemHeld) * 1e6) / 1e6;
+  }
+  return totalHeld;
 }
 
 /**

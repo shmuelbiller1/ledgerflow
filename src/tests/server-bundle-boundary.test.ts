@@ -197,9 +197,12 @@ describe('Server and serverless bundle boundary isolation', () => {
     // The guard is a bloat ceiling, not a target. It was 7.8 MB; the production-review fixes in this
     // change add server-side command, guard and executor logic, so the compact bundle now sits just over
     // it. Raised to 7.9 MB to keep the guard meaningful while accommodating that legitimate growth.
+    // 6 Dec (#1171): main (#1180-#1199) plus S-5 payout-run resumability, A-123 groupRates, BF-05 consignee
+    // location guards, A-164 ilForeignResidentServicesPack and S-27 admin list/revoke reached 7,900,463 B;
+    // 8.0 MB keeps the bloat-ceiling role while leakedFiles / leakedPackages above block any UI or SDK leak.
     assert.ok(
-      bundledBytes > 1_000_000 && bundledBytes < 7_900_000,
-      `Bundled minified serverless API should stay compact (<7.9 MB), got ${bundledBytes} B`,
+      bundledBytes > 1_000_000 && bundledBytes < 8_000_000,
+      `Bundled minified serverless API should stay compact (<8.0 MB), got ${bundledBytes} B`,
     );
   });
 });
