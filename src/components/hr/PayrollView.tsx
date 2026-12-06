@@ -90,6 +90,10 @@ const PayrollViewContent: React.FC = () => {
   const [selectedBankAccountId, setSelectedBankAccountId] = useState<string>('');
   // U-07: whom this run pays
   const [runSchedule, setRunSchedule] = useState<'all' | Employee['payFrequency']>('all');
+  // A-294: optional employer-assigned SUTA experience rate (%)
+  const [assignedSutaRateText, setAssignedSutaRateText] = useState('');
+  const parsedAssignedSutaRate = assignedSutaRateText.trim() === '' ? undefined : Number(assignedSutaRateText);
+  const validAssignedSutaRate = parsedAssignedSutaRate !== undefined && Number.isFinite(parsedAssignedSutaRate) && parsedAssignedSutaRate >= 0 && parsedAssignedSutaRate <= 25 ? parsedAssignedSutaRate : undefined;
   const [wagesAccountId, setWagesAccountId] = useState('');
   const [taxExpenseAccountId, setTaxExpenseAccountId] = useState('');
   const [liabilitiesAccountId, setLiabilitiesAccountId] = useState('');
@@ -145,7 +149,7 @@ const PayrollViewContent: React.FC = () => {
     // PY-01: the same year to date the server posts on, so the capped taxes shown are the ones that will post
     const ficaYtd = ytdFicaWages(payRuns as Parameters<typeof ytdFicaWages>[0], runPayDate);
     for (const emp of activeEmployees) {
-      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, runPayDate, ficaYtd.get(emp.id) || 0);
+      const calc = computePeriodPayroll(isHourly(emp) ? asPaidFor(emp, hours.get(emp.id)?.minutes || 0) : emp, runPayDate, ficaYtd.get(emp.id) || 0, validAssignedSutaRate);
       totalGrossCents += calc.grossPayCents;
       totalNetCents += calc.netPayCents;
       totalTaxWithheldCents += calc.totalWithholdingCents;
@@ -162,7 +166,7 @@ const PayrollViewContent: React.FC = () => {
       totalEmployerTaxesCents,
       totalCostCents: totalGrossCents + totalEmployerTaxesCents
     };
-  }, [employees, runPayDate, runSchedule, payableTime, payRuns]);
+  }, [employees, runPayDate, runSchedule, payableTime, payRuns, validAssignedSutaRate]);
 
   const handleSaveEmployee = async () => {
     if (!empName || !empSalary || employeeBusy.current) return;
@@ -224,7 +228,7 @@ const PayrollViewContent: React.FC = () => {
         data = await runCommand<PayRunAnswer>({
           path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspace.id)}/pay-runs`,
           method: 'POST',
-          body: { date: runPayDate, bankAccountId: selectedBankAccountId, wagesAccountId, taxExpenseAccountId, liabilitiesAccountId, ...(runSchedule !== 'all' ? { schedule: runSchedule } : {}), ...(again ? { again } : {}) } });
+          body: { date: runPayDate, bankAccountId: selectedBankAccountId, wagesAccountId, taxExpenseAccountId, liabilitiesAccountId, ...(runSchedule !== 'all' ? { schedule: runSchedule } : {}), ...(validAssignedSutaRate !== undefined ? { sutaRatePercent: validAssignedSutaRate } : {}), ...(again ? { again } : {}) } });
       } catch (err) {
         // a 409 here is not a failure: it is the server saying a pay run for this date is already
         // posted or waiting, and asking whether a second one is really wanted. That question keeps
@@ -546,6 +550,8 @@ const PayrollViewContent: React.FC = () => {
           setRunPayDate={setRunPayDate}
           runSchedule={runSchedule}
           setRunSchedule={setRunSchedule}
+          assignedSutaRateText={assignedSutaRateText}
+          setAssignedSutaRateText={setAssignedSutaRateText}
           selectedBankAccountId={selectedBankAccountId}
           setSelectedBankAccountId={setSelectedBankAccountId}
           wagesAccountId={wagesAccountId}

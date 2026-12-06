@@ -19,6 +19,11 @@ export const COMMAND_INPUT_SCHEMA = {
         "Bi-Weekly",
         "Monthly"
       ]
+    },
+    "sutaRatePercent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 25
     }
   },
   "required": [

@@ -49,6 +49,8 @@ export const payRunPostInput = z.object({
   // the same set as `Employee['payFrequency']`, plus 'all' (everyone); a case-sensitive enum, so a
   // misspelled schedule is refused here rather than silently paying nobody
   schedule: z.enum(['all', 'Weekly', 'Bi-Weekly', 'Monthly']).optional(),
+  /* A-294: optional employer-assigned SUTA experience rate (%) */
+  sutaRatePercent: z.number().min(0).max(25).optional(),
 }).strict();
 
 type PayRunPostInput = z.output<typeof payRunPostInput>;

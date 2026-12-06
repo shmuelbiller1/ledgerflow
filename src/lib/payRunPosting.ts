@@ -69,12 +69,19 @@ export function ytdFicaWages(runs: Array<{ date?: string; status?: string; emplo
   return ytd;
 }
 
-export function payRunTotals(employees: Employee[], payDate: string | number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>, ytd?: Map<string, number>): PayRunTotals {
+export function payRunTotals(
+  employees: Employee[],
+  payDate: string | number,
+  schedule: PaySchedule = 'all',
+  hours?: Map<string, { minutes: number; entryIds: string[] }>,
+  ytd?: Map<string, number>,
+  assignedSutaRatePercent?: number | null,
+): PayRunTotals {
   // U-07: a run pays one schedule (weekly, every two weeks, monthly) or everyone
   // U-11: hourly employees are paid for their approved time, and only when they have some
   const lines = employees.filter(e => e.status !== 'Terminated' && (schedule === 'all' || e.payFrequency === schedule) && (!isHourly(e) || (hours?.get(e.id)?.minutes || 0) > 0)).map(e => {
     const worked = isHourly(e) ? hours?.get(e.id) : undefined;
-    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, payDate, ytd?.get(e.id) || 0);
+    const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, payDate, ytd?.get(e.id) || 0, assignedSutaRatePercent);
     return {
       employeeId: e.id, name: e.name, ...(e.workerType === 'contractor' ? { contractor: true } : {}), grossCents: calc.grossPayCents,
       ...(worked ? { minutes: worked.minutes, timeEntryIds: worked.entryIds } : {}),

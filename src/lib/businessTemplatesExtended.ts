@@ -1,235 +1,161 @@
-import type { TopologyNode } from '../types';
-import type { BusinessTemplate } from './businessTemplates';
+import type { AccountType, TopologyNode } from "../types";
+import type { BusinessTemplate } from "./businessTemplates";
+
+type AcctTuple = [code: string, name: string, type: AccountType, category: string];
+type NodeTuple = [id: string, type: TopologyNode["type"], label: string, x: number, y: number, category: string | null, formula: string | null, color: string | null, valueCents: number];
+type LinkTuple = [id: string, source: string, target: string, weight: number];
+
+const mkTpl = (
+  id: string, name: string, description: string, accts: AcctTuple[],
+  topoName: string, nodes: NodeTuple[], links: LinkTuple[],
+): BusinessTemplate => ({
+  id, name, description,
+  accounts: accts.map(([code, acctName, type, category]) => ({ code, name: acctName, type, category })),
+  topology: {
+    name: topoName,
+    nodes: nodes.map(([nid, type, label, x, y, category, formula, color, valueCents]) => ({
+      id: nid, type, label, position: { x, y },
+      config: {
+        ...(category !== null ? { filter: { category } } : {}),
+        ...(formula !== null ? { formula } : {}),
+        ...(color !== null ? { color } : {}),
+      },
+      valueCents,
+    }) as TopologyNode),
+    links: links.map(([lid, source, target, weight]) => ({ id: lid, source, target, weight })),
+  },
+});
 
 export const EXTENDED_BUSINESS_TEMPLATES: Record<string, BusinessTemplate> = {
-franchise: {
-    id: 'franchise',
-    name: 'Franchise Operator',
-    description: 'Best for local franchisees operating food, fitness, or retail outlets under a parent brand.',
-    accounts: [
-      { code: '1010', name: 'Store POS Cash checking', type: 'asset', category: 'Cash' },
-      { code: '1570', name: 'Leasehold Improvements', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Store POS Sales Receipt', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Franchisor Royalties (7%)', type: 'expense', category: 'Direct Costs' },
-      { code: '5100', name: 'Brand Ad Fund Levy (3%)', type: 'expense', category: 'Direct Costs' },
-      { code: '5200', name: 'Direct Store Supplies', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Store Staff wages', type: 'expense', category: 'Labor' },
-      { code: '5400', name: 'Location Lease Rent', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Franchise Unit EBITDA',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Store POS Receipts', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Brand Fees & Ad Fund', position: { x: 300, y: 50 }, config: { filter: { category: 'Direct Costs' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Location Rent & Wages', position: { x: 300, y: 150 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Store EBITDA Contribution', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-software_agency: {
-    id: 'software_agency',
-    name: 'Software Agency & Dev Shop',
-    description: 'Best for custom web development, IT systems, and technical software consulting shops.',
-    accounts: [
-      { code: '1010', name: 'Primary checking', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '2200', name: 'Unearned Client Retainers', type: 'liability', category: 'Revenue' },
-      { code: '4000', name: 'Custom Dev Milestone Billings', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Monthly Maintenance Retainers', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Contractor Engineer Costs', type: 'expense', category: 'Labor' },
-      { code: '5100', name: 'Dev Tools & Cloud (AWS/Sentry)', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Business Commissions (Sales)', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Office rent & services', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Agency Billings Margin',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Client Billings & Retainers', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Contractor Engineers', position: { x: 300, y: 60 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Cloud Infrastructure', position: { x: 300, y: 160 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Dev Shop Net Operating Margin', position: { x: 500, y: 110 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-enterprise_saas: {
-    id: 'enterprise_saas',
-    name: 'Enterprise SaaS (Global)',
-    description: 'Best for multi-product, multi-region enterprise software businesses.',
-    accounts: [
-      { code: '1010', name: 'Global Treasury Checking', type: 'asset', category: 'Cash' },
-      { code: '1020', name: 'Regional Operating Accounts', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Enterprise Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '1600', name: 'Capitalized Software Dev', type: 'asset', category: 'Fixed Assets' },
-      { code: '2200', name: 'Deferred Revenue (Annual/Multi-Year)', type: 'liability', category: 'Revenue' },
-      { code: '2210', name: 'Performance Obligations', type: 'liability', category: 'Revenue' },
-      { code: '4000', name: 'Software Subscriptions (ARR)', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Professional Services Revenue', type: 'income', category: 'Sales' },
-      { code: '4200', name: 'Usage-Based Billing', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Cloud Infrastructure & CDN', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Customer Success & Support', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'R&D / Engineering', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Enterprise Sales Commissions', type: 'expense', category: 'Labor' },
-      { code: '5400', name: 'Marketing & Demand Gen', type: 'expense', category: 'Marketing' },
-      { code: '5500', name: 'G&A and Legal Compliance', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Global Enterprise SaaS Economics',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Total Recognized Revenue', position: { x: 100, y: 150 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Cloud Infrastructure COGS', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'R&D and Engineering', position: { x: 300, y: 150 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#3b82f6' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'transform', label: 'Sales & Marketing', position: { x: 300, y: 250 }, config: { filter: { category: 'Marketing' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n5', type: 'sink', label: 'EBITDA (Adjusted)', position: { x: 600, y: 150 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n5', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n5', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n5', weight: -1 },
-        { id: 'l4', source: 'n4', target: 'n5', weight: -1 },
-      ]
-    }
-  },
-holding_company: {
-    id: 'holding_company',
-    name: 'Holding Company / Conglomerate',
-    description: 'Best for multi-entity structures, holding companies, and diversified portfolios.',
-    accounts: [
-      { code: '1010', name: 'Parent Treasury Account', type: 'asset', category: 'Cash' },
-      { code: '1100', name: 'Intercompany Receivables', type: 'asset', category: 'Receivables' },
-      { code: '1200', name: 'Investments in Subsidiaries', type: 'asset', category: 'Investments' },
-      { code: '2100', name: 'Intercompany Payables', type: 'liability', category: 'Payables' },
-      { code: '2500', name: 'Consolidated Debt', type: 'liability', category: 'Debt' },
-      { code: '4000', name: 'Dividends from Subsidiaries', type: 'income', category: 'Revenue' },
-      { code: '4100', name: 'Management Fees Received', type: 'income', category: 'Revenue' },
-      { code: '4200', name: 'Interest Income (Intercompany)', type: 'income', category: 'Revenue' },
-      { code: '5000', name: 'Corporate G&A', type: 'expense', category: 'Overhead' },
-      { code: '5100', name: 'Legal & Compliance Fees', type: 'expense', category: 'Overhead' },
-      { code: '5200', name: 'Interest Expense', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'M&A Deal Costs', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'HoldCo Capital Flow',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Subsidiary Distributions', position: { x: 100, y: 100 }, config: { filter: { category: 'Revenue' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Corporate Overhead', position: { x: 300, y: 50 }, config: { filter: { category: 'Overhead' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Debt Service & M&A', position: { x: 300, y: 150 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Distributable Cash', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-manufacturing_multi: {
-    id: 'manufacturing_multi',
-    name: 'Multi-Entity Manufacturing & Distribution',
-    description: 'Best for complex supply chains, multi-factory, and global distribution operations.',
-    accounts: [
-      { code: '1010', name: 'Consolidated Checking', type: 'asset', category: 'Cash' },
-      { code: '1210', name: 'Raw Materials (Global)', type: 'asset', category: 'Inventory' },
-      { code: '1220', name: 'Work in Progress (Multi-Site)', type: 'asset', category: 'Inventory' },
-      { code: '1230', name: 'Finished Goods (Distribution)', type: 'asset', category: 'Inventory' },
-      { code: '1500', name: 'Plant, Property & Equipment', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Global Product Sales', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Intercompany Transfer Revenue', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Direct Materials & Sourcing', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Global Direct Labor', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Factory Overhead (Multi-Site)', type: 'expense', category: 'COGS' },
-      { code: '5300', name: 'Global Logistics & Freight', type: 'expense', category: 'Operations' },
-      { code: '5400', name: 'Customs & Tariffs', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Global Value Chain',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Global Sales', position: { x: 100, y: 150 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Materials & Production Cost', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Logistics & Tariffs', position: { x: 300, y: 250 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Consolidated Gross Margin', position: { x: 600, y: 150 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-private_equity: {
-    id: 'private_equity',
-    name: 'Venture Capital / Private Equity Fund',
-    description: 'Best for investment funds tracking LP capital, portfolio mark-to-market, and management fees.',
-    accounts: [
-      { code: '1010', name: 'Fund Treasury', type: 'asset', category: 'Cash' },
-      { code: '1100', name: 'Capital Calls Receivable', type: 'asset', category: 'Receivables' },
-      { code: '1500', name: 'Portfolio Investments (At Cost)', type: 'asset', category: 'Investments' },
-      { code: '1510', name: 'Unrealized Mark-to-Market Gains', type: 'asset', category: 'Investments' },
-      { code: '3000', name: 'LP Capital Contributions', type: 'equity', category: 'Equity' },
-      { code: '3100', name: 'GP Commitments', type: 'equity', category: 'Equity' },
-      { code: '3200', name: 'Retained Earnings / Fund Reserves', type: 'equity', category: 'Equity' },
-      { code: '4000', name: 'Realized Gains on Exit', type: 'income', category: 'Revenue' },
-      { code: '4100', name: 'Dividend / Interest Income', type: 'income', category: 'Revenue' },
-      { code: '5000', name: 'Management Fees Paid to GP', type: 'expense', category: 'Operations' },
-      { code: '5100', name: 'Fund Admin & Legal', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Carried Interest Allocation', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Fund Performance (IRR & MOIC)',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Exits & Distributions', position: { x: 100, y: 100 }, config: { filter: { category: 'Revenue' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Management & Admin Fees', position: { x: 300, y: 50 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Capital Deployed', position: { x: 300, y: 150 }, config: { filter: { category: 'Investments' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Fund Value Creation', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-personal: {
-    id: 'personal',
-    name: 'Personal Wealth / Household',
-    description: 'Best for tracking personal spending, investments, and household budgets.',
-    accounts: [
-      { code: '1010', name: 'Main Checking', type: 'asset', category: 'Cash' },
-      { code: '1020', name: 'Savings Account', type: 'asset', category: 'Cash' },
-      { code: '1100', name: 'Investment Portfolio', type: 'asset', category: 'Investments' },
-      { code: '2000', name: 'Credit Card', type: 'liability', category: 'Debt' },
-      { code: '2100', name: 'Mortgage / Rent', type: 'liability', category: 'Housing' },
-      { code: '4000', name: 'Salary / Income', type: 'income', category: 'Revenue' },
-      { code: '4100', name: 'Investment Gains', type: 'income', category: 'Revenue' },
-      { code: '5000', name: 'Housing & Utilities', type: 'expense', category: 'Housing' },
-      { code: '5100', name: 'Groceries & Dining', type: 'expense', category: 'Food' },
-      { code: '5200', name: 'Transportation', type: 'expense', category: 'Travel' },
-      { code: '5300', name: 'Entertainment & Leisure', type: 'expense', category: 'Lifestyle' },
-      { code: '5400', name: 'Healthcare & Wellness', type: 'expense', category: 'Health' },
-      { code: '5500', name: 'Education & Learning', type: 'expense', category: 'Education' },
-    ],
-    topology: {
-      name: 'Household Cashflow',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Total Income', position: { x: 100, y: 100 }, config: { filter: { category: 'Revenue' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Fixed Costs (Housing)', position: { x: 300, y: 50 }, config: { filter: { category: 'Housing' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Variable Spend', position: { x: 300, y: 150 }, config: { filter: { category: 'Food' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Savings', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  }
+  "franchise": mkTpl("franchise", "Franchise Operator", "Best for local franchisees operating food, fitness, or retail outlets under a parent brand.", [
+    ["1010","Store POS Cash checking","asset","Cash"],
+    ["1570","Leasehold Improvements","asset","Fixed Assets"],
+    ["4000","Store POS Sales Receipt","income","Sales"],
+    ["5000","Franchisor Royalties (7%)","expense","Direct Costs"],
+    ["5100","Brand Ad Fund Levy (3%)","expense","Direct Costs"],
+    ["5200","Direct Store Supplies","expense","Operations"],
+    ["5300","Store Staff wages","expense","Labor"],
+    ["5400","Location Lease Rent","expense","Overhead"]
+  ], "Franchise Unit EBITDA", [
+    ["n1","source","Store POS Receipts",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Brand Fees & Ad Fund",300,50,"Direct Costs","sum","#f59e0b",0],
+    ["n3","transform","Location Rent & Wages",300,150,"Labor","sum","#ef4444",0],
+    ["n4","sink","Store EBITDA Contribution",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "software_agency": mkTpl("software_agency", "Software Agency & Dev Shop", "Best for custom web development, IT systems, and technical software consulting shops.", [
+    ["1010","Primary checking","asset","Cash"],
+    ["1200","Accounts Receivable","asset","Receivables"],
+    ["2200","Unearned Client Retainers","liability","Revenue"],
+    ["4000","Custom Dev Milestone Billings","income","Sales"],
+    ["4100","Monthly Maintenance Retainers","income","Sales"],
+    ["5000","Contractor Engineer Costs","expense","Labor"],
+    ["5100","Dev Tools & Cloud (AWS/Sentry)","expense","COGS"],
+    ["5200","Business Commissions (Sales)","expense","Labor"],
+    ["5300","Office rent & services","expense","Overhead"]
+  ], "Agency Billings Margin", [
+    ["n1","source","Client Billings & Retainers",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Contractor Engineers",300,60,"Labor","sum","#f59e0b",0],
+    ["n3","transform","Cloud Infrastructure",300,160,"COGS","sum","#ef4444",0],
+    ["n4","sink","Dev Shop Net Operating Margin",500,110,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "enterprise_saas": mkTpl("enterprise_saas", "Enterprise SaaS (Global)", "Best for multi-product, multi-region enterprise software businesses.", [
+    ["1010","Global Treasury Checking","asset","Cash"],
+    ["1020","Regional Operating Accounts","asset","Cash"],
+    ["1200","Enterprise Accounts Receivable","asset","Receivables"],
+    ["1600","Capitalized Software Dev","asset","Fixed Assets"],
+    ["2200","Deferred Revenue (Annual/Multi-Year)","liability","Revenue"],
+    ["2210","Performance Obligations","liability","Revenue"],
+    ["4000","Software Subscriptions (ARR)","income","Sales"],
+    ["4100","Professional Services Revenue","income","Sales"],
+    ["4200","Usage-Based Billing","income","Sales"],
+    ["5000","Cloud Infrastructure & CDN","expense","COGS"],
+    ["5100","Customer Success & Support","expense","Operations"],
+    ["5200","R&D / Engineering","expense","Labor"],
+    ["5300","Enterprise Sales Commissions","expense","Labor"],
+    ["5400","Marketing & Demand Gen","expense","Marketing"],
+    ["5500","G&A and Legal Compliance","expense","Overhead"]
+  ], "Global Enterprise SaaS Economics", [
+    ["n1","source","Total Recognized Revenue",100,150,"Sales","sum","#10b981",0],
+    ["n2","transform","Cloud Infrastructure COGS",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","R&D and Engineering",300,150,"Labor","sum","#3b82f6",0],
+    ["n4","transform","Sales & Marketing",300,250,"Marketing","sum","#ef4444",0],
+    ["n5","sink","EBITDA (Adjusted)",600,150,null,"sum","#6366f1",0]
+  ], [["l1","n1","n5",1], ["l2","n2","n5",-1], ["l3","n3","n5",-1], ["l4","n4","n5",-1]]),
+  "holding_company": mkTpl("holding_company", "Holding Company / Conglomerate", "Best for multi-entity structures, holding companies, and diversified portfolios.", [
+    ["1010","Parent Treasury Account","asset","Cash"],
+    ["1100","Intercompany Receivables","asset","Receivables"],
+    ["1200","Investments in Subsidiaries","asset","Investments"],
+    ["2100","Intercompany Payables","liability","Payables"],
+    ["2500","Consolidated Debt","liability","Debt"],
+    ["4000","Dividends from Subsidiaries","income","Revenue"],
+    ["4100","Management Fees Received","income","Revenue"],
+    ["4200","Interest Income (Intercompany)","income","Revenue"],
+    ["5000","Corporate G&A","expense","Overhead"],
+    ["5100","Legal & Compliance Fees","expense","Overhead"],
+    ["5200","Interest Expense","expense","Operations"],
+    ["5300","M&A Deal Costs","expense","Operations"]
+  ], "HoldCo Capital Flow", [
+    ["n1","source","Subsidiary Distributions",100,100,"Revenue","sum","#10b981",0],
+    ["n2","transform","Corporate Overhead",300,50,"Overhead","sum","#f59e0b",0],
+    ["n3","transform","Debt Service & M&A",300,150,"Operations","sum","#ef4444",0],
+    ["n4","sink","Net Distributable Cash",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "manufacturing_multi": mkTpl("manufacturing_multi", "Multi-Entity Manufacturing & Distribution", "Best for complex supply chains, multi-factory, and global distribution operations.", [
+    ["1010","Consolidated Checking","asset","Cash"],
+    ["1210","Raw Materials (Global)","asset","Inventory"],
+    ["1220","Work in Progress (Multi-Site)","asset","Inventory"],
+    ["1230","Finished Goods (Distribution)","asset","Inventory"],
+    ["1500","Plant, Property & Equipment","asset","Fixed Assets"],
+    ["4000","Global Product Sales","income","Sales"],
+    ["4100","Intercompany Transfer Revenue","income","Sales"],
+    ["5000","Direct Materials & Sourcing","expense","COGS"],
+    ["5100","Global Direct Labor","expense","COGS"],
+    ["5200","Factory Overhead (Multi-Site)","expense","COGS"],
+    ["5300","Global Logistics & Freight","expense","Operations"],
+    ["5400","Customs & Tariffs","expense","Operations"]
+  ], "Global Value Chain", [
+    ["n1","source","Global Sales",100,150,"Sales","sum","#10b981",0],
+    ["n2","transform","Materials & Production Cost",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Logistics & Tariffs",300,250,"Operations","sum","#ef4444",0],
+    ["n4","sink","Consolidated Gross Margin",600,150,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "private_equity": mkTpl("private_equity", "Venture Capital / Private Equity Fund", "Best for investment funds tracking LP capital, portfolio mark-to-market, and management fees.", [
+    ["1010","Fund Treasury","asset","Cash"],
+    ["1100","Capital Calls Receivable","asset","Receivables"],
+    ["1500","Portfolio Investments (At Cost)","asset","Investments"],
+    ["1510","Unrealized Mark-to-Market Gains","asset","Investments"],
+    ["3000","LP Capital Contributions","equity","Equity"],
+    ["3100","GP Commitments","equity","Equity"],
+    ["3200","Retained Earnings / Fund Reserves","equity","Equity"],
+    ["4000","Realized Gains on Exit","income","Revenue"],
+    ["4100","Dividend / Interest Income","income","Revenue"],
+    ["5000","Management Fees Paid to GP","expense","Operations"],
+    ["5100","Fund Admin & Legal","expense","Operations"],
+    ["5200","Carried Interest Allocation","expense","Operations"]
+  ], "Fund Performance (IRR & MOIC)", [
+    ["n1","source","Exits & Distributions",100,100,"Revenue","sum","#10b981",0],
+    ["n2","transform","Management & Admin Fees",300,50,"Operations","sum","#f59e0b",0],
+    ["n3","transform","Capital Deployed",300,150,"Investments","sum","#ef4444",0],
+    ["n4","sink","Net Fund Value Creation",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "personal": mkTpl("personal", "Personal Wealth / Household", "Best for tracking personal spending, investments, and household budgets.", [
+    ["1010","Main Checking","asset","Cash"],
+    ["1020","Savings Account","asset","Cash"],
+    ["1100","Investment Portfolio","asset","Investments"],
+    ["2000","Credit Card","liability","Debt"],
+    ["2100","Mortgage / Rent","liability","Housing"],
+    ["4000","Salary / Income","income","Revenue"],
+    ["4100","Investment Gains","income","Revenue"],
+    ["5000","Housing & Utilities","expense","Housing"],
+    ["5100","Groceries & Dining","expense","Food"],
+    ["5200","Transportation","expense","Travel"],
+    ["5300","Entertainment & Leisure","expense","Lifestyle"],
+    ["5400","Healthcare & Wellness","expense","Health"],
+    ["5500","Education & Learning","expense","Education"]
+  ], "Household Cashflow", [
+    ["n1","source","Total Income",100,100,"Revenue","sum","#10b981",0],
+    ["n2","transform","Fixed Costs (Housing)",300,50,"Housing","sum","#f59e0b",0],
+    ["n3","transform","Variable Spend",300,150,"Food","sum","#ef4444",0],
+    ["n4","sink","Net Savings",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
 };

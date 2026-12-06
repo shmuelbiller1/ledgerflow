@@ -46,6 +46,8 @@ export interface PostPayRunInput extends Actor {
   again?: boolean;
   /** U-07: whom this run pays: one pay schedule, or everyone */
   schedule?: PaySchedule;
+  /** A-294: optional employer-assigned SUTA experience rate (%) overriding the state new-employer rate */
+  sutaRatePercent?: number;
 }
 
 const AWAITING = 'awaiting_approval';
@@ -254,7 +256,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput, options?
     const hours = hoursToPay(employees, time, input.date);
     // PY-01: the capped taxes (Social Security, FUTA, SUTA, Additional Medicare) run on each person's year to date
     const { ytd, standing } = await standingYtd(t, db, input.workspaceId, input.date);
-    const totals = payRunTotals(employees, input.date, schedule, hours, ytd);
+    const totals = payRunTotals(employees, input.date, schedule, hours, ytd, input.sutaRatePercent);
     if (totals.employees.length === 0) throw new PayRunError(400, schedule === 'all' ? 'There is nobody on the payroll' : `Nobody is paid ${schedule.toLowerCase()}`);
     refuseNegativeNet(totals.employees);
     refuseBackdated(standing, input.date, totals.employees);

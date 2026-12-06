@@ -1,5 +1,7 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
 import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { US_WITHHOLDING_NO_TAX_STATES } from '../../lib/tax/usStatePayrollWithholding';
+import { US_SUTA_RATES } from '../../lib/tax/usStateUnemployment';
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { ChartAccount, Employee } from '../../types';
@@ -181,6 +183,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="State Tax Code">
               <input
                 type="text" dir="auto"
+                list="payroll-us-states"
                 maxLength={2}
                 placeholder="CA / NY / TX"
                 value={empState}
@@ -188,6 +191,16 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden uppercase"
               />
             </Labelled>
+            <datalist id="payroll-us-states">
+              {US_SUTA_RATES.map(r => (
+                <option key={r.state} value={r.state}>
+                  {r.stateName}{US_WITHHOLDING_NO_TAX_STATES.includes(r.state) ? ' · no state income tax' : ''}
+                </option>
+              ))}
+            </datalist>
+            {US_WITHHOLDING_NO_TAX_STATES.includes(empState.trim().toUpperCase()) && (
+              <p className="text-[11px] text-[var(--muted)] mt-1">No state wage income tax withheld in {empState.trim().toUpperCase()}.</p>
+            )}
           </div>
           {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Local income tax">
             <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
@@ -229,6 +242,8 @@ export interface ExecutePayRunModalProps {
   setRunPayDate: (value: string) => void;
   runSchedule: 'all' | Employee['payFrequency'];
   setRunSchedule: (value: 'all' | Employee['payFrequency']) => void;
+  assignedSutaRateText?: string;
+  setAssignedSutaRateText?: (value: string) => void;
   selectedBankAccountId: string;
   setSelectedBankAccountId: (value: string) => void;
   wagesAccountId: string;
@@ -258,6 +273,8 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
   setRunPayDate,
   runSchedule,
   setRunSchedule,
+  assignedSutaRateText = '',
+  setAssignedSutaRateText,
   selectedBankAccountId,
   setSelectedBankAccountId,
   wagesAccountId,
@@ -330,6 +347,22 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
               </Labelled>
             </div>
           ))}
+          {setAssignedSutaRateText && (
+            <div className="sm:col-span-2">
+              <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Assigned SUTA rate (%) — optional">
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  max="25"
+                  placeholder="Leave blank to use each state's published new-employer rate"
+                  value={assignedSutaRateText}
+                  onChange={e => setAssignedSutaRateText(e.target.value)}
+                  className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg font-mono"
+                />
+              </Labelled>
+            </div>
+          )}
         </div>
         {postError && <p role="alert" className="text-rose-700">{postError}</p>}
         <StaleTaxTablesNotice family="us-federal-payroll" date={runPayDate} />

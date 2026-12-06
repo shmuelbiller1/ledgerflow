@@ -3,6 +3,8 @@ import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { getLocalDateISO } from './calendarDate';
 import { afterTaxLines, preTaxLines, type DeductionLine } from './payrollDeductions';
 import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from './tax/usFederalPayroll';
+import { calculateUsStateWithholding } from './tax/usStatePayrollWithholding';
+import { calculateUsStateSuta } from './tax/usStateUnemployment';
 
 export const PAYROLL_DISCLAIMER = 'Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns.';
 
@@ -41,6 +43,11 @@ export interface PayPeriodBreakdown {
    * the figures (a city fact says nothing about a county). Empty when every local tax is known.
    */
   localTaxNotCalculated: string[];
+  /** A-293: reason when a state imposes zero wage income tax or wages sit below the low-income threshold */
+  stateWithholdingNote?: string;
+  /** A-294: effective employer SUTA percentage rate and annual state SUTA wage base in cents */
+  sutaRatePercent?: number;
+  sutaWageBaseCents?: number;
   taxTablesVerified: boolean;
   disclaimer: string;
 }
@@ -165,7 +172,12 @@ export function payrollRateDate(payDateOrYear: string | number): { year: number;
  * the Social Security wage base, the $7,000 FUTA and the state SUTA bases, and the $200,000 Additional
  * Medicare threshold are all applied to the running total, as the IRS requires, not spread evenly.
  */
-export function computePeriodPayroll(employee: Employee, payDateOrYear: string | number = 2026, ytdFicaWagesCents = 0): PayPeriodBreakdown {
+export function computePeriodPayroll(
+  employee: Employee,
+  payDateOrYear: string | number = 2026,
+  ytdFicaWagesCents = 0,
+  assignedSutaRatePercent?: number | null,
+): PayPeriodBreakdown {
   const payPeriods = getPeriodsPerYear(employee.payFrequency);
   const grossPayCents = Math.round(employee.salaryCents / payPeriods);
   const { year, taxYear, date } = payrollRateDate(payDateOrYear);
@@ -217,13 +229,22 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
     taxableGrossCents, FILING_STATUS[employee.filingStatus || 'Single'], false, FREQUENCY[employee.payFrequency] || 'monthly', date,
   );
 
-  // 4. State, and a city only where the employee's own locality says so (PY-01: the state alone is not a
-  // NYC residency or work-location fact). Review #1062: the city and the county are separate facts. The
-  // employee records hold a city only, so a county tax is never inferred from it (NYC residence used to
-  // add Kings County too): it is reported as not calculated instead.
-  const regionalConfig = getRegionalTaxConfig(employee.state || 'NY', date);
+  // 4. State (A-293 dated state withholding tables for the 10 largest income-tax states + 9 no-income-tax states,
+  // falling back to REGIONAL_TAX_LOOKUPS for custom/other entries), and a city only where the employee's own
+  // locality says so (PY-01 / review #1062).
+  const stateCode = employee.state || 'NY';
+  const regionalConfig = getRegionalTaxConfig(stateCode, date);
+  const stateWithholding = calculateUsStateWithholding(
+    taxableGrossCents,
+    stateCode,
+    FILING_STATUS[employee.filingStatus || 'Single'],
+    FREQUENCY[employee.payFrequency] || 'monthly',
+    date,
+  );
   const cityApplies = Boolean(employee.localTaxCode && regionalConfig.cityCode && employee.localTaxCode === regionalConfig.cityCode);
-  const employeeStateTaxCents = Math.round(taxableGrossCents * regionalConfig.stateRate);
+  const employeeStateTaxCents = stateWithholding.supported
+    ? stateWithholding.taxCents
+    : Math.round(taxableGrossCents * regionalConfig.stateRate);
   const employeeCityTaxCents = cityApplies ? Math.round(taxableGrossCents * (regionalConfig.cityRate || 0)) : 0;
   const employeeCountyTaxCents = 0;
   const localTaxNotCalculated = cityApplies && (regionalConfig.countyRate || 0) > 0 && regionalConfig.countyName
@@ -232,9 +253,11 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
   // 5. FUTA: 0.6% on the first $7,000 of the year's wages
   const employerFutaCents = calculateFutaTax(ficaWagesCents, ytd, date).futaTaxCents;
 
-  // 6. SUTA: the state rate on what is left of the state wage base this year
-  const sutaSubjectCents = Math.min(ficaWagesCents, Math.max(0, regionalConfig.sutaWageBaseCents - ytd));
-  const employerSutaCents = Math.round(sutaSubjectCents * regionalConfig.sutaRate);
+  // 6. SUTA (A-294): dated state unemployment wage base & new-employer rate, overridden when the employer enters their assigned rate
+  const sutaCalc = calculateUsStateSuta(ficaWagesCents, ytd, stateCode, date, assignedSutaRatePercent);
+  const employerSutaCents = sutaCalc
+    ? sutaCalc.sutaTaxCents
+    : Math.round(Math.min(ficaWagesCents, Math.max(0, regionalConfig.sutaWageBaseCents - ytd)) * regionalConfig.sutaRate);
 
   const totalWithholdingCents = 
     employeeFicaSocialSecurityCents + 
@@ -290,6 +313,8 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
     taxYear,
     rateDate: date,
     localTaxNotCalculated,
+    ...(stateWithholding.reason ? { stateWithholdingNote: stateWithholding.reason } : {}),
+    ...(sutaCalc ? { sutaRatePercent: sutaCalc.ratePercent, sutaWageBaseCents: sutaCalc.wageBaseCents } : {}),
     taxTablesVerified,
     disclaimer: PAYROLL_DISCLAIMER
   };
