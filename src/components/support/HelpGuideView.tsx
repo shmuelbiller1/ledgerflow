@@ -25,7 +25,7 @@ import MainPathGuide from "./MainPathGuide";
 import GuestCountrySamplePicker from "./GuestCountrySamplePicker";
 import FirstMonthOnboardingHub from "./FirstMonthOnboardingHub";
 import AccessibilityAndLanguagePanel from "./AccessibilityAndLanguagePanel";
-import { HOW_TO_ARTICLES, SCREEN_HELP_DOCS, findScreenHelpDoc, searchHowToArticles } from "../../lib/helpCenterArticles";
+import { HOW_TO_ARTICLES, SCREEN_HELP_DOCS, findScreenHelpDoc, howToCategoryLabel, searchHowToArticles } from "../../lib/helpCenterArticles";
 
 import { BRAND_NAME } from '../../config/brand';
 interface SectionDoc {
@@ -182,7 +182,8 @@ export default function HelpGuideView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedSection, setSelectedSection] = useState(GUIDE_SECTIONS[0]);
-  const [howToLang, setHowToLang] = useState<"en" | "he">("en");
+  // Q-1: the library opens in the app language; the picker still switches it for this visit
+  const [howToLang, setHowToLang] = useState<"en" | "he">(() => useUIStore.getState().language === "he" ? "he" : "en");
   const setActiveTab = useUIStore(state => state.setActiveTab);
   const goToPage = useUIStore(state => state.goToPage);
   const matchingHowTo = searchHowToArticles(searchQuery);
@@ -276,7 +277,9 @@ export default function HelpGuideView() {
                   {howToLang === 'he' ? `${HOW_TO_ARTICLES.length} מדריכי הפעלה קצרים (עברית ואנגלית)` : `${HOW_TO_ARTICLES.length} Step-by-Step How-To Articles (English & עברית)`}
                 </h2>
                 <p className="text-xs text-[var(--muted)]">
-                  {matchingHowTo.length} of {HOW_TO_ARTICLES.length} articles · {SCREEN_HELP_DOCS.length} bilingual screen manuals
+                  {howToLang === 'he'
+                    ? `${matchingHowTo.length} מתוך ${HOW_TO_ARTICLES.length} מדריכים · ${SCREEN_HELP_DOCS.length} מדריכי מסך דו־לשוניים`
+                    : `${matchingHowTo.length} of ${HOW_TO_ARTICLES.length} articles · ${SCREEN_HELP_DOCS.length} bilingual screen manuals`}
                 </p>
               </div>
               <HelpLanguagePicker language={howToLang} onChange={setHowToLang} />
@@ -286,7 +289,7 @@ export default function HelpGuideView() {
                 <article key={article.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-                      <span className="font-semibold">{article.category}</span>
+                      <span className="font-semibold">{howToCategoryLabel(article.category, howToLang)}</span>
                       <span className="font-mono">{article.screenId}</span>
                     </div>
                     <h3 className="font-bold text-sm text-[var(--text)]">{howToLang === 'he' ? article.titleHe : article.titleEn}</h3>
