@@ -47,6 +47,23 @@ export interface DocumentWords {
   allocationNumber: string;
   /** #890 (J-6): the seller's VAT registration printed under its address */
   vatNumber: string;
+  /** J-16: the reading direction of the language; a statement in a right-to-left language is laid out mirrored */
+  direction: 'ltr' | 'rtl';
+  /** J-16: a statement row's kind ("Invoice", "Credit note (refunded)" …, computeStatement's words) in this language */
+  statementEntry: (type: string) => string;
+}
+
+/** J-16: computeStatement's row kinds in Hebrew; a kind not listed is printed as it is. */
+const HE_STATEMENT_ENTRIES: Record<string, string> = {
+  'Opening balance': 'יתרת פתיחה', Payment: 'תשלום', Invoice: 'חשבונית', Bill: 'חשבון ספק',
+  'Credit note': 'הודעת זיכוי', 'Vendor credit': 'זיכוי ספק',
+};
+const HE_REFUNDS: Record<string, string> = { ' (refunded)': ' (הוחזר)', ' (part refunded)': ' (הוחזר בחלקו)' };
+
+function hebrewStatementEntry(type: string): string {
+  const suffix = Object.keys(HE_REFUNDS).find(end => type.endsWith(end)) || '';
+  const kind = HE_STATEMENT_ENTRIES[suffix ? type.slice(0, -suffix.length) : type];
+  return kind ? `${kind}${suffix ? HE_REFUNDS[suffix] : ''}` : type;
 }
 
 const NET = /^net_(\d{1,3})$/;
@@ -71,6 +88,8 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     copyMark: { original: 'ORIGINAL', copy: 'TRUE COPY' },
     allocationNumber: 'Allocation number',
     vatNumber: 'VAT No.',
+    direction: 'ltr',
+    statementEntry: type => type,
   },
   he: {
     titles: {
@@ -91,5 +110,7 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     copyMark: { original: 'מקור', copy: 'העתק נאמן למקור' },
     allocationNumber: 'מספר הקצאה',
     vatNumber: 'עוסק מורשה',
+    direction: 'rtl',
+    statementEntry: hebrewStatementEntry,
   },
 };
