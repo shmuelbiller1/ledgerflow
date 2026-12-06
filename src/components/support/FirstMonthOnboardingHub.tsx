@@ -6,7 +6,7 @@ import {
   evaluateFirstMonthChecklist,
   type FirstMonthStepId,
   loadFirstMonthManualState,
-  firstMonthStorageKey,
+  saveFirstMonthStep,
 } from '../../lib/firstMonthChecklist';
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 
@@ -47,9 +47,8 @@ function FirstMonthOnboardingContent() {
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];
 
   const handleToggleManual = (stepId: FirstMonthStepId, currentlyManual: boolean) => {
-    const next = { ...manual, [stepId]: !currentlyManual };
     try {
-      localStorage.setItem(firstMonthStorageKey(user?.uid, currentWorkspaceId), JSON.stringify(next));
+      const next = saveFirstMonthStep(user?.uid, currentWorkspaceId, stepId, !currentlyManual);
       setManual(next);
       setStorageError(false);
     } catch {
