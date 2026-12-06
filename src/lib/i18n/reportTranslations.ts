@@ -13,6 +13,7 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'basis.accrual', en: 'Accrual', he: 'מצטבר' },
     { key: 'basis.cash', en: 'Cash', he: 'מזומן' },
     { key: 'r.report-filters', en: 'Report filters', he: 'מסנני הדוח' },
+    { key: 'r.across-a-group-of-books', en: 'Across a group of books', he: 'על פני קבוצת ספרים' },
     { key: 'r.export-to-excel', en: 'Export to Excel', he: 'ייצוא ל-Excel' },
     { key: 'r.period', en: 'Period', he: 'תקופה' },
     { key: 'r.reporting-period-start-date', en: 'Reporting period start date', he: 'תאריך תחילת תקופת הדוח' },

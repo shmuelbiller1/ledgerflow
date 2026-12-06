@@ -115,6 +115,10 @@ interface UIState {
   setActiveSettingsTab: (tab: string) => void;
   activeReportTab: string;
   setActiveReportTab: (tab: string) => void;
+  /** Z-20: the period a statement hands to Group Summary (account by account); taken once when it opens */
+  groupSummaryRequest: { startDate: string; endDate: string } | null;
+  openGroupSummary: (period: { startDate: string; endDate: string }) => void;
+  takeGroupSummaryRequest: () => { startDate: string; endDate: string } | null;
   navigateTool: (id: string) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
@@ -165,7 +169,7 @@ interface UIState {
   goToPage: (page: PinnedPage) => void;
 }
 
-export const useUIStore = create<UIState>((set) => ({
+export const useUIStore = create<UIState>((set, get) => ({
   activeTab: (initialHash.tab || 'dashboard') as AppTab,
   focusRecord: initialHash.record || null,
   newRecord: initialHash.create || null,
@@ -258,6 +262,7 @@ export const useUIStore = create<UIState>((set) => ({
   })(),
   activeSettingsTab: 'billing',
   activeReportTab: 'pnl',
+  groupSummaryRequest: null,
   lexiconOverrides: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_lexicon_overrides') : null;
@@ -404,6 +409,8 @@ export const useUIStore = create<UIState>((set) => ({
   setActiveIntelChannel: (activeIntelChannel) => set({ activeIntelChannel }),
   setActiveSettingsTab: (activeSettingsTab) => set({ activeSettingsTab }),
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
+  openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
+  takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
   navigateTool: (id: string) => set((state) => {
     // Basic heuristics:
     const s = { ...state, newRecord: null };
