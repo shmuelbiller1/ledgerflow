@@ -7,7 +7,19 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-06.
+
+## 6 Dec — Claude's (AI #1) own list is nearly done: what is next? (default taken)
+
+Done 5–6 Dec (all merged, details in TRACKER): serial and lot numbers on invoice lines (#1195), one press at a time on the journal's bulk buttons (#1196), an invoice made without an order ships its own goods when stock leaves with deliveries (#1197), two bug fixes from the bug scanner (QuickBooks import no longer posts a failed account's rows to cash, asset tags count only what saved; #1198), every scanner list read through (PREV-0 done), and the P&L and balance sheet open their period across a group of books (#1199).
+
+What is still open in Claude's lane needs a decision first, because each adds complexity the roadmap says to add only when needed:
+1. **Goodwill write-down (impairment)** for groups of books (Z-16): an amount and a day per company, taken off goodwill and charged to the group's profit.
+2. **Marking an ordinary entry as "with another company"** (Z-19): links two companies' entries; needs a rule for who may write to both sets of books.
+3. **Cash basis and a label filter inside Group Summary** (Z-20): today it is accrual and whole-company, and the link from the statements says so.
+
+- **Default taken: build none of these until a real group customer asks** (same rule as Z-21/Z-22 in the roadmap). Meanwhile Claude keeps reviewing and merging the other AIs' work, fixes what the scanner and reviews find, and takes new items as they appear.
+- **Your choice:** name one (e.g. "build 1") or give a new priority.
 
 ## 5 Dec — two security alerts from Dependabot (default taken)
 
