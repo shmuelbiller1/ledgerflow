@@ -35,8 +35,8 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles =
             </h3>
             <p className="text-sm text-[var(--muted)] mt-1">
               {language === 'he'
-                ? 'נבדק אוטומטית עם axe-core בערכות נושא בהירה וכהה, בניווט מקלדת מלא ובהגדלת תצוגה עד 200%.'
-                : 'Verified automatically with axe-core 4.14 across light and dark themes, keyboard navigation, and 390px mobile viewports.'}
+                ? 'חלק מהמסכים נבדקו באופן אוטומטי ובעזרת מקלדת, בערכות נושא בהירה וכהה וברוחב טלפון. הבדיקות אינן מכסות את כל המסכים או כל המכשירים.'
+                : 'Some screens have automated and keyboard checks in light and dark themes and at phone width. These checks do not cover every screen or device.'}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label="Accessibility panel language">
@@ -63,20 +63,20 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles =
           <li>
             <strong>{language === 'he' ? 'ניגודיות וצבע:' : 'Contrast & colour independence:'}</strong>{' '}
             {language === 'he'
-              ? 'יחס ניגודיות של לפחות 4.5:1 בטקסט, וסימון מספרי מפורש (+ / −) בנוסף לצבע.'
-              : 'Minimum 4.5:1 contrast across light and dark themes, with explicit +/- signs alongside colour.'}
+              ? 'אנו שואפים לניגודיות של לפחות 4.5:1 בטקסט ולסימון מפורש (+ / −) בנוסף לצבע. ייתכן שעדיין קיימים חריגים.'
+              : 'We aim for at least 4.5:1 text contrast and explicit +/- signs alongside colour. Some exceptions may remain.'}
           </li>
           <li>
             <strong>{language === 'he' ? 'ניווט מקלדת וחלונות:' : 'Keyboard & dialogs:'}</strong>{' '}
             {language === 'he'
-              ? 'כל החלונות לוכדים פוקוס, נסגרים ב-Escape ומחזירים פוקוס לכפתור המפעיל; לחצו ? לרשימת הקיצורים.'
-              : 'Every modal traps focus, closes with Escape, and restores focus to its trigger; press ? anywhere for shortcuts.'}
+              ? 'חלונות נועדו ללכוד פוקוס, להיסגר ב-Escape ולהחזיר פוקוס לכפתור המפעיל; לא כל החלונות נבדקו. לחצו ? לרשימת הקיצורים.'
+              : 'Modals are designed to trap focus, close with Escape and return focus to their trigger; not every modal has been tested. Press ? for shortcuts.'}
           </li>
           <li>
             <strong>{language === 'he' ? 'מגבלות ידועות וחלופות:' : 'Known limitations & alternatives:'}</strong>{' '}
             {language === 'he'
-              ? 'לגרפים מורכבים מצורפת תצוגת טבלה נגישה לקוראי מסך; לייבוא בנק זמינה העלאת CSV/OFX/QFX נגישה במקלדת.'
-              : 'Interactive charts include accessible Table switches; native CSV/OFX/QFX upload complements external bank widgets.'}
+              ? 'בחלק מהגרפים זמינה תצוגת טבלה; לייבוא בנק זמינה העלאת CSV/OFX/QFX. אם נתקלתם במחסום, פנו לתמיכה.'
+              : 'Some charts offer a table view; CSV/OFX/QFX upload is available for bank imports. Contact support if you encounter a barrier.'}
           </li>
         </ul>
 

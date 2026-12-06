@@ -5,14 +5,21 @@
  * and calls GET /api/v1/workspaces with the access token as a Bearer header, the way the app itself does.
  */
 
+// Strip trailing slashes in one backwards pass, without retrying a regex at each slash.
+function trimTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end--;
+  return value.slice(0, end);
+}
+
 export async function runUptimeCheck(fetchImpl, config) {
-  const baseUrl = (config?.baseUrl || '').replace(/\/+$/, '');
+  const baseUrl = trimTrailingSlashes(config?.baseUrl || '');
   if (!baseUrl) {
     throw new Error('UPTIME_BASE_URL is required');
   }
   const email = config?.email || '';
   const password = config?.password || '';
-  const supabaseUrl = (config?.supabaseUrl || '').replace(/\/+$/, '');
+  const supabaseUrl = trimTrailingSlashes(config?.supabaseUrl || '');
   const supabaseAnonKey = config?.supabaseAnonKey || '';
   const healthPath = config?.healthPath || '/api/health';
   const dashboardPath = config?.dashboardPath || '/api/v1/workspaces';

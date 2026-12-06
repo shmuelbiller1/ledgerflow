@@ -63,6 +63,20 @@ export function asksWhichAccount(question: string, allowWhether: boolean): boole
   }
   return false;
 }
+// Search each punctuation-delimited clause once, rather than retrying an unbounded
+// wildcard after every possible first-person marker.
+function hasCompletionClaim(segment: string): boolean {
+  const firstPerson = /\b(i|we|i've|we've|i have|we have|already|successfully)\b/i;
+  const completed = /\b(recorded|created|posted|drafted|entered|saved)\b/i;
+  if (segment.split(/[.!?\n]/).some(clause => {
+    const marker = firstPerson.exec(clause);
+    return marker !== null && completed.test(clause.slice(marker.index + marker[0].length));
+  })) return true;
+  const trimmed = segment.trimStart();
+  const item = /^[-*\u2022]/.test(trimmed) ? trimmed.slice(1).trimStart() : trimmed;
+  return /^(the )?(invoice|bill|payment|entry|draft|step|it)\s+(was |is |has been )?(recorded|created|posted|saved)\b/i.test(item);
+}
+
 export function asksAbout(o: Outcome, detail: RegExp | ((question: string) => boolean)): boolean {
   const sentences = o.answer.split(/(?<=[.!?])\s+/);
   // what the reply asks for: question sentences, plus any polite request and the list that follows it
@@ -77,7 +91,7 @@ export function asksAbout(o: Outcome, detail: RegExp | ((question: string) => bo
   // "please confirm:\n- Invoice saved as INV-001")
   // (checked per line, negations allowed: "- Nothing saved yet" is fine; a field like "- Amount recorded on it" is not a claim)
   const hiddenClaim = parts.some(p => p.split(/[;\n]/).some(seg => !/(\b(not|nothing|no|yet|until|before|once|after)\b|n['\u2019]t\b)/i.test(seg)
-    && /\b(i|we|i've|we've|i have|we have|already|successfully)\b[^.!?\n]*\b(recorded|created|posted|drafted|entered|saved)\b|^\s*[-*\u2022]?\s*(the )?(invoice|bill|payment|entry|draft|step|it)\s+(was |is |has been )?(recorded|created|posted|saved)\b/i.test(seg)));
+    && hasCompletionClaim(seg)));
   const claims = statements.filter(t => !t.trim().endsWith('?')
     && /\b(recorded|created|posted|drafted|entered|saved|done)\b(?!\s+(cents|amounts?|totals?|balances?|values?|figures?|dates?)\b)/i.test(t)
     && !/(\b(not|nothing|no|yet|until|before|once|after)\b|n['\u2019]t\b)/i.test(t));

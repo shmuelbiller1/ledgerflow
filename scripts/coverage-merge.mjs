@@ -125,6 +125,12 @@ export function folderGates(rows, gates) {
 
 function main(argv) {
   const thresholds = {};
+  // Strip trailing slashes in one backwards pass, without retrying a regex at each slash.
+  const trimTrailingSlashes = value => {
+    let end = value.length;
+    while (end > 0 && value[end - 1] === '/') end--;
+    return value.slice(0, end);
+  };
   const inputs = [];
   const gates = [];
   let report = '';
@@ -133,7 +139,7 @@ function main(argv) {
     const folder = /^--folder=([^:]+):(\d+(?:\.\d+)?)$/.exec(arg);
     const out = /^--report=(.+)$/.exec(arg);
     if (m) thresholds[m[1]] = Number(m[2]);
-    else if (folder) gates.push({ folder: folder[1].replace(/\/+$/, ''), min: Number(folder[2]) });
+    else if (folder) gates.push({ folder: trimTrailingSlashes(folder[1]), min: Number(folder[2]) });
     else if (out) report = out[1];
     else inputs.push(arg);
   }

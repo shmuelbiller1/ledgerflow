@@ -24,7 +24,7 @@ const NOT_AFTER = String.raw`(?!\w|\.\d|\s?%|\s?(?:k|K|m|M|bn|thousand|million|b
 const SCALED_AFTER = /^\s?(?:[A-Z]{3}\s?)?(?:%|(?:k|K|m|M|bn|thousand|million|billion)\b)/;
 // "=" or "@" is a conversion only after another currency's amount ("1 USD =", "€1 ="): "Total owed = $85,000" is a total
 // only a currency conversion counts: "the monthly rate is $85,000 per month" is an amount, and is rounded and checked
-const RATE_BEFORE = /(?:(?:\d[\d.,]*\s?[A-Z]{3}|[A-Z]{3}\s?\d[\d.,]*|[$€£₪¥]\s?\d[\d.,]*)\s*[=@]|\bexchange rate\b[^.\n]*)\s*$/i;
+const RATE_BEFORE = /(?:(?:\d[\d.,]*\s?[A-Z]{3}|[A-Z]{3}\s?\d[\d.,]*|[$€£₪¥]\s?\d[\d.,]*)\s*[=@]|\bexchange rate\b[^.\n]*)\s*$/i; // NOSONAR: isRateContext passes at most 40 characters; bounded work, keep financial matching semantics.
 /** The number between `start` and `end` is an exchange rate, not an amount ("1 USD = 0.92 EUR", "EUR 0.92 per USD"). */
 export const isRateContext = (all: string, start: number, end: number) =>
   RATE_BEFORE.test(all.slice(Math.max(0, start - 40), start)) || /^\s?(?:[A-Z]{3}\s?)?(?:=|(?:per\b|\/)\s?(?:[A-Z]{3}\b|[$€£₪¥]|ש))/.test(all.slice(end, end + 16));

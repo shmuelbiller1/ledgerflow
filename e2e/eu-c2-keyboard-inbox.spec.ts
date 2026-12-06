@@ -32,7 +32,9 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
       { accountId: books.accounts[0].id, accountName: books.accounts[0].name, amountCents: -1500 },
     ],
   }));
-  const batches: unknown[] = [];
+  const office = { ...books.accounts[4], id: 'office-expense', name: 'Office expense', code: '5100' };
+  books.accounts.push(office);
+  const batches: Array<{ updates: Array<{ id: string; data: { lines: Array<{ accountId: string; amountCents: number }> } }> }> = [];
   await mountScreen(page, {
     fixture: 'eu-c2-inbox-fixture',
     title: 'EU-C2 inbox',
@@ -44,7 +46,7 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
     loaded: { accounts: true, transactions: true },
     // the batch save answers as the server does: applied, nothing to add
     api: ({ url, method, body }) => {
-      if (method === 'POST' && url.includes('/api/v1/transactions/batch')) batches.push(body);
+      if (method === 'POST' && url.includes('/api/v1/transactions/batch')) batches.push(body as typeof batches[number]);
       return {};
     },
   });
@@ -54,7 +56,26 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
 
   // keyboard only: focus the first row once, then every accept and every move is a key press
   await rows.first().focus();
-  for (let remaining = 50; remaining >= 1; remaining -= 1) {
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('c');
+  const account = page.getByRole('combobox', { name: 'Account for Acorn' });
+  await expect(account).toBeFocused();
+  // The last category is the newly added Office account. Change it using the keyboard.
+  await page.keyboard.press('End');
+  await expect(account).toHaveValue(office.id);
+  await page.keyboard.press('Shift+Tab');
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(49);
+  expect(batches[0].updates).toHaveLength(1);
+  expect(batches[0].updates[0].id).toBe('tx_guess_0');
+  expect(batches[0].updates[0].data.lines.map(line => [line.accountId, line.amountCents])).toEqual([
+    [office.id, 1500], [books.accounts[0].id, -1500],
+  ]);
+  for (let remaining = 49; remaining >= 1; remaining -= 1) {
     await page.keyboard.press('a');
     await expect(rows).toHaveCount(remaining - 1);
   }
