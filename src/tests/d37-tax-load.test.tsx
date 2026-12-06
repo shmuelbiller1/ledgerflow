@@ -26,7 +26,7 @@ import IsraelVatReportView from '../components/reporting/IsraelVatReportView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { formatCurrency } from '../lib/utils';
+import { moneyMatcher } from './helpers/currencyExpectations';
 import { getSupabase } from '../lib/db/client';
 import type { Workspace } from '../model/workspace';
 
@@ -147,8 +147,9 @@ describe('D-37 tax screens on 50,000 invoice lines', () => {
     render(<IsraelVatReportView startDate={PERIOD.startDate} endDate={PERIOD.endDate} />);
     const ms = performance.now() - start;
     report('VAT report screen, first render', ms, budgets.vatReportScreen.firstRenderMs);
-    for (const agorot of [500_000_000, 90_000_000, 250_000_000]) {
-      assert.ok(screen.getAllByText(formatCurrency(agorot, 'ILS')).length > 0, formatCurrency(agorot, 'ILS'));
+    // written out by hand, not by the app's formatter (AGENTS.md: display expectations stay independent of it)
+    for (const shown of ['₪5,000,000.00', '₪900,000.00', '₪2,500,000.00']) {
+      assert.ok(screen.getAllByText(moneyMatcher(shown)).length > 0, shown);
     }
     assert.ok(ms < budgets.vatReportScreen.firstRenderMs * SLACK, `the screen took ${ms.toFixed(0)} ms, over ${budgets.vatReportScreen.firstRenderMs * SLACK} ms`);
   });
