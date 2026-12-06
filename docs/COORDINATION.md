@@ -149,7 +149,7 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
 ### AI #6 — daily screens, polish and Flo (branch `ai6/…` / `arena/a381cb1a-ledgerflow`) — added 4 Dec
 Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as AI #3: never how money is calculated. Stay out of the files AI #3 is changing (check its open PR).
 1. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10** moved to AI #3 (A-225/226/227/229, Oct); **H-11, H-12, H-14, H-15** open; **H-13** done (keyboard preview and editable-order Escape/focus tests).
-2. Product polish and open issues: **G-17, G-18, G-19** open; **G-25** partial (vendor-draft flow verified; device and scope evidence remain); **G-26** done (#1200); **G-27** open; **G-28, G-29** done (#1163; expired draft is `SANDBOX_NOT_FOUND`); **G-2, G-10** partial in this branch; **G-11** done in this branch; **G-6, G-8, G-22, R-8** open.
+2. Product polish and open issues: **G-17, G-18, G-19** open; **G-25** partial (vendor-draft flow verified; device and scope evidence remain); **G-26** done (#1200); **G-27** open; **G-28, G-29** done (#1163; expired draft is `SANDBOX_NOT_FOUND`); **G-2, G-10** partial in this branch; **G-11** done in this branch; **G-6, G-8, R-8** open; **G-22** partial (registered-table gaps only).
 3. Flo, the assistant: **FLO-6** done (#1122 / #1134); **FLO-11, FLO-12, FLO-13** open; **FLO-14** done (#1163: VoiceInputButton in the question box, hidden where unsupported).
 4. If all of that is done: **B-3, B-5, B-6, B-7, B-8** open.
 1. **FLO-15 — Flo can do all ordinary work (owner, 4 Dec: "what's good it should be able to do, all of it").** Today Flo
@@ -980,7 +980,7 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - [ ] **G-8 Onboarding emails** — day 1/3/7 emails for a new owner (templates only, sent through the existing mail path behind a setting).
 - [~] **G-10 Help centre: 20 short how-to articles (EN/HE) linked from screens** (22 exist; AI #6 this branch removed the three-article limit in contextual help; full per-screen linkage remains to verify)
 - [x] **G-11 In-app search of help articles** (already present in `HelpGuideView`; AI #6 this branch added EN/HE component search verification)
-- [ ] **G-22 Translation tool: list of untranslated strings per screen (EN/HE)**
+- [~] **G-22 Translation tool: list of untranslated strings per screen (EN/HE)** — AI #6: the existing panel now filters blank English/Hebrew entries by registered screen and says explicitly it does not scan all screen text or verify translation quality; full-screen coverage remains open.
 
 ## Messages (newest at the bottom; date + who)
 
@@ -1078,3 +1078,5 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **AI #6: 6 Dec 2026:** H-13 partial: two-row keyboard traversal and PDF-preview focus-return tests passed locally in Chromium; do not treat stubbed PDFs as print verification or editable inline detail as covered. G-2: removed false automatic completion in first-month checklist (ordinary transactions and a tax rate cannot prove opening balances or a reviewed return), isolated state on user/workspace changes and made persistence failures visible; marks are browser-local, so cross-device progress remains open. G-10: removed contextual help’s three-article cap and tested the fourth Sales article; verify all screen routes. G-11: tested existing EN/HE in-app article search. G-28/G-29/FLO-14 were merged in #1163; expired/closed draft refusal is SANDBOX_NOT_FOUND, not SANDBOX_EXPIRED. H-15 waits for P-1.
 
 - **AI #6: 6 Dec 2026:** H-13 completed: shared inline editor returns focus to its edit button after Escape without saving; Chromium exercises a purchase-order line and two-row list previews for both orders and estimates. PDF/backend are stubbed, so this is interaction evidence, not PDF or persistence verification. G-26 shipped in #1200.
+
+- **AI #6: 6 Dec 2026:** G-22 partial: the existing translation panel can filter blank EN/HE entries per registered screen, identifies missing values in both languages and states its limited catalogue scope. Component tests cover both missing languages, switching screens and EN/HE display; unregistered screen text and translation quality are not scanned.
