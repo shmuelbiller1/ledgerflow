@@ -144,7 +144,7 @@ export default function InlineEdit({
     <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
       disabled={saving} aria-busy={saving || undefined}
       className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border border-transparent hover:border-dashed hover:border-[var(--line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
-      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--faint)] italic">{placeholder || 'Add'}</span>}</span>
+      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || 'Add'}</span>}</span>
       {saving && <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />}
     </button>
     </>
