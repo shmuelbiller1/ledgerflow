@@ -409,6 +409,41 @@ test('Purchases gates Pay and Void in bill rows by approval, settlement and role
   assert.ok(payFor('A-1'), 'an approved bill with an amount due offers Pay');
 });
 
+test('P-3: held bills carry a "Waiting for approval" badge, a filter of their own, and no Pay', () => {
+  // the books' currency of this run; the default limit is 500000 minor units, so 750000 is held and
+  // 500000 (exactly the limit) and 12000 are not; an approved 750000 bill was decided and is not held
+  const { currency } = setComponentWorkspace('owner');
+  const line = (amountCents: number) => [{ amountCents, accountId: 'exp-1', description: 'Paper' }];
+  act(() => useLedgerStore.setState({ bills: [
+    currentBill({ id: 'held', number: 'H-1', status: 'pending', currency, amountCents: 750000, splits: line(750000) }),
+    currentBill({ id: 'at-limit', number: 'L-1', status: 'pending', currency, amountCents: 500000, splits: line(500000) }),
+    currentBill({ id: 'small', number: 'S-1', status: 'pending', currency, amountCents: 12000, splits: line(12000) }),
+    currentBill({ id: 'decided', number: 'A-1', status: 'approved', currency, amountCents: 750000, splits: line(750000) }),
+  ] }));
+  render(<Purchases />);
+  const rowFor = (number: string) => screen.queryByRole('button', { name: `Open bill ${number}` })?.closest('tr') || null;
+  assert.ok(within(rowFor('H-1')!).getByTestId('bill-held-badge'));
+  assert.match(within(rowFor('H-1')!).getByTestId('bill-held-badge').textContent || '', /Waiting for approval/);
+  assert.equal(within(rowFor('H-1')!).queryByRole('button', { name: 'Pay' }), null, 'a held bill is never offered Pay');
+  for (const number of ['L-1', 'S-1', 'A-1']) {
+    assert.equal(within(rowFor(number)!).queryByTestId('bill-held-badge'), null, `${number} is not held`);
+  }
+  assert.ok(within(rowFor('A-1')!).getByRole('button', { name: 'Pay' }), 'the decided bill is payable');
+  const filter = screen.getByRole('button', { name: 'Waiting for approval only (1)' });
+  assert.equal(filter.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(filter);
+  assert.equal(filter.getAttribute('aria-pressed'), 'true');
+  assert.ok(rowFor('H-1'));
+  for (const number of ['L-1', 'S-1', 'A-1']) assert.equal(rowFor(number), null, `${number} is filtered out`);
+  fireEvent.click(filter);
+  assert.ok(rowFor('A-1'), 'turning the filter off shows every bill again');
+});
+
+test('P-3: no held bills, no filter button', () => {
+  render(<Purchases />);
+  assert.equal(screen.queryByRole('button', { name: /Waiting for approval only/ }), null);
+});
+
 test('Purchases rechecks the current bill if it becomes paid during Void confirmation', async () => {
   const confirmBefore = window.confirm;
   const fetchBefore = globalThis.fetch;

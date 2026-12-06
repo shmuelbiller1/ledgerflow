@@ -23,7 +23,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { billMayBeVoided } from './billVoidEligibility';
-import { billBookCents, billLimitCents, type BillApprovalRecord } from '../../lib/billApproval';
+import { billHeldForApproval, type BillApprovalRecord } from '../../lib/billApproval';
 import { workspaceRole } from '../../lib/periodLock';
 import { approvesInPlace } from '../../lib/approvalDelegation';
 import BillApprovalDecision from './BillApprovalDecision';
@@ -165,8 +165,7 @@ export default function BillRecordPage({
   // P-1: a bill held over the limit is decided here by whoever may decide it — the same people the bill
   // dialog lets approve (owners, accountants, an active delegate; nobody signed in is left to the server).
   // Who may really decide, and the second-person rule, stay the server's (billApprovalGuard).
-  const heldOverLimit = bill.status === 'pending' && claim?.state !== 'submitted'
-    && billBookCents(bill, homeCurrency) > billLimitCents(workspace?.invoiceApproval);
+  const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
   const mayDecideHeld = canEdit && (!actor || isGuest || ['owner', 'accountant'].includes(workspaceRole(workspace, actor))
     || Boolean(approvesInPlace(workspace, actor, getLocalDateISO())));
   const showDecision = heldOverLimit && mayDecideHeld;

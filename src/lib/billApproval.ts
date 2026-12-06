@@ -31,6 +31,15 @@ export function billLimitCents(invoiceApproval: unknown): number {
   return Number.isFinite(cents) && cents > 0 ? Math.round(cents) : DEFAULT_BILL_LIMIT_CENTS;
 }
 
+/**
+ * P-3: a bill held for approval — saved as 'pending' and over the workspace's limit in book currency (the
+ * same test the server applies in billApprovalGuard). Exactly at the limit is not held. Used by the screens
+ * to show and filter held bills; it decides nothing: the server still refuses a payment against one.
+ */
+export function billHeldForApproval(bill: { status?: unknown; amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown }, bookCurrency: string, invoiceApproval: unknown): boolean {
+  return bill.status === 'pending' && billBookCents(bill, bookCurrency) > billLimitCents(invoiceApproval);
+}
+
 /** The bill's total in the book's currency, at the rate the bill carries. */
 export function billBookCents(bill: { amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown }, bookCurrency: string): number {
   const splits = Array.isArray(bill.splits) ? bill.splits as Array<{ amountCents?: unknown }> : [];
