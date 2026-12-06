@@ -364,6 +364,21 @@ jobs:
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
+      # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
+      - name: Coverage per folder (summary)
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the coverage per folder
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-per-folder
+          path: |
+            coverage/folders.md
+            coverage/folders.json
+          retention-days: 30
+
   # SonarQube Cloud uses GitHub-connected Automatic Analysis for source-code findings.
   # Do not add a SonarScanner job while Automatic Analysis is enabled: they conflict.
   # The required local LCOV accounting coverage gate above remains unchanged.
