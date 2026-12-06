@@ -139,7 +139,9 @@ test('C-52: sales tax by place — the real Tab order walks every stop and Arrow
   await expect(page.getByText('Austin')).toBeVisible();
   await walkTabOrder(page, '#root', 3);
 
-  const country = page.getByLabel('Country');
+  // exact: the breakdown region's accessible name ("Sales tax breakdown by country, …") also
+  // contains the word, and only the filter select carries the label outright.
+  const country = page.getByLabel('Country', { exact: true });
   await tabTo(page, country);
   await expect(country).toHaveValue('ALL');
   await page.keyboard.press('ArrowDown');
