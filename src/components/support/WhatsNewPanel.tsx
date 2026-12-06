@@ -3,12 +3,12 @@ import { Sparkles, X } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { formatDate } from '../../lib/utils';
-import { markWhatsNewSeen, whatsNewFor, whatsNewSeen, type WhatsNewRelease } from '../../lib/whatsNew';
+import { markWhatsNewSeen, requestWhatsNewHistory, whatsNewFor, whatsNewSeen, type WhatsNewRelease } from '../../lib/whatsNew';
 
 /**
  * Q-4: a short "What's new" card at the top of the Overview, shown once per release to each signed-in
  * person and dismissible. It sits in the page, not over it, so it never covers a control. The list is
- * `src/content/whats-new.json` (English and Hebrew); the full history stays in Help → What's new.
+ * `src/content/whats-new.json` (English and Hebrew); Help → What's new lists the same releases (src/lib/changelogEntries.ts), and "See all updates" opens it.
  */
 export interface WhatsNewPanelProps {
   /** for tests and previews; the app uses the list in src/content/whats-new.json */
@@ -24,8 +24,11 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
   const uid = useAuthStore(s => s.user?.uid || null);
   const language = useUIStore(s => s.language) === 'he' ? 'he' : 'en';
   const setActiveTab = useUIStore(s => s.setActiveTab);
-  // the release dismissed in this session, so the card goes away at once even when storage is unavailable
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  // the release dismissed in this session, so the card goes away at once even when storage is unavailable.
+  // It belongs to the person who dismissed it: if someone else signs in without this card remounting, they
+  // still see the update once.
+  const [dismissedBy, setDismissedBy] = useState<{ uid: string; releaseId: string } | null>(null);
+  const dismissed = uid && dismissedBy?.uid === uid ? dismissedBy.releaseId : null;
   const release = uid ? whatsNewFor(uid, dismissed ?? whatsNewSeen(uid), releases) : undefined;
   if (!uid || !release || release.id === dismissed) return null;
 
@@ -33,7 +36,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
   const text = release[language];
   const dismiss = () => {
     markWhatsNewSeen(uid, release.id);
-    setDismissed(release.id);
+    setDismissedBy({ uid, releaseId: release.id });
   };
   const headingId = `whats-new-${release.id}`;
   return (
@@ -60,7 +63,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
           className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--bg)] text-sm font-semibold">
           {copy.dismiss}
         </button>
-        <button type="button" onClick={() => { dismiss(); setActiveTab('help'); }}
+        <button type="button" onClick={() => { dismiss(); requestWhatsNewHistory(); setActiveTab('help'); }}
           className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] text-sm font-semibold hover:bg-[var(--elevated)]">
           {copy.all}
         </button>

@@ -1,9 +1,10 @@
 {
-  "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, an ISO date, and the same number of items in English and Hebrew. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
+  "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, a real ISO date, and the same number of items in English and Hebrew, with one Help topic per item in tags (src/lib/changelogTags.ts). Help → What's new lists these releases too (src/lib/changelogEntries.ts), so there is one history: add new releases here, not there. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
   "releases": [
     {
       "id": "2026-12-06-bill-approvals-charts",
       "date": "2026-12-06",
+      "tags": ["Controls", "Controls", "Reports"],
       "en": {
         "title": "Approve bills where you see them, and new charts",
         "items": [
@@ -24,6 +25,7 @@
     {
       "id": "2026-12-02-readable-text-safer-forms",
       "date": "2026-12-02",
+      "tags": ["Accessibility", "Controls"],
       "en": {
         "title": "Easier-to-read text and safer forms",
         "items": [
