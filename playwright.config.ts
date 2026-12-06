@@ -19,16 +19,20 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
-    {
-      name: 'firefox',
-      testMatch: /cross-engine-security\.spec\.ts/,
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'webkit',
-      testMatch: /cross-engine-security\.spec\.ts/,
-      use: { ...devices['Desktop Safari'] },
-    },
+    ...(process.env.LF_CROSS_ENGINE === '1'
+      ? [
+          {
+            name: 'firefox',
+            testMatch: /cross-engine-security\.spec\.ts/,
+            use: { ...devices['Desktop Firefox'] },
+          },
+          {
+            name: 'webkit',
+            testMatch: /cross-engine-security\.spec\.ts/,
+            use: { ...devices['Desktop Safari'] },
+          },
+        ]
+      : []),
   ],
   webServer: process.env.LF_EXTERNAL_WEB_SERVER === '1'
     ? undefined

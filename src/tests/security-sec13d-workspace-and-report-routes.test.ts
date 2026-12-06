@@ -25,6 +25,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -224,8 +225,9 @@ describe('SEC-13(d) Workspace, report & upload routes — signed-out HTTP gate',
     repRouter.use(createOperationalReportRouter(stubScope));
     repRouter.use(createRegisteredReportRouter(stubScope));
 
-    app.use('/api/v1/workspaces', apiAuthenticate, wsRouter);
-    app.use('/api/v1/reports', apiAuthenticate, repRouter);
+    const testLimiter = rateLimit({ windowMs: 60_000, limit: 100_000 });
+    app.use('/api/v1/workspaces', testLimiter, apiAuthenticate, wsRouter);
+    app.use('/api/v1/reports', testLimiter, apiAuthenticate, repRouter);
 
     const ctxStub = {
       apiLogs: [],

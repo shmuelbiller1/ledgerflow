@@ -893,6 +893,7 @@ jobs:
             exit 1
           fi
 
+          LF_CROSS_ENGINE=1 \
           LF_EXTERNAL_WEB_SERVER=1 \
           LF_REQUIRE_PRODUCTION_SECURITY=1 \
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \

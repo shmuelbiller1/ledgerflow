@@ -18,6 +18,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -397,9 +398,10 @@ describe('SEC-13(c) Money routes — signed-out HTTP gate & command role contrac
     registerReconcileRoutes(txRouter);
     registerReverseRoutes(txRouter);
 
-    app.use('/api/v1/workspaces', apiAuthenticate, wsRouter);
-    app.use('/api/v1/inventory', apiAuthenticate, invRouter);
-    app.use('/api/v1/transactions', apiAuthenticate, txRouter);
+    const testLimiter = rateLimit({ windowMs: 60_000, limit: 100_000 });
+    app.use('/api/v1/workspaces', testLimiter, apiAuthenticate, wsRouter);
+    app.use('/api/v1/inventory', testLimiter, apiAuthenticate, invRouter);
+    app.use('/api/v1/transactions', testLimiter, apiAuthenticate, txRouter);
 
     server = app.listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', resolve));
