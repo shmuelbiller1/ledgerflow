@@ -14,6 +14,7 @@ export interface ReceiptLineItem {
 
 export interface ParsedReceiptData {
   vendorName?: string;
+  documentNumber?: string;
   date?: string;
   currency?: string;
   totalMinor?: number;

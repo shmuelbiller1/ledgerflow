@@ -20,6 +20,7 @@ import {
   extractEmbeddedDocumentText,
 } from '../lib/documentLibrary';
 import { executeCommand } from '../server/utils/commandExecutor';
+import { AIBackendService } from '../server/services/aiBackendService';
 import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
 import type { RequestUser } from '../server/auth/requestUser';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
@@ -43,10 +44,10 @@ describe('E-51: pure attachment & currency-aware OCR text search helpers', () =>
     const txtUrl = `data:text/plain;base64,${b64('עוסק מורשה 515987654 · חשבונית \u200F40912')}`;
     assert.equal(extractEmbeddedDocumentText(txtUrl, 'text/plain'), 'עוסק מורשה 515987654 · חשבונית \u200F40912');
 
-    const pdfContent = '%PDF-1.4\n1 0 obj << >> stream\nBT (Redwood ) Tj [(Paper )] TJ (Supply ) Tj [(Lakeside ) -12 (Hardware \\(Buffalo\\))] TJ ET\nendstream';
+    const pdfContent = '%PDF-1.4\n1 0 obj << >> stream\nBT (Redwood ) Tj [(Paper )] TJ (Supply ) Tj [(SKU [A12] ) -12 (Hardware \\(Buffalo\\))] TJ ET\nendstream';
     const pdfUrl = `data:application/pdf;base64,${b64(pdfContent, 'latin1')}`;
     const extracted = extractEmbeddedDocumentText(pdfUrl, 'application/pdf');
-    assert.equal(extracted, 'Redwood Paper Supply Lakeside Hardware (Buffalo)');
+    assert.equal(extracted, 'Redwood Paper Supply SKU [A12] Hardware (Buffalo)');
   });
 
   test('formats receipt totals strictly in explicit currency minor units (ILS/USD 2dp, JPY 0dp, KWD 3dp) and never guesses currency', () => {
@@ -233,10 +234,40 @@ describe('E-51: <Vault /> scan -> real document.save -> reload round-trip and sa
     return db;
   }
 
-  test('persists JPY and KWD OCR text through real documentSaveCommand and finds them after unmount + reload', async () => {
+  test('persists JPY and KWD OCR text through real AIBackendService + documentSaveCommand and finds them after unmount + reload', async (t) => {
     setComponentWorkspace('owner');
     const db = seedVaultDb();
     let nextReceiptCurrency: 'JPY' | 'KWD' = 'JPY';
+    const aiTarget = AIBackendService as unknown as { getAiClient: () => unknown };
+    const origGetAiClient = aiTarget.getAiClient;
+    aiTarget.getAiClient = () => ({
+      models: {
+        generateContent: async () => ({
+          text: JSON.stringify(nextReceiptCurrency === 'JPY'
+            ? {
+                vendorName: 'Tokyo Station Supplies',
+                documentNumber: 'INV-8821',
+                date: '2026-11-16',
+                currency: 'JPY',
+                total: '4950',
+                tax: '0',
+                lines: [{ description: 'Shinkansen Thermal Paper', amount: '4950' }],
+                confidence: 96,
+              }
+            : {
+                vendorName: 'Kuwait Fiber Co',
+                documentNumber: 'KWD-3310',
+                date: '2026-11-17',
+                currency: 'KWD',
+                total: '18.250',
+                tax: '0.000',
+                lines: [{ description: 'Dedicated Fiber Patch', amount: '18.250' }],
+                confidence: 95,
+              }),
+        }),
+      },
+    });
+    t.after(() => { aiTarget.getAiClient = origGetAiClient; });
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -254,28 +285,9 @@ describe('E-51: <Vault /> scan -> real document.save -> reload round-trip and sa
         return json(rows);
       }
       if (url.includes('/api/ai/process') && method === 'POST') {
-        if (nextReceiptCurrency === 'JPY') {
-          return json({
-            status: 'draft',
-            vendorName: 'Tokyo Station Supplies',
-            date: '2026-11-16',
-            currency: 'JPY',
-            totalMinor: 4950,
-            totalAmountCents: 495_000,
-            taxAmountCents: 0,
-            lines: [{ description: 'Shinkansen Thermal Paper', amountCents: 495_000 }],
-          });
-        }
-        return json({
-          status: 'draft',
-          vendorName: 'Kuwait Fiber Co',
-          date: '2026-11-17',
-          currency: 'KWD',
-          totalMinor: 18_250,
-          totalAmountCents: 1_825,
-          taxAmountCents: 0,
-          lines: [{ description: 'Dedicated Fiber Patch', amountCents: 1_825 }],
-        });
+        const body = JSON.parse(String(init?.body || '{}')) as { task: string; payload: Record<string, unknown> };
+        const result = await AIBackendService.processTask(body.task, body.payload);
+        return json(result);
       }
       if (url.includes('/api/v1/commands/document.save') && method === 'POST') {
         const body = JSON.parse(String(init?.body || '{}')) as { workspaceId: string; input: Record<string, unknown> };
@@ -326,6 +338,11 @@ describe('E-51: <Vault /> scan -> real document.save -> reload round-trip and sa
 
     fireEvent.change(searchBox, { target: { value: '49.50' } });
     await waitFor(() => assert.equal(screen.queryByText('tokyo-receipt.png'), null));
+
+    // Scanned documentNumber (forwarded by parse-receipt) is also persisted and searchable after reload
+    fireEvent.change(searchBox, { target: { value: 'INV-8821' } });
+    await waitFor(() => assert.ok(screen.getByText('tokyo-receipt.png')));
+    assert.match(screen.getByTestId('vault-ocr-snippet').textContent || '', /INV-8821/);
 
     // KWD 18.250 matches persisted OCR after reload; 182.50 never matches
     fireEvent.change(searchBox, { target: { value: '18.250' } });

@@ -162,23 +162,27 @@ function extractPdfTextOperands(raw: string): string {
         continue;
       }
     } else if (raw[i] === '[') {
-      const close = raw.indexOf(']', i + 1);
-      if (close > i && close - i <= 2_400) {
+      const limit = Math.min(raw.length, i + 2_400);
+      let seg = '';
+      let j = i + 1;
+      let close = -1;
+      while (j < limit) {
+        if (raw[j] === '(') {
+          const lit = readPdfLiteral(raw, j);
+          if (lit) {
+            seg += lit.text;
+            j = lit.next;
+            continue;
+          }
+        } else if (raw[j] === ']') {
+          close = j;
+          break;
+        }
+        j++;
+      }
+      if (close > i) {
         const opPos = skipAsciiWs(raw, close + 1);
         if (raw.startsWith('TJ', opPos) && !/[A-Za-z]/.test(raw[opPos + 2] || '')) {
-          let seg = '';
-          let j = i + 1;
-          while (j < close) {
-            if (raw[j] === '(') {
-              const lit = readPdfLiteral(raw, j);
-              if (lit && lit.next <= close) {
-                seg += lit.text;
-                j = lit.next;
-                continue;
-              }
-            }
-            j++;
-          }
           const clean = seg.replace(/\s+/g, ' ').trim();
           if (clean) parts.push(clean);
         }

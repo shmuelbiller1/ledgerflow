@@ -45934,7 +45934,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45942,7 +45943,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#10",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 486,
+      "line": 487,
       "operation": "ai.models.generateContent",
       "fingerprint": "0ebca6324dc4bfc042bfe2bdb65659f4108627263bd26bee005df4dc97044541",
       "policy": "outbound-unreviewed",
@@ -45952,7 +45953,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45960,7 +45962,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#11",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 512,
+      "line": 513,
       "operation": "ai.models.generateContent",
       "fingerprint": "5c746972898d80ae44f51ccd96f3905c31a3745e7f5c5db06637bd1da7e3fc42",
       "policy": "outbound-unreviewed",
@@ -45970,7 +45972,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45988,7 +45991,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46006,7 +46010,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46024,7 +46029,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46042,7 +46048,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46060,7 +46067,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46068,7 +46076,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#7",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 293,
+      "line": 294,
       "operation": "ai.models.generateContent",
       "fingerprint": "d077e1a27c1b98e85cfaab71aa3e4b41908429bcb14ce96ce28f7cd63f912ccb",
       "policy": "outbound-unreviewed",
@@ -46078,7 +46086,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46086,7 +46095,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#8",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 336,
+      "line": 337,
       "operation": "ai.models.generateContent",
       "fingerprint": "9342a831b79b8c588d6faa7692c7933a9d85a3d00211e6863f6a027debb32d6c",
       "policy": "outbound-unreviewed",
@@ -46096,7 +46105,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -46104,7 +46114,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#9",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 372,
+      "line": 373,
       "operation": "ai.models.generateContent",
       "fingerprint": "1ea8dbe7ee05ebffed4621fe43eeda85307380e37e6bea886657ad0107848fab",
       "policy": "outbound-unreviewed",
@@ -46114,7 +46124,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
