@@ -6,7 +6,13 @@
 //   node scripts/coverage-merge.mjs --lines=75 --branches=72 --functions=73 coverage/shard-*.lcov
 //
 // Exit 1 when a total is under its threshold, or when no lcov file was given (a gate never passes empty).
+//
+// D-40: coverage per folder. --report=coverage/folders writes coverage/folders.md and coverage/folders.json (every
+// folder with its own files and everything under it; CI keeps them as an artifact), and --folder=src/lib/tax:90 fails
+// when the lines of everything under that folder are under 90%. A --folder that matches no file fails too, so a moved
+// folder cannot pass by being empty.
 import fs from 'node:fs';
+import path from 'node:path';
 
 /** Parse lcov text into { file: { lines: Map, branches: Map, functions: Map } } (hit counts). */
 export function parseLcov(text, into = new Map()) {
@@ -71,12 +77,64 @@ export function totals(files) {
   return Object.fromEntries(Object.entries(sum).map(([k, [covered, total]]) => [k, { covered, total, pct: total ? (covered / total) * 100 : 100 }]));
 }
 
+/** A source path as the repository names it: `src/lib/tax/x.ts`, whatever directory the shard ran in. */
+export function repoPath(file, cwd = process.cwd()) {
+  const normal = file.replaceAll('\\', '/');
+  const relative = path.isAbsolute(file) ? path.relative(cwd, file).replaceAll('\\', '/') : normal;
+  if (!relative.startsWith('..')) return relative;
+  const src = normal.lastIndexOf('/src/');
+  return src >= 0 ? normal.slice(src + 1) : normal;
+}
+
+/**
+ * Totals for every folder that holds a source file, counting everything under it (src/lib counts src/lib/tax), as
+ * { folder, files, lines, branches, functions } sorted by folder name.
+ */
+export function folderTotals(files, cwd = process.cwd()) {
+  const byFolder = new Map();
+  for (const [file, data] of files) {
+    const parts = repoPath(file, cwd).split('/').slice(0, -1);
+    for (let depth = 1; depth <= parts.length; depth++) {
+      const folder = parts.slice(0, depth).join('/');
+      if (!byFolder.has(folder)) byFolder.set(folder, new Map());
+      byFolder.get(folder).set(file, data);
+    }
+  }
+  return [...byFolder.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([folder, inside]) => ({ folder, files: inside.size, ...totals(inside) }));
+}
+
+/** The per-folder table as Markdown, for the CI artifact. */
+export function folderReport(rows) {
+  const pct = ({ covered, total, pct: p }) => `${p.toFixed(2)}% (${covered}/${total})`;
+  return [
+    '| Folder | Files | Lines | Branches | Functions |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...rows.map(row => `| ${row.folder} | ${row.files} | ${pct(row.lines)} | ${pct(row.branches)} | ${pct(row.functions)} |`),
+  ].join('\n') + '\n';
+}
+
+/** Each --folder gate as { folder, min, pct, files, ok }; a folder with no file is not ok. */
+export function folderGates(rows, gates) {
+  return gates.map(({ folder, min }) => {
+    const row = rows.find(r => r.folder === folder);
+    return row ? { folder, min, pct: row.lines.pct, files: row.files, ok: row.lines.pct >= min } : { folder, min, pct: 0, files: 0, ok: false };
+  });
+}
+
 function main(argv) {
   const thresholds = {};
   const inputs = [];
+  const gates = [];
+  let report = '';
   for (const arg of argv) {
     const m = /^--(lines|branches|functions)=(\d+(?:\.\d+)?)$/.exec(arg);
+    const folder = /^--folder=([^:]+):(\d+(?:\.\d+)?)$/.exec(arg);
+    const out = /^--report=(.+)$/.exec(arg);
     if (m) thresholds[m[1]] = Number(m[2]);
+    else if (folder) gates.push({ folder: folder[1].replace(/\/+$/, ''), min: Number(folder[2]) });
+    else if (out) report = out[1];
     else inputs.push(arg);
   }
   if (inputs.length === 0) { console.error('coverage-merge: no lcov files given'); return 1; }
@@ -91,6 +149,21 @@ function main(argv) {
     const ok = min === undefined || pct >= min;
     if (!ok) failed = true;
     console.log(`  ${kind.padEnd(9)} ${pct.toFixed(2).padStart(6)}%  (${covered}/${total})${min === undefined ? '' : `  threshold ${min}%${ok ? '' : '  ✖ BELOW'}`}`);
+  }
+  if (report || gates.length) {
+    const rows = folderTotals(files);
+    if (report) {
+      fs.mkdirSync(path.dirname(report) || '.', { recursive: true });
+      fs.writeFileSync(`${report}.md`, folderReport(rows));
+      fs.writeFileSync(`${report}.json`, JSON.stringify(rows, null, 2) + '\n');
+      console.log(`coverage per folder: ${report}.md, ${report}.json (${rows.length} folders)`);
+    }
+    for (const gate of folderGates(rows, gates)) {
+      if (!gate.ok) failed = true;
+      console.log(`  ${gate.folder}: lines ${gate.pct.toFixed(2)}% over ${gate.files} file(s)  threshold ${gate.min}%${gate.ok ? '' : gate.files ? '  ✖ BELOW' : '  ✖ NO FILES'}`);
+      // on CI also a check annotation, so the figure is on the pull request without opening the log or the artifact
+      if (process.env.GITHUB_ACTIONS === 'true') console.log(`::${gate.ok ? 'notice' : 'error'} title=Coverage per folder (D-40)::${gate.folder} lines ${gate.pct.toFixed(2)}% over ${gate.files} file(s), threshold ${gate.min}%`);
+    }
   }
   return failed ? 1 : 0;
 }

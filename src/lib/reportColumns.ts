@@ -107,6 +107,8 @@ export function computeReportColumns(
   transactions: Transaction[],
   periods: ReportPeriod[],
   previousPeriods: ReportPeriod[] = [],
+  /** the books' currency, so an entry in another currency with no stored home amount converts at the books' decimals */
+  homeCurrency?: string,
 ): ReportColumn[] {
   const compute = (period: ReportPeriod) =>
     kind === "pl"
@@ -115,8 +117,9 @@ export function computeReportColumns(
           transactions,
           period.startDate,
           period.endDate,
+          homeCurrency,
         )
-      : computeBalanceSheet(accounts, transactions, period.endDate);
+      : computeBalanceSheet(accounts, transactions, period.endDate, undefined, homeCurrency);
   return periods.map((period, index) => {
     const previousPeriod = previousPeriods[index];
     return {

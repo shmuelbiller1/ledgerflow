@@ -18,7 +18,11 @@ const FILES = [
   '../components/reporting/stockMovementText.ts',
   '../components/reporting/certificateFieldText.ts',
   '../components/ledger/ProfitAndLossView.tsx',
+  // D-53: the trend chart the P&L opens
+  '../components/ledger/ProfitAndLossTrend.tsx',
   '../components/ledger/BalanceSheetView.tsx',
+  // D-54: the composition chart the balance sheet opens
+  '../components/ledger/BalanceSheetComposition.tsx',
   // R-7: "why did this change?" — the panel both statements show
   '../components/reporting/StatementChangePanel.tsx',
   '../components/reporting/YearEndPackView.tsx',

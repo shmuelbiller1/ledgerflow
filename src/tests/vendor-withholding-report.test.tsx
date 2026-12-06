@@ -13,6 +13,9 @@ import {useAuthStore} from '../stores/useAuthStore';
 import {getSupabase} from '../lib/db/client';
 import type {Payment} from '../types';
 
+// D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
+globalThis.ResizeObserver = window.ResizeObserver;
+
 const realFetch=globalThis.fetch;
 const payment=(id:string,extra:Partial<Payment>={}):Payment=>({id,uid:'test-user',workspaceId:'component-workspace',direction:'made',contactId:'ספק-א',contactName:'ספק Old',date:'2024-02-29',amountCents:10000,currency:'USD',exchangeRate:1,method:'bank_transfer',depositAccountId:'bank',allocations:[],unappliedCents:0,status:'posted',createdAt:'2024-02-29T12:00:00Z',...extra});
 const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});

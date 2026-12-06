@@ -55,17 +55,20 @@ export function expandGlob(importerPath, globPattern) {
     .filter(f => fs.existsSync(f) && fs.statSync(f).isFile());
 }
 
+/** The hand-run script folders besides scripts/ itself (D-31: the model evaluation lives in scripts/eval/). */
+const SCRIPT_DIRS = ['scripts', 'scripts/eval'];
+
 /** The app's entry points: the screens' root, the server, the view registry and the hand-run scripts. */
 export function entryPoints(rootDir) {
-  const scriptsDir = path.resolve(rootDir, 'scripts');
   return [
     path.resolve(rootDir, 'src/main.tsx'),
     path.resolve(rootDir, 'src/App.tsx'),
     path.resolve(rootDir, 'server.ts'),
     path.resolve(rootDir, 'src/config/registry.tsx'),
-    ...(fs.existsSync(scriptsDir)
-      ? fs.readdirSync(scriptsDir).filter(f => f.endsWith('.ts')).map(f => path.resolve(scriptsDir, f))
-      : []),
+    ...SCRIPT_DIRS.flatMap(dir => {
+      const scriptsDir = path.resolve(rootDir, dir);
+      return fs.existsSync(scriptsDir) ? fs.readdirSync(scriptsDir).filter(f => f.endsWith('.ts')).map(f => path.resolve(scriptsDir, f)) : [];
+    }),
   ].filter(f => fs.existsSync(f));
 }
 

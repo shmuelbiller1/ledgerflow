@@ -3,7 +3,9 @@
 @import "./components/reporting/reportPack/reportPack.css";
 
 /* dark: classes follow the app's theme (App.tsx puts .dark or .light on <html>), not the OS setting */
-@custom-variant dark (&:where(.dark, .dark *));
+/* dark: applies inside .dark, except inside a .light placed within it (only the /dev/components gallery nests
+   them: the app puts a single theme class on <html>), so the nearer theme wins */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
 
 @theme {
   --color-ledger-bg: #fafafa;
@@ -74,13 +76,19 @@
 }
 
 @layer base {
-  :root {
+  /* .dark too, so a .dark placed inside .light (the component gallery) gets the dark colours back */
+  :root, .dark {
     --ink: #0A1920; --surface: #0F242D; --panel: #122A33; --elevated: #173741;
     --line: #20414B; --grid: rgba(120, 170, 175, 0.06);
     --text: #DEE8E6; --muted: #87A0A2; --faint: #7E989B;
     --brass: #D6A852; --brass-soft: rgba(214, 168, 82, 0.14); --brass-line: rgba(214, 168, 82, 0.4);
     --pos: #49B67F; --neg: #DE6E52;
     --w-personal: #6488AC; --w-charity: #63977B; --w-book: #9E7EBA; --w-estate: #BE7392;
+    /* D-52: chart palette (src/lib/chartPalette.ts); each ≥ 3:1 on --panel and --elevated (chart-palette.test.ts) */
+    --chart-1: #6FA8DC; --chart-2: #E6A23C; --chart-3: #5CC08F; --chart-4: #E57A62;
+    --chart-5: #B392D9; --chart-6: #4FC3C8; --chart-7: #E38AB5; --chart-8: #C9B458;
+    --chart-pos: #5CC08F; --chart-neg: #E57A62; --chart-on: #0A1920;
+    --chart-axis: #87A0A2; --chart-gridline: rgba(135, 160, 162, 0.22);
     color-scheme: dark;
   }
   .light {
@@ -90,6 +98,10 @@
     --brass: #7A550E; --brass-soft: rgba(122, 85, 14, 0.10); --brass-line: rgba(122, 85, 14, 0.35);
     --pos: #17754A; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --w-personal: #4E6E92; --w-charity: #3F7C5E; --w-book: #7E5DA0; --w-estate: #A5537A;
+    --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;
+    --chart-5: #7650A8; --chart-6: #11797E; --chart-7: #B0447A; --chart-8: #7D6B12;
+    --chart-pos: #1F7F52; --chart-neg: #B8432B; --chart-on: #FFFFFF;
+    --chart-axis: #4D6564; --chart-gridline: rgba(77, 101, 100, 0.22);
     color-scheme: light;
   }
 
@@ -263,6 +275,11 @@
     --line: #BFC8C6; --grid: transparent;
     --text: #0E2229; --muted: #3F5655; --faint: #4F6469;
     --brass: #7A550E; --pos: #0E2229; --neg: #0E2229;
+    /* D-52: charts print in the light palette (the dark one is pale on paper) */
+    --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;
+    --chart-5: #7650A8; --chart-6: #11797E; --chart-7: #B0447A; --chart-8: #7D6B12;
+    --chart-pos: #1F7F52; --chart-neg: #B8432B; --chart-on: #FFFFFF;
+    --chart-axis: #3F5655; --chart-gridline: rgba(63, 86, 85, 0.25);
     color-scheme: light;
   }
   body { background: #FFFFFF !important; background-image: none !important; color: #0E2229 !important; }

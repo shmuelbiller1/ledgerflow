@@ -364,6 +364,21 @@ jobs:
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
+      # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
+      - name: Coverage per folder (summary)
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the coverage per folder
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-per-folder
+          path: |
+            coverage/folders.md
+            coverage/folders.json
+          retention-days: 30
+
   # SonarQube Cloud uses GitHub-connected Automatic Analysis for source-code findings.
   # Do not add a SonarScanner job while Automatic Analysis is enabled: they conflict.
   # The required local LCOV accounting coverage gate above remains unchanged.
@@ -405,6 +420,9 @@ jobs:
           HUSKY: 0
       - name: Build production client and server
         run: npm run build
+        env:
+          # D-62: also write dist/.vite/manifest.json for the per-route bundle report below
+          LF_ROUTE_MANIFEST: '1'
       - name: Confirm deployable artifacts exist and pass bundle invariants
         run: |
           test -s dist/index.html
@@ -426,6 +444,9 @@ jobs:
       # a stopwatch: see the script header for exactly what is measured.
       - name: Performance budgets (built bundle)
         run: node scripts/check-perf-budgets.mjs --require-dist
+      # D-62: what opening each screen first downloads on top of the first load, as a table in the job summary
+      - name: Bundle size per route (D-62)
+        run: node scripts/route-bundle-report.mjs --markdown --top 30 >> "$GITHUB_STEP_SUMMARY"
 
   # The whole unit suite again in a time zone ahead of and one behind UTC, in parallel with the
   # job above (run one after the other they took the job past its time limit).
