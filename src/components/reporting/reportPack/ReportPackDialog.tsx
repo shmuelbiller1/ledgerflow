@@ -120,7 +120,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
           if (!section.rows.length) {
             const refusal = section.warnings.length
               ? fill(reportText('r.pack.err-no-rows-warn', '{name} has no rows for this period: {warning} Deselect it or choose another period before printing.'), { name: kindName(kind), warning: section.warnings[0] })
-              : fill(reportText('r.pack.err-no-rows', '{name} has no rows for this period Deselect it or choose another period before printing.'), { name: kindName(kind) });
+              : fill(reportText('r.pack.err-no-rows', '{name} has no rows for this period. Deselect it or choose another period before printing.'), { name: kindName(kind) });
             // C-51: the reader's language decides the words, not the message text — the refusal is
             // marked instead of recognised by its English wording, so Hebrew keeps the same path.
             const noRows = new Error(refusal) as Error & { packNoRows?: boolean };

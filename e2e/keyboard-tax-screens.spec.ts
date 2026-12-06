@@ -54,6 +54,9 @@ async function walkTabOrder(page: Page, scope: string, minStops: number): Promis
       break;
     }
     if (nextIndex === startIndex) {
+      // A genuine wrap leaves a different stop to come back to the first. Same-control means
+      // focus never moved — a trapped control failing the walk, not the end of the order.
+      expect(currentIndex, 'focus must leave the stop before the order can wrap').not.toBe(startIndex);
       ended = 'wrap';
       break;
     }
