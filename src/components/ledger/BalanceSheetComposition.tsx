@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import type { ChartAccount } from '../../types';
 import type { ServerBalanceSheetData } from '../../hooks/useFinancialReporting';
-import { balanceSheetComposition, drawableGroups, EQUITY_GROUP, OTHER_ASSETS, OTHER_LIABILITIES, PROFIT_TO_DATE, type CompositionGroup } from '../../lib/balanceSheetComposition';
+import { balanceSheetComposition, drawableGroups, EQUITY_GROUP, NOT_APPLIED, OTHER_ASSETS, OTHER_LIABILITIES, PROFIT_TO_DATE, type CompositionGroup } from '../../lib/balanceSheetComposition';
 import { chartColor } from '../../lib/chartPalette';
 import { formatCurrency } from '../../lib/utils';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
@@ -25,6 +25,7 @@ function categoryLabel(reportText: ReturnType<typeof useReportText>, category: s
     case OTHER_LIABILITIES: return reportText('r.bs-cat-other-liabilities', 'Other liabilities');
     case EQUITY_GROUP: return reportText('r.bs-cat-equity', 'Equity');
     case PROFIT_TO_DATE: return reportText('r.bs-cat-profit-to-date', 'Profit to date');
+    case NOT_APPLIED: return reportText('r.bs-cat-not-applied', 'Paid, not yet applied to an invoice or bill');
     default: return category;
   }
 }

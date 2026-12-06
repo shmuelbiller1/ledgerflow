@@ -20,7 +20,7 @@ import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { balanceSheetComposition, drawableGroups, EQUITY_GROUP, OTHER_ASSETS, PROFIT_TO_DATE } from '../lib/balanceSheetComposition';
+import { balanceSheetComposition, drawableGroups, EQUITY_GROUP, NOT_APPLIED, OTHER_ASSETS, PROFIT_TO_DATE } from '../lib/balanceSheetComposition';
 import BalanceSheetComposition from '../components/ledger/BalanceSheetComposition';
 import type { ServerBalanceSheetData } from '../hooks/useFinancialReporting';
 import { makeChartAccount } from './fixtures';
@@ -82,6 +82,21 @@ describe('D-54 the groups add back to the statement', () => {
     const c = balanceSheetComposition({ ...usBooks, assets: { bankA: 0, ghost: 500, bad: Number.NaN }, liabilities: {}, equity: {}, netIncome: 0 }, usAccounts);
     assert.deepEqual(shape(c.assets), [[OTHER_ASSETS, 500, 1]]);
     assert.deepEqual(c.claims, []);
+  });
+
+  // Codex on #1170. Cash-basis JPY books: Cash ¥500,000 = Payables ¥100,000 + paid, not yet applied ¥20,000
+  // + Capital ¥300,000 + profit ¥80,000. The server adds the unapplied payments to the claims total but not to the
+  // liability accounts, so the chart must add them as their own group to come back to ¥500,000.
+  test('cash basis: payments not yet applied are their own claims group, so the side adds back to the total', () => {
+    const cashBooks: ServerBalanceSheetData = {
+      assets: { bank: 500000 }, liabilities: { ap: 100000 }, equity: { capital: 300000 }, notApplied: 20000,
+      totalAssets: 500000, totalLiabilities: 120000, totalEquity: 300000, netIncome: 80000, totalClaims: 500000, isBalanced: true,
+    };
+    const c = balanceSheetComposition(cashBooks, kwAccounts);
+    assert.deepEqual(shape(c.claims), [['Payables', 100000, 1], [NOT_APPLIED, 20000, 0], [EQUITY_GROUP, 300000, 1], [PROFIT_TO_DATE, 80000, 0]]);
+    assert.equal(c.claimsTotal, cashBooks.totalClaims);
+    assert.equal(c.assetsTotal, cashBooks.totalAssets);
+    assert.equal(balanceSheetComposition({ ...cashBooks, notApplied: 0 }, kwAccounts).claims.some(group => group.category === NOT_APPLIED), false, 'none when nothing is unapplied');
   });
 });
 

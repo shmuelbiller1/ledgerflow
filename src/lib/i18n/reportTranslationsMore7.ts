@@ -72,6 +72,7 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.bs-cat-other-liabilities', en: 'Other liabilities', he: 'התחייבויות אחרות' },
   { key: 'r.bs-cat-equity', en: 'Equity', he: 'הון עצמי' },
   { key: 'r.bs-cat-profit-to-date', en: 'Profit to date', he: 'רווח עד היום' },
+  { key: 'r.bs-cat-not-applied', en: 'Paid, not yet applied to an invoice or bill', he: 'שולם, טרם הותאם לחשבונית' },
   // D-56: the label breakdown chart on Profit by label (LabelProfitReportView.tsx)
   { key: 'r.label-breakdown-title', en: 'Net income by {label}', he: 'רווח נקי לפי {label}' },
   { key: 'r.label-breakdown-without', en: 'Without a value', he: 'ללא ערך' },
