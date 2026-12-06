@@ -1,7 +1,7 @@
-import type { AccountType, TopologyNode } from "../types";
+import type { TopologyNode } from "../types";
 import type { BusinessTemplate } from "./businessTemplates";
 
-type AcctTuple = [code: string, name: string, type: AccountType, category: string];
+type AcctTuple = [code: string, name: string, type: BusinessTemplate["accounts"][number]["type"], category: string];
 type NodeTuple = [id: string, type: TopologyNode["type"], label: string, x: number, y: number, category: string | null, formula: string | null, color: string | null, valueCents: number];
 type LinkTuple = [id: string, source: string, target: string, weight: number];
 

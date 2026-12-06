@@ -581,7 +581,7 @@ and a line in `e2e/view-registry-coverage.spec.ts`.
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [ ] **E-50 Receipt e-mail inbox parser: PDF/image attachments to draft bills (staging)**
-- [ ] **E-51 Attachment OCR text search across documents**
+- [x] **E-51 Attachment OCR text search across documents** **(AI #4, 6 Dec):** `extractEmbeddedDocumentText`, `buildScannedOcrText`, `documentSearchableText`, `documentOcrMatchSnippet`, and `applyDocumentFilters` in `src/lib/documentLibrary.ts` index persisted `metadata.ocrText` plus embedded UTF-8 text and PDF text literals (`Tj`/`TJ`) across English & Hebrew (niqqud/gershayim-folded), wired into `src/components/forensics/Vault.tsx` (persisting `metadata.ocrText` on OCR scan and surfacing matching `OCR match:` snippets on document cards), covered by `src/tests/e51-attachment-ocr-search.test.tsx`.
 
 
 ### Testing grade-up for AI #5 (Claude, 13 Oct)

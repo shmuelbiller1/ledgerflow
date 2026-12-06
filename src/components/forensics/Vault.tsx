@@ -28,8 +28,8 @@ import { toast } from 'sonner';
 import { aiService } from '../../services/aiService';
 import { useTimeout } from '../../hooks/useTimeout';
 import {
-  applyDocumentFilters, documentCounts, documentMonths, documentOwnerLabel, documentFileType,
-  DOCUMENT_LINK_KINDS, type DocumentFileType, type DocumentLinkKind,
+  applyDocumentFilters, buildScannedOcrText, documentCounts, documentMonths, documentOcrMatchSnippet,
+  documentOwnerLabel, documentFileType, DOCUMENT_LINK_KINDS, type DocumentFileType, type DocumentLinkKind,
 } from '../../lib/documentLibrary';
 import { buildBalancedReceiptTransaction, validateReceiptPayload } from '../../lib/receiptIngestion';
 
@@ -208,6 +208,13 @@ export default function Vault() {
       if (!sameBooks()) { toast.dismiss(toastId); return; }
       if (draft && (draft.totalAmountCents !== undefined || draft.status === 'draft')) {
         setExtractedData({ ...draft, confidence: draft.confidence ?? 0 });
+        const ocrText = buildScannedOcrText(draft);
+        if (ocrText) {
+          const nextMeta = { ...(selectedDoc.metadata || {}), ocrText };
+          setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, metadata: nextMeta } : d));
+          setSelectedDoc(prev => (prev?.id === selectedDoc.id ? { ...prev, metadata: nextMeta } : prev));
+          inBackground(saveDocument(workspaceId || selectedDoc.workspaceId, { id: selectedDoc.id, metadata: nextMeta }).catch(() => {}));
+        }
         const unclear = draft.needsReview ?? [];
         if (unclear.length) toast.warning(`Draft ready. Check before recording: ${unclear.join(', ')}`, { id: toastId });
         else toast.success('Document analysis complete', { id: toastId });
@@ -389,7 +396,7 @@ export default function Vault() {
             aria-label="Search documents by name, tag, or checksum"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search documents by name, tag, or checksum..."
+            placeholder="Search documents by name, tag, OCR text, or checksum..."
             className="w-full pl-16 pr-6 h-12 bg-transparent border-none focus:ring-0 text-sm font-bold placeholder:opacity-30"
           />
         </div>
@@ -493,6 +500,11 @@ export default function Vault() {
                 <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || 'Not attached to a record yet'}>
                   {documentOwnerLabel(docItem) ? `Belongs to ${documentOwnerLabel(docItem)}` : 'Not attached to a record yet'}
                 </p>
+                {searchTerm.trim() && documentOcrMatchSnippet(docItem, searchTerm) && (
+                  <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-emerald-600 line-clamp-2">
+                    OCR match: {documentOcrMatchSnippet(docItem, searchTerm)}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2 mt-auto">

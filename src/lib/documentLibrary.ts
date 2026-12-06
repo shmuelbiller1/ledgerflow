@@ -33,14 +33,126 @@ export type DocumentLinkKind = typeof DOCUMENT_LINK_KINDS[number];
 export interface DocumentLike {
   id: string;
   name?: string;
+  fileUrl?: string;
   mimeType?: string;
   sizeBytes?: number;
   createdAt?: string;
   tags?: string[];
+  notes?: string;
+  description?: string;
+  metadata?: Record<string, unknown>;
   linkedCollection?: string;
   linkedId?: string;
   linkedLabel?: string;
   linkedTransactionId?: string;
+}
+
+const foldSearch = (value: string): string =>
+  value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u0591-\u05C7]/g, '')
+    .replace(/["'`׳״]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function decodeBase64Bytes(b64: string): Uint8Array | null {
+  try {
+    const clean = b64.replace(/\s+/g, '');
+    if (clean.length > 1_400_000) return null;
+    if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(clean, 'base64'));
+    const bin = atob(clean);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * E-51: Extracts embedded UTF-8 text from safe data-URL documents (text/csv/json/xml and
+ * uncompressed PDF text literals `(...) Tj` / `[...] TJ`) so attached documents are searchable
+ * across the workspace alongside persisted OCR text.
+ */
+export function extractEmbeddedDocumentText(fileUrl?: string, mimeType?: string): string {
+  const url = String(fileUrl || '');
+  const m = url.match(/^data:([^;,]+)(?:;charset=[^;,]+)?;base64,(.+)$/i);
+  if (!m) return '';
+  const mime = String(mimeType || m[1] || '').toLowerCase().split(';')[0].trim();
+  const bytes = decodeBase64Bytes(m[2]);
+  if (!bytes || !bytes.length) return '';
+  if (mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml') {
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes).slice(0, 20_000).trim();
+  }
+  if (mime === 'application/pdf') {
+    const raw = new TextDecoder('latin1').decode(bytes);
+    const parts: string[] = [];
+    const unescapePdf = (s: string) => s.replace(/\\([()\\])/g, '$1').replace(/\\n/g, ' ');
+    for (const tj of raw.matchAll(/\((?:\\.|[^\\()]){1,400}\)\s*Tj/g)) {
+      const inner = tj[0].slice(1, tj[0].lastIndexOf(')'));
+      const text = unescapePdf(inner).trim();
+      if (text) parts.push(text);
+    }
+    for (const arr of raw.matchAll(/\[((?:\\.|[^\]]){1,1200})\]\s*TJ/g)) {
+      const seg = [...arr[1].matchAll(/\((?:\\.|[^\\()]){1,400}\)/g)]
+        .map(x => unescapePdf(x[0].slice(1, -1)))
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (seg) parts.push(seg);
+    }
+    return parts.join(' ').slice(0, 20_000).trim();
+  }
+  return '';
+}
+
+/** Builds a persisted searchable OCR string from a scanned receipt/invoice draft. */
+export function buildScannedOcrText(scan: {
+  vendorName?: string | null;
+  merchant?: string | null;
+  documentNumber?: string | null;
+  date?: string | null;
+  currency?: string | null;
+  totalAmountCents?: number | null;
+  description?: string | null;
+  lines?: Array<{ description?: string | null; amountCents?: number | null }> | null;
+}): string {
+  const parts: string[] = [];
+  for (const v of [scan.vendorName, scan.merchant, scan.documentNumber, scan.date, scan.currency, scan.description]) {
+    if (v && String(v).trim()) parts.push(String(v).trim());
+  }
+  if (typeof scan.totalAmountCents === 'number' && Number.isFinite(scan.totalAmountCents)) {
+    parts.push((scan.totalAmountCents / 100).toFixed(2));
+  }
+  for (const line of scan.lines || []) {
+    if (line?.description && String(line.description).trim()) parts.push(String(line.description).trim());
+  }
+  return [...new Set(parts)].join(' · ');
+}
+
+/** E-51: Full OCR + attachment text indexed for a document row. */
+export function documentSearchableText(doc: DocumentLike): string {
+  const metaOcr = typeof doc.metadata?.ocrText === 'string' ? doc.metadata.ocrText : '';
+  const embedded = extractEmbeddedDocumentText(doc.fileUrl, doc.mimeType);
+  return [metaOcr, doc.notes, doc.description, embedded]
+    .map(v => String(v || '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** E-51: Returns a short context snippet when `query` matches inside a document's OCR/attachment text. */
+export function documentOcrMatchSnippet(doc: DocumentLike, query: string): string | null {
+  const needle = foldSearch(String(query || ''));
+  if (!needle) return null;
+  const full = documentSearchableText(doc).replace(/\s+/g, ' ').trim();
+  if (!full) return null;
+  const folded = foldSearch(full);
+  const idx = folded.indexOf(needle);
+  if (idx < 0) return null;
+  const start = Math.max(0, idx - 24);
+  const end = Math.min(full.length, idx + needle.length + 48);
+  return `${start > 0 ? '…' : ''}${full.slice(start, end).trim()}${end < full.length ? '…' : ''}`;
 }
 
 /** What a file is, from its MIME type (a data address is never needed for this). */
@@ -107,7 +219,7 @@ export function applyDocumentFilters<T extends DocumentLike>(
   documents: readonly T[],
   filters: DocumentFilters = {},
 ): DocumentListResult<T> {
-  const search = String(filters.search || '').trim().toLowerCase();
+  const search = foldSearch(String(filters.search || ''));
   const fileType = filters.fileType || 'all';
   const linkedTo = filters.linkedTo || 'all';
   const month = filters.month || 'all';
@@ -122,7 +234,9 @@ export function applyDocumentFilters<T extends DocumentLike>(
     const docMonth = documentMonth(doc);
     if (month !== 'all' && docMonth !== null && docMonth !== month) return false;
     if (search) {
-      const haystack = [doc.name, documentOwnerLabel(doc), ...(doc.tags || [])].join(' ').toLowerCase();
+      const haystack = foldSearch(
+        [doc.name, documentOwnerLabel(doc), ...(doc.tags || []), documentSearchableText(doc)].join(' '),
+      );
       if (!haystack.includes(search)) return false;
     }
     return true;

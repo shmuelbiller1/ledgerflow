@@ -22,10 +22,10 @@ import { makeChartAccount } from './fixtures';
 import type { InventoryItem } from '../types';
 
 const items: InventoryItem[] = [
-  { id: 'itm-pack', uid: 'u', workspaceId: 'component-workspace', name: 'Sparkling Water Case', sku: 'SW-12', quantityAtHand: 20, unitCostCents: 900, unitPriceCents: 1850, measurementUnit: 'pack', unitsPerPackage: 12 },
-  { id: 'itm-kg', uid: 'u', workspaceId: 'component-workspace', name: 'Matcha Powder', sku: 'MP-KG', quantityAtHand: 50, unitCostCents: 800, unitPriceCents: 1240, measurementUnit: 'kg' },
-  { id: 'itm-day', uid: 'u', workspaceId: 'component-workspace', name: 'Advisory Retainer', sku: 'ADV-DAY', itemType: 'service', quantityAtHand: 0, unitCostCents: 0, unitPriceCents: 40_200, measurementUnit: 'day' },
-  { id: 'itm-each', uid: 'u', workspaceId: 'component-workspace', name: 'Desk Lamp', sku: 'DL-1', quantityAtHand: 8, unitCostCents: 1500, unitPriceCents: 3200, measurementUnit: 'each' },
+  { id: 'itm-pack', uid: 'u', workspaceId: 'component-workspace', name: 'Sparkling Water Case', sku: 'SW-12', quantityAtHand: 20, unitCostCents: 900, unitPriceCents: 1850, reorderPoint: 0, createdAt: '2026-01-01', measurementUnit: 'pack', unitsPerPackage: 12 },
+  { id: 'itm-kg', uid: 'u', workspaceId: 'component-workspace', name: 'Matcha Powder', sku: 'MP-KG', quantityAtHand: 50, unitCostCents: 800, unitPriceCents: 1240, reorderPoint: 0, createdAt: '2026-01-01', measurementUnit: 'kg' },
+  { id: 'itm-day', uid: 'u', workspaceId: 'component-workspace', name: 'Advisory Retainer', sku: 'ADV-DAY', itemType: 'service', quantityAtHand: 0, unitCostCents: 0, unitPriceCents: 40_200, reorderPoint: 0, createdAt: '2026-01-01', measurementUnit: 'day' },
+  { id: 'itm-each', uid: 'u', workspaceId: 'component-workspace', name: 'Desk Lamp', sku: 'DL-1', quantityAtHand: 8, unitCostCents: 1500, unitPriceCents: 3200, reorderPoint: 0, createdAt: '2026-01-01', measurementUnit: 'each' },
 ];
 
 const salesAccount = makeChartAccount({ id: 'acc-sales', code: '4000', name: 'Sales', type: 'revenue' });
@@ -133,7 +133,7 @@ describe('A-32 / M-13: invoice, bill, and quote line unit notes across USD, JPY,
     // KWD quote line (3 decimals): service item "Advisory Retainer" (unlinked itemId, matched by description), 2.5 days @ KWD 40.200 = KWD 100.500 (100,500 fils)
     function QuoteHarness() {
       const [lines, setLines] = useState([
-        { id: 'q1', description: 'Advisory Retainer', quantity: 2.5, quantityText: '2.5', rateCents: 40_200, priceText: '40.200', amountCents: 100_500 },
+        { id: 'q1', description: 'Advisory Retainer', quantity: 2.5, quantityText: '2.5', rateCents: 40_200, priceText: '40.200', amountCents: 100_500, accountId: 'acc-sales' },
       ]);
       return <EstimateLinesEditor lines={lines} onChange={setLines} currency="KWD" />;
     }

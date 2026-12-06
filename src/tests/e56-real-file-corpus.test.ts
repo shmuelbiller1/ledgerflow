@@ -18,6 +18,33 @@ import { readXeroDocumentsCsv, type XeroDateOrder, type XeroDocumentKind } from 
 import { parseReceiptOCR } from '../lib/algorithms/receipt-capture';
 import { draftFromReply } from '../server/services/receiptOcr';
 
+interface CorpusExpected {
+  dateOrder?: string;
+  shape?: string;
+  lines?: unknown[];
+  errorPattern?: string;
+  format?: string;
+  records?: unknown[];
+  items?: unknown[];
+  accounts?: unknown[];
+  contacts?: unknown[];
+  accountCodes?: string[];
+  documents?: unknown[];
+  skippedCount?: number;
+  merchant?: string;
+  dateStr?: string;
+  totalCents?: number;
+  taxCents?: number;
+  vatNumber?: string;
+  vatRatePercent?: number;
+  currency?: string;
+  vendorName?: string;
+  date?: string;
+  totalMinor?: number;
+  taxMinor?: number;
+  needsReview?: string[];
+}
+
 interface CorpusManifestEntry {
   id: string;
   file: string;
@@ -27,7 +54,7 @@ interface CorpusManifestEntry {
   docKind?: XeroDocumentKind;
   language?: string;
   sha256: string;
-  expected: Record<string, any>;
+  expected: CorpusExpected;
 }
 
 interface CorpusManifest {
@@ -86,7 +113,7 @@ describe('E-56: 30-file anonymised real-shaped corpus', () => {
     for (const entry of manifest.files.filter(f => f.category === 'israeli-bank-csv-refusal')) {
       assert.throws(
         () => readIsraeliBankCsv(readText(entry.file), entry.expected.dateOrder as IsraeliBankDateOrder),
-        new RegExp(entry.expected.errorPattern),
+        new RegExp(entry.expected.errorPattern ?? ''),
         entry.file,
       );
     }
@@ -100,7 +127,7 @@ describe('E-56: 30-file anonymised real-shaped corpus', () => {
     for (const entry of manifest.files.filter(f => f.category === 'ofx-refusal')) {
       assert.throws(
         () => parseOFXStatement(readText(entry.file), entry.currency),
-        new RegExp(entry.expected.errorPattern),
+        new RegExp(entry.expected.errorPattern ?? ''),
         entry.file,
       );
     }
@@ -165,7 +192,7 @@ describe('E-56: 30-file anonymised real-shaped corpus', () => {
         kind: entry.docKind!,
         dateOrder: entry.expected.dateOrder as XeroDateOrder,
         currency: entry.currency,
-        accountCodes: entry.expected.accountCodes,
+        accountCodes: entry.expected.accountCodes ?? [],
       });
       assert.equal(result.skipped.length, entry.expected.skippedCount, entry.file);
       assert.deepEqual(
