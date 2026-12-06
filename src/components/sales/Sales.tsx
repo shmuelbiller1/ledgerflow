@@ -6,7 +6,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
-import { parseLocalDate, cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { parseLocalDate, cn, formatCurrency } from '../../lib/utils';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { csvMoney, csvMoneyIn } from '../../lib/csvExport';
@@ -41,11 +41,11 @@ import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
-import { calculateNextOccurrence } from '../../lib/recurringEngine';
 import CustomerRecordPage from './CustomerRecordPage';
 import InvoiceRecordPage from './InvoiceRecordPage';
 import { showSavedToast } from '../common/NextStepToast';
@@ -88,6 +88,7 @@ export default function Sales() {
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
   const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
+  const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity);
   const canEditContacts = useCurrentRole() !== 'viewer';
 
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
@@ -208,36 +209,6 @@ export default function Sales() {
     }
   }, [currentWorkspaceId, openPaymentForInvoice]);
 
-  /** The recurring-schedule row a recurring invoice creates after the invoice itself is saved. */
-  const registerRecurringInvoice = useCallback(async (inv: Invoice) => {
-    const startDateStr = inv.date || getLocalDateISO();
-    const anchorDay = Number(startDateStr.split('-')[2]) || 1;
-    const nextOcc = calculateNextOccurrence(startDateStr, inv.recurringInterval || 'monthly', anchorDay);
-    const {
-      id: _id, number: _number, status: _status, date: _date, dueDate, amountPaidCents: _paid, depositCents: _deposit,
-      paymentToken: _token, metadata: _metadata, type: _type, recurringInterval: _interval, createdAt: _created,
-      updatedAt: _updated, ...invoiceFields
-    } = inv;
-    const dueDays = dueDate && startDateStr ? Math.max(0, Math.round((Date.parse(`${String(dueDate).slice(0, 10)}T00:00:00Z`) - Date.parse(`${startDateStr.slice(0, 10)}T00:00:00Z`)) / 86400000)) : 30;
-    await addEntity('recurring', {
-      description: `Recurring Invoice: ${inv.customerName || 'Customer'} - ${inv.number || 'Standard'}`,
-      amountCents: inv.amountCents || 0,
-      frequency: inv.recurringInterval || 'monthly',
-      nextOccurrence: nextOcc,
-      anchorDay,
-      isActive: true,
-      status: 'active',
-      type: 'invoice',
-      payee: inv.customerName || '',
-      invoiceTemplate: { ...invoiceFields, dueDays },
-      template: {
-        description: `Invoice: ${inv.customerName || 'Customer'}`,
-        amountCents: inv.amountCents || 0,
-        customerId: inv.customerId,
-        tags: ['recurring', 'invoice', ...(inv.tags || [])],
-      },
-    }, 'Recurring schedule registered');
-  }, [addEntity]);
 
   // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
   // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent

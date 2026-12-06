@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { amountStep, minorToMajor, readAmountCents } from '../../lib/utils';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 
 interface MoneyInputProps {
   /** The amount in minor units of `currency` (cents, yen units, fils). */
@@ -25,11 +26,11 @@ interface MoneyInputProps {
   ariaDescribedBy?: string;
 }
 
-/** The value as the text an amount field shows (1230 cents of USD → "12.3"; 1000 yen → "1000"). */
+/** The value as the text an amount field shows (1230 cents of USD → "12.30"; 1000 yen → "1000"). */
 function editText(value: number, currency?: string): string {
   const major = minorToMajor(value, currency);
-  // no fixed toFixed: the currency's own decimals (yen has none, dinars three)
-  return String(major);
+  // the currency's own decimals, not a fixed two: yen has none, dinars three, accounting units four
+  return major.toFixed(currencyDigits(currency));
 }
 
 /**

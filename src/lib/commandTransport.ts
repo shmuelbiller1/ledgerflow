@@ -81,7 +81,7 @@ export class ServerCommandTransport implements CommandTransport {
     if (!this.isContextCurrent(actorUid, workspaceId)) {
       throw new StaleDocumentCommandContextError();
     }
-    const operationId = ctx.operationId ?? crypto.randomUUID().replaceAll('-', '');
+    const operationId = ctx.operationId ?? crypto.randomUUID();
     let payload: unknown;
     for (let attempt = 0; ; attempt++) {
       if (!this.isContextCurrent(actorUid, workspaceId)) {

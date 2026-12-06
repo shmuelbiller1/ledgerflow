@@ -63,7 +63,7 @@ describeSaveFailures({
     assert.ok(screen.getByText('Save & Close'), 'the bill dialog stays open');
     assert.equal(value('Vendor'), 'v1');
     assert.equal(value('Description'), DRAFT_TEXT);
-    assert.equal(value(/^Amount \(/), '120');
+    assert.equal(value(/^Amount \(/), '120.00');
   },
 });
 
@@ -81,7 +81,7 @@ describeSaveFailures({
   draftKept() {
     assert.ok(screen.getByText('Save & Close'), 'the bill dialog stays open');
     assert.equal(value('Description'), DRAFT_TEXT);
-    assert.equal(value(/^Amount \(/), '55');
+    assert.equal(value(/^Amount \(/), '55.00');
     assert.equal(useLedgerStore.getState().bills.find(b => b.id === 'a-bill')?.amountCents, 4000, 'the saved bill is as it was');
   },
 });
@@ -103,9 +103,9 @@ describeSaveFailures({
   draftKept() {
     assert.equal(journalClosed, 0, 'the dialog stays open');
     assert.match(value('Account for line 1'), /Office supplies/);
-    assert.equal(value('Debit amount for line 1'), '100');
+    assert.equal(value('Debit amount for line 1'), '100.00');
     assert.match(value('Account for line 2'), /Checking/);
-    assert.equal(value('Credit amount for line 2'), '100');
+    assert.equal(value('Credit amount for line 2'), '100.00');
   },
 });
 

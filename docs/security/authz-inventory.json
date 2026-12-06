@@ -9530,6 +9530,7 @@
         "src/tests/sales-tax-holidays-view.test.tsx",
         "src/tests/sample-settings-writes.test.tsx",
         "src/tests/sandbox-review-screen.test.tsx",
+        "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
         "src/tests/serial-lot-lookup-view.test.tsx",
@@ -18277,6 +18278,7 @@
         "src/tests/sandbox-review-screen.test.tsx",
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/save-retry.test.tsx",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/sparse-fields.test.ts",
@@ -42401,7 +42403,7 @@
       "id": "outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1",
       "kind": "outbound-call-candidate",
       "source": "src/hooks/useEntityOperations.ts",
-      "line": 100,
+      "line": 122,
       "operation": "transport.execute",
       "fingerprint": "5c304b052ae18111c4077f7ea88027a3c22bcca662ff7bc77142387fefb86e5c",
       "policy": "outbound-unreviewed",
@@ -43135,6 +43137,7 @@
         "src/tests/sales-tax-holidays-view.test.tsx",
         "src/tests/sample-settings-writes.test.tsx",
         "src/tests/sandbox-review-screen.test.tsx",
+        "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
         "src/tests/serial-lot-lookup-view.test.tsx",
@@ -43207,6 +43210,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/fetchWithTimeout.ts:fetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/fetchWithTimeout.ts",
+      "line": 61,
+      "operation": "fetch",
+      "fingerprint": "83e523b661a49c885e8ebde4d38bbdc78387f335f62565c05d4221a84f00c9f1",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/fetch-with-timeout.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/runCommand.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/runCommand.ts",
@@ -43222,7 +43242,8 @@
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
-        "src/tests/run-command.test.ts"
+        "src/tests/run-command.test.ts",
+        "src/tests/save-retry.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43242,7 +43263,8 @@
         "src/tests/error-remedies-hebrew.test.tsx",
         "src/tests/flo-turn-recovery.test.ts",
         "src/tests/refusal-codes.test.ts",
-        "src/tests/run-command.test.ts"
+        "src/tests/run-command.test.ts",
+        "src/tests/save-retry.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44342,25 +44364,6 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/services/aiService.ts:fetch#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/services/aiService.ts",
-      "line": 69,
-      "operation": "fetch",
-      "fingerprint": "78a4a10f9ba8ff5b0a0b0f6934c3537510fcba6587dc2a884fbeed3b12ca1fed",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "\"/api/ai/process\"",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "relatedTests": [
-        "src/tests/bank-statement-import-ui.test.tsx",
-        "src/tests/magic-entry-lines.test.tsx",
-        "src/tests/security-s16-s18-s34-data-protection.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

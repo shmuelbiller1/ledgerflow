@@ -203,6 +203,14 @@ describe('F-8: retry on the forms', () => {
     const keys = server.saves().filter(call => call.url.includes('invoice.create')).map(call => call.headers['idempotency-key']);
     assert.ok(keys.every(k => typeof k === 'string' && k.length > 0), 'every save carries an idempotency key');
     assert.equal(new Set(keys).size, 1, `the retry reuses the original idempotency key: ${JSON.stringify(keys)}`);
+
+    // F-8: the retry replays the identical payload — the same createdAt, so the server's request-body
+    // hash matches and the committed write is replayed (a fresh timestamp would make it a 409).
+    const createdAts = server.saves()
+      .filter(call => call.url.includes('invoice.create'))
+      .map(call => (call.body as { input: { invoice: { createdAt?: string } } }).input.invoice.createdAt);
+    assert.ok(createdAts.every(c => typeof c === 'string' && c.length > 0), 'every save carries a createdAt');
+    assert.equal(new Set(createdAts).size, 1, `the retry reuses the original createdAt: ${JSON.stringify(createdAts)}`);
   });
 
   test('a bill save that never reaches the server keeps the form and retries', async () => {
@@ -223,7 +231,7 @@ describe('F-8: retry on the forms', () => {
     assert.ok(screen.getByText('Save & Close'), 'the bill dialog stays open');
     assert.equal(value('Vendor'), 'v1');
     assert.equal(value('Description'), DRAFT);
-    assert.equal(value(/^Amount \(/), '120');
+    assert.equal(value(/^Amount \(/), '120.00');
     assert.ok(document.querySelector('[data-save-retry-banner]'), 'the retry banner is shown');
 
     server.answer({ status: 200, body: { status: 'success' } });

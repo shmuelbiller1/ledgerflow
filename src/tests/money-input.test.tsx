@@ -52,11 +52,11 @@ test('F-15: dinars have three decimals', () => {
 
 test('F-15: a partial amount is not committed and the field keeps the last good value', () => {
   const { input, changes } = renderInput({ value: 1230, currency: 'USD' });
-  assert.equal(input.value, '12.3', 'the field shows the amount in major units');
+  assert.equal(input.value, '12.30', "the field shows the amount in major units, to the currency decimals");
   act(() => { fireEvent.change(input, { target: { value: '12.' } }); });
   assert.deepEqual(changes, [], 'a partial amount is not committed');
   act(() => { fireEvent.blur(input); });
-  assert.equal(input.value, '12.3', 'on leave the field falls back to the last committed value');
+  assert.equal(input.value, '12.30', 'on leave the field falls back to the last committed value');
 });
 
 test('F-15: a malformed amount is refused and marked invalid', () => {
@@ -64,7 +64,7 @@ test('F-15: a malformed amount is refused and marked invalid', () => {
   act(() => { fireEvent.change(input, { target: { value: '1.2.3' } }); });
   act(() => { fireEvent.blur(input); });
   assert.deepEqual(changes, [], 'a malformed amount is never committed');
-  assert.equal(input.value, '5');
+  assert.equal(input.value, '5.00');
   assert.equal(input.getAttribute('aria-invalid'), 'true');
 });
 
@@ -78,7 +78,7 @@ test('F-15: Enter commits a finished amount', () => {
 
 test('F-15: an external change refreshes the field', () => {
   const { rerender } = render(<MoneyInput value={100} currency="USD" onChange={() => {}} />);
-  assert.equal((screen.getByRole('textbox') as HTMLInputElement).value, '1');
+  assert.equal((screen.getByRole('textbox') as HTMLInputElement).value, '1.00');
   rerender(<MoneyInput value={2500} currency="USD" onChange={() => {}} />);
-  assert.equal((screen.getByRole('textbox') as HTMLInputElement).value, '25');
+  assert.equal((screen.getByRole('textbox') as HTMLInputElement).value, '25.00');
 });

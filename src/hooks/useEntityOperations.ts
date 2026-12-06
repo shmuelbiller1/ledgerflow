@@ -56,10 +56,14 @@ interface EntityInput {
 interface SaveAttemptIdentity {
   id: string;
   operationId: string;
+  // F-8: the createdAt of the first attempt. A retry reuses it, so the rebuilt create payload has
+  // the same body hash and the server's assertSameRequest replays the write that already committed
+  // (a fresh timestamp would make the retry a 409 instead of a replay).
+  createdAt?: string;
 }
 
 function newSaveAttemptIdentity(id: string): SaveAttemptIdentity {
-  return { id, operationId: crypto.randomUUID().replaceAll('-', '') };
+  return { id, operationId: crypto.randomUUID() };
 }
 
 interface InvoiceForEmail {
@@ -248,14 +252,18 @@ export function useEntityOperations() {
     try {
       assertCustomerHistoryServerManaged(path, data as Record<string, unknown>);
       let docId = attempt.id;
+      // F-8: a retry replays the first attempt's createdAt, so the rebuilt payload is byte-identical
+      // and the server replays the committed create instead of rejecting it as a changed request.
+      const createdAt = attempt.createdAt ?? new Date().toISOString();
       const finalData = {
         ...data,
         id: docId,
         uid: user.uid,
         workspaceId: currentWorkspaceId,
-        createdAt: new Date().toISOString(),
+        createdAt,
         ...(path === 'invoices' ? approvalStamp(data as unknown as Invoice, false) : {}),
       };
+      attempt.createdAt = createdAt;
 
       if (path === 'invoices') {
         const { document, override } = documentDataAndOverride(finalData);
@@ -354,12 +362,7 @@ export function useEntityOperations() {
       // F-8: a save that never reached the server keeps its input on the form and offers Retry.
       // The retry re-sends the same request identity, so the server deduplicates it.
       if (recordSaveFailure(error, 'create', () => addEntity(path, data, successMsg, attempt), path)) {
-        reportError(error, OperationType.CREATE, path, undefined, {
-          label: 'Retry',
-          onClick: () => {
-            void retryLastSave();
-          },
-        });
+        reportError(error, OperationType.CREATE, path, undefined);
         throw error;
       }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.CREATE, path);
@@ -512,12 +515,7 @@ export function useEntityOperations() {
     } catch (error) {
       // F-8: a save that never reached the server keeps its input on the form and offers Retry.
       if (recordSaveFailure(error, 'update', () => updateEntity(path, id, updates, successMsg, attempt), path, id)) {
-        reportError(error, OperationType.UPDATE, `${path}/${id}`, undefined, {
-          label: 'Retry',
-          onClick: () => {
-            void retryLastSave();
-          },
-        });
+        reportError(error, OperationType.UPDATE, `${path}/${id}`, undefined);
         return false;
       }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.UPDATE, `${path}/${id}`);
@@ -567,12 +565,7 @@ export function useEntityOperations() {
     } catch (error) {
       // F-8: a delete that never reached the server can be sent again from the same form.
       if (recordSaveFailure(error, 'delete', () => deleteEntity(path, id, successMsg, attempt), path, id)) {
-        reportError(error, OperationType.DELETE, `${path}/${id}`, undefined, {
-          label: 'Retry',
-          onClick: () => {
-            void retryLastSave();
-          },
-        });
+        reportError(error, OperationType.DELETE, `${path}/${id}`, undefined);
         return false;
       }
       if (!isStaleDocumentCommandContext(error)) handleFirestoreError(error, OperationType.DELETE, `${path}/${id}`);
