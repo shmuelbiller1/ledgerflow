@@ -8,10 +8,10 @@ import { markWhatsNewSeen, whatsNewFor, whatsNewSeen, type WhatsNewRelease } fro
 /**
  * Q-4: a short "What's new" card at the top of the Overview, shown once per release to each signed-in
  * person and dismissible. It sits in the page, not over it, so it never covers a control. The list is
- * `docs/whats-new.json` (English and Hebrew); the full history stays in Help → What's new.
+ * `src/content/whats-new.json` (English and Hebrew); the full history stays in Help → What's new.
  */
 export interface WhatsNewPanelProps {
-  /** for tests and previews; the app uses the list in docs/whats-new.json */
+  /** for tests and previews; the app uses the list in src/content/whats-new.json */
   releases?: readonly WhatsNewRelease[];
 }
 

@@ -1,5 +1,5 @@
 /**
- * Q-4: the What's new card — the dated list in docs/whats-new.json is valid and bilingual, the newest
+ * Q-4: the What's new card — the dated list in src/content/whats-new.json is valid and bilingual, the newest
  * release is shown once to each person, dismissing it is remembered per person, and a newer release is
  * shown again.
  */
@@ -29,8 +29,8 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); localStorage.clear(); });
 
-test('Q-4: docs/whats-new.json is newest first, dated, and has Hebrew for every English line', () => {
-  const file = JSON.parse(fs.readFileSync('docs/whats-new.json', 'utf8')) as { releases: WhatsNewRelease[] };
+test('Q-4: src/content/whats-new.json is newest first, dated, and has Hebrew for every English line', () => {
+  const file = JSON.parse(fs.readFileSync('src/content/whats-new.json', 'utf8')) as { releases: WhatsNewRelease[] };
   assert.ok(file.releases.length > 0);
   assert.deepEqual(whatsNewProblems(file.releases), []);
   assert.deepEqual(WHATS_NEW_RELEASES, file.releases, 'the app reads this very file');

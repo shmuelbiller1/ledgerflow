@@ -120,7 +120,9 @@ export default function Purchases() {
   const inboxActor = useAuthStore(s => s.user);
   const inboxGuest = useAuthStore(s => s.isGuest && !s.user);
   const inboxWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, getLocalDateISO(), inboxGuest);
+  // nobody signed in (the guest sample) sees the inbox only when something is waiting: an empty state is for approvers
+  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, getLocalDateISO(), inboxGuest)
+    && (inboxRows.length > 0 || Boolean(inboxActor?.uid));
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
       if (heldOnly && !isHeld(b)) return false;

@@ -482,6 +482,10 @@ test('P-2: an empty inbox says so; a bookkeeper sees no inbox', () => {
   cleanup();
   setComponentWorkspace('bookkeeper');
   render(<Purchases />);
+  assert.equal(screen.queryByRole('region', { name: 'Bills waiting for your approval' }), null);  cleanup();
+  // the guest sample (nobody signed in): no empty inbox on the page, only one with something waiting
+  useAuthStore.setState({ user: null, isGuest: true });
+  render(<Purchases />);
   assert.equal(screen.queryByRole('region', { name: 'Bills waiting for your approval' }), null);
 });
 

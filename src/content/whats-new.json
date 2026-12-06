@@ -1,5 +1,5 @@
 {
-  "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). Newest first. Each release has a unique id, an ISO date, and the same number of items in English and Hebrew. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
+  "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, an ISO date, and the same number of items in English and Hebrew. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
   "releases": [
     {
       "id": "2026-12-06-bill-approvals-charts",

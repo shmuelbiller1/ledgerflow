@@ -1,9 +1,9 @@
 /**
- * Q-4: the in-app "What's new" panel. The dated list lives in `docs/whats-new.json` (English and Hebrew,
+ * Q-4: the in-app "What's new" panel. The dated list lives in `src/content/whats-new.json` (English and Hebrew,
  * newest first); the panel shows the newest release once to each person and remembers, per person on this
  * device, that they dismissed it. A newer release is shown again.
  */
-import list from '../../docs/whats-new.json';
+import list from '../content/whats-new.json';
 
 export interface WhatsNewCopy { title: string; items: readonly string[] }
 export interface WhatsNewRelease { id: string; date: string; en: WhatsNewCopy; he: WhatsNewCopy }
