@@ -251,6 +251,9 @@ export default function Sales() {
     if (data.id) {
       const { id, ...updates } = data;
       res = await updateEntity('invoices', id, updates);
+      // A failed update returns false (the F-8 save-retry path keeps the form open with a Retry
+      // banner); throw so onSave does not close the modal — the same guard the create path has.
+      if (!res) throw new Error('Invoice not saved');
     } else {
       res = await addEntity('invoices', data);
       if (!res) throw new Error('Invoice not saved');
