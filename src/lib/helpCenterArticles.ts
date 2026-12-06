@@ -511,7 +511,7 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
   },
   {
     id: 'howto-15-month-end-close-reopen',
-    screenId: 'forensics',
+    screenId: 'month-end-close',
     target: { tab: 'month-end-close' },
     category: 'Controls',
     titleEn: 'Close a month with workpapers or reopen with audit reason',

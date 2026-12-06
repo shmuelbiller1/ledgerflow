@@ -6,6 +6,9 @@ interface ProbeLine {
   description: string;
   amountCents: number;
   status: 'pending' | 'matched';
+  source?: string;
+  matchedTransactionId?: string;
+  suggestion?: { ruleIds: string[]; tags: string[]; dimensions: Record<string, string> };
 }
 
 /** Mount the real screen without leaving the full app's guest seeder active behind the probe. */
@@ -63,10 +66,28 @@ test('B-3 age review groups loaded pending lines oldest first without losing sea
   for (const heading of ['Over 30 days', '7–30 days', 'Under 7 days']) {
     await expect(probe.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
-  await probe.getByRole('button', { name: /Old statement/ }).click();
-  await expect(probe.getByRole('button', { name: /Old statement/ })).toHaveAttribute('aria-pressed', 'true');
+  await probe.getByRole('button', { name: /Old statement/, pressed: false }).click();
+  await expect(probe.getByRole('button', { name: /Old statement/, pressed: true })).toHaveAttribute('aria-pressed', 'true');
   await probe.getByRole('textbox', { name: 'Search reconciliation amounts or descriptions' }).fill('Young');
   await expect(probe.locator('[data-bank-line-id]')).toHaveCount(1);
   await expect(probe.getByRole('heading', { name: 'Under 7 days', exact: true })).toBeVisible();
   await expect(probe.getByRole('heading', { name: 'Over 30 days', exact: true })).toHaveCount(0);
+});
+
+
+test('B-5 details show recorded provenance without inventing a file, and keep matched entries reachable', async ({ page }) => {
+  const probe = await mountReconciliation(page, [
+    { id: 'pending', date: '2026-11-20', description: 'Feed purchase', amountCents: -5000, status: 'pending', source: 'plaid', suggestion: { ruleIds: ['office-rule'], tags: [], dimensions: {} } },
+    { id: 'matched', date: '2026-11-19', description: 'Feed deposit', amountCents: 9000, status: 'matched', source: 'plaid', matchedTransactionId: 'deposit-1' },
+  ]);
+  await probe.getByRole('button', { name: /Feed purchase/, pressed: false }).click();
+  const pending = probe.getByRole('region', { name: 'Details of Feed purchase' });
+  await expect(pending).toContainText('Bank feed (Plaid)');
+  await expect(pending).toContainText('Import file and row: Not recorded');
+  await expect(pending).toContainText('office-rule');
+  await expect(pending).toContainText('Matched entry: None recorded');
+  await probe.getByRole('button', { name: 'Matched (1)' }).click();
+  await probe.getByRole('button', { name: /Feed deposit/ }).click();
+  const matched = probe.getByRole('region', { name: 'Details of Feed deposit' });
+  await expect(matched.getByRole('button', { name: 'deposit-1 (not in loaded entries)' })).toBeVisible();
 });
