@@ -38,6 +38,8 @@ describe('The report loading skeleton', () => {
     assert.equal(/animate-spin/.test(source), false, 'no spinner is left in the report area');
     const pack = readFileSync('src/components/reporting/reportPack/ReportPackDialog.tsx', 'utf8');
     assert.match(pack, /ReportSkeleton/, 'the slowest read in reports — preparing the pack — shows it too');
-    assert.match(pack, /role="status"[^>]*>Reading all selected reports/, 'the status text stays for screen readers');
+    // C-51 moved the pack's strings through reportText: the spoken words are still the EN fallback
+    // right there in the source, and the status role still wraps them.
+    assert.match(pack, /role="status">\{reportText\('r\.pack\.reading', 'Reading all selected reports/, 'the status text stays for screen readers');
   });
 });
