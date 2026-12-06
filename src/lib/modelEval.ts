@@ -67,7 +67,8 @@ export function runModelEval(categories: CategoryFixtureRow[], taxRows: TaxFixtu
   };
 }
 
-const pct = (value: number | null) => (value === null ? 'not reached' : `${(value * 100).toFixed(1)}%`);
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+const pct = (value: number | null) => (value === null ? 'not reached' : percent.format(value));
 const ece = (value: number | null) => (value === null ? '—' : value.toFixed(3));
 const cell = (text: string) => text.replace(/\|/g, '\\|');
 
