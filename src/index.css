@@ -3,7 +3,9 @@
 @import "./components/reporting/reportPack/reportPack.css";
 
 /* dark: classes follow the app's theme (App.tsx puts .dark or .light on <html>), not the OS setting */
-@custom-variant dark (&:where(.dark, .dark *));
+/* dark: applies inside .dark, except inside a .light placed within it (only the /dev/components gallery nests
+   them: the app puts a single theme class on <html>), so the nearer theme wins */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
 
 @theme {
   --color-ledger-bg: #fafafa;
@@ -74,7 +76,8 @@
 }
 
 @layer base {
-  :root {
+  /* .dark too, so a .dark placed inside .light (the component gallery) gets the dark colours back */
+  :root, .dark {
     --ink: #0A1920; --surface: #0F242D; --panel: #122A33; --elevated: #173741;
     --line: #20414B; --grid: rgba(120, 170, 175, 0.06);
     --text: #DEE8E6; --muted: #87A0A2; --faint: #7E989B;

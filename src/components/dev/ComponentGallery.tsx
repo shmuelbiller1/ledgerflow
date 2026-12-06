@@ -8,7 +8,7 @@
  * dark while it is open and draws the light half inside a `.light` box. The dark half carries `.dark` for
  * the Tailwind dark: variant.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FileText } from 'lucide-react';
 import { PageHeader } from '../ui/PageHeader';
 import { EmptyState } from '../ui/EmptyState';
@@ -114,13 +114,8 @@ function Pieces({ theme }: { theme: 'light' | 'dark' }) {
 }
 
 export default function ComponentGallery() {
-  // keep the page's root dark, so the dark half shows the :root colours and only the light half is overridden
-  useEffect(() => {
-    const root = document.documentElement;
-    const hadLight = root.classList.contains('light');
-    root.classList.remove('light');
-    return () => { if (hadLight) root.classList.add('light'); };
-  }, []);
+  // <html>'s theme class stays the app's. Each half carries its own class: .light and .dark both set their colours
+  // (src/index.css), and dark: styles stop at a .light inside a .dark, so the nearer one wins whatever the saved theme
   return (
     <main className="min-h-screen bg-[var(--ink)] p-4 text-[var(--text)]">
       <h1 className="mb-1 text-xl font-semibold">Shared UI pieces</h1>

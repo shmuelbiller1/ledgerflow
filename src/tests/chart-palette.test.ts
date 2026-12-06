@@ -24,7 +24,7 @@ function block(from: number, selector: RegExp): string {
 }
 const vars = (body: string) => Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
 const base = css.indexOf('@layer base');
-const dark = vars(block(base, /:root\s*\{/));
+const dark = vars(block(base, /:root, \.dark\s*\{/)); // .dark too: the gallery's dark half inside a light page
 const light = vars(block(base, /\.light\s*\{/));
 const print = vars(block(css.indexOf('Y-19'), /@media print\s*\{/));
 
