@@ -3,6 +3,7 @@ import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianG
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency } from '../../lib/utils';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
+import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 
 // Preserve the original sample and amounts: last 20 loaded records, in their existing order.
 // This is document volume, not a posted cash-flow statement.
@@ -23,11 +24,11 @@ export const D3LedgerVisualizer = ({ data }: { data: (Transaction & { category?:
     <ChartFrame key={`${uid}:${workspace}`} title="Recent Transaction Volume" rows={rows} currency={currency} series={[{key:'cents',name:'Transaction amount'}]}>
       {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={visible}>
-          <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="operation" />
-          <YAxis width={85} tickFormatter={value => formatCurrency(Number(value),currency)} />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="operation" tick={chartTick} />
+          <YAxis width={85} tick={chartTick} tickFormatter={value => formatCurrency(Number(value),currency)} />
           <Tooltip content={<ChartTooltip currency={currency} />} />
-          <Bar dataKey="cents" name="Transaction amount" fill="#6366f1" hide={hidden.has('cents')} />
-          <Line type="monotone" dataKey="cents" name="Transaction trend" stroke="#10b981" hide={hidden.has('cents')} tooltipType="none" />
+          <Bar dataKey="cents" name="Transaction amount" fill={chartColor(0)} hide={hidden.has('cents')} />
+          <Line type="monotone" dataKey="cents" name="Transaction trend" stroke={chartColor(1)} hide={hidden.has('cents')} tooltipType="none" />
         </ComposedChart>
       </ResponsiveContainer>}
     </ChartFrame>

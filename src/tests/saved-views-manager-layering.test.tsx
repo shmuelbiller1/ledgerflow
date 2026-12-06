@@ -56,7 +56,7 @@ describe('Saved Views manager: above the chrome, opaque (#274)', () => {
     // nowhere on screen, so it must not count (that is how the manager painted nothing).
     const screenTheme = (theme: string) =>
       new RegExp(`${theme.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] || '';
-    const declarations = `${screenTheme(':root')} ${screenTheme('.light')}`;
+    const declarations = `${screenTheme(':root, .dark')} ${screenTheme('.light')}`;
     assert.match(declarations, /--panel:/, 'the screen themes were found (the check is not vacuous)');
     const used = [...read('src/components/ui/SavedViewsManagerModal.tsx').matchAll(/var\(--([a-z0-9-]+)\)/g)].map(match => match[1]);
     const missing = [...new Set(used)].filter(name => !new RegExp(`--${name}:`).test(declarations));
@@ -75,7 +75,7 @@ describe('Saved Views manager: above the chrome, opaque (#274)', () => {
     // nothing and the dark ledger showed through. Every colour it paints with must exist.
     const css = read('src/index.css');
     const headerTint = surfaceOf((panel.firstElementChild as HTMLElement).className);
-    for (const theme of [':root', '.light']) {
+    for (const theme of [':root, .dark', '.light']) {
       const block = new RegExp(`${theme.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] || '';
       for (const name of [surface!, headerTint].filter(Boolean) as string[]) {
         assert.match(block, new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{3,8}|var\\(--[a-z-]+\\))`), `${theme} defines --${name}`);

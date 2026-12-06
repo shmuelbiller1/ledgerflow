@@ -54,3 +54,22 @@ that lands without a source fails CI rather than the reader. `taxRulePackProblem
 linter and adds what only the whole set can see: a duplicate id across packs and a target no pack
 defines. The script was not run against the packs by hand here beyond `npm test`; the counts it prints
 on 2026-10-13 are 579 rules checked, 0 problems.
+
+## `model-eval-<date>.md` / `.json` (D-31)
+
+`npm run eval:models` scores the Bayesian classifier (categories from bank and card lines) and `suggestTaxCode`
+(the tax code a document most likely needs) on the labelled fixtures in `scripts/eval/fixtures/` — English, Hebrew
+and mixed lines, and a tax-code history across Israel's VAT rise, a zero-rated client, an exempt lease, a US reseller
+and a client that moved abroad. The split is by date (default cutoff 2026-04-01): what is dated before the cutoff is
+what the model knows, and every later line is asked once. It reports accuracy, precision at 25/50/80/100% coverage
+(the model's most confident answers only) and the calibration error (10 bins), overall and per language or case,
+and lists every wrong or unanswered line.
+
+**Rule: no product metric about these models (an accuracy, a "% auto-categorised", a confidence claim) may be shown in
+the product, the docs or marketing without one of these dated reports behind it**, and the claim names the report.
+`src/tests/d31-model-eval.test.ts` fails when the fixtures change and the newest report was not rerun on them.
+
+```bash
+npm run eval:models                                # docs/eval/model-eval-<today>.md and .json
+npm run eval:models -- --cutoff=2026-07-01 --print # another split, printed only
+```

@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "code": COMMAND_SCHEMA_PARTS.part98,
-    "name": COMMAND_SCHEMA_PARTS.part106,
+    "code": COMMAND_SCHEMA_PARTS.part100,
+    "name": COMMAND_SCHEMA_PARTS.part108,
     "type": {
       "type": "string",
       "enum": [
@@ -16,10 +16,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "expense"
       ]
     },
-    "category": COMMAND_SCHEMA_PARTS.part61,
-    "description": COMMAND_SCHEMA_PARTS.part72,
-    "parentId": COMMAND_SCHEMA_PARTS.part143,
-    "asOfDate": COMMAND_SCHEMA_PARTS.part55
+    "category": COMMAND_SCHEMA_PARTS.part62,
+    "description": COMMAND_SCHEMA_PARTS.part73,
+    "parentId": COMMAND_SCHEMA_PARTS.part145,
+    "asOfDate": COMMAND_SCHEMA_PARTS.part56
   },
   "required": [
     "code",

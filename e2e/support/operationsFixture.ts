@@ -181,7 +181,8 @@ export async function openOperationsScreen(
       await page.locator('select').first().selectOption('all');
       break;
     case 'ReportPackDialog':
-      await page.getByRole('button', { name: 'Prepare pack' }).press('Enter');
+      // 390/light runs the harness in Hebrew (C-51): the pack's buttons speak the reader's language.
+      await page.getByRole('button', { name: /Prepare pack|הכנת ערכת הדוחות/ }).press('Enter');
       break;
     case 'AccountantExportPackView':
       await page
