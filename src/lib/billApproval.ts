@@ -1,6 +1,6 @@
 import { toBaseCents } from '../server/reports/partyReports';
 import { workspaceRole } from './periodLock';
-import { approvesInPlace } from './approvalDelegation';
+import { approvesInPlace, workspaceToday } from './approvalDelegation';
 
 /**
  * Bill approval (G-19, #893). A bill over the workspace's limit is held as 'pending' until an owner or
@@ -53,12 +53,16 @@ export function billBookCents(bill: { amountCents?: unknown; splits?: unknown; e
 
 /**
  * P-1/P-2: whether the screen offers this person the decision on a held bill — owners, accountants and
- * whoever approves in their place today (BG-07). Nobody signed in (demo, guest) is left to the server, as
- * the bill dialog does. The server decides for real (billApprovalGuard); this only hides buttons.
+ * whoever approves in their place today (BG-07). "Today" is the workspace's day in its own time zone —
+ * `workspaceToday`, the day the server checks a delegation against — not the browser's: someone in New York
+ * approving for a business in Israel keeps or loses the right at the same moment the server does. Nobody
+ * signed in (demo, guest) is left to the server, as the bill dialog does. The server decides for real
+ * (billApprovalGuard); this only hides buttons.
  */
-export function mayDecideHeldBills(workspace: { uid?: string; roles?: unknown; approvalDelegates?: unknown } | null | undefined, uid: string | null | undefined, today: string, guest = false): boolean {
+export function mayDecideHeldBills(workspace: { uid?: string; roles?: unknown; approvalDelegates?: unknown; timezone?: unknown } | null | undefined, uid: string | null | undefined, nowIso: string, guest = false): boolean {
   if (!uid || guest) return true;
-  return ['owner', 'accountant'].includes(workspaceRole(workspace as Parameters<typeof workspaceRole>[0], uid)) || Boolean(approvesInPlace(workspace, uid, today));
+  return ['owner', 'accountant'].includes(workspaceRole(workspace as Parameters<typeof workspaceRole>[0], uid))
+    || Boolean(approvesInPlace(workspace, uid, workspaceToday(workspace, nowIso)));
 }
 
 export interface BillApprovalInboxRow {

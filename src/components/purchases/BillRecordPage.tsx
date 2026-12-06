@@ -164,7 +164,7 @@ export default function BillRecordPage({
   // dialog lets approve (owners, accountants, an active delegate; nobody signed in is left to the server).
   // Who may really decide, and the second-person rule, stay the server's (billApprovalGuard).
   const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
-  const mayDecideHeld = canEdit && mayDecideHeldBills(workspace, actor, getLocalDateISO(), isGuest);
+  const mayDecideHeld = canEdit && mayDecideHeldBills(workspace, actor, new Date().toISOString(), isGuest);
   const showDecision = heldOverLimit && mayDecideHeld;
   const decide = async (decision: 'approved' | 'rejected', reason?: string): Promise<boolean> => {
     // the approval record is the server's: never send it back, only the status (and a reject's reason)

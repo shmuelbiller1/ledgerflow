@@ -21,10 +21,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import AsyncButton from '../ui/AsyncButton';
 import { evaluateApprovalRequirement } from '../../lib/approvalWorkflow';
-import { billBookCents, billLimitCents } from '../../lib/billApproval';
-import { workspaceRole } from '../../lib/periodLock';
+import { billBookCents, billLimitCents, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { approvesInPlace } from '../../lib/approvalDelegation';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
@@ -67,9 +65,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const uid = useAuthStore(s => s.user?.uid);
   // Nobody signed in (demo, guest, fixture) has no role to judge: keep the button as it was and let the
-  // server decide. A signed-in member is held to the approver roles, or a delegation made to them.
-  const mayApproveBill = !uid || isGuest || ['owner', 'accountant'].includes(workspaceRole(workspace, uid))
-    || Boolean(approvesInPlace(workspace, uid, getLocalDateISO()));
+  // server decide. A signed-in member is held to the approver roles, or a delegation made to them that is
+  // still running on the workspace's own day (its time zone, as the server checks it — not the browser's).
+  const mayApproveBill = mayDecideHeldBills(workspace, uid, new Date().toISOString(), isGuest);
   // a non-approver may open a held bill (to look at it or to fix its details) but must not be able to
   // move it out of review by picking another status and saving
   const statusLockedToPending = initialBill?.status === 'pending' && !mayApproveBill;

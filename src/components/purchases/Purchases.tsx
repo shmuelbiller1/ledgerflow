@@ -16,7 +16,7 @@ import DocumentBulkBar from '../ui/DocumentBulkBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { Bill, Vendor } from '../../types';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
-import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { formatCurrency, safeConfirm } from '../../lib/utils';
 import { undoSpreadRequest } from '../../services/spreadActions';
 import SpreadBillDialog from './SpreadBillDialog';
 import PaymentRunDialog from './PaymentRunDialog';
@@ -121,7 +121,7 @@ export default function Purchases() {
   const inboxGuest = useAuthStore(s => s.isGuest && !s.user);
   const inboxWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   // nobody signed in (the guest sample) sees the inbox only when something is waiting: an empty state is for approvers
-  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, getLocalDateISO(), inboxGuest)
+  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, new Date().toISOString(), inboxGuest)
     && (inboxRows.length > 0 || Boolean(inboxActor?.uid));
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
