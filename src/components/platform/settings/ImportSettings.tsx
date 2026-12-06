@@ -34,6 +34,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
+import ImportDuplicateChoices, { type DuplicateChoice, type ImportMatch } from './ImportDuplicateChoices';
 import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
@@ -74,6 +75,9 @@ interface ImportResult {
   skipped: ImportIssue[];
   openingStockCents: number;
   dryRun: boolean;
+  /** J-3: customers or vendors already there that the import updated, and every row found already there */
+  updated?: number;
+  matches?: ImportMatch[];
 }
 
 interface RecentImport {
@@ -176,6 +180,8 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const [fileError, setFileError] = useState('');
   const [check, setCheck] = useState<ImportResult | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  // J-3: skip / update / add anyway, by row number, for rows the check found already there
+  const [duplicateChoices, setDuplicateChoices] = useState<Record<number, DuplicateChoice>>({});
   const [importCountSnapshot, setImportCountSnapshot] = useState<{ sourceRows: number; preparedRows: number } | null>(null);
   const [serverIssues, setServerIssues] = useState<ImportIssue[]>([]);
   const [recent, setRecent] = useState<RecentImport[]>([]);
@@ -207,7 +213,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const issues = serverIssues.length > 0 ? serverIssues : prepared.errors;
   const tooMany = rows.length > MAX_IMPORT_ROWS;
   const countProof = result && importCountSnapshot ? reconcileImportCounts({
-    ...importCountSnapshot, created: result.created, skipped: result.skipped.length,
+    ...importCountSnapshot, created: result.created, skipped: result.skipped.length, updated: result.updated ?? 0,
   }) : null;
   const previewRows = useMemo(() => importPreviewRows(prepared.records, issues), [prepared, issues]);
   // J-2: a refused row is explained once, in the preview. This list carries the rest of the file, so a
@@ -264,6 +270,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setResult(null);
     setImportCountSnapshot(null);
     setServerIssues([]);
+    setDuplicateChoices({});
   };
 
   const resetContactCleanupAcceptance = () => {
@@ -345,7 +352,10 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setCheck(null);
     setServerIssues([]);
     try {
-      const body = { kind, rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}) };
+      // J-3: only the rows not left on skip; the server skips every other match
+      const chosen = Object.entries(duplicateChoices).filter(([, choice]) => choice !== 'skip');
+      const duplicates = (kind === 'customers' || kind === 'vendors') && chosen.length > 0 ? Object.fromEntries(chosen) : undefined;
+      const body = { kind, rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
       const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
       if (!isCurrent()) return;
       if (dryRun) {
@@ -356,7 +366,8 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         // In an IIF only the chosen section was submitted; the others are still available.
         if (iif) setIif({ ...iif, tables: { ...iif.tables, [kind]: [] } });
         else clearFile();
-        toast.success(`Imported ${res.created} ${definition.label.toLowerCase()}${res.skipped.length ? ` (${res.skipped.length} already existed)` : ''}.`);
+        setDuplicateChoices({});
+        toast.success(`Imported ${res.created} ${definition.label.toLowerCase()}${res.updated ? `, updated ${res.updated}` : ''}${res.skipped.length ? ` (${res.skipped.length} already existed)` : ''}.`);
         loadRecent();
       }
     } catch (err) {
@@ -369,9 +380,10 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
 
   const undo = (batchId: string) => runPending(async signal => {
     try {
-      const res = await post<{ removed: number; kept: string[] }>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records/${encodeURIComponent(batchId)}/undo`, {}, signal);
+      const res = await post<{ removed: number; kept: string[]; restored?: number; changedSince?: string[] }>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records/${encodeURIComponent(batchId)}/undo`, {}, signal);
       if (!isCurrent()) return;
-      toast.success(`Removed ${res.removed} imported record${res.removed === 1 ? '' : 's'}${res.kept.length ? `; kept ${res.kept.length} already in use (${res.kept.slice(0, 3).join(', ')}${res.kept.length > 3 ? '…' : ''})` : ''}.`);
+      const changedSince = res.changedSince || [];
+      toast.success(`Removed ${res.removed} imported record${res.removed === 1 ? '' : 's'}${res.kept.length ? `; kept ${res.kept.length} already in use (${res.kept.slice(0, 3).join(', ')}${res.kept.length > 3 ? '…' : ''})` : ''}${res.restored ? `; put back ${res.restored} updated` : ''}${changedSince.length ? ` (changes made since kept on ${changedSince.slice(0, 3).join(', ')}${changedSince.length > 3 ? '…' : ''})` : ''}.`);
       if (result?.batchId === batchId) setResult(null);
       loadRecent();
     } catch (err) {
@@ -573,7 +585,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                     )}
                     {duplicateCheck.possibleTotal > 0 && (
                       <>
-                        <p className="text-xs text-[var(--text)]"><strong>{duplicateCheck.possibleTotal}</strong> potential match{duplicateCheck.possibleTotal === 1 ? '' : 'es'} share an email address, phone number or tax ID with an existing {kind === 'customers' ? 'customer' : 'vendor'} but the name is different. The server normally creates a separate record for a different name. Check these first:</p>
+                        <p className="text-xs text-[var(--text)]"><strong>{duplicateCheck.possibleTotal}</strong> potential match{duplicateCheck.possibleTotal === 1 ? '' : 'es'} share an email address, phone number or tax ID with an existing {kind === 'customers' ? 'customer' : 'vendor'} but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:</p>
                         <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Rows that look like existing contacts">
                           {duplicateCheck.possible.map(d => (
                             <li key={`possible-${d.row}:${d.existingId}`}>Row {d.row}: &ldquo;{d.name}&rdquo; looks like &ldquo;{d.existingName}&rdquo; (same {d.signals.map(s => (s === 'tax-id' ? 'tax ID' : s === 'email' ? 'email address' : 'phone number')).join(' and ')})</li>
@@ -690,6 +702,16 @@ return (shown); } },
               </p>
             )}
 
+            {check?.matches && (kind === 'customers' || kind === 'vendors') && (
+              <ImportDuplicateChoices
+                noun={kind === 'customers' ? 'customer' : 'vendor'}
+                matches={check.matches}
+                choices={duplicateChoices}
+                disabled={busy}
+                onChange={(row, choice) => setDuplicateChoices(current => ({ ...current, [row]: choice }))}
+              />
+            )}
+
             <ImportCountsSummary fileRows={rows.length} passing={prepared.records.length} errors={issues} check={check} noun={definition.label.toLowerCase()} />
             <div className="flex gap-3 flex-wrap">
               <button type="button" disabled={!ready || busy} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
@@ -720,6 +742,7 @@ rows={([
                     ['Validated rows submitted', countProof?.preparedRows],
                     ['Reported as created', countProof?.created],
                     ['Reported as existing (skipped)', countProof?.skipped],
+                    ['Reported as existing (updated)', countProof?.updated],
                     ['Submitted rows not accounted for', countProof?.unexplained],
                   ] as Array<[string, number | undefined]>)}
 rowKey={([label, _value]) => label}
@@ -744,6 +767,7 @@ columns={[
             <div className="text-sm text-[var(--text)]">
               <CheckCircle2 size={16} className="inline mr-1.5 text-[var(--pos)]" aria-hidden="true" />
               Imported {result.created} {definition.label.toLowerCase()}.
+              {(result.updated ?? 0) > 0 && <> Updated {result.updated} already there.</>}
               {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
               {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents)} recorded.</>}
             </div>

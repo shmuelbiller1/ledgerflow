@@ -61,3 +61,13 @@ test('E-48: filtered or invalid source records cannot silently pass the source-c
   assert.equal(proof.excludedBeforeSubmit, 1);
   assert.equal(proof.status, 'review-required');
 });
+
+test('J-3: rows that updated an existing customer or vendor are accounted for, not unexplained', () => {
+  // 5 rows: 2 created, 2 skipped as already there, 1 updated the existing record
+  const proof = reconcileImportCounts({ sourceRows: 5, preparedRows: 5, created: 2, skipped: 2, updated: 1 });
+  assert.equal(proof.accountedFor, 5);
+  assert.equal(proof.unexplained, 0);
+  assert.equal(proof.status, 'counts-explained');
+  assert.equal(reconcileImportCounts({ sourceRows: 5, preparedRows: 5, created: 2, skipped: 2 }).unexplained, 1, 'without it, the row is unexplained');
+  assert.equal(reconcileImportCounts({ sourceRows: 5, preparedRows: 5, created: 2, skipped: 2, updated: -1 }).status, 'unavailable');
+});

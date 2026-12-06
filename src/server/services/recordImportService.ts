@@ -4,8 +4,8 @@ import { FieldValue } from '../db/firestore';
 import type { DocumentData, Firestore, QueryDocumentSnapshot, Transaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { IMPORT_DEFINITIONS, MAX_IMPORT_ROWS, identityKeys, openingStockCents, prepareImport } from '../../lib/recordImport';
-import type { ImportIssue, ImportKind, ImportRow } from '../../lib/recordImport';
+import { IMPORT_DEFINITIONS, MAX_IMPORT_ROWS, contactMatchKeys, identityKeys, openingStockCents, prepareImport } from '../../lib/recordImport';
+import type { ContactMatchField, ImportIssue, ImportKind, ImportRow, ImportValue, PreparedRecord } from '../../lib/recordImport';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
@@ -48,7 +48,33 @@ export interface ImportRecordsInput {
   /** Optional external source provider & connection for canonical `externalEntityLinks` deduplication (`#1073 §3 INT-1`). */
   provider?: string;
   connectionId?: string;
+  /**
+   * J-3: for a customer or vendor row that matches an existing one (same name, email or tax number), what to
+   * do, by the row's number in the file: skip it (the default for any row not listed), update the existing
+   * record with the row's values, or add it anyway as a second record.
+   */
+  duplicates?: Record<string, DuplicateChoice>;
 }
+
+/** J-3: skip / update / add anyway */
+export type DuplicateChoice = 'skip' | 'update' | 'create';
+
+/** J-3: an incoming row that is already there, and what was done with it. */
+export interface ImportMatch {
+  row: number;
+  label: string;
+  /** the existing records it matches (more than one: it cannot be an update) */
+  existing: Array<{ id: string; name: string }>;
+  /** what they have in common */
+  on: ContactMatchField[];
+  choice: DuplicateChoice;
+}
+
+/** J-3: what an update replaced on an existing record, kept on it so undo can put it back. */
+interface ImportUpdateRecord { batchId: string; at: string; uid: string; previous: Record<string, unknown>; written: Record<string, ImportValue> }
+
+const CONTACT_KINDS: ReadonlySet<ImportKind> = new Set(['customers', 'vendors']);
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const OPENING_STOCK_TYPE = 'opening-stock-import';
 
@@ -91,6 +117,14 @@ export async function prepareImportRecords(db: Firestore, input: ImportRecordsIn
     throw new ImportError(400, 'Choose the date of the opening stock');
   }
 
+  // J-3: choices only for customers and vendors, and only for rows that are in the file
+  const choices = Object.keys(input.duplicates || {});
+  if (choices.length > 0) {
+    if (!CONTACT_KINDS.has(input.kind)) throw new ImportError(400, 'Skip, update or add anyway is only for customers and vendors');
+    const unknown = choices.filter(row => !/^\d+$/.test(row) || Number(row) < 2 || Number(row) > input.rows.length + 1);
+    if (unknown.length > 0) throw new ImportError(400, `Row ${unknown[0]} is not in the file`);
+  }
+
   if (input.kind === 'items') await stockMovesReady(db);
   return { definition, prepared };
 }
@@ -107,6 +141,25 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
 
   const existing = (await t.get(db.collection(definition.collection).where('workspaceId', '==', input.workspaceId))).docs;
   const taken = new Set(existing.flatMap(d => identityKeys(input.kind, d.data())));
+  // J-3: customers and vendors are also "already there" by email or tax number; read inside this transaction,
+  // so two imports at once cannot both decide a row is new
+  const contacts = CONTACT_KINDS.has(input.kind);
+  const byKey = new Map<string, QueryDocumentSnapshot[]>();
+  if (contacts) {
+    for (const d of existing) {
+      for (const { key } of contactMatchKeys(d.data())) byKey.set(key, [...(byKey.get(key) || []), d]);
+    }
+  }
+  const matchOf = (record: PreparedRecord) => {
+    const docs = new Map<string, QueryDocumentSnapshot>();
+    const on: ContactMatchField[] = [];
+    for (const { field, key } of contactMatchKeys(record.data)) {
+      const hits = byKey.get(key) || [];
+      if (hits.length > 0 && !on.includes(field)) on.push(field);
+      hits.forEach(d => docs.set(d.id, d));
+    }
+    return { docs: [...docs.values()], on };
+  };
 
   // #1073 §3 (INT-1): check canonical `externalEntityLinks` so re-imports never duplicate records even if renamed in LedgerFlow.
   const provider = normalizeImporterProvider(input.provider);
@@ -132,8 +185,36 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   const seenExternalDocIdsInBatch = new Set<string>();
 
   const skipped: ImportIssue[] = [];
+  const matches: ImportMatch[] = [];
+  const toUpdate: Array<{ record: PreparedRecord; doc: QueryDocumentSnapshot; changes: Record<string, ImportValue> }> = [];
+  const updating = new Map<string, number>();
   const toCreate = prepared.records.filter(r => {
-    if (r.keys.some(k => taken.has(k))) {
+    if (contacts) {
+      const match = matchOf(r);
+      if (match.docs.length > 0) {
+        const choice = input.duplicates?.[String(r.row)] || 'skip';
+        const existingNames = match.docs.map(d => ({ id: d.id, name: String(d.data()?.name ?? '') }));
+        matches.push({ row: r.row, label: r.label, existing: existingNames, on: match.on, choice });
+        if (choice === 'skip') {
+          skipped.push({ row: r.row, message: match.on.includes('name') ? `${r.label} already exists` : `${r.label} matches ${existingNames[0].name} (same ${match.on.map(f => (f === 'taxId' ? 'tax number' : f)).join(' and ')})` });
+          return false;
+        }
+        if (choice === 'update') {
+          if (match.docs.length > 1) {
+            throw new ImportError(400, `Row ${r.row} (${r.label}) matches ${match.docs.length} existing ${definition.label.toLowerCase()}: ${existingNames.map(e => e.name).join(', ')}. Choose skip or add anyway for it`, [{ row: r.row, message: 'Matches more than one existing record' }]);
+          }
+          const [doc] = match.docs;
+          const other = updating.get(doc.id);
+          if (other !== undefined) {
+            throw new ImportError(400, `Rows ${other} and ${r.row} would both update ${existingNames[0].name}. Choose update for one of them`, [{ row: r.row, message: `Updates the same record as row ${other}` }]);
+          }
+          updating.set(doc.id, r.row);
+          toUpdate.push({ record: r, doc, changes: importedChanges(definition, input.rows[r.row - 2] || {}, r, doc.data()) });
+          return false;
+        }
+        // 'create': add it anyway, as a second record (still never twice from the same source, below)
+      }
+    } else if (r.keys.some(k => taken.has(k))) {
       skipped.push({ row: r.row, message: `${r.label} already exists` });
       return false;
     }
@@ -189,7 +270,13 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     }
   }
 
-  const summary = { kind: input.kind, created: toCreate.length, skipped, errors: prepared.errors, openingStockCents: stockCents };
+  // an update that changes nothing is reported as already up to date, not written
+  const updates = toUpdate.filter(u => Object.keys(u.changes).length > 0);
+  for (const u of toUpdate) if (Object.keys(u.changes).length === 0) skipped.push({ row: u.record.row, message: `${u.record.label} is already up to date` });
+  const summary = {
+    kind: input.kind, created: toCreate.length, skipped, errors: prepared.errors, openingStockCents: stockCents,
+    updated: updates.length, matches,
+  };
   if (input.dryRun) return { ...summary, dryRun: true as const, batchId: null, openingTransactionId: null };
 
   const now = new Date().toISOString();
@@ -217,6 +304,13 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
       });
     }
   });
+  // J-3: only the fields the row supplies, never the name; what they replaced is kept for undo
+  for (const u of updates) {
+    const stored = u.doc.data() || {};
+    const previous = Object.fromEntries(Object.keys(u.changes).map(k => [k, stored[k] ?? null]));
+    const importUpdate: ImportUpdateRecord = { batchId, at: now, uid: input.uid, previous, written: u.changes };
+    t.update(u.doc.ref, { ...u.changes, importUpdate, updatedAt: now });
+  }
   if (openingTx) {
     ledgerCreate(t, db.collection('transactions').doc(String(openingTx.id)), { ...openingTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
   }
@@ -241,14 +335,31 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     entityType: input.kind,
     entityId: batchId,
     details: {
-      description: `Imported ${toCreate.length} ${definition.label.toLowerCase()} from a spreadsheet${skipped.length ? ` (${skipped.length} already existed)` : ''}`,
+      description: `Imported ${toCreate.length} ${definition.label.toLowerCase()} from a spreadsheet${updates.length ? `, updated ${updates.length}` : ''}${skipped.length ? ` (${skipped.length} already existed)` : ''}`,
       batchId,
       kind: input.kind,
       created: toCreate.length,
       skipped: skipped.length,
+      ...(updates.length ? { updated: updates.length, updatedIds: updates.map(u => u.doc.id) } : {}),
     },
   }, { db, tx: t });
   return { ...summary, dryRun: false as const, batchId, openingTransactionId: openingTx ? String(openingTx.id) : null };
+}
+
+/**
+ * J-3: the changes an update makes to an existing record: each field the row actually has a value for (not the
+ * defaults an import fills in for new records, such as status), except the name, where it differs from what is
+ * stored.
+ */
+function importedChanges(definition: PreparedImport['definition'], raw: ImportRow, record: PreparedRecord, current: DocumentData): Record<string, ImportValue> {
+  const changes: Record<string, ImportValue> = {};
+  for (const field of definition.fields) {
+    if (field.key === 'name') continue;
+    const supplied = typeof raw[field.key] === 'string' && raw[field.key].trim() !== '';
+    const value = record.data[field.key];
+    if (supplied && value !== undefined && !sameValue(current[field.key], value)) changes[field.key] = value;
+  }
+  return changes;
 }
 
 // ----- undo -----
@@ -324,15 +435,21 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
 
     let kind: ImportKind | null = null;
     let docs: QueryDocumentSnapshot[] = [];
+    // J-3: existing customers or vendors this import updated (they keep their own importBatchId)
+    let updatedDocs: QueryDocumentSnapshot[] = [];
     for (const def of Object.values(IMPORT_DEFINITIONS)) {
       const snap = await t.get(db.collection(def.collection).where('workspaceId', '==', input.workspaceId).where('importBatchId', '==', input.batchId));
-      if (!snap.empty) {
+      const updatedSnap = CONTACT_KINDS.has(def.id)
+        ? await t.get(db.collection(def.collection).where('workspaceId', '==', input.workspaceId).where('importUpdate.batchId', '==', input.batchId))
+        : null;
+      if (!snap.empty || (updatedSnap && !updatedSnap.empty)) {
         kind = def.id;
         docs = snap.docs;
+        updatedDocs = updatedSnap?.docs || [];
         break;
       }
     }
-    if (!kind || docs.length === 0) throw new ImportError(404, 'Nothing is left from this import');
+    if (!kind || (docs.length === 0 && updatedDocs.length === 0)) throw new ImportError(404, 'Nothing is left from this import');
     if (kind === 'accounts' && !input.allowAccounts) throw new ImportError(403, 'Only owners and accountants can change the chart of accounts');
 
     const used = await usedIds(db, t, input.workspaceId, kind, docs.map(d => d.id), historyKept);
@@ -381,6 +498,25 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
       .filter((v): v is string => typeof v === 'string' && v.length > 0);
     removable.forEach(d => t.delete(d.ref));
     deleteExternalEntityLinksByDocIdsInTx(db, t, removedExternalLinkDocIds);
+    // J-3: an updated record gets back what the import replaced — field by field, and only where the field still
+    // holds what the import wrote (a change made since then is kept, and named)
+    const restoredNames: string[] = [];
+    const changedSince: string[] = [];
+    for (const d of updatedDocs) {
+      const data = d.data() || {};
+      const record = data.importUpdate as ImportUpdateRecord | undefined;
+      if (!record || record.batchId !== input.batchId) continue;
+      const restore: Record<string, unknown> = {};
+      let kept = false;
+      for (const [field, written] of Object.entries(record.written || {})) {
+        if (!sameValue(data[field], written)) { kept = true; continue; }
+        const before = record.previous?.[field];
+        restore[field] = before === null || before === undefined ? FieldValue.delete() : before;
+      }
+      t.update(d.ref, { ...restore, importUpdate: FieldValue.delete(), updatedAt: new Date().toISOString() });
+      restoredNames.push(String(data.name || d.id));
+      if (kept) changedSince.push(String(data.name || d.id));
+    }
     removedHistory.forEach(d => t.delete(d.ref));
     if (reversal) ledgerCreate(t, db.collection('transactions').doc(String(reversal.id)), { ...reversal, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const label = IMPORT_DEFINITIONS[kind].label.toLowerCase();
@@ -392,12 +528,13 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
       entityType: kind,
       entityId: input.batchId,
       details: {
-        description: `Undid an import: removed ${removable.length} ${label}${kept.length ? `, kept ${kept.length} already in use` : ''}`,
+        description: `Undid an import: removed ${removable.length} ${label}${kept.length ? `, kept ${kept.length} already in use` : ''}${restoredNames.length ? `, put back ${restoredNames.length} updated` : ''}`,
         batchId: input.batchId,
         removed: removable.length,
         kept: kept.length,
+        ...(restoredNames.length ? { restored: restoredNames.length, changedSince: changedSince.length } : {}),
       },
     }, { db, tx: t });
-    return { kind, removed: removable.length, kept, reversalTransactionId: reversal ? String(reversal.id) : null };
+    return { kind, removed: removable.length, kept, restored: restoredNames.length, changedSince, reversalTransactionId: reversal ? String(reversal.id) : null };
   }
 }

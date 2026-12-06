@@ -336,7 +336,7 @@ export async function generateDocumentPdf(
   let left = 40;
   if (layout.logo) {
     const at = placeOnPage(layout.direction, PAGE.margin, 150);
-    try { pdf.image(layout.logo, at.x, left, { fit: [150, 60], align: at.align === 'right' ? 'right' : 'left' }); left += 68; } catch { /* unreadable image: no logo */ }
+    try { pdf.image(layout.logo, at.x, left, { fit: [150, 60], ...(at.align === 'right' ? { align: 'right' as const } : {}) }); left += 68; } catch { /* unreadable image: no logo */ }
   }
   pdf.font(bold).fontSize(16); onBand(ink);
   for (const line of nameLines) { text(line, PAGE.margin, left, 260); left += 20; }

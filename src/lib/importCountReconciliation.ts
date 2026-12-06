@@ -8,6 +8,8 @@ export interface ImportCountInput {
   preparedRows: number;
   created: number;
   skipped: number;
+  /** J-3: rows that updated a customer or vendor already there (0 when left out) */
+  updated?: number;
 }
 
 export interface ImportCountResult {
@@ -16,18 +18,19 @@ export interface ImportCountResult {
   excludedBeforeSubmit: number;
   created: number;
   skipped: number;
+  updated: number;
   accountedFor: number;
   unexplained: number;
   status: 'counts-explained' | 'review-required' | 'unavailable';
 }
 
 export function reconcileImportCounts(input: ImportCountInput): ImportCountResult {
-  const { sourceRows, preparedRows, created, skipped } = input;
-  const valid = [sourceRows, preparedRows, created, skipped].every(
+  const { sourceRows, preparedRows, created, skipped, updated = 0 } = input;
+  const valid = [sourceRows, preparedRows, created, skipped, updated].every(
     value => Number.isSafeInteger(value) && value >= 0,
   ) && preparedRows <= sourceRows && preparedRows > 0 &&
-    Number.isSafeInteger(created + skipped);
-  const accountedFor = valid ? created + skipped : 0;
+    Number.isSafeInteger(created + skipped + updated);
+  const accountedFor = valid ? created + skipped + updated : 0;
   const unexplained = valid ? preparedRows - accountedFor : 0;
   return {
     sourceRows,
@@ -35,6 +38,7 @@ export function reconcileImportCounts(input: ImportCountInput): ImportCountResul
     excludedBeforeSubmit: valid ? sourceRows - preparedRows : 0,
     created,
     skipped,
+    updated,
     accountedFor,
     unexplained,
     status: !valid ? 'unavailable' : unexplained === 0 && sourceRows === preparedRows
