@@ -10,7 +10,7 @@
  * Hand-worked KWD figures (fils): Branch A sales 12.345, stock cost 2.000, rent 0.345 → 12,345 · 2,345 · 10,000
  */
 import { stubFetch } from './helpers/dom';
-import { expectedMoney } from './helpers/currencyExpectations';
+import { expectedMoney, moneyMatcher } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -121,7 +121,7 @@ describe('D-56 the P&L opens filtered from the link', () => {
     const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
     assert.equal((view.getByLabelText('Label kind') as HTMLSelectElement).value, 'location');
     assert.equal((view.getByLabelText('Label value') as HTMLInputElement).value, 'Haifa');
-    const has = (text: string) => view.queryAllByText(text).length > 0;
+    const has = (text: string) => view.queryAllByText(moneyMatcher(text)).length > 0;
     await waitFor(() => assert.ok(has(expectedMoney(20000)), 'Haifa income 200.00'));
     assert.ok(!has(expectedMoney(50000)), 'not the whole 500.00');
     assert.ok(!has(expectedMoney(10000)), 'Tel Aviv rent left out');
@@ -141,7 +141,7 @@ describe('D-56 the P&L opens filtered from the link', () => {
     assert.equal(kind.selectedOptions[0]?.textContent, 'Property');
     assert.ok(![...kind.options].some(option => option.value === 'world'), 'a world is not a label kind');
     // P6: rent 1,000.00 and the repair 450.00 → net 550.00; P5's 2,000.00 and the fee are left out
-    const has = (text: string) => view.queryAllByText(text).length > 0;
+    const has = (text: string) => view.queryAllByText(moneyMatcher(text)).length > 0;
     await waitFor(() => assert.ok(has(expectedMoney(55000)), 'P6 net 550.00'));
     assert.ok(!has(expectedMoney(253500)), 'not the whole month');
   });
