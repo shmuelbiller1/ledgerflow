@@ -19,7 +19,11 @@ export interface RunwayPoint {
 
 export interface RunwayProjection {
   points: RunwayPoint[];
-  /** the first month that starts with no cash left (YYYY-MM), or null if the cash outlasts the chart or there is no burn */
+  /**
+   * the month the cash runs out in (YYYY-MM): the last month that starts with cash, whose spending takes it to zero
+   * or below. Null if the cash outlasts the chart or there is no burn. (Not the first month starting below zero,
+   * which is a month later: Codex on #1170.)
+   */
   runsOutIn: string | null;
   /** true when there is cash and spending but it lasts past the chart's last month */
   beyondChart: boolean;
@@ -39,7 +43,7 @@ export function cashRunwayProjection(totalCashCents: number, avgBurnCents: numbe
     const label = addToDateISO(`${startMonth}-01`, { months: k }).slice(0, 7);
     const cents = totalCashCents - k * avgBurnCents;
     points.push({ id: label, label, cents });
-    if (cents <= 0) return { points, runsOutIn: label, beyondChart: false };
+    if (cents <= 0) return { points, runsOutIn: points[points.length - 2].label, beyondChart: false };
   }
   return { points, runsOutIn: null, beyondChart: true };
 }
