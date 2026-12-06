@@ -41292,6 +41292,7 @@
         "src/tests/incoming-events.test.ts",
         "src/tests/iss143-rma-server.test.ts",
         "src/tests/j14-import-preview-counts.test.ts",
+        "src/tests/j3-import-duplicate-choices.test.ts",
         "src/tests/journal-templates.test.tsx",
         "src/tests/l123-balance-snapshots.test.ts",
         "src/tests/l123-step2-reports.test.ts",
