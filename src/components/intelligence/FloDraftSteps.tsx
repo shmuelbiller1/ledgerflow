@@ -31,7 +31,7 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD' }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD', locked = false, onBeforeChange, onAfterChange }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +64,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
   /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
   const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
     if (!review || review.id !== sandboxId) return failed('No draft is open');
+    if (busy || (onBeforeChange && !onBeforeChange())) return failed('Another assistant action is in progress');
     setBusy(true); setError('');
     try {
       const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
@@ -80,7 +81,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
         void load();
       }
       return failed(err);
-    } finally { setBusy(false); }
+    } finally { setBusy(false); onAfterChange?.(); }
   };
 
   const shown = review && review.id === sandboxId ? review : null;
@@ -94,7 +95,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
   return <section aria-label={t('Changes Flo drafted')} className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">{open.length === 1 ? t('Waiting for you: 1 change') : t('Waiting for you: {count} changes', { count: open.length })}</h2>
-      {ready.length > 1 && <button type="button" className={button} disabled={busy} onClick={() => void act('accept')}>
+      {ready.length > 1 && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept')}>
         <Check aria-hidden="true" size={16} /> {t('Accept all')}</button>}
     </div>
     <p className="text-xs text-[var(--muted)]">{t('Nothing changes in your books until you accept.')}</p>
@@ -116,12 +117,12 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
             <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
         </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
-          {step.state !== 'failed' && <button type="button" className={button} disabled={busy} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
-          <button type="button" className={button} disabled={busy} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>
+          {step.state !== 'failed' && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
+          <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>
         </div>
       </li>)}
     </ul>
-    {confirming && <HighRiskConfirm preview={confirming.preview} busy={busy} button={button}
+    {confirming && <HighRiskConfirm preview={confirming.preview} busy={busy || locked} button={button}
       onApply={() => void act('accept', [confirming.stepId], confirming.stepId)} onClose={() => setConfirming(null)} />}
   </section>;
 }

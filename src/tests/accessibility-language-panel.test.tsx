@@ -44,3 +44,14 @@ test('translation audit lists blank English and Hebrew values by screen without 
   fireEvent.click(screen.getByRole('button', { name: /מכירות/ }));
   assert.equal(screen.getAllByText('חסר').length, 2);
 });
+
+
+test('accessibility statement distinguishes targets and selected checks from a universal compliance claim', () => {
+  render(<AccessibilityAndLanguagePanel />);
+  assert.ok(screen.getByText(/checks do not cover every screen or device/i));
+  assert.ok(screen.getByText(/Some exceptions may remain/i));
+  assert.ok(screen.getByText(/not every modal has been tested/i));
+  fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
+  assert.ok(screen.getByText(/הבדיקות אינן מכסות את כל המסכים/));
+  assert.ok(screen.getByText(/לא כל החלונות נבדקו/));
+});
