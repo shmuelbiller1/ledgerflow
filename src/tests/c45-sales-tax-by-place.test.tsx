@@ -15,6 +15,9 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
+// D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
+globalThis.ResizeObserver = window.ResizeObserver;
+
 afterEach(() => {
   cleanup();
   mock.restoreAll();

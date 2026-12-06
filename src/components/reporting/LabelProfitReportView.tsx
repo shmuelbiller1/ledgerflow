@@ -14,6 +14,10 @@ import { useReportText, fill } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { useReportDates } from './useReportDates';
 import { LoadingState } from '../ui/LoadingState';
+import { labelBreakdownRows, plLabelLink } from '../../lib/labelBreakdown';
+import { chartColors } from '../../lib/chartPalette';
+import ChartFrame, { type ChartSeries } from '../charts/ChartFrame';
+import FinancialSeriesPlot from '../charts/FinancialSeriesPlot';
 
 type Section = 'income' | 'cogs' | 'expense';
 interface Column { value: string; income: number; cogs: number; grossProfit: number; expense: number; netIncome: number; accounts: Record<string, number> }
@@ -176,6 +180,30 @@ export default function LabelProfitReportView() {
           />
         </div>
       )}
+      {report && report.columns.length > 0 && (() => {
+        // D-56: the same columns as a chart, each value linked to the P&L filtered to it
+        const rows = labelBreakdownRows(report.columns, valueName, reportText('r.label-breakdown-without', 'Without a value'),
+          value => stableLabelValue(value, dimensionId, nodes || []).normalize('NFC').toLowerCase());
+        const series: ChartSeries[] = [
+          { key: 'income', name: SECTION_NAMES.income, color: chartColors.revenue },
+          { key: 'costs', name: reportText('r.pl-trend-costs', 'Costs and expenses'), color: chartColors.expense },
+          { key: 'net', name: reportText('r.net-income', 'Net income'), color: chartColors.profit },
+        ];
+        return (
+          <div className="space-y-2" data-testid="label-breakdown">
+            <ChartFrame chartId="label-breakdown" title={fill(reportText('r.label-breakdown-title', 'Net income by {label}'), { label: dimensionName })} rows={rows} series={series} currency={currency}>
+              {controls => <FinancialSeriesPlot {...controls} series={series} currency={currency} />}
+            </ChartFrame>
+            <nav aria-label={reportText('r.label-breakdown-links', 'Open in Profit & Loss')} className="flex flex-wrap gap-2 text-sm">
+              {rows.filter(row => row.value).map(row => (
+                <a key={row.id} className="inline-flex min-h-11 items-center px-3 border border-[var(--line)] rounded-lg underline" href={plLabelLink({ dimensionId, value: row.value }, startDate, endDate)}>
+                  {fill(reportText('r.label-breakdown-open', 'Profit & Loss for {value}'), { value: row.label })}
+                </a>
+              ))}
+            </nav>
+          </div>
+        );
+      })()}
       {report && (() => {
         // EU-E3: each parent with its own net income, its children's, and the two together
         const netById = new Map<string, number>();

@@ -125,6 +125,7 @@ export function StatementColumns(props: StatementColumnsProps) {
     periods,
     previousPeriods,
     mode !== "total",
+    currency,
   );
   const columns = useMemo(
     () =>

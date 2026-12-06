@@ -312,4 +312,25 @@ describe('EU-E4: the label filter across report families', () => {
     fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
     await waitFor(() => assert.ok(view.queryByText(/Filed on/), 'back once the label is cleared'));
   });
+
+  // D-38 × EU-E4 (merge of #1170 with main): the chart of tax to pay by month reads the same label-scoped documents as
+  // the boxes. Worked by hand, in pounds: August = Tel Aviv's sale tax £20.00 − its bill's £10.00 = £10.00; September =
+  // a Haifa sale of £60.00 including £10.00 tax = £10.00. Location = Tel Aviv: August £10.00, September £0.00.
+  test('D-38 tax return chart: the months follow the label filter, like the boxes', async () => {
+    stubFetchWithBodies(200, { returns: [] });
+    primeTaxLedger();
+    act(() => useLedgerStore.setState(state => ({ invoices: [...state.invoices,
+      makeInvoice({ id: 'i3', amountCents: 6000, taxAmountCents: 1000, taxInclusive: true, taxVersion: 2, taxTreatment: 'standard', date: '2026-09-10', status: 'sent',
+        items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 6000, amountCents: 6000, accountId: 'sales', dimensions: { location: 'Haifa' } }] })] })));
+    const view = render(<TaxLiabilityView startDate="2026-07-01" endDate="2026-09-30" />);
+    const chart = view.getByRole('region', { name: 'Tax to pay by month' });
+    fireEvent.click(within(chart).getByRole('button', { name: 'Table' }));
+    const month = (label: string) => within(chart).getAllByRole('row').find(r => r.textContent?.includes(label))?.textContent || '';
+    assert.match(month('2026-08'), /£10\.00/, 'August before the filter');
+    assert.match(month('2026-09'), /£10\.00/, 'September before the filter: the Haifa sale');
+    await labelValue(view, 'Tel Aviv');
+    await waitFor(() => assert.match(month('2026-09'), /£0\.00/, 'September without Haifa'));
+    assert.match(month('2026-08'), /£10\.00/, 'August is all Tel Aviv');
+  });
 });
+

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLcov, totals } from './coverage-merge.mjs';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { folderGates, folderReport, folderTotals, parseLcov, repoPath, totals } from './coverage-merge.mjs';
 
 // Two shards loaded the same file: a line, branch or function counts as covered when either shard covered it.
 const shard1 = `TN:
@@ -74,4 +78,81 @@ test('the same branch numbered differently in two shards is one branch (Node num
   const b = 'SF:src/c.ts\nBRDA:1,0,0,5\nBRDA:22,2,0,7\nBRDA:22,2,1,0\nend_of_record\n';
   const t = totals(parseLcov(b, parseLcov(a)));
   assert.deepEqual([t.branches.covered, t.branches.total], [3, 4], 'lines 1, 21, 22 (two branches): both of line 22 covered across the shards');
+});
+
+// D-40: coverage per folder. Worked by hand: tax/a.ts 10 lines, 2 uncovered; tax/il/b.ts 10 lines, 0 uncovered;
+// rules/c.ts 4 lines, 2 uncovered. src/lib/tax = 18/20 = 90%; src/lib/tax/il = 100%; src/lib/rules = 2/4 = 50%;
+// src/lib = 20/24 = 83.33%.
+const folders = `SF:/home/runner/work/ledgerflow/ledgerflow/src/lib/tax/a.ts
+DA:1,1
+DA:2,0
+DA:3,0
+LF:10
+end_of_record
+SF:/home/runner/work/ledgerflow/ledgerflow/src/lib/tax/il/b.ts
+DA:1,3
+LF:10
+end_of_record
+SF:src/lib/rules/c.ts
+DA:1,1
+DA:2,0
+DA:3,1
+DA:4,0
+LF:4
+end_of_record
+`;
+
+test('D-40: a source path as the repository names it, from any checkout directory', () => {
+  assert.equal(repoPath('/home/runner/work/ledgerflow/ledgerflow/src/lib/tax/a.ts', '/home/runner/work/ledgerflow/ledgerflow'), 'src/lib/tax/a.ts');
+  assert.equal(repoPath('/somewhere/else/src/lib/tax/a.ts', '/home/user/ledgerflow'), 'src/lib/tax/a.ts');
+  assert.equal(repoPath('src/lib/rules/c.ts', '/x'), 'src/lib/rules/c.ts');
+});
+
+test('D-40: every folder counts its own files and everything under it', () => {
+  const rows = folderTotals(parseLcov(folders), '/home/runner/work/ledgerflow/ledgerflow');
+  const lines = Object.fromEntries(rows.map(row => [row.folder, [row.files, row.lines.covered, row.lines.total]]));
+  assert.deepEqual(lines, {
+    src: [3, 20, 24],
+    'src/lib': [3, 20, 24],
+    'src/lib/rules': [1, 2, 4],
+    'src/lib/tax': [2, 18, 20],
+    'src/lib/tax/il': [1, 10, 10],
+  });
+  assert.equal(rows.find(row => row.folder === 'src/lib')?.lines.pct.toFixed(2), '83.33');
+  const md = folderReport(rows);
+  assert.match(md, /^\| Folder \| Files \| Lines \| Branches \| Functions \|/);
+  assert.match(md, /\| src\/lib\/tax \| 2 \| 90\.00% \(18\/20\) \|/);
+});
+
+test('D-40: a folder gate passes at its threshold, fails under it, and fails when the folder has no file', () => {
+  const rows = folderTotals(parseLcov(folders), '/home/runner/work/ledgerflow/ledgerflow');
+  assert.deepEqual(folderGates(rows, [{ folder: 'src/lib/tax', min: 90 }, { folder: 'src/lib/rules', min: 90 }, { folder: 'src/lib/moved', min: 90 }])
+    .map(g => [g.folder, g.ok, g.files]), [['src/lib/tax', true, 2], ['src/lib/rules', false, 1], ['src/lib/moved', false, 0]]);
+});
+
+test('D-40: the command writes the report and exits 1 for a folder under its threshold', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-cov-'));
+  const lcov = path.join(dir, 'shard-1.lcov');
+  fs.writeFileSync(lcov, folders);
+  const script = path.resolve('scripts/coverage-merge.mjs');
+  const run = (...args) => {
+    try { return { code: 0, out: execFileSync(process.execPath, [script, ...args], { encoding: 'utf8' }) }; } catch (error) { return { code: error.status, out: String(error.stdout) }; }
+  };
+  const pass = run(`--report=${path.join(dir, 'folders')}`, '--folder=src/lib/tax:90', lcov);
+  assert.equal(pass.code, 0, pass.out);
+  assert.ok(fs.readFileSync(path.join(dir, 'folders.md'), 'utf8').includes('| src/lib/tax/il | 1 | 100.00% (10/10) |'));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'folders.json'), 'utf8')).length, 5);
+  const fail = run('--folder=src/lib/rules:90', lcov);
+  assert.equal(fail.code, 1);
+  assert.match(fail.out, /src\/lib\/rules: lines 50\.00% over 1 file\(s\)  threshold 90%  ✖ BELOW/);
+});
+
+test('D-40: the CI gate keeps the per-folder report and the tax and rules folder gates', async () => {
+  const pkg = JSON.parse(await import('node:fs').then(fs => fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')));
+  const gate = pkg.scripts['coverage:gate'];
+  assert.match(gate, /--report=coverage\/folders(\s|$)/);
+  for (const folder of ['src/lib/tax', 'src/lib/rules']) assert.match(gate, new RegExp(`--folder=${folder}:\\d+`), folder);
+  const ci = (await import('node:fs')).readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /coverage\/folders\.md >> "\$GITHUB_STEP_SUMMARY"/);
+  assert.match(ci, /name: coverage-per-folder/);
 });

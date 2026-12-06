@@ -228,6 +228,9 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    // D-62: CI's build job sets LF_ROUTE_MANIFEST=1 for scripts/route-bundle-report.mjs (dist/.vite/manifest.json,
+    // not precached: the service worker takes only index.html and assets/). The deployed build does not write it.
+    manifest: process.env.LF_ROUTE_MANIFEST === '1',
     rollupOptions: {
       output: {
         entryFileNames: 'assets/app-[hash].js',

@@ -7,6 +7,9 @@ import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers
 import { useLedgerStore } from '../stores/useLedgerStore';
 import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
 
+// D-38: the screen now draws a tax chart (recharts measures its box), as chart-kinds.test.tsx does
+globalThis.ResizeObserver = window.ResizeObserver;
+
 const originalConfirm = window.confirm;
 beforeEach(() => {
   setComponentWorkspace();

@@ -8,6 +8,7 @@ import { computeChartsData } from '../../lib/chartsData';
 import { useBalanceEntries } from '../../hooks/useBalanceEntries';
 import ChartExploration from '../charts/ChartExploration';
 import FinancialChartPanels from '../charts/FinancialChartPanels';
+import CashRunwayChart from '../charts/CashRunwayChart';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TrendingUp, Flame, Clock } from 'lucide-react';
 const AccountBalanceChart = React.lazy(() => import('../charts/AccountBalanceChart'));
@@ -130,6 +131,8 @@ function ScopedChartsDashboard() {
         {period && <a className="inline-flex min-h-11 items-center underline" href={`?${reportParams}#reports`}>Open P&amp;L for selected period</a>}
         {selectedPeriod && <button type="button" className="min-h-11 px-3 border rounded ml-2" onClick={() => choosePeriod(undefined)}>Reset report period</button>}
       </div>
+      {/* D-55: the runway card's two figures, month by month */}
+      <CashRunwayChart totalCashCents={data.totalCashCents} avgBurnCents={data.avgBurnCents} startMonth={today.slice(0, 7)} currency={currency} />
       <FinancialChartPanels key={timeRange} data={data} currency={currency} selectionRange={selectionRange} onRangeChange={onRangeChange} onRangeReset={() => choosePeriod(undefined)} emptyPeriod={!!selectedPeriod && !chosen.length} />
       {period && <React.Suspense fallback={<p role="status">Loading account balance chart…</p>}><AccountBalanceChart endDate={period.endDate} currency={currency} /></React.Suspense>}
       <ChartExploration months={chosen.map(row => row.month)} currency={currency} />

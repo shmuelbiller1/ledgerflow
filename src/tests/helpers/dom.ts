@@ -26,6 +26,11 @@ if (!window.matchMedia) {
 if (!('ResizeObserver' in window)) {
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 }
+// recharts' ResponsiveContainer reads the global, not window's: report screens now open with a chart (D-52..D-56,
+// D-38), so every screen test needs it, not only the chart tests that used to set it themselves
+if (typeof (globalThis as { ResizeObserver?: unknown }).ResizeObserver === 'undefined') {
+  (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = window.ResizeObserver;
+}
 if (typeof globalThis.BroadcastChannel !== 'undefined') {
   class MockBroadcastChannel extends EventTarget {
     name: string;

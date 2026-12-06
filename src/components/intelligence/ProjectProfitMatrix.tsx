@@ -8,6 +8,7 @@ import { TrendingUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
+import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 
 interface ProjectProfitMatrixProps {
  projectStats: { id: string; name: string; profit: number; margin: number; expense: number }[];
@@ -28,18 +29,18 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                    <div className="min-w-0">
                      <ChartFrame title="Project Raw Revenue & Profit Matrix" rows={rows} currency={currency} series={[{key:'profit',name:'Profit',unit:'majorMoney'}]}>
                        {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%"><BarChart data={visible} onClick={event => { const project = event?.activePayload?.[0]?.payload; if (project?.id) onAction('filter_project',{projectId:project.id}); }}>
-                         <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis />
+                         <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="label" tick={chartTick} /><YAxis tick={chartTick} />
                          <Tooltip content={<ChartTooltip currency={currency} series={[{key:'profit',name:'Profit',unit:'majorMoney'}]} />} />
-                         <Bar dataKey="profit" name="Profit" fill="#6366f1" hide={hidden.has('profit')} />
+                         <Bar dataKey="profit" name="Profit" fill={chartColors.profit} hide={hidden.has('profit')} />
                        </BarChart></ResponsiveContainer>}
                      </ChartFrame>
                      <p className="text-sm text-[var(--muted)]">Click columns to filter transactions by project.</p>
                    </div>
                    <ChartFrame title="Relative Profit Margins" rows={rows} series={[{key:'margin',name:'Operational Margin',unit:'percent'}]}>
                      {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%"><AreaChart data={visible}>
-                       <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis tickFormatter={value => `${value}%`} />
+                       <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="label" tick={chartTick} /><YAxis tick={chartTick} tickFormatter={value => `${value}%`} />
                        <Tooltip content={<ChartTooltip series={[{key:'margin',name:'Operational Margin',unit:'percent'}]} />} />
-                       <Area dataKey="margin" name="Operational Margin" stroke="#10b981" fill="#10b981" fillOpacity={0.12} hide={hidden.has('margin')} />
+                       <Area dataKey="margin" name="Operational Margin" stroke={chartColor(5)} fill={chartColor(5)} fillOpacity={0.12} hide={hidden.has('margin')} />
                      </AreaChart></ResponsiveContainer>}
                    </ChartFrame>
                 </div>
