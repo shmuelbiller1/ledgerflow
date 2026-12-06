@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { openComparison, workspaceId } from './support/comparisonReportFixture';
+import { openComparison } from './support/comparisonReportFixture';
 import { captured, type JourneyMount } from './support/journeyFixture';
 import { tabTo } from './support/tabTo';
 
@@ -24,7 +24,9 @@ function focusableIn(page: Page, scope: string): Locator {
   ].join(', '));
 }
 
-/** Walk the browser's actual tab order over `scope`: every collected stop once, then wrap. */
+/** Walk the browser's actual tab order over `scope`: every collected stop once, then the end —
+ * an in-page wrap back to the start, or focus leaving the page's controls for the browser chrome
+ * after the last stop. Repeats and gaps fail; both legitimate endings pass. */
 async function walkTabOrder(page: Page, scope: string, minStops: number): Promise<void> {
   const focusable = focusableIn(page, scope);
   const count = await focusable.count();
@@ -36,30 +38,33 @@ async function walkTabOrder(page: Page, scope: string, minStops: number): Promis
   const startIndex = await indexOfActive();
   expect(startIndex, 'the first Tab lands on a collected control').toBeGreaterThanOrEqual(0);
 
-  const visited = new Set<number>();
+  const visited = new Set<number>([startIndex]);
+  await expect(focusable.nth(startIndex), 'tab stop 1').toBeFocused();
   let currentIndex = startIndex;
-  let wrapped = false;
-  for (let step = 0; step < count; step += 1) {
-    expect(currentIndex, 'Tab stays on collected controls').toBeGreaterThanOrEqual(0);
-    expect(visited.has(currentIndex), 'the tab order repeats before wrapping').toBe(false);
-    visited.add(currentIndex);
-    await expect(focusable.nth(currentIndex), `tab stop ${visited.size}/${count}`).toBeFocused();
+  let ended: 'wrap' | 'left' | null = null;
+  while (ended === null) {
     let nextIndex = currentIndex;
     // Native date inputs may swallow a Tab for an internal sub-control without moving activeElement.
     for (let attempt = 0; attempt < 4 && nextIndex === currentIndex; attempt += 1) {
       await page.keyboard.press('Tab');
       nextIndex = await indexOfActive();
     }
-    expect(nextIndex, 'Tab leaves the stop').toBeGreaterThanOrEqual(0);
-    if (nextIndex === startIndex) {
-      wrapped = true;
+    if (nextIndex === -1) {
+      ended = 'left';
       break;
     }
-    expect(visited.has(nextIndex), 'the tab order does not skip back before wrapping').toBe(false);
+    if (nextIndex === startIndex) {
+      ended = 'wrap';
+      break;
+    }
+    expect(nextIndex, 'Tab stays on collected controls').toBeGreaterThanOrEqual(0);
+    expect(visited.has(nextIndex), 'the tab order repeats before the end').toBe(false);
+    visited.add(nextIndex);
+    await expect(focusable.nth(nextIndex), `tab stop ${visited.size}/${count}`).toBeFocused();
     currentIndex = nextIndex;
   }
-  expect(wrapped, 'the walk reaches the starting stop only after the whole order').toBe(true);
   expect(visited.size, 'every collected stop is visited exactly once').toBe(count);
+  expect(ended, 'the walk ends by wrapping in-page or by leaving the page controls').not.toBeNull();
 }
 
 const seedGuestBook = async (page: Page, ledger: Record<string, unknown>, extra?: Record<string, unknown>): Promise<void> => {
@@ -79,8 +84,9 @@ const seedGuestBook = async (page: Page, ledger: Record<string, unknown>, extra?
 };
 
 test('C-52: tax returns by registration — the real Tab order walks every stop and Enter opens a drill', async ({ page }) => {
+  // TaxProfiles is `{ books, labels }` — the books-level profile the seller resolves to.
   const taxProfiles = {
-    [workspaceId]: {
+    books: {
       name: 'Books Entity',
       place: { country: 'IL' },
       registrations: [
