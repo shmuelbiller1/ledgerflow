@@ -586,7 +586,7 @@ and a line in `e2e/view-registry-coverage.spec.ts`.
 
 ### Testing grade-up for AI #5 (Claude, 13 Oct)
 
-- [ ] **E-56 Real-file corpus: 30 anonymised real-shaped files (Israeli bank CSVs, US bank OFX, QuickBooks/Xero exports, receipts in EN/HE) with expected results, run in CI (photocraft's corpus tests)**
+- [x] **E-56 Real-file corpus: 30 anonymised real-shaped files (Israeli bank CSVs, US bank OFX, QuickBooks/Xero exports, receipts in EN/HE) with expected results, run in CI (photocraft's corpus tests)** **(AI #4, 6 Dec):** `src/tests/fixtures/e56-corpus/` (`manifest.json` + 30 SHA-256-verified anonymised files: 6 Israeli bank CSVs across Hapoalim/Leumi/Discount/Mizrahi/English-portal + corrupt both-sides refusal, 6 US/multi-currency OFX/QFX/BofA-CSV files + non-2-decimal JPY OFX whole-file refusal, 8 QuickBooks Online & Xero account/contact/item/invoice/bill exports, and 10 EN/HE receipts across USD/GBP/EUR/JPY/KWD and Israeli 17%/18%/0%-exempt `חשבונית מס קבלה`) verified in CI by `src/tests/e56-real-file-corpus.test.ts`.
 
 ## AIs that work from the fork github.com/Chaim-Richard/ledgerflow (AI #6, AI #7, AI #8) — how to send work
 

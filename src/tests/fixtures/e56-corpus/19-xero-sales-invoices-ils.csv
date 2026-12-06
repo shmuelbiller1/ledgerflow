@@ -1,0 +1,4 @@
+ContactName,EmailAddress,InvoiceNumber,Reference,InvoiceDate,DueDate,Description,Quantity,UnitAmount,Discount,AccountCode,TaxType,TaxAmount,Currency,Status,Total
+דלתא הנדסה בע"מ,ap@delta-eng.example,INV-2026-041,PO-901,10/11/2026,10/12/2026,ייעוץ הנדסי נובמבר,8,450.00,0,4000,OUTPUT2,648.00,ILS,AUTHORISED,4956.00
+דלתא הנדסה בע"מ,ap@delta-eng.example,INV-2026-041,PO-901,10/11/2026,10/12/2026,בדיקת מעבדה,1,600.00,0,4000,OUTPUT2,108.00,ILS,AUTHORISED,4956.00
+דלתא הנדסה בע"מ,ap@delta-eng.example,INV-2026-042,,12/11/2026,12/12/2026,בוטל,1,100.00,0,4000,OUTPUT2,18.00,ILS,VOIDED,118.00
