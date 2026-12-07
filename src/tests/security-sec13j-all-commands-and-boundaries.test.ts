@@ -630,21 +630,21 @@ describe(
       assert.equal(deniedRoleCmd.status, 403);
       assert.equal(deniedRoleCmd.json?.code, 'ROLE_REQUIRED');
 
-      const liveProjectsCount = async () =>
-        (await ctx.db.pool.query<{ c: number }>('SELECT count(*)::int AS c FROM public."projects" WHERE workspace_id = $1', [ctx.wsA])).rows[0].c;
-      assert.equal(await liveProjectsCount(), 0);
+      const liveCustomersCount = async () =>
+        (await ctx.db.pool.query<{ c: number }>('SELECT count(*)::int AS c FROM public."customers" WHERE workspace_id = $1', [ctx.wsA])).rows[0].c;
+      assert.equal(await liveCustomersCount(), 0);
 
       const drafted = await sbxCall('POST', `/api/v1/sandboxes/${sandboxId}/steps`, assistantToken, {
-        command: 'project.create', input: { name: 'Overlay Only Project', code: 'OVL', budgetLimitCents: 50_000 },
+        command: 'customer.create', input: { customer: { name: 'Overlay Only Customer', email: 'overlay@example.test' } },
       });
-      assert.equal(drafted.status, 201, `Expected 201 drafting project.create, got ${drafted.status}: ${drafted.text}`);
+      assert.equal(drafted.status, 201, `Expected 201 drafting customer.create, got ${drafted.status}: ${drafted.text}`);
       const revision = String(drafted.json?.revision ?? '');
       assert.ok(revision);
-      assert.equal(await liveProjectsCount(), 0, 'Drafting a proposal must NOT write to live books');
+      assert.equal(await liveCustomersCount(), 0, 'Drafting a proposal must NOT write to live books');
 
       const assistantAcceptAttempt = await sbxCall('POST', `/api/v1/workspaces/${ctx.wsA}/sandboxes/${sandboxId}/accept`, assistantToken, { revision });
       assert.ok([401, 403].includes(assistantAcceptAttempt.status));
-      assert.equal(await liveProjectsCount(), 0);
+      assert.equal(await liveCustomersCount(), 0);
 
       const foreignSbxToken = issueAssistantToken({
         sandboxId: '99999999-9999-4999-8999-999999999999',
@@ -686,11 +686,12 @@ describe(
         const expectedStatus = tool === 'get_record' || tool === 'lookup_us_sales_tax' ? 404 : 200;
         assert.equal(okRes.status, expectedStatus, `Read tool ${tool} expected ${expectedStatus}, got ${okRes.status}: ${okRes.text}`);
       }
-      assert.equal(await liveProjectsCount(), 0);
+      assert.equal(await liveCustomersCount(), 0);
 
       const personAccept = await sbxCall('POST', `/api/v1/workspaces/${ctx.wsA}/sandboxes/${sandboxId}/accept`, ctx.tokens.bookkeeperA, { revision });
       assert.equal(personAccept.status, 200, `Expected 200 on person accept, got ${personAccept.status}: ${personAccept.text}`);
-      assert.equal(await liveProjectsCount(), 1, 'Explicit person acceptance must commit the drafted project to live books');
+      assert.equal(personAccept.json?.outcome, 'accepted');
+      assert.equal(await liveCustomersCount(), 1, 'Explicit person acceptance must commit the drafted customer to live books');
     });
 
     test('enforces live PostgreSQL ROLE authenticated RLS & CMD-1 write revocations across lf_set, lf_update, lf_delete, and lf_batch', async () => {
