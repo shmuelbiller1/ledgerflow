@@ -22,6 +22,7 @@
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -404,11 +405,24 @@ describe(
     test('enforces cross-workspace and low-role refusals across email, auth member-security, and billing routes', async () => {
       await verifyCrossWorkspaceAndRoleGates(ctx, WORKSPACE_SCOPED_SLICE_F_ROUTES);
 
-      // With live Postgres backing SharedRateLimiter, revoke-sessions & delete-account return 401 on signed-out calls
-      const unauthRevoke = await ctx.call('POST', '/api/v1/auth/revoke-sessions', undefined, {});
-      assert.equal(unauthRevoke.status, 401);
-      const unauthDelete = await ctx.call('DELETE', '/api/v1/auth/delete-account', undefined, { confirmEmail: 'x@y.z' });
-      assert.equal(unauthDelete.status, 401);
+      // Clear loopback SharedRateLimiter buckets so co-sharded auth tests cannot cause 429 false negatives
+      const clearLoopbackAuthBuckets = async () => {
+        for (const ip of ['::ffff:127.0.0.1', '127.0.0.1', '::1', 'unknown']) {
+          const hash = createHash('sha256').update(JSON.stringify(['auth', '', ip])).digest('hex');
+          await ctx.db.collection('rateLimitEntries').doc(`rl_${hash}`).delete();
+        }
+      };
+
+      await clearLoopbackAuthBuckets();
+      try {
+        // With live Postgres backing SharedRateLimiter, revoke-sessions & delete-account return 401 on signed-out calls
+        const unauthRevoke = await ctx.call('POST', '/api/v1/auth/revoke-sessions', undefined, {});
+        assert.equal(unauthRevoke.status, 401);
+        const unauthDelete = await ctx.call('DELETE', '/api/v1/auth/delete-account', undefined, { confirmEmail: 'x@y.z' });
+        assert.equal(unauthDelete.status, 401);
+      } finally {
+        await clearLoopbackAuthBuckets();
+      }
       const badSignIn = await ctx.call('POST', '/api/v1/auth/password-sign-in', undefined, {});
       assert.equal(badSignIn.status, 400);
     });

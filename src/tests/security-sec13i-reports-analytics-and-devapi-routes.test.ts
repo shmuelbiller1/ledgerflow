@@ -9,6 +9,12 @@
  *   - metricsAuditRoutes.ts (4)
  *   - brainRoutes.ts (2)
  *   - externalDataRoutes.ts (2)
+ *
+ * All cross-workspace and low-role (`viewer`) checks assert strict HTTP 403
+ * (`serverKit.ts` `authorizeWorkspace` enforces `LEDGER_WRITER_ROLES` on POST
+ * mutations and `sendError` #914 maps `FORBIDDEN` / non-member refusals to 403)
+ * with zero `billingLedgerTraces`, `workspaceShards`, `deepAuditJobs`, or
+ * `auditLogs` side effects.
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,6 +61,8 @@ async function mintAnonJwt(uid: string): Promise<string> {
     .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
 }
 
+const seededAuditJobId = (ws: string) => `job_sec13i_${ws}`;
+
 const SLICE_I_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   // reportRoutes.ts (14 workspace-parameterized + group-summary checked separately = 15)
   { label: 'reportRouter GET /profit-and-loss', method: 'GET', path: (ws) => `/api/v1/reports/profit-and-loss?workspaceId=${ws}&startDate=2026-01-01&endDate=2026-01-31`, refusedRole: null },
@@ -95,24 +103,24 @@ const SLICE_I_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'balanceRouter GET /entry-query', method: 'GET', path: (ws) => `/api/v1/balances/entry-query?workspaceId=${ws}&from=2026-01-01&to=2026-01-31&q=rent`, refusedRole: null },
   { label: 'balanceRouter GET /entry-years', method: 'GET', path: (ws) => `/api/v1/balances/entry-years?workspaceId=${ws}`, refusedRole: null },
 
-  // developerApiRoutes.ts (7)
-  { label: 'developerApi POST /api/v1/bank/map', method: 'POST', path: () => '/api/v1/bank/map', body: (ws) => ({ workspaceId: ws, transactions: [{ id: 'tx_1', description: 'Coffee', amountCents: -500 }] }), refusedRole: null },
+  // developerApiRoutes.ts (7 — all enforce strict HTTP 403 on cross-workspace and viewer POSTs)
+  { label: 'developerApi POST /api/v1/bank/map', method: 'POST', path: () => '/api/v1/bank/map', body: (ws) => ({ workspaceId: ws, transactions: [{ id: 'tx_1', description: 'Coffee', amountCents: -500 }] }), refusedRole: 'viewer' },
   { label: 'developerApi GET /api/v1/projects', method: 'GET', path: (ws) => `/api/v1/projects?workspaceId=${ws}`, refusedRole: null },
   { label: 'developerApi POST /api/v1/projects', method: 'POST', path: () => '/api/v1/projects', body: (ws) => ({ workspaceId: ws, name: 'Site Alpha' }), refusedRole: 'viewer' },
   { label: 'developerApi GET /api/v1/ledger', method: 'GET', path: (ws) => `/api/v1/ledger?workspaceId=${ws}`, refusedRole: null },
   { label: 'developerApi POST /api/v1/ledger', method: 'POST', path: () => '/api/v1/ledger', body: (ws) => ({ workspaceId: ws, name: 'Operating Cash', type: 'asset', code: '1015' }), refusedRole: 'viewer' },
   { label: 'developerApi GET /api/v1/ledger/diagnostics', method: 'GET', path: (ws) => `/api/v1/ledger/diagnostics?workspaceId=${ws}`, refusedRole: null },
-  { label: 'developerApi POST /api/v1/brain/classify-batch', method: 'POST', path: () => '/api/v1/brain/classify-batch', body: (ws) => ({ workspaceId: ws, descriptions: ['Office supplies'] }), refusedRole: null },
+  { label: 'developerApi POST /api/v1/brain/classify-batch', method: 'POST', path: () => '/api/v1/brain/classify-batch', body: (ws) => ({ workspaceId: ws, descriptions: ['Office supplies'] }), refusedRole: 'viewer' },
 
-  // metricsAuditRoutes.ts (4 — /audit/deep and /audit/jobs/:job_id currently catch FORBIDDEN as 500; accept 403 or 500)
+  // metricsAuditRoutes.ts (4 — `sendError` #914 maps `authorizeWorkspace` FORBIDDEN to strict HTTP 403; job id is seeded in wsB so 404 cannot mask authz)
   { label: 'metricsAudit GET /api/v1/metrics', method: 'GET', path: (ws) => `/api/v1/metrics?workspaceId=${ws}`, refusedRole: null },
   { label: 'metricsAudit GET /api/v1/metrics/summary', method: 'GET', path: (ws) => `/api/v1/metrics/summary?workspaceId=${ws}`, refusedRole: null },
-  { label: 'metricsAudit POST /api/v1/audit/deep', method: 'POST', path: () => '/api/v1/audit/deep', body: (ws) => ({ workspaceId: ws, horizonMonths: 6 }), refusedRole: 'viewer', crossWsStatuses: [403, 500] },
-  { label: 'metricsAudit GET /api/v1/audit/jobs/:job_id', method: 'GET', path: (ws) => `/api/v1/audit/jobs/job_missing?workspaceId=${ws}`, refusedRole: null, crossWsStatuses: [403, 404, 500] },
+  { label: 'metricsAudit POST /api/v1/audit/deep', method: 'POST', path: () => '/api/v1/audit/deep', body: (ws) => ({ workspaceId: ws, horizonMonths: 6 }), refusedRole: 'viewer' },
+  { label: 'metricsAudit GET /api/v1/audit/jobs/:job_id', method: 'GET', path: (ws) => `/api/v1/audit/jobs/${seededAuditJobId(ws)}?workspaceId=${ws}`, refusedRole: null },
 
-  // brainRoutes.ts (2 — currently catches FORBIDDEN as 500; accept 403 or 500)
-  { label: 'brainRoutes POST /api/v1/brain/analyze', method: 'POST', path: () => '/api/v1/brain/analyze', body: (ws) => ({ workspaceId: ws, prompt: 'Summarize cash runway' }), refusedRole: null, crossWsStatuses: [403, 500] },
-  { label: 'brainRoutes POST /api/v1/brain/classify', method: 'POST', path: () => '/api/v1/brain/classify', body: (ws) => ({ workspaceId: ws, description: 'Cloud hosting invoice' }), refusedRole: null, crossWsStatuses: [403, 500] },
+  // brainRoutes.ts (2 — `authorizeWorkspace` enforces LEDGER_WRITER_ROLES on POST and `sendError` #914 returns strict HTTP 403 before `chargeUsageAndTrace`)
+  { label: 'brainRoutes POST /api/v1/brain/analyze', method: 'POST', path: () => '/api/v1/brain/analyze', body: (ws) => ({ workspaceId: ws, prompt: 'Summarize cash runway' }), refusedRole: 'viewer' },
+  { label: 'brainRoutes POST /api/v1/brain/classify', method: 'POST', path: () => '/api/v1/brain/classify', body: (ws) => ({ workspaceId: ws, description: 'Cloud hosting invoice' }), refusedRole: 'viewer' },
 
   // externalDataRoutes.ts — workspace customer lookup mode on /address-rate (1 of 2; /:endpoint checked below)
   { label: 'taxDataRouter GET /address-rate (customerId)', method: 'GET', path: (ws) => `/api/v1/tax/address-rate?workspaceId=${ws}&customerId=cust_1`, refusedRole: null },
@@ -207,24 +215,93 @@ describe('SEC-13(i): reports, balances, math, developer API, metrics/audit, brai
 });
 
 describe(
-  'SEC-13(i): live cross-workspace, low-role, and positive member checks',
+  'SEC-13(i): live strict-403 cross-workspace, viewer refusal, zero-charge invariants, and positive member checks',
   { skip: !process.env.LF_TEST_DATABASE_URL },
   () => {
     let ctx: Sec13LiveContext;
 
     before(async () => {
       ctx = await bootSec13LiveContext('sec13i');
+      // Seed real deepAuditJobs rows in both wsA and wsB so a missing-job 404 cannot mask cross-workspace authorization
+      for (const ws of [ctx.wsA, ctx.wsB]) {
+        const id = seededAuditJobId(ws);
+        await ctx.db.collection('deepAuditJobs').doc(id).set({
+          id,
+          workspaceId: ws,
+          status: 'completed',
+          progress: 100,
+          createdAt: '2026-01-15T00:00:00.000Z',
+          completedAt: '2026-01-15T00:01:00.000Z',
+          results: { confidentialMarker: `${ws}-protected-audit-payload` },
+        });
+      }
     });
 
     after(async () => {
-      await ctx.close();
+      await ctx.close(['deepAuditJobs', 'billingLedgerTraces', 'workspaceShards']);
     });
 
-    test('enforces cross-workspace and low-role refusals across all workspace-scoped reporting, balance, dev-API, audit & brain routes', async () => {
+    test('enforces strict HTTP 403 cross-workspace and viewer refusals across all 49 workspace-scoped route paths with zero protected leaks, writes, or compute charges', async () => {
+      const wsBJobsBefore = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."deepAuditJobs" WHERE workspace_id = $1',
+          [ctx.wsB],
+        )
+      ).rows[0].c;
+      const tracesBefore = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."billingLedgerTraces" WHERE workspace_id IN ($1, $2)',
+          [ctx.wsA, ctx.wsB],
+        )
+      ).rows[0].c;
+      const shardsBefore = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."workspaceShards" WHERE workspace_id IN ($1, $2)',
+          [ctx.wsA, ctx.wsB],
+        )
+      ).rows[0].c;
+
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_I_WORKSPACE_ROUTES);
+
+      // Explicitly verify the seeded wsB audit job payload is never leaked on cross-workspace poll and returns Forbidden
+      const foreignJobPoll = await ctx.call(
+        'GET',
+        `/api/v1/audit/jobs/${seededAuditJobId(ctx.wsB)}?workspaceId=${ctx.wsB}`,
+        ctx.tokens.ownerA,
+      );
+      assert.equal(foreignJobPoll.status, 403);
+      assert.match(
+        String((foreignJobPoll.json as { message?: string } | null)?.message ?? ''),
+        /Forbidden/i,
+      );
+      assert.equal(foreignJobPoll.text.includes(`${ctx.wsB}-protected-audit-payload`), false);
+
+      // Verify zero billing traces, zero shard decrements, and zero extra audit jobs across all refused cross-workspace & viewer calls
+      const wsBJobsAfter = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."deepAuditJobs" WHERE workspace_id = $1',
+          [ctx.wsB],
+        )
+      ).rows[0].c;
+      const tracesAfter = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."billingLedgerTraces" WHERE workspace_id IN ($1, $2)',
+          [ctx.wsA, ctx.wsB],
+        )
+      ).rows[0].c;
+      const shardsAfter = (
+        await ctx.db.pool.query<{ c: number }>(
+          'SELECT count(*)::int AS c FROM public."workspaceShards" WHERE workspace_id IN ($1, $2)',
+          [ctx.wsA, ctx.wsB],
+        )
+      ).rows[0].c;
+
+      assert.equal(wsBJobsAfter, wsBJobsBefore, 'Refused /audit/deep calls must create zero deepAuditJobs rows');
+      assert.equal(tracesAfter, tracesBefore, 'Refused cross-workspace and viewer brain calls must create zero billingLedgerTraces rows');
+      assert.equal(shardsAfter, shardsBefore, 'Refused cross-workspace and viewer brain calls must not decrement computeCreditBalance shards');
     });
 
-    test('allows authorized workspace reads across P&L, balance sheet, trial balance, balances, projects, ledger & metrics', async () => {
+    test('allows authorized workspace reads across P&L, balance sheet, trial balance, balances, projects, ledger, metrics & own seeded audit job', async () => {
       for (const path of [
         `/api/v1/reports/profit-and-loss?workspaceId=${ctx.wsA}&startDate=2026-01-01&endDate=2026-01-31`,
         `/api/v1/reports/balance-sheet?workspaceId=${ctx.wsA}&endDate=2026-01-31`,
@@ -234,6 +311,7 @@ describe(
         `/api/v1/projects?workspaceId=${ctx.wsA}`,
         `/api/v1/ledger?workspaceId=${ctx.wsA}`,
         `/api/v1/metrics/summary?workspaceId=${ctx.wsA}`,
+        `/api/v1/audit/jobs/${seededAuditJobId(ctx.wsA)}?workspaceId=${ctx.wsA}`,
       ]) {
         const res = await ctx.call('GET', path, ctx.tokens.viewerA);
         assert.equal(res.status, 200, `viewerA should receive 200 on ${path} (got ${res.status})`);
