@@ -3,7 +3,7 @@
  * Date/order/sign cannot be guessed from a headerless file. No posting, lookup
  * or rate conversion happens here; outputs feed the existing review stage.
  */
-import { parseCsvChecked } from './csv';
+import { parseCsvCheckedWithLines } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 
@@ -79,20 +79,27 @@ function headerRow(rows: string[][], format: UsBankCsvFormat): number {
 
 /** Read-only parsed candidates. Caller must display the existing import preview before saving. */
 export function parseUsBankCsv(content: string, format: UsBankCsvFormat): ParsedBankLine[] {
+  return parseUsBankCsvWithLines(content, format).lines;
+}
+
+/** Physical line numbers correspond to returned transactions, not skipped summary rows. */
+export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat): { lines: ParsedBankLine[]; physicalLines: number[] } {
   if (content.length > 12_000_000) throw new Error('Bank CSV exceeds the 12 MB import limit.');
   if (!Object.prototype.hasOwnProperty.call({
     'chase-checking': 1, 'chase-card': 1, 'boa-checking': 1, 'boa-card': 1, 'wells-fargo-checking': 1,
   }, format)) throw new Error('Choose a supported US bank CSV layout.');
-  const rows = parseCsvChecked(content);
+  const { rows, lines: starts } = parseCsvCheckedWithLines(content);
   if (rows.length > 50001) throw new Error('Bank CSV exceeds the 50,000-row preview limit.');
   const result: ParsedBankLine[] = [];
+  const physicalLines: number[] = [];
+  const add = (item: ParsedBankLine, index: number) => { result.push(item); physicalLines.push(starts[index]); };
   if (format === 'wells-fargo-checking') {
     // Wells Fargo download has NO header. This format is never auto-selected.
     for (const [index, r] of rows.entries()) {
       const n = index + 1;
       if (r.length !== 5 || r[2] !== '*' || (r[3] !== '' && !/^\d+$/.test(r[3])))
         return fail(format, n, 'Expected five Wells Fargo columns (date, signed amount, *, check number, description).');
-      result.push(line(day(r[0], format, n), amount(r[1], format, n), r[4], format, n, r[3]));
+      add(line(day(r[0], format, n), amount(r[1], format, n), r[4], format, n, r[3]), index);
     }
   } else {
     const start = headerRow(rows, format);
@@ -112,16 +119,16 @@ export function parseUsBankCsv(content: string, format: UsBankCsvFormat): Parsed
           return fail(format, n, 'Unknown Chase DEBIT/CREDIT marker.');
         if ((direction === 'DEBIT' && value > 0) || (direction === 'CREDIT' && value < 0))
           return fail(format, n, 'DEBIT/CREDIT marker disagrees with signed amount.');
-        result.push(line(day(r[1], format, n), value, r[2], format, n, r[6]));
+        add(line(day(r[1], format, n), value, r[2], format, n, r[6]), i);
       } else if (format === 'chase-card') {
-        result.push(line(day(r[1], format, n), amount(r[5], format, n), r[2], format, n));
+        add(line(day(r[1], format, n), amount(r[5], format, n), r[2], format, n), i);
       } else if (format === 'boa-checking') {
-        result.push(line(day(r[0], format, n), amount(r[2], format, n), r[1], format, n));
+        add(line(day(r[0], format, n), amount(r[2], format, n), r[1], format, n), i);
       } else {
-        result.push(line(day(r[0], format, n), amount(r[4], format, n), r[2], format, n, r[1]));
+        add(line(day(r[0], format, n), amount(r[4], format, n), r[2], format, n, r[1]), i);
       }
     }
   }
   if (!result.length) return fail(format, 1, 'No transactions found.');
-  return result;
+  return { lines: result, physicalLines };
 }

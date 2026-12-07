@@ -327,7 +327,7 @@ export const REPORT_STRINGS_5: ScreenStringEntry[] = [
   { key: 'r.choose-a-valid-date', en: 'Choose a valid date.', he: 'בחרו תאריך תקין.' },
   { key: 'r.loading-asset-history', en: 'Loading asset history…', he: 'טוען היסטוריית נכסים…' },
   { key: 'r.every-asset-and-depreciation-run-was-read-from-t', en: 'Every asset and depreciation run was read from the server.', he: 'כל הנכסים והרצות הפחת נקראו מהשרת.' },
-  { key: 'r.loaded-asset-or-transaction-history-is-incomplet', en: 'Loaded asset or transaction history is incomplete. Figures are provisional; CSV is disabled.', he: 'היסטוריית הנכסים או התנועות שנטענה חלקית. הנתונים זמניים; CSV מושבת.' },
+  { key: 'r.loaded-asset-or-transaction-history-is-incomplet', en: 'Loaded assets, transactions or accounts are incomplete. Figures are provisional; CSV is disabled.', he: 'הנכסים, התנועות או החשבונות שנטענו חלקיים. הנתונים זמניים; CSV מושבת.' },
   { key: 'r.asset-s-were-changed-after-the-chosen-date-their', en: 'asset(s) were changed after the chosen date. Their current cost/account details may not represent that earlier date; verify historical records before using this report.', he: 'נכסים שונו אחרי התאריך שנבחר. פרטי העלות/החשבון הנוכחיים שלהם עשויים שלא לייצג את התאריך המוקדם; אמתו את הרשומות ההיסטוריות לפני השימוש בדוח.' },
   { key: 'r.asset-register-through', en: 'Asset register through', he: 'רשימת נכסים עד' },
   { key: 'r.category-asset', en: 'Category / asset', he: 'קטגוריה / נכס' },

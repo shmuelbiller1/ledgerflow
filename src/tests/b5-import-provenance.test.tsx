@@ -115,3 +115,28 @@ test('B-5: a physical line above the server limit is omitted rather than rejecti
   assert.equal(body.bankLines[0].importRow, undefined);
   assert.equal(BankLineImportSchema.safeParse(body.bankLines[0]).success, true);
 });
+
+for (const bank of ['us', 'israeli'] as const) {
+  test(`B-5: ${bank} bank CSV sends selected physical line to the bulk request`, async () => {
+    const { US_CSV, IL_CSV } = await import('./b5-bank-csv-fixtures');
+    setComponentWorkspace('owner', 'USD');
+    useLedgerStore.setState({ accounts: [], transactions: [] });
+    const server = stubServer(serverScenarios.ok(), { isSave: call => call.url.includes('/transactions/bulk') });
+    render(<ImportScreen />);
+    if (bank === 'us') fireEvent.change(screen.getByLabelText('US bank CSV layout'), { target: { value: 'boa-checking' } });
+    else {
+      fireEvent.change(screen.getByLabelText('Israeli bank CSV'), { target: { value: 'israeli' } });
+      fireEvent.change(screen.getByLabelText('Statement date order'), { target: { value: 'dmy' } });
+    }
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'bank.csv', type: 'text/csv', text: async () => bank === 'us' ? US_CSV : IL_CSV }] } }); });
+    await screen.findByText('Second');
+    fireEvent.click(screen.getByRole('button', { name: /Select First/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+    const body = (await server.saveSent).body as { bankLines: Array<Record<string, unknown>> };
+    assert.equal(body.bankLines[0].description, 'Second');
+    assert.equal(body.bankLines[0].importFile, 'bank.csv');
+    assert.equal(body.bankLines[0].importRow, bank === 'us' ? 7 : 6);
+    assert.equal(BankLineImportSchema.safeParse(body.bankLines[0]).success, true);
+  });
+}

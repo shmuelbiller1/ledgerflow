@@ -205,7 +205,6 @@
  "no-currency|src/components/ledger/ReconciliationWizard.tsx|ReconciliationWizard": 5,
  "no-currency|src/components/ledger/RecurringTransactionsView.tsx|cell": 1,
  "no-currency|src/components/ledger/RecurringTransactionsView.tsx|RecurringTransactionsView": 1,
- "no-currency|src/components/ledger/StatementImporter.tsx|StatementImporter": 3,
  "no-currency|src/components/ledger/TransactionGrid.tsx|useTransactionGridModel": 1,
  "no-currency|src/components/ledger/TransactionGridBody.tsx|TransactionGridBody": 3,
  "no-currency|src/components/ledger/TransactionGridToolbar.tsx|exportCsv": 1,
