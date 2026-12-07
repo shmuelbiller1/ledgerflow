@@ -10,6 +10,15 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import { renderEmail, resolveTemplate } from '../../lib/emailTemplates';
 import type { EmailTemplateKey, EmailTemplates, TemplateValues } from '../../lib/emailTemplates';
+import {
+  dunningLetter,
+  invoiceDunningLog,
+  mergeDunningLogs,
+  nextDunningStep,
+  resolveWorkspaceDunningSchedule,
+  type DunningLanguage,
+  type DunningLogEntry,
+} from '../../lib/dunningLetters';
 import { isMailConfigured, sendMail } from './mailer';
 import { notify } from './notificationService';
 import { contactAddress, generateDocumentPdf, labelBranding } from './pdfService';
@@ -67,8 +76,9 @@ export interface EmailInvoiceInput {
   workspaceId: string;
   uid: string;
   invoiceId: string;
-  template: Extract<EmailTemplateKey, 'invoice' | 'reminder'>;
+  template: Extract<EmailTemplateKey, 'invoice' | 'reminder'> | 'dunning';
   baseUrl: string;
+  language?: DunningLanguage;
   to?: string;
   subject?: string;
   body?: string;
@@ -121,30 +131,89 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const currency = String(invoice.currency || workspace.currency || 'USD');
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
-  const values: TemplateValues = {
-    company: String(workspace.name || ''),
-    customer: String(invoice.customerName || customer?.name || ''),
-    number: String(invoice.number || input.invoiceId),
-    amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
-    amount_due: formatCurrency(calculateAmountDue(invoice), currency),
-    due_date: due,
-    days_overdue: due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? String(Math.max(0, dayNumber(today) - dayNumber(due))) : '0',
-    link: `${trimEndChar(input.baseUrl, '/')}/i/${token}`,
-  };
-  const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined);
-  const message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values);
+  const outstandingCents = calculateAmountDue(invoice);
+  const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
+  const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
+  const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
+
+  let dunningStep: 1 | 2 | 3 | undefined;
+  let existingDunningLog: DunningLogEntry[] = [];
+  let message: ReturnType<typeof renderEmail>;
+  let letterLang: DunningLanguage | undefined;
+
+  if (input.template === 'dunning') {
+    if (!(outstandingCents > 0) || !(daysOverdue > 0)) {
+      throw new EmailSendError(409, 'This invoice is not overdue with an open balance');
+    }
+    const schedule = resolveWorkspaceDunningSchedule(workspace);
+    const eventSnap = await db.collection('emailEvents')
+      .where('workspaceId', '==', input.workspaceId)
+      .where('invoiceId', '==', input.invoiceId)
+      .get();
+    existingDunningLog = mergeDunningLogs(
+      input.invoiceId,
+      invoiceDunningLog({ ...invoice, id: input.invoiceId }),
+      eventSnap.docs.map(d => d.data() as Record<string, unknown>),
+    );
+    const dueStep = nextDunningStep(existingDunningLog, input.invoiceId, daysOverdue, schedule);
+    if (!dueStep) {
+      throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
+    }
+    dunningStep = dueStep;
+    letterLang = input.language || (docLang === 'he' ? 'he' : 'en');
+    const letter = dunningLetter({
+      invoiceNumber: String(invoice.number || input.invoiceId),
+      customerName: String(invoice.customerName || customer?.name || ''),
+      companyName: String(workspace.name || ''),
+      dueDate: due,
+      outstandingCents,
+      currency,
+      daysOverdue,
+      step: dueStep,
+      language: letterLang,
+    });
+    message = renderEmail(
+      { subject: input.subject?.trim() || letter.subject, body: input.body?.trim() || letter.body },
+      { link },
+      { language: letter.language },
+    );
+  } else {
+    const values: TemplateValues = {
+      company: String(workspace.name || ''),
+      customer: String(invoice.customerName || customer?.name || ''),
+      number: String(invoice.number || input.invoiceId),
+      amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
+      amount_due: formatCurrency(outstandingCents, currency),
+      due_date: due,
+      days_overdue: String(daysOverdue),
+      link,
+    };
+    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined);
+    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values);
+  }
 
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: values.link, language: documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer), terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
-    attachments = [{ filename: `invoice_${values.number}.pdf`, content: pdf, contentType: 'application/pdf' }];
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
   } catch {
     attachments = undefined;
   }
 
   const paper = againstPreference(customer);
-  const logBase = { workspaceId: input.workspaceId, documentType: 'invoice', documentId: input.invoiceId, invoiceId: input.invoiceId, template: input.template, subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+  const logBase = {
+    workspaceId: input.workspaceId,
+    documentType: 'invoice',
+    documentId: input.invoiceId,
+    invoiceId: input.invoiceId,
+    template: input.template,
+    ...(dunningStep ? { dunningStep, language: letterLang } : {}),
+    subject: message.subject,
+    recipient: to,
+    sentBy: input.system ? 'schedule' : input.uid,
+    ...(paper ? { againstPreference: paper } : {}),
+  };
   let result;
   try {
     result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments });
@@ -155,10 +224,33 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   await logEmailEvent(db, { ...logBase, event: 'sent', provider: result.provider, messageId: result.messageId || null });
 
   const now = new Date().toISOString();
-  const metadata = { ...(invoice.metadata || {}), lastSentAt: now, sentTo: to, sendCount: (Number(invoice.metadata?.sendCount) || 0) + 1 };
+  const metadata: Record<string, unknown> = {
+    ...(invoice.metadata || {}),
+    lastSentAt: now,
+    sentTo: to,
+    sendCount: (Number(invoice.metadata?.sendCount) || 0) + 1,
+  };
   if (input.template === 'reminder') {
     metadata.lastReminderAt = now;
     metadata.remindersSent = (Number(invoice.metadata?.remindersSent) || 0) + 1;
+  }
+  let nextDunningLog: DunningLogEntry[] | undefined;
+  if (input.template === 'dunning' && dunningStep) {
+    nextDunningLog = [
+      ...existingDunningLog,
+      {
+        invoiceId: input.invoiceId,
+        step: dunningStep,
+        sentAt: now,
+        channel: 'email',
+        recipient: to,
+        language: letterLang,
+        messageId: result.messageId || null,
+      },
+    ];
+    metadata.dunningLog = nextDunningLog;
+    metadata.lastDunningAt = now;
+    metadata.lastDunningStep = dunningStep;
   }
   await invoiceRef.update({
     paymentToken: token,
@@ -175,13 +267,20 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (input.template === 'invoice') {
     await notify(db, {
       workspaceId: input.workspaceId, workspace, kind: 'invoice.sent',
-      title: `Invoice ${values.number} emailed`,
-      message: `Sent to ${to} (${values.customer || 'customer'}, ${values.amount_due} due).`,
+      title: `Invoice ${String(invoice.number || input.invoiceId)} emailed`,
+      message: `Sent to ${to} (${String(invoice.customerName || customer?.name || '') || 'customer'}, ${formatCurrency(outstandingCents, currency)} due).`,
       eventKey: `invoice.sent:${input.invoiceId}:${now}`, recordId: input.invoiceId,
       actorUid: input.system ? undefined : input.uid,
     });
   }
-  return { to, subject: message.subject, provider: result.provider, messageId: result.messageId || null, invoiceUrl: values.link };
+  return {
+    to,
+    subject: message.subject,
+    provider: result.provider,
+    messageId: result.messageId || null,
+    invoiceUrl: link,
+    ...(dunningStep ? { dunningStep, dunningLog: nextDunningLog } : {}),
+  };
 }
 
 /**

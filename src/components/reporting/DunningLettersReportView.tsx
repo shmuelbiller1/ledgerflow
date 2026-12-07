@@ -1,18 +1,28 @@
 import { useReportDates } from './useReportDates';
 import { RowTable } from '../ui/RowTable';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { runCommand } from '../../lib/runCommand';
 import ReportTableScroll from './ReportTableScroll';
 import {
-  DEFAULT_DUNNING_SCHEDULE, dunningStepDue, dunningLetter,
-  type DunningStep, type DunningLanguage,
+  DEFAULT_DUNNING_SCHEDULE,
+  dunningLetter,
+  invoiceDunningLog,
+  nextDunningStep,
+  parseDunningSchedule,
+  resolveWorkspaceDunningSchedule,
+  type DunningLanguage,
+  type DunningLogEntry,
+  type DunningStep,
 } from '../../lib/dunningLetters';
 import type { Invoice } from '../../types';
 import { useReportText, fill } from './useReportText';
@@ -30,41 +40,63 @@ interface OverdueRow {
   currency: string;
   daysOverdue: number;
   stepDue: number;
+  sentLog: DunningLogEntry[];
 }
 
 /**
- * A-70 (screen task A-176): dunning letters. Every open invoice past its due date, the letter step
- * its age calls for (default 7/21/45 days — the owner confirms or changes the schedule when the
- * email path saves it), and a ready preview of the letter in English or Hebrew. Nothing is sent
- * from this screen: sending goes through the existing email path (server work, AI #1), each step
- * will be sent once, and the per-invoice log of what went out shows here once that lands. The
- * schedule typed here is for this viewing only and is not saved to the workspace.
+ * A-70 (screen task A-176 + server send & schedule): dunning letters in three steps, saved as a
+ * workspace setting, dispatched through the existing server email path once per step per invoice,
+ * and logged on each invoice.
  */
 export default function DunningLettersReportView() {
   const dates = useReportDates();
   const reportText = useReportText();
+  const role = useCurrentRole();
   const invoices = useLedgerStore(state => state.invoices);
   const customers = useLedgerStore(state => state.customers);
   const truncated = useLedgerStore(state => state.truncatedCollections);
   const failed = useDataNeedsStore(state => state.failed);
+  const isGuest = useAuthStore(state => state.isGuest);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('invoices', 'customers');
-  const [scheduleText, setScheduleText] = useState<[string, string, string]>(['7', '21', '45']);
+
+  const storedSchedule = useMemo(() => resolveWorkspaceDunningSchedule(workspace), [workspace]);
+  const storedEnabled = Boolean(workspace?.reminderSettings?.dunningEnabled);
+
+  const [scheduleText, setScheduleText] = useState<[string, string, string]>(() =>
+    storedSchedule.map(s => String(s.fromDaysOverdue)) as [string, string, string],
+  );
+  const [autoEnabled, setAutoEnabled] = useState<boolean>(storedEnabled);
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [sendingInvoiceId, setSendingInvoiceId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
   const [filter, setFilter] = useState<'due' | 'all'>('due');
   const [selectedId, setSelectedId] = useState('');
   const [language, setLanguage] = useState<DunningLanguage>('en');
+
+  useEffect(() => {
+    setScheduleText(storedSchedule.map(s => String(s.fromDaysOverdue)) as [string, string, string]);
+    setAutoEnabled(storedEnabled);
+  }, [workspaceId, storedEnabled, storedSchedule]);
 
   const home = workspace?.currency || 'USD';
   const company = workspace?.name || 'our company';
   const today = getLocalDateISO();
 
+  const canSaveSchedule = !isGuest && Boolean(workspaceId) && (role === 'owner' || role === 'accountant');
+  const canSendEmail = !isGuest && Boolean(workspaceId) && (role === 'owner' || role === 'accountant' || role === 'bookkeeper');
+
   const schedule = useMemo<{ schedule?: DunningStep[]; problem?: string }>(() => {
-    const days = scheduleText.map(text => Number(text.trim()));
-    if (days.some(d => !Number.isInteger(d) || d <= 0 || d > 3650)) return { problem: 'The three step days are whole numbers above zero.' };
-    if (!(days[0] < days[1] && days[1] < days[2])) return { problem: 'The step days rise: step 1 before step 2 before step 3.' };
-    return { schedule: days.map((d, i) => ({ step: (i + 1) as 1 | 2 | 3, fromDaysOverdue: d })) };
+    return parseDunningSchedule(scheduleText);
   }, [scheduleText]);
+
+  const scheduleChanged = useMemo(() => {
+    if (!schedule.schedule) return false;
+    const sameDays = schedule.schedule.every((s, idx) => s.fromDaysOverdue === storedSchedule[idx]?.fromDaysOverdue);
+    return !sameDays || autoEnabled !== storedEnabled;
+  }, [autoEnabled, schedule.schedule, storedEnabled, storedSchedule]);
 
   const rows = useMemo<OverdueRow[]>(() => {
     if (!schedule.schedule) return [];
@@ -75,13 +107,16 @@ export default function DunningLettersReportView() {
       .map(inv => {
         const outstandingCents = calculateAmountDue(inv);
         const daysOverdue = wholeDays(inv.dueDate, today);
+        const sentLog = invoiceDunningLog(inv);
+        const stepDue = nextDunningStep(sentLog, inv.id, daysOverdue, schedule.schedule) || 0;
         return {
           invoice: inv,
           customerName: inv.customerName || byId.get(inv.customerId) || 'No customer',
           outstandingCents,
           currency: inv.currency || home,
           daysOverdue,
-          stepDue: dunningStepDue(daysOverdue, schedule.schedule),
+          stepDue,
+          sentLog,
         };
       })
       .filter(row => row.outstandingCents > 0)
@@ -109,11 +144,109 @@ export default function DunningLettersReportView() {
   const setStepDay = (index: number, value: string) =>
     setScheduleText(prev => prev.map((v, i) => (i === index ? value : v)) as [string, string, string]);
 
+  const handleSaveSchedule = async () => {
+    if (!canSaveSchedule || !workspaceId || !schedule.schedule) return;
+    setSavingSchedule(true);
+    setActionError('');
+    setActionMessage('');
+    try {
+      const nextReminderSettings = {
+        ...(workspace?.reminderSettings || { enabled: false, daysAfterDue: [3, 14, 30] }),
+        dunningSchedule: schedule.schedule,
+        dunningEnabled: autoEnabled,
+      };
+      await runCommand({
+        path: '/api/v1/commands/workspace.settings',
+        method: 'POST',
+        body: {
+          workspaceId,
+          input: { reminderSettings: nextReminderSettings },
+        },
+      });
+      useAuthStore.setState(state => ({
+        workspaces: state.workspaces.map(ws =>
+          ws.id === workspaceId ? { ...ws, reminderSettings: nextReminderSettings } : ws,
+        ),
+      }));
+      const msg = reportText('r.dunning-schedule-saved', 'Dunning schedule saved.');
+      setActionMessage(msg);
+      toast.success(msg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save dunning schedule.';
+      setActionError(msg);
+      toast.error(msg);
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const handleSendLetter = async () => {
+    if (!canSendEmail || !workspaceId || !selected || !selected.stepDue) return;
+    const targetInvoiceId = selected.invoice.id;
+    const targetStep = selected.stepDue as 1 | 2 | 3;
+    setSendingInvoiceId(targetInvoiceId);
+    setActionError('');
+    setActionMessage('');
+    try {
+      const res = await runCommand<{
+        dunningStep?: 1 | 2 | 3;
+        dunningLog?: DunningLogEntry[];
+        to?: string;
+      }>({
+        path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/invoices/${encodeURIComponent(targetInvoiceId)}`,
+        method: 'POST',
+        body: { template: 'dunning', language },
+      });
+      const updatedLog: DunningLogEntry[] = Array.isArray(res.dunningLog)
+        ? res.dunningLog
+        : [
+            ...selected.sentLog,
+            {
+              invoiceId: targetInvoiceId,
+              step: res.dunningStep || targetStep,
+              sentAt: new Date().toISOString(),
+              channel: 'email',
+              ...(res.to ? { recipient: res.to } : {}),
+              language,
+            },
+          ];
+      useLedgerStore.setState(state => ({
+        invoices: state.invoices.map(inv =>
+          inv.id === targetInvoiceId
+            ? {
+                ...inv,
+                metadata: {
+                  ...(inv.metadata || {}),
+                  dunningLog: updatedLog,
+                  lastDunningStep: res.dunningStep || targetStep,
+                },
+              }
+            : inv,
+        ),
+      }));
+      const msg = fill(reportText('r.dunning-letter-sent', 'Sent step {0} email.'), { 0: res.dunningStep || targetStep });
+      setActionMessage(msg);
+      toast.success(msg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'The email could not be sent.';
+      setActionError(msg);
+      toast.error(msg);
+    } finally {
+      setSendingInvoiceId(null);
+    }
+  };
+
   return <section aria-label={reportText('r.dunning-letters', 'Dunning letters')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.dunning-letters', 'Dunning letters')}</h2>
-    <p className="text-sm text-[var(--muted)]">
-      {reportText('r.open-invoices-past-their-due-date-what-is-still', 'Open invoices past their due date, what is still owed on each, and which reminder step its age calls for — the default schedule is')} {DEFAULT_DUNNING_SCHEDULE.map(s => s.fromDaysOverdue).join('/')} {reportText('r.days-past-due-a-starting-point-the-owner-confirm', 'days past due, a starting point the owner confirms or changes when the email path saves it as a workspace setting. Each letter is ready to read in English or Hebrew.')} <b>{reportText('r.nothing-is-sent-from-this-screen', 'Nothing is sent from this screen')}</b>{reportText('r.sending-goes-through-the-existing-email-path-the', ': sending goes through the existing email path (the server\'s lane), a step is then sent only once per invoice, and the log of what went out shows here once that path lands.')}
-    </p>
+    {isGuest ? (
+      <p className="text-sm text-[var(--muted)]">
+        {reportText('r.open-invoices-past-their-due-date-what-is-still', 'Open invoices past their due date, what is still owed on each, and which reminder step its age calls for — the default schedule is')} {DEFAULT_DUNNING_SCHEDULE.map(s => s.fromDaysOverdue).join('/')} {reportText('r.days-past-due-a-starting-point-the-owner-confirm', 'days past due, a starting point the owner confirms or changes when the email path saves it as a workspace setting. Each letter is ready to read in English or Hebrew.')} <b>{reportText('r.nothing-is-sent-from-this-screen', 'Nothing is sent from this screen')}</b>{reportText('r.sending-goes-through-the-existing-email-path-the', ': sending goes through the existing email path (the server\'s lane), a step is then sent only once per invoice, and the log of what went out shows here once that path lands.')}
+      </p>
+    ) : (
+      <p className="text-sm text-[var(--muted)]">
+        {reportText('r.dunning-live-note', 'Letters send through the workspace email path; each step is sent only once per invoice and recorded in the invoice log.')}
+      </p>
+    )}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       {[0, 1, 2].map(slot =>
@@ -121,6 +254,29 @@ export default function DunningLettersReportView() {
           <input aria-label={fill(reportText('r.step-0-from-days-overdue', 'Step {0} from days overdue'), { 0: slot + 1 })} className="min-h-11 w-20 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             inputMode="numeric" value={scheduleText[slot]} onChange={event => setStepDay(slot, event.target.value)} />
         </label>)}
+      {canSaveSchedule && (
+        <>
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm px-2">
+            <input
+              type="checkbox"
+              checked={autoEnabled}
+              onChange={event => setAutoEnabled(event.target.checked)}
+              className="w-4 h-4"
+            />
+            {reportText('r.dunning-auto-send', 'Send automatically')}
+          </label>
+          <button
+            type="button"
+            className="min-h-11 px-4 rounded border border-[var(--line)] font-semibold disabled:opacity-40"
+            disabled={!schedule.schedule || !scheduleChanged || savingSchedule}
+            onClick={() => { void handleSaveSchedule(); }}
+          >
+            {savingSchedule
+              ? reportText('r.dunning-saving-schedule', 'Saving…')
+              : reportText('r.dunning-save-schedule', 'Save schedule')}
+          </button>
+        </>
+      )}
       <label className="flex flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
         <select aria-label={reportText('r.which-invoices', 'Which invoices')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={filter} onChange={event => setFilter(event.target.value as 'due' | 'all')}>
@@ -142,6 +298,8 @@ export default function DunningLettersReportView() {
     </div>
 
     {schedule.problem && <p role="alert" className="text-sm">{schedule.problem}</p>}
+    {actionError && <p role="alert" className="text-sm text-[var(--neg)]">{actionError}</p>}
+    {actionMessage && <p role="status" className="text-sm text-[var(--text)]">{actionMessage}</p>}
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-invoices-and-customers', 'Loading invoices and customers…')}</p>}
     {partial && <p role="alert" className="text-sm text-[var(--muted)]">{reportText('r.the-loaded-invoices-or-customers-are-capped-or-f', 'The loaded invoices or customers are capped or failed at the database. These figures may be incomplete.')}</p>}
     {!loading && !rows.length && !schedule.problem && <p className="text-sm text-[var(--muted)]">{reportText('r.no-open-invoice-is-past-its-due-date-nothing-to', 'No open invoice is past its due date. Nothing to remind about.')}</p>}
@@ -194,17 +352,51 @@ export default function DunningLettersReportView() {
             headClassName: 'text-left py-1 px-2', className: 'py-1 px-2',
             cell: (row) => (row.stepDue ? fill(reportText('r.step-0', 'Step {0}'), { 0: row.stepDue }) : '—'),
           },
+          ...(!isGuest
+            ? [{
+                header: reportText('r.dunning-sent-log', 'Sent log'),
+                headClassName: 'text-left py-1 px-2',
+                className: 'py-1 px-2 text-xs text-[var(--muted)]',
+                cell: (row: OverdueRow) =>
+                  row.sentLog.length
+                    ? row.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} (${dates.dateText(entry.sentAt.slice(0, 10))})`).join(', ')
+                    : '—',
+              }]
+            : []),
         ]}
       />
     </ReportTableScroll>}
 
     {selected && letter && <div className="space-y-2 border rounded p-3 border-[var(--line)]">
-      <h3 className="text-base font-semibold">
-        {reportText('r.letter-for', 'Letter for')} {selected.invoice.number || selected.invoice.id} {reportText('r.step-2', '— step')} {selected.stepDue} ({letter.language === 'he' ? 'עברית' : reportText('r.english', 'English')})
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">
+          {reportText('r.letter-for', 'Letter for')} {selected.invoice.number || selected.invoice.id} {reportText('r.step-2', '— step')} {selected.stepDue} ({letter.language === 'he' ? 'עברית' : reportText('r.english', 'English')})
+        </h3>
+        {canSendEmail && (
+          <button
+            type="button"
+            className="min-h-11 px-4 rounded bg-emerald-700 text-white text-sm font-semibold disabled:opacity-40"
+            disabled={sendingInvoiceId === selected.invoice.id}
+            onClick={() => { void handleSendLetter(); }}
+          >
+            {sendingInvoiceId === selected.invoice.id
+              ? reportText('r.dunning-sending-letter', 'Sending…')
+              : fill(reportText('r.dunning-send-letter', 'Send step {0} email'), { 0: selected.stepDue })}
+          </button>
+        )}
+      </div>
       <p className="text-sm font-semibold" dir={letter.direction}><bdi>{letter.subject}</bdi></p>
       <pre className="whitespace-pre-wrap text-sm border rounded p-3 border-[var(--line)]/60 bg-[var(--panel)]" dir={letter.direction}>{letter.body}</pre>
-      <p className="text-sm text-[var(--muted)]">{reportText('r.preview-of-the-text-the-email-path-sends-it-is-n', 'Preview of the text the email path sends. It is not sent from here.')}</p>
+      {selected.sentLog.length > 0 && (
+        <p className="text-xs text-[var(--muted)]" data-testid="dunning-invoice-log">
+          {fill(reportText('r.dunning-sent-steps', 'Sent: {0}'), {
+            0: selected.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} · ${entry.sentAt.slice(0, 10)}${entry.recipient ? ` (${entry.recipient})` : ''}`).join(' | '),
+          })}
+        </p>
+      )}
+      {isGuest && (
+        <p className="text-sm text-[var(--muted)]">{reportText('r.preview-of-the-text-the-email-path-sends-it-is-n', 'Preview of the text the email path sends. It is not sent from here.')}</p>
+      )}
     </div>}
   </section>;
 }

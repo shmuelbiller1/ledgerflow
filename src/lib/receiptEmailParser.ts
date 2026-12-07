@@ -270,7 +270,7 @@ function detectCurrency(text: string, fallback: string): string {
   if (/\bEUR\b|€/i.test(text)) return 'EUR';
   if (/\bGBP\b|£/i.test(text)) return 'GBP';
   if (/\bUSD\b|\$/i.test(text)) return 'USD';
-  return (fallback || 'USD').toUpperCase();
+  return fallback.trim().toUpperCase();
 }
 
 function normalizeNumericToken(raw: string): string {
@@ -337,9 +337,9 @@ const TAX_LABELS = [
  */
 export function parseReceiptEmail(
   rawEml: string,
-  options?: { vendors?: Vendor[]; defaultCurrency?: string },
+  options: { vendors?: Vendor[]; defaultCurrency: string },
 ): ParsedReceiptEmail {
-  const defaultCurrency = (options?.defaultCurrency || 'USD').toUpperCase();
+  const defaultCurrency = options.defaultCurrency.trim().toUpperCase();
   const vendors = options?.vendors || [];
   const { headerBlock } = splitHeaderAndBody(rawEml || '');
   const headers = parseHeaders(headerBlock);

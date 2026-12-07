@@ -67,7 +67,10 @@ export function buildDraftCreditNoteFromInvoice(input: BuildDraftCreditNoteInput
       reason: `Invoice ${invoice.number || invoice.id} already has credit notes covering its full amount.`,
     };
   }
-  const currency = invoice.currency || workspaceCurrency || 'USD';
+  const currency = invoice.currency || workspaceCurrency;
+  if (!currency) {
+    return { ok: false, reason: 'Workspace or invoice currency is required to draft a credit note.' };
+  }
   const refLabel = invoice.number || invoice.id;
   const creditNote: Partial<CreditNote> = {
     customerId: invoice.customerId,

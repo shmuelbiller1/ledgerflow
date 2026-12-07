@@ -159,9 +159,9 @@ export function consignorLocationRows(input: {
   moves: StockMove[];
   nodes: DimensionNode[];
   vendors?: Array<{ id: string; name?: string }>;
-  baseCurrency?: string;
+  baseCurrency: string;
 }): ConsignorLocationRow[] {
-  const baseCurrency = (input.baseCurrency || 'USD').toUpperCase();
+  const baseCurrency = input.baseCurrency.trim().toUpperCase();
   const consignorNodes = input.nodes.filter(isConsignorLocationNode);
   if (consignorNodes.length === 0) return [];
 
@@ -301,7 +301,7 @@ export function planInvoiceConsignmentAccruals(input: {
   const lines = invoiceLinesOf(input.invoice);
   if (!lines.length || !input.nodes.length) return [];
 
-  const baseCurrency = (input.baseCurrency || 'USD').toUpperCase();
+  const baseCurrency = input.baseCurrency.trim().toUpperCase();
   const invCurrency = (input.invoice.currency || baseCurrency).toUpperCase();
   const invNum = input.invoice.number || input.invoiceId;
   const itemById = new Map(input.items.map(i => [i.id, i]));
@@ -490,6 +490,7 @@ export function unsettledConsignmentSales(input: {
   locationId?: string;
   vendorId?: string;
   excludeBillId?: string;
+  baseCurrency?: string;
 }): UnsettledConsignmentSale[] {
   const reversed = new Set(
     input.transactions
@@ -515,7 +516,7 @@ export function unsettledConsignmentSales(input: {
       vendorId,
       units: Number(tx.metadata?.units) || 0,
       accruedBaseCents: Math.round(Number(tx.metadata?.accruedBaseCents ?? tx.totalAmountCents) || 0),
-      termsCurrency: String(tx.metadata?.termsCurrency || tx.currency || 'USD').toUpperCase(),
+      termsCurrency: String(tx.metadata?.termsCurrency || tx.currency || input.baseCurrency || '').toUpperCase(),
       termsAmountCents: Math.round(Number(tx.metadata?.termsAmountCents ?? tx.totalAmountCents) || 0),
     });
   }
@@ -528,7 +529,7 @@ export function buildConsignmentSettlementDraftBill(input: {
   unsettledSales: UnsettledConsignmentSale[];
   date: string;
   dueDate: string;
-  baseCurrency?: string;
+  baseCurrency: string;
   vendorName?: string;
   number?: string;
 }): Omit<Bill, 'id' | 'uid'> {
@@ -538,7 +539,7 @@ export function buildConsignmentSettlementDraftBill(input: {
   if (!input.unsettledSales.length) {
     throw new Error(`No unsettled consigned sales at ${input.location.description || input.location.id}.`);
   }
-  const baseCurrency = (input.baseCurrency || 'USD').toUpperCase();
+  const baseCurrency = input.baseCurrency.trim().toUpperCase();
   const vendorId = input.location.consignment.vendorId;
   const units = round6(input.unsettledSales.reduce((s, u) => s + u.units, 0));
   const accruedBaseCents = input.unsettledSales.reduce((s, u) => s + u.accruedBaseCents, 0);

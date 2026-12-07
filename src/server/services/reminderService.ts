@@ -20,6 +20,14 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import { PAPER_DELIVERY_METHODS } from '../../lib/delivery';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { dayNumber } from '../../lib/fiscalCalendar';
+import {
+  invoiceDunningLog,
+  mergeDunningLogs,
+  nextDunningStep,
+  resolveWorkspaceDunningSchedule,
+} from '../../lib/dunningLetters';
+import { isOpenInvoice } from '../../lib/txFilters';
 import { holdsSending } from '../../lib/invoiceApproval';
 import { notify } from './notificationService';
 
@@ -75,9 +83,81 @@ export async function runReminders(db: Firestore, now = new Date(), baseUrl?: st
   return { sent, failed };
 }
 
+export async function runDunningReminders(db: Firestore, now = new Date(), baseUrl?: string): Promise<{ sent: number; failed: number }> {
+  let sent = 0;
+  let failed = 0;
+  if (!isMailConfigured()) return { sent, failed };
+  const url = baseUrl || getTrustedAppUrl();
+  const workspaces = await db.collection('workspaces').where('reminderSettings.dunningEnabled', '==', true).get();
+  for (const wsDoc of workspaces.docs) {
+    const workspace = wsDoc.data();
+    if (!workspace?.reminderSettings?.dunningEnabled) continue;
+    const schedule = resolveWorkspaceDunningSchedule(workspace);
+    const today = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
+    const loaded = (await db.collection('invoices').where('workspaceId', '==', wsDoc.id).where('dueDate', '<', today).get())
+      .docs.map(d => ({ ...d.data(), id: d.id }) as ReminderInvoice & { metadata?: Record<string, unknown>; number?: string; customerName?: string; currency?: string });
+    const invoices = loaded.filter(inv =>
+      isOpenInvoice(inv as never) &&
+      calculateAmountDue(inv) > 0 &&
+      !holdsSending(inv, workspace.invoiceApproval, currencyOf(inv, workspace)),
+    );
+    const quiet = new Set((await db.collection('customers').where('workspaceId', '==', wsDoc.id).where('noReminders', '==', true).get()).docs.map(d => d.id));
+    const paper = new Set((await db.collection('customers').where('workspaceId', '==', wsDoc.id).where('deliveryMethod', 'in', [...PAPER_DELIVERY_METHODS]).get()).docs.map(d => d.id));
+
+    for (const invoice of invoices) {
+      const customerId = String(invoice.customerId || '');
+      if (customerId && quiet.has(customerId)) continue;
+      const due = String(invoice.dueDate || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
+      const daysOverdue = Math.max(0, dayNumber(today) - dayNumber(due));
+      if (!(daysOverdue > 0)) continue;
+      const eventSnap = await db.collection('emailEvents')
+        .where('workspaceId', '==', wsDoc.id)
+        .where('invoiceId', '==', invoice.id)
+        .get();
+      const log = mergeDunningLogs(
+        invoice.id,
+        invoiceDunningLog(invoice),
+        eventSnap.docs.map(d => d.data() as Record<string, unknown>),
+      );
+      const step = nextDunningStep(log, invoice.id, daysOverdue, schedule);
+      if (!step) continue;
+      if (customerId && paper.has(customerId)) {
+        await notify(db, {
+          workspaceId: wsDoc.id,
+          workspace,
+          kind: 'invoice.paper_copy',
+          title: `Dunning step ${step} to deliver for invoice ${invoice.number || invoice.id}`,
+          message: `${invoice.customerName || 'The customer'} owes ${formatCurrency(calculateAmountDue(invoice), currencyOf(invoice, workspace))} and gets paper copies, not emails — print or post dunning step ${step}.`,
+          eventKey: `dunning.paper_copy:${invoice.id}:${step}`,
+          recordId: invoice.id,
+        });
+        continue;
+      }
+      try {
+        await emailInvoice(db, {
+          workspaceId: wsDoc.id,
+          invoiceId: invoice.id,
+          uid: 'system',
+          system: true,
+          template: 'dunning',
+          baseUrl: url,
+        });
+        sent++;
+      } catch (err) {
+        failed++;
+        logger.warn('dunning letter not sent', { workspaceId: wsDoc.id, invoiceId: invoice.id, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+  }
+  return { sent, failed };
+}
+
 export async function runDailyReminders() {
   const { getDb } = await import('../db/firestore');
-  return runReminders(getDb());
+  const db = getDb();
+  const [reminders, dunning] = await Promise.all([runReminders(db), runDunningReminders(db)]);
+  return { sent: reminders.sent + dunning.sent, failed: reminders.failed + dunning.failed };
 }
 
 /**

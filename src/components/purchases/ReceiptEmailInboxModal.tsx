@@ -10,6 +10,7 @@ import { workspaceActor } from '../../lib/guestActor';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { isArchivedParty } from '../../lib/contacts';
 import { saveDocument } from '../../lib/recordWrites';
 import { getLocalDateISO } from '../../lib/utils';
@@ -54,7 +55,7 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
   const { addEntity } = useEntityOperations();
 
   const activeVendors = vendors.filter(v => !isArchivedParty(v));
-  const defaultCurrency = workspace?.currency || 'USD';
+  const defaultCurrency = useBookCurrency();
 
   const fileInputId = useId();
   const rawInputId = useId();

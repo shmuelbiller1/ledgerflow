@@ -226,9 +226,10 @@ export async function postInvoiceLedger(
   const loadedInventory = shipsGoods ? await loadInventory(invoiceData, context) : [];
   const dimensionNodes = getDimensionNodes(context);
   const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
+  const wsCurrency = currentWs?.currency || 'USD';
   const cogs = !shipsGoods ? { entries: [], pendingReason: undefined } : planInvoiceCogs({
     invoiceId, invoice: invoiceData, date: invoiceDate, uid, workspaceId,
-    baseCurrency: currentWs?.currency || 'USD',
+    baseCurrency: wsCurrency,
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
     cogsAccount,
     items: loadedInventory,
@@ -246,7 +247,7 @@ export async function postInvoiceLedger(
       date: invoiceDate,
       uid,
       workspaceId,
-      baseCurrency: currentWs?.currency || 'USD',
+      baseCurrency: wsCurrency,
       cogsAccount: cogsAccount ? { id: cogsAccount.id, name: cogsAccount.name } : null,
       accruedAccount: { id: accruedAccount.id, name: accruedAccount.name },
       items: loadedInventory,

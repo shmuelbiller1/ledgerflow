@@ -203,7 +203,7 @@ export async function postBillLedger(
       date: billDate,
       description: `Consignment Settlement Bill ${billNum} - ${vendor}`,
       totalAmountCents: Math.max(amount, accruedBaseCents),
-      currency: billData.currency || 'USD',
+      currency: billData.currency || currentWs?.currency,
       exchangeRate: billData.exchangeRate || 1,
       status: 'completed',
       type: 'actual',

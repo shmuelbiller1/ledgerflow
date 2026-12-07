@@ -16,7 +16,8 @@ export const emailRouter = express.Router({ mergeParams: true });
 type AuthedRequest = express.Request & { user: { uid: string } };
 
 const sendSchema = z.object({
-  template: z.enum(['invoice', 'reminder']).default('invoice'),
+  template: z.enum(['invoice', 'reminder', 'dunning']).default('invoice'),
+  language: z.enum(['en', 'he']).optional(),
   to: z.string().email().max(200).optional(),
   subject: z.string().max(200).optional(),
   body: z.string().max(5000).optional(),

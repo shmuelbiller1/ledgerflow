@@ -6,6 +6,7 @@ import { nextDocumentNumber } from '../services/documentNumbers';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
+import { useBookCurrency } from './useBookCurrency';
 import { useEntityOperations } from './useEntityOperations';
 import type { Invoice } from '../types';
 
@@ -16,7 +17,7 @@ import type { Invoice } from '../types';
 export function useDraftCreditNoteFromInvoice() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const customers = useLedgerStore(s => s.customers);
   const setActiveTab = useUIStore(s => s.setActiveTab);

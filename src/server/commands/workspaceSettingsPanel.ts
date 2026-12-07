@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDunningSchedule } from '../../lib/dunningLetters';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -114,6 +115,12 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
     if (input.invoiceApproval !== undefined && ctx.role !== 'owner' && !ctx.user.admin) {
       throw Object.assign(new HttpError('Only the workspace owner changes invoice approval.', 403), { code: 'FORBIDDEN' });
     }
+    if (input.reminderSettings && 'dunningSchedule' in input.reminderSettings && input.reminderSettings.dunningSchedule !== undefined) {
+      const check = parseDunningSchedule(input.reminderSettings.dunningSchedule);
+      if (!check.schedule) {
+        throw Object.assign(new HttpError(check.problem || 'Invalid dunning schedule.', 400), { code: 'INVALID_INPUT' });
+      }
+    }
     if (!currencyChange(input, ctx.workspace)) return undefined;
     if (!(await booksAreEmpty(ctx.db, ctx.workspaceId, query => query.get()))) {
       throw Object.assign(new HttpError(HAS_BOOKS, 409), { code: 'CONFLICT' });
@@ -146,6 +153,18 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
           else merged[entryKey] = entry;
         }
         patch[key] = merged;
+      } else if (key === 'reminderSettings') {
+        const stored = (before.reminderSettings as Record<string, unknown> | undefined) || {};
+        const sent = value as Record<string, unknown>;
+        if ('dunningSchedule' in sent && sent.dunningSchedule !== undefined) {
+          const check = parseDunningSchedule(sent.dunningSchedule);
+          if (!check.schedule) {
+            throw Object.assign(new HttpError(check.problem || 'Invalid dunning schedule.', 400), { code: 'INVALID_INPUT' });
+          }
+          patch[key] = { ...stored, ...sent, dunningSchedule: check.schedule };
+        } else {
+          patch[key] = { ...stored, ...sent };
+        }
       } else if (key === 'invoiceApproval') {
         // G-19 (#893): the bill limit lives in this map too; a save of the invoice or PO rule that leaves it out
         // keeps the stored one instead of resetting it to the default
