@@ -67,7 +67,7 @@ const parseRegister = (b: Record<string, unknown>): AssetRegisterReport | null =
   : null);
 
 /** L-123 step 4c: the fixed-asset register as of `asOf` (GET /api/v1/balances/asset-register when capped). */
-export function useServerAssetRegister(asOf: string, enabled: boolean): (AssetRegisterReport & { source: Source }) | null {
+export function useServerAssetRegister(asOf: string, enabled: boolean): (AssetRegisterReport & { source: Source; pending: boolean }) | null {
   // the register keeps the workspace's own records only, as before step 4h
   const compute = useCallback((assets: FixedAsset[], accounts: ChartAccount[], transactions: Transaction[], workspaceId: string) =>
     assetRegisterReport(inWorkspace(assets, workspaceId), inWorkspace(accounts, workspaceId), inWorkspace(transactions, workspaceId), asOf), [asOf]);
