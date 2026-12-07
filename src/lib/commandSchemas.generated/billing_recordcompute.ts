@@ -6,8 +6,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "algorithmName": COMMAND_SCHEMA_PARTS.part52,
     "complexityFormat": COMMAND_SCHEMA_PARTS.part26,
-    "weightScore": COMMAND_SCHEMA_PARTS.part77,
-    "executionTimeMs": COMMAND_SCHEMA_PARTS.part77
+    "weightScore": COMMAND_SCHEMA_PARTS.part78,
+    "executionTimeMs": COMMAND_SCHEMA_PARTS.part78
   },
   "required": [
     "algorithmName"

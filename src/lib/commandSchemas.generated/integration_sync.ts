@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "connectionId": COMMAND_SCHEMA_PARTS.part105
+    "connectionId": COMMAND_SCHEMA_PARTS.part106
   },
   "required": COMMAND_SCHEMA_PARTS.part21,
   "additionalProperties": false

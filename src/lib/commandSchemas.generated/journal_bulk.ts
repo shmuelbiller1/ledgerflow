@@ -12,16 +12,16 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part26,
           "workspaceId": COMMAND_SCHEMA_PARTS.part26,
-          "date": COMMAND_SCHEMA_PARTS.part129,
-          "description": COMMAND_SCHEMA_PARTS.part103,
+          "date": COMMAND_SCHEMA_PARTS.part130,
+          "description": COMMAND_SCHEMA_PARTS.part104,
           "currency": COMMAND_SCHEMA_PARTS.part60,
           "originalCurrency": COMMAND_SCHEMA_PARTS.part26,
-          "exchangeRate": COMMAND_SCHEMA_PARTS.part119,
+          "exchangeRate": COMMAND_SCHEMA_PARTS.part120,
           "payee": COMMAND_SCHEMA_PARTS.part26,
-          "status": COMMAND_SCHEMA_PARTS.part246,
-          "type": COMMAND_SCHEMA_PARTS.part226,
-          "lines": COMMAND_SCHEMA_PARTS.part312,
-          "tags": COMMAND_SCHEMA_PARTS.part138,
+          "status": COMMAND_SCHEMA_PARTS.part247,
+          "type": COMMAND_SCHEMA_PARTS.part227,
+          "lines": COMMAND_SCHEMA_PARTS.part313,
+          "tags": COMMAND_SCHEMA_PARTS.part139,
           "reference": COMMAND_SCHEMA_PARTS.part61,
           "projectId": COMMAND_SCHEMA_PARTS.part26,
           "isCleared": COMMAND_SCHEMA_PARTS.part71,
@@ -30,7 +30,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "parentEventId": COMMAND_SCHEMA_PARTS.part26,
           "eventId": COMMAND_SCHEMA_PARTS.part26,
           "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
-          "metadata": COMMAND_SCHEMA_PARTS.part164
+          "metadata": COMMAND_SCHEMA_PARTS.part165
         },
         "required": [
           "date",
@@ -59,7 +59,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "type": "string",
                 "maxLength": 1000
               },
-              "amountCents": COMMAND_SCHEMA_PARTS.part161,
+              "amountCents": COMMAND_SCHEMA_PARTS.part162,
               "status": {
                 "default": "pending",
                 "type": "string",
@@ -108,7 +108,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "update"
               ]
             },
-            "data": COMMAND_SCHEMA_PARTS.part164
+            "data": COMMAND_SCHEMA_PARTS.part165
           },
           "required": [
             "collection",

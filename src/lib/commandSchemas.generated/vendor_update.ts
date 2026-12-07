@@ -4,11 +4,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part108,
+    "id": COMMAND_SCHEMA_PARTS.part109,
     "data": {
       "type": "object",
       "properties": {
-        "name": COMMAND_SCHEMA_PARTS.part108,
+        "name": COMMAND_SCHEMA_PARTS.part109,
         "category": COMMAND_SCHEMA_PARTS.part61,
         "email": COMMAND_SCHEMA_PARTS.part65,
         "phone": COMMAND_SCHEMA_PARTS.part61,
@@ -19,20 +19,20 @@ export const COMMAND_INPUT_SCHEMA = {
         "terms": COMMAND_SCHEMA_PARTS.part61,
         "billsExpected": COMMAND_SCHEMA_PARTS.part29,
         "type": COMMAND_SCHEMA_PARTS.part61,
-        "status": COMMAND_SCHEMA_PARTS.part100,
+        "status": COMMAND_SCHEMA_PARTS.part101,
         "pipelineStage": COMMAND_SCHEMA_PARTS.part61,
         "is1099": COMMAND_SCHEMA_PARTS.part29,
         "isForeign": COMMAND_SCHEMA_PARTS.part29,
         "rating": COMMAND_SCHEMA_PARTS.part25,
-        "tags": COMMAND_SCHEMA_PARTS.part158,
-        "metadata": COMMAND_SCHEMA_PARTS.part164,
+        "tags": COMMAND_SCHEMA_PARTS.part159,
+        "metadata": COMMAND_SCHEMA_PARTS.part165,
         "address": COMMAND_SCHEMA_PARTS.part73,
         "currency": COMMAND_SCHEMA_PARTS.part54,
         "deliveryMethod": COMMAND_SCHEMA_PARTS.part56,
-        "contacts": COMMAND_SCHEMA_PARTS.part86,
-        "noteLog": COMMAND_SCHEMA_PARTS.part86,
+        "contacts": COMMAND_SCHEMA_PARTS.part87,
+        "noteLog": COMMAND_SCHEMA_PARTS.part87,
         "notes": COMMAND_SCHEMA_PARTS.part76,
-        "bankDetails": COMMAND_SCHEMA_PARTS.part268
+        "bankDetails": COMMAND_SCHEMA_PARTS.part269
       },
       "additionalProperties": false
     }

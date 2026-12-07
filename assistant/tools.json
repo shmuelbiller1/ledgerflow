@@ -3637,6 +3637,10 @@
           "linkedTransactionId": {
             "type": "string",
             "maxLength": 200
+          },
+          "ocrText": {
+            "type": "string",
+            "maxLength": 20000
           }
         },
         "additionalProperties": false

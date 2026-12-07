@@ -4,13 +4,13 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part108,
+    "id": COMMAND_SCHEMA_PARTS.part109,
     "number": COMMAND_SCHEMA_PARTS.part56,
-    "customerId": COMMAND_SCHEMA_PARTS.part108,
-    "customerName": COMMAND_SCHEMA_PARTS.part108,
-    "date": COMMAND_SCHEMA_PARTS.part129,
-    "expiryDate": COMMAND_SCHEMA_PARTS.part129,
-    "amountCents": COMMAND_SCHEMA_PARTS.part140,
+    "customerId": COMMAND_SCHEMA_PARTS.part109,
+    "customerName": COMMAND_SCHEMA_PARTS.part109,
+    "date": COMMAND_SCHEMA_PARTS.part130,
+    "expiryDate": COMMAND_SCHEMA_PARTS.part130,
+    "amountCents": COMMAND_SCHEMA_PARTS.part141,
     "currency": {
       "type": "string",
       "minLength": 3,
@@ -41,9 +41,9 @@ export const COMMAND_INPUT_SCHEMA = {
             "minLength": 1,
             "maxLength": 300
           },
-          "quantity": COMMAND_SCHEMA_PARTS.part137,
-          "unitPriceCents": COMMAND_SCHEMA_PARTS.part140,
-          "amountCents": COMMAND_SCHEMA_PARTS.part140
+          "quantity": COMMAND_SCHEMA_PARTS.part138,
+          "unitPriceCents": COMMAND_SCHEMA_PARTS.part141,
+          "amountCents": COMMAND_SCHEMA_PARTS.part141
         },
         "required": [
           "description",
@@ -60,10 +60,10 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part105,
-          "label": COMMAND_SCHEMA_PARTS.part101,
-          "percent": COMMAND_SCHEMA_PARTS.part126,
-          "due": COMMAND_SCHEMA_PARTS.part129,
+          "id": COMMAND_SCHEMA_PARTS.part106,
+          "label": COMMAND_SCHEMA_PARTS.part102,
+          "percent": COMMAND_SCHEMA_PARTS.part127,
+          "due": COMMAND_SCHEMA_PARTS.part130,
           "invoicedAt": COMMAND_SCHEMA_PARTS.part56
         },
         "required": [

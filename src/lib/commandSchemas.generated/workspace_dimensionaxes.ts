@@ -11,7 +11,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part105,
+          "id": COMMAND_SCHEMA_PARTS.part106,
           "name": COMMAND_SCHEMA_PARTS.part62,
           "label": COMMAND_SCHEMA_PARTS.part62,
           "isWorld": COMMAND_SCHEMA_PARTS.part29,
@@ -31,7 +31,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "accountIds": {
                 "maxItems": 5000,
                 "type": "array",
-                "items": COMMAND_SCHEMA_PARTS.part105
+                "items": COMMAND_SCHEMA_PARTS.part106
               },
               "since": COMMAND_SCHEMA_PARTS.part56,
               "refuse": COMMAND_SCHEMA_PARTS.part29
