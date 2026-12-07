@@ -4,6 +4,7 @@ import ReportSchedule from '../reporting/ReportSchedule';
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, readAmountCents, safeConfirm } from '../../lib/utils';
 import { type OrderPart, type OrderProgress, hasItemLines, orderLineProgress, orderPartInvoice, partCents, partLabel, partProblem } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
@@ -39,6 +40,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [saving, setSaving] = useState(false);
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
   const [dirty, setDirty] = useState(false);
+  useUnsavedChangesGuard(dirty, 'You have unsaved changes to this order invoice. Leave anyway?');
   const close = () => {
     if (!dirty || safeConfirm('Discard your changes to this order invoice?')) onClose();
   };

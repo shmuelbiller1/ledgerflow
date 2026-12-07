@@ -7,7 +7,8 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { formatCurrency, formatDate, getLocalDateISO, readAmountCents, safeConfirm } from '../../lib/utils';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { toast } from 'sonner';
@@ -97,6 +98,18 @@ export default function EstimatesView() {
   const [expiryDate, setExpiryDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
+  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0);
+  useUnsavedChangesGuard(estimateDirty, 'You have unsaved changes to this estimate. Leave anyway?', isCreating);
+  const closeCreateEstimate = () => {
+    if (!estimateDirty || safeConfirm('Discard your changes to this estimate?')) {
+      setIsCreating(false);
+      setCustomerId('');
+      setDescription('');
+      setAmountDollars('');
+      setExpiryDate('');
+      setLines([]);
+    }
+  };
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,7 +349,7 @@ export default function EstimatesView() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => { setIsCreating(false); setLines([]); }}
+              onClick={closeCreateEstimate}
               className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg"
             >
               Cancel

@@ -14,9 +14,17 @@ import React, { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
+import OrderInvoiceDialog from '../components/sales/OrderInvoiceDialog';
+import ReceivePaymentModal from '../components/sales/ReceivePaymentModal';
+import EstimatesView from '../components/sales/EstimatesView';
+import ExpenseClaims from '../components/purchases/ExpenseClaims';
+import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
+import TransactionEditModal from '../components/transactions/TransactionEditModal';
+import { orderProgress } from '../lib/salesOrders';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
-import { makeChartAccount } from './fixtures';
+import { makeChartAccount, makeCustomer, makeTransaction, makeVendor } from './fixtures';
+import type { Estimate } from '../types';
 
 const bank = makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
 const fees = makeChartAccount({ id: 'fees', code: '6100', name: 'Bank fees', type: 'expense', category: 'Expenses' });
@@ -39,7 +47,11 @@ function leaveAttempt(): boolean {
   return event.defaultPrevented;
 }
 
-afterEach(() => cleanup());
+const realConfirm = window.confirm;
+afterEach(() => {
+  cleanup();
+  window.confirm = realConfirm;
+});
 
 describe('useUnsavedChangesGuard', () => {
   test('a clean form lets the page go, a dirty one asks, and saving removes the guard', () => {
@@ -107,5 +119,195 @@ describe('journal entry unsaved changes (I-07 parity)', () => {
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     assert.equal(closed, 2, 'closing after the person agrees');
+  });
+});
+
+describe('remaining document forms unsaved changes (F-9 parity)', () => {
+  beforeEach(() => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({
+      accounts: [bank, fees],
+      baseCurrency: 'USD',
+      customers: [makeCustomer({ id: 'cust-1', name: 'Acme Co' })],
+      vendors: [makeVendor({ id: 'vend-1', name: 'Supply Co' })],
+      estimates: [],
+      invoices: [],
+      bills: [],
+      payments: [],
+      transactions: [],
+      lockDate: null,
+    });
+    globalThis.fetch = (async () => new Response('{}', { status: 200 })) as typeof fetch;
+  });
+
+  test('OrderInvoiceDialog arms beforeunload and confirms before discarding chosen part', () => {
+    let closed = 0;
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+    const est = {
+      id: 'est-1',
+      uid: 'test-user',
+      workspaceId: 'component-workspace',
+      number: 'EST-001',
+      customerId: 'cust-1',
+      customerName: 'Acme Co',
+      date: '2026-02-01',
+      expiryDate: '2026-03-01',
+      amountCents: 50_000,
+      status: 'accepted',
+      createdAt: '2026-02-01T00:00:00.000Z',
+    } as unknown as Estimate;
+
+    render(
+      <OrderInvoiceDialog
+        estimate={est}
+        progress={orderProgress(est, [])}
+        currency="USD"
+        onCreate={async () => {}}
+        onClose={() => { closed++; }}
+      />,
+    );
+
+    assert.equal(leaveAttempt(), false);
+    fireEvent.click(screen.getByLabelText('A percentage of the order'));
+    assert.equal(leaveAttempt(), true, 'beforeunload armed when dirty');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(closed, 0);
+    assert.match(asked[0], /Discard your changes to this order invoice/);
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(closed, 1);
+  });
+
+  test('ExpenseClaims NewClaimDialog arms beforeunload and confirms before discarding typed claim', () => {
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    render(
+      <ExpenseClaims
+        bills={[]}
+        vendors={[]}
+        accounts={[fees]}
+        userRole="owner"
+        uid="test-user"
+        currency="USD"
+        onSubmit={async () => {}}
+        onDecide={async () => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'New expense claim' }));
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Dana' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close expense claim' }));
+    assert.match(asked[0], /Discard your changes to this expense claim/);
+    assert.ok(screen.getByPlaceholderText('Name'), 'dialog stays open when confirm is declined');
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(screen.queryByPlaceholderText('Name'), null);
+  });
+
+  test('EstimatesView new-estimate form arms beforeunload and confirms on Cancel when dirty', () => {
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: /New Estimate/i }));
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.change(screen.getByPlaceholderText(/Website Design/i), { target: { value: 'Q4 Audit Scope' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.match(asked[0], /Discard your changes to this estimate/);
+    assert.ok(screen.getByPlaceholderText(/Website Design/i));
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(screen.queryByPlaceholderText(/Website Design/i), null);
+    assert.equal(leaveAttempt(), false);
+  });
+
+  test('PurchaseOrdersView new-order dialog arms beforeunload and confirms before discarding', () => {
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    render(<PurchaseOrdersView />);
+    fireEvent.click(screen.getAllByRole('button', { name: /New purchase order/i })[0]);
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.change(screen.getByLabelText('Item 1 description'), { target: { value: 'Office chairs' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.match(asked[0], /Discard your changes to this purchase order/);
+    assert.ok(screen.getByLabelText('Item 1 description'));
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(screen.queryByLabelText('Item 1 description'), null);
+    assert.equal(leaveAttempt(), false);
+  });
+
+  test('ReceivePaymentModal starts clean on open, arms beforeunload on edit, and confirms before discarding', () => {
+    let closed = 0;
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. CHK-90412'), { target: { value: 'WIRE-771' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(closed, 0);
+    assert.match(asked[0], /Discard your changes to this payment/);
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 1);
+  });
+
+  test('TransactionEditModal arms beforeunload on description edit and confirms before discarding', () => {
+    let closed = 0;
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    const tx = makeTransaction({
+      id: 'tx-1',
+      description: 'Monthly hosting',
+      date: '2026-02-01',
+      lines: [
+        { accountId: 'fees', accountName: 'Bank fees', amountCents: 5_000 },
+        { accountId: 'bank', accountName: 'Checking', amountCents: -5_000 },
+      ],
+    });
+
+    render(<TransactionEditModal isOpen transaction={tx} accounts={[bank, fees]} onClose={() => { closed++; }} onUpdate={async () => {}} />);
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.change(screen.getByDisplayValue('Monthly hosting'), { target: { value: 'Updated monthly hosting' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(closed, 0);
+    assert.match(asked[0], /Discard your changes to this transaction/);
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 1);
   });
 });

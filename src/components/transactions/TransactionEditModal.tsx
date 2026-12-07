@@ -1,10 +1,11 @@
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useState, useEffect, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
 
 import { toast } from 'sonner';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
@@ -395,23 +396,44 @@ function useTransactionEditModalModel({
   const handleSaveRef = useRef(handleSave);
   useEffect(() => { handleSaveRef.current = handleSave; });
 
+  const initialDate = initialReverseMode && isOriginalLocked
+    ? (todayISO > (lockDate || '') ? todayISO : initialTxDate)
+    : initialTxDate;
+  const txDirty = Boolean(
+    date !== initialDate ||
+    description !== (transaction?.description || '') ||
+    payee !== (transaction?.payee || '') ||
+    project !== (transaction?.project || '') ||
+    type !== (transaction.type || 'actual') ||
+    status !== (transaction.status || 'completed') ||
+    isCleared !== Boolean(transaction?.isCleared) ||
+    isFlagged !== Boolean(transaction?.isFlagged) ||
+    draftCurrencyChanged ||
+    draftRateChanged ||
+    fileUrls.length !== (transaction?.fileUrls?.length ?? 0) ||
+    lines.length !== (transaction?.lines?.length ?? 0) ||
+    lines.some((line, index) => JSON.stringify(line) !== JSON.stringify(transaction?.lines?.[index])),
+  );
+  useUnsavedChangesGuard(txDirty, 'You have unsaved changes to this transaction. Leave anyway?', isOpen);
+  const requestClose = () => {
+    if (!txDirty || safeConfirm('Discard your changes to this transaction?')) onClose();
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         void handleSaveRef.current();
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
-  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;
