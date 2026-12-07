@@ -83,7 +83,8 @@ test('B-5 details show recorded provenance without inventing a file, and keep ma
   await probe.getByRole('button', { name: /Feed purchase/, pressed: false }).click();
   const pending = probe.getByRole('region', { name: 'Details of Feed purchase' });
   await expect(pending).toContainText('Bank feed (Plaid)');
-  await expect(pending).toContainText('Import file and row: Not recorded');
+  await expect(pending).toContainText('reported by the import, not verified');
+  await expect(pending).toContainText('File not recorded, row not recorded');
   await expect(pending).toContainText('office-rule');
   await expect(pending).toContainText('Matched entry: None recorded');
   await probe.getByRole('button', { name: 'Matched (1)' }).click();

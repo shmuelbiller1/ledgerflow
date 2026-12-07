@@ -2,7 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { parseCsvChecked } from '../../lib/csv';
+import { parseCsvCheckedWithLines } from '../../lib/csv';
 import { assertReadableText, mapBankCsvRows } from '../../lib/bankCsvRows';
 import { headerSignature, mappingToSaved, savedToMapping } from '../../lib/importColumnMaps';
 import type { LedgerState } from '../../stores/useLedgerStore';
@@ -69,6 +69,10 @@ interface ParsedTx {
   description: string;
   amountCents: number;
   importIdentity?: string;
+  /** Filename supplied by the browser, not a verified server fact. */
+  importFile?: string;
+  /** Physical start line reported by the browser for mapped CSV records. */
+  importRow?: number;
   isDuplicate?: boolean;
   selected: boolean;
   hasResolvedEntity?: boolean;
@@ -107,6 +111,8 @@ export default function StatementImporter({
   // Upload/mapping fields unmount on review; keep keyboard events inside useDialog's boundary.
   useEffect(() => { if (isOpen && step !== 'input') backButtonRef.current?.focus(); }, [isOpen, step]);
   const [csvData, setCsvData] = useState<string[][]>([]);
+  const [csvFile, setCsvFile] = useState<string | undefined>();
+  const [csvLines, setCsvLines] = useState<number[]>([]);
   const [qifDateOrder, setQifDateOrder] = useState<QIFDateOrder | ''>('');
   const [usBankCsvFormat, setUsBankCsvFormat] = useState<UsBankCsvFormat | ''>('');
   // E-26/E-43: Israeli banks' activity CSVs, chosen deliberately and read by column names only.
@@ -120,7 +126,8 @@ export default function StatementImporter({
 
   // #101: the shared RFC 4180 reader — only double quotes quote, so "O'Brien" stays one cell, and
   // quoted commas, line breaks and doubled quotes are kept
-  const parseCsvText = (text: string): string[][] => parseCsvChecked(text).map(row => row.map(cell => cell.trim()));
+  // Preserve physical record starts while using the shared strict RFC 4180 reader.
+  const parseCsvText = (text: string) => parseCsvCheckedWithLines(text);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,6 +136,8 @@ export default function StatementImporter({
     setIsParsing(true);
     setFileError('');
     const loader = toast.loading(`Reading ${file.name}…`);
+    // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
+    const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
     
     try {
       const labels = accounts.map(a => a.name);
@@ -151,7 +160,7 @@ export default function StatementImporter({
         const bankLines = fileName.endsWith('.qif')
           ? parseQIFStatement(content, qifDateOrder as QIFDateOrder)
           : isOfx ? parseOFXStatement(content, currency) : isCamt ? parseCamt053Import(content, currency) : parseBAI2Statement(content, currency);
-        processResults(bankLines);
+        processResults(bankLines, reportedFile);
         toast.success(`Loaded ${bankLines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (israeliBankCsv && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-26/E-43: the date order is chosen, never inferred; the parser reads columns by header name.
@@ -165,7 +174,7 @@ export default function StatementImporter({
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         const read = readIsraeliBankCsv(content, israeliDateOrder);
-        processResults(read.lines);
+        processResults(read.lines, reportedFile);
         const used = [read.columns.date, read.columns.description, read.columns.reference, read.columns.debit, read.columns.credit, read.columns.amount]
           .filter(Boolean).join(' · ');
         toast.success(`Loaded ${read.lines.length} bank entries from ${file.name} (columns: ${used}). Review before importing.`, { id: loader });
@@ -181,7 +190,7 @@ export default function StatementImporter({
           throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         assertReadableText(content, file.name);
         const bankLines = parseUsBankCsv(content, usBankCsvFormat);
-        processResults(bankLines);
+        processResults(bankLines, reportedFile);
         toast.success(`Loaded ${bankLines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (fileType.startsWith('image/')) {
         const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
@@ -195,18 +204,23 @@ export default function StatementImporter({
           }];
         }
         if (results && results.length > 0) {
-          processResults(results as unknown as StatementResult[]);
+          processResults(results as unknown as StatementResult[], reportedFile);
           toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
         } else {
           toast.error('Could not read any rows from this file.', { id: loader });
         }
       } else if (fileName.endsWith('.csv') || fileName.endsWith('.txt') || fileType.includes('csv') || fileType.includes('text')) {
+        const workspaceId = useAuthStore.getState().currentWorkspaceId;
+        const userId = useAuthStore.getState().user?.uid;
         const fileContent = await file.text();
+        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid) throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
         assertReadableText(fileContent, file.name);
-        const rows = parseCsvText(fileContent);
+        const { rows, lines } = parseCsvText(fileContent);
         setMappingError('');
         if (rows.length > 0) {
           setCsvData(rows);
+          setCsvLines(lines);
+          setCsvFile(reportedFile);
           // Auto detect headers
           const header = rows[0].map(h => h.toLowerCase());
           const dateIdx = header.findIndex(h => h.includes('date') || h.includes('time') || h.includes('posted'));
@@ -243,7 +257,7 @@ export default function StatementImporter({
       } else {
         results = await aiService.parseStatement(file, businessContext, undefined, patternCache, labels) as unknown as StatementResult[];
         if (results && results.length > 0) {
-          processResults(results as unknown as StatementResult[]);
+          processResults(results as unknown as StatementResult[], reportedFile);
           toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
         } else {
           toast.error('Could not read any rows from this file.', { id: loader });
@@ -274,7 +288,9 @@ export default function StatementImporter({
       return;
     }
     setMappingError('');
-    processResults(results as unknown as StatementResult[]);
+    const lines = csvLines.slice(Math.max(0, Math.trunc(mapping.skipRows ?? 1)));
+    // A mapped file is accepted whole or refused whole; never attach rows if correspondence is uncertain.
+    processResults(results as unknown as StatementResult[], csvFile, lines.length === results.length ? lines : undefined);
     if (results.length > 0 && csvData[0]) void saveColumnLayout(csvData[0], mapping as ColumnMapping);
   };
 
@@ -326,7 +342,7 @@ export default function StatementImporter({
     }
   };
 
-  const processResults = (results: StatementResult[]) => {
+  const processResults = (results: StatementResult[], importFile?: string, importRows?: number[]) => {
     // THE HARD WORK: Layer 2 - Entity Resolution
     // Using Bloom for exact match and MinHash for structural similarity
     const bloom = new BloomFilter(Math.max(1000, existingTransactions.length * 10), 7);
@@ -345,7 +361,7 @@ export default function StatementImporter({
 
     const occurrences: Record<string, number> = {};
 
-    const processed = results.map((tx) => {
+    const processed = results.map((tx, index) => {
       const txKey = `${tx.date}-${Math.abs(tx.amountCents)}-${tx.description.toLowerCase()}`;
       const occIndex = occurrences[txKey] || 0;
       occurrences[txKey] = occIndex + 1;
@@ -384,8 +400,12 @@ export default function StatementImporter({
         return Math.max(max, sim);
       }, 0);
 
+      // Reader output is not provenance; only the selected browser file can supply it.
+      const { importFile: _readerFile, importRow: _readerRow, ...entry } = tx as StatementResult & { importRow?: number };
       return {
-        ...tx,
+        ...entry,
+        ...(importFile ? { importFile } : {}),
+        ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
         hasResolvedEntity: isLearned || similarity > 0.85,

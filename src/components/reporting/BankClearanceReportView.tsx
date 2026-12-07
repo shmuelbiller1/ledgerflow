@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { EmptyState } from '../ui/EmptyState';
@@ -15,6 +19,8 @@ import { useReportText } from './useReportText';
 
 type ClearanceRow = ReturnType<typeof bankClearance>['rows'][number];
 
+const COLLECTIONS = ['accounts', 'transactions', 'bankLines'] as const;
+
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
@@ -25,6 +31,12 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
 export default function BankClearanceReportView() {
   const reportText = useReportText();
   const { loading } = useLedgerCollections('accounts', 'transactions', 'bankLines');
+  const health = useScreenDataHealth(COLLECTIONS);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const current = isGuest || (!!workspaceId && workspaceId === loadedWorkspaceId);
+  const ready = current && health.ready;
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -83,7 +95,10 @@ export default function BankClearanceReportView() {
   return (
     <section aria-labelledby="bank-clearance-title" className="space-y-4">
       <h2 id="bank-clearance-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.bank-clearance-summary', 'Bank clearance summary')}</h2>
-      {banks.length === 0 ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-bank-or-cash-account-yet', 'No bank or cash account yet.')}</p> : (
+      <ScreenDataNotice failedKeys={current ? health.failedKeys : []} message={health.message} onRetry={health.retry} what={reportText('r.this-report-lower', 'this report')} />
+      {(!current || (loading && health.failedKeys.length === 0)) && <LoadingState what={reportText('r.this-account-s-entries', 'this account\'s entries')} rows={5} />}
+      {ready && <CappedCollectionsNote testId="bank-clearance-capped" keys={COLLECTIONS} what={reportText('r.this-report-lower', 'this report')} />}
+      {ready && (banks.length === 0 ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-bank-or-cash-account-yet', 'No bank or cash account yet.')}</p> : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.bank-account', 'Bank account')}
             <select value={accountId} onChange={e => setPicked(e.target.value)} className={field}>
@@ -93,9 +108,8 @@ export default function BankClearanceReportView() {
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
         </div>
-      )}
-      {loading && <LoadingState what={reportText('r.this-account-s-entries', 'this account\'s entries')} rows={5} />}
-      {summary && (
+      ))}
+      {ready && summary && (
         <>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             {[['Book balance', summary.bookBalanceCents], ['Deposits not yet on the statement', summary.outstandingInCents], ['Payments not yet taken', summary.outstandingOutCents], ['The bank should show', summary.bankBalanceCents]].map(([label, cents]) => (
