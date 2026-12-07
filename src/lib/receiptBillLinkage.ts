@@ -23,6 +23,7 @@
  * still owed, and how sure the answer is.
  */
 import type { Bill } from '../model/documents';
+import { byCodeUnit } from './codeUnitOrder';
 
 /** A receipt file attached to a bill (the `attachments` row, trimmed to what the chain needs). */
 export interface ReceiptLink {
@@ -198,7 +199,7 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
     currency: bill.currency,
     receipt: {
       status: attachments.length || legacyUrl ? 'attached' : input.complete.receipts ? 'missing' : 'not-checked',
-      ids: attachments.map(link => link.id).sort(),
+      ids: attachments.map(link => link.id).sort(byCodeUnit),
       legacyUrl,
     },
     money: { status, settledCents, outstandingCents, settlements, paymentIds },
