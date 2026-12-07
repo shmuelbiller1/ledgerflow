@@ -192,7 +192,10 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, active: S
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
       async (db, tx) => {
         const replay = await replayReviewedStep(actor, db, tx, command, step.input, callbacks);
-        const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects]);
+        const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
+          // only a command that decides its posting without ledger rows adds anything: every other step's
+          // basis is exactly what it was, so stored drafts are not all invalidated by this field
+          ...(preview.postingBasis === undefined ? [] : [preview.postingBasis])]);
         if (basis(step.preview) !== basis(replay.preview)) {
           throw new CommandRefusal('The real step differs from the reviewed posting or delivery', 409, 'SANDBOX_POSTING_CHANGED');
         }

@@ -386,8 +386,13 @@ export async function generateDocumentPdf(
   // silently cut the table off.)
   const RECIPIENT_WIDTH = 400;
   pdf.font(body).fontSize(8); muted(); text(layout.recipientLabel, PAGE.margin, y, RECIPIENT_WIDTH); y += 12;
-  const nameParts = wrapText(pdf, latin(layout.recipient), RECIPIENT_WIDTH);
+  // Each block is wrapped at the size it is drawn in: the address at the 9pt it is printed at, and the name at
+  // 12pt. The name is measured in the body face (the bold face's own metrics are unusable here) at 12pt, so it
+  // is measured at its real size, and with a small allowance because the bold glyphs are a little wider.
+  pdf.font(body).fontSize(9);
   const addressParts = layout.recipientAddressLines.flatMap(line => wrapText(pdf, latin(line), RECIPIENT_WIDTH));
+  pdf.font(body).fontSize(12);
+  const nameParts = wrapText(pdf, latin(layout.recipient), RECIPIENT_WIDTH * 0.92);
   pdf.font(bold).fontSize(12); ink();
   for (const part of nameParts) { text(part, PAGE.margin, y, RECIPIENT_WIDTH); y += 16; }
   pdf.font(body).fontSize(9);

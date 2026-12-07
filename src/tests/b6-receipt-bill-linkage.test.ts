@@ -31,7 +31,7 @@ import {
 
 const bill = (over: Partial<Bill> = {}): Bill => ({
   id: 'bill-41', uid: 'u-1', workspaceId: 'w-1', vendorId: 'v-1', vendorName: 'Haifa Paper',
-  number: 'V-41', amountCents: 100_000, currency: 'USD', date: '2026-03-01', status: 'posted', kind: 'bill',
+  number: 'V-41', amountCents: 100_000, currency: 'USD', date: '2026-03-01', status: 'pending', kind: 'bill',
   ...over,
 } as Bill);
 
@@ -145,4 +145,74 @@ test('a payment posting is read from the payment record, and nothing is invented
   assert.equal(ledgerTransactionOf({ id: 'pay-1', transactionId: 'tx-1' }), 'tx-1');
   assert.equal(ledgerTransactionOf({ id: 'pay-1' }), undefined);
   assert.equal(ledgerTransactionOf({ id: 'pay-1', transactionId: '' }), undefined);
+});
+
+test('a bill marked paid in its own editor settles by its own posting, not by a row it never had', () => {
+  // "Mark as paid" posts the cash with the bill: no payment record and no allocation row behind it
+  const marked = bill({ status: 'paid', amountPaidCents: 100_000, paymentDate: '2026-03-05' });
+  const chain = billReceiptChain(marked, full({ allocations: [], payments: [] }));
+  assert.equal(chain.money.settledCents, 100_000, 'the bill\'s own USD 1,000.00 posting settles it');
+  assert.equal(chain.money.outstandingCents, 0);
+  assert.equal(chain.money.status, 'paid');
+  assert.deepEqual(chain.money.paymentIds, [], 'no payment record is invented for cash the bill posted itself');
+  assert.deepEqual(chain.money.settlements.map(row => [row.kind, row.date, row.amountCents]), [['document', '2026-03-05', 100_000]]);
+
+  // marked paid but the cash was a payment record's: the same cents are not settled twice
+  const withRecords = bill({ status: 'paid', amountPaidCents: 100_000, settledByRecordsCents: 100_000 });
+  assert.equal(billReceiptChain(withRecords, full()).money.settledCents, 100_000, 'still USD 1,000.00, not 2,000.00');
+
+  // and a backfilled `document` row describes that same cash, so it is not added on top of it
+  const backfilled: AllocationRow[] = [{ documentId: 'bill-41', documentType: 'bill', kind: 'manual', sourceType: 'document', sourceId: 'bill-41', amountCents: 100_000, date: '2026-03-05' }];
+  assert.equal(billReceiptChain(marked, full({ allocations: backfilled, payments: [] })).money.settledCents, 100_000);
+
+  // before its payment date the bill is still owed in full
+  assert.equal(billReceiptChain(marked, full({ allocations: [], payments: [], asOf: '2026-03-04' })).money.outstandingCents, 100_000);
+});
+
+test('a draft, rejected, void or cancelled bill is never owed, and keeps only its history', () => {
+  for (const status of ['draft', 'rejected', 'void', 'cancelled'] as const) {
+    const chain = billReceiptChain(bill({ status }), full({ allocations: [], payments: [] }));
+    assert.equal(chain.money.status, 'not-payable', `${status} is not a payable obligation`);
+    assert.equal(chain.money.outstandingCents, 0, `${status} owes nothing`);
+    assert.equal(chain.money.settledCents, 0);
+    assert.equal(chain.receipt.status, 'attached', 'its receipt evidence is still reported');
+  }
+  const report = receiptBillLinkage(full({ bills: [bill({ status: 'draft' })], allocations: [], payments: [] }));
+  assert.deepEqual(report.totals, {
+    bills: 1, unpaid: 0, partPaid: 0, paid: 0, notPayable: 1,
+    receiptsMissing: 0, receiptsNotChecked: 0, bankUnmatched: 0, bankNotChecked: 0,
+  }, 'a draft is counted apart, never as unpaid money');
+});
+
+test('a bill is owed from its own date: asked before it, nothing is outstanding', () => {
+  const early = billReceiptChain(bill(), full({ asOf: '2026-02-28', allocations: [], payments: [] }));
+  assert.equal(early.money.outstandingCents, 0, 'the bill did not exist on 28 Feb');
+  assert.equal(early.money.status, 'unpaid', 'and nothing has settled it');
+  assert.equal(billReceiptChain(bill(), full({ asOf: '2026-03-01', allocations: [], payments: [] })).money.outstandingCents, 100_000,
+    'on the bill\'s own day it is owed');
+  // an undated settlement is money already in: it counts on every asked day rather than vanishing
+  const undated = billReceiptChain(bill(), full({ allocations: [{ documentId: 'bill-41', documentType: 'bill', sourceType: 'payment', sourceId: 'pay-1', amountCents: 40_000 }], payments: [] }));
+  assert.equal(undated.money.settledCents, 40_000);
+  assert.equal(undated.money.outstandingCents, 60_000);
+});
+
+test('the posting is read from the allocation rows, which is where posting stores it', () => {
+  // paymentService keeps the posting id on each paymentAllocations row, not on the payment record
+  const stored: AllocationRow[] = [
+    { documentId: 'bill-41', documentType: 'bill', kind: 'payment', sourceType: 'payment', sourceId: 'pay-2', amountCents: 100_000, date: '2026-03-20', transactionId: 'tx-2' },
+  ];
+  const chain = billReceiptChain(bill(), full({
+    allocations: stored,
+    payments: [{ id: 'pay-2', date: '2026-03-20', amountCents: 100_000 }],
+    bankLines: [{ id: 'bl-2', date: '2026-03-21', status: 'matched', matchedTransactionId: 'tx-2' }],
+  }));
+  assert.deepEqual(chain.bank.transactionIds, ['tx-2'], 'the row names the posting the bank line matched');
+  assert.equal(chain.bank.status, 'matched');
+  const rows = settlementsFor('bill-41', stored);
+  assert.equal(ledgerTransactionOf({ id: 'pay-2' }, rows), 'tx-2');
+  // a row of another payment never lends its posting to this one
+  assert.equal(ledgerTransactionOf({ id: 'pay-9' }, rows), undefined);
+  // an older payment with no row at all still resolves from its own record, and nothing is invented
+  assert.equal(ledgerTransactionOf({ id: 'pay-7', transactionId: 'tx-7' }, rows), 'tx-7');
+  assert.equal(ledgerTransactionOf({ id: 'pay-7' }, rows), undefined);
 });

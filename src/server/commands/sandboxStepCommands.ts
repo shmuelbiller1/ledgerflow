@@ -115,6 +115,8 @@ function object(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
+const FX_REVALUATION = 'period.fxrevaluation';
+
 const taskLinks = new Map([['invoice', 'invoices'], ['bill', 'bills'], ['transaction', 'transactions'], ['account', 'chartAccounts'], ['item', 'inventory']]);
 
 /** Some handlers store record links without opening them. Record those dependencies as well. */
@@ -150,12 +152,25 @@ function describeStep(command: string, result: unknown, summary: CommandAuditSum
   }));
   const accounts = ledger.flatMap(row => row.lines.flatMap(({ accountId, amountCents }) =>
     typeof accountId === 'string' && typeof amountCents === 'number' ? [{ accountId, amountCents }] : []));
+  // Some commands post nothing at draft time but still decide their own dates and figures: a currency
+  // revaluation taken without a date is dated the day it runs and reversed the day after, so a draft reviewed
+  // before midnight would post on a day nobody reviewed. Its date, reversal date and lines are part of the
+  // reviewed posting, and of every rebuild that decides whether the step still matches (Gitar on #1225).
+  const postingBasis = command === FX_REVALUATION
+    ? requestPayloadHash({
+      date: saved?.date, reversalDate: saved?.reversalDate,
+      lines: (Array.isArray(saved?.lines) ? saved.lines : []).map(object).map(line => ({
+        accountId: line?.accountId, amountCents: line?.amountCents, description: line?.description,
+      })),
+    })
+    : undefined;
   return {
     title: summary?.description || command,
     lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
+    ...(postingBasis ? { postingBasis } : {}),
     ...(date ? { effectiveDate: date } : {}),
     ...(provisionalNumber ? { provisionalNumber } : {}),
     ...(accounts.length ? { accounts } : {}),

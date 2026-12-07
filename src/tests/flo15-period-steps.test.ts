@@ -156,6 +156,10 @@ describe('FLO-15 period against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_U
     assert.equal(stepOf(revalue, 'period.fxrevaluation').state, 'pending');
     // nothing is held in a foreign currency in this fixture, so the worked effect is an empty posting
     assert.deepEqual((stepOf(revalue, 'period.fxrevaluation').preview as { effects?: unknown[] }).effects, []);
+    // a revaluation decides its own posting without ledger rows, so its dates are fingerprinted too: a step
+    // reviewed for one day cannot be accepted as a posting dated another (Gitar on #1225)
+    const preview = stepOf(revalue, 'period.fxrevaluation').preview as { postingBasis?: string };
+    assert.equal(typeof preview.postingBasis, 'string', 'a revaluation fingerprints the dates and lines it decided');
     const signoff = await f.add('period.signoff', { month: '2026-08', itemId: 'reconcile' });
     assert.equal(stepOf(signoff, 'period.signoff').state, 'pending');
     assert.equal(await f.count('transactions'), 1, 'neither draft posted anything');
