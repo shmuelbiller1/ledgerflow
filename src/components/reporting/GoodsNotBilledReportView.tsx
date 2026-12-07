@@ -4,6 +4,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { ReportInputFailure } from './ReportInputBoundary';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
@@ -47,7 +48,7 @@ function GoodsNotBilledReport() {
   const { data: purchaseOrders, loading: loadingOrders, error: ordersError, refetch: retryOrders, truncated: ordersCapped } = useCollection<PurchaseOrder>('purchaseOrders', { limit: 1000 });
   const failed = current && (health.failedKeys.length > 0 || !!ordersError);
   const ready = current && health.ready && !loadingOrders && !ordersError;
-  const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const home = useBookCurrency();
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const estimates = useLedgerStore(s => s.estimates);
   const invoices = useLedgerStore(s => s.invoices);
