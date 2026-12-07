@@ -79,3 +79,6 @@ work/
 /.gitleaks.toml
 /.sonarcloud.properties
 /playwright.browser.config.ts
+
+# Markdown anywhere is documentation, never read at runtime (README files under src/)
+**/*.md

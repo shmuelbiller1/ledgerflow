@@ -32,6 +32,7 @@ import { assistantModels, chooseModel, routedModelClient } from './assistantMode
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
+import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
@@ -126,6 +127,20 @@ function privateToolResult(name: string, body: unknown): unknown {
   return body;
 }
 
+/**
+ * FLO-11: a draft chat reads the draft's books, but a link opens the live screen. Keep a link only when the
+ * draft's books and the live books hold the same record with the same contents, so a draft-only or
+ * draft-edited record is never linked to what the screen would show instead.
+ */
+export async function sameInLiveBooks(live: Firestore, draft: Firestore, workspaceId: string, links: readonly FoundLink[]): Promise<FoundLink[]> {
+  const kept: FoundLink[] = [];
+  for (const link of links) {
+    const [inLive, inDraft] = await Promise.all([live, draft].map(db => db.collection(link.collection).doc(link.id).get().then(snap => snap.data(), () => undefined)));
+    if (inLive && inLive.workspaceId === workspaceId && JSON.stringify(inLive) === JSON.stringify(inDraft)) kept.push(link);
+  }
+  return kept;
+}
+
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
 
 export function assistantTurnHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
@@ -179,6 +194,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool)) as FunctionDeclaration[];
 
+    // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
+    const links: FoundLink[] = [];
+    const onToolResult = (name: string, value: unknown) => addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // Defense in depth: even an unexpected model response cannot reach proposals or unlisted tools.
       if ((helpers.readOnly || LIVE_READ_TOOLS.has(name)) && !liveReadAllowed(name, args)) return { error: helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
@@ -238,7 +256,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
-      tools, question, callTool, discover,
+      tools, question, callTool, discover, onToolResult,
       facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
         fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
@@ -274,6 +292,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
+      ...(metric.ok && links.length ? { links: publicAnswerLinks(rankAnswerLinks(helpers.readOnly ? links : await sameInLiveBooks(live, live.forSandbox(sandbox.sandboxId), workspaceId, links), question)) } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
