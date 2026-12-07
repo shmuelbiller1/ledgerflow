@@ -18,7 +18,8 @@ import { ageInDays, billedNotReceived, deliveredNotInvoiced, orderedNotReceived,
 import { billLinesFromOrder } from '../lib/purchaseOrders';
 import GoodsNotBilledReportView from '../components/reporting/GoodsNotBilledReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import type { Bill, Estimate, Invoice, PurchaseOrder, Transaction } from '../types';
 
@@ -83,6 +84,7 @@ describe('Goods not yet billed', () => {
   // currency's decimals. JPY has none and KWD three; a two-decimal writer turned ¥5,000 into 50.00.
   test('each exported row is written in its own currency, not two decimals for every row', async () => {
     setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
     const jpy = po('j', { currency: 'JPY', poNumber: 'PO-JPY' }, 4);   // 4 x 1,250 yen = 5,000 yen
     const kwd = po('k', { currency: 'KWD', poNumber: 'PO-KWD' }, 4);   // 4 x 1,250 fils = 5,000 fils
     const usd = po('u', { currency: 'USD', poNumber: 'PO-USD' }, 4);   // the control: unchanged
@@ -115,13 +117,14 @@ describe('Goods not yet billed', () => {
 
   test('on screen: both lists with their totals', async () => {
     setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
     useLedgerStore.setState({ estimates: [order], invoices: [invoice], transactions: entries });
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const body = String(input).includes('purchaseOrders') ? [{ id: 'p1', data: po('1', {}, 4), updated_at: '2026-09-01' }] : [];
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<GoodsNotBilledReportView />);
-    assert.match(screen.getByText(/^Delivered, not invoiced/).textContent || '', new RegExp(moneyPattern(15000)));
+    assert.match((await screen.findByText(/^Delivered, not invoiced/)).textContent || '', new RegExp(moneyPattern(15000)));
     await waitFor(() => assert.match(screen.getByText(/^Received, not billed/).textContent || '', /€50\.00/));
     // PO-1 is in both the received list and the ordered-not-received list (A-14)
     assert.equal(screen.getAllByRole('rowheader', { name: 'PO-1' }).length, 2);
@@ -168,4 +171,96 @@ describe('Goods not yet billed: received, billed and ordered (A-14)', () => {
     assert.equal(ageInDays('2026-02-28', '2026-03-01'), 1);
     assert.equal(ageInDays(undefined, '2026-10-11'), null);
   });
+});
+
+describe('R-8: goods report input readiness', () => {
+  afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+  const response = (orders: PurchaseOrder[] = []) => new Response(JSON.stringify(orders.map(o => ({ id: o.id, data: o, updated_at: '2026-09-01' }))), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const hideResults = () => {
+    assert.equal(screen.queryByText(/Nothing delivered is waiting/), null);
+    assert.equal(screen.queryByText(/Nothing received is waiting/), null);
+    assert.equal(screen.queryByRole('button', { name: 'Export CSV' }), null);
+  };
+
+  test('hides results while purchase orders load; shows a retry on failure and only shows empty results after success', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
+    useLedgerStore.setState({ estimates: [], invoices: [], transactions: [], bills: [], truncatedCollections: {} } as never);
+    let resolveFirst!: (value: Response) => void;
+    let calls = 0;
+    globalThis.fetch = (() => { calls++; return calls === 1 ? new Promise<Response>(resolve => { resolveFirst = resolve; }) : Promise.resolve(response()); }) as typeof fetch;
+    render(<GoodsNotBilledReportView />);
+    await waitFor(() => assert.ok(calls));
+    hideResults();
+    await act(async () => { resolveFirst(new Response(JSON.stringify({ message: 'forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } })); });
+    await screen.findByText('Report records could not be loaded.');
+    hideResults();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Nothing received is waiting for its bill.');
+    assert.ok(calls >= 2);
+    assert.ok(screen.getByText('Nothing delivered is waiting for its invoice.'));
+  });
+
+  test('a failed ledger input suppresses all lists and retries its collection', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
+    useLedgerStore.setState({ estimates: [], invoices: [], transactions: [], bills: [], truncatedCollections: {} } as never);
+    globalThis.fetch = (async () => response()) as typeof fetch;
+    render(<GoodsNotBilledReportView />);
+    await screen.findByText('Nothing received is waiting for its bill.');
+    act(() => { useDataNeedsStore.setState({ failed: { bills: 'Offline' }, loaded: { estimates: true, invoices: true, transactions: true, bills: false } }); });
+    assert.ok(screen.getByText('Report records could not be loaded.'));
+    hideResults();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    assert.equal(useDataNeedsStore.getState().failed.bills, undefined);
+    assert.equal(useDataNeedsStore.getState().loaded.bills, false);
+  });
+
+  test('workspace switch immediately hides old orders until the new orders load', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
+    useLedgerStore.setState({ estimates: [], invoices: [], transactions: [], bills: [], truncatedCollections: {} } as never);
+    let resolveNext!: (value: Response) => void;
+    let calls = 0;
+    globalThis.fetch = (() => { calls++; return calls === 1 ? Promise.resolve(response([po('OLD', {}, 4)])) : new Promise<Response>(resolve => { resolveNext = resolve; }); }) as typeof fetch;
+    render(<GoodsNotBilledReportView />);
+    assert.ok((await screen.findAllByRole('rowheader', { name: 'PO-OLD' })).length);
+    act(() => { useAuthStore.setState({ currentWorkspaceId: 'new-workspace' }); });
+    assert.equal(screen.queryByRole('rowheader', { name: 'PO-OLD' }), null);
+    hideResults();
+    await waitFor(() => assert.ok(resolveNext));
+    act(() => { useDataNeedsStore.setState({ loadedWorkspaceId: 'new-workspace' }); });
+    hideResults();
+    await act(async () => { resolveNext(response([po('NEW', {}, 4)])); });
+    assert.ok((await screen.findAllByRole('rowheader', { name: 'PO-NEW' })).length);
+    assert.equal(screen.queryByRole('rowheader', { name: 'PO-OLD' }), null);
+  });
+  test('a late purchase-order response from the previous workspace is discarded', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
+    useLedgerStore.setState({ estimates: [], invoices: [], transactions: [], bills: [], truncatedCollections: {} } as never);
+    let resolveOld!: (value: Response) => void;
+    let calls = 0;
+    globalThis.fetch = (() => { calls++; return calls === 1 ? new Promise<Response>(resolve => { resolveOld = resolve; }) : Promise.resolve(response([po('NEW', {}, 4)])); }) as typeof fetch;
+    render(<GoodsNotBilledReportView />);
+    await waitFor(() => assert.ok(resolveOld));
+    act(() => { useAuthStore.setState({ currentWorkspaceId: 'new-workspace' }); useDataNeedsStore.setState({ loadedWorkspaceId: 'new-workspace' }); });
+    assert.ok((await screen.findAllByRole('rowheader', { name: 'PO-NEW' })).length);
+    await act(async () => { resolveOld(response([po('OLD', {}, 4)])); });
+    assert.equal(screen.queryByRole('rowheader', { name: 'PO-OLD' }), null);
+    assert.ok(screen.getAllByRole('rowheader', { name: 'PO-NEW' }).length);
+  });
+
+  test('names capped ledger inputs and warns when purchase orders reach their limit', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('estimates', 'invoices', 'transactions', 'bills');
+    useLedgerStore.setState({ estimates: [], invoices: [], transactions: [], bills: [], truncatedCollections: { bills: true, accounts: true } } as never);
+    const orders = Array.from({ length: 1000 }, (_, i) => po(String(i), { items: [] }, 0));
+    globalThis.fetch = (async () => response(orders)) as typeof fetch;
+    render(<GoodsNotBilledReportView />);
+    assert.match((await screen.findByTestId('goods-not-billed-capped')).textContent || '', /bills.*may be incomplete/);
+    assert.doesNotMatch(screen.getByTestId('goods-not-billed-capped').textContent || '', /accounts/);
+    assert.match(screen.getByTestId('goods-not-billed-orders-capped').textContent || '', /first 1,000 purchase orders/);
+  });
+
 });

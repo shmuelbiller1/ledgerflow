@@ -2,6 +2,9 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ReportInputFailure } from './ReportInputBoundary';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
 import type { PurchaseOrder } from '../../types';
@@ -16,6 +19,7 @@ import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 
 const qty = (n: number) => String(Math.round(n * 100) / 100);
 const th = 'font-semibold py-1 px-2';
+const COLLECTIONS = ['estimates', 'invoices', 'transactions', 'bills'] as const;
 
 /**
  * Goods not yet billed (CB-18, CB-19, CB-17): goods delivered to customers that are not invoiced yet,
@@ -24,10 +28,25 @@ const th = 'font-semibold py-1 px-2';
  * come, and goods paid for but still to come.
  */
 export default function GoodsNotBilledReportView() {
+  const workspace = useAuthStore(s => s.currentWorkspaceId);
+  const user = useAuthStore(s => s.user?.uid);
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  // useCollection retains the prior data until its new subscription responds. Remount it on identity changes.
+  return <GoodsNotBilledReport key={JSON.stringify([workspace, user, guest])} />;
+}
+
+function GoodsNotBilledReport() {
   const reportText = useReportText();
   const { loading } = useLedgerCollections('estimates', 'invoices', 'transactions', 'bills');
+  const health = useScreenDataHealth(COLLECTIONS);
+  const workspace = useAuthStore(s => s.currentWorkspaceId);
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const current = guest || (!!workspace && workspace === loadedWorkspace);
   const bills = useLedgerStore(s => s.bills);
-  const { data: purchaseOrders, loading: loadingOrders, truncated: ordersCapped } = useCollection<PurchaseOrder>('purchaseOrders', { limit: 1000 });
+  const { data: purchaseOrders, loading: loadingOrders, error: ordersError, refetch: retryOrders, truncated: ordersCapped } = useCollection<PurchaseOrder>('purchaseOrders', { limit: 1000 });
+  const failed = current && (health.failedKeys.length > 0 || !!ordersError);
+  const ready = current && health.ready && !loadingOrders && !ordersError;
   const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const estimates = useLedgerStore(s => s.estimates);
@@ -50,7 +69,9 @@ export default function GoodsNotBilledReportView() {
         <h2 id="goods-not-billed-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.goods-not-yet-billed', 'Goods not yet billed')}</h2>
         <p className="text-sm text-[var(--muted)]">{reportText('r.goods-that-left-or-came-in-before-their-invoice', 'Goods that left or came in before their invoice or bill, at each order\'s price.')}</p>
       </div>
-      {(loading || loadingOrders) && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+      {failed && <ReportInputFailure onRetry={() => { health.retry(); if (ordersError) retryOrders(); }} />}
+      {!failed && (!ready || loading) && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+      {ready && !loading && <>
       {/* R-11 / #926: the four sections are built from the loaded documents and from at most
           1,000 purchase orders, so a short list must not read as the whole picture. */}
       <CappedCollectionsNote
@@ -159,6 +180,7 @@ export default function GoodsNotBilledReportView() {
           prepaid.map(r => [r.number, r.vendorName, r.description, r.billed, r.received, r.units, moneyForRow(r.currency)(r.valueCents), r.currency || home]))}
           disabled={prepaid.length === 0} className="mt-2 min-h-[44px] px-3 py-2 rounded border border-[var(--line)] text-xs text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
+      </>}
     </section>
   );
 }
