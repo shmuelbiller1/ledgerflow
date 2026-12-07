@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Building } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useServerOperationalReport, collectionStamp } from '../../hooks/useServerOperationalReport';
+import { useServerOperationalReport } from '../../hooks/useServerOperationalReport';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { filterPartyBalanceRows, partyBalanceCell, partyNameCell, partyOpenCountCell, partyPaidCell } from './partyBalanceCells';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
@@ -14,8 +14,7 @@ import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness';
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import { ScreenDataNotice } from '../ui/ScreenDataNotice';
-import { LoadingState } from '../ui/LoadingState';
+import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { useReportText } from './useReportText';
 
 const COLLECTIONS = ['bills', 'payments', 'vendorCredits', 'vendors'] as const;
@@ -28,7 +27,8 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const { current, ready, health } = useCurrentReportReadiness(COLLECTIONS);
+  const readiness = useCurrentReportReadiness(COLLECTIONS);
+  const { ready } = readiness;
   const partial = usePartialReportInputs(COLLECTIONS);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   // #910 family: the summary is computed in the book currency, so the file's decimals come from it
@@ -40,11 +40,13 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
     () => (['bills', 'payments', 'vendorCredits', 'vendors'] as const).filter(key => isCollectionCapped(truncated, key)),
     [truncated],
   );
+  // Every input field can affect the report (names, dates, FX, allocations, refunds), not just amounts/status.
+  const revision = useMemo(() => JSON.stringify([vendors, bills, payments, vendorCredits]), [vendors, bills, payments, vendorCredits]);
   const isTruncated = partial;
   const serverRows = useServerOperationalReport<VendorBalanceSummaryRow[]>(
     isTruncated && ready && Boolean(workspaceId),
     workspaceId ? `/api/v1/reports/party-balances?${new URLSearchParams({ workspaceId, asOfDate })}` : '',
-    `${workspaceId}:${currency}:${asOfDate}:${collectionStamp(vendors, bills, payments, vendorCredits)}`,
+    JSON.stringify([workspaceId, currency, asOfDate, revision]),
     body => (Array.isArray(body.vendorRows) ? (body.vendorRows as VendorBalanceSummaryRow[]) : undefined),
   );
 
@@ -92,12 +94,8 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
       render: (item) => partyBalanceCell(item.balanceCents, currency, 'amber') },
   ];
 
-  if (current && health.failedKeys.length) return <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} />;
-  if (!ready) return <LoadingState label={reportText('r.loading-report-records', 'Loading report records…')} />;
-
   return (
-    <>
-    {serverRows && partial ? <p role="status">{reportText('r.party-balances-server', 'These balances were read from the server.')}</p> : partial && <p role="status">{reportText('r.party-report-partial', 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.')}</p>}
+    <PartyBalanceBoundary readiness={readiness} partial={partial} server={Boolean(serverRows)}>
     <PartyReportLayout
       title={reportText('r.vendor-balance-summary', 'Vendor Balance Summary')}
       description={reportText('r.consolidated-statement-of-accounts-payable-cumul', 'Consolidated statement of accounts payable, cumulative billing, and payments across all active suppliers.')}
@@ -124,7 +122,7 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
       cappedWhat={reportText('r.this-vendor-balance-summary', 'this vendor balance summary')}
       cappedTestId="vendor-balance-summary-capped"
     />
-    </>
+    </PartyBalanceBoundary>
   );
 };
 

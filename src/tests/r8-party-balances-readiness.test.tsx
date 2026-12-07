@@ -69,6 +69,23 @@ for (const side of ['customer', 'vendor', 'contact'] as const) {
     assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, false);
   });
 
+  test(`R-8 ${side} balances invalidate a server result on a party name edit`, async () => {
+    setup();
+    useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Old name', workspaceId: 'component-workspace' })], vendors: [makeVendor({ id: 'v1', name: 'Old name', workspaceId: 'component-workspace' })], truncatedCollections: { [keys[0]]: true } });
+    const replies: Array<(response: Response) => void> = [];
+    globalThis.fetch = (() => new Promise<Response>(resolve => { replies.push(resolve); })) as typeof fetch;
+    show(); await waitFor(() => assert.equal(replies.length, 1));
+    await act(async () => replies[0](Response.json({ [field]: [] })));
+    await screen.findByText('These balances were read from the server.');
+    const collection = side === 'vendor' ? 'vendors' : 'customers';
+    act(() => useLedgerStore.setState(s => ({ [collection]: s[collection].map(p => ({ ...p, name: 'New name' })) })));
+    assert.equal(screen.queryByText('These balances were read from the server.'), null);
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+    await waitFor(() => assert.equal(replies.length, 2));
+    await act(async () => replies[1](Response.json({ [field]: [] })));
+    await screen.findByText('These balances were read from the server.');
+  });
+
   test(`R-8 ${side} balances do not export a failed or unspecified-cap fallback or show stale data after switch`, async () => {
     setup();
     useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Acme', workspaceId: 'component-workspace' })], vendors: [makeVendor({ id: 'v1', name: 'Paper Co', workspaceId: 'component-workspace' })], isDataTruncated: true });

@@ -5,12 +5,11 @@ import { toast } from 'sonner';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useServerOperationalReport, collectionStamp } from '../../hooks/useServerOperationalReport';
+import { useServerOperationalReport } from '../../hooks/useServerOperationalReport';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness';
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import { ScreenDataNotice } from '../ui/ScreenDataNotice';
-import { LoadingState } from '../ui/LoadingState';
+import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
@@ -36,7 +35,8 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const { current, ready, health } = useCurrentReportReadiness(COLLECTIONS);
+  const readiness = useCurrentReportReadiness(COLLECTIONS);
+  const { ready } = readiness;
   const partial = usePartialReportInputs(COLLECTIONS);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   // #910 family: both sides are computed in the book currency, so the file's decimals come from it
@@ -49,11 +49,13 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
       .filter(key => isCollectionCapped(truncated, key)),
     [truncated],
   );
+  // Every input field can affect the report (names, dates, FX, allocations, refunds), not just amounts/status.
+  const revision = useMemo(() => JSON.stringify([customers, vendors, invoices, bills, payments, creditNotes, vendorCredits]), [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits]);
   const isTruncated = partial;
   const serverRows = useServerOperationalReport<ContactBalanceSummaryRow[]>(
     isTruncated && ready && Boolean(workspaceId),
     workspaceId ? `/api/v1/reports/party-balances?${new URLSearchParams({ workspaceId, asOfDate })}` : '',
-    `${workspaceId}:${currency}:${asOfDate}:${collectionStamp(customers, vendors, invoices, bills, payments, creditNotes, vendorCredits)}`,
+    JSON.stringify([workspaceId, currency, asOfDate, revision]),
     body => (Array.isArray(body.contactRows) ? (body.contactRows as ContactBalanceSummaryRow[]) : undefined),
   );
 
@@ -104,12 +106,8 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
     },
   ];
 
-  if (current && health.failedKeys.length) return <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} />;
-  if (!ready) return <LoadingState label={reportText('r.loading-report-records', 'Loading report records…')} />;
-
   return (
-    <>
-    {serverRows && partial ? <p role="status">{reportText('r.party-balances-server', 'These balances were read from the server.')}</p> : partial && <p role="status">{reportText('r.party-report-partial', 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.')}</p>}
+    <PartyBalanceBoundary readiness={readiness} partial={partial} server={Boolean(serverRows)}>
     <PartyReportLayout
       title={reportText('r.contact-balance-summary', 'Contact Balance Summary')}
       description={reportText('r.what-each-customer-and-vendor-owes-you-and-what', 'What each customer and vendor owes you and what you owe them, with one row for a business that is both.')}
@@ -134,7 +132,7 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
       cappedWhat={reportText('r.this-contact-balance-summary', 'this contact balance summary')}
       cappedTestId="contact-balance-summary-capped"
     />
-    </>
+    </PartyBalanceBoundary>
   );
 };
 
