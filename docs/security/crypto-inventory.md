@@ -10,7 +10,7 @@ Never adopt experimental cryptography, and never accept an algorithm a key does 
 
 | Use | File | Algorithm today | Chosen by | To switch |
 |---|---|---|---|---|
-| Supabase sign-in tokens (people) | `src/server/auth/supabaseAuth.ts` | ES256, RS256, EdDSA (JWKS, `createRemoteJWKSet`) | Supabase | PQ-2: one accepted-algorithm list; add ES384/ES512, later ML-DSA when Supabase offers it |
+| Supabase sign-in tokens (people) | `src/server/auth/supabaseAuth.ts`, list in `src/server/auth/signingPolicy.ts` | ES256, ES384, ES512, RS256, EdDSA (JWKS, `createRemoteJWKSet`; the key must declare the same alg) | Supabase | add the new algorithm to `SIGNIN_TOKEN_ALGORITHMS` with a real-key test (`pq2-signin-algorithms.test.ts`); ML-DSA when Supabase offers it and jose supports it |
 | Plaid bank webhooks | `src/server/routes/plaidWebhookRoutes.ts` | ES256 only (Plaid's published key) | Plaid | Plaid announces; the header check and `jwtVerify` list change together |
 | Stripe webhooks | `src/server/routes/stripeWebhookRoutes.ts` | HMAC-SHA256 via `stripe.webhooks.constructEvent` (symmetric) | Stripe | Stripe library update |
 | HTTPS to the app | Vercel | provider-managed certificates and TLS | Vercel | automatic |
