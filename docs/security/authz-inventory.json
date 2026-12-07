@@ -19406,7 +19406,7 @@
       "operation": "savedlist.facts",
       "source": "src/server/commands/factSources.ts",
       "line": 1,
-      "fingerprint": "0e99eeaacdd4e84e95b2f2b51c83d271fca2ba17ea057fdb3ecff66f84126e3d",
+      "fingerprint": "244e59f7d123224496a31374029848901faf82ed29e2929e24ea07e3fbf4c754",
       "policy": "command-workspace",
       "details": {
         "roles": [
