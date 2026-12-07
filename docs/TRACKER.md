@@ -29,7 +29,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [x] **G-27 (#1205)** ✅ #1213 — a read-only endpoint for recent assistant turns: this workspace only, owner/accountant role,
   newest first and bounded, unfinished reservations left out, only allow-listed fields (path, model, steps, cost),
   null cost shown as "not priced". Tests for cross-workspace and role refusal.
-- [ ] **FLO-11 (#1207)** — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
+- [x] **FLO-11 (#1207)** ✅ #1217 — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
   Tests: found, not found, other workspace refused.
 - [ ] **FLO-15 (#1204)** — admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
   each with a draft-and-replay test; money/payroll/period areas need worked-figure tests and two-step confirmation.

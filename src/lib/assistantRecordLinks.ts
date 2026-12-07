@@ -1,0 +1,97 @@
+import { recordHash, type RecordType } from './recordLinks';
+
+/**
+ * FLO-11: "show INV-1042", "open the March rent bill". Flo's answer can carry links that open a record.
+ * The links are built on the server from what Flo's own record tools returned in this turn (already
+ * limited to these books), never from the model's text, so an answer cannot link to another workspace's
+ * record or to an address the model made up.
+ */
+export interface AnswerLink { type: RecordType; id: string; label: string }
+/** On the server only: the version the tool read, to check a draft's record against the live books. */
+export type FoundLink = AnswerLink & { collection: string };
+
+export const MAX_ANSWER_LINKS = 5;
+/** The server gathers more than it shows, so the record the question names is not crowded out. */
+export const MAX_FOUND_LINKS = 50;
+
+/**
+ * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
+ * journal). Accounts and items have link types but their screens do not pick the record out yet.
+ */
+const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction' };
+
+const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'name', 'description', 'vendorName', 'customerName'];
+
+function label(record: Record<string, unknown>, id: string): string {
+  for (const field of LABEL_FIELDS) {
+    const value = record[field];
+    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 80);
+  }
+  return id;
+}
+
+function link(collection: unknown, record: unknown): FoundLink | null {
+  if (typeof collection !== 'string' || !Object.hasOwn(LINKABLE, collection)) return null;
+  if (!record || typeof record !== 'object') return null;
+  const r = record as Record<string, unknown>;
+  const id = typeof r.id === 'string' ? r.id : '';
+  if (!id) return null;
+  return { type: LINKABLE[collection], id, label: label(r, id), collection };
+}
+
+/** Links from one record tool's result: `get_record` ({ collection, record }) or `search_records` ({ matches }). */
+export function recordLinksFromTool(tool: string, body: unknown): FoundLink[] {
+  if (!body || typeof body !== 'object') return [];
+  const b = body as Record<string, unknown>;
+  if (tool === 'get_record') {
+    const one = link(b.collection, b.record);
+    return one ? [one] : [];
+  }
+  if (tool === 'search_records' && Array.isArray(b.matches)) {
+    return b.matches.map(m => (m && typeof m === 'object' ? link((m as Record<string, unknown>).collection, (m as Record<string, unknown>).record) : null))
+      .filter((l): l is FoundLink => l !== null);
+  }
+  return [];
+}
+
+/** Adds links without repeats, keeping the first `max` (default `MAX_ANSWER_LINKS`). */
+export function addAnswerLinks<T extends AnswerLink>(into: T[], more: readonly T[], max = MAX_ANSWER_LINKS): void {
+  for (const l of more) {
+    if (into.length >= max) return;
+    if (!into.some(x => x.type === l.type && x.id === l.id)) into.push(l);
+  }
+}
+
+/** The browser keeps only well-formed links of a known type from the reply. */
+export function safeAnswerLinks(raw: unknown): AnswerLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AnswerLink[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const { type, id, label: text } = item as Record<string, unknown>;
+    if (typeof type !== 'string' || !Object.values(LINKABLE).includes(type as RecordType)) continue;
+    if (typeof id !== 'string' || !id || id.length > 200 || typeof text !== 'string') continue;
+    addAnswerLinks(out, [{ type: type as RecordType, id, label: text.slice(0, 80) }]);
+  }
+  return out;
+}
+
+export function answerLinkHash(l: AnswerLink): string {
+  return `#${recordHash({ type: l.type, id: l.id })}`;
+}
+
+/** What the reply carries: only type, id and label. */
+export function publicAnswerLinks(links: readonly AnswerLink[]): AnswerLink[] {
+  return links.map(({ type, id, label: text }) => ({ type, id, label: text }));
+}
+
+/**
+ * The records the question names come first ("show INV-1" puts INV-1 before INV-10…INV-14 that a search also
+ * found), then the rest in the order found; at most `MAX_ANSWER_LINKS`.
+ */
+export function rankAnswerLinks<T extends AnswerLink>(links: readonly T[], question: string): T[] {
+  const words = new Set(question.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(Boolean));
+  const q = question.toLowerCase();
+  const named = (l: T) => { const name = l.label.toLowerCase(); return words.has(name) || (name.includes(' ') && q.includes(name)); };
+  return [...links.filter(named), ...links.filter(l => !named(l))].slice(0, MAX_ANSWER_LINKS);
+}

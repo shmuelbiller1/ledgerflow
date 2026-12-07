@@ -19,6 +19,7 @@ import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
 import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 import { floChatSession, useFloChatState, type FloSandbox } from './floChatSession';
+import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
 
 type Message = ChatMessage;
 
@@ -145,12 +146,13 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result) };
+      const links = safeAnswerLinks(result.links);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}) };
       setMessages(previous => [...previous, reply]);
       setQuestion('');
     } catch (err) {
