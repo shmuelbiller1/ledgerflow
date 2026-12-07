@@ -69,6 +69,8 @@ test('QIF requires date order, offers retry, reviews signed amounts and imports 
   assert.equal(saved.length, 1);
   assert.equal((saved[0] as { amountCents: number }).amountCents, 25010);
   assert.equal((saved[0] as { date: string }).date, '2026-10-06');
+  assert.equal((saved[0] as { importFile?: string }).importFile, 'checking.QIF');
+  assert.equal((saved[0] as { importRow?: number }).importRow, undefined, 'QIF does not expose a reliable file row');
   assert.equal(aiCalls, 0);
 });
 
@@ -112,6 +114,21 @@ test('a file read started in another workspace cannot fill the new workspace rev
   });
   assert.match(screen.getByRole('alert').textContent || '', /Workspace or user changed/);
   assert.ok(screen.queryByRole('button', { name: /Import \d+ Entries/ }) === null);
+});
+
+
+test('a CSV read started in another workspace cannot fill the new workspace mapping', async () => {
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  let finishRead: (value: string) => void = () => {};
+  const read = new Promise<string>(resolve => { finishRead = resolve; });
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [{ name: 'checking.csv', type: 'text/csv', text: () => read }] } });
+    useAuthStore.setState({ currentWorkspaceId: 'another-workspace' });
+    finishRead('Date,Description,Amount\n2026-10-02,Old workspace,-2.00');
+  });
+  assert.match(screen.getByRole('alert').textContent || '', /Workspace or user changed/);
+  assert.equal(screen.queryByRole('button', { name: 'Review and continue' }), null);
 });
 
 test('QIF refuses zero- and three-decimal workspace currencies before scaling or importing money', async () => {
@@ -352,4 +369,20 @@ test('stale-async: pasted text read after the books changed is not staged in the
   await act(async () => { answer!([{ date: '2026-11-01', description: 'Other books coffee', amount: -4.5 }]); });
   assert.equal(screen.queryByText(/Other books coffee/), null, 'the other books\' lines are not staged');
   assert.ok(screen.getByRole('button', { name: /Parse statement/ }), 'the importer is still on the input step');
+});
+
+test('B-5: pasted text after a file does not inherit a filename or trust provenance from a reader', async () => {
+  aiService.parseStatement = (async () => [{ date: '2026-11-01', description: 'Pasted line', amountCents: -450, importFile: 'invented.csv', importRow: 7 }]) as unknown as typeof aiService.parseStatement;
+  let saved: Array<{ importFile?: string; importRow?: number }> = [];
+  render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved = rows; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(screen.getByLabelText('QIF date order'), { target: { value: 'dmy' } });
+  await upload('old.qif', fixture('checking-dmy.qif'));
+  fireEvent.click(screen.getByRole('button', { name: /Back to Input/ }));
+  fireEvent.change(screen.getByRole('textbox', { name: /Paste Statement Text/ }), { target: { value: 'qwerty zxcv' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })); });
+  await screen.findByText('Pasted line');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].importFile, undefined);
+  assert.equal(saved[0].importRow, undefined);
 });

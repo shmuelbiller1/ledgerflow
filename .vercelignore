@@ -100,3 +100,11 @@ work/
 /perf/
 /.vscode/
 /playwright.browser.config.ts
+
+# CLI filtering, CI security scan inputs and type-check-only declarations are not build/runtime inputs.
+# Vercel reads this ignore file before uploading; the production build uses Vite/esbuild, not tsc.
+/.vercelignore
+/.gitignore
+/security-kev-exceptions.json
+/src/vite-env.d.ts
+/src/server/services/bidi-js.d.ts

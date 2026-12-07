@@ -7,7 +7,7 @@ import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import { delegationProblem, type ApprovalDelegate } from '../../../lib/approvalDelegation';
 import { useHandOvers } from '../../collaboration/useHandOvers';
 
-const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
+const field = 'min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
  * "While I'm away" (BG-07) under Invoice approval: an owner or accountant names someone to approve
@@ -50,7 +50,7 @@ export default function ApprovalDelegatePanel() {
     <div className="space-y-2 text-sm">
       {forMe.map(d => <p key={d.from} className="text-[var(--text)]">You approve invoices in the place of {nameOf(d.from)} until {formatDate(d.until)}.</p>)}
       {canHand && (mine ? (
-        <p className="text-[var(--text)]">{nameOf(mine.to)} approves in your place until {formatDate(mine.until)}. <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Take it back</button></p>
+        <p className="text-[var(--text)]">{nameOf(mine.to)} approves in your place until {formatDate(mine.until)}. <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-indigo-600 dark:text-indigo-400 hover:underline">Take it back</button></p>
       ) : (
         <fieldset disabled={busy} className="flex flex-wrap items-end gap-2">
           <legend className="mb-1 text-xs font-semibold text-[var(--muted)]">While you are away, someone approves in your place</legend>
@@ -61,7 +61,7 @@ export default function ApprovalDelegatePanel() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">Until (that day included)<input type="date" value={until} onChange={e => setUntil(e.target.value)} className={field} /></label>
-          <button type="button" disabled={Boolean(problem)} onClick={() => void save({ to, until })} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Hand over</button>
+          <button type="button" disabled={Boolean(problem)} onClick={() => void save({ to, until })} className="min-h-11 min-w-11 rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Hand over</button>
           {to && until && problem && <p role="status" className="w-full text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
         </fieldset>
       ))}
