@@ -12,6 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { bankClearance } from '../lib/bankClearance';
 import BankClearanceReportView from '../components/reporting/BankClearanceReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
@@ -93,5 +94,18 @@ test('R-8: a loaded account with entries outside the period has an honest period
   fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } });
   assert.ok(screen.getByText('No entries on this account in the period'));
   assert.equal(screen.queryByTestId('bank-clearance-capped'), null);
+  cleanup();
+});
+
+
+test('R-8: clearance hides the previous workspace while the new workspace loads', () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('accounts', 'transactions', 'bankLines');
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Old workspace bank', type: 'asset', category: 'Bank' })], transactions, bankLines, truncatedCollections: {} } as never);
+  render(<BankClearanceReportView />);
+  assert.ok(screen.getByText('Old workspace bank'));
+  act(() => { useAuthStore.setState({ currentWorkspaceId: 'new-workspace' }); });
+  assert.equal(screen.queryByText('Old workspace bank'), null);
+  assert.doesNotMatch(document.body.textContent || '', /The bank should show/);
   cleanup();
 });
