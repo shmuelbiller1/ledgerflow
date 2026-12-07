@@ -29,7 +29,7 @@ const SAMPLE = {
   amount: '$1,250.00', amount_due: '$750.00', due_date: '2026-10-15', days_overdue: '14',
   payment_date: '2026-10-23', paid_bills: 'BILL-204 ($1,250.00)', link: 'https://example.com/i/sample' };
 
-const inputClass = 'w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
+const inputClass = 'min-h-11 w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 
 /** N-11: the bill limit stored on `invoiceApproval` in minor units; 0 when none is stored (the default applies). */
 function storedBillCents(invoiceApproval: unknown): number {
@@ -309,7 +309,7 @@ export default function EmailSettings() {
               posted and counted as it always was — only the customer receiving it waits.
             </p>
           </div>
-          <label htmlFor={`${formId}-approval-on`} className="flex items-center gap-2 text-sm text-[var(--text)]">
+          <label htmlFor={`${formId}-approval-on`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
             <input id={`${formId}-approval-on`} type="checkbox" disabled={!canEdit} checked={approval.enabled}
               onChange={e => setApproval({ ...approval, enabled: e.target.checked })} />
             Require approval on invoices over a set amount
@@ -329,7 +329,7 @@ export default function EmailSettings() {
 
           <div className="pt-4 border-t border-[var(--line)] space-y-3">
             <h3 className="text-sm font-bold text-[var(--text)]">Purchase order approval threshold</h3>
-            <label htmlFor={`${formId}-po-approval-on`} className="flex items-center gap-2 text-sm text-[var(--text)]">
+            <label htmlFor={`${formId}-po-approval-on`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
               <input id={`${formId}-po-approval-on`} type="checkbox" disabled={!canEdit} checked={poApproval.enabled}
                 onChange={e => setPoApproval({ ...poApproval, enabled: e.target.checked })} />
               Require approval on purchase orders over a set amount
@@ -375,7 +375,7 @@ export default function EmailSettings() {
           </div>
 
           {canEdit && (
-            <button type="button" disabled={saving} onClick={saveApproval} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save approval rule</button>
+            <button type="button" disabled={saving} onClick={saveApproval} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save approval rule</button>
           )}
           {!canEdit && <p className="text-xs text-[var(--muted)]">Owners and accountants change these settings.</p>}
         </div>

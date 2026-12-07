@@ -184,6 +184,11 @@ describe('.vercelignore deployment context boundary', () => {
       'docker-compose.yml',
       '.gitleaks.toml',
       '.sonarcloud.properties',
+      '.vercelignore',
+      '.gitignore',
+      'security-kev-exceptions.json',
+      'src/vite-env.d.ts',
+      'src/server/services/bidi-js.d.ts',
       'stryker.config.json',
       'quality-baseline.json',
     ];

@@ -286,7 +286,7 @@ export default function BudgetManager() {
 
                 <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider">
                   <span className={cn(
-                    isOver ? "text-rose-600" : isWarning ? "text-amber-600" : "text-emerald-600"
+                    isOver ? "text-rose-700 dark:text-rose-400" : isWarning ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"
                   )}>
                     {b.percentUsed.toFixed(1)}% Capacity Utilization
                   </span>
@@ -298,8 +298,8 @@ export default function BudgetManager() {
 
               <div className="mt-8 pt-6 border-t border-[var(--line)] flex justify-between items-center relative z-10">
                  <div className="flex items-center gap-2">
-                    <Layers aria-hidden="true" size={14} className="text-[var(--muted)] opacity-30" />
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-30">Analytical Snapshot Matrix</span>
+                    <Layers aria-hidden="true" size={14} className="text-[var(--muted)]" />
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Analytical Snapshot Matrix</span>
                  </div>
                  {canWriteBudget && <button 
                    onClick={() => {

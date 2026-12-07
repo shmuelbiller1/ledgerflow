@@ -44,6 +44,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/hooks/useButtonOrder.ts', // toolbar button order
   'src/hooks/useChartKind.ts', // chart-kind preference
   'src/hooks/useFormDraft.tsx', // unsaved financial drafts (cleared on sign-out — handleLogout)
+  'src/hooks/useListSavedFilters.ts', // saved list filters (names + filter values) per person+workspace+list
   'src/hooks/useLedgerData.ts', // per-session login marker in sessionStorage
   'src/hooks/useReportPreferencesSync.ts', // local report preferences per person
   'src/hooks/useSystemActions.ts', // identity key + form-draft cleanup on sign-out
@@ -144,10 +145,13 @@ test('DEF-084: no cross-window messaging appears unreviewed', () => {
   assert.deepEqual(offenders, [], `cross-window messaging surface added — assess DEF-084 consciously: ${offenders.join(', ')}`);
 });
 
-test('DEF-150: the Playwright matrix is pinned to its actual engine set (currently chromium only)', () => {
+test('DEF-150: the Playwright matrix pins chromium, firefox, and webkit for cross-engine security invariants', () => {
   const config = readFileSync('playwright.config.ts', 'utf8');
   const names = [...config.matchAll(/name:\s*'([a-z]+)'/g)].map(m => m[1]);
-  // The honest present state: one engine. Adding firefox/webkit must update this pin — the
-  // DEF-150 FAIL (cross-engine invariants inferred from one browser) is fixed by that change.
-  assert.deepEqual(names, ['chromium'], `Playwright projects changed (${names.join(', ')}) — update this pin and re-assess DEF-150`);
+  assert.deepEqual(names, ['chromium', 'firefox', 'webkit'], `Playwright projects changed (${names.join(', ')}) — update this pin and re-assess DEF-150`);
+  assert.equal([...config.matchAll(/testMatch:\s*\/cross-engine-security\\\.spec\\\.ts\//g)].length, 2, 'firefox and webkit stay scoped to e2e/cross-engine-security.spec.ts');
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(ci, /security_cross_engine:/, 'CI declares the security_cross_engine job');
+  assert.match(ci, /playwright install --with-deps chromium firefox webkit/, 'CI installs all three browser engines');
+  assert.match(ci, /playwright test e2e\/cross-engine-security\.spec\.ts --project=chromium --project=firefox --project=webkit/, 'CI runs cross-engine-security.spec.ts across all three engines');
 });

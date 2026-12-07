@@ -46,6 +46,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
+import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import CustomerRecordPage from './CustomerRecordPage';
 import InvoiceRecordPage from './InvoiceRecordPage';
 import { showSavedToast } from '../common/NextStepToast';
@@ -614,7 +615,13 @@ export default function Sales() {
             searchPlaceholder={salesText('search.invoices', 'Search invoices by customer or number...')}
             pageSize={100}
             hidePaginationOnSinglePage
-            showSavedViews
+            toolbarExtra={
+              <ListSavedFiltersMenu
+                listId="invoices"
+                current={{ search: searchTerm }}
+                onApply={payload => setSearchTerm(payload.search || '')}
+              />
+            }
             columnScope="sales-invoices"
             columnLabel="Invoices"
             columnNames={[

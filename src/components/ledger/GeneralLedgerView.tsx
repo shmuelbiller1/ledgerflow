@@ -179,8 +179,8 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const paginationKey = [startDate, endDate, searchTerm].join('|');
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
-      <div id="general-ledger-sheet" data-print-root={embedded ? undefined : ''} className="space-y-6">
+    <div className="w-full min-w-0 p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
+      <div id="general-ledger-sheet" data-print-root={embedded ? undefined : ''} className="min-w-0 space-y-6">
         <div className="hidden print:block">
           <h1 className="text-xl font-bold">{reportText('r.general-ledger', 'General Ledger')}</h1>
           <p className="text-xs">{selectedAccountId === 'all' ? reportText('r.all-accounts', 'All accounts') : accounts.find(a => a.id === selectedAccountId)?.name || reportText('r.account', 'Account')} · {reportDates.periodText(startDate, endDate)}</p>
@@ -268,7 +268,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       </div>
 
       {/* Account Ledgers List */}
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         {filteredAccounts.map(acc => <AccountLedgerCard key={acc.accountId} acc={acc} resetKey={paginationKey} dateText={reportDates.dateText} />)}
       </div>
       </div>
