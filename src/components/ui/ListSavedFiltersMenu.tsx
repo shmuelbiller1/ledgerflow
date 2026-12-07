@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bookmark, Plus, Trash2 } from 'lucide-react';
 import { useListSavedFilters } from '../../hooks/useListSavedFilters';
+import { useUIStore } from '../../stores/useUIStore';
 import { useDialog } from '../../hooks/useDialog';
 import { cn } from '../../lib/utils';
 
@@ -15,12 +16,24 @@ interface ListSavedFiltersMenuProps {
   className?: string;
 }
 
-const FAILURE_MESSAGE: Record<string, string> = {
-  'empty-name': 'Type a name to save these filters.',
-  empty: 'Set at least one filter before saving.',
-  duplicate: 'That name is already used on this list.',
-  full: 'This list keeps 20 saved filters — delete one first.',
-  storage: "Couldn't save — this browser's storage is full or blocked.",
+type MenuStringKey =
+  | 'trigger' | 'title' | 'noFilters' | 'name' | 'placeholder' | 'save' | 'saved'
+  | 'empty-name' | 'empty' | 'duplicate' | 'full' | 'storage';
+
+/** C-69: every visible string in English and Hebrew — the menu is shared by lists on three screens. */
+const TEXT: Record<MenuStringKey, { en: string; he: string }> = {
+  trigger: { en: 'Saved filters', he: 'מסננים שמורים' },
+  title: { en: 'Saved filters', he: 'מסננים שמורים' },
+  noFilters: { en: 'No saved filters on this list yet.', he: 'עדיין אין מסננים שמורים ברשימה זו.' },
+  name: { en: 'Name these filters', he: 'שם למסננים האלה' },
+  placeholder: { en: 'e.g. Unpaid this quarter', he: 'לדוגמה: שלא שולמו ברבעון הזה' },
+  save: { en: 'Save current', he: 'שמור את הנוכחי' },
+  saved: { en: 'Saved.', he: 'נשמר.' },
+  'empty-name': { en: 'Type a name to save these filters.', he: 'הזינו שם כדי לשמור את המסננים האלה.' },
+  empty: { en: 'Set at least one filter before saving.', he: 'קבעו לפחות מסנן אחד לפני השמירה.' },
+  duplicate: { en: 'That name is already used on this list.', he: 'השם כבר בשימוש ברשימה הזו.' },
+  full: { en: 'This list keeps 20 saved filters — delete one first.', he: 'הרשימה שומרת עד 20 מסננים שמורים — מחקו אחד קודם.' },
+  storage: { en: "Couldn't save — this browser's storage is full or blocked.", he: 'לא ניתן לשמור — האחסון של הדפדפן מלא או חסום.' },
 };
 
 const PANEL_WIDTH = 288; // w-72
@@ -33,6 +46,10 @@ const PANEL_WIDTH = 288; // w-72
  */
 export default function ListSavedFiltersMenu({ listId, current, onApply, className }: ListSavedFiltersMenuProps) {
   const { filters, save, remove } = useListSavedFilters(listId);
+  const language = useUIStore(state => state.language);
+  const t = (key: MenuStringKey) => (language === 'he' ? TEXT[key].he : TEXT[key].en);
+  const deleteLabel = (filterName: string) =>
+    language === 'he' ? `מחק מסנן שמור ${filterName}` : `Delete saved filter ${filterName}`;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
@@ -70,10 +87,10 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
     const result = save(name, current);
     if (result.ok) {
       setName('');
-      setStatus('Saved.');
+      setStatus(t('saved'));
       return;
     }
-    setStatus(FAILURE_MESSAGE[result.reason] || FAILURE_MESSAGE['empty-name']);
+    setStatus(t(result.reason as MenuStringKey) || t('empty-name'));
     if (result.reason === 'empty-name') nameRef.current?.focus();
   };
 
@@ -93,7 +110,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
         className="min-h-11 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
       >
         <Bookmark aria-hidden="true" size={14} className="text-[var(--muted)]" />
-        Saved filters ({filters.length})
+        {t('trigger')} ({filters.length})
       </button>
 
       {open && createPortal(
@@ -106,9 +123,9 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
             maxHeight: 'calc(100vh - 1rem)',
           }}
         >
-          <h2 id={titleId} className="text-xs font-semibold text-[var(--text)] px-1 py-1">Saved filters</h2>
+          <h2 id={titleId} className="text-xs font-semibold text-[var(--text)] px-1 py-1">{t('title')}</h2>
           {filters.length === 0 && (
-            <p className="text-xs text-[var(--muted)] px-1 py-1">No saved filters on this list yet.</p>
+            <p className="text-xs text-[var(--muted)] px-1 py-1">{t('noFilters')}</p>
           )}
           {filters.map(filter => (
             <div key={filter.name} className="flex items-center gap-1">
@@ -122,8 +139,8 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               </button>
               <button
                 type="button"
-                aria-label={`Delete saved filter ${filter.name}`}
-                onClick={() => { if (!remove(filter.name)) setStatus(FAILURE_MESSAGE.storage); }}
+                aria-label={deleteLabel(filter.name)}
+                onClick={() => { if (!remove(filter.name)) setStatus(t('storage')); }}
                 className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:text-red-600"
               >
                 <Trash2 aria-hidden="true" size={14} />
@@ -135,8 +152,8 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
             <input
               ref={nameRef}
               type="text"
-              aria-label="Name these filters"
-              placeholder="e.g. Unpaid this quarter"
+              aria-label={t('name')}
+              placeholder={t('placeholder')}
               value={name}
               maxLength={60}
               onChange={event => setName(event.target.value)}
@@ -149,7 +166,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               className="min-h-11 w-full px-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center justify-center gap-2"
             >
               <Plus aria-hidden="true" size={14} />
-              Save current
+              {t('save')}
             </button>
             <p role="status" className="text-xs text-[var(--muted)] min-h-4">{status}</p>
           </div>
