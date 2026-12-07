@@ -1,7 +1,9 @@
 /**
  * EU-E9: `?label.<name>=<value>` on the transactions API. The name is a workspace label (by id or by its name, any
- * case); the value is a label value id. An entry matches when the entry or any of its lines carries that value.
- * An unknown label name is refused with a message, never ignored.
+ * case); the value is a label value id. An entry matches when one of its lines carries every value asked for (a
+ * value set on the entry counts for each line that has none of its own), so "House 1 + Maintenance" never matches
+ * a bill whose House 1 line is electricity and whose maintenance line is House 2 (ARCH-5). An unknown label name
+ * is refused with a message, never ignored.
  */
 import type { Transaction, TransactionLine } from '../types';
 import { getLineDimension } from './dimensionUtils';
@@ -25,7 +27,7 @@ export function parseLabelFilters(query: Record<string, unknown>, labels: readon
   return out;
 }
 
-interface Taggable { dimensions?: Record<string, string> | null; lines?: Array<{ dimensions?: Record<string, string> | null }> | null }
+interface Taggable { dimensions?: Record<string, string> | null; lines?: Array<{ dimensions?: Record<string, string> | null; accountId?: string }> | null }
 
 /** The entry's own value for a label: its dimensions, else the older fields (projectId, classId, locationId). */
 function entryValue(tx: Taggable, id: string): string {
@@ -42,10 +44,16 @@ const lineValue = (line: object, tx: Taggable, id: string) => {
   return v === 'Unassigned' ? '' : v; // the helper's word for "none"
 };
 
-/** Every filter matched by the entry itself or by one of its lines. */
-export function matchesLabelFilters(tx: Taggable, filters: Record<string, string>): boolean {
-  return Object.entries(filters).every(([id, value]) =>
-    entryValue(tx, id) === value || (tx.lines || []).some(l => lineValue(l, tx, id) === value));
+/**
+ * ARCH-5: every filter is met by one and the same line (its own value, else the entry's), and when `accountId` is
+ * given that line is on that account. An entry without lines matches by its own values, and never by an account.
+ */
+export function matchesLabelFilters(tx: Taggable, filters: Record<string, string>, accountId?: string): boolean {
+  const wanted = Object.entries(filters);
+  const lines = tx.lines || [];
+  if (lines.length === 0) return !accountId && wanted.every(([id, value]) => entryValue(tx, id) === value);
+  return lines.some(line => (!accountId || line.accountId === accountId)
+    && wanted.every(([id, value]) => (lineValue(line, tx, id) || entryValue(tx, id)) === value));
 }
 
 /**
