@@ -710,8 +710,10 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     // /api/v1/status workspace boundary
     assert.equal((await request(base, 'GET', `/api/v1/status?workspaceId=${wsA}`)).status, 401);
     const crossStatus = await request(base, 'GET', `/api/v1/status?workspaceId=${wsB}`, tokOwnerA);
-    assert.ok(crossStatus.status >= 400, 'cross-workspace status query must be refused');
+    assert.equal(crossStatus.status, 403, 'cross-workspace status query must be refused with 403');
     assert.equal(crossStatus.text.includes(`BravoConfidential_${tag}`), false, 'wsB name must never leak');
+    const missingWsStatus = await request(base, 'GET', `/api/v1/status?workspaceId=${wsB}_nonexistent`, tokOwnerA);
+    assert.equal(missingWsStatus.status, 403, 'nonexistent workspace status query must also answer 403 without existence leak');
     const ownStatus = await request(base, 'GET', `/api/v1/status?workspaceId=${wsA}`, tokViewerA);
     assert.equal(ownStatus.status, 200);
 

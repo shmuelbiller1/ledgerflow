@@ -16506,7 +16506,7 @@
     },
     {
       "id": "express-route:src/server/routes/apiStatusRoutes.ts:app.get \"/api/v1/status\"#1",
-      "fingerprint": "1a7750e97b1eba879fa5a4a28dd2d610f975dedacb209ac173b1b7b4171b344e",
+      "fingerprint": "647eaf09851034cd3e6529b66dab01cb3afc7397492e5376b2572fc7fdc659df",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -16521,10 +16521,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; cross-workspace member query refused without disclosing target workspace metadata; authorized workspace member succeeds 200.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; cross-workspace member query refused without disclosing target workspace metadata; authorized workspace member succeeds 200. SEC-13 follow-up: cross-workspace, nonexistent-workspace, and low-role refusals return 403 and unexpected faults return sanitized 500.",
+      "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
     },
     {
       "id": "express-route:src/server/routes/assetDisposalRoutes.ts:assetDisposalRouter.delete '/'#1",
@@ -18829,7 +18830,7 @@
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/forensics/anomaly-scan\"#1",
-      "fingerprint": "1a1bd0fe6518d4f82fe5549def193fa2bc4105b2ecb05451d81a7f1403774084",
+      "fingerprint": "19dc26723d5c12399469bc31e8584f6ab4b359b6d8ec861509fda8077455184c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -18844,10 +18845,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. SEC-13 follow-up: cross-workspace, nonexistent-workspace, and low-role refusals return 403 and unexpected faults return sanitized 500.",
+      "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/label-transactions\"#1",
@@ -18985,7 +18987,7 @@
     },
     {
       "id": "express-route:src/server/routes/ledgerMatchRoutes.ts:app.post \"/api/v1/ledger/match\"#1",
-      "fingerprint": "ba4d14ec9b6166a463fdee0f5dd9f6fb9fa9a09d2d481edce5424bafa1adaf0d",
+      "fingerprint": "4aad73edf54b6f79c5e00ed5c28b0ae46c81ac01b7c5f163376a51e3f7aef761",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -19001,10 +19003,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. SEC-13 follow-up: cross-workspace, nonexistent-workspace, and low-role refusals return 403 and unexpected faults return sanitized 500.",
+      "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.get \"/api/v1/logs\"#1",

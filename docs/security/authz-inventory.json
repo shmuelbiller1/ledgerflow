@@ -10195,6 +10195,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -10525,6 +10526,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -10855,6 +10857,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -11185,6 +11188,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -11515,6 +11519,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -11845,6 +11850,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -12175,6 +12181,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -12505,6 +12512,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -12835,6 +12843,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -13165,6 +13174,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -14264,6 +14274,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -14594,6 +14605,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -14924,6 +14936,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -15254,6 +15267,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -15584,6 +15598,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -15914,6 +15929,7 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
@@ -33548,7 +33564,7 @@
       "source": "src/server/routes/apiStatusRoutes.ts",
       "line": 11,
       "operation": "app.get \"/api/v1/status\"",
-      "fingerprint": "1a7750e97b1eba879fa5a4a28dd2d610f975dedacb209ac173b1b7b4171b344e",
+      "fingerprint": "647eaf09851034cd3e6529b66dab01cb3afc7397492e5376b2572fc7fdc659df",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -33563,6 +33579,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -36380,7 +36397,7 @@
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.get \"/api/activity-feed\"#1",
       "kind": "express-route",
       "source": "src/server/routes/labelingRoutes.ts",
-      "line": 68,
+      "line": 72,
       "operation": "app.get \"/api/activity-feed\"",
       "fingerprint": "d81b2c3a3445d0a893a5e67549aac7784f2c8379b73eca4f295634f8467ab4ff",
       "policy": "route-unreviewed",
@@ -36397,6 +36414,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -36407,7 +36425,7 @@
       "source": "src/server/routes/labelingRoutes.ts",
       "line": 24,
       "operation": "app.post \"/api/v1/forensics/anomaly-scan\"",
-      "fingerprint": "1a1bd0fe6518d4f82fe5549def193fa2bc4105b2ecb05451d81a7f1403774084",
+      "fingerprint": "19dc26723d5c12399469bc31e8584f6ab4b359b6d8ec861509fda8077455184c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36422,6 +36440,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -36430,7 +36449,7 @@
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/label-transactions\"#1",
       "kind": "express-route",
       "source": "src/server/routes/labelingRoutes.ts",
-      "line": 94,
+      "line": 98,
       "operation": "app.post \"/api/v1/label-transactions\"",
       "fingerprint": "5b2991fd500499e6a4adbcc7625bff2a71d725b03606209b3fdbec6e6fc3e266",
       "policy": "route-unreviewed",
@@ -36448,6 +36467,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -36584,7 +36604,7 @@
       "source": "src/server/routes/ledgerMatchRoutes.ts",
       "line": 14,
       "operation": "app.post \"/api/v1/ledger/match\"",
-      "fingerprint": "ba4d14ec9b6166a463fdee0f5dd9f6fb9fa9a09d2d481edce5424bafa1adaf0d",
+      "fingerprint": "4aad73edf54b6f79c5e00ed5c28b0ae46c81ac01b7c5f163376a51e3f7aef761",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36600,6 +36620,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
