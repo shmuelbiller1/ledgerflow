@@ -2,7 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { parseCsvChecked } from '../../lib/csv';
+import { parseCsvCheckedWithLines } from '../../lib/csv';
 import { assertReadableText, mapBankCsvRows } from '../../lib/bankCsvRows';
 import { headerSignature, mappingToSaved, savedToMapping } from '../../lib/importColumnMaps';
 import type { LedgerState } from '../../stores/useLedgerStore';
@@ -71,6 +71,8 @@ interface ParsedTx {
   importIdentity?: string;
   /** Filename supplied by the browser, not a verified server fact. */
   importFile?: string;
+  /** Physical start line reported by the browser for mapped CSV records. */
+  importRow?: number;
   isDuplicate?: boolean;
   selected: boolean;
   hasResolvedEntity?: boolean;
@@ -110,6 +112,7 @@ export default function StatementImporter({
   useEffect(() => { if (isOpen && step !== 'input') backButtonRef.current?.focus(); }, [isOpen, step]);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [csvFile, setCsvFile] = useState<string | undefined>();
+  const [csvLines, setCsvLines] = useState<number[]>([]);
   const [qifDateOrder, setQifDateOrder] = useState<QIFDateOrder | ''>('');
   const [usBankCsvFormat, setUsBankCsvFormat] = useState<UsBankCsvFormat | ''>('');
   // E-26/E-43: Israeli banks' activity CSVs, chosen deliberately and read by column names only.
@@ -123,7 +126,8 @@ export default function StatementImporter({
 
   // #101: the shared RFC 4180 reader — only double quotes quote, so "O'Brien" stays one cell, and
   // quoted commas, line breaks and doubled quotes are kept
-  const parseCsvText = (text: string): string[][] => parseCsvChecked(text).map(row => row.map(cell => cell.trim()));
+  // Preserve physical record starts while using the shared strict RFC 4180 reader.
+  const parseCsvText = (text: string) => parseCsvCheckedWithLines(text);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -206,12 +210,16 @@ export default function StatementImporter({
           toast.error('Could not read any rows from this file.', { id: loader });
         }
       } else if (fileName.endsWith('.csv') || fileName.endsWith('.txt') || fileType.includes('csv') || fileType.includes('text')) {
+        const workspaceId = useAuthStore.getState().currentWorkspaceId;
+        const userId = useAuthStore.getState().user?.uid;
         const fileContent = await file.text();
+        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid) throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
         assertReadableText(fileContent, file.name);
-        const rows = parseCsvText(fileContent);
+        const { rows, lines } = parseCsvText(fileContent);
         setMappingError('');
         if (rows.length > 0) {
           setCsvData(rows);
+          setCsvLines(lines);
           setCsvFile(reportedFile);
           // Auto detect headers
           const header = rows[0].map(h => h.toLowerCase());
@@ -280,7 +288,9 @@ export default function StatementImporter({
       return;
     }
     setMappingError('');
-    processResults(results as unknown as StatementResult[], csvFile);
+    const lines = csvLines.slice(Math.max(0, Math.trunc(mapping.skipRows ?? 1)));
+    // A mapped file is accepted whole or refused whole; never attach rows if correspondence is uncertain.
+    processResults(results as unknown as StatementResult[], csvFile, lines.length === results.length ? lines : undefined);
     if (results.length > 0 && csvData[0]) void saveColumnLayout(csvData[0], mapping as ColumnMapping);
   };
 
@@ -332,7 +342,7 @@ export default function StatementImporter({
     }
   };
 
-  const processResults = (results: StatementResult[], importFile?: string) => {
+  const processResults = (results: StatementResult[], importFile?: string, importRows?: number[]) => {
     // THE HARD WORK: Layer 2 - Entity Resolution
     // Using Bloom for exact match and MinHash for structural similarity
     const bloom = new BloomFilter(Math.max(1000, existingTransactions.length * 10), 7);
@@ -351,7 +361,7 @@ export default function StatementImporter({
 
     const occurrences: Record<string, number> = {};
 
-    const processed = results.map((tx) => {
+    const processed = results.map((tx, index) => {
       const txKey = `${tx.date}-${Math.abs(tx.amountCents)}-${tx.description.toLowerCase()}`;
       const occIndex = occurrences[txKey] || 0;
       occurrences[txKey] = occIndex + 1;
@@ -395,6 +405,7 @@ export default function StatementImporter({
       return {
         ...entry,
         ...(importFile ? { importFile } : {}),
+        ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
         hasResolvedEntity: isLearned || similarity > 0.85,

@@ -116,6 +116,21 @@ test('a file read started in another workspace cannot fill the new workspace rev
   assert.ok(screen.queryByRole('button', { name: /Import \d+ Entries/ }) === null);
 });
 
+
+test('a CSV read started in another workspace cannot fill the new workspace mapping', async () => {
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  let finishRead: (value: string) => void = () => {};
+  const read = new Promise<string>(resolve => { finishRead = resolve; });
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [{ name: 'checking.csv', type: 'text/csv', text: () => read }] } });
+    useAuthStore.setState({ currentWorkspaceId: 'another-workspace' });
+    finishRead('Date,Description,Amount\n2026-10-02,Old workspace,-2.00');
+  });
+  assert.match(screen.getByRole('alert').textContent || '', /Workspace or user changed/);
+  assert.equal(screen.queryByRole('button', { name: 'Review and continue' }), null);
+});
+
 test('QIF refuses zero- and three-decimal workspace currencies before scaling or importing money', async () => {
   let calls = 0;
   render(<StatementImporter isOpen onClose={() => {}} onImport={() => { calls++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);

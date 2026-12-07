@@ -35,7 +35,7 @@ test('B-5: selected CSV lines carry the browser-reported filename through the ac
   assert.equal(body.bankLines.length, 1);
   assert.equal(body.bankLines[0].description, 'Second');
   assert.equal(body.bankLines[0].importFile, 'דצמבר.csv');
-  assert.equal(body.bankLines[0].importRow, undefined, 'do not infer physical rows from parsed CSV records');
+  assert.equal(body.bankLines[0].importRow, 3, 'the second selected record starts on physical line 3');
   assert.equal(body.bankLines[0].source, undefined, 'source is server-written');
   assert.deepEqual(body.transactions, []);
 });
@@ -63,3 +63,55 @@ for (const [filename, expected] of [
     assert.equal(BankLineImportSchema.safeParse(body.bankLines[0]).success, true, 'the server accepts the provenance');
   });
 }
+
+test('B-5: mapped CSV reports physical record starts through selection and the bulk request', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ accounts: [], transactions: [] });
+  const server = stubServer(serverScenarios.ok(), { isSave: call => call.url.includes('/transactions/bulk') });
+  render(<ImportScreen />);
+  const csv = 'Date,Description,Amount\r\n\r\n2026-10-02,"First\r\ncontinued",-2.00\r\n\r\n2026-10-03,Second,-4.00';
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'statement.csv', type: 'text/csv', text: async () => csv }] } }); });
+  fireEvent.click(screen.getByRole('button', { name: /Review and continue/i }));
+  await screen.findByText('Second');
+  fireEvent.click(screen.getByRole('button', { name: /Select Second on/ }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  const body = (await server.saveSent).body as { bankLines: Array<Record<string, unknown>> };
+  assert.equal(body.bankLines.length, 1);
+  assert.equal(body.bankLines[0].description, 'First\r\ncontinued');
+  assert.equal(body.bankLines[0].importFile, 'statement.csv');
+  assert.equal(body.bankLines[0].importRow, 3);
+  assert.equal(BankLineImportSchema.safeParse(body.bankLines[0]).success, true);
+});
+
+test('B-5: the selected header skip count preserves physical CSV line numbers', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ accounts: [], transactions: [] });
+  const server = stubServer(serverScenarios.ok(), { isSave: call => call.url.includes('/transactions/bulk') });
+  render(<ImportScreen />);
+  const csv = 'Date,Description,Amount\n\n2026-10-01,Header-like row,0.00\n\n2026-10-02,First,-2.00';
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'statement.csv', type: 'text/csv', text: async () => csv }] } }); });
+  fireEvent.change(await screen.findByLabelText('Header Rows to Skip'), { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: /Review and continue/i }));
+  await screen.findByText('First');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  const body = (await server.saveSent).body as { bankLines: Array<Record<string, unknown>> };
+  assert.equal(body.bankLines[0].importRow, 5);
+});
+
+test('B-5: a physical line above the server limit is omitted rather than rejecting the import', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ accounts: [], transactions: [] });
+  const server = stubServer(serverScenarios.ok(), { isSave: call => call.url.includes('/transactions/bulk') });
+  render(<ImportScreen />);
+  const csv = 'Date,Description,Amount\n' + '\n'.repeat(1_000_000) + '2026-10-02,First,-2.00';
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'statement.csv', type: 'text/csv', text: async () => csv }] } }); });
+  fireEvent.click(screen.getByRole('button', { name: /Review and continue/i }));
+  await screen.findByText('First');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  const body = (await server.saveSent).body as { bankLines: Array<Record<string, unknown>> };
+  assert.equal(body.bankLines[0].importRow, undefined);
+  assert.equal(BankLineImportSchema.safeParse(body.bankLines[0]).success, true);
+});
