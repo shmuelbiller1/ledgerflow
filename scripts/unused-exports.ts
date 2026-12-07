@@ -31,8 +31,14 @@ export interface UnusedExport {
   line: number;
 }
 
+// Run git from a fixed, absolute location (as scripts/release-notes.ts does): a writable directory
+// earlier on PATH cannot then stand in for it.
+const GIT_BINARIES = ['/usr/bin/git', '/bin/git', '/usr/local/bin/git', 'C:\\Program Files\\Git\\cmd\\git.exe'];
+
 function trackedSources(): string[] {
-  return execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 })
+  const gitBinary = GIT_BINARIES.find((candidate) => fs.existsSync(candidate));
+  if (!gitBinary) throw new Error(`git not found in a fixed location (looked for ${GIT_BINARIES.join(', ')})`);
+  return execFileSync(gitBinary, ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 })
     .split('\n')
     .filter((file) => SOURCE.test(file) && !/^(docs|audit|archive)\//.test(file) && fs.existsSync(path.join(ROOT, file)));
 }
