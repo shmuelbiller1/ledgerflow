@@ -138,7 +138,7 @@ const Sidebar = React.memo(({
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
       const state = useUIStore.getState();
       if (state.isCommandPaletteOpen || state.isShortcutOverlayOpen || document.querySelector('[role="dialog"]')) {
@@ -164,10 +164,10 @@ const Sidebar = React.memo(({
           : "hidden border-0 lg:flex lg:border-e lg:w-[70px]"
       )}
     >
-      {/* F-19: phone bottom-sheet drag indicator (hidden on desktop rail) */}
-      <div aria-hidden="true" data-testid="mobile-sheet-handle" className="lg:hidden flex justify-center pt-2 pb-1 shrink-0">
+      {/* F-19: phone bottom-sheet drag indicator (hidden on desktop rail; span keeps nav > div indices stable) */}
+      <span aria-hidden="true" data-testid="mobile-sheet-handle" className="lg:hidden flex justify-center pt-2 pb-1 shrink-0">
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
-      </div>
+      </span>
 
       {/* Brand & Workspace Switcher */}
       <div className="h-16 flex items-center px-4 shrink-0 border-b border-[var(--line)]">

@@ -80,7 +80,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
             finish();
           }
         });
-        observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+        observer.observe(document, { childList: true, subtree: true, attributes: true });
       });
     }, screen.heading);
 

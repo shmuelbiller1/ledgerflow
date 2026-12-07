@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { settleAnimations } from './support/a11yGate';
 
 /**
  * F-20: Extends dark-mode contrast verification beyond the 11 screens in e2e/contrast.spec.ts
@@ -38,6 +39,7 @@ test.describe('F-20: Dark-mode screen contrast across extended workspace views',
       await page.goto(`/#${screen.tab}`);
       await expect(page.locator('html')).toHaveClass(/\bdark\b/);
       await expect(page.getByRole('heading', { level: 1, name: screen.heading, exact: true })).toBeVisible({ timeout: 30_000 });
+      await settleAnimations(page, 1500);
 
       const results = await new AxeBuilder({ page })
         .include('#main-content')

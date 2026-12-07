@@ -159,12 +159,12 @@ export default function BudgetManager() {
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
             Resource Allocation Matrix
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">Budget Protocol</h1>
-          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic opacity-60">Strategic variance analysis and predictive consumption monitoring.</p>
+          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">Strategic variance analysis and predictive consumption monitoring.</p>
           <BudgetControlSetting />
         </div>
 
@@ -255,17 +255,17 @@ export default function BudgetManager() {
 
               <div className="space-y-2 relative z-10">
                  <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} field="name" label={`Name of budget ${b.targetId}`} placeholder={b.targetId} /></h2>
-                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] opacity-40">{b.period} Allocation</p>
+                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{b.period} Allocation</p>
               </div>
 
               <div className="mt-8 space-y-6 relative z-10">
                 <div className="flex justify-between items-end">
                   <div className="flex flex-col">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Consumption Flow</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">Consumption Flow</span>
                     <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents)}</span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Cap Magnitude</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">Cap Magnitude</span>
                     <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={`Amount of budget ${b.targetId}`} /></span>
                   </div>
                 </div>
@@ -286,11 +286,11 @@ export default function BudgetManager() {
 
                 <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider">
                   <span className={cn(
-                    isOver ? "text-rose-600" : isWarning ? "text-amber-600" : "text-emerald-600"
+                    isOver ? "text-rose-700 dark:text-rose-400" : isWarning ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"
                   )}>
                     {b.percentUsed.toFixed(1)}% Capacity Utilization
                   </span>
-                  <span className="text-[var(--muted)] opacity-40 tabular-nums">
+                  <span className="text-[var(--muted)] tabular-nums">
                     {b.variance > 0 ? `Forensic Buffer: ${formatCurrency(b.variance)}` : 'Cap Threshold Breached'}
                   </span>
                 </div>
@@ -298,8 +298,8 @@ export default function BudgetManager() {
 
               <div className="mt-8 pt-6 border-t border-[var(--line)] flex justify-between items-center relative z-10">
                  <div className="flex items-center gap-2">
-                    <Layers aria-hidden="true" size={14} className="text-[var(--muted)] opacity-30" />
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-30">Analytical Snapshot Matrix</span>
+                    <Layers aria-hidden="true" size={14} className="text-[var(--muted)]" />
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Analytical Snapshot Matrix</span>
                  </div>
                  {canWriteBudget && <button 
                    onClick={() => {

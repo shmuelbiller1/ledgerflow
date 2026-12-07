@@ -518,8 +518,8 @@ export default function Inventory() {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-black text-emerald-600 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
-                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-600' : 'text-[var(--muted)]')}>
+                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
+                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>
                     Qty: {item.quantityAtHand}
                   </div>
                 </div>

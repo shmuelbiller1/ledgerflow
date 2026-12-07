@@ -110,7 +110,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               canEdit={canPostStock}
               validate={v => (Number(v) >= 0 ? null : 'Stock cannot be below zero')}
               onSave={v => onCountItem(item, Number(v))}
-              className={cn('text-sm font-black font-mono tabular-nums', item.quantityAtHand <= item.reorderPoint ? 'text-rose-600' : 'text-[var(--text)]')}
+              className={cn('text-sm font-black font-mono tabular-nums', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--text)]')}
             />
             {item.quantityAtHand <= item.reorderPoint && (
               <AlertTriangle aria-hidden="true" size={14} className="text-rose-500 animate-pulse" />
@@ -130,26 +130,26 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
           return (
             <div className={cn(!item.isAnalysisAccurate && 'opacity-30 grayscale')}>
               <div className="flex items-center gap-1.5 mb-1">
-                <span className={cn('text-sm font-black font-mono tabular-nums', item.anomaly ? 'text-rose-600' : 'text-[var(--text)]')}>
+                <span className={cn('text-sm font-black font-mono tabular-nums', item.anomaly ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--text)]')}>
                   {formatCurrency(trueCost)}
                 </span>
                 {integrity > 75 && <ShieldCheck aria-hidden="true" size={12} className="text-emerald-500" />}
                 {item.anomaly && <AlertTriangle aria-hidden="true" size={10} className="text-rose-500" />}
-                {!item.isAnalysisAccurate && <Info aria-hidden="true" size={10} className="text-zinc-400" />}
+                {!item.isAnalysisAccurate && <Info aria-hidden="true" size={10} className="text-[var(--muted)]" />}
               </div>
               <div className="flex flex-col gap-0.5">
-                <p className="text-xs text-zinc-400 font-bold uppercase tracking-tighter tabular-nums">
+                <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
                   Base (Pack): {formatCurrency(item.landedCostStructure.base)}
                 </p>
                 {item.unitsPerPackage && item.unitsPerPackage > 1 && (
-                  <p className="text-xs font-black text-emerald-600 uppercase tracking-tighter tabular-nums">
+                  <p className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-tighter tabular-nums">
                     {formatCurrency(Math.round(trueCost / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
                   </p>
                 )}
-                <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-indigo-600' : 'text-zinc-300')}>
+                <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-[var(--muted)]')}>
                   Direct: +{formatCurrency(item.landedCostStructure.direct)}
                 </p>
-                <p className="text-xs text-zinc-400 font-bold uppercase tracking-tighter tabular-nums">
+                <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
                   Indirect: +{formatCurrency(item.landedCostStructure.indirect)}
                 </p>
               </div>
@@ -165,10 +165,10 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               label={`Unit cost of ${item.name}`}
               canEdit={canChangeStock && !(item.quantityAtHand > 0)}
               onSave={v => onSaveField(item, 'unitCostCents', v)}
-              className="text-sm font-bold text-zinc-500 font-mono tabular-nums"
+              className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
             {item.itemType !== 'service' && !item.bundleParts?.length && (
-              <span className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
+              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]">
                 <span>Standard</span>
                 <InlineEdit
                   kind="money"
@@ -185,7 +185,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                   const sRow = standardCostReport([item]).rows[0];
                   return sRow ? (
                     <span
-                      className={cn('tabular-nums', sRow.varianceUnitCents > 0 ? 'text-rose-600' : sRow.varianceUnitCents < 0 ? 'text-emerald-700' : '')}
+                      className={cn('tabular-nums', sRow.varianceUnitCents > 0 ? 'text-rose-700 dark:text-rose-400' : sRow.varianceUnitCents < 0 ? 'text-emerald-700 dark:text-emerald-400' : '')}
                       title="Actual cost against the standard: above it costs more than planned"
                     >
                       {formatVariancePct(sRow.variancePct)}
@@ -195,12 +195,12 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </span>
             )}
             {item.quantityAtHand > 0 && canRevalue && (
-              <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-emerald-700 hover:underline">
+              <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
                 Revalue {item.name}
               </button>
             )}
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
-              <span className="text-xs font-black text-emerald-600 tracking-widest mt-0.5 uppercase tabular-nums">
+              <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 tracking-widest mt-0.5 uppercase tabular-nums">
                 {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
               </span>
             )}
@@ -220,51 +220,51 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <div className={cn('flex flex-col gap-1.5', !item.isAnalysisAccurate && 'opacity-30')}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1">
-                  <span className="text-xs font-black text-zinc-400 uppercase tracking-widest">Efficiency</span>
+                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Efficiency</span>
                   {item.isCoreDriver && <Crown aria-hidden="true" size={8} className="text-amber-500" />}
                   {item.anomaly && <AlertTriangle aria-hidden="true" size={8} className="text-rose-500 animate-pulse" />}
                   {trajectory > 0 && <TrendingUp aria-hidden="true" size={8} className="text-rose-500" />}
                   {trajectory < 0 && <TrendingDown aria-hidden="true" size={8} className="text-emerald-500" />}
                 </div>
                 {item.arbitrage.saving > 0 && item.isAnalysisAccurate && (
-                  <span className="text-xs font-black text-emerald-600 animate-pulse bg-emerald-50 px-1 rounded tabular-nums">
+                  <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 animate-pulse bg-emerald-50 dark:bg-emerald-950/50 px-1 rounded tabular-nums">
                     -{formatCurrency(item.arbitrage.saving)} Saving
                   </span>
                 )}
               </div>
               <div className={cn(
                 'p-2 rounded-lg border transition-all',
-                item.arbitrage.saving > 0 ? 'bg-emerald-50/50 border-emerald-100' : item.anomaly ? 'bg-rose-50/50 border-rose-100' : 'bg-zinc-100/50 border-[var(--line)]/50',
+                item.arbitrage.saving > 0 ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900' : item.anomaly ? 'bg-rose-50/50 dark:bg-rose-950/30 border-rose-100 dark:border-rose-900' : 'bg-zinc-100/50 dark:bg-zinc-800/50 border-[var(--line)]/50',
               )}>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-bold text-zinc-500 truncate max-w-[80px]">{item.arbitrage.bestVendor}</span>
+                  <span className="text-xs font-bold text-[var(--muted)] truncate max-w-[80px]">{item.arbitrage.bestVendor}</span>
                   <span className="text-xs font-black text-[var(--text)] font-mono italic tabular-nums">
                     {item.arbitrage.bestPrice > 0 ? formatCurrency(item.arbitrage.bestPrice) : '---'}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <div className="h-1 flex-1 bg-zinc-100 rounded-full overflow-hidden">
+                <div className="h-1 flex-1 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                   <div
                     className={cn('h-full transition-all duration-1000', integrity > 75 ? 'bg-emerald-500' : integrity > 40 ? 'bg-amber-500' : 'bg-zinc-300')}
                     style={percentWidthStyle(integrity)}
                   />
                 </div>
-                <span className="text-xs font-black text-zinc-400 uppercase">{item.confidence}</span>
+                <span className="text-xs font-black text-[var(--muted)] uppercase">{item.confidence}</span>
               </div>
               <div className="flex items-center justify-between mt-1 pt-1 border-t border-[var(--line)]">
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-zinc-400 uppercase">Strategic Value</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">Strategic Value</span>
                   <span className="text-xs font-black text-[var(--text)] font-mono">{(item.strategicValue ?? 0).toFixed(1)}</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-xs font-bold text-zinc-400 uppercase">EOQ</span>
-                  <span className="text-xs font-black text-indigo-600 font-mono">{(item.eoq ?? 0) > 0 ? item.eoq : '---'} units</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">EOQ</span>
+                  <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 font-mono">{(item.eoq ?? 0) > 0 ? item.eoq : '---'} units</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-zinc-400 uppercase">Maturity</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">Maturity</span>
                   <div className="flex items-center gap-1">
-                    <div className="w-12 h-1 bg-zinc-100 rounded-full overflow-hidden">
+                    <div className="w-12 h-1 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                       <div className="h-full bg-indigo-600 transition-all duration-1000" style={percentWidthStyle(item.maturityIndex ?? 0)} />
                     </div>
                     <span className="text-xs font-black font-mono">{item.maturityIndex ?? 0}</span>
@@ -283,10 +283,10 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               label={`Price of ${item.name}`}
               canEdit={canChangeStock}
               onSave={v => onSaveField(item, 'unitPriceCents', v)}
-              className="text-sm font-black text-emerald-600 font-mono tabular-nums"
+              className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums"
             />
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
-              <span className="text-xs font-bold text-amber-600 tracking-widest mt-0.5 uppercase tabular-nums">
+              <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tracking-widest mt-0.5 uppercase tabular-nums">
                 {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
               </span>
             )}

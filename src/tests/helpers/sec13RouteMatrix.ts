@@ -8,7 +8,6 @@
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import type { Server } from 'node:http';
 import {
   insertUser,
   makeAccount,
@@ -160,22 +159,35 @@ export async function bootSec13LiveContext(prefix: string): Promise<Sec13LiveCon
     ownerB: await mintJwt(uids.ownerB, `${tag}_ownerB@ledgerflow.test`),
   };
 
-  const { server, base }: { server: Server; base: string } = await startServer(
-    srvMod.createApp as unknown as CreateApp,
-  );
+  let active = await startServer(srvMod.createApp as unknown as CreateApp);
+  let callsOnCurrentServer = 0;
+
+  const rotateIfNeeded = async () => {
+    if (callsOnCurrentServer < 50) return;
+    const prev = active.server;
+    active = await startServer(srvMod.createApp as unknown as CreateApp);
+    callsOnCurrentServer = 0;
+    await new Promise<void>((resolve) => prev.close(() => resolve()));
+  };
 
   return {
     db,
-    base,
+    get base() {
+      return active.base;
+    },
     wsA,
     wsA2,
     wsB,
     uids,
     tokens,
-    call: (method, path, token, body) => request(base, method, path, token, body),
+    async call(method, path, token, body) {
+      await rotateIfNeeded();
+      callsOnCurrentServer += 1;
+      return request(active.base, method, path, token, body);
+    },
     seedAccount: (ws, id, code, name, type) => makeAccount(db, id, ws, code, name, type, type),
     async close(extraTables: readonly string[] = []) {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise<void>((resolve) => active.server.close(() => resolve()));
       try {
         const tables = new Set([
           'transactions',

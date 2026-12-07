@@ -93,6 +93,14 @@ describe('F-19 Mobile navigation: sidebar as a phone bottom sheet', () => {
     assert.equal(useUIStore.getState().isSidebarOpen, true);
     document.body.removeChild(dialog);
 
+    // When a nested control (e.g. WorkspaceSwitcher) already handled Escape via preventDefault(), keep the sheet open
+    act(() => {
+      const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      handled.preventDefault();
+      window.dispatchEvent(handled);
+    });
+    assert.equal(useUIStore.getState().isSidebarOpen, true);
+
     // With no modal dialog open on a phone viewport, Escape closes the bottom sheet
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
