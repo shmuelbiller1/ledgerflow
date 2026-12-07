@@ -9,14 +9,14 @@ import type { Request } from 'express';
 import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, parseCommandInput, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
 import { commandRegistry } from './defaultRegistry';
 import { requestPayloadHash } from '../utils/idempotency';
-import type { AnyCommandDefinition, CommandAuditSummary } from './types';
+import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
 /**
  * The admission boundary for sandbox steps. It is not the public command registry: a command is a
- * step only when its area is one the assistant drafts in (the books, not the workspace's membership,
- * keys, periods, payroll, bank connections or support), it is workspace-scoped and not a legacy two-phase operation. A high-risk command is a step that the
- * acceptance gate takes alone, after confirmation; a plan-metered one is metered again at accept. Everything else answers
- * SANDBOX_COMMAND_UNAVAILABLE at the door.
+ * step only when its area is one the assistant drafts in (the books and the month-end work, not the workspace's
+ * membership, keys, payroll, bank connections or support), it is workspace-scoped and not a legacy two-phase
+ * operation. A high-risk command is a step that the acceptance gate takes alone, after confirmation; a
+ * plan-metered one is metered again at accept. Everything else answers SANDBOX_COMMAND_UNAVAILABLE at the door.
  *
  * What a step may write is not a hand-kept list per command any more. The draft runs under the
  * `lf_sandbox` role, which can write only the overlay (every document table has one), so the draft
@@ -27,17 +27,48 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
+// one area per line, so adding an edge case reads as one line in review
 const STEP_AREAS: ReadonlySet<string> = new Set([
-  'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document', 'employee', 'entrylink',
-  'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan', 'payment', 'project', 'record',
-  'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
+  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
+  'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
+  'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'vendorcredit', 'warranty', 'watches',
 ]);
+/**
+ * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
+ * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
+ * treatment as a `risk: 'high'` command, without changing what the public command routes do with period.*.
+ */
+const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
+  'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
+  'period.reopen', 'period.yearclose',
+]);
+
+/** The risk the sandbox applies to a step: its own, or high for the period steps that move the books. */
+export function stepRisk(name: string): CommandRisk {
+  return HIGH_RISK_STEPS.has(name) ? 'high' : commandRegistry.get(name)?.risk ?? 'high';
+}
+
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
 // savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
 // fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
 // customer groups) are ordinary work and write inside the step's transaction
+// reconciliations and period (FLO-15): matching, clearing and closing the bank, the book-alert settings, and the
+// month-end work are ordinary work that writes only this workspace's rows, inside the step's own transaction.
+// What stays out, and why (asked in PR #1204, listed for AI #1's review there):
+//  - period.unlock and period.relock: unlocking a locked period is the never list's own entry, refused at the
+//    door and again in the Flo boundary test; every other period command is admitted, and the seven that change
+//    posted figures or lock the books are `risk: 'high'`, so the acceptance gate takes each alone, after the
+//    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
+//  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
+//  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
+//  - numbering.update: not scoped to one workspace;
+//  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
+//  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
+//  - stages.* and query.*: their services read and write through the live handle rather than the step's
+//    transaction, which the sandbox refuses — they need that service work before the area can open.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
-  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts']);
+  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);
@@ -84,6 +115,8 @@ function object(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
+const FX_REVALUATION = 'period.fxrevaluation';
+
 const taskLinks = new Map([['invoice', 'invoices'], ['bill', 'bills'], ['transaction', 'transactions'], ['account', 'chartAccounts'], ['item', 'inventory']]);
 
 /** Some handlers store record links without opening them. Record those dependencies as well. */
@@ -119,12 +152,25 @@ function describeStep(command: string, result: unknown, summary: CommandAuditSum
   }));
   const accounts = ledger.flatMap(row => row.lines.flatMap(({ accountId, amountCents }) =>
     typeof accountId === 'string' && typeof amountCents === 'number' ? [{ accountId, amountCents }] : []));
+  // Some commands post nothing at draft time but still decide their own dates and figures: a currency
+  // revaluation taken without a date is dated the day it runs and reversed the day after, so a draft reviewed
+  // before midnight would post on a day nobody reviewed. Its date, reversal date and lines are part of the
+  // reviewed posting, and of every rebuild that decides whether the step still matches (Gitar on #1225).
+  const postingBasis = command === FX_REVALUATION
+    ? requestPayloadHash({
+      date: saved?.date, reversalDate: saved?.reversalDate,
+      lines: (Array.isArray(saved?.lines) ? saved.lines : []).map(object).map(line => ({
+        accountId: line?.accountId, amountCents: line?.amountCents, description: line?.description,
+      })),
+    })
+    : undefined;
   return {
     title: summary?.description || command,
     lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
+    ...(postingBasis ? { postingBasis } : {}),
     ...(date ? { effectiveDate: date } : {}),
     ...(provisionalNumber ? { provisionalNumber } : {}),
     ...(accounts.length ? { accounts } : {}),
@@ -140,7 +186,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
   input: unknown, callbacks: CommandAfterCommit[]) {
-  if (command.risk === 'high' && (actor.user.developerWorkspaceId || actor.user.aal !== 'aal2')) {
+  if (stepRisk(command.name) === 'high' && (actor.user.developerWorkspaceId || actor.user.aal !== 'aal2')) {
     // the same rule the command router applies; the acceptance gate has already taken this step alone
     throw new CommandRefusal('High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', 403, 'TWO_STEP_REQUIRED');
   }

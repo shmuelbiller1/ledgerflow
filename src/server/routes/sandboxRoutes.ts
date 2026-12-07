@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
+import { stepRisk } from '../commands/sandboxStepCommands';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
@@ -48,6 +49,10 @@ import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 const revision = z.string().min(1).max(200);
 const stepIds = z.array(z.string().uuid()).min(1).max(200);
 const addBody = z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict();
+/** FLO-12: a whole batch in one call; the review service drafts each entry as its own step. */
+const batchBody = z.object({
+  steps: z.array(z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict()).min(1).max(50),
+}).strict();
 const editBody = z.object({ input: z.unknown(), revision }).strict();
 const orderBody = z.object({ stepIds, revision }).strict();
 const rejectBody = z.object({ stepIds: stepIds.optional(), revision }).strict();
@@ -292,12 +297,17 @@ function draftRoutes(router: express.Router, live: Firestore) {
   router.get('/:sandboxId/commands', guarded(async (req, res) => {
     const { user, workspace } = await readableSandbox(live, req);
     res.json({ commands: draftableCommands(workspace, user, assistantClaims(req)?.role).map(command => {
-      return { name: command.name, risk: command.risk, ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example };
+      return { name: command.name, risk: stepRisk(command.name), ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example };
     }) });
   }));
   router.post('/:sandboxId/steps', guarded(async (req, res) => {
     const { command, input } = parse(addBody, req.body);
     res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input }, live));
+  }));
+  // FLO-12: one batch, many reviewable steps — each accepted, edited or dropped on its own
+  router.post('/:sandboxId/steps/batch', guarded(async (req, res) => {
+    const { steps } = parse(batchBody, req.body);
+    res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add-batch', steps }, live));
   }));
   router.put('/:sandboxId/steps/order', guarded(async (req, res) => {
     const body = parse(orderBody, req.body);

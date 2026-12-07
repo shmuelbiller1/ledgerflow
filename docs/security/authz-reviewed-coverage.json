@@ -23196,14 +23196,13 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
-      "fingerprint": "246f1611de67a572a377f89cc7cb58a77b8123088905cce42ce3f426b06ba9bf",
+      "fingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/volume-summary'",
         "middleware": [],
         "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
           "validateWorkspaceMember"
         ],
         "pathResolution": "literal-local-path",
@@ -23238,14 +23237,13 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
-      "fingerprint": "e04498e9ee76199d5d465b3a29b4fe4e98242c1abcdbe63135e949fef1d850ef",
+      "fingerprint": "c9fe9ab488af086a9c6e516c720a3ffd099420d484e919470515b6f16f081972",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:paymentId/apply'",
         "middleware": [],
         "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -23255,18 +23253,17 @@
         "src/tests/security-sec2b-money-ai-read.test.ts"
       ],
       "assertions": "SEC-2b: B payment id applied under A envelope is 404 with B payment row, invoices, audit and outbox unchanged; own unapplied payment applied to own invoice succeeds (paid cents verified by independent read).",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+      "reviewedAtRevision": "b608dcf2ad3b42a3dc8a7b4a3c6b5a2c138d7662"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
-      "fingerprint": "8acea7dc9a97ee6a2f5ab9b35f962cf00ff80aa73c3438aa9b00a91417196b78",
+      "fingerprint": "cf52c76b1d7ca0a92e93e4dbf414a37f4f925b143caa2583b4b8b97695bb85c0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:paymentId/void'",
         "middleware": [],
         "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -23276,7 +23273,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts"
       ],
       "assertions": "SEC-2b: B payment void under A envelope is 404 with B payment row unchanged; own payment void succeeds and the applied document goes due again (independent read).",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+      "reviewedAtRevision": "b608dcf2ad3b42a3dc8a7b4a3c6b5a2c138d7662"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/credits/apply'#1",
@@ -24590,13 +24587,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/commands'#1",
-      "fingerprint": "fd69400e12848c381255cd1c3b05366f25ffa06a439676e41ef19aa823c7ef87",
+      "fingerprint": "08cdd2f62010c569dd28ec738274a85879d4fac9b0a0926d3eedc7930eb8f7fd",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:sandboxId/commands'",
         "middleware": [
-          "guarded(async (req, res) => { const { user, workspace } = await readableSandbox(live, req); res.json({ commands: draftableCommands(workspace, user, assistantClaims(req)?.role).map(command => { return { name: command.name, risk: command.risk, ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example }; }) }); })"
+          "guarded(async (req, res) => { const { user, workspace } = await readableSandbox(live, req); res.json({ commands: draftableCommands(workspace, user, assistantClaims(req)?.role).map(command => { return { name: command.name, risk: stepRisk(command.name), ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example }; }) }); })"
         ],
         "guardCallCandidates": [
           "draftableCommands(workspace, user, assistantClaims(req)?.role).map",
