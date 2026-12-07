@@ -47,9 +47,9 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 <span className={cn(
                   "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider",
                   log.action?.toLowerCase() === 'create' ? "bg-emerald-500/20 text-emerald-500" :
-                  log.action?.toLowerCase() === 'update' ? "bg-indigo-600/20 text-indigo-600" :
+                  log.action?.toLowerCase() === 'update' ? "bg-indigo-600/20 text-indigo-600 dark:text-indigo-400" :
                   log.action?.includes('DRIFT') ? "bg-rose-500/20 text-rose-500" :
-                  "bg-zinc-500/20 text-zinc-500"
+                  "bg-zinc-500/20 text-zinc-500 dark:text-zinc-400"
                 )}>
                   {log.action}
                 </span>
@@ -66,7 +66,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="flex items-center gap-4">
             <div className="hidden md:flex flex-col items-end gap-1">
               <div className="px-2 py-0.5 bg-[var(--bg)] rounded border border-[var(--line)]">
-                <p className="text-xs font-mono font-bold text-indigo-600">
+                <p className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
                   0x{(log.id || 'xxxxxx').substring(0, 8).toUpperCase()}
                 </p>
               </div>
@@ -79,7 +79,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="mt-4 pt-4 border-t border-[var(--line)] animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Payload Context</p>
+                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">Payload Context</p>
                 <div className="bg-[var(--bg)] rounded-2xl p-4 border border-[var(--line)] overflow-auto max-h-64">
                   <pre className="text-xs font-mono text-indigo-400 whitespace-pre-wrap">
                     {JSON.stringify(log.details || {}, null, 2)}
@@ -88,14 +88,14 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               </div>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Session Fingerprint</p>
+                  <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">Session Fingerprint</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-xs text-zinc-500 uppercase mb-1">Entity ID</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mb-1">Entity ID</p>
                       <p className="text-xs font-mono truncate">{log.entityId || 'SYSTEM'}</p>
                     </div>
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-xs text-zinc-500 uppercase mb-1">Target ID</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mb-1">Target ID</p>
                       <p className="text-xs font-mono truncate">{log.targetId || 'N/A'}</p>
                     </div>
                   </div>
@@ -167,7 +167,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
       {/* A-276: the header stacks on a phone, so the search and Export stay on screen */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
             Verified Audit Stream
           </div>

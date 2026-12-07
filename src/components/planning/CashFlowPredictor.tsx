@@ -143,7 +143,7 @@ export default function CashFlowPredictor() {
                 onClick={() => setActiveTab(tab.id as 'forecast' | 'trends' | 'advisor')}
                 className={cn(
                    "px-6 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all",
-                   activeTab === tab.id ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-[var(--ink)]"
+                   activeTab === tab.id ? "bg-slate-900 text-white" : "text-slate-500 dark:text-slate-400 hover:bg-[var(--ink)]"
                 )}
              >
                 <tab.icon className="w-4 h-4" /> {tab.label}
@@ -156,19 +156,19 @@ export default function CashFlowPredictor() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className={cn(
                 "p-4 rounded-2xl border flex items-start gap-4",
-                forecastData.riskLevel === 'low' ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"
+                forecastData.riskLevel === 'low' ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200" : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800"
               )}>
                 {forecastData.riskLevel === 'low' ? <CheckCircle2 className="text-emerald-500" /> : <ShieldAlert className="text-amber-500" />}
                 <div>
-                  <h2 className="font-bold text-slate-900 capitalize">{forecastData.riskLevel} Risk Forecast</h2>
-                  <p className="text-xs text-slate-600 mt-1">{forecastData.insights[0]}</p>
+                  <h2 className="font-bold text-slate-900 dark:text-slate-100 capitalize">{forecastData.riskLevel} Risk Forecast</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.insights[0]}</p>
                 </div>
               </div>
-              <div className="p-4 rounded-2xl border bg-indigo-50 border-indigo-200 flex items-start gap-4">
+              <div className="p-4 rounded-2xl border bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 flex items-start gap-4">
                 <Zap className="text-indigo-500" />
                 <div>
-                  <h2 className="font-bold text-slate-900">Strategic Recommendation</h2>
-                  <p className="text-xs text-slate-600 mt-1">{forecastData.recommendations[0]}</p>
+                  <h2 className="font-bold text-slate-900 dark:text-slate-100">Strategic Recommendation</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.recommendations[0]}</p>
                 </div>
               </div>
             </div>
@@ -193,13 +193,13 @@ export default function CashFlowPredictor() {
                        <Calendar className="w-4 h-4 text-[var(--muted)]" />
                        <span className="font-bold text-[var(--text)]">{p.month}</span>
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-emerald-600 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                        +{formatCurrency(p.inflow * 100)}
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-rose-600 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                        -{formatCurrency(p.outflow * 100)}
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                        {formatCurrency(p.balance * 100)}
                     </div>
                   </div>
