@@ -7,7 +7,22 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-06 (#1214 section added 4 Dec).
+
+## 4 Dec — #1214 (AI #5): J-3 and J-16 touch AI #1's server files; two defaults to confirm
+
+You asked AI #5 to do **J-3** (duplicate contacts on import: skip / update / add anyway) and **J-16** (the
+customer statement PDF in Hebrew, right to left), even though `src/server/` is AI #1's lane. Both are in
+#1214 under "Strong review needed". Neither changes how money is calculated or posted.
+
+1. **J-16: right to left for statements only.** Invoices and other PDFs keep their left-to-right layout.
+   - **Default taken: statements only.**
+   - **Your choice:** "J-16 all PDFs", and each layout gets its own check.
+2. **J-3: a new contact that shares an email or tax number with an existing one is now skipped by
+   default.** Before, it was created as a second contact; only an exact name was skipped. The person can
+   still choose "Add anyway" on that row.
+   - **Default taken: skip.**
+   - **Your choice:** "J-3 name only" to skip only on an exact name, as before.
 
 ## 6 Dec — Codex code reviews hit their usage limit (default: wait for the limit to reset)
 
