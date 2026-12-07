@@ -80,6 +80,12 @@ export const COMMAND_INPUT_SCHEMA = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 300
+              },
+              "importFile": COMMAND_SCHEMA_PARTS.part109,
+              "importRow": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
               }
             },
             "required": [
