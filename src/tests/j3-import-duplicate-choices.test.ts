@@ -181,6 +181,31 @@ describe('J-3 import: skip / update / add anyway', { skip: !url && 'LF_TEST_DATA
     }
   });
 
+  test('two imports change the same field: undoing them in either order puts back the value from before both', async () => {
+    // Codex review of #1214: phone 03-1000000 → import A writes 03-2222222 → import B writes 03-3333333.
+    // Undoing A first must not leave A's value behind once B is undone too.
+    for (const order of ['later first', 'earlier first'] as const) {
+      await db.collection('customers').doc('cust-acme').set({ workspaceId: ws, uid: OWNER, name: 'Acme Ltd', phone: '03-1000000' });
+      const a = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', phone: '03-2222222' }], duplicates: { 2: 'update' } });
+      const b = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', phone: '03-3333333' }], duplicates: { 2: 'update' } });
+      assert.equal(a.body.updated, 1, JSON.stringify(a.body));
+      assert.equal(b.body.updated, 1, JSON.stringify(b.body));
+      const [first, second] = order === 'later first' ? [b, a] : [a, b];
+      const undoFirst = await post(`import-records/${first.body.batchId}/undo`);
+      assert.equal(undoFirst.status, 200, `${order}: ${JSON.stringify(undoFirst.body)}`);
+      // B undone first: back to A's value. A undone first: B's value stays (B wrote it last), named as changed since
+      assert.equal((await acme()).phone, order === 'later first' ? '03-2222222' : '03-3333333', order);
+      assert.deepEqual(undoFirst.body.changedSince, order === 'later first' ? [] : ['Acme Ltd'], order);
+      const undoSecond = await post(`import-records/${second.body.batchId}/undo`);
+      assert.equal(undoSecond.status, 200, `${order}: ${JSON.stringify(undoSecond.body)}`);
+      assert.deepEqual(undoSecond.body.changedSince, [], order);
+      const back = await acme();
+      assert.equal(back.phone, '03-1000000', `${order}: the value from before both imports`);
+      assert.equal('importUpdates' in back, false, order);
+      assert.equal('importUpdateBatchIds' in back, false, order);
+    }
+  });
+
   test('refused, nothing written: an update matching two records, two rows updating one, and bad choices', async () => {
     const before = JSON.stringify(await customers());
     // Acme's email and Beta's tax number: which one to update is not clear

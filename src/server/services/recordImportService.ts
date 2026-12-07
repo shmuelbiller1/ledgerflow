@@ -514,18 +514,28 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
     for (const d of updatedDocs) {
       const data = d.data() || {};
       const history = importUpdatesOf(data);
-      const record = history.find(h => h.batchId === input.batchId);
-      if (!record) continue;
+      const at = history.findIndex(h => h.batchId === input.batchId);
+      if (at < 0) continue;
+      const record = history[at];
       // a field a later import (or a person) changed since holds something else now, so it is kept below
       const restore: Record<string, unknown> = {};
+      const rebased = new Map<number, Record<string, unknown>>();
       let kept = false;
       for (const [field, written] of Object.entries(record.written || {})) {
+        // a later import that also wrote this field owns it now: this undo leaves the field alone and hands
+        // that import this one's "before" value, so undoing it later puts back the value from before both
+        const later = history.findIndex((h, i) => i > at && Object.hasOwn(h.written || {}, field));
+        if (later >= 0) {
+          rebased.set(later, { ...(rebased.get(later) ?? history[later].previous ?? {}), [field]: record.previous?.[field] ?? null });
+          kept = true;
+          continue;
+        }
         if (!sameValue(data[field], written)) { kept = true; continue; }
         const before = record.previous?.[field];
         restore[field] = before === null || before === undefined ? FieldValue.delete() : before;
       }
       // the other imports that updated this contact stay undoable
-      const rest = history.filter(h => h !== record);
+      const rest = history.flatMap((h, i) => (i === at ? [] : [rebased.has(i) ? { ...h, previous: rebased.get(i)! } : h]));
       t.update(d.ref, {
         ...restore,
         [IMPORT_UPDATES]: rest.length ? rest : FieldValue.delete(),
