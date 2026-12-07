@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "8fff0d092aad4921342e6c7bc055aece4eddf330",
+  "sourceRevision": "00094339807e98de76e49d511fe22ee49cab8cd5",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -45139,29 +45139,7 @@
       "id": "outbound-call-candidate:src/lib/runCommand.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/runCommand.ts",
-      "line": 97,
-      "operation": "fetch",
-      "fingerprint": "1a3223a9c5056dd29831e5a333cd0964c8829fe213d363c8fb363d0f82c167ae",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "path",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "relatedTests": [
-        "src/tests/assistant-refusals.test.ts",
-        "src/tests/error-remedies-hebrew.test.tsx",
-        "src/tests/flo-turn-recovery.test.ts",
-        "src/tests/refusal-codes.test.ts",
-        "src/tests/run-command.test.ts",
-        "src/tests/save-retry.test.tsx"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/runCommand.ts:fetch#2",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/runCommand.ts",
-      "line": 146,
+      "line": 91,
       "operation": "fetch",
       "fingerprint": "1a3223a9c5056dd29831e5a333cd0964c8829fe213d363c8fb363d0f82c167ae",
       "policy": "outbound-unreviewed",
