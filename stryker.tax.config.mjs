@@ -20,7 +20,8 @@ export default {
   // 7 Dec 2026 (D-36 step 2): ilVat.ts 84.77% → 90.73% and ukVat.ts 87.41% → 97.78% with tax-mutation-gold-d36.test.ts;
   // all five files 94.23% (784 killed, 48 survived). Their 17 survivors are equivalent given the tables (aliases
   // that repeat a name, `|| ''` fallbacks on a field every row has, `validTo` checks where no row has one).
-  // Measured, not yet in this list (each below 90; killing tests first): rules.ts 80.93, caSalesTax.ts 79.48,
-  // euVat.ts 78.53, withholding.ts 78.13, facts.ts 76.92, usUseTax.ts 68.83, ilAllocation.ts 62.81 — see COORDINATION D-36.
+  // Seven more (rules, facts, Canada, EU, withholding, use tax, Israel allocation numbers) are gated by
+  // stryker.tax-rules.config.mjs, its own job, so neither run nears the hour. The other 82 files of src/lib/tax and
+  // src/lib/rules are not measured yet (COORDINATION D-36).
   thresholds: { high: 95, low: 90, break: 90 },
 };
