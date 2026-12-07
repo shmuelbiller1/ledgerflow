@@ -24926,6 +24926,32 @@
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/batch'#1",
+      "fingerprint": "c79db00a8e8978de326a5e386636f4d589fe3c5ee1e5a056a7db97312a56897c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:sandboxId/steps/batch'",
+        "middleware": [
+          "guarded(async (req, res) => { const { steps } = parse(batchBody, req.body); res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add-batch', steps }, live)); })"
+        ],
+        "guardCallCandidates": [
+          "reviewSandbox",
+          "sandboxScope"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo12-batch-steps.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
+      ],
+      "assertions": "SEC-13(m) & FLO-12: POST /:sandboxId/steps/batch enforces authenticateAssistantOrPerson / authenticateRequest + sandboxScope binding: signed-out callers return 401, foreign assistant tokens and cross-workspace members return 403, viewer role returns 403, empty/oversized/disallowed-command batches fail closed before drafting, and owner batch returns 201 with isolated draft steps.",
+      "reviewedAtRevision": "24a2e8803d2ae3debee8dba0bbcf495cd4c2b33d",
+      "reviewedFingerprint": "c79db00a8e8978de326a5e386636f4d589fe3c5ee1e5a056a7db97312a56897c",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/token'#1",
       "fingerprint": "4b4848863c69be85277f00f934569bbdc4f45f77b80ffe3fe766c2a05adb4869",
       "policy": "route-unreviewed",
