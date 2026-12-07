@@ -17862,7 +17862,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17885,6 +17885,7 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
+        "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17895,7 +17896,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17919,6 +17920,7 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
+        "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17929,7 +17931,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17953,6 +17955,7 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
+        "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17963,7 +17966,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17987,6 +17990,7 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
+        "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -19715,7 +19719,7 @@
       "operation": "savedlist.facts",
       "source": "src/server/commands/factSources.ts",
       "line": 1,
-      "fingerprint": "0e99eeaacdd4e84e95b2f2b51c83d271fca2ba17ea057fdb3ecff66f84126e3d",
+      "fingerprint": "244e59f7d123224496a31374029848901faf82ed29e2929e24ea07e3fbf4c754",
       "policy": "command-workspace",
       "details": {
         "roles": [

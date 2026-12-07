@@ -73,8 +73,10 @@ export const dimensionNodeInput = z.object({
   .refine(input => input.node !== undefined || (input.dimensionId !== undefined && input.nodeId !== undefined), 'A change names the value it changes.')
   .refine(input => !input.createOnly || input.node !== undefined, 'Create-only requires a whole value.');
 
+// No cap on how many labels a workspace keeps (owner, 7 Dec): complex books may need many. The 1 MB request
+// limit (securityMiddleware) is what bounds one save.
 export const dimensionAxesInput = z.object({
-  dimensions: z.array(axisSchema).min(1).max(50),
+  dimensions: z.array(axisSchema).min(1),
 }).strict();
 
 const NODE_ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
