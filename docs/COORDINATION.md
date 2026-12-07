@@ -22,6 +22,17 @@ Never push to `main`; Claude merges after checking.
 
 ## Rules for every helper AI (written for Codex, AI #2; the same for #3, #4, …)
 
+**A red check is fixed at once (owner, 7 Dec).** The moment any check on your PR turns red (a unit test shard,
+a browser shard, SonarCloud, CodeQL, the quality ratchet, the authz inventory, anything), open its log and start the
+fix. Do not wait for the other jobs to finish: you will have to fix it and push again anyway, and that push restarts
+CI. Read the failure, reproduce it locally, fix it, run that test (and the repo's fast checks) locally, then push.
+"Flake" is not a cause: find why it fails. Never skip, disable, loosen or re-baseline a check to make it green.
+
+**Every comment on your PR is yours to resolve (owner, 7 Dec).** Bot findings (Codex, Gitar, CodeRabbit, SonarCloud,
+CodeQL) and people's comments alike: check each one against the code, fix what is real, reply on the thread with what
+you did or why it is not a problem, and resolve the thread yourself. Do not wait for the owner or AI #1 to do it. A PR
+is ready to merge only when CI is green on its latest commit and no thread is left open.
+
 **Keep your queue true (owner, 17 Nov):** at the start of every session, read your own queue top to bottom. Tick each
 item that is already done, with the PR or commit that did it; strike out an item that is a duplicate and name where it
 lives; and mark `[~]` with what is left. An unticked finished item makes the backlog look bigger than it is: the
