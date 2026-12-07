@@ -55,11 +55,26 @@ function parseBillLimit(text: unknown, currency?: string): number {
   return Number.isFinite(units) && units > 0 ? parseAmountToCents(String(units), { currency }) : 0;
 }
 
-/** Workspace email templates, automatic payment reminders, and invoice/PO approval rules editor. */
+/** Never carry settings drafts or late save effects across identities or workspaces. */
 export default function EmailSettings() {
+  const uid = useAuthStore(s => s.user?.uid);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const scopeVersion = useRef(0);
+  const [version, setVersion] = useState(0);
+  useEffect(() => useAuthStore.subscribe((next, previous) => {
+    if (next.user?.uid !== previous.user?.uid || next.currentWorkspaceId !== previous.currentWorkspaceId || next.isGuest !== previous.isGuest) {
+      scopeVersion.current += 1;
+      setVersion(scopeVersion.current);
+    }
+  }), []);
+  return <EmailSettingsContent key={JSON.stringify([uid, workspaceId, guest, version])} scopeVersion={scopeVersion} />;
+}
+
+/** Workspace email templates, automatic payment reminders, and invoice/PO approval rules editor. */
+function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<number> }) {
   const formId = useId();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const workspaces = useAuthStore(s => s.workspaces);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const role = useCurrentRole();
   const canEdit = role === 'owner' || role === 'accountant';
@@ -80,6 +95,15 @@ export default function EmailSettings() {
   const [billLimitText, setBillLimitText] = useState(() => billLimitUnits(storedBillCents(workspace?.invoiceApproval), workspace?.currency));
   const [daysText, setDaysText] = useState(() => normalizeReminderSettings(workspace?.reminderSettings).daysAfterDue.join(', '));
   const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const captureSession = () => {
+    const { user, currentWorkspaceId, isGuest } = useAuthStore.getState();
+    const version = scopeVersion.current;
+    return () => mounted.current && scopeVersion.current === version && useAuthStore.getState().user?.uid === user?.uid
+      && useAuthStore.getState().currentWorkspaceId === currentWorkspaceId && useAuthStore.getState().isGuest === isGuest;
+  };
   const language = useUiLanguage();
   const he = language === 'he';
 
@@ -108,17 +132,21 @@ export default function EmailSettings() {
   const unknown = unknownPlaceholders(`${current.subject} ${current.body}`);
 
   const save = async (fields: Record<string, unknown>, message: string, sectionContainer?: HTMLElement | null) => {
-    if (!workspace?.id) return;
+    if (!workspace?.id || !canEdit || busy.current) return;
+    const sameSession = captureSession();
+    busy.current = true;
     setSaving(true);
     try {
       await saveWorkspaceSettings(workspace.id, fields);
-      setWorkspaces(workspaces.map(w => (w.id === workspace.id ? { ...w, ...fields } : w)));
+      if (!sameSession()) return;
+      setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, ...fields } : w)));
       clearDirtyTracking(sectionContainer ?? null);
       toast.success(message);
     } catch {
-      toast.error('Could not save (owners and accountants can change these settings).');
+      if (sameSession()) toast.error('Could not save (owners and accountants can change these settings).');
     } finally {
-      setSaving(false);
+      busy.current = false;
+      if (sameSession()) setSaving(false);
     }
   };
 
@@ -379,7 +407,7 @@ export default function EmailSettings() {
           )}
           {!canEdit && <p className="text-xs text-[var(--muted)]">Owners and accountants change these settings.</p>}
         </div>
-        {approval.enabled && <ApprovalDelegatePanel />}
+        {approval.enabled && <ApprovalDelegatePanel captureSession={captureSession} />}
       </section>
     </div>
   );

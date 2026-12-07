@@ -1,5 +1,5 @@
 import { runCommand } from '../../../lib/runCommand';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
@@ -14,7 +14,7 @@ const field = 'min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded 
  * invoices over the limit in their place until a date, or takes it back. Whoever is approving in
  * someone's place sees until when.
  */
-export default function ApprovalDelegatePanel() {
+export default function ApprovalDelegatePanel({ captureSession }: { captureSession: () => () => boolean }) {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const uid = useAuthStore(s => s.user?.uid) || '';
@@ -23,6 +23,7 @@ export default function ApprovalDelegatePanel() {
   const [to, setTo] = useState('');
   const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   if (!workspace) return null;
   const today = getLocalDateISO();
   const live = (workspace.approvalDelegates || []).filter(d => d.until >= today);
@@ -33,6 +34,9 @@ export default function ApprovalDelegatePanel() {
   const problem = delegationProblem(workspace, uid, { to, until }, today);
 
   const save = async (body: Record<string, unknown>) => {
+    if (!canHand || pending.current) return;
+    const sameSession = captureSession();
+    pending.current = true;
     setBusy(true);
     try {
       const data = await runCommand<{ approvalDelegates?: ApprovalDelegate[] }>({
@@ -40,10 +44,11 @@ export default function ApprovalDelegatePanel() {
         method: 'PUT',
         body,
       });
+      if (!sameSession()) return;
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, approvalDelegates: data.approvalDelegates || [] } : w)));
       toast.success(body.clear ? 'You approve your invoices again' : `${nameOf(String(body.to))} approves in your place until ${formatDate(String(body.until))}`);
       setTo(''); setUntil('');
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    } catch (err) { if (sameSession()) toast.error(err instanceof Error ? err.message : String(err)); } finally { pending.current = false; if (sameSession()) setBusy(false); }
   };
 
   return (
