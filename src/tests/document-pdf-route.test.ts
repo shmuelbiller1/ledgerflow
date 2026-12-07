@@ -122,6 +122,31 @@ describe('Document PDF downloads', { skip: !url && 'LF_TEST_DATABASE_URL not set
     for (const text of [/PURCHASE ORDER/, /PO-0042/, /ORDERED FROM/, /Paper Supply Co/, /Deliver by/, /2026-06-20/, /A4 paper boxes/, /USD 75\.00/]) assert.match(pdf, text);
   });
 
+  test('H-11/H-12: the paper option reaches the file — A4 by default, Letter on request, a bad value is a 400', async () => {
+    const paperOf = async (query: string) => {
+      const res = await fetch(`${base}/api/v1/documents/invoice/${id('inv')}/pdf?workspaceId=${ws}${query}`, { headers: { 'x-test-uid': 'owner-1' } });
+      assert.equal(res.status, 200, await res.clone().text());
+      const box = Buffer.from(await res.arrayBuffer()).toString('latin1').match(/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([\d.]+)\s+([\d.]+)\s*\]/);
+      assert.ok(box, 'the PDF names its page box');
+      return { width: Number(box[1]), height: Number(box[2]) };
+    };
+    assert.deepEqual(await paperOf(''), { width: 595.28, height: 841.89 }, 'A4 when nothing is asked for');
+    assert.deepEqual(await paperOf('&paper=a4'), { width: 595.28, height: 841.89 });
+    assert.deepEqual(await paperOf('&paper=letter'), { width: 612, height: 792 }, 'US Letter on request');
+    const bad = await fetch(`${base}/api/v1/documents/invoice/${id('inv')}/pdf?workspaceId=${ws}&paper=a5`, { headers: { 'x-test-uid': 'owner-1' } });
+    assert.equal(bad.status, 400, 'an unknown paper is refused, not quietly printed on A4');
+  });
+
+  test('H-11/H-12: every PDF in a zip prints on the paper the body asks for', async () => {
+    const zip = (body: unknown) => fetch(`${base}/api/v1/documents/zip`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-test-uid': 'owner-1' }, body: JSON.stringify(body) });
+    const res = await zip({ workspaceId: ws, type: 'invoice', ids: [id('inv'), id('inv2')], paper: 'letter' });
+    assert.equal(res.status, 200, await res.clone().text());
+    const boxes = [...Buffer.from(await res.arrayBuffer()).toString('latin1').matchAll(/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+    assert.ok(boxes.length >= 2, 'each invoice in the zip is a PDF with a page box');
+    for (const box of boxes) assert.deepEqual([Number(box[1]), Number(box[2])], [612, 792], 'Letter in the zip');
+    assert.equal((await zip({ workspaceId: ws, type: 'invoice', ids: [id('inv')], paper: 'a5' })).status, 400);
+  });
+
   test('a bill prints as a record', async () => {
     const res = await download('view-1', 'bill', id('bill'));
     assert.equal(res.status, 200);
