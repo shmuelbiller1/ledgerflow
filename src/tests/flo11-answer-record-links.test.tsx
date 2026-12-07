@@ -23,7 +23,7 @@ describe('links from record tools', () => {
     assert.deepEqual(parseRecordHash(answerLinkHash(links[0])), { tab: 'sales', record: { type: 'invoice', id: 'inv_9' } });
   });
 
-  test('search results link only records whose screen highlights them; customers, payments, accounts and items are not linked', () => {
+  test('search results link customer and bill pages, not payments, accounts or items', () => {
     const links = recordLinksFromTool('search_records', { matches: [
       { collection: 'customers', id: 'c1', record: { id: 'c1', name: 'Acme' } },
       { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord' } },
@@ -31,8 +31,18 @@ describe('links from record tools', () => {
       { collection: 'chartAccounts', id: 'a1', record: { id: 'a1', name: 'Rent' } },
       { collection: 'inventory', id: 'i1', record: { id: 'i1', name: 'Chair' } },
     ] });
-    assert.deepEqual(links, [{ type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }]);
-    assert.deepEqual(publicAnswerLinks(links), [{ type: 'bill', id: 'b1', label: 'Landlord' }], 'the reply carries no collection or version');
+    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }]);
+    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }], 'the reply carries no collection or version');
+  });
+
+  test('customer and vendor links point to their pages; reserved new IDs never become creation links', () => {
+    for (const [collection, type, tab] of [['customers', 'customer', 'sales'], ['vendors', 'vendor', 'purchases']] as const) {
+      const [found] = recordLinksFromTool('get_record', { collection, record: { id: 'party 1', name: 'Acme' } });
+      assert.deepEqual(parseRecordHash(answerLinkHash(found)), { tab, record: { type, id: 'party 1' } });
+      assert.deepEqual(recordLinksFromTool('get_record', { collection, record: { id: 'new', name: 'Acme' } }), []);
+      assert.deepEqual(safeAnswerLinks([{ type, id: 'new', label: 'Acme' }]), []);
+    }
+    assert.deepEqual(recordLinksFromTool('get_record', { collection: 'invoices', record: { id: 'new' } }), []);
   });
 
   test('a repeated lookup answered from the cache still gives its link', async () => {
@@ -104,6 +114,14 @@ describe('against the database: another workspace\'s record is never found, so n
       const none = await searchRecords(db, mine, { text: 'INV-9999', collections: ['invoices'] }, 'live-assistant');
       assert.deepEqual(recordLinksFromTool('search_records', none), []);
 
+      // The added party links still come exclusively from the tool's workspace-scoped reads.
+      for (const collection of ['customers', 'vendors']) {
+        await db.collection(collection).doc(`${mine}_${collection}`).set({ workspaceId: mine, name: 'Acme Record' });
+        await db.collection(collection).doc(`${theirs}_${collection}`).set({ workspaceId: theirs, name: 'Acme Record' });
+        const parties = await searchRecords(db, mine, { text: 'Acme Record', collections: [collection] }, 'live-assistant');
+        assert.deepEqual(recordLinksFromTool('search_records', parties).map(l => l.id), [`${mine}_${collection}`]);
+      }
+
       // the real live-assistant projection (no updatedAt reaches the tool result) still links an unchanged record
       const { getRecord } = await import('../server/services/sandboxTools');
       await db.collection('invoices').doc(`${mine}_b`).set({ workspaceId: mine, number: 'INV-7', updatedAt: '2026-12-01T00:00:00Z' });
@@ -125,6 +143,8 @@ describe('against the database: another workspace\'s record is never found, so n
       assert.deepEqual(theirsLink, [], 'another workspace: not linked');
     } finally {
       await db.pool.query(`delete from public."invoices" where workspace_id = any($1)`, [[mine, theirs]]);
+      await db.pool.query(`delete from public."customers" where workspace_id = any($1)`, [[mine, theirs]]);
+      await db.pool.query(`delete from public."vendors" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.terminate();
     }
   });

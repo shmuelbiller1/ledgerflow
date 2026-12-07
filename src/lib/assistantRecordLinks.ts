@@ -16,9 +16,9 @@ export const MAX_FOUND_LINKS = 50;
 
 /**
  * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
- * journal). Accounts and items have link types but their screens do not pick the record out yet.
+ * journal, and the customer/vendor record pages). Accounts and items have link types but their screens do not pick the record out yet.
  */
-const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction' };
+const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction', customers: 'customer', vendors: 'vendor' };
 
 const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'name', 'description', 'vendorName', 'customerName'];
 
@@ -35,7 +35,8 @@ function link(collection: unknown, record: unknown): FoundLink | null {
   if (!record || typeof record !== 'object') return null;
   const r = record as Record<string, unknown>;
   const id = typeof r.id === 'string' ? r.id : '';
-  if (!id) return null;
+  // `new` is reserved for creation links; never turn a found record into a create action.
+  if (!id || id === 'new' || id.length > 200) return null;
   return { type: LINKABLE[collection], id, label: label(r, id), collection };
 }
 
@@ -70,7 +71,7 @@ export function safeAnswerLinks(raw: unknown): AnswerLink[] {
     if (!item || typeof item !== 'object') continue;
     const { type, id, label: text } = item as Record<string, unknown>;
     if (typeof type !== 'string' || !Object.values(LINKABLE).includes(type as RecordType)) continue;
-    if (typeof id !== 'string' || !id || id.length > 200 || typeof text !== 'string') continue;
+    if (typeof id !== 'string' || !id || id === 'new' || id.length > 200 || typeof text !== 'string') continue;
     addAnswerLinks(out, [{ type: type as RecordType, id, label: text.slice(0, 80) }]);
   }
   return out;

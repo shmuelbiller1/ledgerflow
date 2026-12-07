@@ -290,6 +290,7 @@ export default function Sales() {
     onFocus: () => { setActiveSubTab('invoices'); setSelectedCustomerId(null); setSearchTerm(''); },
   });
   const invoiceOpenerId = useDetailReturnFocus(focusedInvoiceId);
+  const focusedCustomerId = useRecordFocus('customer', { ready: false, onFocus: () => { setActiveSubTab('customers'); setSelectedCustomerId(null); setSearchTerm(''); } });
 
   const reverseWriteOff = useCallback(async (inv: Invoice) => {
     if (!currentWorkspaceId) return;
@@ -442,7 +443,7 @@ export default function Sales() {
     </>
   );
 
-  if (selectedCustomerId) {
+  if (selectedCustomerId && !focusedCustomerId && !focusedInvoiceId) {
     return (
       <>
         <CustomerRecordPage customerId={selectedCustomerId} onBack={() => setSelectedCustomerId(null)}
@@ -454,6 +455,11 @@ export default function Sales() {
         {modals}
       </>
     );
+  }
+
+  if (focusedCustomerId) {
+    return <><CustomerRecordPage customerId={focusedCustomerId} scopedLink onBack={clearFocusRecord}
+      onNewInvoice={customer => { clearFocusRecord(); setNewInvoiceFor({ customerId: customer.id, customerName: customer.name }); setIsInvoiceModalOpen(true); }} />{modals}</>;
   }
 
   if (focusedInvoiceId) {

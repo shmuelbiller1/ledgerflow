@@ -18,6 +18,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import type { Bill, Customer, Invoice, Vendor } from '../../types';
 import CustomerTaxCertificatesButton from '../sales/CustomerTaxCertificatesButton';
 import CustomerPortalLink from '../sales/CustomerPortalLink';
@@ -31,6 +32,8 @@ export interface PartyDetailViewProps {
   partyId: string;
   side: PartySide;
   onBack: () => void;
+  /** A link must not show records retained from a different workspace. */
+  scopedLink?: boolean;
   /** Open the existing invoice/bill form, prefilled with this party. */
   onNewDocument?: (party: Customer | Vendor) => void;
 }
@@ -39,7 +42,7 @@ export interface PartyDetailViewProps {
  * The one customer/vendor detail implementation (A-211). Both sides deliberately share the same
  * balance, overdue, document and payment rules; PARTY_SIDES supplies only their wording and direction.
  */
-export function PartyDetailView({ partyId, side, onBack, onNewDocument }: PartyDetailViewProps) {
+export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLink = false }: PartyDetailViewProps) {
   const config = PARTY_SIDES[side];
   const language = useUIStore(s => s.language);
   const role = useCurrentRole();
@@ -52,10 +55,16 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument }: PartyD
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
   const partyKey = side === 'customer' ? 'customers' : 'vendors';
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const partyLoaded = useDataNeedsStore(s => s.loaded[partyKey]);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.[partyKey]));
+  const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId);
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
     onRetry={dataHealth.retry} what={`this ${config.partySingular.toLowerCase()}`} />;
 
-  const party = useMemo(() => parties.find(p => p.id === partyId), [parties, partyId]);
+  const party = useMemo(() => current ? parties.find(p => p.id === partyId && (!scopedLink || p.workspaceId === workspaceId)) : undefined, [parties, partyId, current, scopedLink, workspaceId]);
   const documents = useMemo<Array<Invoice | Bill>>(() => {
     if (side === 'customer') return invoices.filter(invoice => invoice.customerId === partyId);
     return bills.filter(bill => bill.vendorId === partyId);
@@ -75,12 +84,16 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument }: PartyD
 
   // A deep link can arrive before the on-demand contact list: distinguish loading, a failed
   // collection (with a working retry), and an actually absent record.
+  if (!current || (scopedLink && guest && !partyLoaded)) return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
   if (!party && dataHealth.failedKeys.includes(partyKey)) {
     return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title={`${config.partySingular} unavailable`}
       description="The contact list could not be loaded yet." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
   }
   if (loading && !party && dataHealth.loadingKeys.includes(partyKey)) {
     return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
+  }
+  if (!party && capped) {
+    return <div className="p-4 sm:p-6"><EmptyState title={language === 'he' ? 'הרשומה אינה ברשימה שנטענה' : `${config.partySingular} not in the loaded list`} description={language === 'he' ? 'רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.' : 'The contact list is incomplete, so this record could not be checked.'} actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
   }
   if (!party) {
     return <div className="p-4 sm:p-6"><EmptyState title={`${config.partySingular} not found`} description="This record may have been deleted or belongs to another workspace." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
