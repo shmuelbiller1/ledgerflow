@@ -12,8 +12,8 @@
  */
 import './helpers/dom';
 // test runner + DOM assertions next; every suite starts this way but the rest below is ours.
-import fs from 'node:fs';
 import test, { afterEach, mock } from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -29,8 +29,7 @@ import { assertScreenContract } from './helpers/accessibility';
 
 afterEach(() => {
   useUIStore.setState({ language: 'en' });
-  cleanup();
-  mock.restoreAll();
+  cleanup(); mock.restoreAll();
 });
 
 /** The signed-in workspace flipped to guest with per-test overrides — one home for both seeds. */
@@ -137,11 +136,11 @@ test('C-70: the allocation numbers view passes C-3/C-4 — named controls, keybo
       date: '2026-08-18',
       dueDate: '2026-09-18',
       currency: 'USD',
-      exchangeRate: 3.6,
       taxVersion: 2,
       taxAmountCents: 36_000,
       amountCents: 236_000,
       items: [],
+      exchangeRate: 3.6,
     }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
   });
 
