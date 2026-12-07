@@ -69,6 +69,8 @@ interface ParsedTx {
   description: string;
   amountCents: number;
   importIdentity?: string;
+  /** Filename supplied by the browser, not a verified server fact. */
+  importFile?: string;
   isDuplicate?: boolean;
   selected: boolean;
   hasResolvedEntity?: boolean;
@@ -107,6 +109,7 @@ export default function StatementImporter({
   // Upload/mapping fields unmount on review; keep keyboard events inside useDialog's boundary.
   useEffect(() => { if (isOpen && step !== 'input') backButtonRef.current?.focus(); }, [isOpen, step]);
   const [csvData, setCsvData] = useState<string[][]>([]);
+  const [csvFile, setCsvFile] = useState<string | undefined>();
   const [qifDateOrder, setQifDateOrder] = useState<QIFDateOrder | ''>('');
   const [usBankCsvFormat, setUsBankCsvFormat] = useState<UsBankCsvFormat | ''>('');
   // E-26/E-43: Israeli banks' activity CSVs, chosen deliberately and read by column names only.
@@ -129,6 +132,8 @@ export default function StatementImporter({
     setIsParsing(true);
     setFileError('');
     const loader = toast.loading(`Reading ${file.name}…`);
+    // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
+    const reportedFile = file.name.length > 0 && file.name.length <= 200 ? file.name : undefined;
     
     try {
       const labels = accounts.map(a => a.name);
@@ -151,7 +156,7 @@ export default function StatementImporter({
         const bankLines = fileName.endsWith('.qif')
           ? parseQIFStatement(content, qifDateOrder as QIFDateOrder)
           : isOfx ? parseOFXStatement(content, currency) : isCamt ? parseCamt053Import(content, currency) : parseBAI2Statement(content, currency);
-        processResults(bankLines);
+        processResults(bankLines, reportedFile);
         toast.success(`Loaded ${bankLines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (israeliBankCsv && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-26/E-43: the date order is chosen, never inferred; the parser reads columns by header name.
@@ -165,7 +170,7 @@ export default function StatementImporter({
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         const read = readIsraeliBankCsv(content, israeliDateOrder);
-        processResults(read.lines);
+        processResults(read.lines, reportedFile);
         const used = [read.columns.date, read.columns.description, read.columns.reference, read.columns.debit, read.columns.credit, read.columns.amount]
           .filter(Boolean).join(' · ');
         toast.success(`Loaded ${read.lines.length} bank entries from ${file.name} (columns: ${used}). Review before importing.`, { id: loader });
@@ -181,7 +186,7 @@ export default function StatementImporter({
           throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         assertReadableText(content, file.name);
         const bankLines = parseUsBankCsv(content, usBankCsvFormat);
-        processResults(bankLines);
+        processResults(bankLines, reportedFile);
         toast.success(`Loaded ${bankLines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (fileType.startsWith('image/')) {
         const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
@@ -195,7 +200,7 @@ export default function StatementImporter({
           }];
         }
         if (results && results.length > 0) {
-          processResults(results as unknown as StatementResult[]);
+          processResults(results as unknown as StatementResult[], reportedFile);
           toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
         } else {
           toast.error('Could not read any rows from this file.', { id: loader });
@@ -207,6 +212,7 @@ export default function StatementImporter({
         setMappingError('');
         if (rows.length > 0) {
           setCsvData(rows);
+          setCsvFile(reportedFile);
           // Auto detect headers
           const header = rows[0].map(h => h.toLowerCase());
           const dateIdx = header.findIndex(h => h.includes('date') || h.includes('time') || h.includes('posted'));
@@ -243,7 +249,7 @@ export default function StatementImporter({
       } else {
         results = await aiService.parseStatement(file, businessContext, undefined, patternCache, labels) as unknown as StatementResult[];
         if (results && results.length > 0) {
-          processResults(results as unknown as StatementResult[]);
+          processResults(results as unknown as StatementResult[], reportedFile);
           toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
         } else {
           toast.error('Could not read any rows from this file.', { id: loader });
@@ -274,7 +280,7 @@ export default function StatementImporter({
       return;
     }
     setMappingError('');
-    processResults(results as unknown as StatementResult[]);
+    processResults(results as unknown as StatementResult[], csvFile);
     if (results.length > 0 && csvData[0]) void saveColumnLayout(csvData[0], mapping as ColumnMapping);
   };
 
@@ -326,7 +332,7 @@ export default function StatementImporter({
     }
   };
 
-  const processResults = (results: StatementResult[]) => {
+  const processResults = (results: StatementResult[], importFile?: string) => {
     // THE HARD WORK: Layer 2 - Entity Resolution
     // Using Bloom for exact match and MinHash for structural similarity
     const bloom = new BloomFilter(Math.max(1000, existingTransactions.length * 10), 7);
@@ -384,8 +390,11 @@ export default function StatementImporter({
         return Math.max(max, sim);
       }, 0);
 
+      // Reader output is not provenance; only the selected browser file can supply it.
+      const { importFile: _readerFile, importRow: _readerRow, ...entry } = tx as StatementResult & { importRow?: number };
       return {
-        ...tx,
+        ...entry,
+        ...(importFile ? { importFile } : {}),
         importIdentity,
         isDuplicate,
         hasResolvedEntity: isLearned || similarity > 0.85,

@@ -79,14 +79,18 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           matchedTransactionId: null as string | null,
           // EG-9: the statement's fingerprint; the server keeps one bank line per fingerprint
           ...(tx.importIdentity ? { importIdentity: tx.importIdentity } : {}),
+          ...(tx.importFile ? { importFile: tx.importFile } : {}),
+          ...(tx.importRow !== undefined ? { importRow: tx.importRow } : {}),
           createdAt: new Date().toISOString()
         };
 
         // 2. ONLY synthesize actual atomic transaction if category was resolved
         if (isResolvedCategory) {
           const newTxId = doc(collection(db, 'transactions')).id;
+          // Provenance belongs on the bank line, not on a synthesized ledger entry.
+          const { importFile: _file, importRow: _row, ...entry } = tx;
           const txDraft = {
-            ...tx,
+            ...entry,
             id: newTxId,
             lines: balancedLines,
             uid: user.uid,
@@ -153,7 +157,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           body: {
             workspaceId: currentWorkspaceId,
             transactions: processedTxs,
-            bankLines: bankLineRecords.map(({ id, date, description, amountCents, status, matchedTransactionId, importIdentity }) => ({ id, date, description, amountCents, status, matchedTransactionId, ...(importIdentity ? { importIdentity } : {}) }))
+            bankLines: bankLineRecords.map(({ id, date, description, amountCents, status, matchedTransactionId, importIdentity, importFile, importRow }) => ({ id, date, description, amountCents, status, matchedTransactionId, ...(importIdentity ? { importIdentity } : {}), ...(importFile ? { importFile } : {}), ...(importRow !== undefined ? { importRow } : {}) }))
           }
         }) ?? {};
 
