@@ -40,22 +40,24 @@ What it means:
 
 `npm run bundle:routes` (after `LF_ROUTE_MANIFEST=1 npx vite build`) lists, for each of the 234 lazy screens in `src/config/registry.tsx`, what opening it first downloads on top of the first load: its own chunk, plus every chunk and stylesheet it imports statically that the first load did not already bring (gzip). A chunk shared by several screens counts for each, because each alone would download it. CI's build job writes the largest 30 to its job summary on every run.
 
-Measured 2026-12-04 on this branch (first load 321.8 KB, as `check-perf-budgets` reports):
+Measured 2026-12-07 (AI #5, batch 5), before and after the D-62 split, same `main` (first load 322.2 KB both times, as `check-perf-budgets` reports). The largest after the split (`TaxLiabilityView`, the same screen as `tax-liability`, left out), and month-end close for comparison:
 
-| Route (tab) | Downloads on opening (gzip KB) | Its own chunk (gzip KB) |
-| --- | ---: | ---: |
-| `intelligence` | 653.9 | 16.3 |
-| `sales` | 589.8 | 30.8 |
-| `purchases` | 553.8 | 22.7 |
-| `ToolSandbox` | 521.1 | 4.9 |
-| `PNLView` | 461.5 | 11.5 |
-| `BalanceSheetReportView` | 450.7 | 11.9 |
-| `SalesTaxByPlaceReportView` | 431.5 | 4.5 |
-| `tax-liability` | 427.2 | 4.7 |
-| `purchase-orders` | 422.9 | 10.1 |
-| `month-end-close` | 409.8 | 20.2 |
+| Route (tab) | Before (gzip KB) | After (gzip KB) | Its own chunk (gzip KB) |
+| --- | ---: | ---: | ---: |
+| `intelligence` | 665.5 | 491.7 | 16.3 |
+| `PNLView` | 471.9 | 473.7 | 11.5 |
+| `BalanceSheetReportView` | 461.1 | 463.0 | 12.0 |
+| `SalesTaxByPlaceReportView` | 442.6 | 444.4 | 4.5 |
+| `tax-liability` | 437.7 | 439.5 | 4.7 |
+| `sales` | 611.1 | 433.3 | 32.4 |
+| `reports` | 397.0 | 398.9 | 17.2 |
+| `purchases` | 572.1 | 394.3 | 25.1 |
+| `projects` | 389.5 | 391.0 | 13.4 |
+| `month-end-close` | 421.8 | 248.0 | 20.2 |
 
-What it means:
+What changed and why:
 
-- A screen's own code is small (5–50 KB). Most of what it downloads is shared. The translation table `screenTranslations` (182.3 KB, every screen's English and Hebrew strings in one module) comes with 166 of the 234 screens, and `pageLabels` (84.4 KB) with 92. Recharts (`vendor-viz`, 121.3 KB) comes with the 13 chart screens.
-- So splitting the three biggest screens on their own would save little. Splitting the translation table by screen would save up to about 180 KB on most of them. That changes how every Hebrew screen gets its strings (today they are read synchronously), so it is left for its own change. See the PR's questions for the owner.
+- A screen's own code is small (5–50 KB). Most of what it downloads is shared. The old `screenTranslations` chunk (185 KB) was really the Reports strings (every report's English and Hebrew), and one static import chain brought it to nearly every screen: the page frame's "Edit details" button (`RecordDetailsLauncher`) and tax notice, and the table controls and tax-code suggestions that Sales and Purchases use.
+- **The split (D-62):** each main screen's strings are now their own small table (`screenTranslations.ts`, 7.8 KB). The Reports strings (`reportTranslations.ts`, 176 KB) come only with the screens that use them. The 79 report strings that widgets outside Reports show (the tax notice, table controls, tax-code suggestions, the chart frame and the forensic auditor) are in `reportTranslationsShared.ts` (2.5 KB), read through `useSharedReportText`. `src/tests/report-strings-split.test.ts` checks that the page frame, the dashboard, Insights, Sales, Purchases and Banking do not pull in the full table, and that every key a shared widget shows is in the shared table in both languages.
+- **Result:** the three largest (`intelligence`, `sales`, `purchases`) and 11 more screens download 174–190 KB less each: reconciliation −189.5, sales −177.8, purchases −177.8, banking −177.6, intelligence −173.8, dashboard −173.8, and estimates, inventory, purchase orders, month-end close, audit checks, the tool sandbox and two Settings sections. The 147 report and chart screens that still need the full table download 1.6–1.9 KB more each (the shared strings are a separate file now). Total JS is 6.4 KB larger (3283.8 → 3290.2 of 3300): ~170 chunks each import one more small file.
+- `pageLabels` (84.4 KB) still comes with 92 screens and Recharts (`vendor-viz`, 121.3 KB) with the chart screens. The report screens at the top are mostly the Reports strings plus charts; splitting the Reports table per report would be the next step.

@@ -437,7 +437,6 @@ export const MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.posted-account-movement-for', en: 'Posted account movement for ', he: 'תנועה רשומה בחשבונות עבור ' },
   { key: 'r.difference-is-budget-less-actual-openings-are-ex', en: '. Difference is budget less actual; openings are excluded.', he: '. ההפרש הוא התקציב פחות הביצוע; יתרות פתיחה אינן נכללות.' },
   { key: 'r.recurring-caps-are-spread-evenly-across-their-mo', en: 'Recurring caps are spread evenly across their months, with remainder cents in the final month. Partial months retain a full monthly cap. Credits reduce actuals; unsupported category/project or ambiguous account targets require an account budget.', he: 'תקרות חוזרות נפרסות באופן שווה על פני החודשים, ואגורות העודף נכנסות לחודש האחרון. חודש חלקי שומר על תקרה חודשית מלאה. זיכויים מקטינים את הביצוע; יעד קטגוריה/פרויקט שאינו נתמך או יעד חשבון לא חד-משמעי דורשים תקציב לפי חשבון.' },
-  { key: 'r.columns', en: 'Columns', he: 'עמודות' },
   { key: 'r.months', en: 'Months', he: 'חודשים' },
   { key: 'r.loading', en: 'Loading…', he: 'טוענים…' },
   { key: 'r.load-refresh-full-history', en: 'Load / refresh full history', he: 'טעינה / רענון של ההיסטוריה המלאה' },

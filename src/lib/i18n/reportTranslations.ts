@@ -1,12 +1,15 @@
 /** EU-G1: the Reports screen's strings (kept apart from screenTranslations.ts to stay under the file-size limit). */
-import type { ScreenTranslationBundle } from './screenTranslations';
+import { translateFromBundle, type ScreenTranslationBundle, type SupportedUiLanguage } from './screenTranslations';
 import { MORE_REPORT_STRINGS } from './reportTranslationsMore';
+import { SHARED_REPORT_STRINGS } from './reportTranslationsShared';
 
 export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
   screenId: 'reports',
   screenNameEn: 'Reports',
   screenNameHe: 'דוחות כספיים',
   strings: [
+    // D-62: first, so these keys read exactly as before (where a key was listed twice, the first copy was used and is the one kept)
+    ...SHARED_REPORT_STRINGS,
     { key: 'title', en: 'Reports', he: 'דוחות' },
     { key: 'action.exportCsv', en: 'Export CSV', he: 'ייצוא CSV' },
     { key: 'action.reportPack', en: 'Report pack', he: 'חבילת דוחות' },
@@ -70,7 +73,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.ending', en: 'Ending:', he: 'סגירה:' },
     { key: 'r.no-transactions-recorded-in-selected-period', en: 'No transactions recorded in selected period', he: 'לא נרשמו תנועות בתקופה שנבחרה' },
     { key: 'r.general-ledger', en: 'General Ledger', he: 'ספר ראשי' },
-    { key: 'r.date-2', en: 'Date', he: 'תאריך' },
     { key: 'r.description', en: 'Description', he: 'תיאור' },
     { key: 'r.reference', en: 'Reference', he: 'אסמכתא' },
     { key: 'r.debit', en: 'Debit', he: 'חובה' },
@@ -471,34 +473,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
       { key: 'r.national-insurance', en: '— national insurance', he: '— ביטוח לאומי' },
       { key: 'r.health-insurance', en: ', health insurance', he: ', ביטוח בריאות' },
     // Shared report column chooser and its saved export layouts.
-    { key: 'r.empty-table', en: 'Nothing to show in this table yet', he: 'אין עדיין נתונים להצגה בטבלה' },
-    { key: 'r.empty-table-help', en: 'Check the selected period, search and filters. If the books are new, save the source invoice, bill, payment or journal first; the report reads saved records and does not invent rows.', he: 'בדקו את התקופה, החיפוש והמסננים. אם הספרים חדשים, שמרו תחילה חשבונית, חשבון ספק, תשלום או פקודת יומן. הדוח מציג רק רשומות שנשמרו.' },
-    { key: 'r.scroll-region', en: 'Scrollable report table', he: 'טבלת דוח ניתנת לגלילה' },
-    { key: 'r.scroll-left', en: 'Scroll table left', he: 'גלילה שמאלה בטבלה' },
-    { key: 'r.scroll-right', en: 'Scroll table right', he: 'גלילה ימינה בטבלה' },
-    { key: 'r.columns-hidden', en: 'Columns ({count} hidden)', he: 'עמודות (מוסתרות: {count})' },
-    { key: 'r.export-displayed', en: 'Export displayed rows CSV', he: 'ייצוא השורות המוצגות ל־CSV' },
-    { key: 'r.columns-to-show', en: 'Columns to show', he: 'עמודות להצגה' },
-    { key: 'r.displayed-csv-help', en: 'CSV includes these displayed rows and columns as shown, including localized text. Use the report’s financial export for plain numeric amounts.', he: 'קובץ ה־CSV כולל את השורות והעמודות כפי שהן מוצגות, בשפת התצוגה. לקבלת סכומים כמספרים בלבד, השתמשו בייצוא הכספי של הדוח.' },
-    { key: 'r.column-number', en: 'Column {number}', he: 'עמודה {number}' },
-    { key: 'r.move-earlier', en: 'Move {name} earlier', he: 'הקדמת העמודה {name}' },
-    { key: 'r.move-later', en: 'Move {name} later', he: 'דחיית העמודה {name}' },
-    { key: 'r.export-templates', en: 'Export templates', he: 'תבניות ייצוא' },
-    { key: 'r.template-help', en: 'Named column choices for {report}, saved for you in this workspace on this device. Use a template, then export CSV. Dates, filters and report data are not stored.', he: 'העמודות שבחרתם עבור {report} נשמרות עבורכם בסביבת העבודה הזו במכשיר הזה. בחרו תבנית ואז ייצאו ל־CSV. תאריכים, מסננים ונתוני הדוח אינם נשמרים בתבנית.' },
-    { key: 'r.template-name', en: 'Template name', he: 'שם התבנית' },
-    { key: 'r.save-template', en: 'Save these columns as…', he: 'שמירת העמודות בתבנית בשם…' },
-    { key: 'r.no-templates', en: 'No saved templates yet.', he: 'עדיין אין תבניות שמורות.' },
-    { key: 'r.use-template', en: 'Use template {name}', he: 'שימוש בתבנית {name}' },
-    { key: 'r.template-use', en: 'Use', he: 'שימוש' },
-    { key: 'r.remove-template', en: 'Remove template {name}', he: 'הסרת התבנית {name}' },
-    { key: 'r.template-remove', en: 'Remove', he: 'הסרה' },
-    { key: 'r.template-changed', en: 'Columns have changed; this template cannot be applied here.', he: 'העמודות השתנו. אי אפשר להשתמש כאן בתבנית הזו.' },
-    { key: 'r.template-storage', en: 'Browser storage is unavailable. Template changes last until this screen reloads.', he: 'אחסון הדפדפן אינו זמין. השינויים בתבניות יישמרו רק עד לטעינה מחדש של המסך.' },
-    { key: 'r.template-name-length', en: 'Enter a template name of 1–80 characters.', he: 'הזינו שם תבנית באורך של 1–80 תווים.' },
-    { key: 'r.template-duplicate', en: 'That name already exists. Choose another name or remove the old template first.', he: 'השם כבר קיים. בחרו שם אחר או הסירו תחילה את התבנית הישנה.' },
-    { key: 'r.template-limit', en: 'Up to {count} templates per report. Remove one first.', he: 'אפשר לשמור עד {count} תבניות לדוח. הסירו תחילה תבנית אחת.' },
-    { key: 'r.template-saved', en: 'Saved {name}', he: 'התבנית {name} נשמרה' },
-    { key: 'r.template-used', en: 'Using {name}', he: 'התבנית {name} בשימוש' },
     { key: 'r.period-current', en: 'Current', he: 'נוכחית' },
     { key: 'r.period-previous', en: 'Previous', he: 'קודמת' },
     { key: 'r.account-type.asset', en: 'asset', he: 'נכס' },
@@ -516,3 +490,11 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     ...MORE_REPORT_STRINGS,
   ],
 };
+
+/**
+ * D-62: one report string. Only report screens import this, so the report strings (the largest translation
+ * table) come with them and not with every screen that needs a few translated words.
+ */
+export function translateReportString(key: string, language: SupportedUiLanguage, fallback?: string): string {
+  return translateFromBundle(REPORTS_TRANSLATION_BUNDLE, key, language, fallback);
+}

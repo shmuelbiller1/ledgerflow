@@ -1,5 +1,5 @@
 import { RowTable } from '../ui/RowTable';
-import { fill, useReportText } from '../reporting/useReportText';
+import { fill, useSharedReportText } from '../reporting/reportTextShared';
 import React, { useMemo, useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
 import { useChartKind, useChartScope, type ChartKind } from '../../hooks/useChartKind';
@@ -30,7 +30,7 @@ export default function ChartFrame(props: ChartFrameProps) {
   return <ScopedChartFrame key={scope} {...props} preferenceKey={scope} />;
 }
 function ScopedChartFrame({ title, rows, series, currency, time = false, categories = false, chartId, defaultKind = 'bar', selectionRange, onRangeChange, onRangeReset, children, preferenceKey }: ChartFrameProps & { preferenceKey: string }) {
-  const reportText = useReportText();
+  const reportText = useSharedReportText();
   const { kind, changeKind, storageError } = useChartKind(preferenceKey, defaultKind);
   const [focusedCategory, setFocusedCategory] = useState<string>();
   const [table, setTable] = useState(false), [hidden, setHidden] = useState<Set<string>>(() => new Set());

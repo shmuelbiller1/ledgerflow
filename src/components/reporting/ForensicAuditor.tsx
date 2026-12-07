@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
 
 import { BRAND_NAME } from '../../config/brand';
-import { useReportText, fill } from './useReportText';
+import { useSharedReportText, fill } from './reportTextShared';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: '0.05' } as const;
@@ -20,7 +20,7 @@ const CODE_NAMES = { c0: '0.05' } as const;
 const BENFORD_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: boolean }) {
-  const reportText = useReportText();
+  const reportText = useSharedReportText();
   const transactions = useLedgerStore(s => s.transactions);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const [isRunning, setIsRunning] = useState(false);

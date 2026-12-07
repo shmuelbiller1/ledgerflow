@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Accessibility, CheckCircle2, Languages } from 'lucide-react';
-import { auditScreenTranslations, SCREEN_TRANSLATION_TABLE, type ScreenTranslationBundle } from '../../lib/i18n/screenTranslations';
+import { auditScreenTranslations, type ScreenTranslationBundle } from '../../lib/i18n/screenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from '../../lib/i18n/allScreenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { RowTable } from '../ui/RowTable';
 

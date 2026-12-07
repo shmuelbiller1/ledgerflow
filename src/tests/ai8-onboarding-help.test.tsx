@@ -26,9 +26,9 @@ import {
 import { CHANGELOG_RELEASES, filterChangelogReleases } from '../lib/changelogEntries';
 import {
   auditScreenTranslations,
-  SCREEN_TRANSLATION_TABLE,
   translateScreenString,
 } from '../lib/i18n/screenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
 import GuestCountrySamplePicker from '../components/support/GuestCountrySamplePicker';
 import FirstMonthOnboardingHub from '../components/support/FirstMonthOnboardingHub';
 import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';
@@ -213,7 +213,7 @@ describe('G-1, G-4, G-6, G-7, G-10, G-11, G-22: Bilingual help center, docs, cha
 
   test('audits all 12 core screen translation bundles and flags missing keys accurately', () => {
     assert.equal(SCREEN_TRANSLATION_TABLE.length, 12);
-    const fullAudit = auditScreenTranslations();
+    const fullAudit = auditScreenTranslations(SCREEN_TRANSLATION_TABLE);
     assert.equal(fullAudit.every(row => row.coveragePercent === 100 && row.untranslatedKeys.length === 0), true);
     assert.equal(translateScreenString('sales', 'action.newInvoice', 'he'), 'חשבונית חדשה');
     assert.equal(translateScreenString('sales', 'action.newInvoice', 'en'), 'New Invoice');
