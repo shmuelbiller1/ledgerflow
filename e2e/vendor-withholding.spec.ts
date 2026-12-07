@@ -35,7 +35,7 @@ test('vendor withholding keeps payment currencies and historical references dist
   await report.getByRole('button',{name:'Refresh complete payments'}).click();await expect(csv).toBeEnabled();
   const usd=report.getByRole('row').filter({hasText:'USD'});await expect(usd).toContainText('$225.00');await expect(usd).toContainText('$15.00');await expect(usd).toContainText('W-אב');await expect(report).not.toContainText('CURRENT-NEW');
   const downloadPromise=page.waitForEvent('download');await csv.click();const download=await downloadPromise;const rows=parseCsv(await readFile((await download.path())!,'utf8'));
-  expect(rows[0]).toEqual(['Month','Vendor','Vendor ID','Currency','Gross settlement (minor units)','Vendor paid (minor units)','Withheld (minor units)','Payments','Saved certificate references','Withholding payments missing references','Retrieved at']);
+  expect(rows[0]).toEqual(['Month','Vendor','Vendor ID','Currency','Gross settlement (minor units)','Vendor paid (minor units)','Withheld (minor units)','Payments','Saved certificate references','Withholding payments missing references','Retrieved at','Capability']);
   expect(rows.slice(1).map(row=>row.slice(0,8)).sort((a,b)=>a[3].localeCompare(b[3]))).toEqual([['2024-02','ספק Saved','ספק-א','EUR','8000','8000','0','1'],['2024-02','ספק Saved','ספק-א','USD','24000','22500','1500','2']]);
   expect(rows.find(row=>row[3]==='USD')![8].split('; ').sort()).toEqual(['W-אב','W-ישן'].sort());
   const details=usd.getByRole('button',{name:'Edit details'});await details.focus();await details.press('Enter');

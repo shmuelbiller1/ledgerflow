@@ -11,6 +11,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { printElementById } from '../../lib/printRoot';
 import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../lib/tax/ilVatReturn';
 import { withEquipment } from '../../lib/tax/ilVatEquipment';
@@ -253,7 +254,7 @@ export function IsraelVatReportPanel({
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
-                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, csvHeaders, ilVatReportCsvRows(report));
+                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
               }
             }}
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"

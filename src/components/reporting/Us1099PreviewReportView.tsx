@@ -4,6 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -138,7 +139,7 @@ export default function Us1099PreviewReportView() {
         <input type="checkbox" checked={usePosted} onChange={e => { setUsePosted(e.target.checked); setManualEdits(null); }} />
         {reportText('r.only-posted-outgoing-payments', 'Only posted outgoing payments')}
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS], us1099ReviewCsvRows(preview))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
+      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS, 'Capability'], us1099ReviewCsvRows(preview).map(row => [...row, taxCapabilityCsvValue('us-1099-preview')]))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits(null)}>{reportText('r.reset-to-workspace-payments', 'Reset to workspace payments')}</button>
     </div>
 

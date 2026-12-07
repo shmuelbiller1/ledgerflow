@@ -140,7 +140,7 @@ describe('Form 856 withholding report screen', () => {
       assert.equal(filename, 'form-856-authority-2026.csv');
       const rows = parseCsv(await blob.text());
       assert.equal(rows.length, 3, 'header + two vendors');
-      assert.equal(rows[0].length, 20, 'one column per authority field');
+      assert.equal(rows[0].length, 21, 'one column per authority field plus the C-55 Capability column');
       assert.match(rows[0][0], /^1\. מספר תיק ניכויים/);
       assert.match(rows[0][10], /^11\. .*Gross payments \(incl\. VAT\) \(97-107, 11\)$/);
       const alpha = rows[1];
