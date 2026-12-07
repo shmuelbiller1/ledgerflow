@@ -16,13 +16,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
-import type { RequestUser, UserRequest } from '../server/auth/requestUser';
-import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
+import { sandboxFixture, type SandboxFixture } from './helpers/floSandbox';
 import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-const request = (user: RequestUser): UserRequest => ({ user } as UserRequest);
 
 const NEW_AREAS = {
   alerts: ['alerts.update'],
@@ -72,30 +70,8 @@ describe('FLO-15 against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not 
   before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
   after(() => live.terminate());
 
-  async function setup(t: TestContext) {
-    const workspaceId = `flo15b-${randomUUID()}`;
-    const id = (name: string) => `${workspaceId}-${name}`;
-    const owner: RequestUser = { uid: id('owner'), email: 'owner@example.test' };
-    t.after(async () => {
-      await live.pool.query('delete from sandbox.sandboxes where workspace_id = $1', [workspaceId]);
-      for (const table of ['auditLogs', 'bankLines', 'transactions', 'reconciliations', 'chartAccounts']) {
-        await live.pool.query(`delete from public."${table}" where workspace_id = $1`, [workspaceId]);
-      }
-      await live.doc(`workspaces/${workspaceId}`).delete();
-    });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'FLO-15 areas', members: [owner.uid], currency: 'USD', timezone: 'UTC' });
-    for (const [key, name, type, category] of [['bank', 'Bank', 'asset', 'Cash'], ['sales', 'Sales', 'revenue', 'Revenue'], ['rent', 'Rent', 'expense', 'Operating']]) {
-      await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, name, type, category, code: key, currency: 'USD' });
-    }
-    const sandbox = await openSandbox(request(owner), workspaceId, live);
-    const scope = { workspaceId, sandboxId: sandbox.id };
-    const draft = live.forSandbox(sandbox.id);
-    const change = (intent: SandboxReviewIntent) => reviewSandbox(request(owner), scope, intent, live);
-    const add = (command: string, input: unknown) => change({ kind: 'add', command, input });
-    const data = async (path: string, db: Firestore = live) => (await db.doc(path).get()).data();
-    const count = async (table: string, db: Firestore = live) => (await db.collection(table).where('workspaceId', '==', workspaceId).count().get()).data().count;
-    return { workspaceId, id, owner, draft, change, add, data, count };
-  }
+  // the fixture (workspace, accounts, open sandbox, cleanup) is shared with the other area tests
+  const setup = (t: TestContext) => sandboxFixture(live, t, { prefix: 'flo15b', tables: ['bankLines', 'reconciliations'] });
 
   test('a book alert drafted by Flo stays in the draft, and accepting writes the same threshold', { timeout: 20_000 }, async t => {
     const f = await setup(t);
@@ -111,27 +87,8 @@ describe('FLO-15 against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not 
     assert.equal(audit.rows[0].n, 1, 'one audit line, written with the accepted step');
   });
 
-  test('a reconciliation Flo drafts clears the entry in the draft only; accept replays it with the same figures', { timeout: 25_000 }, async t => {
-    const f = await setup(t);
-    const entry = f.id('rent-entry');
-    await live.doc(`transactions/${entry}`).create({
-      workspaceId: f.workspaceId, uid: f.owner.uid, date: '2026-09-01', description: 'Rent', type: 'journal',
-      totalAmountCents: 12_500, lines: [{ accountId: f.id('rent'), amountCents: 12_500 }, { accountId: f.id('bank'), amountCents: -12_500 }],
-    });
-    const draft = await f.add('reconciliations.clear', { transactionIds: [entry], clearanceDate: '2026-09-30' });
-    assert.equal(draft.steps[0].command, 'reconciliations.clear');
-    assert.equal((await f.data(`transactions/${entry}`, f.draft))?.isCleared, true, 'the draft holds the clearance');
-    assert.notEqual((await f.data(`transactions/${entry}`))?.isCleared, true, 'the live entry is untouched as a draft');
-
-    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
-    assert.equal(accepted.outcome, 'accepted');
-    assert.equal((await f.data(`transactions/${entry}`))?.isCleared, true, 'the accepted step clears the live entry');
-    const cleared = (await f.data(`transactions/${entry}`))?.clearanceDate;
-    assert.equal(String(cleared).slice(0, 10), '2026-09-30');
-  });
-
-  test('a reconciliation batch Flo drafts matches a bank line and its entry, and reports a zero difference', { timeout: 25_000 }, async t => {
-    const f = await setup(t);
+  /** One USD 125.00 rent entry and the bank line that paid it, so a reconciliation has two sides to match. */
+  async function rentAndLine(f: SandboxFixture) {
     const entry = f.id('rent-entry');
     const line = f.id('bank-line');
     await live.doc(`transactions/${entry}`).create({
@@ -142,6 +99,26 @@ describe('FLO-15 against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not 
       id: line, workspaceId: f.workspaceId, bankAccountId: f.id('bank'), date: '2026-09-02', description: 'RENT PAYMENT',
       amountCents: -12_500, currency: 'USD', status: 'unmatched',
     });
+    return { entry, line };
+  }
+
+  test('a reconciliation Flo drafts clears the entry in the draft only; accept replays it with the same figures', { timeout: 25_000 }, async t => {
+    const f = await setup(t);
+    const { entry } = await rentAndLine(f);
+    const draft = await f.add('reconciliations.clear', { transactionIds: [entry], clearanceDate: '2026-09-30' });
+    assert.equal(draft.steps[0].command, 'reconciliations.clear');
+    assert.equal((await f.data(`transactions/${entry}`, f.draft))?.isCleared, true, 'the draft holds the clearance');
+    assert.notEqual((await f.data(`transactions/${entry}`))?.isCleared, true, 'the live entry is untouched as a draft');
+
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.equal((await f.data(`transactions/${entry}`))?.isCleared, true, 'the accepted step clears the live entry');
+    assert.equal(String((await f.data(`transactions/${entry}`))?.clearanceDate).slice(0, 10), '2026-09-30');
+  });
+
+  test('a reconciliation batch Flo drafts matches a bank line and its entry, and reports a zero difference', { timeout: 25_000 }, async t => {
+    const f = await setup(t);
+    const { entry, line } = await rentAndLine(f);
     const draft = await f.add('reconciliations.reconcile', {
       operations: [
         { id: line, type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: entry } },

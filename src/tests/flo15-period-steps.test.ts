@@ -13,21 +13,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
-import type { RequestUser, UserRequest } from '../server/auth/requestUser';
+import { sandboxFixture, stepOf } from './helpers/floSandbox';
 import { commandRegistry } from '../server/commands/defaultRegistry';
-import { openSandbox, reviewSandbox, type SandboxReview, type SandboxReviewIntent } from '../server/commands/sandboxReview';
 import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-const request = (user: RequestUser): UserRequest => ({ user } as UserRequest);
-
-// A later add re-lists the earlier steps, so read a step back by its command, never by position.
-function stepOf(review: SandboxReview, command: string) {
-  const step = review.steps.find(row => row.command === command);
-  assert.ok(step, `${command} is in the draft`);
-  return step;
-}
 
 const PERIOD_STEPS = [
   'period.balancesrebuild', 'period.close', 'period.closesteps', 'period.depreciation', 'period.fxrevaluation',
@@ -54,38 +45,23 @@ describe('FLO-15 period against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_U
   before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
   after(() => live.terminate());
 
-  async function setup(t: TestContext, extra: Record<string, unknown> = {}) {
-    const workspaceId = `flo15p-${randomUUID()}`;
-    const id = (name: string) => `${workspaceId}-${name}`;
-    const owner: RequestUser = { uid: id('owner'), email: 'owner@example.test' };
-    // a person signed in with two-step verification: a high-risk step cannot be accepted without it
-    const confirmed: RequestUser = { ...owner, aal: 'aal2' };
-    t.after(async () => {
-      await live.pool.query('delete from sandbox.sandboxes where workspace_id = $1', [workspaceId]);
-      for (const table of ['auditLogs', 'transactions', 'periodBalances', 'periodClosings', 'assets', 'chartAccounts', 'reconciliations', 'outboxEvents']) {
-        await live.pool.query(`delete from public."${table}" where workspace_id = $1`, [workspaceId]);
-      }
-      await live.doc(`workspaces/${workspaceId}`).delete();
+  // the shared fixture (workspace, accounts, open sandbox, cleanup) plus the accounts and one sale this area needs
+  async function setup(t: TestContext) {
+    const f = await sandboxFixture(live, t, {
+      prefix: 'flo15p',
+      tables: ['periodBalances', 'periodClosings', 'assets', 'reconciliations', 'outboxEvents'],
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'FLO-15 period', members: [owner.uid], currency: 'USD', timezone: 'UTC', ...extra });
-    for (const [key, name, type, category] of [['bank', 'Bank', 'asset', 'Cash'], ['sales', 'Sales', 'revenue', 'Revenue'],
-      ['rent', 'Rent', 'expense', 'Operating'], ['re', 'Retained Earnings', 'equity', 'Equity'],
+    for (const [key, name, type, category] of [['re', 'Retained Earnings', 'equity', 'Equity'],
       ['accdep', 'Accumulated Depreciation', 'asset', 'Fixed Assets'], ['depexp', 'Depreciation Expense', 'expense', 'Operating']]) {
-      await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, name, type, category, code: key, currency: 'USD' });
+      await live.doc(`chartAccounts/${f.id(key)}`).create({ id: f.id(key), workspaceId: f.workspaceId, name, type, category, code: key, currency: 'USD' });
     }
     // August: a USD 1,000.00 sale, so the year 2025-09-01 – 2026-08-31 has income 100_000 cents and costs 0
-    await live.doc(`transactions/${id('sale')}`).create({
-      workspaceId, uid: owner.uid, date: '2026-08-15', description: 'August sale', type: 'journal', totalAmountCents: 100_000,
-      lines: [{ accountId: id('sales'), amountCents: -100_000 }, { accountId: id('bank'), amountCents: 100_000 }],
+    await live.doc(`transactions/${f.id('sale')}`).create({
+      workspaceId: f.workspaceId, uid: f.owner.uid, date: '2026-08-15', description: 'August sale', type: 'journal',
+      totalAmountCents: 100_000,
+      lines: [{ accountId: f.id('sales'), amountCents: -100_000 }, { accountId: f.id('bank'), amountCents: 100_000 }],
     });
-    const sandbox = await openSandbox(request(owner), workspaceId, live);
-    const scope = { workspaceId, sandboxId: sandbox.id };
-    const draft = live.forSandbox(sandbox.id);
-    const change = (intent: SandboxReviewIntent, user: RequestUser = owner) => reviewSandbox(request(user), scope, intent, live);
-    const add = (command: string, input: unknown) => change({ kind: 'add', command, input });
-    const data = async (path: string) => (await live.doc(path).get()).data();
-    const count = async (table: string) => (await live.collection(table).where('workspaceId', '==', workspaceId).count().get()).data().count;
-    return { workspaceId, id, owner, confirmed, draft, change, add, data, count };
+    return f;
   }
 
   test('a high-risk period step is taken alone, after confirmation, from a two-step sign-in', { timeout: 25_000 }, async t => {
