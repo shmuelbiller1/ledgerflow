@@ -309,9 +309,9 @@ Same rules as above. Branch from the latest `main`, one branch per task, and wri
 *Finished [x] items from this section were moved to [docs/archive/COORDINATION_ARCHIVE.md](archive/COORDINATION_ARCHIVE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [x] **C-66 Saved filters on every list** name and reuse a list's filters (per user); tests on invoices, bills, payments.
-- [ ] **C-69 Hebrew pass on new screens** every screen added since 10 Oct in Hebrew too, right-to-left checked.
-- [ ] **C-70 Screen reader pass on new screens** the C-3/C-4 checks on every screen added since 10 Oct.
-- [~] **C-71 Empty states everywhere** every list and report says what to do when there is no data yet.
+- [x] **C-69 Hebrew pass on new screens** every screen added since 10 Oct in Hebrew too, right-to-left checked.
+- [x] **C-70 Screen reader pass on new screens** the C-3/C-4 checks on every screen added since 10 Oct.
+- [x] **C-71 Empty states everywhere** every list and report says what to do when there is no data yet.
   *AI #2, 26 Oct: main document lists and all registered reports now have next-action empty states; settings/admin auxiliary lists were not exhaustively audited, so “every list” is not claimed.*
 
 
@@ -1137,6 +1137,10 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 ## [2026-12-07] C-66 saved list filters: 19/64 tasks
 - [x] **C-66 Saved filters on every list** name and reuse a list's filters (per user); tests on invoices, bills, payments. ✅ PR #1219 — storage key = user + workspace + list; save/apply/delete disclosure menu on Sales invoices, Purchases bills (search + waiting-approval toggle round-trip) and PaymentsView; panel is a portaled `useDialog` (title, focus return, Escape anywhere) and refused writes never announce "Saved."; 11 tests (storage parsing, per-user isolation, three list round trips, storage-failure and dialog contracts); lint/tsc/guards green.
 
+## [2026-12-07] C-69 + C-70 + C-71 new-screen and empty-state passes: 22/64 tasks
+- [x] **C-69 Hebrew pass on new screens** every screen added since 10 Oct in Hebrew too, right-to-left checked. ✅ PR #1229 — audit: the queue's new report views (C-57/C-59/C-62/C-45, C-55 notice) already run through `reportText` inside `reports-translation-guard` (now source-pinned); the C-66 saved-filters menu was the real gap and is fully bilingual (EN/He `TEXT` map, `useUIStore.language`), with `applyUiLanguage('he')` → `dir="rtl"` asserted.
+- [x] **C-70 Screen reader pass on new screens** the C-3/C-4 checks on every screen added since 10 Oct. ✅ PR #1229 — `c69-c70-new-screens-pass.test.tsx` (5 tests, first-run green) runs the C-52 helpers over the rule outcome viewer, the allocation numbers view and the saved-filters dialog: named controls, keyboard reach, captioned tables, axe zero critical/serious; C-59/C-46 already carried their C-52 cases.
+- [x] **C-71 Empty states everywhere** every list and report says what to do when there is no data yet. ✅ PR #1229 — audited all 70 settings screens + admin (the tracker's "unaudited" scope): static option tables and guaranteed-non-empty series need none, form lists carry placeholders, contextual import results only render after a run, and every user-data list keeps a "No … yet"/EmptyState/message; pinned by `c71-settings-empty-states.test.ts` (3 tests) so a future edit can't silently drop one.
 - **AI #6:** B-5 mapped CSV imports now attach the record's 1-based physical starting line from the shared CSV reader, including blank lines, CR/LF variants and quoted multi-line cells; skip-header and selection preserve alignment. Unsupported line numbers are omitted, and a delayed CSV read cannot stage a different workspace. Browser-reported rows are unverified; other statement formats and accepted categorisation rules remain open.
 
 - **AI #6:** G-2/G-8 follow-up: Hebrew checklist controls now have Hebrew accessible names and onboarding previews explicitly say no email is scheduled or sent. Browser-local checklist persistence and server delivery/consent (#1223) remain open.
