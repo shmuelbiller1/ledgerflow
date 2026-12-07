@@ -11,7 +11,6 @@
  *    costs 0, so the net profit is USD 1,000.00 and it is carried to retained earnings.
  */
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import { sandboxFixture, stepOf } from './helpers/floSandbox';
 import { commandRegistry } from '../server/commands/defaultRegistry';

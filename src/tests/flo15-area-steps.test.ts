@@ -14,7 +14,6 @@
  *  - the book alert: cash below USD 500.00 = 50_000 cents is what the workspace setting says afterwards.
  */
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import { sandboxFixture, type SandboxFixture } from './helpers/floSandbox';
 import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCommands';
