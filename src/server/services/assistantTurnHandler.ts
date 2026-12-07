@@ -32,6 +32,7 @@ import { assistantModels, chooseModel, routedModelClient } from './assistantMode
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
+import { addAnswerLinks, recordLinksFromTool, type AnswerLink } from '../../lib/assistantRecordLinks';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
@@ -179,6 +180,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool)) as FunctionDeclaration[];
 
+    // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
+    const links: AnswerLink[] = [];
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // Defense in depth: even an unexpected model response cannot reach proposals or unlisted tools.
       if ((helpers.readOnly || LIVE_READ_TOOLS.has(name)) && !liveReadAllowed(name, args)) return { error: helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
@@ -206,6 +209,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       try {
         const { status, body } = await helpers.runReadTool(live, req, res, sandbox, name, name === 'ask_books' ? readArgs : safeArgs, passThrough, 'live-assistant');
         if (status !== 200) return { error: 'The tool refused this request.' };
+        addAnswerLinks(links, recordLinksFromTool(name, body));
         return privateToolResult(name, body);
       } catch {
         return { error: 'The tool refused this request.' };
@@ -274,6 +278,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
+      ...(metric.ok && links.length ? { links } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
