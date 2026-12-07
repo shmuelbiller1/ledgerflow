@@ -81,6 +81,37 @@ const firstComponent = (mod: Record<string, unknown>) =>
   (mod.default || mod[Object.keys(mod).find(key => /^[A-Z]/.test(key)) as string]) as
     React.ComponentType<Record<string, unknown>> | undefined;
 
+/**
+ * Import one screen, render it, hand the live container to `visit` (which should catch its own
+ * problems into a caller-owned list), and always clean up. Used by the C-93 keyboard walk, which
+ * needs the DOM alive while the contract runs; mount/import failures come back as `error`.
+ */
+export async function withReportScreen(
+  file: string,
+  props: Record<string, unknown>,
+  visit: (container: HTMLElement) => Promise<void> | void,
+): Promise<ScreenMeasurement> {
+  const id = path.basename(file, '.tsx');
+  let Component: React.ComponentType<Record<string, unknown>> | undefined;
+  try {
+    Component = firstComponent(await import(file) as Record<string, unknown>);
+  } catch (err) {
+    return { id, ms: 0, error: `import failed: ${(err as Error).message.slice(0, 120)}` };
+  }
+  if (!Component) return { id, ms: 0, error: 'no component export' };
+  const started = performance.now();
+  try {
+    let container!: HTMLElement;
+    await act(async () => { container = render(React.createElement(Component as React.ComponentType<Record<string, unknown>>, props)).container; });
+    await visit(container);
+    return { id, ms: round(performance.now() - started) };
+  } catch (err) {
+    return { id, ms: round(performance.now() - started), error: `threw: ${(err as Error).message.slice(0, 120)}` };
+  } finally {
+    cleanup();
+  }
+}
+
 /** Import one screen, render it once, time the render, and always clean up. */
 export async function mountReportScreen(file: string, props: Record<string, unknown>): Promise<ScreenMeasurement> {
   const id = path.basename(file, '.tsx');

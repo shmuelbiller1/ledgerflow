@@ -41,11 +41,23 @@ export function unnamedInteractives(root: HTMLElement): string[] {
   return unnamed;
 }
 
-/** Keyboard reach: every enabled control sits in the real Tab order and takes focus (native Tab/Enter/Space behaviour, C-4). */
+/**
+ * Keyboard reach: every *enabled* control sits in the real Tab order and takes focus (native
+ * Tab/Enter/Space behaviour, C-4). Disabled controls are unreachable by design — the contract is
+ * about what a person can operate. A roving tablist (ARIA tabs: one tabbable tab, the rest
+ * `tabindex=-1`, arrow/Home/End move between them) is one keyboard stop by design, so a tab is
+ * accepted when its list keeps a tabbable tab for the roster.
+ */
 export function assertKeyboardReachable(root: HTMLElement): void {
   for (const el of root.querySelectorAll<HTMLElement>('button, select, input, a[href]')) {
-    if (el instanceof HTMLButtonElement && el.disabled) continue;
+    if ('disabled' in el && (el as HTMLButtonElement).disabled) continue;
     if (el instanceof HTMLInputElement && el.type === 'hidden') continue;
+    const rovingTab = el.getAttribute('role') === 'tab'
+      && el.tabIndex < 0
+      && !!el.closest('[role="tablist"]')
+      && Array.from(el.closest('[role="tablist"]')!.querySelectorAll('[role="tab"]'))
+        .some(tab => (tab as HTMLElement).tabIndex >= 0);
+    if (rovingTab) continue;
     // A negative tabindex still answers .focus() while the browser's Tab order can never land
     // there — the false assurance this contract exists to prevent (Codex P1 on #1201).
     assert.ok(el.tabIndex >= 0, `the Tab order skips this control (tabindex=${el.tabIndex}): ${el.outerHTML.slice(0, 120)}`);
