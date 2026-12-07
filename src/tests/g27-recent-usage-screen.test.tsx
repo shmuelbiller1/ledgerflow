@@ -1,0 +1,99 @@
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import RecentAssistantTurns from '../components/platform/settings/RecentAssistantTurns';
+import UsagePanel from '../components/platform/settings/UsagePanel';
+import { useAuthStore } from '../stores/useAuthStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { getSupabase } from '../lib/db/client';
+
+const originalFetch = globalThis.fetch;
+afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] }); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+const turns = [
+  { at: '2026-12-06T12:00:00Z', path: 'rule', model: null, steps: 0, costCents: 0, ok: false },
+  { at: '2026-12-06T11:00:00Z', path: 'model', model: 'model-b', steps: 1, costCents: null, ok: true },
+  { at: '2026-12-06T10:00:00Z', path: 'cache', model: 'model-a', steps: 2, costCents: 0.004, ok: true },
+];
+
+test('G-27: owners see the server-supplied settled turns, including an unpriced and fractional-cost turn', async () => {
+  setComponentWorkspace('owner');
+  const paths: string[] = [];
+  globalThis.fetch = (async input => { paths.push(String(input)); return Response.json({ turns }); }) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  assert.equal(paths.length, 0, 'does not load before the person asks');
+  fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
+  await screen.findByText('Not priced yet');
+  assert.deepEqual(paths, ['/api/v1/workspaces/component-workspace/usage/assistant-turns?limit=20']);
+  const rows = within(screen.getByRole('table', { name: 'Recent assistant turns' })).getAllByRole('row');
+  assert.match(rows[1].textContent || '', /Code.*0.*0.*Failed/);
+  assert.match(rows[2].textContent || '', /Model.*model-b.*1.*Not priced yet.*Completed/);
+  assert.match(rows[3].textContent || '', /Cache.*model-a.*2.*0\.004.*Completed/);
+});
+
+test('G-27: only owner and accountant are offered the read, including after a role downgrade', async () => {
+  const workspace = setComponentWorkspace('accountant');
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; return Response.json({ turns }); }) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
+  await screen.findByText('model-b');
+  act(() => useAuthStore.setState({ workspaces: [{ ...workspace, roles: { 'test-user': 'bookkeeper' } }] }));
+  assert.equal(screen.queryByText('model-b'), null);
+  assert.equal(screen.queryByRole('button', { name: /recent turns/i }), null);
+  act(() => useAuthStore.setState({ workspaces: [{ ...workspace, roles: { 'test-user': 'viewer' } }] }));
+  assert.equal(calls, 1);
+  assert.equal(screen.queryByRole('heading', { name: 'Recent assistant turns' }), null);
+});
+
+test('G-27: failures and malformed replies are visible and retryable rather than shown as empty', async () => {
+  setComponentWorkspace('owner');
+  let count = 0;
+  globalThis.fetch = (async () => { count++; return count === 1 ? Response.json({ message: 'Forbidden' }, { status: 403 }) : count === 2 ? Response.json({ turns: [{ ...turns[0], costCents: '0' }] }) : Response.json({ turns: [] }); }) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
+  await screen.findByRole('alert');
+  assert.equal(screen.queryByText('No finished assistant turns yet.'), null);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry recent turns' }));
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /incomplete/));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry recent turns' }));
+  await screen.findByText('No finished assistant turns yet.');
+});
+
+test('G-27: an old workspace response cannot populate the new workspace even after returning', async () => {
+  const workspace = setComponentWorkspace('owner');
+  let finish!: (response: Response) => void;
+  globalThis.fetch = (async () => new Promise<Response>(resolve => { finish = resolve; })) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
+  await waitFor(() => assert.ok(finish));
+  act(() => useAuthStore.setState({ currentWorkspaceId: 'other', workspaces: [workspace, { ...workspace, id: 'other' }] }));
+  act(() => useAuthStore.setState({ currentWorkspaceId: workspace.id }));
+  await act(async () => finish(Response.json({ turns })));
+  assert.equal(screen.queryByText('model-b'), null);
+  assert.ok(screen.getByRole('button', { name: 'Show recent turns' }));
+});
+
+test('G-27: recent turns are reachable on the billing usage screen', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => Response.json({ usage: { plan: 'free', unlimited: true, seats: { used: 1, limit: 1 }, storageMb: { used: 0, limit: 500 } } })) as typeof fetch;
+  render(<UsagePanel />);
+  await screen.findByRole('button', { name: 'Show recent turns' });
+});
+
+
+test('G-27: a response started before sign-out cannot return after the same person signs in', async () => {
+  const workspace = setComponentWorkspace('owner');
+  const user = useAuthStore.getState().user!;
+  let finish!: (response: Response) => void;
+  globalThis.fetch = (async () => new Promise<Response>(resolve => { finish = resolve; })) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
+  await waitFor(() => assert.ok(finish));
+  act(() => useAuthStore.getState().setUser(null));
+  act(() => { useAuthStore.getState().setUser(user); useAuthStore.setState({ currentWorkspaceId: workspace.id, workspaces: [workspace] }); });
+  await act(async () => finish(Response.json({ turns })));
+  assert.equal(screen.queryByText('model-b'), null);
+  assert.ok(screen.getByRole('button', { name: 'Show recent turns' }));
+});

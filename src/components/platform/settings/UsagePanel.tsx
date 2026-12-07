@@ -6,6 +6,7 @@ import { formatCurrency } from '../../../lib/utils';
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
 import { percentWidthStyle } from '../../../lib/percentBar';
+import RecentAssistantTurns from './RecentAssistantTurns';
 
 interface Meter {
   used: number;
@@ -197,6 +198,7 @@ export default function UsagePanel() {
           })}
         </ul>
       )}
+      <RecentAssistantTurns />
     </section>
   );
 }
