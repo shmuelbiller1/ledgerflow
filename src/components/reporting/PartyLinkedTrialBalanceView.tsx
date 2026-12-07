@@ -7,7 +7,7 @@ import {useLedgerCollections} from '../../hooks/useLedgerCollections';
 import {partyLinkedTrialBalance} from '../../lib/partyLinkedTrialBalance';
 import {validCustomReportPeriod} from '../../lib/reportCustomPeriod';
 import {formatCurrency} from '../../lib/utils';
-import {RelatedRecordEditButton} from '../common/RecordDetailsLauncher';
+import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';
 import ReportSchedule from './ReportSchedule';
 import { useReportText } from './useReportText';
 export default function PartyLinkedTrialBalanceView({asOfDate='',endDate='',compareEndDate=''}:{asOfDate?:string;endDate?:string;compareEndDate?:string}){

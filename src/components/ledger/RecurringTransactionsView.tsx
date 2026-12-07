@@ -84,8 +84,8 @@ export default function RecurringTransactionsView() {
     switch (status) {
       case 'active': return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
       case 'paused': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-      case 'completed': return 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20';
-      default: return 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20';
+      case 'completed': return 'text-zinc-500 dark:text-zinc-400 bg-zinc-500/10 border-zinc-500/20';
+      default: return 'text-zinc-500 dark:text-zinc-400 bg-zinc-500/10 border-zinc-500/20';
     }
   };
 
@@ -102,7 +102,7 @@ export default function RecurringTransactionsView() {
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Recurring Transactions</h1>
-            <p className="text-zinc-500 text-sm">Automate your regular invoices, bills, and journal entries</p>
+            <p className="text-zinc-500 dark:text-zinc-400 text-sm">Automate your regular invoices, bills, and journal entries</p>
           </div>
         </div>
 
@@ -118,7 +118,7 @@ export default function RecurringTransactionsView() {
             />
           </div>
           
-          <p className="text-xs text-zinc-500 max-w-[220px]">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-[220px]">
             <Plus size={12} className="inline" aria-hidden="true" /> New recurring invoice: create an invoice in Sales and choose "Recurring".
           </p>
         </div>
@@ -138,24 +138,24 @@ export default function RecurringTransactionsView() {
       {recurring.length > 0 && (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-6 bg-[var(--bg)]">
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 uppercase font-bold tracking-wider mb-1">Active Rules</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Active Rules</p>
           <p className="text-2xl font-bold text-[var(--text)]">{recurring.filter(r => r.isActive).length}</p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 uppercase font-bold tracking-wider mb-1">Monthly Volume</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Monthly Volume</p>
           <p className="text-2xl font-bold text-emerald-500">
             {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + (curr.amountCents || 0), 0))}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 uppercase font-bold tracking-wider mb-1">Next 7 Days</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Next 7 Days</p>
           <p className="text-2xl font-bold text-indigo-500">
             {recurring.filter(r => r.isActive && r.nextOccurrence && new Date(r.nextOccurrence) <= addDays(new Date(), 7)).length}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 uppercase font-bold tracking-wider mb-1">Total Automated</p>
-          <p className="text-2xl font-bold text-zinc-500">{recurring.length}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Total Automated</p>
+          <p className="text-2xl font-bold text-zinc-500 dark:text-zinc-400">{recurring.length}</p>
         </div>
       </div>
       )}
@@ -169,7 +169,7 @@ caption={"Recurring Transactions"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse"}
 headRowClassName={''}
-headerRowClassName={"bg-[var(--bg)]/50 text-xs uppercase font-bold text-zinc-500 tracking-widest border-b border-[var(--line)]"}
+headerRowClassName={"bg-[var(--bg)]/50 text-xs uppercase font-bold text-zinc-500 dark:text-zinc-400 tracking-widest border-b border-[var(--line)]"}
 bodyClassName={"divide-y divide-[var(--line)]"}
 rows={filteredRecurring}
 rowKey={rule => rule.id}
@@ -179,7 +179,7 @@ rowProps={rule => ({ "id": recordElementId('recurring', rule.id), "aria-current"
 emptyRow={<tr>
                   <td colSpan={7}>
                     {loading ? <LoadingState what="recurring schedules" /> : (
-                      <div className="px-6 py-12 text-center text-zinc-500">
+                      <div className="px-6 py-12 text-center text-zinc-500 dark:text-zinc-400">
                         <RefreshCw aria-hidden="true" size={48} className="mx-auto mb-4 opacity-10" />
                         <p className="text-sm font-medium">No schedule matches the search</p>
                         <p className="mt-2 text-xs">Try other words, or clear the search to see all {recurring.length}.</p>
@@ -189,7 +189,7 @@ emptyRow={<tr>
                 </tr>}
 columns={[
 { header: "Template Description", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-lg bg-zinc-500/10 text-zinc-500 flex items-center justify-center shrink-0">
+                      <div className="h-8 w-8 rounded-lg bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
                         {(rule.type === 'invoice' || rule.invoiceTemplate || rule.template?.tags?.includes('invoice')) ? <FileText aria-hidden="true" size={16} aria-label="Invoice" />
                           : rule.type === 'bill' ? <Receipt aria-hidden="true" size={16} aria-label="Bill" /> : <DollarSign aria-hidden="true" size={16} aria-label="Entry" />}
                       </div>
@@ -198,7 +198,7 @@ columns={[
                           validate={v => (String(v).trim() ? null : 'A schedule needs a name')}
                           onSave={v => updateEntity('recurring', rule.id, { description: String(v) }, 'Name saved')}
                           className="text-sm font-semibold text-[var(--text)]" />
-                        <p className="text-xs text-zinc-500">{rule.payee || 'Internal Transfer'}</p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{rule.payee || 'Internal Transfer'}</p>
                       </div>
                     </div>) },
 { header: "Frequency", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm text-[var(--text)]">

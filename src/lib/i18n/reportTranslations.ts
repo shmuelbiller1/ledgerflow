@@ -1,16 +1,17 @@
 /** EU-G1: the Reports screen's strings (kept apart from screenTranslations.ts to stay under the file-size limit). */
-import type { ScreenTranslationBundle } from './screenTranslations';
+import { translateFromBundle, type ScreenTranslationBundle, type SupportedUiLanguage } from './screenTranslations';
 import { MORE_REPORT_STRINGS } from './reportTranslationsMore';
+import { SHARED_REPORT_STRINGS } from './reportTranslationsShared';
 
 export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
   screenId: 'reports',
   screenNameEn: 'Reports',
   screenNameHe: 'דוחות כספיים',
   strings: [
+    // D-62: first, so these keys read exactly as before (where a key was listed twice, the first copy was used and is the one kept)
+    ...SHARED_REPORT_STRINGS,
     { key: 'title', en: 'Reports', he: 'דוחות' },
     { key: 'action.exportCsv', en: 'Export CSV', he: 'ייצוא CSV' },
-    { key: 'action.reportPack', en: 'Report pack', he: 'חבילת דוחות' },
-    { key: 'basis.accrual', en: 'Accrual', he: 'מצטבר' },
     { key: 'basis.cash', en: 'Cash', he: 'מזומן' },
     { key: 'r.report-filters', en: 'Report filters', he: 'מסנני הדוח' },
     { key: 'r.across-a-group-of-books', en: 'Across a group of books', he: 'על פני קבוצת ספרים' },
@@ -70,7 +71,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.ending', en: 'Ending:', he: 'סגירה:' },
     { key: 'r.no-transactions-recorded-in-selected-period', en: 'No transactions recorded in selected period', he: 'לא נרשמו תנועות בתקופה שנבחרה' },
     { key: 'r.general-ledger', en: 'General Ledger', he: 'ספר ראשי' },
-    { key: 'r.date-2', en: 'Date', he: 'תאריך' },
     { key: 'r.description', en: 'Description', he: 'תיאור' },
     { key: 'r.reference', en: 'Reference', he: 'אסמכתא' },
     { key: 'r.debit', en: 'Debit', he: 'חובה' },
@@ -162,7 +162,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.no-source-matches-your-search', en: 'No source matches your search', he: 'אין מקור שתואם לחיפוש' },
     { key: 'r.try-another-customer-name', en: 'Try another customer name.', he: 'נסו שם לקוח אחר.' },
     { key: 'r.inventory-turnover', en: 'Inventory turnover', he: 'מחזור מלאי' },
-    { key: 'r.how-many-times-each-items-average-stock-sold-thr', en: 'How many times each item\'s average stock sold through in the period, from the stock history the server keeps. Sold is the net of sales and returns; stock that left for another reason (a count write-off, a purchase return) is under Issued, never in Sold. The average is (opening + closing) ÷ 2 — a two-point average, not a daily one. Where nothing sold, or the average is not positive, the turnover is — rather than an invented number.', he: 'כמה פעמים נמכר המלאי הממוצע של כל פריט בתקופה, לפי היסטוריית המלאי שהשרת שומר. נמכר הוא נטו של מכירות והחזרות; מלאי שיצא מסיבה אחרת (מחיקה בספירה, החזרה לספק) מופיע תחת הוצא, לעולם לא תחת נמכר. הממוצע הוא (פתיחה + סגירה) ÷ 2 — ממוצע של שתי נקודות, לא יומי. כשלא נמכר דבר, או שהממוצע אינו חיובי, המחזור מוצג כ-— ולא כמספר מומצא.' },
     { key: 'r.period-start', en: 'Period start', he: 'תחילת התקופה' },
     { key: 'r.period-end', en: 'Period end', he: 'סוף התקופה' },
     { key: 'r.choose-a-valid-period-the-start-must-not-be-afte', en: 'Choose a valid period: the start must not be after the end.', he: 'בחרו תקופה תקינה: ההתחלה לא יכולה להיות אחרי הסוף.' },
@@ -174,7 +173,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.values-in', en: '(values in', he: '(ערכים ב-' },
     { key: 'r.stock-was-negative', en: '· stock was negative', he: '· המלאי היה שלילי' },
     { key: 'r.no-item-has-stock-or-a-stock-movement-in-this-pe', en: 'No item has stock or a stock movement in this period.', he: 'לאף פריט אין מלאי או תנועת מלאי בתקופה זו.' },
-    { key: 'r.values-are-the-stock-ledgers-own-as-in-inventory', en: 'Values are the stock ledger\'s own, as in Inventory Valuation. Days of stock is the period\'s days divided by the units turnover — about how long the average stock lasts at this period\'s pace, not a promise about the next one.', he: 'הערכים הם של כרטסת המלאי עצמה, כמו בהערכת המלאי. ימי מלאי הם מספר ימי התקופה חלקי מחזור היחידות — בערך כמה זמן מחזיק המלאי הממוצע בקצב של תקופה זו, לא הבטחה לגבי הבאה.' },
     { key: 'r.for', en: 'for', he: 'עבור' },
     { key: 'r.in-total', en: 'in total', he: 'בסך הכול' },
     { key: 'r.open-the-entries', en: ': open the entries', he: ': פתיחת הרישומים' },
@@ -296,7 +294,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.the-loaded-item-list-is-capped-so-the-stock-valu', en: 'The loaded item list is capped, so the stock value here may leave items out and is not compared with the books.', he: 'רשימת הפריטים שנטענה מוגבלת, ולכן ייתכן ששווי המלאי כאן משמיט פריטים, והוא אינו מושווה לספרים.' },
     { key: 'r.the-loaded-entries-are-capped-so-the-inventory-a', en: 'The loaded entries are capped, so the Inventory account here may be incomplete and is not compared with the stock.', he: 'הרישומים שנטענו מוגבלים, ולכן ייתכן שחשבון המלאי כאן חלקי, והוא אינו מושווה למלאי.' },
     { key: 'r.the-stock-list-and-the-inventory-account-agree', en: 'The stock list and the Inventory account agree.', he: 'רשימת המלאי וחשבון המלאי תואמים.' },
-    { key: 'r.item-s-have-negative-stock-and-are-valued-at-0', en: 'item(s) have negative stock and are valued at 0.', he: 'פריטים עם מלאי שלילי מוערכים ב-0.' },
     { key: 'r.sales-by-item-profit-margin', en: 'Sales by Item & Profit Margin', he: 'מכירות לפי פריט ושולי רווח' },
     { key: 'r.items-sold-on-issued-invoices-in-your-base-curre', en: 'Items sold on issued invoices, in your base currency, with cost of goods sold and margin.', he: 'פריטים שנמכרו בחשבוניות שהונפקו, במטבע הבסיס, עם עלות המכר והשוליים.' },
     { key: 'r.every-invoice-in-this-period-read-from-the-serve', en: 'Every invoice in this period, read from the server.', he: 'כל החשבוניות בתקופה זו, כפי שנקראו מהשרת.' },
@@ -347,11 +344,9 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.skip-to-the-end-of-the-statement-rows', en: 'Skip to the end of the statement rows', he: 'דילוג לסוף שורות הכרטסת' },
     { key: 'r.account-statement-2', en: 'Account statement', he: 'כרטסת חשבון' },
     { key: 'r.transaction-type', en: 'Transaction Type', he: 'סוג תנועה' },
-    { key: 'r.reference-2', en: 'Reference / \\#', he: 'אסמכתא / מס׳' },
     { key: 'r.amount-billed', en: 'Amount Billed', he: 'סכום שחויב' },
     { key: 'r.amount-paid', en: 'Amount Paid', he: 'סכום ששולם' },
     { key: 'r.opening-balance-brought-forward', en: 'Opening Balance Brought Forward', he: 'יתרת פתיחה שהועברה' },
-    { key: 'r.account-statement-3', en: 'Account Statement -', he: 'כרטסת חשבון -' },
     { key: 'r.tax-return', en: 'Tax return', he: 'דוח מס' },
     { key: 'r.clear-the-label-to-file-this-return', en: 'Clear the label to file this return.', he: 'נקה את התוית כדי להגיש את הדוח הזה.' },
     { key: 'r.tax-on-sales-and-purchases-for-the-period-in', en: 'Tax on sales and purchases for the period, in', he: 'מס על מכירות ורכישות לתקופה, ב-' },
@@ -384,8 +379,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.identify-the-largest-individual-expenditure-and', en: 'Identify the largest individual expenditure and revenue transactions across the ledger.', he: 'זיהוי תנועות ההוצאה וההכנסה הבודדות הגדולות ביותר בספר.' },
     { key: 'r.top-25-expenses', en: 'Top 25 Expenses', he: '25 ההוצאות הגדולות' },
     { key: 'r.top-25-revenue', en: 'Top 25 Revenue', he: '25 ההכנסות הגדולות' },
-    { key: 'r.not-every-entry-is-loaded-in-this-browser-this-l', en: 'Not every entry is loaded in this browser: this list is read from every entry on the server.', he: 'לא כל הרישומים נטענו בדפדפן זה: הרשימה נקראת מכל הרישומים בשרת.' },
-    { key: 'r.not-every-entry-is-loaded-in-this-browser-and-th', en: 'Not every entry is loaded in this browser and the server could not be asked: this list covers the loaded entries only, so larger lines may be missing.', he: 'לא כל הרישומים נטענו בדפדפן זה ולא ניתן היה לפנות לשרת: הרשימה מכסה רק את הרישומים שנטענו, ולכן ייתכן שחסרות שורות גדולות יותר.' },
     { key: 'r.no-record-matches-your-search', en: 'No record matches your search', he: 'אין רשומה שתואמת לחיפוש' },
     { key: 'r.try-another-word-or-account', en: 'Try another word or account.', he: 'נסו מילה או חשבון אחרים.' },
     { key: 'r.vendor-balance-summary', en: 'Vendor Balance Summary', he: 'יתרות ספקים' },
@@ -457,7 +450,6 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
       { key: 'r.net-cash-flow', en: 'Net Cash Flow', he: 'תזרים נטו' },
       { key: 'r.status-anomaly', en: 'Status / Anomaly', he: 'מצב / חריגה' },
       { key: 'r.choose-another-year-or-record-posted-sales-and-e', en: 'Choose another year, or record posted sales and expense entries first. The twelve months remain visible at zero so the selected period is clear.', he: 'בחרו שנה אחרת, או רשמו קודם מכירות והוצאות. שנים-עשר החודשים נשארים מוצגים באפס כדי שהתקופה שנבחרה תהיה ברורה.' },
-      { key: 'r.loaded-ledger-history-is-incomplete-or-failed-lo', en: 'Loaded ledger history is incomplete or failed. Load full history before treating the whole year as inactive; older posted entries may not be in this browser cache.', he: 'היסטוריית הספר שנטענה חלקית או שטעינתה נכשלה. טענו את ההיסטוריה המלאה לפני שתתייחסו לשנה כולה כלא פעילה; ייתכן שרישומים ישנים אינם במטמון של הדפדפן.' },
     { key: 'r.not-available', en: 'Not available', he: 'לא זמין' },
     { key: 'r.reading', en: 'Reading…', he: 'קורא…' },
     { key: 'r.stock-on-hand-at-cost-on', en: 'Stock on hand at cost on {date}, from the stock history, beside the Inventory account in the books on the same date.', he: 'המלאי לפי עלות ב-{date}, לפי היסטוריית המלאי, לצד חשבון המלאי בספרים באותו תאריך.' },
@@ -467,38 +459,9 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.total-credit-column-at', en: 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.', he: 'סך עמודת הזכות ב-{date} · כל השורות שנרשמו. העמודה מסכמת את סך הזכות ברוטו בתקופה; השורות מתקזזות לאפס כי כל רישום מאוזן.' },
     { key: 'r.aging-current-date', en: 'Current unpaid balances on {day}, across all documents. Changing the report period does not change this aging.', he: 'יתרות פתוחות מכל המסמכים נכון ל־{day}. שינוי התקופה בדוח אינו משנה את הגיול.' },
     { key: 'r.loading-aging-documents', en: 'Loading documents for this aging report…', he: 'טוען מסמכים לדוח הגיול…' },
-      { key: 'r.for-the-period-a-month-on-average', en: 'for the period ( a month on average)', he: 'לתקופה ( בממוצע לחודש)' },
       { key: 'r.national-insurance', en: '— national insurance', he: '— ביטוח לאומי' },
       { key: 'r.health-insurance', en: ', health insurance', he: ', ביטוח בריאות' },
     // Shared report column chooser and its saved export layouts.
-    { key: 'r.empty-table', en: 'Nothing to show in this table yet', he: 'אין עדיין נתונים להצגה בטבלה' },
-    { key: 'r.empty-table-help', en: 'Check the selected period, search and filters. If the books are new, save the source invoice, bill, payment or journal first; the report reads saved records and does not invent rows.', he: 'בדקו את התקופה, החיפוש והמסננים. אם הספרים חדשים, שמרו תחילה חשבונית, חשבון ספק, תשלום או פקודת יומן. הדוח מציג רק רשומות שנשמרו.' },
-    { key: 'r.scroll-region', en: 'Scrollable report table', he: 'טבלת דוח ניתנת לגלילה' },
-    { key: 'r.scroll-left', en: 'Scroll table left', he: 'גלילה שמאלה בטבלה' },
-    { key: 'r.scroll-right', en: 'Scroll table right', he: 'גלילה ימינה בטבלה' },
-    { key: 'r.columns-hidden', en: 'Columns ({count} hidden)', he: 'עמודות (מוסתרות: {count})' },
-    { key: 'r.export-displayed', en: 'Export displayed rows CSV', he: 'ייצוא השורות המוצגות ל־CSV' },
-    { key: 'r.columns-to-show', en: 'Columns to show', he: 'עמודות להצגה' },
-    { key: 'r.displayed-csv-help', en: 'CSV includes these displayed rows and columns as shown, including localized text. Use the report’s financial export for plain numeric amounts.', he: 'קובץ ה־CSV כולל את השורות והעמודות כפי שהן מוצגות, בשפת התצוגה. לקבלת סכומים כמספרים בלבד, השתמשו בייצוא הכספי של הדוח.' },
-    { key: 'r.column-number', en: 'Column {number}', he: 'עמודה {number}' },
-    { key: 'r.move-earlier', en: 'Move {name} earlier', he: 'הקדמת העמודה {name}' },
-    { key: 'r.move-later', en: 'Move {name} later', he: 'דחיית העמודה {name}' },
-    { key: 'r.export-templates', en: 'Export templates', he: 'תבניות ייצוא' },
-    { key: 'r.template-help', en: 'Named column choices for {report}, saved for you in this workspace on this device. Use a template, then export CSV. Dates, filters and report data are not stored.', he: 'העמודות שבחרתם עבור {report} נשמרות עבורכם בסביבת העבודה הזו במכשיר הזה. בחרו תבנית ואז ייצאו ל־CSV. תאריכים, מסננים ונתוני הדוח אינם נשמרים בתבנית.' },
-    { key: 'r.template-name', en: 'Template name', he: 'שם התבנית' },
-    { key: 'r.save-template', en: 'Save these columns as…', he: 'שמירת העמודות בתבנית בשם…' },
-    { key: 'r.no-templates', en: 'No saved templates yet.', he: 'עדיין אין תבניות שמורות.' },
-    { key: 'r.use-template', en: 'Use template {name}', he: 'שימוש בתבנית {name}' },
-    { key: 'r.template-use', en: 'Use', he: 'שימוש' },
-    { key: 'r.remove-template', en: 'Remove template {name}', he: 'הסרת התבנית {name}' },
-    { key: 'r.template-remove', en: 'Remove', he: 'הסרה' },
-    { key: 'r.template-changed', en: 'Columns have changed; this template cannot be applied here.', he: 'העמודות השתנו. אי אפשר להשתמש כאן בתבנית הזו.' },
-    { key: 'r.template-storage', en: 'Browser storage is unavailable. Template changes last until this screen reloads.', he: 'אחסון הדפדפן אינו זמין. השינויים בתבניות יישמרו רק עד לטעינה מחדש של המסך.' },
-    { key: 'r.template-name-length', en: 'Enter a template name of 1–80 characters.', he: 'הזינו שם תבנית באורך של 1–80 תווים.' },
-    { key: 'r.template-duplicate', en: 'That name already exists. Choose another name or remove the old template first.', he: 'השם כבר קיים. בחרו שם אחר או הסירו תחילה את התבנית הישנה.' },
-    { key: 'r.template-limit', en: 'Up to {count} templates per report. Remove one first.', he: 'אפשר לשמור עד {count} תבניות לדוח. הסירו תחילה תבנית אחת.' },
-    { key: 'r.template-saved', en: 'Saved {name}', he: 'התבנית {name} נשמרה' },
-    { key: 'r.template-used', en: 'Using {name}', he: 'התבנית {name} בשימוש' },
     { key: 'r.period-current', en: 'Current', he: 'נוכחית' },
     { key: 'r.period-previous', en: 'Previous', he: 'קודמת' },
     { key: 'r.account-type.asset', en: 'asset', he: 'נכס' },
@@ -516,3 +479,11 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     ...MORE_REPORT_STRINGS,
   ],
 };
+
+/**
+ * D-62: one report string. Only report screens import this, so the report strings (the largest translation
+ * table) come with them and not with every screen that needs a few translated words.
+ */
+export function translateReportString(key: string, language: SupportedUiLanguage, fallback?: string): string {
+  return translateFromBundle(REPORTS_TRANSLATION_BUNDLE, key, language, fallback);
+}

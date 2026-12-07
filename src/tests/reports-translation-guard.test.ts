@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { checkTranslatedScreen } from './helpers/translationGuard';
-import { translateScreenString } from '../lib/i18n/screenTranslations';
+import { translateReportString } from '../lib/i18n/reportTranslations';
 import { starredReports } from '../lib/starredReports';
 import { fill } from '../components/reporting/useReportText';
 
@@ -107,9 +107,9 @@ for (const rel of FILES) {
 }
 
 test('Reports: templates keep their values and read in Hebrew', () => {
-  assert.equal(fill(translateScreenString('reports', 'r.open-name', 'he', ''), { name: 'Ca$$h & Co' }), 'פתיחת Ca$$h & Co');
-  assert.equal(fill(translateScreenString('reports', 'r.n-days-overdue', 'en', '{n} days overdue'), { n: 12 }), '12 days overdue');
-  assert.equal(translateScreenString('reports', 'r.total-outstanding', 'he', ''), 'סך הכול פתוח');
-  assert.equal(translateScreenString('reports', 'r.bucket.d90plus', 'he', ''), 'מעל 90 ימים');
-  assert.equal(fill(translateScreenString('reports', 'r.label-rollup-row', 'he', ''), { name: 'A', own: '1', children: '2', total: '3' }), 'A: עצמי 1, תת-ערכים 2, סך הכול 3');
+  assert.equal(fill(translateReportString('r.open-name', 'he', ''), { name: 'Ca$$h & Co' }), 'פתיחת Ca$$h & Co');
+  assert.equal(fill(translateReportString('r.n-days-overdue', 'en', '{n} days overdue'), { n: 12 }), '12 days overdue');
+  assert.equal(translateReportString('r.total-outstanding', 'he', ''), 'סך הכול פתוח');
+  assert.equal(translateReportString('r.bucket.d90plus', 'he', ''), 'מעל 90 ימים');
+  assert.equal(fill(translateReportString('r.label-rollup-row', 'he', ''), { name: 'A', own: '1', children: '2', total: '3' }), 'A: עצמי 1, תת-ערכים 2, סך הכול 3');
 });

@@ -17,7 +17,7 @@ import {
 } from '../../lib/tax/usExemptionCertificates';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import { RelatedRecordEditButton } from '../common/RecordDetailsLauncher';
+import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 import CertificateReminderDrafts from './CertificateReminderDrafts';
 import type { Customer } from '../../types';
 import { useReportText } from './useReportText';
