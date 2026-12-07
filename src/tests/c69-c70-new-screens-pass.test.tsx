@@ -12,34 +12,32 @@
  */
 import './helpers/dom';
 // test runner + DOM assertions next; every suite starts this way but the rest below is ours.
+import fs from 'node:fs';
 import test, { afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ListSavedFiltersMenu from '../components/ui/ListSavedFiltersMenu';
 import RuleOutcomeViewerReportView from '../components/reporting/RuleOutcomeViewerReportView';
 import IlAllocationNumbersReportView from '../components/reporting/IlAllocationNumbersReportView';
 import { applyUiLanguage } from '../lib/i18n/uiLanguage';
+import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { useAuthStore } from '../stores/useAuthStore';
-import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { assertScreenContract } from './helpers/accessibility';
 
 afterEach(() => {
+  useUIStore.setState({ language: 'en' });
   cleanup();
   mock.restoreAll();
-  useUIStore.setState({ language: 'en' });
 });
 
 /** The signed-in workspace flipped to guest with per-test overrides — one home for both seeds. */
 function seedGuestWorkspace(overrides: { currency?: string; taxProfiles?: unknown }): void {
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{ ...ws, ...overrides }] as unknown as ReturnType<typeof useAuthStore.getState>['workspaces'],
-  });
+  const base = useAuthStore.getState().getCurrentWorkspace()!;
+  const workspaces = [{ ...base, ...overrides }] as unknown as ReturnType<typeof useAuthStore.getState>['workspaces'];
+  useAuthStore.setState({ isGuest: true, workspaces });
 }
 
 test('C-69: the saved-filters menu speaks Hebrew and the page lays out right-to-left', () => {
@@ -94,17 +92,17 @@ test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard 
     invoices: [{
       id: 'inv-il-c70',
       invoiceNumber: 'INV-IL-C70',
-      customerId: 'c1',
+      customerId: 'cust-haifa',
       customerName: 'Haifa Client',
       status: 'sent',
       date: '2026-05-12',
       dueDate: '2026-06-12',
+      taxTreatment: 'standard',
+      metadata: { taxPlace: { country: 'IL', city: 'Haifa' } },
       currency: 'ILS',
       taxVersion: 2,
       taxAmountCents: 1_620,
       amountCents: 11_620,
-      taxTreatment: 'standard',
-      metadata: { taxPlace: { country: 'IL', city: 'Haifa' } },
       items: [],
     }] as unknown as ReturnType<typeof useLedgerStore.getState>['invoices'],
     bills: [],
