@@ -43,6 +43,7 @@ import { toast } from 'sonner';
 import { attachFiles, attachSummary } from '../../services/attachmentActions';
 import { ensureBillDimensionNodes } from '../../lib/dimensionNodeActions';
 import OpeningDocumentsDialog from '../common/OpeningDocumentsDialog';
+import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxModal';
 import { deleteWithUndo } from '../../lib/undoableDelete';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
@@ -504,6 +505,7 @@ export default function Purchases() {
             {purchasesText('action.paymentRun', 'Payment run')}
           </button>
         )}
+        {activeSubTab === 'bills' && canEditContacts && <ReceiptEmailInboxLauncher />}
         {activeSubTab === 'bills' && canEditContacts && (
           <button
             type="button"

@@ -1,0 +1,409 @@
+/**
+ * E-50: Receipt e-mail inbox parser: PDF/image attachments to draft bills (staging).
+ *
+ * Hand-checked worked figures across EN + HE and USD (2 dec), ILS (2 dec), JPY (0 dec), KWD (3 dec):
+ *   1. USD (2 dec): multipart .eml from "CloudHost Inc <billing@cloudhost.example>" with valid %PDF-1.4
+ *      receipt ("Receipt #INV-8821", "Sales Tax: $13.50", "Total: $148.50") + malicious evil.html (<script>).
+ *      -> Stages 1 PDF (14,850c gross, 1,350c tax, 13,500c net split), skips evil.html.
+ *      -> Draft bill posts 0 GL entries; approving posts Dr Expense +13,500c, Dr Tax +1,350c, Cr A/P -14,850c.
+ *   2. Hebrew / ILS (2 dec): RFC-2047 UTF-8 encoded Subject ("חשבונית מס קבלה מס' 4419") + quoted-printable
+ *      body ("מע\"מ: ₪90.00", "סה\"כ לתשלום: ₪590.00") + valid PNG attachment.
+ *      -> currency: 'ILS', amountCents: 59,000, taxAmountCents: 9,000, splits[0].amountCents: 50,000, number: '4419'.
+ *   3. JPY (0 dec): "Total: ¥15,800", "Tax: ¥1,436" + JPEG attachment -> amountCents: 15,800, taxAmountCents: 1,436,
+ *      net split: 14,364; approving posts Dr Expense +14,364, Dr Tax +1,436, Cr A/P -15,800.
+ *   4. KWD (3 dec): "Total: KWD 42.375", "Tax: KWD 2.018" + WebP attachment -> amountCents: 42,375 fils,
+ *      taxAmountCents: 2,018 fils, net split: 40,357 fils; approving posts Cr A/P -42,375.
+ */
+import './helpers/dom';
+import assert from 'node:assert/strict';
+
+process.env.SYSTEM_SALT ||= 'e50-test-salt-0123456789abcdef';
+
+import { afterEach, describe, it } from 'node:test';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
+import { billCreateCommand, billUpdateCommand } from '../server/commands/documents';
+import { buildEmailStagedDraftBill, parseReceiptEmail } from '../lib/receiptEmailParser';
+import ReceiptEmailInboxModal from '../components/purchases/ReceiptEmailInboxModal';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { getSupabase } from '../lib/db/client';
+import type { ChartAccount, Transaction, Vendor } from '../types';
+
+const VALID_PNG_B64 = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+]).toString('base64');
+
+const VALID_JPEG_B64 = Buffer.from([
+  0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9,
+]).toString('base64');
+
+const VALID_WEBP_B64 = Buffer.concat([
+  Buffer.from('RIFF', 'ascii'),
+  Buffer.from([0x14, 0x00, 0x00, 0x00]),
+  Buffer.from('WEBP', 'ascii'),
+  Buffer.from('VP8 ', 'ascii'),
+  Buffer.from([0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+]).toString('base64');
+
+function makePdfBase64(textLiteral: string): string {
+  const pdf = `%PDF-1.4\n1 0 obj << /Type /Page >> endobj\nstream\nBT (${textLiteral}) Tj ET\nendstream\n%%EOF\n`;
+  return Buffer.from(pdf, 'utf8').toString('base64');
+}
+
+function seedApBooks(db: MemoryDb, ws: string, currency: string) {
+  Object.assign(db, { tablesExist: async () => true });
+  seedWorkspace(db, ws, { currency, defaultCurrency: currency });
+  const accounts: Array<Partial<ChartAccount> & { id: string; name: string; type: ChartAccount['type']; code: string }> = [
+    { id: `${ws}_cash`, name: 'Cash & Cash Equivalents', type: 'asset', category: 'Cash & Cash Equivalents', code: '1000' },
+    { id: `${ws}_ap`, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+    { id: `${ws}_exp`, name: 'Operating Expense', type: 'expense', category: 'Expense', code: '6000' },
+    { id: `${ws}_tax`, name: 'Input Tax Paid', type: 'asset', category: 'Taxes', code: '1300' },
+  ];
+  for (const acc of accounts) {
+    db.seed(`chartAccounts/${acc.id}`, { workspaceId: ws, uid: owner.uid, balanceCents: 0, ...acc });
+  }
+  db.seed(`vendors/${ws}_v1`, { id: `${ws}_v1`, workspaceId: ws, uid: owner.uid, name: 'CloudHost Inc', email: 'billing@cloudhost.example' });
+}
+
+function accountBalance(txs: Transaction[], accountId: string): number {
+  let sum = 0;
+  for (const tx of txs) {
+    if (tx.status === 'void' || tx.status === 'draft') continue;
+    for (const line of tx.lines || []) {
+      if (line.accountId === accountId) sum += line.amountCents;
+    }
+  }
+  return sum;
+}
+
+describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, JPY, KWD)', () => {
+  afterEach(async () => {
+    cleanup();
+    getSupabase().realtime.disconnect();
+    await getSupabase().auth.dispose();
+  });
+
+  it('parses multipart .eml PDF receipt ($148.50 incl. $13.50 tax), skips unsafe HTML attachment, and posts zero GL while draft', async () => {
+    const ws = 'ws-e50-usd';
+    const db = new MemoryDb();
+    seedApBooks(db, ws, 'USD');
+    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+      runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
+
+    const pdfB64 = makePdfBase64('CloudHost Inc - Receipt #INV-8821 - Sales Tax: $13.50 - Total: $148.50');
+    const evilHtmlB64 = Buffer.from('<!doctype html><script>alert(1)</script>', 'utf8').toString('base64');
+
+    const rawEml = [
+      'From: "CloudHost Inc" <billing@cloudhost.example>',
+      'To: receipts@books.example',
+      'Subject: Your November CloudHost receipt',
+      'Date: Thu, 12 Nov 2026 14:22:00 +0000',
+      'Message-ID: <msg-8821@cloudhost.example>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="BOUND-E50"',
+      '',
+      '--BOUND-E50',
+      'Content-Type: text/plain; charset="utf-8"',
+      '',
+      'Thank you for your business. Attached is your PDF receipt.',
+      '--BOUND-E50',
+      'Content-Type: application/pdf; name="receipt-8821.pdf"',
+      'Content-Disposition: attachment; filename="receipt-8821.pdf"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      pdfB64,
+      '--BOUND-E50',
+      'Content-Type: text/html; name="evil.html"',
+      'Content-Disposition: attachment; filename="evil.html"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      evilHtmlB64,
+      '--BOUND-E50--',
+    ].join('\r\n');
+
+    const vendors: Vendor[] = [{
+      id: `${ws}_v1`,
+      uid: owner.uid,
+      workspaceId: ws,
+      name: 'CloudHost Inc',
+      email: 'billing@cloudhost.example',
+    } as Vendor];
+
+    const parsed = parseReceiptEmail(rawEml, { vendors, defaultCurrency: 'USD' });
+    assert.equal(parsed.fromName, 'CloudHost Inc');
+    assert.equal(parsed.fromEmail, 'billing@cloudhost.example');
+    assert.equal(parsed.sentDate, '2026-11-12');
+    assert.equal(parsed.attachments.length, 1);
+    assert.equal(parsed.skippedAttachments.length, 1);
+    assert.equal(parsed.skippedAttachments[0].filename, 'evil.html');
+
+    const item = parsed.attachments[0];
+    assert.equal(item.filename, 'receipt-8821.pdf');
+    assert.equal(item.mimeType, 'application/pdf');
+    assert.equal(item.matchedVendorId, `${ws}_v1`);
+    assert.equal(item.currency, 'USD');
+    assert.equal(item.amountCents, 14_850);
+    assert.equal(item.taxAmountCents, 1_350);
+    assert.equal(item.documentNumber, 'INV-8821');
+
+    // Save attachment via real document.save command (storedFileCheck verifies %PDF- signature)
+    const docRes = await run(documentSaveCommand, {
+      name: item.filename,
+      fileUrl: item.dataUrl,
+      mimeType: item.mimeType,
+      sizeBytes: item.sizeBytes,
+      tags: ['Receipt', 'Email Inbox'],
+      source: 'email-inbox',
+      ...(item.ocrText ? { ocrText: item.ocrText } : {}),
+    });
+    assert.equal(docRes.ok, true);
+    if (!docRes.ok) return;
+
+    const draftBill = buildEmailStagedDraftBill({
+      vendorId: `${ws}_v1`,
+      vendorName: 'CloudHost Inc',
+      amountCents: item.amountCents,
+      taxAmountCents: item.taxAmountCents,
+      currency: item.currency,
+      date: parsed.sentDate || '2026-11-12',
+      documentNumber: item.documentNumber,
+      receiptDocId: docRes.data.id,
+      emailFrom: parsed.fromEmail,
+      emailSubject: parsed.subject,
+      emailMessageId: parsed.messageId,
+    });
+    assert.equal(draftBill.status, 'draft');
+    assert.equal(draftBill.amountCents, 14_850);
+    assert.equal(draftBill.taxAmountCents, 1_350);
+    assert.equal(draftBill.splits[0].amountCents, 13_500);
+
+    const createRes = await run(billCreateCommand, { bill: { ...draftBill, id: `${ws}_b1` } });
+    assert.equal(createRes.ok, true);
+    assert.equal(db.entries('transactions').length, 0, 'staged draft bill posts zero GL entries');
+
+    // Approving the staged draft bill posts exact expense + input tax + A/P
+    const approveRes = await run(billUpdateCommand, { id: `${ws}_b1`, data: { status: 'unpaid' } });
+    assert.equal(approveRes.ok, true);
+    const txs = db.entries('transactions').map(e => e.data as unknown as Transaction);
+    assert.equal(accountBalance(txs, `${ws}_exp`), 13_500);
+    assert.equal(accountBalance(txs, `${ws}_tax`), 1_350);
+    assert.equal(accountBalance(txs, `${ws}_ap`), -14_850);
+  });
+
+  it('parses Hebrew RFC-2047 + quoted-printable ILS receipt (₪590.00 incl. ₪90.00 מע"מ) and JPY (0-dec) / KWD (3-dec) minor units', async () => {
+    // 1. Hebrew ILS
+    const heSubject = `=?UTF-8?B?${Buffer.from("חשבונית מס קבלה מס' 4419", 'utf8').toString('base64')}?=`;
+    const heFrom = `=?UTF-8?B?${Buffer.from('בזק עסקים בע"מ', 'utf8').toString('base64')}?= <invoices@bezeq-biz.co.il>`;
+    const heBodyBytes = Buffer.from('שלום רב,\nמצורפת חשבונית מס קבלה מס\' 4419\nמע"מ: ₪90.00\nסה"כ לתשלום: ₪590.00\n', 'utf8');
+    const qpBody = [...heBodyBytes].map(b => (b === 0x0a ? '\r\n' : `=${b.toString(16).toUpperCase().padStart(2, '0')}`)).join('');
+
+    const heEml = [
+      `From: ${heFrom}`,
+      `Subject: ${heSubject}`,
+      'Date: 2026-11-14',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="BOUND-HE"',
+      '',
+      '--BOUND-HE',
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: quoted-printable',
+      '',
+      qpBody,
+      '--BOUND-HE',
+      'Content-Type: image/png; name="kabala-4419.png"',
+      'Content-Disposition: attachment; filename="kabala-4419.png"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      VALID_PNG_B64,
+      '--BOUND-HE--',
+    ].join('\r\n');
+
+    const heParsed = parseReceiptEmail(heEml, { vendors: [], defaultCurrency: 'USD' });
+    assert.equal(heParsed.fromName, 'בזק עסקים בע"מ');
+    assert.equal(heParsed.attachments.length, 1);
+    const heAtt = heParsed.attachments[0];
+    assert.equal(heAtt.currency, 'ILS');
+    assert.equal(heAtt.amountCents, 59_000);
+    assert.equal(heAtt.taxAmountCents, 9_000);
+    assert.equal(heAtt.documentNumber, '4419');
+
+    const heBill = buildEmailStagedDraftBill({
+      vendorId: 'v-he',
+      vendorName: heParsed.fromName,
+      amountCents: heAtt.amountCents,
+      taxAmountCents: heAtt.taxAmountCents,
+      currency: heAtt.currency,
+      date: heParsed.sentDate || '2026-11-14',
+      documentNumber: heAtt.documentNumber,
+      receiptDocId: 'doc-he',
+    });
+    assert.equal(heBill.splits[0].amountCents, 50_000);
+
+    // 2. JPY (0 decimals: ¥15,800 incl. ¥1,436 tax -> net ¥14,364)
+    const jpyEml = [
+      'From: Tokyo Rail Co <receipts@tokyorail.jp>',
+      'Subject: Receipt #JR-901',
+      'Date: 2026-11-15',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="B-JPY"',
+      '',
+      '--B-JPY',
+      'Content-Type: text/plain; charset="utf-8"',
+      '',
+      'Tax: ¥1,436\nTotal: ¥15,800',
+      '--B-JPY',
+      'Content-Type: image/jpeg; name="jr-901.jpg"',
+      'Content-Disposition: attachment; filename="jr-901.jpg"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      VALID_JPEG_B64,
+      '--B-JPY--',
+    ].join('\r\n');
+
+    const jpyParsed = parseReceiptEmail(jpyEml, { vendors: [], defaultCurrency: 'JPY' });
+    assert.equal(jpyParsed.attachments[0].currency, 'JPY');
+    assert.equal(jpyParsed.attachments[0].amountCents, 15_800);
+    assert.equal(jpyParsed.attachments[0].taxAmountCents, 1_436);
+
+    const wsJpy = 'ws-e50-jpy';
+    const dbJpy = new MemoryDb();
+    seedApBooks(dbJpy, wsJpy, 'JPY');
+    const runJpy = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+      runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsJpy, input }, runnerDependencies(dbJpy));
+    const jpyDraft = buildEmailStagedDraftBill({
+      vendorId: `${wsJpy}_v1`,
+      vendorName: 'Tokyo Rail Co',
+      amountCents: 15_800,
+      taxAmountCents: 1_436,
+      currency: 'JPY',
+      date: '2026-11-15',
+      receiptDocId: 'doc-jpy',
+    });
+    await runJpy(billCreateCommand, { bill: { ...jpyDraft, id: `${wsJpy}_b1`, status: 'unpaid' } });
+    const jpyTxs = dbJpy.entries('transactions').map(e => e.data as unknown as Transaction);
+    assert.equal(accountBalance(jpyTxs, `${wsJpy}_exp`), 14_364);
+    assert.equal(accountBalance(jpyTxs, `${wsJpy}_tax`), 1_436);
+    assert.equal(accountBalance(jpyTxs, `${wsJpy}_ap`), -15_800);
+
+    // 3. KWD (3 decimals: KWD 42.375 incl. KWD 2.018 tax -> net 40,357 fils)
+    const kwdEml = [
+      'From: Gulf Telecom <billing@gulftel.kw>',
+      'Subject: Invoice #KW-302',
+      'Date: 2026-11-16',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="B-KWD"',
+      '',
+      '--B-KWD',
+      'Content-Type: text/plain; charset="utf-8"',
+      '',
+      'Tax: KWD 2.018\nTotal: KWD 42.375',
+      '--B-KWD',
+      'Content-Type: image/webp; name="kw-302.webp"',
+      'Content-Disposition: attachment; filename="kw-302.webp"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      VALID_WEBP_B64,
+      '--B-KWD--',
+    ].join('\r\n');
+
+    const kwdParsed = parseReceiptEmail(kwdEml, { vendors: [], defaultCurrency: 'KWD' });
+    assert.equal(kwdParsed.attachments[0].currency, 'KWD');
+    assert.equal(kwdParsed.attachments[0].amountCents, 42_375);
+    assert.equal(kwdParsed.attachments[0].taxAmountCents, 2_018);
+
+    const wsKwd = 'ws-e50-kwd';
+    const dbKwd = new MemoryDb();
+    seedApBooks(dbKwd, wsKwd, 'KWD');
+    const runKwd = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+      runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsKwd, input }, runnerDependencies(dbKwd));
+    const kwdDraft = buildEmailStagedDraftBill({
+      vendorId: `${wsKwd}_v1`,
+      vendorName: 'Gulf Telecom',
+      amountCents: 42_375,
+      taxAmountCents: 2_018,
+      currency: 'KWD',
+      date: '2026-11-16',
+      receiptDocId: 'doc-kwd',
+    });
+    await runKwd(billCreateCommand, { bill: { ...kwdDraft, id: `${wsKwd}_b1`, status: 'unpaid' } });
+    const kwdTxs = dbKwd.entries('transactions').map(e => e.data as unknown as Transaction);
+    assert.equal(accountBalance(kwdTxs, `${wsKwd}_exp`), 40_357);
+    assert.equal(accountBalance(kwdTxs, `${wsKwd}_tax`), 2_018);
+    assert.equal(accountBalance(kwdTxs, `${wsKwd}_ap`), -42_375);
+  });
+
+  it('stages attachments in ReceiptEmailInboxModal and saves through document.save -> bill.create (draft) -> document.save link', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('vendors', 'bills');
+    useLedgerStore.setState({
+      vendors: [{ id: 'v-cloud', name: 'CloudHost Inc', email: 'billing@cloudhost.example' } as Vendor],
+      bills: [],
+    });
+
+    const writes: Array<{ command: string; input: Record<string, unknown> }> = [];
+    let docCounter = 0;
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const command = String(url).split('/').at(-1) ?? '';
+      if (!['document.save', 'bill.create'].includes(command)) {
+        return Response.json({ status: 'success', data: {} });
+      }
+      const body = JSON.parse(String(init?.body || '{}')) as { workspaceId: string; input: Record<string, unknown> };
+      if (command === 'document.save') {
+        assert.equal(documentSaveInput.safeParse(body.input).success, true, 'document.save schema passes');
+      }
+      writes.push({ command, input: body.input });
+      if (command === 'document.save') {
+        const id = typeof body.input.id === 'string' ? body.input.id : `doc-saved-${++docCounter}`;
+        return Response.json({ status: 'success', data: { id, created: !body.input.id } });
+      }
+      return Response.json({ status: 'success', data: { transactions: [] } });
+    }) as typeof fetch;
+
+    const rawEml = [
+      'From: CloudHost Inc <billing@cloudhost.example>',
+      'Subject: Receipt #CH-55',
+      'Date: 2026-11-20',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="UI-BOUND"',
+      '',
+      '--UI-BOUND',
+      'Content-Type: text/plain; charset="utf-8"',
+      '',
+      'Total: $75.00',
+      '--UI-BOUND',
+      'Content-Type: image/png; name="ch-55.png"',
+      'Content-Disposition: attachment; filename="ch-55.png"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      VALID_PNG_B64,
+      '--UI-BOUND--',
+    ].join('\r\n');
+
+    let closed = 0;
+    render(<ReceiptEmailInboxModal isOpen onClose={() => { closed++; }} />);
+
+    fireEvent.change(screen.getByLabelText(/Paste raw e-mail \(\.eml\)/i), { target: { value: rawEml } });
+    fireEvent.click(screen.getByRole('button', { name: /Parse e-mail/i }));
+
+    assert.ok(screen.getByText('ch-55.png'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Stage 1 draft bill/i }));
+    });
+
+    await waitFor(() => assert.equal(closed, 1));
+    assert.deepEqual(writes.map(w => w.command), ['document.save', 'bill.create', 'document.save']);
+    const savedBill = writes[1].input.bill as Record<string, unknown>;
+    assert.equal(savedBill.status, 'draft');
+    assert.equal(savedBill.vendorId, 'v-cloud');
+    assert.equal(savedBill.amountCents, 7_500);
+    assert.equal((savedBill.metadata as Record<string, unknown>).receiptDocId, 'doc-saved-1');
+    assert.equal(writes[2].input.id, 'doc-saved-1');
+    assert.equal(writes[2].input.linkedCollection, 'bills');
+  });
+});
