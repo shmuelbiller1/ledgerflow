@@ -15,5 +15,17 @@
   "dark:Reconcile": 0,
   "dark:BalanceSheet": 0,
   "dark:TrialBalance": 0,
-  "dark:Taxes": 0
+  "dark:Taxes": 0,
+  "dark:Inbox": 0,
+  "dark:Estimates": 0,
+  "dark:Payments": 0,
+  "dark:PurchaseOrders": 0,
+  "dark:GeneralLedger": 0,
+  "dark:Register": 0,
+  "dark:Inventory": 0,
+  "dark:FixedAssets": 0,
+  "dark:Projects": 0,
+  "dark:Budgets": 0,
+  "dark:Tasks": 0,
+  "dark:Help": 0
 }

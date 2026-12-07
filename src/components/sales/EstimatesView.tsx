@@ -42,10 +42,10 @@ const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; 
   { id: 'done', label: 'Invoiced or closed', stages: ['invoiced', 'declined', 'expired'] },
 ];
 const STAGE_STYLE: Record<OrderStage, string> = {
-  quote: 'bg-amber-500/10 text-amber-600',
+  quote: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   order: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
   'partly invoiced': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  invoiced: 'bg-emerald-500/10 text-emerald-600',
+  invoiced: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   declined: 'bg-slate-500/10 text-[var(--muted)]',
   expired: 'bg-slate-500/10 text-[var(--muted)]' };
 
@@ -259,7 +259,7 @@ export default function EstimatesView() {
 
         <button
           onClick={() => setIsCreating(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" />
           New Estimate
@@ -344,7 +344,7 @@ export default function EstimatesView() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
+              className="px-4 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg"
             >
               Save Estimate
             </button>
@@ -467,7 +467,7 @@ columns={[
                       )}
                       {canWrite && isOrder(est) && progress.leftCents > 0 && stage !== 'declined' && (
                         <button type="button" onClick={() => setInvoicing(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors ms-1"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1"
                           aria-label={`Invoice order ${est.number || ''}`.trim()}>
                           <span>Invoice</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
@@ -477,7 +477,7 @@ columns={[
                         <button
                           type="button"
                           onClick={() => handleConvertToInvoice(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors ms-1"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1"
                         >
                           <span>Convert</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />

@@ -330,7 +330,7 @@ export default function HelpGuideView() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--faint)]">{section.category}</span>
+                    <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--muted)]">{section.category}</span>
                     <ChevronRight aria-hidden="true" size={14} className={isSelected ? "text-[var(--brass)]" : "text-transparent"} />
                   </div>
                   <h2 className="text-sm font-bold truncate mt-0.5">{section.title}</h2>
@@ -364,7 +364,7 @@ export default function HelpGuideView() {
             </p>
 
             <div className="space-y-4">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--faint)]">Step-by-Step Instructions</h3>
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--muted)]">Step-by-Step Instructions</h3>
               <div className="space-y-3">
                 {selectedSection.steps.map((step, idx) => (
                   <div key={step} className="flex items-start gap-3 p-3.5 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
