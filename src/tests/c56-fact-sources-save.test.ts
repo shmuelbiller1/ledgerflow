@@ -64,8 +64,8 @@ describe('C-56: saving through the server (database)', { skip: !process.env.LF_T
   let server: Server;
   let base = '';
   let db: import('../server/db/pgFirestore').Firestore;
-  const put = async (uid: string, body: unknown) => {
-    const res = await fetch(`${base}/api/v1/workspaces/${ws}/facts`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-test-uid': uid }, body: JSON.stringify(body) });
+  const put = async (uid: string, body: unknown, key?: string) => {
+    const res = await fetch(`${base}/api/v1/workspaces/${ws}/facts`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-test-uid': uid, ...(key ? { 'Idempotency-Key': key } : {}) }, body: JSON.stringify(body) });
     return { status: res.status, body: await res.json() as Record<string, unknown> };
   };
   const stored = async () => (await db.collection('workspaces').doc(ws).get()).data()?.factSources as FactSources | undefined;
@@ -112,5 +112,20 @@ describe('C-56: saving through the server (database)', { skip: !process.env.LF_T
 
     const audit = await db.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id = $1 and data->>'action' = 'FACT_SOURCES_SET'`, [ws]);
     assert.equal(audit.rows[0].n, 2);
+  });
+
+  test('one transaction: a retried save is a replay, with the facts and one audit line written once', async () => {
+    const count = async () => (await db.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id = $1 and data->>'action' = 'FACT_SOURCES_SET'`, [ws])).rows[0].n as number;
+    const before = await count();
+    const key = `c56-retry-${crypto.randomBytes(6).toString('hex')}`;
+    const body = { facts: { books: [{ attribute: 'state', value: 'FL' }] } };
+    const first = await put('owner-1', body, key);
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const again = await put('owner-1', body, key);
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    assert.equal(await count(), before + 1, 'the retry wrote no second audit line');
+    assert.deepEqual((await stored())?.books, [{ attribute: 'state', value: 'FL' }]);
+    assert.equal((await put('owner-1', { facts: { books: [{ attribute: 'state', value: 'TX' }] } }, key)).status, 409, 'the same key for a different save is refused');
+    assert.deepEqual((await stored())?.books, [{ attribute: 'state', value: 'FL' }]);
   });
 });
