@@ -4,8 +4,9 @@ import remarkGfm from 'remark-gfm';
 import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles } from 'lucide-react';
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
 import { useAssistantText, type AssistantString } from './assistantText';
+import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[] }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -74,7 +75,8 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
-        {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}</div>
+        {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
+        {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
         <button type="button" onClick={() => void copy()} aria-label={t('Copy this answer')} title={t('Copy this answer')}

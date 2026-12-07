@@ -67,6 +67,7 @@ const hebrew = {
   'Copy this answer': 'העתקת התשובה',
   'Copied': 'הועתק',
   'Open {page} in a new tab': 'פתיחת {page} בכרטיסייה חדשה',
+  'Open {record} in a new tab': 'פתיחת {record} בכרטיסייה חדשה',
   'Answer, scrolls': 'תשובה, ניתנת לגלילה',
   'From your books': 'מהספרים שלכם',
   'Calculated from your records, no AI. The figures are exact.': 'חושב מהרשומות שלכם, בלי AI. המספרים מדויקים.',

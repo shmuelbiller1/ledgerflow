@@ -117,18 +117,21 @@ export interface AssistantTurnInput {
   discover?: (tool: string, result: unknown) => FunctionDeclaration[];
   /** Read results cached per workspace, sandbox and inputs; dropped when the books change (SBX-2 Part 4) */
   cache?: ToolCache;
+  /** Sees every tool result the turn uses, fresh or from the cache (FLO-11: record links). */
+  onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
   now?: () => number;
 }
 
 /** Runs one tool through the turn's cache when there is one; `hit` says the result came from the cache. */
-export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' | 'cache'>, name: string, args: Record<string, unknown>): Promise<{ value: unknown; hit: boolean }> {
-  if (!input.cache) return { value: await input.callTool(name, args), hit: false };
-  return input.cache.read(name, args, async () => {
+export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' | 'cache' | 'onToolResult'>, name: string, args: Record<string, unknown>): Promise<{ value: unknown; hit: boolean }> {
+  const result = !input.cache ? { value: await input.callTool(name, args), hit: false } : await input.cache.read(name, args, async () => {
     const value = await input.callTool(name, args);
     // an error result is never kept: the next read tries again
     return { value, cache: !(value && typeof value === 'object' && 'error' in (value as object)) };
   });
+  input.onToolResult?.(name, result.value);
+  return result;
 }
 
 /** Sent when the turn is out of steps: answer from what the tools returned, without more calls. */
