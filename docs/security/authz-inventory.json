@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "2b9d454e2249138ec4dc3d39c2177d7f45595ced",
+  "sourceRevision": "8ea395c392b404f2383d6d44841380c9e888cb8b",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9875,6 +9875,7 @@
         "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/serial-lot-lookup-view.test.tsx",
         "src/tests/setup-wizard-journey.test.tsx",
         "src/tests/sidebar-balances.test.tsx",
@@ -16103,7 +16104,8 @@
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
-        "src/tests/security-s8-s38-s39-isolation.test.ts"
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -16314,6 +16316,7 @@
         "src/tests/s5-1133-headerless-retry.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/stage6-footprint-optimization.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17108,6 +17111,7 @@
         "src/tests/estimate-chart-account-commands.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
       ],
@@ -22416,7 +22420,8 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/project-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
-        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts"
+        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28414,7 +28419,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28444,7 +28450,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28469,7 +28476,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28496,7 +28504,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28525,7 +28534,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39306,7 +39316,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39336,7 +39347,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39366,7 +39378,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39394,7 +39407,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39424,7 +39438,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39453,7 +39468,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39482,7 +39498,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39511,7 +39528,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39539,7 +39557,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39569,7 +39588,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39599,7 +39619,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39629,7 +39650,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39659,7 +39681,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39689,7 +39712,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39720,7 +39744,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39750,7 +39775,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39780,7 +39806,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39810,7 +39837,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39840,7 +39868,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39869,7 +39898,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39898,7 +39928,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39928,7 +39959,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -39958,7 +39990,8 @@
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45051,6 +45084,7 @@
         "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/serial-lot-lookup-view.test.tsx",
         "src/tests/setup-wizard-journey.test.tsx",
         "src/tests/sidebar-balances.test.tsx",
