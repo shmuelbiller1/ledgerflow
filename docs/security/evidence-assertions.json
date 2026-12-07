@@ -1,6 +1,7 @@
 {
   "note": "DEF-160: checks per security evidence test; may only go up. node scripts/evidence-assertions.mjs",
   "files": {
+    "e2e/cross-engine-security.spec.ts": 32,
     "scripts/ci-build-inputs.test.mjs": 11,
     "scripts/kev-check.test.mjs": 18,
     "src/tests/account-report-csv-book-currency.test.tsx": 17,
@@ -58,7 +59,7 @@
     "src/tests/sec-scan-1-and-api-hardening.test.ts": 83,
     "src/tests/sec9b-stored-file-check.test.ts": 21,
     "src/tests/security-audit.test.ts": 24,
-    "src/tests/security-browser-client.test.ts": 9,
+    "src/tests/security-browser-client.test.ts": 13,
     "src/tests/security-client-error-reporting.test.ts": 9,
     "src/tests/security-csv-formula-injection.test.ts": 16,
     "src/tests/security-preflight-scripts.test.ts": 29,

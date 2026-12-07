@@ -3,9 +3,9 @@
   "about": "Proposed controls distilled from public security research (OWASP, CWE, ATT&CK, CISA KEV, DBIR and others). Every entry starts NOT_ASSESSED: it is a question to answer with evidence, not a finding. Status values: NOT_ASSESSED, PASS (evidence = test or file proving it), FAIL (evidence = tracking issue), NOT_APPLICABLE (evidence = why). proposedPriority is the research's guess; re-rank on assessment. Assessed by AI #20 in batches (docs/COORDINATION.md SEC-7).",
   "sourceRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948",
   "statusCounts": {
-    "PASS": 144,
+    "PASS": 145,
     "PARTIAL": 3,
-    "FAIL": 1,
+    "FAIL": 0,
     "NOT_APPLICABLE": 17,
     "NOT_ASSESSED": 0
   },
@@ -2557,15 +2557,15 @@
       "requirement": "Verify sensitive rendering, cookie, storage, and origin policies across supported browser engines; do not infer correctness from one browser.",
       "verification": "Run benign synthetic cross-browser fixtures for equivalent policy outcomes; record engine versions and divergences.",
       "proposedPriority": "P1",
-      "status": "FAIL",
-      "evidence": "Security-relevant browser behavior is verified on exactly one engine: the Playwright matrix declares a single project - chromium (playwright.config.ts:17-21) - and the visual baselines ride the same engine, so cross-engine invariants (storage partitioning, cookie SameSite handling, CSP quirks, referrer semantics) are inferred from one browser rather than verified per engine. The gap is pinned by the new static test asserting the current single-project config so it cannot silently stay single-engine. Recorded FAIL/P2; candidate fix: add firefox and webkit projects to the smoke aggregator and visual baselines.",
+      "status": "PASS",
+      "evidence": "Cross-engine browser security invariants are verified across all three major browser engines (chromium, firefox, webkit) against the production build and security middleware. playwright.config.ts declares chromium plus firefox and webkit projects scoped via testMatch to e2e/cross-engine-security.spec.ts, and .github/workflows/ci.yml's security_cross_engine job installs chromium, firefox, and webkit, builds dist/ + build/server.cjs, boots NODE_ENV=production, and verifies on all three engines that: (1) CSP and HSTS headers are emitted and unhashed inline scripts do not execute, (2) HttpOnly session cookies are unreadable from document.cookie while accompanying same-origin requests, (3) cross-origin pages cannot read Web Storage or frame/inspect the app DOM, and (4) Referrer-Policy (strict-origin-when-cross-origin) strips path, query, and fragment on cross-origin navigation. Pinned by src/tests/security-browser-client.test.ts.",
       "evidenceTests": [
-        "src/tests/security-browser-client.test.ts"
+        "src/tests/security-browser-client.test.ts",
+        "e2e/cross-engine-security.spec.ts"
       ],
-      "assessedAt": "2026-12-03T00:00:00.000Z",
-      "assessedBy": "AI #20 (Arena, security lane)",
-      "priority": "P2",
-      "trackingIssue": "New tracking record (reported to AI #1 in the batch-6/7 note): the Playwright matrix runs a single engine (chromium only, playwright.config.ts projects) so cross-engine security invariants are inferred from one browser; candidate fix - add firefox and webkit projects to the smoke aggregator (and visual baselines) so rendering/storage/origin invariants are verified per engine."
+      "assessedAt": "2026-12-04T00:00:00.000Z",
+      "assessedBy": "AI #2 (Arena, stability & security verification)",
+      "priority": "P2"
     },
     {
       "id": "DEF-151",
