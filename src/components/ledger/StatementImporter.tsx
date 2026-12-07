@@ -133,7 +133,7 @@ export default function StatementImporter({
     setFileError('');
     const loader = toast.loading(`Reading ${file.name}…`);
     // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
-    const reportedFile = file.name.length > 0 && file.name.length <= 200 ? file.name : undefined;
+    const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
     
     try {
       const labels = accounts.map(a => a.name);

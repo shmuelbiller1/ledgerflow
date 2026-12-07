@@ -70,7 +70,7 @@ test('R-8: clearance names capped inputs and does not treat other capped lists a
 
 test('R-8: clearance does not show empty results or balances while loading or on failure', () => {
   setComponentWorkspace('owner');
-  useDataNeedsStore.setState({ loaded: { accounts: true, transactions: false, bankLines: true }, failed: {} });
+  useDataNeedsStore.setState({ loadedWorkspaceId: useAuthStore.getState().currentWorkspaceId, loaded: { accounts: true, transactions: false, bankLines: true }, failed: {} });
   useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Bank' })], transactions: [], bankLines: [], truncatedCollections: {} } as never);
   render(<BankClearanceReportView />);
   assert.equal(screen.queryByText('No entries on this account in the period'), null);

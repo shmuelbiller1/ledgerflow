@@ -23,6 +23,7 @@ for (const { type, language, document } of documents) {
     const text = pdfText(pdf);
     for (const row of rows) assert.ok(text.includes(row.description), `${row.description} appears in the PDF`);
     assert.equal(text.split('Print Test Footer').length - 1, pages, 'each page has its footer');
-    assert.match(text, /60\.00/, 'the total is present');
+    const summary = type === 'statement' ? (language === 'he' ? /הרתי USD 60\.00/ : /BALANCE USD 60\.00/) : /TOTAL USD 60\.00/;
+    assert.match(text, summary, 'the labeled summary amount is present');
   });
 }
