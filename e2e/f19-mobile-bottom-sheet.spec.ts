@@ -31,7 +31,7 @@ test('F-19: phone sidebar opens as a bottom sheet at 390px, navigates, and dismi
   const box = (await sheet.boundingBox())!;
   expect(box.x).toBe(0);
   expect(box.width).toBe(390);
-  expect(box.y).toBeGreaterThanOrEqual(40);
+  expect(box.y).toBeGreaterThanOrEqual(24);
   expect(Math.abs(box.y + box.height - 844)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 

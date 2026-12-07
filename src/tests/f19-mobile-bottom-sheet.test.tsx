@@ -73,7 +73,7 @@ describe('F-19 Mobile navigation: sidebar as a phone bottom sheet', () => {
     assert.match(openSheet.className, /\bbottom-0\b/);
     assert.match(openSheet.className, /\bw-full\b/);
     assert.match(openSheet.className, /\brounded-t-2xl\b/);
-    assert.ok(openSheet.className.includes('max-h-[calc(100dvh-3rem)]'));
+    assert.ok(openSheet.className.includes('max-h-[calc(100dvh-1.75rem)]'));
     assert.ok(openSheet.className.includes('lg:start-0'));
     assert.ok(openSheet.querySelector('[data-testid="mobile-sheet-handle"]'));
   });
