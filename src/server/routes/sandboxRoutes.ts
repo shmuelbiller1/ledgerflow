@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
+import { stepRisk } from '../commands/sandboxStepCommands';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
@@ -296,7 +297,7 @@ function draftRoutes(router: express.Router, live: Firestore) {
   router.get('/:sandboxId/commands', guarded(async (req, res) => {
     const { user, workspace } = await readableSandbox(live, req);
     res.json({ commands: draftableCommands(workspace, user, assistantClaims(req)?.role).map(command => {
-      return { name: command.name, risk: command.risk, ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example };
+      return { name: command.name, risk: stepRisk(command.name), ...(command.capacity ? { metered: true } : {}), sentence: command.describe.sentence, example: command.describe.example };
     }) });
   }));
   router.post('/:sandboxId/steps', guarded(async (req, res) => {

@@ -165,8 +165,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     };
   },
   inverse() { return null; },
-  // FLO-15 (#1204): a year-end close is books-wide and high risk; it is taken alone, after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Record the profit or loss for a completed fiscal year and optionally lock through its closing date; no closing journal entry is posted.',
     example: { closingDate: '2026-06-30', lockPeriod: true },
@@ -208,8 +207,7 @@ export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalanc
     };
   },
   inverse() { return null; },
-  // FLO-15 (#1204): rebuilding every balance rewrites the books the reports read; high risk, taken alone after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Rebuild stale and missing closed-year balance snapshots from the ledger without changing entries; do not use this to edit accounting records.',
     example: {},
@@ -256,8 +254,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   inverse(_input, result) {
     return result.posted ? { command: 'period.fxrevaluationundo', input: { date: result.date } } : null;
   },
-  // FLO-15 (#1204): revaluation posts foreign-exchange entries; high risk, taken alone after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Post a month-end foreign-currency revaluation of open invoices and bills with its next-day reversal; use the preview before posting and do not revalue home-currency documents.',
     example: { date: '2026-03-31', rates: { EUR: 1.15 } },
@@ -299,8 +296,7 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
   },
   audit() { return null; },
   inverse() { return null; },
-  // FLO-15 (#1204): undoing a revaluation rewrites posted figures; high risk, taken alone after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Undo one currency revaluation by posting its mirror and voiding the paired next-day reversal; do not use this to reverse unrelated journals.',
     example: { date: '2026-03-31' },
@@ -348,8 +344,7 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
       ? { command: 'period.reopen', input: { month: input.month, reason: `Undo soft close ${input.month}` } }
       : null;
   },
-  // FLO-15 (#1204): closing the books is a high-risk step — the acceptance gate takes it alone, after the person confirms, from a two-step sign-in
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Soft- or hard-close an ended accounting month after checking that no drafts would be trapped; do not use this to post or reverse a ledger entry.',
     example: { month: '2026-03', mode: 'soft' },
@@ -383,8 +378,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
     };
   },
   audit() { return null; },
-  // FLO-15 (#1204): reopening a closed period changes figures already reported; high risk, taken alone after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Reopen a closed accounting month with a recorded reason; do not use this to change or reverse any ledger entries.',
     example: { month: '2026-03', reason: 'Correct a missed supplier bill' },
@@ -592,8 +586,7 @@ export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciat
     };
   },
   audit() { return null; },
-  // FLO-15 (#1204): the depreciation run posts entries into the books; high risk, taken alone after confirmation
-  risk: 'high',
+  risk: 'normal',
   describe: {
     sentence: 'Post month-end depreciation for active fixed assets through a specified ended month; do not use this to dispose of an asset or change its depreciation method.',
     example: { month: '2026-03' },

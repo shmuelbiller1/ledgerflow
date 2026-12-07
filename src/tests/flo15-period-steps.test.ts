@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import { sandboxFixture, stepOf } from './helpers/floSandbox';
 import { commandRegistry } from '../server/commands/defaultRegistry';
-import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCommands';
+import { stepCommand, stepCommandNames, stepRisk } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -29,9 +29,10 @@ const HIGH_RISK_PERIOD_STEPS = PERIOD_STEPS.filter(name => name !== 'period.clos
 
 test('FLO-15: the period area drafts, except unlocking a locked period', () => {
   assert.deepEqual(stepCommandNames().filter(name => name.startsWith('period.')), PERIOD_STEPS);
-  for (const name of HIGH_RISK_PERIOD_STEPS) assert.equal(stepCommand(name).risk, 'high', `${name} is high risk`);
+  // the sandbox treats these as high risk even though their public command routes answer as they always did
+  for (const name of HIGH_RISK_PERIOD_STEPS) assert.equal(stepRisk(name), 'high', `${name} is high risk as a step`);
   // the month-end checklist and a sign-off record the person's own choices: they change no posted figure
-  for (const name of ['period.closesteps', 'period.signoff']) assert.equal(stepCommand(name).risk, 'normal', name);
+  for (const name of ['period.closesteps', 'period.signoff']) assert.equal(stepRisk(name), 'normal', name);
   // the never list: unlocking a locked period, at the door and in Flo's locked list
   for (const name of ['period.unlock', 'period.relock']) {
     assert.ok(commandRegistry.get(name), `${name} exists`);

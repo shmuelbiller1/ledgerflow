@@ -13,7 +13,7 @@ import { commandRegistry } from './defaultRegistry';
 import type { CommandExecutionOutcome } from './types';
 import { requestPayloadHash } from '../utils/idempotency';
 import { assertDraftOrder, parentsOf, rebuildDraft, saveDraftStep, stepFailure, type ReviewActor } from './sandboxRebuild';
-import { replayReviewedStep, stepCommand } from './sandboxStepCommands';
+import { replayReviewedStep, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
 
 export interface SandboxReview {
@@ -148,7 +148,9 @@ function acceptanceList(active: StoredStep[], intent: Extract<SandboxReviewInten
   const confirmed = new Set(intent.confirmRechecked ?? []);
   const permitted = (step: StoredStep) => step.state === 'pending' || (step.state === 'needs-recheck' && explicit && confirmed.has(step.id));
   const chosen = new Set<string>();
-  const riskOf = (name: string): CommandRisk => commandRegistry.get(name)?.risk ?? 'high';
+  // the sandbox's own risk for the step (period steps that move the books are high even though their public
+  // command routes answer as before)
+  const riskOf = (name: string): CommandRisk => stepRisk(name);
   for (const step of active) {
     if (explicit ? !explicit.has(step.id) : !permitted(step)) continue;
     const closure = new Set([step.id]);

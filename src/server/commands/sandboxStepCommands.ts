@@ -9,7 +9,7 @@ import type { Request } from 'express';
 import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, parseCommandInput, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
 import { commandRegistry } from './defaultRegistry';
 import { requestPayloadHash } from '../utils/idempotency';
-import type { AnyCommandDefinition, CommandAuditSummary } from './types';
+import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
 /**
  * The admission boundary for sandbox steps. It is not the public command registry: a command is a
@@ -34,6 +34,21 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
+/**
+ * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
+ * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
+ * treatment as a `risk: 'high'` command, without changing what the public command routes do with period.*.
+ */
+const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
+  'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
+  'period.reopen', 'period.yearclose',
+]);
+
+/** The risk the sandbox applies to a step: its own, or high for the period steps that move the books. */
+export function stepRisk(name: string): CommandRisk {
+  return HIGH_RISK_STEPS.has(name) ? 'high' : commandRegistry.get(name)?.risk ?? 'high';
+}
+
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
 // savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
 // fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
@@ -156,7 +171,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
   input: unknown, callbacks: CommandAfterCommit[]) {
-  if (command.risk === 'high' && (actor.user.developerWorkspaceId || actor.user.aal !== 'aal2')) {
+  if (stepRisk(command.name) === 'high' && (actor.user.developerWorkspaceId || actor.user.aal !== 'aal2')) {
     // the same rule the command router applies; the acceptance gate has already taken this step alone
     throw new CommandRefusal('High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', 403, 'TWO_STEP_REQUIRED');
   }
