@@ -28,6 +28,13 @@ export interface SandboxReview {
 type Revision = { revision: string };
 export type SandboxReviewIntent =
   | { kind: 'add'; command: string; input: unknown }
+  /**
+   * FLO-12: one turn's whole batch ("match these 12 bank lines", "send all the overdue reminders") becomes
+   * separate reviewable steps, so the person accepts, edits or drops each one on its own. Each entry is
+   * drafted exactly as a single add would be — same admission, same role and effect checks, same overlay
+   * transaction — and an entry that cannot be drafted refuses the whole call and leaves nothing behind.
+   */
+  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown }[] }
   | { kind: 'review' }
   | ({ kind: 'edit'; stepId: string; input: unknown } & Revision)
   | ({ kind: 'reorder'; stepIds: readonly string[] } & Revision)
@@ -68,7 +75,21 @@ function person(req: Request): RequestUser {
 }
 
 /** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
-const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'review', 'edit', 'reorder', 'reject']);
+const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'add-batch', 'review', 'edit', 'reorder', 'reject']);
+
+/** FLO-12: how many steps one batch call may draft at once. The sandbox itself holds MAX_PENDING_STEPS. */
+export const MAX_BATCH_STEPS = 50;
+
+/** FLO-12: the batch's own shape checks, before anything is drafted. Pure, so it is tested on its own. */
+export function assertBatchShape(steps: readonly { command: string }[], pending: number): void {
+  if (steps.length === 0) throw new CommandRefusal('Give at least one step to draft', 400, 'SANDBOX_BATCH_EMPTY');
+  if (steps.length > MAX_BATCH_STEPS) {
+    throw new CommandRefusal(`Draft at most ${MAX_BATCH_STEPS} steps at once`, 400, 'SANDBOX_BATCH_TOO_LARGE', { max: MAX_BATCH_STEPS });
+  }
+  if (pending + steps.length > MAX_PENDING_STEPS) {
+    throw new CommandRefusal(`This sandbox has room for ${Math.max(0, MAX_PENDING_STEPS - pending)} more unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
+  }
+}
 
 /**
  * An assistant principal (auth/assistantToken.ts) acts for the person inside the one sandbox its
@@ -236,12 +257,17 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     const all = await stepsOf(batch.runner, id);
     const current = response(id, all);
     const callbacks: CommandAfterCommit[] = [];
-    if (intent.kind !== 'add' && intent.kind !== 'review' && intent.revision !== current.revision) return { result: { ...current, outcome: 'review-changed' } as SandboxReview, callbacks };
+    if (intent.kind !== 'add' && intent.kind !== 'add-batch' && intent.kind !== 'review' && intent.revision !== current.revision) return { result: { ...current, outcome: 'review-changed' } as SandboxReview, callbacks };
     const active = all.filter(isUnresolved);
     const issuedRole = assistantClaims(req)?.role;
-    const draftOf = intent.kind === 'add' ? intent.command : intent.kind === 'edit' ? active.find(step => step.id === intent.stepId)?.command : undefined;
-    if (issuedRole !== undefined && draftOf && !stepCommand(draftOf).roles.some(role => role === issuedRole)) {
-      throw new CommandRefusal('This command is outside the role granted to this assistant token', 403, 'ROLE_REQUIRED');
+    const draftOf = intent.kind === 'add' ? [intent.command]
+      : intent.kind === 'add-batch' ? intent.steps.map(entry => entry.command)
+      : intent.kind === 'edit' ? [active.find(step => step.id === intent.stepId)?.command] : [];
+    for (const command of draftOf) {
+      if (issuedRole === undefined || !command) continue;
+      if (!stepCommand(command).roles.some(role => role === issuedRole)) {
+        throw new CommandRefusal('This command is outside the role granted to this assistant token', 403, 'ROLE_REQUIRED');
+      }
     }
     let result: SandboxReview;
     if (intent.kind === 'add') {
@@ -250,6 +276,20 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input };
         try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, ids)); }
         catch (err) { throw stepFailure(err, step); }
+      });
+      result = response(id, await stepsOf(batch.runner, id));
+    } else if (intent.kind === 'add-batch') {
+      assertBatchShape(intent.steps, active.length);
+      // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
+      // nothing behind, exactly like a single add
+      await batch.draft(id, async phase => {
+        for (const [index, entry] of intent.steps.entries()) {
+          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input };
+          // each entry allocates its own new record ids: the slot map is per step, so two entries of the
+          // same command never propose the same new document id
+          try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, new Map())); }
+          catch (err) { throw stepFailure(err, step); }
+        }
       });
       result = response(id, await stepsOf(batch.runner, id));
     } else if (intent.kind === 'review') {
