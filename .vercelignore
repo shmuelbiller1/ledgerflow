@@ -71,3 +71,6 @@ work/
 /playwright.config.ts
 /stryker.config.json
 /stryker.*.config.mjs
+
+# Markdown anywhere is documentation, never read at runtime (README files under src/)
+**/*.md
