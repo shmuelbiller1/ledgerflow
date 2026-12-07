@@ -36,29 +36,3 @@ export function evaluateApprovalRequirement(
 
   return { requiresApproval: true, autoApproved: false };
 }
-
-export function approveRequest(
-  request: ApprovalRequest,
-  approverEmail: string
-): ApprovalRequest {
-  return {
-    ...request,
-    status: 'approved',
-    approverEmail,
-    approvedAt: new Date().toISOString()
-  };
-}
-
-export function rejectRequest(
-  request: ApprovalRequest,
-  approverEmail: string,
-  rejectionReason: string
-): ApprovalRequest {
-  return {
-    ...request,
-    status: 'rejected',
-    approverEmail,
-    rejectionReason,
-    approvedAt: new Date().toISOString()
-  };
-}

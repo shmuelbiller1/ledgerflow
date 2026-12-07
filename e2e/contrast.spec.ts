@@ -18,6 +18,19 @@ const darkUrlScreens: Array<{ name: string; url: string }> = [
   { name: 'BalanceSheet', url: '/?report=balance-sheet#reports' },
   { name: 'TrialBalance', url: '/?report=trial-balance#reports' },
   { name: 'Taxes', url: '/#taxes' },
+  // D-72: the rest of the 20 main screens (the list Q-3 tabs through)
+  { name: 'Inbox', url: '/#inbox' },
+  { name: 'Estimates', url: '/#estimates' },
+  { name: 'Payments', url: '/#payments' },
+  { name: 'PurchaseOrders', url: '/#purchase-orders' },
+  { name: 'GeneralLedger', url: '/#ledger' },
+  { name: 'Register', url: '/#register' },
+  { name: 'Inventory', url: '/#inventory' },
+  { name: 'FixedAssets', url: '/#assets' },
+  { name: 'Projects', url: '/#projects' },
+  { name: 'Budgets', url: '/#budgets' },
+  { name: 'Tasks', url: '/#tasks' },
+  { name: 'Help', url: '/#help' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

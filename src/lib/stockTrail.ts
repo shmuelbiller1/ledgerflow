@@ -180,10 +180,6 @@ function step(move: StockMove, ix: TrailIndex): TrailStep {
   return s;
 }
 
-export function stockTrailStep(move: StockMove, docs: StockTrailDocs): TrailStep {
-  return step(move, indexDocs(docs));
-}
-
 /** The trail of one item's moves (given oldest first, as `orderedMoves` sorts them). */
 export function stockTrail(moves: StockMove[], docs: StockTrailDocs): StockTrail {
   const ix = indexDocs(docs);

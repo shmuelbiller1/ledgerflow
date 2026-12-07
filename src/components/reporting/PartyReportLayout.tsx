@@ -196,6 +196,7 @@ export function PartyReportLayout<T>({
         {/* the table scrolls inside its box so the header (and totals) stay in view (I-14) */}
         <div role="region" aria-label={reportText('r.scrollable-party-report', 'Scrollable party report')} tabIndex={0} className="overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
+            windowed /* D-61: long list, drawn near the screen only */
 caption={title}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}

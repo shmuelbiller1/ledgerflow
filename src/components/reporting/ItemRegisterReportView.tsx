@@ -74,6 +74,7 @@ export default function ItemRegisterReportView() {
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
           <RowTable
+            windowed /* D-61: long list, drawn near the screen only */
             rowHeaderColumn={false}
             rowClassName="border-b border-[var(--line)]/50"
             caption={(<>{side === 'sales' ? reportText('r.each-invoice-line-that-sold-a-stock-item-issued', 'Each invoice line that sold a stock item (issued invoices only)') : reportText('r.each-bill-line-that-bought-a-stock-item', 'Each bill line that bought a stock item')}{reportText('r.oldest-first', ', oldest first.')}</>)}

@@ -87,6 +87,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
       ) : (
         <div className="overflow-x-auto" role="region" aria-label={`${reportText('r.general-ledger', 'General Ledger')}: ${acc.accountName}`} tabIndex={0}>{/* NOSONAR: named, keyboard-scrollable schedule */}
           <RowTable
+            windowed /* D-61: long list, drawn near the screen only */
             caption={reportText('r.general-ledger', 'General Ledger')}
             captionClassName="sr-only"
             tableClassName="w-full text-left text-xs"

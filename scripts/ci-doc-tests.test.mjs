@@ -29,6 +29,7 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/flo-tool-boundary.test.ts',
     'src/tests/flo6-customer-tax-address.test.ts',
     'src/tests/help-pages-coverage.test.ts',
+    'src/tests/q1-help-pages-links-and-translations.test.tsx',
     'src/tests/release-gate-table.test.ts',
     'src/tests/rule-pack-diff.test.ts',
     'src/tests/security-sec5-keys-stepup-outbound.test.ts',

@@ -302,7 +302,8 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
     assert.ok(screen.getByRole('heading', { name: 'שיתוף פורטל חשבוניות לקריאה ללקוח' }));
     fireEvent.change(search, { target: { value: 'no-such-help-article-xyz' } });
-    assert.ok(screen.getByText(new RegExp(`0 of ${HOW_TO_ARTICLES.length} articles`)));
+    // Q-1: in Hebrew the count is Hebrew too
+    assert.ok(screen.getByText(new RegExp(`0 מתוך ${HOW_TO_ARTICLES.length} מדריכים`)));
   });
 
   test('G-10: the sales help dialog exposes related articles beyond the first three', () => {

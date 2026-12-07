@@ -71,7 +71,12 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       period: scope,
       customerName: stmt.contactName,
       amountCents: stmt.endingBalanceCents,
-      transactions: statementRows(stmt).map(row => ({ description: `${row.date} ${row.type}${row.reference ? ` ${row.reference}` : ''}`, amountCents: row.amountCents, balanceCents: row.runningBalanceCents })),
+      // J-16: the row's date, kind and reference travel apart too, so a Hebrew statement prints the kind in Hebrew
+      transactions: statementRows(stmt).map(row => ({
+        description: `${row.date} ${row.type}${row.reference ? ` ${row.reference}` : ''}`,
+        entry: { date: row.date, type: row.type, reference: row.reference },
+        amountCents: row.amountCents, balanceCents: row.runningBalanceCents,
+      })),
     },
   };
 }

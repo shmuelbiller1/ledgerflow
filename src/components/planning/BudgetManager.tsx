@@ -357,7 +357,7 @@ export default function BudgetManager() {
               <div className="flex items-center justify-between mb-10">
                  <div>
                     <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">Define Objective</h2>
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1 opacity-50">Operational Resource Allocation</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">Operational Resource Allocation</p>
                  </div>
                  <button onClick={() => setIsAdding(false)} aria-label="Close budget dialog" className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
@@ -366,7 +366,7 @@ export default function BudgetManager() {
 
               <form onSubmit={handleAddBudget} className="space-y-8">
                 <div className="space-y-2">
-                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Rule Mapping (Account)</label>
+                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">Rule Mapping (Account)</label>
                   <div className="relative w-full">
                     <input 
                       id={`${formId}-account`}
@@ -387,7 +387,7 @@ export default function BudgetManager() {
 
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Target Magnitude ($)</label>
+                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">Target Magnitude ($)</label>
                     <div className="relative">
                       <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-500/30" size={16} />
                       <input 
@@ -402,7 +402,7 @@ export default function BudgetManager() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Velocity Period">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Velocity Period">
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
@@ -418,7 +418,7 @@ export default function BudgetManager() {
 
                 {labelDefs.length > 0 && (
                   <div className="grid grid-cols-2 gap-8">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label (optional)">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Label (optional)">
                       <select value={budgetLabelId} onChange={e => { setBudgetLabelId(e.target.value); setBudgetLabelValue(''); }}
                         className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                         <option value="">None</option>
@@ -426,7 +426,7 @@ export default function BudgetManager() {
                       </select>
                     </Labelled>
                     {budgetLabelId && (
-                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label value">
+                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Label value">
                         <select value={budgetLabelValue} onChange={e => setBudgetLabelValue(e.target.value)}
                           className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                           <option value="">Choose…</option>
@@ -441,7 +441,7 @@ export default function BudgetManager() {
                   <button 
                     type="button"
                     onClick={() => setIsAdding(false)}
-                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] opacity-60 rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
+                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
                   >
                     Abort
                   </button>
