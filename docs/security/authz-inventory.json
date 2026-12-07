@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "fb4b65b5202da0fb8262d0619f3c1720393992d7",
+  "sourceRevision": "0f6b35c2cfcd9f233e04ccae978469428d9c6c00",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -17436,6 +17436,7 @@
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/use-command.test.tsx"
       ],
