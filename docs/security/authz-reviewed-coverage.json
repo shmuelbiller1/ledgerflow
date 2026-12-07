@@ -14734,7 +14734,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14763,7 +14763,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -14792,7 +14792,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14821,7 +14821,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
