@@ -31,14 +31,18 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
   null cost shown as "not priced". Tests for cross-workspace and role refusal.
 - [x] **FLO-11 (#1207)** ✅ #1217 — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
   Tests: found, not found, other workspace refused.
-- [ ] **FLO-15 (#1204)** — admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
+- [ ] **FLO-15 (#1204)** — saved lists done in #1220; next areas: admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
   each with a draft-and-replay test; money/payroll/period areas need worked-figure tests and two-step confirmation.
   The never list stays closed.
-- [ ] **B-5 (#1207)** — bank-line details: confirm where a line came from (file/row, rule) and the read contract.
+- [x] **B-5 (#1207)** ✅ #1220 — bank lines record `source` and `importBatchId` on the server; file/row kept as reported; read contract in `docs/design/B-5-bank-line-provenance.md`. Follow-up: record the accepted rule at match time.
 - [ ] **FLO-12 (#1207)** — expand a batch request into separate reviewable draft steps, with real-database tests.
 - [ ] **B-6 (#1207)** — define receipt → bill → payment → bank-line linkage (partial payments, several lines).
 - [ ] **G-17 (#1207)** — vendor portal bill PDF upload: scoped public upload to an inbox (token, size limits,
   file checks), accepted or rejected there; never posts directly. Security review first.
+- [ ] **E2E flake** — `e2e/smoke.spec.ts` receipt ingestion: the document card re-renders while clicked (main run 47850077799 failed, passed on re-run). Wait for a stable card.
+- [ ] **Payment routes 403 by message text** — `paymentRoutes.ts` maps errors to 403 by matching words in the message (4 places); use the error code in one helper.
+- [ ] **H-11/H-12 (#1222)** — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
+- [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
 
 ---
 
