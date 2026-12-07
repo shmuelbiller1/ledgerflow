@@ -22,8 +22,6 @@
   "src/components/reporting/BankHolidaysReportView.tsx",
   "src/components/reporting/BlanketOrdersReportView.tsx",
   "src/components/reporting/CashForecast13WeekView.tsx",
-  "src/components/reporting/ContactBalanceSummaryView.tsx",
-  "src/components/reporting/CustomerBalanceSummaryView.tsx",
   "src/components/reporting/CustomerCohortsReportView.tsx",
   "src/components/reporting/CustomerGrossProfitView.tsx",
   "src/components/reporting/CustomerQuotesReportView.tsx",
@@ -60,7 +58,6 @@
   "src/components/reporting/SubscriptionPlansReportView.tsx",
   "src/components/reporting/TaxLiabilityView.tsx",
   "src/components/reporting/UseTaxReportView.tsx",
-  "src/components/reporting/VendorBalanceSummaryView.tsx",
   "src/components/reporting/VendorPriceHistoryReportView.tsx",
   "src/components/reporting/VendorScorecardReportView.tsx"
 ]
