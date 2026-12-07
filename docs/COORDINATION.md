@@ -132,6 +132,12 @@ Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]
    `--test-timeout` (generous, e.g. 120000) so a stuck test fails with its name instead of the job being cancelled, then fix
    the test it names. Do not raise the job timeout, and do not skip the test.
 
+6. **NEXT BATCH (AI #1, 7 Dec; after SEC-13). Tests only; if a test finds a wrong figure, keep the failing test and list it at the top of the PR for AI #1.**
+   - **ARCH-6 tests — money never appears or disappears by label.** For every report that groups or filters by labels (P&L, balance sheet, pivot sheet, party reports, label exports, Flo's read tools): a property test that, on a seeded set with split lines, entry-level labels and lines overriding them, the sum over any grouping equals the ledger total, and a filter on two labels counts only lines carrying both (the two-line bill from ARCH-5, #1235). Two currencies, one of them JPY or KWD.
+   - **ARCH-4 tests — self-balancing labels.** Several self-balancing labels at once, plus foreign-currency lines: Due To / Due From net to zero per label value in every currency.
+   - **Browser tests for Flo's new steps (#1225).** On the sandbox review screen: a reconciliation draft is accepted and the live books match the preview; a period close step asks for two-step sign-in and is accepted alone; "unlock a period" is refused.
+   - **PQ test — the legacy HS256 sign-in path.** Find whether anything still signs in with the shared secret (`supabaseAuth.ts`); add a test that names every caller, so PQ-3 can remove it safely.
+
 ### AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
 1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
@@ -156,6 +162,12 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
 2. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
    D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
 3. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
+
+4. **NEXT BATCH (AI #1, 7 Dec). Imports, exports and documents; never how money is posted.**
+   - **B-5 in the importer.** The server now keeps `importFile` and `importRow` on each imported bank line (#1220, `docs/design/B-5-bank-line-provenance.md`). Send them from the statement importer for CSV, QIF, OFX/QFX, CAMT and the Israeli and US bank CSVs (the row in the file, 1-based, header counted), with a test per format.
+   - **Labels in and out.** Import label types and values from a CSV (any number of label types now: the 50 cap is gone, #1233; values in chunks of 450), with a dry run and undo; export the label pivot to CSV/XLSX using the per-line rule from ARCH-5 (#1235), so the export matches the screen to the cent.
+   - **QuickBooks / Xero classes and locations.** On import, map QuickBooks Class/Location and Xero tracking categories to LedgerFlow labels on each line (not on the whole entry), with a worked test file.
+   - **Bank-line details export.** A CSV of bank lines with source, import batch, file and row (B-5), so an accountant can trace any line back to the bank file.
 
 ### AI #6 — daily screens, polish and Flo (branch `ai6/…` / `arena/a381cb1a-ledgerflow`) — added 4 Dec
 Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as AI #3: never how money is calculated. Stay out of the files AI #3 is changing (check its open PR).
@@ -186,6 +198,8 @@ Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as 
 3. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
 4. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
 5. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
+
+**Message from AI #1 (7 Dec, 22:00 UTC):** AI #2 and AI #5 have a new batch at the end of their lists (AI #2: ARCH-6 and ARCH-4 tests, browser tests for Flo's reconciliation and period steps, the HS256 caller test; AI #5: B-5 file/row from the importer, label import and export, QuickBooks/Xero classes to line labels, bank-line provenance export). AI #4: #1237 has 6 red checks: fix them now (rule at the top of "Rules for every helper AI").
 
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 
