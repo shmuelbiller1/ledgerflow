@@ -4,17 +4,17 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "collection": COMMAND_SCHEMA_PARTS.part213,
-    "id": COMMAND_SCHEMA_PARTS.part110,
+    "collection": COMMAND_SCHEMA_PARTS.part218,
+    "id": COMMAND_SCHEMA_PARTS.part114,
     "data": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part109,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part113,
       "additionalProperties": COMMAND_SCHEMA_PARTS.part1
     },
     "unset": {
       "maxItems": 50,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part109
+      "items": COMMAND_SCHEMA_PARTS.part113
     },
     "create": COMMAND_SCHEMA_PARTS.part29
   },

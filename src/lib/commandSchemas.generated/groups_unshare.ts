@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "groupId": COMMAND_SCHEMA_PARTS.part52,
-    "withUid": COMMAND_SCHEMA_PARTS.part52
+    "groupId": COMMAND_SCHEMA_PARTS.part54,
+    "withUid": COMMAND_SCHEMA_PARTS.part54
   },
   "required": [
     "groupId",

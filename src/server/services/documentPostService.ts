@@ -10,7 +10,13 @@ import { deletePostings } from '../../services/ledgerPost/deletePostings';
 import { changedJournalInputs } from '../../services/ledgerPost/documentPostingInputs';
 import { isPostable } from '../../lib/txFilters';
 import type { EntityMutation, LedgerPostContext } from '../../services/ledgerPost/postingCore';
-import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../../types';
+import type { Bill, ChartAccount, CreditNote, Invoice, Transaction, VendorCredit } from '../../types';
+import {
+  CONSIGNMENT_ACCRUED_ACCOUNT_ID,
+  CONSIGNMENT_COGS_TYPE,
+  claimedConsignmentSaleTxIds,
+  validateConsignmentSettlement,
+} from '../../lib/consignmentStock';
 import { agreedPostingDay, DOCUMENT_ENTRY_KEY, loadPostingContext, todayIn } from './postingContextLoader';
 import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
 import { claimOf, decisionProblem } from '../../lib/expenseClaims';
@@ -346,6 +352,50 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   }
 
   const mutation = mutationOf(collection, docId, action, action === 'delete' ? undefined : sanitizedData);
+  const settlementMeta = collection === 'bills' && action !== 'delete'
+    ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement
+    : undefined;
+  const checkConsignmentSettlement = async (reader?: FirestoreTransaction) => {
+    const getQuery = (q: ReturnType<ReturnType<Firestore['collection']>['where']>) =>
+      reader ? reader.get(q) : q.get();
+    if (settlementMeta && !['void', 'cancelled', 'rejected'].includes(String(document.status || ''))) {
+      const [saleSnap, billSnap] = await Promise.all([
+        getQuery(db.collection('transactions').where('workspaceId', '==', workspaceId)),
+        getQuery(db.collection('bills').where('workspaceId', '==', workspaceId)),
+      ]);
+      const txs = saleSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
+      const bills = billSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Bill);
+      const problem = validateConsignmentSettlement({
+        settlement: settlementMeta,
+        vendorId: String(document.vendorId || ''),
+        transactions: txs,
+        bills,
+        currentBillId: docId,
+      });
+      if (problem) throw new BulkRefusal(problem.status, { error: problem.message });
+    }
+    if (collection === 'invoices' && guardAction !== 'create') {
+      const priorConsignedIds = (context.transactions || [])
+        .filter(tx => tx.metadata?.invoiceId === docId && tx.metadata?.type === CONSIGNMENT_COGS_TYPE && isPostable(tx) && !tx.metadata?.isReversal && !reversedIds.has(tx.id))
+        .map(tx => tx.id);
+      if (priorConsignedIds.length > 0) {
+        const billSnap = await getQuery(db.collection('bills').where('workspaceId', '==', workspaceId));
+        const claimed = claimedConsignmentSaleTxIds(billSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Bill));
+        for (const saleTxId of priorConsignedIds) {
+          const settledBy = claimed.get(saleTxId);
+          if (settledBy) {
+            throw new BulkRefusal(
+              409,
+              { error: `This invoice has consigned sales included in settlement bill ${settledBy}. Void or delete that settlement bill before changing or voiding this invoice.` },
+            );
+          }
+        }
+      }
+    }
+  };
+  await checkConsignmentSettlement();
+
+  const initialAccountIds = new Set((context.accounts || []).map(a => a.id));
   let cogsPendingReason: string | undefined;
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
@@ -360,6 +410,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const captured = context.capture || [];
   if (captured.length !== 1) throw new BulkRefusal(500, { error: `The ${NAMES[collection]} could not be posted (built ${captured.length} saves)` });
   const transactions = captured[0].txs.map(tx => ({ ...tx, id: commandStageId(db, 'transactions', () => tx.id || crypto.randomUUID()) })) as unknown as Transaction[];
+  const accruedAccountId = CONSIGNMENT_ACCRUED_ACCOUNT_ID(workspaceId);
+  const ensureAccounts: ChartAccount[] = (context.accounts || []).filter(
+    a => a.id === accruedAccountId && !initialAccountIds.has(a.id) && transactions.some(tx => (tx.lines || []).some(l => l.accountId === accruedAccountId)),
+  );
+  const accountsMap = ensureAccounts.length > 0
+    ? new Map((context.accounts || []).map(a => [a.id, { workspaceId: a.workspaceId || workspaceId, name: a.name }]))
+    : undefined;
   const validatedTransactions: Transaction[] = [];
   for (const transaction of transactions) {
     transaction.uid = user.uid;
@@ -369,16 +426,23 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       workspaceId,
       user: { uid: user.uid, admin: user.admin },
       wsData: wsRecord,
+      ...(accountsMap ? { accountsMap } : {}),
     }));
   }
   // EG-4: budget reads happen before the command runner opens its database transaction.
   const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions);
-  const preflight: LedgerBulkPreflight = { workspace: wsRecord, transactions: validatedTransactions, budgetWarnings: plannedBudgetWarnings };
+  const preflight: LedgerBulkPreflight = {
+    workspace: wsRecord,
+    transactions: validatedTransactions,
+    budgetWarnings: plannedBudgetWarnings,
+    ...(ensureAccounts.length > 0 ? { ensureAccounts } : {}),
+  };
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
+    await checkConsignmentSettlement(t);
     try {
       for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid);
       if (guardAction !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {

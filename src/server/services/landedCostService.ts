@@ -34,7 +34,7 @@ import { isPostable } from '../../lib/txFilters';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatTzDate } from '../../lib/calendarDate';
 import { spreadCents, type SpreadBasis } from '../../lib/landedCostPreview';
-import { datedMoves, type StockMove } from '../../lib/stockMoves';
+import { datedMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import { isStandardizing } from '../../lib/standardCostSettings';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { allocateCents } from '../../lib/Allocation';
@@ -304,7 +304,9 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
     const snap = await t.get(db.collection('inventory').doc(itemId));
     if (!snap.exists || snap.data()?.workspaceId !== workspaceId) throw new LandedCostError(404, `Item ${itemId} not found`);
     items.set(itemId, snap.data() || {});
-    const moves = (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => ({ ...d.data(), id: d.id }) as StockMove & { id: string });
+    const moves = ownedStockMoves(
+      (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => ({ ...d.data(), id: d.id }) as StockMove & { id: string }),
+    );
     history.set(itemId, moves);
     for (const m of moves) {
       const day = String(m.date || '').slice(0, 10);
@@ -432,7 +434,9 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
     const own: Doc[] = [];
     const items = new Map<string, Doc>();
     for (const itemId of itemIds) {
-      const moves = (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => d.data());
+      const moves = ownedStockMoves(
+        (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => d.data() as StockMove),
+      );
       const mine = moves.filter(m => m.transactionId === entryId);
       own.push(...mine);
       // EG-6 review: against the posting's own mark (the item's last move when it posted), so a landed cost that put

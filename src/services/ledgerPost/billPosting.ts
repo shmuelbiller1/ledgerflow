@@ -5,7 +5,13 @@ import { calculateDocumentTax, cashPostedWithDocumentCents } from '../../lib/doc
 import { TransactionTemplates, labelKey } from '../../kernel/templates/TransactionTemplates';
 import { allocateCents } from '../../lib/Allocation';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
-import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, loadInventory, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
+import {
+  ensureConsignmentAccruedAccount,
+  isConsignorLocationNode,
+  resolveLocationNode,
+  type ConsignmentSettlementMeta,
+} from '../../lib/consignmentStock';
+import { getAccounts, getDimensionNodes, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, loadInventory, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
 import type { EntityMutation, LedgerPostContext } from './postingCore';
 
 /**
@@ -115,9 +121,117 @@ export async function postBillLedger(
     'Tax Paid'
   ) : null;
 
+  const dimensionNodes = getDimensionNodes(context);
+  const consignmentSettlement = billData.metadata?.consignmentSettlement as Partial<ConsignmentSettlementMeta> | undefined;
+
+  if (consignmentSettlement) {
+    const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
+    if (accruedCreated && context?.accounts && !context.accounts.some(a => a.id === accruedAccount.id)) {
+      context.accounts.push(accruedAccount);
+    }
+    const accruedBaseCents = Math.round(Number(consignmentSettlement.accruedBaseCents) || 0);
+    const settlementNetBaseCents = amount - taxAmount;
+    const varianceBaseCents = settlementNetBaseCents - accruedBaseCents;
+    const locDims = consignmentSettlement.locationId ? { location: String(consignmentSettlement.locationId) } : undefined;
+    const settlementLines: Array<{
+      accountId: string;
+      accountName?: string;
+      amountCents: number;
+      description?: string;
+      exchangeRate?: number;
+      dimensions?: Record<string, string>;
+      taxRate?: number;
+      taxAmountCents?: number;
+      taxCodeId?: string;
+    }> = [
+      {
+        accountId: accruedAccount.id,
+        accountName: accruedAccount.name,
+        amountCents: accruedBaseCents,
+        description: `Consignment payable settled (${consignmentSettlement.units || 0} u) — Bill ${billNum}`,
+        exchangeRate: rate,
+        ...(locDims ? { dimensions: locDims } : {}),
+      },
+    ];
+    if (varianceBaseCents !== 0) {
+      const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
+      if (!cogsAccount) {
+        throw new Error('Add a Cost of Goods Sold account to the chart of accounts to post a consignment settlement variance.');
+      }
+      settlementLines.push({
+        accountId: cogsAccount.id,
+        accountName: cogsAccount.name,
+        amountCents: varianceBaseCents,
+        description: `Consignment settlement variance — Bill ${billNum}`,
+        exchangeRate: rate,
+        ...(locDims ? { dimensions: locDims } : {}),
+      });
+    }
+    if (taxAmount > 0 && taxAccount) {
+      settlementLines.push({
+        accountId: taxAccount.id,
+        accountName: taxAccount.name,
+        amountCents: taxAmount,
+        description: `Input tax — Bill ${billNum}`,
+        exchangeRate: rate,
+        ...(taxLineStamp(billData) || {}),
+      });
+    }
+    if (selfAssessed > 0 && taxAccount) {
+      const outputTaxAccount = findAccount(
+        accounts,
+        mappings,
+        ['tax payable', 'sales tax', 'tax liability'],
+        a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+      ) || taxAccount;
+      settlementLines.push(
+        { accountId: taxAccount.id, accountName: taxAccount.name, amountCents: selfAssessed, description: `Reverse-charge tax reclaimable on Bill ${billNum}`, exchangeRate: rate },
+        { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate },
+      );
+    }
+    settlementLines.push({
+      accountId: apAccount.id,
+      accountName: apAccount.name,
+      amountCents: -amount,
+      description: `Accounts Payable — Bill ${billNum} (${vendor})`,
+      exchangeRate: rate,
+    });
+    const settlementTx = {
+      uid,
+      workspaceId,
+      date: billDate,
+      description: `Consignment Settlement Bill ${billNum} - ${vendor}`,
+      totalAmountCents: Math.max(amount, accruedBaseCents),
+      currency: billData.currency || 'USD',
+      exchangeRate: billData.exchangeRate || 1,
+      status: 'completed',
+      type: 'actual',
+      createdAt: new Date().toISOString(),
+      metadata: {
+        billId,
+        vendorId: billData.vendorId,
+        type: BILL_ACCRUAL_TYPE,
+        consignmentSettlement,
+      },
+      lines: settlementLines,
+    };
+    txsToPost.push(inBaseCurrency(settlementTx, workspaceId, context, billData.metadata?.rateUsed as never));
+  } else {
+
   // J-08: lines that buy an inventory item post to Inventory, and the entry says what came in; each
   // item line's value is its share of the posted amount exactly as the lines below get it
   const itemSplits = (billData.splits || []).filter(sp => sp.itemId);
+  if (itemSplits.length > 0 && dimensionNodes.length > 0) {
+    for (const sp of itemSplits) {
+      const rawLoc = (sp.dimensions as Record<string, string> | undefined)?.location;
+      if (!rawLoc) continue;
+      const locNode = resolveLocationNode(rawLoc, dimensionNodes);
+      if (isConsignorLocationNode(locNode)) {
+        const locName = (locNode.description || locNode.id).trim();
+        throw new Error(`Location ${locName} holds supplier-owned stock — receive there via Consignment receive, or post the bill to an owned location.`);
+      }
+    }
+  }
   for (const sp of itemSplits) {
     const problem = billItemProblem(sp);
     if (problem) throw new Error(`Bill ${billNum}: ${problem}`);
@@ -267,6 +381,7 @@ export async function postBillLedger(
     lines: accrualLines
   };
   txsToPost.push(inBaseCurrency(accrualTx, workspaceId, context, billData.metadata?.rateUsed as never));
+  }
 
   // 3. Transaction 2: Payment Posting (DR A/P, CR Cash)
   if (status === 'paid' || status === 'partially_paid') {

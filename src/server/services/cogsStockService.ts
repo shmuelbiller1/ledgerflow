@@ -5,7 +5,9 @@ import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, goodsLeaveWith } from '../../lib/deliveries';
 import { isPostable } from '../../lib/txFilters';
 import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
-import type { Transaction } from '../../types';
+import { CONSIGNMENT_COGS_TYPE, consignorItemHoldings } from '../../lib/consignmentStock';
+import type { DimensionNode, Transaction } from '../../types';
+import type { StockMove } from '../../lib/stockMoves';
 import { stockMovesReady, writeStockMoves, type NewStockMove } from './stockMoveService';
 import { REPOST_COGS_TYPE } from './repostMarker';
 
@@ -282,8 +284,48 @@ export async function prepareStockMoves(
   const reshipped = new Set<string>();
   // EG-1 review: repost corrections undone with the entry they correct (a document edited or voided)
   const repostUndo: Array<{ entry: LedgerEntry; original: LedgerEntry }> = [];
+  // BF-05 phase 2: supplier-owned consignment sales & their reversals (never touch owned InventoryItem.quantityAtHand)
+  const consignedPending: Array<{
+    itemId: string;
+    quantity: number;
+    kind: 'sale' | 'sale-reversal';
+    locationId: string;
+    vendorId: string;
+    invoiceId?: string;
+    customerId?: string;
+    lineId?: string;
+    entry: LedgerEntry;
+  }> = [];
+  const pushConsigned = (entry: LedgerEntry, source: LedgerEntry, kind: 'sale' | 'sale-reversal') => {
+    const locId = String(source.metadata?.consignmentLocationId || '');
+    const vendorId = String(source.metadata?.vendorId || '');
+    const invoiceId = typeof source.metadata?.invoiceId === 'string' ? source.metadata.invoiceId : undefined;
+    const rows = Array.isArray(source.metadata?.items)
+      ? (source.metadata.items as Array<{ itemId?: string; units?: number; lineId?: string }>)
+      : [];
+    if (!locId || !vendorId) return;
+    for (const row of rows) {
+      const itemId = String(row?.itemId || '');
+      const units = round6(Number(row?.units) || 0);
+      if (!itemId || !(units > 0)) continue;
+      consignedPending.push({
+        itemId,
+        quantity: kind === 'sale' ? -units : units,
+        kind,
+        locationId: locId,
+        vendorId,
+        ...(invoiceId ? { invoiceId } : {}),
+        ...(typeof row.lineId === 'string' && row.lineId ? { lineId: row.lineId } : {}),
+        entry,
+      });
+    }
+  };
   const putBack = (target: string, original: LedgerEntry) => {
     if (original.metadata?.type === REPOST_COGS_TYPE) { repostUndo.push({ entry: reversalOf.get(target) || original, original }); return; }
+    if (original.metadata?.type === CONSIGNMENT_COGS_TYPE) {
+      pushConsigned(reversalOf.get(target) || original, original, 'sale-reversal');
+      return;
+    }
     if (original.metadata?.type === INVOICE_COGS_TYPE) reshipped.add(String(original.metadata.invoiceId));
     // J-08: a bill's item lines go back out with it
     for (const line of billStockIn(original)) {
@@ -303,6 +345,10 @@ export async function prepareStockMoves(
   };
 
   for (const tx of entries) {
+    if (tx.metadata?.type === CONSIGNMENT_COGS_TYPE && !tx.metadata?.isReversal) {
+      pushConsigned(tx, tx, 'sale');
+      continue;
+    }
     for (const line of vendorReturnOut(tx)) {
       add(line.itemId, -line.quantity);
       pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-return', entry: tx, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: tx.metadata?.locationId as string | undefined, line: line.line, source: tx });
@@ -442,6 +488,65 @@ export async function prepareStockMoves(
         before = after;
       }
       writes.push({ id: snap.id, quantityAtHand, ...(costChanged ? { unitCostCents: Math.round(cost / 1_000_000), unitCostMicroCents: cost } : {}) });
+    }
+  }
+
+  if (consignedPending.length > 0) {
+    const locNodes = (
+      await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location'))
+    ).docs.map(d => d.data() as unknown as DimensionNode);
+    const consignedItemIds = [...new Set(consignedPending.map(c => c.itemId))];
+    const itemSnaps = await t.getAll(...consignedItemIds.map(id => db.collection('inventory').doc(id)));
+    const itemById = new Map(itemSnaps.map(s => [s.id, s.exists ? s.data() : undefined]));
+    const historyByItem = new Map<string, StockMove[]>();
+    for (const itemId of consignedItemIds) {
+      const snap = await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId));
+      historyByItem.set(itemId, snap.docs.map(d => d.data() as StockMove));
+    }
+    const pairs = new Set(consignedPending.map(c => `${c.locationId}\u0000${c.itemId}`));
+    for (const pair of pairs) {
+      const [locationId, itemId] = pair.split('\u0000');
+      const item = itemById.get(itemId);
+      if (!item || item.workspaceId !== workspaceId) {
+        throw new LedgerPostingError(404, `Inventory item ${itemId} not found in this workspace.`);
+      }
+      const locNode = locNodes.find(n => n.id === locationId);
+      const locName = (locNode?.description || locationId).trim();
+      let before = consignorItemHoldings(locationId, itemId, historyByItem.get(itemId) || [], locNodes);
+      const bucket = consignedPending.filter(c => c.locationId === locationId && c.itemId === itemId);
+      const ordered = [
+        ...bucket.filter(c => c.kind === 'sale-reversal'),
+        ...bucket.filter(c => c.kind === 'sale'),
+      ];
+      for (const c of ordered) {
+        const after = round6(before + c.quantity);
+        if (after < 0 && c.kind === 'sale') {
+          throw new LedgerPostingError(
+            409,
+            `Only ${Math.max(0, before)} consigned unit(s) of ${item.name || itemId} on hand at ${locName}; cannot sell ${-c.quantity}.`,
+          );
+        }
+        moves.push({
+          workspaceId,
+          itemId,
+          itemName: String(item.name || ''),
+          date: String(c.entry.date || '').slice(0, 10),
+          kind: c.kind,
+          quantity: c.quantity,
+          quantityBefore: before,
+          quantityAfter: after,
+          unitCostCents: 0,
+          valueCents: 0,
+          transactionId: c.entry.id,
+          ...(c.invoiceId ? { documentType: 'invoice' as const, documentId: c.invoiceId } : {}),
+          ...(c.lineId ? { documentLineId: c.lineId } : {}),
+          locationId,
+          vendorId: c.vendorId,
+          ownedBy: { vendorId: c.vendorId },
+          uid: String(c.entry.uid || ''),
+        });
+        before = after;
+      }
     }
   }
 

@@ -4591,6 +4591,55 @@
       }
     },
     {
+      "name": "propose_inventory_consignmentmove",
+      "description": "Propose inventory.consignmentmove for review; never apply it to the live books. Receive supplier-owned consigned units into a consignor location or return unsold consigned units to the supplier without posting to the general ledger.\nExample input: {\"direction\":\"receive\",\"itemId\":\"item_1\",\"locationId\":\"LOC-SUPP\",\"quantity\":20,\"date\":\"2026-11-01\"}\nINVALID_INPUT: The location is not marked as a supplier consignment location, or the item is a service. Mark the Location value as held from a supplier first.\nNOT_FOUND: The item is not in this workspace. Choose an item of this workspace.\nCONFLICT: Returning more consigned units than are currently held at that location. Check the consigned quantity on hand at that location.\nPERIOD_LOCKED: The movement date falls in a closed period. Use a date in an open period.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "receive",
+              "return"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "direction",
+          "itemId",
+          "locationId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_inventory_count",
       "description": "Propose inventory.count for review; never apply it to the live books. Record the quantities a stock count found, posting the differences to the chosen variance account in one entry; do not use it to add a purchase.\nExample input: {\"inventoryAccountId\":\"acc_inventory\",\"offsetAccountId\":\"acc_variance\",\"counts\":[{\"itemId\":\"item_123\",\"counted\":12}]}\nINVALID_INPUT: A field is missing, a quantity is zero, or the two accounts are the same. Fix the named field; a change is never zero.\nNOT_FOUND: An item or an account is not in this workspace. Use items and accounts of this workspace.\nCONFLICT: The change would take the quantity below zero, or nothing would change. Check the quantity on hand first.\nPERIOD_LOCKED: The date falls in a closed period. Use a date in an open period.",
       "parametersJsonSchema": {
@@ -11143,23 +11192,65 @@
               "consignment": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "const": "at-customer"
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "at-customer"
+                          },
+                          "customerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "customerId"
+                        ],
+                        "additionalProperties": false
                       },
-                      "customerId": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "from-supplier"
+                          },
+                          "vendorId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "unitCost": {
+                            "type": "object",
+                            "properties": {
+                              "cents": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "cents",
+                              "currency"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "vendorId"
+                        ],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "kind",
-                      "customerId"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "null"
@@ -11233,23 +11324,65 @@
               "consignment": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "const": "at-customer"
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "at-customer"
+                          },
+                          "customerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "customerId"
+                        ],
+                        "additionalProperties": false
                       },
-                      "customerId": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "from-supplier"
+                          },
+                          "vendorId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "unitCost": {
+                            "type": "object",
+                            "properties": {
+                              "cents": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "cents",
+                              "currency"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "vendorId"
+                        ],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "kind",
-                      "customerId"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "null"
@@ -11317,23 +11450,65 @@
                 "consignment": {
                   "anyOf": [
                     {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "at-customer"
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "at-customer"
+                            },
+                            "customerId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "customerId"
+                          ],
+                          "additionalProperties": false
                         },
-                        "customerId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 120
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "from-supplier"
+                            },
+                            "vendorId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "unitCost": {
+                              "type": "object",
+                              "properties": {
+                                "cents": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "cents",
+                                "currency"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "vendorId"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "kind",
-                        "customerId"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     {
                       "type": "null"
@@ -11413,23 +11588,65 @@
                 "consignment": {
                   "anyOf": [
                     {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "at-customer"
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "at-customer"
+                            },
+                            "customerId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "customerId"
+                          ],
+                          "additionalProperties": false
                         },
-                        "customerId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 120
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "from-supplier"
+                            },
+                            "vendorId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "unitCost": {
+                              "type": "object",
+                              "properties": {
+                                "cents": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "cents",
+                                "currency"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "vendorId"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "kind",
-                        "customerId"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     {
                       "type": "null"

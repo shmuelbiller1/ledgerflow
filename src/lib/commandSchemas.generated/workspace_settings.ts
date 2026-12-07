@@ -4,10 +4,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": COMMAND_SCHEMA_PARTS.part62,
-    "businessType": COMMAND_SCHEMA_PARTS.part56,
-    "currency": COMMAND_SCHEMA_PARTS.part96,
-    "timezone": COMMAND_SCHEMA_PARTS.part59,
+    "name": COMMAND_SCHEMA_PARTS.part64,
+    "businessType": COMMAND_SCHEMA_PARTS.part58,
+    "currency": COMMAND_SCHEMA_PARTS.part100,
+    "timezone": COMMAND_SCHEMA_PARTS.part61,
     "fiscalYearStartMonth": {
       "type": "integer",
       "minimum": 1,
@@ -26,7 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "down"
       ]
     },
-    "moneyDisplay": COMMAND_SCHEMA_PARTS.part165,
+    "moneyDisplay": COMMAND_SCHEMA_PARTS.part169,
     "paymentTermDays": {
       "type": "integer",
       "minimum": 0,
@@ -37,13 +37,13 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part165,
+    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part169,
     "scheduledReports": {
       "maxItems": 50,
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "matchingThreshold": COMMAND_SCHEMA_PARTS.part85,
+    "matchingThreshold": COMMAND_SCHEMA_PARTS.part88,
     "aiAnswers": {
       "type": "string",
       "enum": [
@@ -51,16 +51,16 @@ export const COMMAND_INPUT_SCHEMA = {
         "off"
       ]
     },
-    "aiModel": COMMAND_SCHEMA_PARTS.part59,
-    "emailTemplates": COMMAND_SCHEMA_PARTS.part165,
-    "reminderSettings": COMMAND_SCHEMA_PARTS.part165,
-    "invoiceApproval": COMMAND_SCHEMA_PARTS.part165,
+    "aiModel": COMMAND_SCHEMA_PARTS.part61,
+    "emailTemplates": COMMAND_SCHEMA_PARTS.part169,
+    "reminderSettings": COMMAND_SCHEMA_PARTS.part169,
+    "invoiceApproval": COMMAND_SCHEMA_PARTS.part169,
     "reportNotes": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part26,
       "additionalProperties": {
         "anyOf": [
-          COMMAND_SCHEMA_PARTS.part73,
+          COMMAND_SCHEMA_PARTS.part75,
           COMMAND_SCHEMA_PARTS.part20
         ]
       }

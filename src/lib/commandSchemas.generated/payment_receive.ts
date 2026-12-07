@@ -4,12 +4,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "amountCents": COMMAND_SCHEMA_PARTS.part153,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part54,
+    "amountCents": COMMAND_SCHEMA_PARTS.part157,
     "paymentDate": COMMAND_SCHEMA_PARTS.part26,
-    "cashAccountId": COMMAND_SCHEMA_PARTS.part52,
+    "cashAccountId": COMMAND_SCHEMA_PARTS.part54,
     "paymentMethod": COMMAND_SCHEMA_PARTS.part26,
-    "paymentTypeId": COMMAND_SCHEMA_PARTS.part101,
+    "paymentTypeId": COMMAND_SCHEMA_PARTS.part105,
     "referenceNumber": COMMAND_SCHEMA_PARTS.part26,
     "memo": COMMAND_SCHEMA_PARTS.part26,
     "customerId": COMMAND_SCHEMA_PARTS.part26,
@@ -19,10 +19,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part286
+      "items": COMMAND_SCHEMA_PARTS.part291
     },
     "sendRemittance": COMMAND_SCHEMA_PARTS.part29,
-    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part138,
+    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part142,
     "paymentRateSource": {
       "type": "string",
       "enum": [
@@ -32,10 +32,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "books-on-date"
       ]
     },
-    "estimateId": COMMAND_SCHEMA_PARTS.part109,
-    "withheldCents": COMMAND_SCHEMA_PARTS.part141,
-    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part90,
-    "withholdingCertificate": COMMAND_SCHEMA_PARTS.part56
+    "estimateId": COMMAND_SCHEMA_PARTS.part113,
+    "withheldCents": COMMAND_SCHEMA_PARTS.part145,
+    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part93,
+    "withholdingCertificate": COMMAND_SCHEMA_PARTS.part58
   },
   "required": [
     "amountCents",

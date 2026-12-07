@@ -16,8 +16,9 @@ import {
 import { prepareStockClosing, writeStockClosingInTransaction } from '../services/stockClosingService';
 import { setNegativeStockPolicyInTransaction } from '../services/stockPolicyService';
 import { prepareTransferStock, transferStockInTransaction } from '../services/stockTransferService';
+import { consignmentMoveInTransaction, prepareConsignmentMove } from '../services/consignmentMoveService';
 import type { CommandDefinition } from './types';
-import { money, STOCK_ROLES } from './inventoryStock';
+import { money, STOCK_ROLES, todayIn } from './inventoryStock';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock
@@ -450,3 +451,77 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
     ],
   },
 };
+
+// --------------------------------------------------------------------------- inventory.consignmentMove
+
+export const inventoryConsignmentMoveInput = z.object({
+  workspaceId: z.string().min(1).optional(),
+  direction: z.enum(['receive', 'return']),
+  itemId: z.string().min(1),
+  locationId: z.string().trim().min(1).max(200),
+  quantity: z.number().int().positive('quantity must be a positive whole number.'),
+  date: DAY.optional(),
+  note: z.string().max(300).optional(),
+}).strict();
+type InventoryConsignmentMoveInput = z.output<typeof inventoryConsignmentMoveInput>;
+
+export const inventoryConsignmentMoveCommand: CommandDefinition<
+  typeof inventoryConsignmentMoveInput,
+  Awaited<ReturnType<typeof consignmentMoveInTransaction>>
+> = {
+  name: 'inventory.consignmentmove',
+  apiKeyScope: 'write:transactions',
+  input: inventoryConsignmentMoveInput,
+  roles: STOCK_ROLES,
+  dated: 'date',
+  async prepare(ctx, input: InventoryConsignmentMoveInput) {
+    await prepareConsignmentMove(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+      direction: input.direction,
+      itemId: input.itemId,
+      locationId: input.locationId,
+      quantity: input.quantity,
+      date: input.date || todayIn(ctx.workspace),
+      note: input.note,
+    });
+  },
+  async handler(ctx, tx, input: InventoryConsignmentMoveInput) {
+    return consignmentMoveInTransaction(ctx.db, tx, {
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+      direction: input.direction,
+      itemId: input.itemId,
+      locationId: input.locationId,
+      quantity: input.quantity,
+      date: input.date || todayIn(ctx.workspace),
+      note: input.note,
+    });
+  },
+  async preview(ctx, input: InventoryConsignmentMoveInput) {
+    const day = input.date || todayIn(ctx.workspace);
+    return {
+      title: `${input.direction === 'receive' ? 'Receive' : 'Return'} ${input.quantity} consigned unit(s)`,
+      lines: [
+        `Item ${input.itemId} at ${input.locationId} on ${day}`,
+        'Supplier-owned stock move only — zero GL postings and owned Inventory untouched',
+      ],
+    };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Receive supplier-owned consigned units into a consignor location or return unsold consigned units to the supplier without posting to the general ledger.',
+    example: { direction: 'receive', itemId: 'item_1', locationId: 'LOC-SUPP', quantity: 20, date: '2026-11-01' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The location is not marked as a supplier consignment location, or the item is a service.', next: 'Mark the Location value as held from a supplier first.' },
+      { code: 'NOT_FOUND', when: 'The item is not in this workspace.', next: 'Choose an item of this workspace.' },
+      { code: 'CONFLICT', when: 'Returning more consigned units than are currently held at that location.', next: 'Check the consigned quantity on hand at that location.' },
+      { code: 'PERIOD_LOCKED', when: 'The movement date falls in a closed period.', next: 'Use a date in an open period.' },
+    ],
+  },
+};
+

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consigneeLocationHoldings } from '../../lib/consignmentStock';
+import { consigneeLocationHoldings, consignorLocationHoldings } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { HttpError } from '../auth/requestUser';
@@ -24,6 +24,19 @@ const consigneeMarkSchema = z.object({
   customerId: idSchema,
 }).strict();
 
+const consignorUnitCostSchema = z.object({
+  cents: z.number().int().nonnegative(),
+  currency: z.string().trim().regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
+}).strict();
+
+const consignorMarkSchema = z.object({
+  kind: z.literal('from-supplier'),
+  vendorId: idSchema,
+  unitCost: consignorUnitCostSchema.optional(),
+}).strict();
+
+const consignmentMarkSchema = z.discriminatedUnion('kind', [consigneeMarkSchema, consignorMarkSchema]);
+
 /** One value under a label. Append-only: a value is archived, never removed, so its code is not reused. */
 const nodeSchema = z.object({
   id: idSchema,
@@ -32,7 +45,7 @@ const nodeSchema = z.object({
   aliases: z.array(text(300)).max(50).optional(),
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
-  consignment: consigneeMarkSchema.nullable().optional(),
+  consignment: consignmentMarkSchema.nullable().optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -64,7 +77,7 @@ export const dimensionNodeInput = z.object({
     aliases: z.array(text(300)).max(50).optional(),
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
-    consignment: consigneeMarkSchema.nullable().optional(),
+    consignment: consignmentMarkSchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),
@@ -98,49 +111,93 @@ function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, work
 
 type StockCache = { nodes?: DimensionNode[]; moves?: StockMove[] };
 
+async function loadStockCache(
+  ctx: CommandContext,
+  tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
+  cache?: StockCache,
+): Promise<Required<StockCache>> {
+  if (!cache?.nodes || !cache.moves) {
+    const [ns, ms] = await Promise.all([
+      tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
+      tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
+    ]);
+    const nodes = ns.docs.map(d => d.data() as unknown as DimensionNode);
+    const moves = ms.docs.map(d => d.data() as unknown as StockMove);
+    if (cache) Object.assign(cache, { nodes, moves });
+    return { nodes, moves };
+  }
+  return { nodes: cache.nodes, moves: cache.moves };
+}
+
 async function checkConsignee(
   ctx: CommandContext,
   tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
   dimensionId: string,
   nodeId: string,
   cur: Record<string, unknown> | undefined,
-  nextMark: z.output<typeof consigneeMarkSchema> | null | undefined,
+  nextMark: z.output<typeof consignmentMarkSchema> | null | undefined,
   nextStatus: 'active' | 'archived' | undefined,
   cache?: StockCache,
 ) {
   if (nextMark) {
     if (dimensionId !== 'location') {
-      throw new CommandRefusal('Only a Location label value can be marked as a consignee location.', 400, 'INVALID_INPUT');
+      throw new CommandRefusal('Only a Location label value can be marked as a consignment location.', 400, 'INVALID_INPUT');
     }
-    const cust = await tx.get(ctx.db.collection('customers').doc(nextMark.customerId));
-    if (!cust.exists || cust.data()?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+    if (nextMark.kind === 'at-customer') {
+      const cust = await tx.get(ctx.db.collection('customers').doc(nextMark.customerId));
+      if (!cust.exists || cust.data()?.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+      }
+    } else {
+      const vend = await tx.get(ctx.db.collection('vendors').doc(nextMark.vendorId));
+      if (!vend.exists || vend.data()?.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Choose an existing supplier in this workspace for the consignor location.', 404), { code: 'NOT_FOUND' });
+      }
+      const loaded = await loadStockCache(ctx, tx, cache);
+      const nodes = cur && !loaded.nodes.some(n => n.id === nodeId)
+        ? [...loaded.nodes, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
+        : loaded.nodes;
+      const ownedHere = consigneeLocationHoldings(nodeId, loaded.moves, nodes);
+      if (ownedHere > 0) {
+        throw new CommandRefusal(
+          `Move the ${ownedHere} owned unit(s) out of location ${nodeId} before marking it as supplier-owned consignment.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
   }
-  const prev = cur?.consignment as { kind?: string; customerId?: string } | null | undefined;
-  const was = prev?.kind === 'at-customer' && Boolean(prev.customerId);
+  const prev = cur?.consignment as { kind?: string; customerId?: string; vendorId?: string } | null | undefined;
+  const wasCustomer = prev?.kind === 'at-customer' && Boolean(prev.customerId);
+  const wasSupplier = prev?.kind === 'from-supplier' && Boolean(prev.vendorId);
   const archiving = nextStatus === 'archived' && cur?.status !== 'archived';
-  const dropping = was && (nextMark === null || (nextMark !== undefined && nextMark.customerId !== prev?.customerId));
-  if (was && (archiving || dropping)) {
-    if (!cache?.nodes || !cache.moves) {
-      const [ns, ms] = await Promise.all([
-        tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
-        tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
-      ]);
-      const nodes = ns.docs.map(d => d.data() as unknown as DimensionNode);
-      const moves = ms.docs.map(d => d.data() as unknown as StockMove);
-      cache = cache ? Object.assign(cache, { nodes, moves }) : { nodes, moves };
+  const droppingCustomer = wasCustomer && (nextMark === null || (nextMark !== undefined && (nextMark.kind !== 'at-customer' || nextMark.customerId !== prev?.customerId)));
+  const droppingSupplier = wasSupplier && (nextMark === null || (nextMark !== undefined && (nextMark.kind !== 'from-supplier' || nextMark.vendorId !== prev?.vendorId)));
+
+  if ((wasCustomer && (archiving || droppingCustomer)) || (wasSupplier && (archiving || droppingSupplier))) {
+    const loaded = await loadStockCache(ctx, tx, cache);
+    const nodes = cur && !loaded.nodes.some(n => n.id === nodeId)
+      ? [...loaded.nodes, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
+      : loaded.nodes;
+    if (wasCustomer && (archiving || droppingCustomer)) {
+      const held = consigneeLocationHoldings(nodeId, loaded.moves, nodes);
+      if (held > 0) {
+        throw new CommandRefusal(
+          `Move or invoice the remaining ${held} unit(s) out of consignee location ${nodeId} before archiving or reassigning it.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
-    const nodes = cur && !cache.nodes!.some(n => n.id === nodeId)
-      ? [...cache.nodes!, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
-      : cache.nodes!;
-    const held = consigneeLocationHoldings(nodeId, cache.moves!, nodes);
-    if (held > 0) {
-      throw new CommandRefusal(
-        `Move or invoice the remaining ${held} unit(s) out of consignee location ${nodeId} before archiving or reassigning it.`,
-        409,
-        'CONFLICT',
-      );
+    if (wasSupplier && (archiving || droppingSupplier)) {
+      const held = consignorLocationHoldings(nodeId, loaded.moves, nodes);
+      if (held > 0) {
+        throw new CommandRefusal(
+          `Return or sell the remaining ${held} consigned unit(s) out of consignor location ${nodeId} before archiving or reassigning it.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
   }
 }

@@ -7,13 +7,13 @@ export const COMMAND_INPUT_SCHEMA = {
     "candidate": {
       "type": "object",
       "properties": {
-        "id": COMMAND_SCHEMA_PARTS.part114,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part109,
-        "customerId": COMMAND_SCHEMA_PARTS.part109,
-        "invoiceId": COMMAND_SCHEMA_PARTS.part109,
-        "invoiceLineId": COMMAND_SCHEMA_PARTS.part109,
-        "itemId": COMMAND_SCHEMA_PARTS.part109,
-        "serial": COMMAND_SCHEMA_PARTS.part102
+        "id": COMMAND_SCHEMA_PARTS.part118,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part113,
+        "customerId": COMMAND_SCHEMA_PARTS.part113,
+        "invoiceId": COMMAND_SCHEMA_PARTS.part113,
+        "invoiceLineId": COMMAND_SCHEMA_PARTS.part113,
+        "itemId": COMMAND_SCHEMA_PARTS.part113,
+        "serial": COMMAND_SCHEMA_PARTS.part106
       },
       "required": [
         "id",
@@ -26,7 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
       ],
       "additionalProperties": false
     },
-    "endDate": COMMAND_SCHEMA_PARTS.part61
+    "endDate": COMMAND_SCHEMA_PARTS.part63
   },
   "required": [
     "candidate",

@@ -85,6 +85,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'inventory.adjust',
   'inventory.categoryrename',
   'inventory.cogs',
+  'inventory.consignmentmove',
   'inventory.count',
   'inventory.deliver',
   'inventory.landedcost',

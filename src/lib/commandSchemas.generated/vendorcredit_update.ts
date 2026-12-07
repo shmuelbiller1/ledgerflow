@@ -4,28 +4,28 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part109,
+    "id": COMMAND_SCHEMA_PARTS.part113,
     "data": {
       "type": "object",
       "properties": {
-        "vendorId": COMMAND_SCHEMA_PARTS.part52,
+        "vendorId": COMMAND_SCHEMA_PARTS.part54,
         "vendorName": COMMAND_SCHEMA_PARTS.part26,
         "number": COMMAND_SCHEMA_PARTS.part26,
         "billId": COMMAND_SCHEMA_PARTS.part26,
-        "amountCents": COMMAND_SCHEMA_PARTS.part153,
-        "remainingCents": COMMAND_SCHEMA_PARTS.part141,
-        "date": COMMAND_SCHEMA_PARTS.part130,
-        "reason": COMMAND_SCHEMA_PARTS.part72,
-        "status": COMMAND_SCHEMA_PARTS.part167,
+        "amountCents": COMMAND_SCHEMA_PARTS.part157,
+        "remainingCents": COMMAND_SCHEMA_PARTS.part145,
+        "date": COMMAND_SCHEMA_PARTS.part134,
+        "reason": COMMAND_SCHEMA_PARTS.part74,
+        "status": COMMAND_SCHEMA_PARTS.part171,
         "currency": COMMAND_SCHEMA_PARTS.part26,
-        "exchangeRate": COMMAND_SCHEMA_PARTS.part81,
-        "tags": COMMAND_SCHEMA_PARTS.part86,
-        "metadata": COMMAND_SCHEMA_PARTS.part165,
-        "taxAmountCents": COMMAND_SCHEMA_PARTS.part141,
+        "exchangeRate": COMMAND_SCHEMA_PARTS.part83,
+        "tags": COMMAND_SCHEMA_PARTS.part89,
+        "metadata": COMMAND_SCHEMA_PARTS.part169,
+        "taxAmountCents": COMMAND_SCHEMA_PARTS.part145,
         "taxInclusive": COMMAND_SCHEMA_PARTS.part29,
-        "taxVersion": COMMAND_SCHEMA_PARTS.part47,
-        "taxTreatment": COMMAND_SCHEMA_PARTS.part179,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part293
+        "taxVersion": COMMAND_SCHEMA_PARTS.part49,
+        "taxTreatment": COMMAND_SCHEMA_PARTS.part183,
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part299
       }
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part26

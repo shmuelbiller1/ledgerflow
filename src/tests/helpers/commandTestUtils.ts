@@ -167,8 +167,16 @@ class MemoryQuery {
       if (typeof left === 'number' && typeof right === 'number') return left - right;
       return String(left ?? '').localeCompare(String(right ?? ''));
     };
+    const readField = (row: Record<string, unknown>, field: string): unknown => {
+      if (field in row) return row[field];
+      if (!field.includes('.')) return undefined;
+      return field.split('.').reduce<unknown>(
+        (cur, part) => (cur !== null && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined),
+        row,
+      );
+    };
     const matches = (row: Record<string, unknown>, filter: { field: string; op: string; value: unknown }) => {
-      const current = row[filter.field];
+      const current = readField(row, filter.field);
       if (filter.op === 'array-contains') return Array.isArray(current) && current.includes(filter.value);
       if (filter.op === 'in') return Array.isArray(filter.value) && filter.value.includes(current);
       if (filter.op === '!=') return current !== filter.value;

@@ -79,6 +79,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "inventory.adjust": "CommandInput_inventory_adjust",
   "inventory.categoryrename": "CommandInput_inventory_categoryrename",
   "inventory.cogs": "CommandInput_inventory_cogs",
+  "inventory.consignmentmove": "CommandInput_inventory_consignmentmove",
   "inventory.count": "CommandInput_inventory_count",
   "inventory.deliver": "CommandInput_inventory_deliver",
   "inventory.landedcost": "CommandInput_inventory_landedcost",

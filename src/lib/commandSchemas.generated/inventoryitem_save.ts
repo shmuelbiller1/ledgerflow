@@ -4,21 +4,21 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part109,
-    "name": COMMAND_SCHEMA_PARTS.part109,
-    "sku": COMMAND_SCHEMA_PARTS.part62,
-    "description": COMMAND_SCHEMA_PARTS.part73,
-    "unitPriceCents": COMMAND_SCHEMA_PARTS.part141,
-    "unitCostCents": COMMAND_SCHEMA_PARTS.part141,
-    "standardCostCents": COMMAND_SCHEMA_PARTS.part141,
-    "reorderPoint": COMMAND_SCHEMA_PARTS.part116,
-    "measurementUnit": COMMAND_SCHEMA_PARTS.part56,
+    "id": COMMAND_SCHEMA_PARTS.part113,
+    "name": COMMAND_SCHEMA_PARTS.part113,
+    "sku": COMMAND_SCHEMA_PARTS.part64,
+    "description": COMMAND_SCHEMA_PARTS.part75,
+    "unitPriceCents": COMMAND_SCHEMA_PARTS.part145,
+    "unitCostCents": COMMAND_SCHEMA_PARTS.part145,
+    "standardCostCents": COMMAND_SCHEMA_PARTS.part145,
+    "reorderPoint": COMMAND_SCHEMA_PARTS.part120,
+    "measurementUnit": COMMAND_SCHEMA_PARTS.part58,
     "unitsPerPackage": {
       "type": "integer",
       "minimum": 1,
       "maximum": 100000
     },
-    "category": COMMAND_SCHEMA_PARTS.part62,
+    "category": COMMAND_SCHEMA_PARTS.part64,
     "itemType": {
       "type": "string",
       "enum": [
@@ -28,19 +28,19 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "defaultTaxCodeId": {
       "anyOf": [
-        COMMAND_SCHEMA_PARTS.part62,
+        COMMAND_SCHEMA_PARTS.part64,
         COMMAND_SCHEMA_PARTS.part20
       ]
     },
-    "productTaxCategory": COMMAND_SCHEMA_PARTS.part58,
-    "consignment": COMMAND_SCHEMA_PARTS.part58,
+    "productTaxCategory": COMMAND_SCHEMA_PARTS.part60,
+    "consignment": COMMAND_SCHEMA_PARTS.part60,
     "bundleParts": {
       "maxItems": 200,
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "itemId": COMMAND_SCHEMA_PARTS.part109,
+          "itemId": COMMAND_SCHEMA_PARTS.part113,
           "quantity": {
             "type": "number",
             "minimum": 0,
@@ -57,12 +57,12 @@ export const COMMAND_INPUT_SCHEMA = {
     "assembleOnDemand": COMMAND_SCHEMA_PARTS.part29,
     "locationLevels": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part106,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part110,
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "min": COMMAND_SCHEMA_PARTS.part116,
-          "max": COMMAND_SCHEMA_PARTS.part116
+          "min": COMMAND_SCHEMA_PARTS.part120,
+          "max": COMMAND_SCHEMA_PARTS.part120
         },
         "required": [
           "min",
@@ -73,7 +73,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "documentDefaults": {
       "anyOf": [
-        COMMAND_SCHEMA_PARTS.part165,
+        COMMAND_SCHEMA_PARTS.part169,
         COMMAND_SCHEMA_PARTS.part20
       ]
     },
@@ -100,7 +100,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "tags": {
       "maxItems": 40,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part56
+      "items": COMMAND_SCHEMA_PARTS.part58
     },
     "status": {
       "type": "string",

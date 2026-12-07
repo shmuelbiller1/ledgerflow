@@ -18,18 +18,18 @@ export const COMMAND_INPUT_SCHEMA = {
       "maxLength": 5000000,
       "description": "The original provider export as CSV text, including the header row."
     },
-    "fileName": COMMAND_SCHEMA_PARTS.part64,
+    "fileName": COMMAND_SCHEMA_PARTS.part66,
     "accounts": {
       "type": "object",
       "properties": {
-        "wages": COMMAND_SCHEMA_PARTS.part109,
-        "employerTaxExpense": COMMAND_SCHEMA_PARTS.part109,
-        "employerBenefitExpense": COMMAND_SCHEMA_PARTS.part109,
-        "withholdings": COMMAND_SCHEMA_PARTS.part109,
-        "deductions": COMMAND_SCHEMA_PARTS.part109,
-        "employerTaxLiability": COMMAND_SCHEMA_PARTS.part109,
-        "employerBenefitLiability": COMMAND_SCHEMA_PARTS.part109,
-        "clearing": COMMAND_SCHEMA_PARTS.part109
+        "wages": COMMAND_SCHEMA_PARTS.part113,
+        "employerTaxExpense": COMMAND_SCHEMA_PARTS.part113,
+        "employerBenefitExpense": COMMAND_SCHEMA_PARTS.part113,
+        "withholdings": COMMAND_SCHEMA_PARTS.part113,
+        "deductions": COMMAND_SCHEMA_PARTS.part113,
+        "employerTaxLiability": COMMAND_SCHEMA_PARTS.part113,
+        "employerBenefitLiability": COMMAND_SCHEMA_PARTS.part113,
+        "clearing": COMMAND_SCHEMA_PARTS.part113
       },
       "additionalProperties": false
     },

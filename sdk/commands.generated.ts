@@ -80,6 +80,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "inventory.adjust",
   "inventory.categoryrename",
   "inventory.cogs",
+  "inventory.consignmentmove",
   "inventory.count",
   "inventory.deliver",
   "inventory.landedcost",

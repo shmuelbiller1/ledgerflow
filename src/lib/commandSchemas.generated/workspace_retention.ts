@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "deletionGraceDays": COMMAND_SCHEMA_PARTS.part97,
+    "deletionGraceDays": COMMAND_SCHEMA_PARTS.part101,
     "emailLogDays": {
       "anyOf": [
         {
@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
         }
       ]
     },
-    "errorLogDays": COMMAND_SCHEMA_PARTS.part97,
+    "errorLogDays": COMMAND_SCHEMA_PARTS.part101,
     "legalHold": COMMAND_SCHEMA_PARTS.part29
   },
   "required": [

@@ -8,7 +8,7 @@ import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as 
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { PostingInputError } from '../../kernel/validation/DoubleEntryValidator';
 import { InvoiceSchema, BillSchema, OrderSchema, ProjectSchema, BankLineImportSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
-import type { DimensionDefinition, Transaction } from '../../types';
+import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
 import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
 import { z } from 'zod';
 import { assertPostingOpen } from '../../lib/periodLock';
@@ -70,6 +70,8 @@ export interface LedgerBulkPreflight {
   transactions: Transaction[];
   /** Budget calculations are intentionally done before holding a transaction connection (EG-4). */
   budgetWarnings: BudgetWarning[];
+  /** BF-05: system accounts synthesized during preparation (e.g. Consignment payable (accrued)), created only on commit. */
+  ensureAccounts?: ChartAccount[];
 }
 
 type AfterCommit = (callback: () => Promise<void> | void) => void;
@@ -387,6 +389,12 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const taken = snaps.find((s) => s.exists);
       if (taken) throw new LedgerPostingError(409, `Transaction ${taken.id} already exists`);
     }
+    const ensureAccounts = validatedTransactions.length > 0 ? (options.preflight?.ensureAccounts || []) : [];
+    const missingEnsureAccounts: ChartAccount[] = [];
+    for (const acc of ensureAccounts) {
+      const snap = await t.get(db.collection('chartAccounts').doc(acc.id));
+      if (!snap.exists) missingEnsureAccounts.push(acc);
+    }
     // BF-08: where deliveries ship the goods, an invoice made from no order ships its own; the one
     // saved here may not be stored yet, so whether it came from an order is read as DEP-1 reads it above
     const savingInvoice = entityRef && entityMutation.collection === 'invoices' && entityMutation.action !== 'delete'
@@ -461,6 +469,9 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
           details: { description: deletionSentence(entityMutation.collection, entityRef.id, existingEntity), deleted: deletionSnapshot(existingEntity) },
         }, { db, tx: t });
       }
+    }
+    for (const acc of missingEnsureAccounts) {
+      t.set(db.collection('chartAccounts').doc(acc.id), { ...acc, workspaceId: wsId });
     }
     validatedTransactions.forEach((tx, j) => t.create(refs[j], { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
     stock.apply();
