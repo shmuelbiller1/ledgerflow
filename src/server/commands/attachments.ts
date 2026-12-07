@@ -43,6 +43,8 @@ export const documentSaveInput = z.object({
   linkedLabel: text(120).optional(),
   /** the entry a vault document was posted to, once the person injects it into the ledger */
   linkedTransactionId: text(200).optional(),
+  /** E-51: bounded OCR text extracted from a scanned receipt/document, merged into metadata.ocrText without clobbering sibling metadata */
+  ocrText: text(20_000).optional(),
 }).strict()
   .refine(input => (input.linkedCollection === undefined) === (input.linkedId === undefined),
     'A document is linked to a record by naming both the collection and the record.')
@@ -62,7 +64,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
-    const { id, ...fields } = input;
+    const { id, ocrText, ...fields } = input;
     // SEC-9(b) / DEF-079: the real bytes are checked before they are kept — no page, script or program
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
       try {
@@ -87,6 +89,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
+        ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
         uid: ctx.actor,
         workspaceId: ctx.workspaceId,
@@ -101,6 +104,10 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
       throw Object.assign(new HttpError('This document is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
+    const existingMeta =
+      existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
     // #912 (and Gitar on #989): on another member's document, a bookkeeper may fill in a link that is not
     // set yet (attaching an unlinked vault file), but moving an existing link or replacing the file is an
     // owner's or accountant's decision
@@ -109,11 +116,17 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const changes = (key: string) => key in sent && (sent[key] ?? null) !== (existing[key] ?? null);
       const movesLink = EVIDENCE_LINK_FIELDS.some(key => changes(key) && (existing[key] ?? null) !== null && existing[key] !== '');
       const replacesFile = EVIDENCE_FILE_FIELDS.some(changes);
-      if (movesLink || replacesFile) {
+      const overwritesOcr =
+        ocrText !== undefined &&
+        existingMeta.ocrText !== undefined &&
+        existingMeta.ocrText !== '' &&
+        ocrText !== existingMeta.ocrText;
+      if (movesLink || replacesFile || overwritesOcr) {
         throw Object.assign(new HttpError('Only an owner or accountant can move or replace another member\'s document.', 403), { code: 'ROLE_REQUIRED' });
       }
     }
-    tx.update(ref, { ...fields, updatedAt: now });
+    const metadataPatch = ocrText !== undefined ? { metadata: { ...existingMeta, ocrText } } : {};
+    tx.update(ref, { ...fields, ...metadataPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {

@@ -9470,6 +9470,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/eg5-credit-limit-ui.test.tsx",
@@ -16139,7 +16140,7 @@
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "c9f57657c95e13ad5c26034c4057b04602fed72cc044ffecb622e6b941f4ba92",
+      "fingerprint": "04e99b7f05c19ee70c8058402125b44ddd4304328beee8aeb8f44d535fdbdb22",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16166,6 +16167,7 @@
         "src/tests/attachments.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/flo-tool-boundary.test.ts"
       ],
@@ -16177,7 +16179,7 @@
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "c9f57657c95e13ad5c26034c4057b04602fed72cc044ffecb622e6b941f4ba92",
+      "fingerprint": "04e99b7f05c19ee70c8058402125b44ddd4304328beee8aeb8f44d535fdbdb22",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16198,10 +16200,12 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/asset-metadata-persistence.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/attachments.test.ts",
         "src/tests/document-link-912.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17852,6 +17856,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -17957,6 +17962,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18058,6 +18064,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18159,6 +18166,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18261,6 +18269,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18360,6 +18369,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18463,6 +18473,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18582,6 +18593,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18685,6 +18697,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18787,6 +18800,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18886,6 +18900,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -18985,6 +19000,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
         "src/tests/eg4-budget-check.test.ts",
@@ -42821,7 +42837,7 @@
       "id": "outbound-call-candidate:src/components/forensics/Vault.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/forensics/Vault.tsx",
-      "line": 196,
+      "line": 214,
       "operation": "fetch",
       "fingerprint": "e7b5fc9372f847848520d7be9d02e47e2233ea444f2cdfbe00add9ae1fe6d5ca",
       "policy": "outbound-unreviewed",
@@ -42831,6 +42847,7 @@
       },
       "relatedTests": [
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/j7-vault-ui.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -43580,6 +43597,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/eg5-credit-limit-ui.test.tsx",
@@ -44469,7 +44487,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44477,7 +44496,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#10",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 486,
+      "line": 487,
       "operation": "ai.models.generateContent",
       "fingerprint": "0ebca6324dc4bfc042bfe2bdb65659f4108627263bd26bee005df4dc97044541",
       "policy": "outbound-unreviewed",
@@ -44487,7 +44506,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44495,7 +44515,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#11",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 512,
+      "line": 513,
       "operation": "ai.models.generateContent",
       "fingerprint": "5c746972898d80ae44f51ccd96f3905c31a3745e7f5c5db06637bd1da7e3fc42",
       "policy": "outbound-unreviewed",
@@ -44505,7 +44525,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44523,7 +44544,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44541,7 +44563,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44559,7 +44582,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44577,7 +44601,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44595,7 +44620,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44603,7 +44629,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#7",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 293,
+      "line": 294,
       "operation": "ai.models.generateContent",
       "fingerprint": "d077e1a27c1b98e85cfaab71aa3e4b41908429bcb14ce96ce28f7cd63f912ccb",
       "policy": "outbound-unreviewed",
@@ -44613,7 +44639,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44621,7 +44648,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#8",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 336,
+      "line": 337,
       "operation": "ai.models.generateContent",
       "fingerprint": "9342a831b79b8c588d6faa7692c7933a9d85a3d00211e6863f6a027debb32d6c",
       "policy": "outbound-unreviewed",
@@ -44631,7 +44658,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44639,7 +44667,7 @@
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#9",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiBackendService.ts",
-      "line": 372,
+      "line": 373,
       "operation": "ai.models.generateContent",
       "fingerprint": "1ea8dbe7ee05ebffed4621fe43eeda85307380e37e6bea886657ad0107848fab",
       "policy": "outbound-unreviewed",
@@ -44649,7 +44677,8 @@
       },
       "relatedTests": [
         "src/tests/auto-rule-schema.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/e51-attachment-ocr-search.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44868,7 +44897,8 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/e56-real-file-corpus.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

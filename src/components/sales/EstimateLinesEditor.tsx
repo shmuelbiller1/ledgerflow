@@ -12,6 +12,7 @@ import { customerPricer, lineAmountCents, setLineDescription } from '../../lib/i
 import { useAuthStore } from '../../stores/useAuthStore';
 import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLines';
 import { formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
+import { LineUnitNote } from '../common/LineUnitNote';
 
 const input = 'w-full px-2 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white';
 
@@ -49,11 +50,12 @@ columns={[
                     return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency) } : next;
                   })} />
                 {line.itemId && <span className="text-xs text-emerald-700 dark:text-emerald-400">Stock item: invoiced by quantity</span>}</>) },
-{ header: "Quantity", headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={`Quantity, line ${i + 1}`} inputMode="decimal" value={line.quantityText} className={`${input} text-right font-mono`}
+{ header: "Quantity", headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={`Quantity, line ${i + 1}`} inputMode="decimal" value={line.quantityText} className={`${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     const quantity = Number(e.target.value);
                     return { ...l, quantityText: e.target.value, quantity, amountCents: l.rateCents < 0 ? 0 : lineAmountCents(quantity, l.rateCents) };
-                  })} />) },
+                  })} />
+                <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={items} /></>) },
 { header: "Price", headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={`Price, line ${i + 1} (${currency})`} inputMode="decimal" value={line.priceText} className={`${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     // a half-typed or mistyped price ('1.2.3') is not a price yet: -1 keeps the line unsaveable, the box keeps typing

@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part105,
-    "name": COMMAND_SCHEMA_PARTS.part107,
-    "email": COMMAND_SCHEMA_PARTS.part252,
+    "id": COMMAND_SCHEMA_PARTS.part106,
+    "name": COMMAND_SCHEMA_PARTS.part108,
+    "email": COMMAND_SCHEMA_PARTS.part253,
     "role": COMMAND_SCHEMA_PARTS.part62,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part140,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part156,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part141,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part157,
     "filingStatus": COMMAND_SCHEMA_PARTS.part56,
-    "workerType": COMMAND_SCHEMA_PARTS.part120,
+    "workerType": COMMAND_SCHEMA_PARTS.part121,
     "state": COMMAND_SCHEMA_PARTS.part56,
     "localTaxCode": COMMAND_SCHEMA_PARTS.part55,
     "status": {
@@ -25,7 +25,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "hourly"
       ]
     },
-    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part140,
+    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part141,
     "timeUid": COMMAND_SCHEMA_PARTS.part62,
     "deductions": {
       "maxItems": 40,
@@ -33,8 +33,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part105,
-          "name": COMMAND_SCHEMA_PARTS.part105,
+          "id": COMMAND_SCHEMA_PARTS.part106,
+          "name": COMMAND_SCHEMA_PARTS.part106,
           "kind": {
             "type": "string",
             "enum": [
@@ -43,9 +43,9 @@ export const COMMAND_INPUT_SCHEMA = {
               "garnishment"
             ]
           },
-          "amountCents": COMMAND_SCHEMA_PARTS.part140,
-          "percent": COMMAND_SCHEMA_PARTS.part89,
-          "maxPercent": COMMAND_SCHEMA_PARTS.part89,
+          "amountCents": COMMAND_SCHEMA_PARTS.part141,
+          "percent": COMMAND_SCHEMA_PARTS.part90,
+          "maxPercent": COMMAND_SCHEMA_PARTS.part90,
           "ficaExempt": COMMAND_SCHEMA_PARTS.part29
         },
         "required": [
@@ -81,8 +81,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part105,
-          "date": COMMAND_SCHEMA_PARTS.part129,
+          "id": COMMAND_SCHEMA_PARTS.part106,
+          "date": COMMAND_SCHEMA_PARTS.part130,
           "hours": {
             "type": "number",
             "minimum": -1000,

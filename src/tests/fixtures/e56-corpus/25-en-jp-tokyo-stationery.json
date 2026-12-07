@@ -1,0 +1,19 @@
+{
+  "vendorName": "ITOYA GINZA STATIONERY",
+  "documentNumber": "JP-2026-9921",
+  "date": "2026-11-12",
+  "currency": "JPY",
+  "total": "¥4,950",
+  "tax": "¥450",
+  "lines": [
+    {
+      "description": "Fountain Pen Ink Bottle",
+      "amount": "2,500"
+    },
+    {
+      "description": "A4 Archival Ledger Pad",
+      "amount": "2,000"
+    }
+  ],
+  "confidence": 96
+}

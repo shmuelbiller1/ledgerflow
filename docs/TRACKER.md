@@ -134,7 +134,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION M — ENTITIES
 
-- [ ] M-13 Commodities
+- [x] M-13 Commodities — item units of measure (`src/lib/units.ts`, `InventoryItemDialog.tsx`) with package counts and same-kind conversions displayed on invoice, bill, and quote lines (`LineUnitNote.tsx`, `a32-line-units-ui.test.tsx`).
 - [ ] M-15 Warehouses (deferred)
 
 # SECTION N — REPORT FEATURE MATRIX

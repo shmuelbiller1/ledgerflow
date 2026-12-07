@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part108,
-    "name": COMMAND_SCHEMA_PARTS.part108,
+    "id": COMMAND_SCHEMA_PARTS.part109,
+    "name": COMMAND_SCHEMA_PARTS.part109,
     "fileUrl": {
       "type": "string",
       "minLength": 1,
@@ -26,7 +26,8 @@ export const COMMAND_INPUT_SCHEMA = {
     "linkedCollection": COMMAND_SCHEMA_PARTS.part58,
     "linkedId": COMMAND_SCHEMA_PARTS.part63,
     "linkedLabel": COMMAND_SCHEMA_PARTS.part62,
-    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part63
+    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part63,
+    "ocrText": COMMAND_SCHEMA_PARTS.part77
   },
   "additionalProperties": false
 } as const;
