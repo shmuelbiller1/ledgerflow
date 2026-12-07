@@ -71,7 +71,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 placeholder="Add SKU"
                 canEdit={canChangeStock}
                 onSave={v => onSaveField(item, 'sku', v)}
-                className="text-xs text-zinc-400 font-bold uppercase tracking-widest block"
+                className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest block"
               />
             </div>
           </div>

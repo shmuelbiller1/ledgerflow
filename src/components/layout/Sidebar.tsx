@@ -157,7 +157,7 @@ const Sidebar = React.memo(({
       data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
       className={cn(
         "bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] shrink-0 transition-all duration-300",
-        "fixed inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl border-t border-[var(--line)] shadow-2xl",
+        "fixed inset-x-0 bottom-0 max-h-[calc(100dvh-3rem)] rounded-t-2xl border-t border-[var(--line)] shadow-2xl",
         "lg:sticky lg:top-0 lg:bottom-auto lg:inset-x-auto lg:start-0 lg:h-full lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-e lg:shadow-none",
         uiStore.isSidebarOpen
           ? "w-full lg:w-[240px] translate-y-0 lg:translate-x-0 opacity-100"
@@ -165,12 +165,12 @@ const Sidebar = React.memo(({
       )}
     >
       {/* F-19: phone bottom-sheet drag indicator (hidden on desktop rail; span keeps nav > div indices stable) */}
-      <span aria-hidden="true" data-testid="mobile-sheet-handle" className="lg:hidden flex justify-center pt-2 pb-1 shrink-0">
+      <span aria-hidden="true" data-testid="mobile-sheet-handle" className="lg:hidden flex justify-center py-1.5 shrink-0">
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
       </span>
 
       {/* Brand & Workspace Switcher */}
-      <div className="h-16 flex items-center px-4 shrink-0 border-b border-[var(--line)]">
+      <div className="h-14 lg:h-16 flex items-center px-4 shrink-0 border-b border-[var(--line)]">
         {uiStore.isSidebarOpen ? (
           // K-34: type to find a workspace, arrows and Enter, the most recent first
           <WorkspaceSwitcher onSelect={onSelectWorkspace} onNewWorkspace={onNewWorkspace} />
@@ -258,7 +258,7 @@ const Sidebar = React.memo(({
       </div>
 
       {/* Bottom Actions */}
-      <div className="p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-3 border-t border-[var(--line)] shrink-0 space-y-1 bg-[var(--surface)]">
+      <div className="p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:p-3 lg:pb-3 border-t border-[var(--line)] shrink-0 space-y-1 bg-[var(--surface)]">
          <button
             onClick={() => onAction('open-command-palette')}
            className={cn(
