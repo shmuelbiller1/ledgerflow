@@ -16,40 +16,27 @@ interface ListSavedFiltersMenuProps {
   className?: string;
 }
 
-type MenuStringKey =
-  | 'trigger' | 'title' | 'noFilters' | 'name' | 'placeholder' | 'save' | 'saved'
-  | 'empty-name' | 'empty' | 'duplicate' | 'full' | 'storage';
-
-/** C-69: every visible string in English and Hebrew — the menu is shared by lists on three screens. */
-const TEXT: Record<MenuStringKey, { en: string; he: string }> = {
-  trigger: { en: 'Saved filters', he: 'מסננים שמורים' },
-  title: { en: 'Saved filters', he: 'מסננים שמורים' },
-  noFilters: { en: 'No saved filters on this list yet.', he: 'עדיין אין מסננים שמורים ברשימה זו.' },
-  name: { en: 'Name these filters', he: 'שם למסננים האלה' },
-  placeholder: { en: 'e.g. Unpaid this quarter', he: 'לדוגמה: שלא שולמו ברבעון הזה' },
-  save: { en: 'Save current', he: 'שמור את הנוכחי' },
-  saved: { en: 'Saved.', he: 'נשמר.' },
-  'empty-name': { en: 'Type a name to save these filters.', he: 'הזינו שם כדי לשמור את המסננים האלה.' },
-  empty: { en: 'Set at least one filter before saving.', he: 'קבעו לפחות מסנן אחד לפני השמירה.' },
-  duplicate: { en: 'That name is already used on this list.', he: 'השם כבר בשימוש ברשימה הזו.' },
-  full: { en: 'This list keeps 20 saved filters — delete one first.', he: 'הרשימה שומרת עד 20 מסננים שמורים — מחקו אחד קודם.' },
-  storage: { en: "Couldn't save — this browser's storage is full or blocked.", he: 'לא ניתן לשמור — האחסון של הדפדפן מלא או חסום.' },
+const TEXT = {
+  trigger: ['Saved filters', 'מסננים שמורים'],
+  noFilters: ['No saved filters on this list yet.', 'אין מסננים שמורים.'],
+  name: ['Name these filters', 'שם המסננים'],
+  placeholder: ['e.g. Unpaid this quarter', 'לדוגמה: שלא שולמו ברבעון'],
+  save: ['Save current', 'שמור את הנוכחי'],
+  saved: ['Saved.', 'נשמר.'],
+  'empty-name': ['Type a name to save these filters.', 'הזינו שם כדי לשמור.'],
+  empty: ['Set at least one filter before saving.', 'קבעו מסנן אחד לפני השמירה.'],
+  duplicate: ['That name is already used on this list.', 'השם כבר בשימוש.'],
+  full: ['This list keeps 20 saved filters — delete one first.', 'עד 20 מסננים — מחקו אחד קודם.'],
+  storage: ["Couldn't save — this browser's storage is full or blocked.", 'לא ניתן לשמור — אחסון הדפדפן מלא או חסום.'],
 };
 
-const PANEL_WIDTH = 288; // w-72
+const PANEL_WIDTH = 288;
 
-/**
- * C-66: name the list's current filters and reuse them later, per user and workspace.
- * The panel is a useDialog portaled to the body: the list card clips overflow, so an anchored
- * panel would lose its lower controls when few rows match. Title, initial focus, Tab trap,
- * Escape from anywhere inside and focus return to the trigger all come from the shared hook.
- */
+/** Per-user list filters (C-66); bilingual EN/He (C-69); useDialog portal — the list card clips overflow. */
 export default function ListSavedFiltersMenu({ listId, current, onApply, className }: ListSavedFiltersMenuProps) {
   const { filters, save, remove } = useListSavedFilters(listId);
-  const language = useUIStore(state => state.language);
-  const t = (key: MenuStringKey) => (language === 'he' ? TEXT[key].he : TEXT[key].en);
-  const deleteLabel = (filterName: string) =>
-    language === 'he' ? `מחק מסנן שמור ${filterName}` : `Delete saved filter ${filterName}`;
+  const language = useUIStore(s => s.language);
+  const t = (k: keyof typeof TEXT) => TEXT[k][language === 'he' ? 1 : 0];
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
@@ -90,7 +77,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
       setStatus(t('saved'));
       return;
     }
-    setStatus(t(result.reason as MenuStringKey) || t('empty-name'));
+    setStatus(t(result.reason as keyof typeof TEXT) || t('empty-name'));
     if (result.reason === 'empty-name') nameRef.current?.focus();
   };
 
@@ -123,7 +110,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
             maxHeight: 'calc(100vh - 1rem)',
           }}
         >
-          <h2 id={titleId} className="text-xs font-semibold text-[var(--text)] px-1 py-1">{t('title')}</h2>
+          <h2 id={titleId} className="text-xs font-semibold text-[var(--text)] px-1 py-1">{t('trigger')}</h2>
           {filters.length === 0 && (
             <p className="text-xs text-[var(--muted)] px-1 py-1">{t('noFilters')}</p>
           )}
@@ -139,7 +126,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               </button>
               <button
                 type="button"
-                aria-label={deleteLabel(filter.name)}
+                aria-label={`${language === 'he' ? 'מחק מסנן שמור' : 'Delete saved filter'} ${filter.name}`}
                 onClick={() => { if (!remove(filter.name)) setStatus(t('storage')); }}
                 className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:text-red-600"
               >

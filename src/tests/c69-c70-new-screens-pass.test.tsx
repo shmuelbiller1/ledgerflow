@@ -51,9 +51,9 @@ test('C-69: the saved-filters menu speaks Hebrew and the page lays out right-to-
   fireEvent.click(trigger);
 
   assert.ok(screen.getByRole('dialog', { name: 'מסננים שמורים' }), 'the dialog is named in Hebrew');
-  assert.ok(screen.getByText('עדיין אין מסננים שמורים ברשימה זו.'), 'the empty state speaks Hebrew');
-  assert.ok(screen.getByLabelText('שם למסננים האלה'), 'the name field is labelled in Hebrew');
-  assert.ok(screen.getByPlaceholderText('לדוגמה: שלא שולמו ברבעון הזה'), 'the placeholder speaks Hebrew');
+  assert.ok(screen.getByText('אין מסננים שמורים.'), 'the empty state speaks Hebrew');
+  assert.ok(screen.getByLabelText('שם המסננים'), 'the name field is labelled in Hebrew');
+  assert.ok(screen.getByPlaceholderText('לדוגמה: שלא שולמו ברבעון'), 'the placeholder speaks Hebrew');
   assert.ok(screen.getByRole('button', { name: /שמור את הנוכחי/ }), 'the save button speaks Hebrew');
 
   // a refused save answers in Hebrew too — the failure contract is bilingual
