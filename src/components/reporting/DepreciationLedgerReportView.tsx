@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { useServerDepreciationLedger } from '../../hooks/useServerAssetRegister';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
@@ -9,6 +13,8 @@ import { LoadingState } from '../ui/LoadingState';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+
+const COLLECTIONS = ['assets', 'transactions'] as const;
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -21,10 +27,16 @@ export default function DepreciationLedgerReportView() {
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   const { loading } = useLedgerCollections('assets', 'transactions');
+  const health = useScreenDataHealth(COLLECTIONS);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const current = isGuest || (!!workspaceId && workspaceId === loadedWorkspaceId);
+  const ready = current && health.ready;
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [to, setTo] = useState(getLocalDateISO());
   // L-123 step 4h: with the loaded assets or entries capped, the ledger comes from the server (every asset and run)
-  const ledger = useServerDepreciationLedger(from, to, from <= to);
+  const ledger = useServerDepreciationLedger(from, to, ready && from <= to);
   const rows = ledger?.rows || [];
   const sum = (k: 'costCents' | 'openingCents' | 'periodCents' | 'closingCents' | 'bookValueCents') => rows.reduce((s, r) => s + r[k], 0);
   // R-11 / #926: the ledger is in the book currency; the amounts follow it instead of a default
@@ -37,15 +49,16 @@ export default function DepreciationLedgerReportView() {
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
       </div>
-      {ledger && <RangeReportSourceNote source={ledger.source} testId="depreciation-ledger-source" what={reportText('r.these-figures', 'these figures')} />}
-      {ledger?.source !== 'server' && <CappedCollectionsNote testId="depreciation-ledger-capped" keys={['assets', 'transactions']} what={reportText('r.this-ledger', 'this ledger')} />}
+      {ledger && !ledger.pending && <RangeReportSourceNote source={ledger.source} testId="depreciation-ledger-source" what={reportText('r.these-figures', 'these figures')} />}
+      {ready && ledger?.source !== 'server' && <CappedCollectionsNote testId="depreciation-ledger-capped" keys={['assets', 'transactions']} what={reportText('r.this-ledger', 'this ledger')} />}
       {from > to && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
-      {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {!loading && from <= to && rows.length === 0 && <ReportEmptyState
+      {current && <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} what={reportText('r.this-ledger', 'this ledger')} />}
+      {(!current || (!health.failedKeys.length && (loading || !health.ready || ledger?.pending))) && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+      {ready && from <= to && !ledger?.pending && ledger?.source !== 'loaded-incomplete' && rows.length === 0 && <ReportEmptyState
         title={reportText('r.no-fixed-assets-in-this-period', 'No fixed assets in this period.')}
         description={reportText('r.add-a-fixed-asset-in-fixed-assets-and-its-mon', 'Add a fixed asset in Fixed Assets; its monthly depreciation runs then appear here for the period you choose.')}
       />}
-      {rows.length > 0 && (
+      {ready && from <= to && !ledger?.pending && rows.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
           <RowTable
             rowClassName="border-b border-[var(--line)]/50"
