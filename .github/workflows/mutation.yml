@@ -39,8 +39,9 @@ jobs:
           if-no-files-found: ignore
 
   # D-63 (AI #5, 4 Dec): the same check on the tax libraries — Israel's VAT return, a US state sales-tax
-  # return and the line-tax resolver — against the hand-worked tax suites (stryker.tax.config.mjs). Its
-  # own gate (`thresholds.break` there, may only go up) and its own report.
+  # return, the line-tax resolver and (D-36, 7 Dec) the UK VAT table and Israel's VAT areas — against the
+  # hand-worked tax suites (stryker.tax.config.mjs). Its own gate (`thresholds.break` there, may only go
+  # up) and its own report.
   stryker-tax:
     name: Stryker on the tax libraries
     runs-on: ubuntu-24.04

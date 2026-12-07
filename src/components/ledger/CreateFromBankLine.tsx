@@ -3,7 +3,7 @@ import type { BankStatementLine, ChartAccount } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { isCashAccount } from '../../lib/txFilters';
-import { RelatedRecordEditButton } from '../common/RecordDetailsLauncher';
+import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 import { reconcileCreateDefaults, type ReconcileCreateChoice } from '../../lib/bankRules';
 
 /**

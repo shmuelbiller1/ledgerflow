@@ -32,21 +32,21 @@ export default function ArchitectureViewer() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-8 border-b border-[var(--line)]">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] flex items-center gap-3 tracking-tight">
-            <Network aria-hidden="true" className="text-indigo-600 w-8 h-8" />
+            <Network aria-hidden="true" className="text-indigo-600 dark:text-indigo-400 w-8 h-8" />
             System Architecture & Developer Hub
           </h1>
           <p className="text-[var(--muted)] mt-3 max-w-3xl text-sm leading-relaxed">
             A comprehensive, real-time map of the application's domain structure. This interface provides absolute clarity on <strong>data flow</strong>, <strong>active modules</strong>, and <strong>computational algorithms</strong> to ensure zero complexity creep when scaling or refactoring.
           </p>
         </div>
-        <div className="flex gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        <div className="flex gap-2 bg-slate-100 dark:bg-[var(--elevated)] p-1.5 rounded-2xl">
           {['topology', 'modules', 'algorithms', 'data'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as unknown as React.SetStateAction<"topology" | "modules" | "algorithms" | "data">)}
               className={`px-6 py-2.5 rounded-xl text-sm font-bold capitalize transition-all ${
                 activeTab === tab 
-                  ? 'bg-[var(--surface)] text-indigo-700 shadow-sm ring-1 ring-slate-900/5' 
+                  ? 'bg-[var(--surface)] text-indigo-700 dark:text-indigo-300 shadow-sm ring-1 ring-slate-900/5' 
                   : 'text-[var(--muted)] hover:text-slate-700'
               }`}
             >
@@ -74,7 +74,7 @@ export default function ArchitectureViewer() {
                   <Database aria-hidden="true" className="w-10 h-10 text-[var(--muted)] mx-auto mb-4" />
                   <h3 className="text-lg font-black text-[var(--text)] mb-2">Layer 1: Data Persistence</h3>
                   <p className="text-sm text-[var(--muted)] mb-4">Firebase Firestore & Auth</p>
-                  <div className="inline-block px-4 py-2 bg-[var(--surface)] rounded-lg border border-[var(--line)] text-xs font-mono text-slate-600">
+                  <div className="inline-block px-4 py-2 bg-[var(--surface)] rounded-lg border border-[var(--line)] text-xs font-mono text-slate-600 dark:text-slate-300">
                     src/modules/firebase/
                   </div>
                 </div>
@@ -95,7 +95,7 @@ export default function ArchitectureViewer() {
 
                 {/* Layer 3: Presentation */}
                 <div className="w-full lg:w-1/3 space-y-4">
-                  <div className="bg-emerald-50 border-2 border-emerald-200 rounded-[24px] p-6 text-center hover:border-emerald-400 transition-colors">
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-200 rounded-[24px] p-6 text-center hover:border-emerald-400 transition-colors">
                     <Cpu aria-hidden="true" className="w-8 h-8 text-emerald-500 mx-auto mb-3" />
                     <h3 className="font-bold text-[var(--text)] mb-1">Pure Algorithms</h3>
                     <div className="text-xs font-mono text-[var(--muted)]">src/lib/algorithms/</div>
@@ -153,7 +153,7 @@ export default function ArchitectureViewer() {
                   </div>
                   <div className="mt-4 pt-4 border-t border-[var(--line)] flex justify-between items-center">
                     <span className="text-xs uppercase font-bold tracking-wider text-[var(--muted)]">{tab.groupId}</span>
-                    <span className="text-xs bg-slate-100 text-[var(--muted)] px-2 py-1 rounded font-mono">
+                    <span className="text-xs bg-slate-100 dark:bg-[var(--elevated)] text-[var(--muted)] px-2 py-1 rounded font-mono">
                       src/components/...
                     </span>
                   </div>
@@ -181,8 +181,8 @@ export default function ArchitectureViewer() {
               />
             </div>
 
-            <div className="bg-emerald-50/50 rounded-2xl p-6 border border-emerald-100 mb-8 flex gap-4 items-start">
-              <Code2 aria-hidden="true" className="text-emerald-600 mt-1 flex-shrink-0" />
+            <div className="bg-emerald-50/50 rounded-2xl p-6 border border-emerald-100 dark:border-emerald-800 mb-8 flex gap-4 items-start">
+              <Code2 aria-hidden="true" className="text-emerald-600 dark:text-emerald-400 mt-1 flex-shrink-0" />
               <div>
                 <h3 className="font-bold text-emerald-900 mb-1">Algorithm Design Contract</h3>
                 <p className="text-emerald-800/80 text-sm">
@@ -208,14 +208,14 @@ export default function ArchitectureViewer() {
                           <div className="flex-grow">
                             <div className="flex items-center justify-between mb-2">
                               <h3 className="font-bold text-[var(--text)] text-sm group-hover:text-emerald-700 transition-colors">{algo.name}</h3>
-                              <span className="text-xs font-mono bg-slate-100 text-[var(--muted)] px-1.5 py-0.5 rounded">ID: {algo.id}</span>
+                              <span className="text-xs font-mono bg-slate-100 dark:bg-[var(--elevated)] text-[var(--muted)] px-1.5 py-0.5 rounded">ID: {algo.id}</span>
                             </div>
                             <p className="text-xs text-[var(--muted)] mb-4">{algo.description}</p>
                             
                             {algo.tags && algo.tags.length > 0 && (
                               <div className="flex flex-wrap gap-1 mb-4">
                                 {algo.tags.map((tag: string) => (
-                                  <span key={tag} className="px-1.5 py-0.5 bg-slate-100 text-[var(--muted)] text-xs rounded uppercase font-bold tracking-wider">{tag}</span>
+                                  <span key={tag} className="px-1.5 py-0.5 bg-slate-100 dark:bg-[var(--elevated)] text-[var(--muted)] text-xs rounded uppercase font-bold tracking-wider">{tag}</span>
                                 ))}
                               </div>
                             )}
@@ -226,7 +226,7 @@ export default function ArchitectureViewer() {
                               <div className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">Required Inputs</div>
                               <div className="flex flex-wrap gap-1.5">
                                 {algo.inputs.map((input) => (
-                                  <span key={input.key} className="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium border border-emerald-100">
+                                  <span key={input.key} className="px-2 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 rounded text-xs font-medium border border-emerald-100 dark:border-emerald-800">
                                     {input.label}
                                   </span>
                                 ))}

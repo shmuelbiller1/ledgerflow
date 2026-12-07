@@ -60,7 +60,7 @@ const LoadedReport: React.FC<Props> = ({
         <span className="font-mono w-12 text-right">{Number(info.getValue()).toFixed(1)}%</span>
       </span>
     ) },
-    { id: 'total', accessorFn: row => row.totalAmountCents, header: reportText('r.total-outflow', 'Total Outflow'), cell: info => <span className="font-mono font-semibold text-rose-600">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'total', accessorFn: row => row.totalAmountCents, header: reportText('r.total-outflow', 'Total Outflow'), cell: info => <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
   ];
   const writeCsvMoney = csvMoneyForBook(bookCurrency);
 
@@ -75,16 +75,16 @@ const LoadedReport: React.FC<Props> = ({
       <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
         <div>
           <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-            <PieChart className="w-5 h-5 text-rose-600" />
+            <PieChart className="w-5 h-5 text-rose-600 dark:text-rose-400" />
             {reportText('r.expense-breakdown-by-category', 'Expense Breakdown by Category')}
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             {reportText('r.distribution-of-all-operating-and-non-operating-', 'Distribution of all operating and non-operating expenditures across chart of account categories.')}
           </p>
         </div>
         {read.source !== 'loaded-incomplete' && <div className="text-right">
-          <div className="text-xs text-neutral-500 uppercase font-semibold">{reportText('r.total-expenses', 'Total Expenses')}</div>
-          <div className="text-lg font-mono font-bold text-rose-600">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400 uppercase font-semibold">{reportText('r.total-expenses', 'Total Expenses')}</div>
+          <div className="text-lg font-mono font-bold text-rose-600 dark:text-rose-400">
             {formatCurrency(totalExpenseCents, bookCurrency)}
           </div>
         </div>}

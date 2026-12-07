@@ -34,8 +34,8 @@ const LoadedReport: React.FC<Props> = ({
      * because sorting the printed name put April, August and December before January.
      */
     { id: 'month', accessorFn: row => `${row.monthName} ${selectedYear}`, sortingFn: (a, b) => a.original.month - b.original.month, header: reportText('r.month', 'Month'), cell: info => <span className="font-semibold">{String(info.getValue())}</span> },
-    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue', 'Revenue'), cell: info => <span className="font-mono text-emerald-600">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
-    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-burn', 'Expense / Burn'), cell: info => <span className="font-mono text-rose-600">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue', 'Revenue'), cell: info => <span className="font-mono text-emerald-600 dark:text-emerald-400">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-burn', 'Expense / Burn'), cell: info => <span className="font-mono text-rose-600 dark:text-rose-400">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
     { id: 'net', accessorFn: row => row.incomeCents - row.expenseCents, header: reportText('r.net-cash-flow', 'Net Cash Flow'), cell: info => (
       <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
     ) },
@@ -51,10 +51,10 @@ const LoadedReport: React.FC<Props> = ({
       <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
         <div>
           <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-indigo-600" />
+            <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             {reportText('r.monthly-averages-outlier-forensics', 'Monthly Averages & Outlier Forensics (')}{selectedYear})
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             {reportText('r.baseline-run-rate-averages-with-automated-statis', 'Baseline run-rate averages with automated statistical anomaly detection (>50% variance).')}
           </p>
         </div>
@@ -65,23 +65,23 @@ const LoadedReport: React.FC<Props> = ({
 
         {/* Summary KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 bg-white rounded-lg border border-neutral-200 shadow-xs">
+          <div className="p-4 bg-[var(--panel)] rounded-lg border border-neutral-200 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-neutral-500 uppercase">{reportText('r.monthly-average-revenue', 'Monthly Average Revenue')}</span>
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase">{reportText('r.monthly-average-revenue', 'Monthly Average Revenue')}</span>
+              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="text-xl font-mono font-bold text-emerald-600 mt-2">
+            <div className="text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-2">
               {formatCurrency(summary.monthlyAverageIncomeCents, bookCurrency)}
               <span className="text-xs text-neutral-400 font-normal"> {reportText('r.mo', '/ mo')}</span>
             </div>
           </div>
 
-          <div className="p-4 bg-white rounded-lg border border-neutral-200 shadow-xs">
+          <div className="p-4 bg-[var(--panel)] rounded-lg border border-neutral-200 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-neutral-500 uppercase">{reportText('r.monthly-average-burn-expense', 'Monthly Average Burn / Expense')}</span>
-              <TrendingDown className="w-4 h-4 text-rose-600" />
+              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase">{reportText('r.monthly-average-burn-expense', 'Monthly Average Burn / Expense')}</span>
+              <TrendingDown className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             </div>
-            <div className="text-xl font-mono font-bold text-rose-600 mt-2">
+            <div className="text-xl font-mono font-bold text-rose-600 dark:text-rose-400 mt-2">
               {formatCurrency(summary.monthlyAverageExpenseCents, bookCurrency)}
               <span className="text-xs text-neutral-400 font-normal"> {reportText('r.mo', '/ mo')}</span>
             </div>

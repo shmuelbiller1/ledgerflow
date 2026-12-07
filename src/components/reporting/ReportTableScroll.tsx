@@ -1,4 +1,4 @@
-import { fill, useReportText } from './useReportText';
+import { fill, useSharedReportText } from './reportTextShared';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import ExportTemplateControls from './ExportTemplateControls';
 import ReportEmptyState from './ReportEmptyState';
@@ -20,7 +20,7 @@ const NATURAL: number[] = [];
  * no rows gets one shared next-action empty state; loading and failure states are never called empty.
  */
 export default function ReportTableScroll({children, allowDisplayedExport = true, captionId, nameFromCaption}:{children:ReactNode; allowDisplayedExport?:boolean; captionId?:string; nameFromCaption?:boolean}) {
- const reportText = useReportText();
+ const reportText = useSharedReportText();
  const ref=useRef<HTMLDivElement>(null);
  const scope=useId().replace(/[^a-zA-Z0-9_-]/g,'');
  const [headers,setHeaders]=useState<string[]>([]);

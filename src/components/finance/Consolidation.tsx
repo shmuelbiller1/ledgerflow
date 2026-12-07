@@ -76,7 +76,7 @@ export default function Consolidation() {
                 onClick={() => setActiveTab(tab.id as unknown as React.SetStateAction<"matrix" | "adjustments">)}
                 className={cn(
                    "min-h-11 px-4 sm:px-6 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all",
-                   activeTab === tab.id ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-[var(--ink)]"
+                   activeTab === tab.id ? "bg-slate-900 text-white" : "text-slate-500 dark:text-slate-400 hover:bg-[var(--ink)]"
                 )}
              >
                 <tab.icon className="w-4 h-4" /> {tab.label}
@@ -86,19 +86,19 @@ export default function Consolidation() {
 
         {activeTab === 'matrix' && (
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
-            <div className="p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-slate-700 uppercase tracking-wider flex flex-wrap justify-between items-center gap-2">
+            <div className="p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex flex-wrap justify-between items-center gap-2">
               <span>Company sub-ledgers</span>
-              <span className="text-rose-600 font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents)}</span>
+              <span className="text-rose-600 dark:text-rose-400 font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents)}</span>
             </div>
             
             <div className="overflow-x-auto">
             <div className="divide-y divide-slate-200 min-w-[700px]">
-              <div className="grid grid-cols-12 p-4 bg-slate-100/80 text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+              <div className="grid grid-cols-12 p-4 bg-slate-100/80 dark:bg-[var(--elevated)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
                 <div className="col-span-4">Company / Sub-ledger</div>
                 <div className="col-span-2 text-right">Transactions</div>
                 <div className="col-span-2 text-right">Total Revenue</div>
                 <div className="col-span-2 text-right">Total Expenses</div>
-                <div className="col-span-2 text-right text-indigo-600">Net Income</div>
+                <div className="col-span-2 text-right text-indigo-600 dark:text-indigo-300">Net Income</div>
               </div>
 
               {summary.worldStatements.map(stmt => (
@@ -108,9 +108,9 @@ export default function Consolidation() {
                     {stmt.world}
                   </div>
                   <div className="col-span-2 text-right text-[var(--muted)]">{stmt.transactionCount}</div>
-                  <div className="col-span-2 text-right text-emerald-600 tabular-nums">{formatCurrency(stmt.totalRevenueCents)}</div>
-                  <div className="col-span-2 text-right text-slate-700 tabular-nums">{formatCurrency(stmt.totalExpenseCents)}</div>
-                  <div className={cn("col-span-2 text-right font-bold", stmt.netIncomeCents >= 0 ? "text-indigo-600" : "text-rose-600", "tabular-nums")}>
+                  <div className="col-span-2 text-right text-emerald-600 dark:text-emerald-400 tabular-nums">{formatCurrency(stmt.totalRevenueCents)}</div>
+                  <div className="col-span-2 text-right text-slate-700 dark:text-slate-300 tabular-nums">{formatCurrency(stmt.totalExpenseCents)}</div>
+                  <div className={cn("col-span-2 text-right font-bold", stmt.netIncomeCents >= 0 ? "text-indigo-600 dark:text-indigo-300" : "text-rose-600 dark:text-rose-400", "tabular-nums")}>
                     {formatCurrency(stmt.netIncomeCents)}
                   </div>
                 </div>
@@ -183,7 +183,7 @@ export default function Consolidation() {
                     <div key={pair.txId} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--ink)] border border-[var(--line)]">
                       <span className="font-sans font-semibold text-[var(--text)]">{pair.sourceEntity} → {pair.targetEntity}</span>
                       <span className="text-[var(--muted)]">{pair.hashSignature}</span>
-                      <span className="font-bold text-emerald-600">{formatCurrency(pair.amountCents)}</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(pair.amountCents)}</span>
                     </div>
                   ))}
                 </div>

@@ -101,12 +101,12 @@ export default function IntercompanyManager() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-[#0047AB] uppercase tracking-widest mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[#0047AB] dark:text-blue-300 uppercase tracking-widest mb-4">
             <Building2 aria-hidden="true" size={14} />
             Consolidated Financial Group
           </div>
           <h1 className="text-4xl font-black text-[var(--text)] tracking-tighter">Intercompany Clearing</h1>
-          <p className="text-[var(--muted)] font-medium mt-2 italic opacity-60">Manage cross-entity transfers and reciprocal ledger balances.</p>
+          <p className="text-[var(--muted)] font-medium mt-2 italic">Manage cross-entity transfers and reciprocal ledger balances.</p>
         </div>
 
         <button 
@@ -120,12 +120,12 @@ export default function IntercompanyManager() {
 
       {/* Stats / Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-8 bg-white rounded-[32px] border-2 border-[var(--line)] shadow-sm">
+        <div className="p-8 bg-[var(--panel)] rounded-[32px] border-2 border-[var(--line)] shadow-sm">
            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">Total Cross-Entity Volume</p>
            <h2 className="text-3xl font-black text-[var(--text)]">
              {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + (t.totalAmountCents || 0), 0), sourceCurrency)}
            </h2>
-           <div className="flex items-center gap-1.5 mt-3 text-xs font-bold text-emerald-600">
+           <div className="flex items-center gap-1.5 mt-3 text-xs font-bold text-emerald-600 dark:text-emerald-400">
              <CheckCircle2 aria-hidden="true" size={14} />
              All Entities Reconciled
            </div>
@@ -138,9 +138,9 @@ export default function IntercompanyManager() {
         </div>
 
         <div className="p-8 bg-[var(--brass)] rounded-[32px] text-black shadow-lg">
-           <p className="text-xs font-bold text-black/40 uppercase tracking-widest mb-1">Pending Eliminations</p>
+           <p className="text-xs font-bold text-black/75 uppercase tracking-widest mb-1">Pending Eliminations</p>
            <h2 className="text-3xl font-black">0</h2>
-           <div className="flex items-center gap-1.5 mt-3 text-xs font-bold opacity-60">
+           <div className="flex items-center gap-1.5 mt-3 text-xs font-bold opacity-80">
              <Clock aria-hidden="true" size={14} />
              Next consolidation in 12 days
            </div>
@@ -148,8 +148,8 @@ export default function IntercompanyManager() {
       </div>
 
       {/* Transaction Table */}
-      <div className="bg-white rounded-[32px] border-2 border-[var(--line)] overflow-hidden shadow-sm">
-        <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-slate-50/50">
+      <div className="bg-[var(--panel)] rounded-[32px] border-2 border-[var(--line)] overflow-hidden shadow-sm">
+        <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-slate-50/50 dark:bg-[var(--elevated)]">
           <h2 className="font-bold text-[var(--text)]">Reciprocal Audit Trail</h2>
           <div className="relative">
             <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={16} />
@@ -157,7 +157,7 @@ export default function IntercompanyManager() {
               aria-label="Filter transfers"
               type="text" 
               placeholder="Filter transfers..." 
-              className="pl-10 pr-4 py-2 bg-white border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[#0047AB]"
+              className="pl-10 pr-4 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[#0047AB]"
             />
           </div>
         </div>
@@ -180,20 +180,20 @@ export default function IntercompanyManager() {
                   </td>
                 </tr>}
             columns={[
-              { header: "Date", className: "px-6 py-4 text-sm font-bold text-slate-600", headClassName: "px-6 py-4 text-left", cell: (t) => t.date },
+              { header: "Date", className: "px-6 py-4 text-sm font-bold text-slate-600 dark:text-slate-300", headClassName: "px-6 py-4 text-left", cell: (t) => t.date },
               { header: "Source Entity", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
                          {workspaces.find(w => w.id === t.workspaceId)?.name || 'Unknown'}
                        </span> },
-              { header: "Direction", className: "px-6 py-4 text-center", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="inline-flex items-center justify-center w-8 h-8 bg-slate-100 rounded-full text-[#0047AB]">
+              { header: "Direction", className: "px-6 py-4 text-center", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="inline-flex items-center justify-center w-8 h-8 bg-slate-100 dark:bg-[var(--elevated)] rounded-full text-[#0047AB] dark:text-blue-300">
                         <ArrowRight aria-hidden="true" size={16} />
                       </div> },
               { header: "Target Entity", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
                          {workspaces.find(w => w.id === t.metadata?.targetWorkspaceId)?.name || 'Unknown'}
                        </span> },
-              { header: "Description", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <p className="text-sm font-medium text-slate-600 truncate max-w-xs">{t.description}</p> },
+              { header: "Description", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <p className="text-sm font-medium text-slate-600 dark:text-slate-300 truncate max-w-xs">{t.description}</p> },
               { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCents || 0, t.currency || sourceCurrency)}</span> },
               { header: "Status", className: "px-6 py-4", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="flex justify-center">
-                         <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-100">
+                         <span className="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-100 dark:border-emerald-800">
                            Synchronized
                          </span>
                        </div> },
@@ -213,7 +213,7 @@ export default function IntercompanyManager() {
             />
             <motion.div 
               initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-white rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+              className="relative w-full max-w-2xl bg-[var(--panel)] rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
               <div className="p-10 border-b border-[var(--line)]">
                 <h2 id={overlayTitleId} className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
@@ -227,11 +227,11 @@ export default function IntercompanyManager() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-3">
                     <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Source Entity</span>
-                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3">
-                       <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shadow-sm text-[#0047AB]">
+                    <div className="p-4 bg-slate-50 dark:bg-[var(--elevated)] rounded-2xl border border-slate-200 flex items-center gap-3">
+                       <div className="w-8 h-8 bg-[var(--panel)] rounded-lg flex items-center justify-center shadow-sm text-[#0047AB] dark:text-blue-300">
                          <Building2 aria-hidden="true" size={16} />
                        </div>
-                       <span className="font-bold text-slate-600">{activeWorkspace?.name || 'Current Workspace'}</span>
+                       <span className="font-bold text-slate-600 dark:text-slate-300">{activeWorkspace?.name || 'Current Workspace'}</span>
                     </div>
                   </div>
 
@@ -240,7 +240,7 @@ export default function IntercompanyManager() {
                       <select 
                         value={formData.targetWorkspaceId}
                         onChange={e => setFormData({...formData, targetWorkspaceId: e.target.value})}
-                        className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
+                        className="w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
                       >
                         <option value="">Select Target...</option>
                         {otherWorkspaces.map(w => (
@@ -258,7 +258,7 @@ export default function IntercompanyManager() {
                       placeholder="e.g. Monthly management fee recharge..."
                       value={formData.description}
                       onChange={e => setFormData({...formData, description: e.target.value})}
-                      className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
+                      className="w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
                     />
                   </Labelled>
                 </div>
@@ -272,7 +272,7 @@ export default function IntercompanyManager() {
                         placeholder="0"
                         value={formData.amountText}
                         onChange={e => setFormData({...formData, amountText: e.target.value})}
-                        className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[#0047AB] outline-none transition-all"
+                        className="w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[#0047AB] outline-none transition-all"
                       />
                     </Labelled>
                     {crossCurrency && (
@@ -283,7 +283,7 @@ export default function IntercompanyManager() {
                           placeholder="0"
                           value={formData.targetAmountText}
                           onChange={e => setFormData({...formData, targetAmountText: e.target.value})}
-                          className="w-full p-3 bg-white rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[#0047AB] outline-none transition-all"
+                          className="w-full p-3 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[#0047AB] outline-none transition-all"
                         />
                       </Labelled>
                     )}
@@ -295,7 +295,7 @@ export default function IntercompanyManager() {
                         type="date" 
                         value={formData.date}
                         onChange={e => setFormData({...formData, date: e.target.value})}
-                        className="w-full p-4 bg-white rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
+                        className="w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[#0047AB] outline-none transition-all"
                       />
                     </Labelled>
                   </div>
@@ -303,7 +303,7 @@ export default function IntercompanyManager() {
 
                 <div className="p-6 bg-blue-50/50 rounded-3xl border border-blue-100/50 space-y-4">
                   <div className="flex items-start gap-3">
-                    <AlertCircle aria-hidden="true" className="text-[#0047AB] shrink-0 mt-0.5" size={16} />
+                    <AlertCircle aria-hidden="true" className="text-[#0047AB] dark:text-blue-300 shrink-0 mt-0.5" size={16} />
                     <div>
                       <p className="text-xs font-bold text-blue-900">Ledger Mapping Notice</p>
                       <p className="text-xs text-blue-700/70 mt-0.5 leading-relaxed">
@@ -314,10 +314,10 @@ export default function IntercompanyManager() {
                 </div>
               </div>
 
-              <div className="p-10 bg-slate-50 border-t border-[var(--line)] flex gap-4">
+              <div className="p-10 bg-slate-50 dark:bg-[var(--elevated)] border-t border-[var(--line)] flex gap-4">
                 <button 
                   onClick={() => setIsAdding(false)}
-                  className="flex-1 h-14 rounded-2xl border-2 border-[var(--line)] font-bold text-slate-600 hover:bg-white transition-all"
+                  className="flex-1 h-14 rounded-2xl border-2 border-[var(--line)] font-bold text-slate-600 dark:text-slate-300 hover:bg-[var(--panel)] transition-all"
                 >
                   Cancel
                 </button>

@@ -5,7 +5,8 @@
  */
 import fs from 'node:fs';
 import ts from 'typescript';
-import { SCREEN_TRANSLATION_TABLE, type TranslatedScreenId } from '../../lib/i18n/screenTranslations';
+import type { TranslatedScreenId } from '../../lib/i18n/screenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from '../../lib/i18n/allScreenTranslations';
 
 /** Props whose value a person reads or hears. */
 const VISIBLE_PROPS = new Set(['aria-label', 'title', 'description', 'label', 'placeholder', 'alt', 'what', 'actionLabel']);
