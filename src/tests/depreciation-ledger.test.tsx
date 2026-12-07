@@ -8,10 +8,11 @@ import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { depreciationLedger } from '../lib/depreciationLedger';
 import DepreciationLedgerReportView from '../components/reporting/DepreciationLedgerReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import type { FixedAsset, Transaction } from '../types';
@@ -60,4 +61,47 @@ describe('Asset depreciation ledger', () => {
     assert.match(screen.getByRole('rowheader', { name: 'Total' }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1440000)}${moneyPattern(130000)}${moneyPattern(50000)}${moneyPattern(180000)}${moneyPattern(1260000)}`));
     assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed 2026-03-15/);
   });
+});
+
+test('R-8: depreciation ledger hides rows and empty state while records fail or change books', () => {
+  setComponentWorkspace('owner');
+  useLedgerStore.setState({ assets, transactions, truncatedCollections: {} } as never);
+  const needs = useDataNeedsStore.getState();
+  try {
+    useDataNeedsStore.setState({ loadedWorkspaceId: 'component-workspace', loaded: { assets: false, transactions: true }, failed: {} });
+    render(<DepreciationLedgerReportView />);
+    assert.equal(screen.queryByRole('rowheader', { name: /^Van/ }), null);
+    assert.equal(screen.queryByText('No fixed assets in this period.'), null);
+    act(() => useDataNeedsStore.setState({ failed: { assets: 'Offline' } }));
+    assert.match(screen.getByText(/Couldn't load/).textContent || '', /assets/);
+    assert.ok(screen.getByRole('button', { name: 'Try again' }));
+    assert.equal(screen.queryByText('No fixed assets in this period.'), null);
+    act(() => useDataNeedsStore.setState({ loadedWorkspaceId: 'different-books', loaded: { assets: true, transactions: true }, failed: {} }));
+    assert.equal(screen.queryByRole('rowheader', { name: /^Van/ }), null);
+    assert.equal(screen.queryByText('No fixed assets in this period.'), null);
+  } finally { cleanup(); useDataNeedsStore.setState(needs); }
+});
+
+test('R-8: capped empty records wait for the server, then distinguish failure from a complete empty report', async () => {
+  const originalFetch = globalThis.fetch;
+  let reply!: (response: Response) => void;
+  try {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('assets', 'transactions');
+    useLedgerStore.setState({ assets: [], transactions: [], truncatedCollections: { assets: true } });
+    globalThis.fetch = (() => new Promise<Response>(resolve => { reply = resolve; })) as typeof fetch;
+    render(<DepreciationLedgerReportView />);
+    await waitFor(() => assert.ok(reply));
+    assert.equal(screen.queryByText('No fixed assets in this period.'), null);
+    assert.equal(screen.queryByTestId('depreciation-ledger-source'), null, 'a pending request is not a failure');
+    await act(async () => { reply(new Response('{}', { status: 403, headers: { 'content-type': 'application/json' } })); });
+    await waitFor(() => assert.match(screen.getByTestId('depreciation-ledger-source').textContent || '', /may be incomplete/));
+    assert.equal(screen.queryByText('No fixed assets in this period.'), null);
+    assert.ok(screen.getByTestId('depreciation-ledger-capped'));
+    cleanup();
+    globalThis.fetch = (async () => Response.json({ rows: [] })) as typeof fetch;
+    render(<DepreciationLedgerReportView />);
+    await screen.findByText('No fixed assets in this period.');
+    assert.match(screen.getByTestId('depreciation-ledger-source').textContent || '', /server/);
+  } finally { cleanup(); globalThis.fetch = originalFetch; useLedgerStore.setState({ truncatedCollections: {} }); }
 });

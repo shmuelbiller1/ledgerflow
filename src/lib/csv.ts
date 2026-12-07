@@ -27,6 +27,12 @@ export function parseCsv(input: string, delimiter = detectDelimiter(input.replac
   return readCsv(input, delimiter).rows;
 }
 
+/** The lenient reader's records and their 1-based physical starting lines. */
+export function parseCsvWithLines(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): { rows: string[][]; lines: number[] } {
+  const { rows, lines } = readCsv(input, delimiter);
+  return { rows, lines };
+}
+
 /**
  * PREV-6: like parseCsv, but a quoted cell that never closes (a truncated download, or a stray
  * quote) refuses the whole file instead of swallowing the rest of it into one cell.
