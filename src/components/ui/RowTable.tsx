@@ -23,6 +23,8 @@
  */
 import { Fragment, useContext, type HTMLAttributes, type ReactNode } from 'react';
 import { ReportColumnOrder, ReportHiddenColumns, orderReportCells } from './reportColumnOrder';
+import { useWindowedRows } from './useWindowedRows';
+import { windowSpacers } from '../../lib/windowRange';
 import type { Bands, BandRow, RowGroup } from "../../lib/tableBands";
 import { planColumns, type RowTableColumns } from '../../lib/rowTable';
 
@@ -68,6 +70,9 @@ export interface RowTableProps<T, C = never> {
   emptyRow?: ReactNode;
   /** Shown instead of the table when there are no rows. */
   empty?: ReactNode;
+  /** D-61: on a long list (over 200 rows, e.g. after "Show all") draw only the rows near the screen.
+   *  Printing and a DOM without layout still draw every row. */
+  windowed?: boolean;
 }
 
 /**
@@ -97,9 +102,12 @@ export function RowTable<T, C = never>({
   renderDetail,
   emptyRow,
   empty,
+  windowed = false,
 }: RowTableProps<T, C>) {
   const order = useContext(ReportColumnOrder);
   const hidden = useContext(ReportHiddenColumns);
+  const { bodyRef, topRef, windowing, range: drawn, rowHeight } = useWindowedRows(rows.length, windowed);
+  const spacers = windowSpacers(drawn, rows.length, rowHeight);
   if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   const keyOf = rowKey ?? ((_row: T, position: number) => position);
   const planned = planColumns(columns);
@@ -111,7 +119,7 @@ export function RowTable<T, C = never>({
   const layout = order?.length === natural.length ? order.map(i => natural[i]) : natural;
   const nativeRows = (rows: ReactNode) => order === null ? rows : orderReportCells(rows, order, hidden);
   return (
-    <table className={tableClassName}>
+    <table className={tableClassName} {...(windowing && !bodyStart ? { 'aria-rowcount': rows.length + 1 } : {})}>
       <caption className={captionClassName}>{caption}</caption>
       <thead className={headRowClassName}>
         <tr className={headerRowClassName}>
@@ -122,12 +130,15 @@ export function RowTable<T, C = never>({
           ))}
         </tr>
       </thead>
-      <tbody className={bodyClassName}>
+      <tbody ref={bodyRef} className={bodyClassName}>
         {nativeRows(bodyStart)}
-        {rows.length === 0 && emptyRow !== undefined ? nativeRows(emptyRow) : rows.map((row, position) => {
+        {windowing && <tr ref={topRef} aria-hidden="true" data-window-spacer="above"><td colSpan={layout.length} style={{ height: spacers.above, padding: 0, border: 0 }} /></tr>}
+        {rows.length === 0 && emptyRow !== undefined ? nativeRows(emptyRow) : (windowing ? rows.slice(drawn.start, drawn.end) : rows).map((row, drawnAt) => {
+          const position = drawnAt + drawn.start;
           const key = keyOf(row, position);
+          const windowProps = windowing ? { 'data-window-row': '', ...(bodyStart ? {} : { 'aria-rowindex': position + 2 }) } : {};
           const dataRow = (
-            <tr key={key} {...rowProps?.(row)} className={typeof rowClassName === 'function' ? rowClassName(row) : rowClassName}>
+            <tr key={key} {...rowProps?.(row)} {...windowProps} className={typeof rowClassName === 'function' ? rowClassName(row) : rowClassName}>
               {layout.map(({ column, source }) => {
                 const className = alignClass(column.align, column.className);
                 const cellProps = typeof column.cellProps === 'function' ? column.cellProps(row) : column.cellProps;
@@ -142,6 +153,7 @@ export function RowTable<T, C = never>({
           const detail = renderDetail(row);
           return <Fragment key={key}>{dataRow}{detail && <tr><td colSpan={layout.length}>{detail}</td></tr>}</Fragment>;
         })}
+        {windowing && <tr aria-hidden="true" data-window-spacer="below"><td colSpan={layout.length} style={{ height: spacers.below, padding: 0, border: 0 }} /></tr>}
         {nativeRows(bodyEnd)}
       </tbody>
       {footer ? <tfoot className={footerClassName}>{nativeRows(footer)}</tfoot> : null}

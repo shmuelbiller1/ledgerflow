@@ -19,26 +19,6 @@ export interface RenderedOnboardingEmail {
   ctaLabelHe: string;
 }
 
-export function onboardingEmailsStorageKey(workspaceId: string | null | undefined): string {
-  return `lf_onboarding_emails_enabled:${workspaceId || 'default'}`;
-}
-
-export function isOnboardingEmailsEnabled(workspaceId: string | null | undefined): boolean {
-  try {
-    return localStorage.getItem(onboardingEmailsStorageKey(workspaceId)) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function setOnboardingEmailsEnabled(workspaceId: string | null | undefined, enabled: boolean): void {
-  try {
-    localStorage.setItem(onboardingEmailsStorageKey(workspaceId), enabled ? 'true' : 'false');
-  } catch {
-    // ignore storage failures
-  }
-}
-
 function cleanText(input: string, fallback: string): string {
   const trimmed = input.replace(/[\r\n<>]+/g, ' ').trim();
   return trimmed || fallback;

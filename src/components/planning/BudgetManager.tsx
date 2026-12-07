@@ -159,12 +159,12 @@ export default function BudgetManager() {
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
             Resource Allocation Matrix
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">Budget Protocol</h1>
-          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic opacity-60">Strategic variance analysis and predictive consumption monitoring.</p>
+          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">Strategic variance analysis and predictive consumption monitoring.</p>
           <BudgetControlSetting />
         </div>
 
@@ -255,17 +255,17 @@ export default function BudgetManager() {
 
               <div className="space-y-2 relative z-10">
                  <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} field="name" label={`Name of budget ${b.targetId}`} placeholder={b.targetId} /></h2>
-                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] opacity-40">{b.period} Allocation</p>
+                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{b.period} Allocation</p>
               </div>
 
               <div className="mt-8 space-y-6 relative z-10">
                 <div className="flex justify-between items-end">
                   <div className="flex flex-col">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Consumption Flow</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">Consumption Flow</span>
                     <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents)}</span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50 mb-1">Cap Magnitude</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">Cap Magnitude</span>
                     <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={`Amount of budget ${b.targetId}`} /></span>
                   </div>
                 </div>
@@ -290,7 +290,7 @@ export default function BudgetManager() {
                   )}>
                     {b.percentUsed.toFixed(1)}% Capacity Utilization
                   </span>
-                  <span className="text-[var(--muted)] opacity-40 tabular-nums">
+                  <span className="text-[var(--muted)] tabular-nums">
                     {b.variance > 0 ? `Forensic Buffer: ${formatCurrency(b.variance)}` : 'Cap Threshold Breached'}
                   </span>
                 </div>
@@ -357,7 +357,7 @@ export default function BudgetManager() {
               <div className="flex items-center justify-between mb-10">
                  <div>
                     <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">Define Objective</h2>
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1 opacity-50">Operational Resource Allocation</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">Operational Resource Allocation</p>
                  </div>
                  <button onClick={() => setIsAdding(false)} aria-label="Close budget dialog" className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
@@ -366,7 +366,7 @@ export default function BudgetManager() {
 
               <form onSubmit={handleAddBudget} className="space-y-8">
                 <div className="space-y-2">
-                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Rule Mapping (Account)</label>
+                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">Rule Mapping (Account)</label>
                   <div className="relative w-full">
                     <input 
                       id={`${formId}-account`}
@@ -387,7 +387,7 @@ export default function BudgetManager() {
 
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50">Target Magnitude ($)</label>
+                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">Target Magnitude ($)</label>
                     <div className="relative">
                       <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-500/30" size={16} />
                       <input 
@@ -402,7 +402,7 @@ export default function BudgetManager() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Velocity Period">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Velocity Period">
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
@@ -418,7 +418,7 @@ export default function BudgetManager() {
 
                 {labelDefs.length > 0 && (
                   <div className="grid grid-cols-2 gap-8">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label (optional)">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Label (optional)">
                       <select value={budgetLabelId} onChange={e => { setBudgetLabelId(e.target.value); setBudgetLabelValue(''); }}
                         className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                         <option value="">None</option>
@@ -426,7 +426,7 @@ export default function BudgetManager() {
                       </select>
                     </Labelled>
                     {budgetLabelId && (
-                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-50" label="Label value">
+                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label="Label value">
                         <select value={budgetLabelValue} onChange={e => setBudgetLabelValue(e.target.value)}
                           className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                           <option value="">Choose…</option>
@@ -441,7 +441,7 @@ export default function BudgetManager() {
                   <button 
                     type="button"
                     onClick={() => setIsAdding(false)}
-                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] opacity-60 rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
+                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
                   >
                     Abort
                   </button>

@@ -1,0 +1,706 @@
+{
+  "schema": "ledgerflow.e56-corpus.v1",
+  "generatedOn": "2026-12-04",
+  "count": 30,
+  "files": [
+    {
+      "id": "01",
+      "file": "01-il-hapoalim-checking.csv",
+      "category": "israeli-bank-csv",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "shape": "debit-credit",
+        "lines": [
+          {
+            "date": "2026-11-03",
+            "amountCents": -472000,
+            "description": "העברה לספק אלפא טכנולוגיות בע\"מ",
+            "reference": "884101",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-08",
+            "amountCents": 1180000,
+            "description": "תקבול מלקוח גמא סחר",
+            "reference": "884102",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-15",
+            "amountCents": -2950,
+            "description": "עמלת ניהול חשבון",
+            "reference": "884103",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "1cbcda1170c8a7ad65f07ced0198d111d3e7911a4534bf2005224dfc49839ebf"
+    },
+    {
+      "id": "02",
+      "file": "02-il-leumi-business.csv",
+      "category": "israeli-bank-csv",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "shape": "signed-amount",
+        "lines": [
+          {
+            "date": "2026-11-04",
+            "amountCents": -248050,
+            "description": "המחאה מס' 7104",
+            "reference": "7104",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-10",
+            "amountCents": 864025,
+            "description": "סליקת כרטיסי אשראי",
+            "reference": "99012",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-19",
+            "amountCents": -61500,
+            "description": "הוראת קבע חשמל",
+            "reference": "55109",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "6ed3ccac5ed2e9e0ed83482803ee1761bedc8afa41de41355ea7246e4a3b312a"
+    },
+    {
+      "id": "03",
+      "file": "03-il-discount-checking.csv",
+      "category": "israeli-bank-csv",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "shape": "debit-credit",
+        "lines": [
+          {
+            "date": "2024-02-29",
+            "amountCents": -650000,
+            "description": "שכירות משרד פברואר",
+            "reference": "30011",
+            "type": "debit"
+          },
+          {
+            "date": "2024-03-01",
+            "amountCents": 1404000,
+            "description": "העברת זה\"ב מלקוח",
+            "reference": "30019",
+            "type": "credit"
+          }
+        ]
+      },
+      "sha256": "d7cfcfa1fc7bf4dd5eeea1f76292186858649dfc6258f1e1da530ffb47bb9eba"
+    },
+    {
+      "id": "04",
+      "file": "04-il-mizrahi-tefahot.csv",
+      "category": "israeli-bank-csv",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "shape": "debit-credit",
+        "lines": [
+          {
+            "date": "2026-10-15",
+            "amountCents": -342000,
+            "description": "תשלום מע\"מ תקופתי",
+            "reference": "44001",
+            "type": "debit"
+          },
+          {
+            "date": "2026-10-15",
+            "amountCents": -189000,
+            "description": "ביטוח לאומי מעסיקים",
+            "reference": "44002",
+            "type": "debit"
+          },
+          {
+            "date": "2026-10-25",
+            "amountCents": 95000,
+            "description": "החזר מס הכנסה",
+            "reference": "44099",
+            "type": "credit"
+          }
+        ]
+      },
+      "sha256": "98035f8bad66946f029f88a16e0d1d818ac125e0062fa69e6352aa35023adf62"
+    },
+    {
+      "id": "05",
+      "file": "05-il-english-portal-dmy.csv",
+      "category": "israeli-bank-csv",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "shape": "debit-credit",
+        "lines": [
+          {
+            "date": "2026-11-15",
+            "amountCents": -142000,
+            "description": "Tel Aviv Municipality Arnona",
+            "reference": "ARN-11",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-22",
+            "amountCents": 950050,
+            "description": "Export Wire Settlement",
+            "reference": "WIR-88",
+            "type": "credit"
+          }
+        ]
+      },
+      "sha256": "6a531e8f8ae8d1dad77abb7ccafd9688c6236236f4d6cec3a43c16e3b5e5a7f6"
+    },
+    {
+      "id": "06",
+      "file": "06-il-corrupt-both-sides.csv",
+      "category": "israeli-bank-csv-refusal",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "errorPattern": "Israeli bank CSV row 2: Both a debit and a credit"
+      },
+      "sha256": "a755dcecd4f381a39124bfa0fd4138de857e2bf5d51940ec9613a3e6e8e8be2b"
+    },
+    {
+      "id": "07",
+      "file": "07-us-chase-checking.ofx",
+      "category": "ofx",
+      "currency": "USD",
+      "expected": {
+        "lines": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 485000,
+            "description": "STRIPE TRANSFER — Batch 1103",
+            "reference": "CH2026110301",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-07",
+            "amountCents": -31945,
+            "description": "CON EDISON & GAS — Acct 4410",
+            "reference": "CH2026110702",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-14",
+            "amountCents": -120000,
+            "description": "Check 2088",
+            "reference": "CH2026111403",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "d72a9842b266333ffa00b635332a15b6fa89d5b6b5cc1a0dff86aec59addf656"
+    },
+    {
+      "id": "08",
+      "file": "08-us-bofa-savings-ofx2.ofx",
+      "category": "ofx",
+      "currency": "USD",
+      "expected": {
+        "lines": [
+          {
+            "date": "2026-11-28",
+            "amountCents": 4218,
+            "description": "Interest Earned",
+            "reference": "BA2026112801",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-29",
+            "amountCents": -1500,
+            "description": "Outgoing Wire Fee",
+            "reference": "BA2026112902",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "a1faccaab48ef5dadf43200168a04dc1e50e93e0dbc24426583ae4b34e5ae184"
+    },
+    {
+      "id": "09",
+      "file": "09-us-amex-business.qfx",
+      "category": "ofx",
+      "currency": "USD",
+      "expected": {
+        "lines": [
+          {
+            "date": "2026-11-05",
+            "amountCents": -18900,
+            "description": "GITHUB ENTERPRISE",
+            "reference": "AX2026110501",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-12",
+            "amountCents": -6420,
+            "description": "DELTA AIR BAGGAGE",
+            "reference": "AX2026111202",
+            "type": "debit"
+          },
+          {
+            "date": "2026-11-20",
+            "amountCents": 25320,
+            "description": "AUTOPAY THANK YOU",
+            "reference": "AX2026112003",
+            "type": "credit"
+          }
+        ]
+      },
+      "sha256": "085cca226707efc6067a86cc9b8102aac6b2c70dbd75b1dbb46b39a2af81a82c"
+    },
+    {
+      "id": "10",
+      "file": "10-us-wells-fargo-commercial.ofx",
+      "category": "ofx",
+      "currency": "USD",
+      "expected": {
+        "lines": [
+          {
+            "date": "2026-11-10",
+            "amountCents": 645000,
+            "description": "PACIFIC WHOLESALE ACH",
+            "reference": "WF2026111001",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-18",
+            "amountCents": -84230,
+            "description": "UPS FREIGHT LOGISTICS",
+            "reference": "WF2026111802",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "74d56918a8ff09ba36f69a0d9467532e9b5a50bf25d272ad367934bc6a68eb58"
+    },
+    {
+      "id": "11",
+      "file": "11-ofx-jpy-non2dec-refusal.ofx",
+      "category": "ofx-refusal",
+      "currency": "JPY",
+      "expected": {
+        "errorPattern": "OFX/QFX:.*statement currency"
+      },
+      "sha256": "709f40260270affcf62b5ea4a09a09617f732078a38a0a4a5ad9d76eb6e368ed"
+    },
+    {
+      "id": "12",
+      "file": "12-us-bofa-checking-preamble.csv",
+      "category": "us-bank-csv",
+      "currency": "USD",
+      "expected": {
+        "format": "boa-checking",
+        "lines": [
+          {
+            "date": "2026-11-04",
+            "amountCents": 250000,
+            "description": "NORTHERN DESIGN RETAINER",
+            "type": "credit"
+          },
+          {
+            "date": "2026-11-18",
+            "amountCents": -42580,
+            "description": "VERIZON BUSINESS FIBER",
+            "type": "debit"
+          }
+        ]
+      },
+      "sha256": "04c7d968be512469feaec20470bf6ba2dc349266bb99b5251a779e4a09a552cf"
+    },
+    {
+      "id": "13",
+      "file": "13-qbo-account-list.csv",
+      "category": "qbo-list",
+      "kind": "accounts",
+      "currency": "USD",
+      "expected": {
+        "records": [
+          {
+            "code": "1010",
+            "name": "Operating Checking",
+            "type": "asset"
+          },
+          {
+            "code": "1200",
+            "name": "Accounts Receivable (A/R)",
+            "type": "asset"
+          },
+          {
+            "code": "4010",
+            "name": "SaaS Subscriptions",
+            "type": "revenue"
+          },
+          {
+            "code": "6120",
+            "name": "Cloud Infrastructure",
+            "type": "expense"
+          }
+        ]
+      },
+      "sha256": "cc5ae3439b5b20dcc3d00aed185e215d70e5422f013a6389406236a5344696e0"
+    },
+    {
+      "id": "14",
+      "file": "14-qbo-customer-contact-list.csv",
+      "category": "qbo-list",
+      "kind": "customers",
+      "currency": "USD",
+      "expected": {
+        "records": [
+          {
+            "status": "active",
+            "name": "Harbor Books LLC",
+            "email": "ap@harborbooks.example",
+            "phone": "617-555-0144",
+            "address": "84 Wharf Rd, Boston, MA, 02110, US",
+            "currency": "USD"
+          },
+          {
+            "status": "active",
+            "name": "אורן מערכות בע\"מ",
+            "email": "finance@oren.example",
+            "phone": "03-5550199",
+            "address": "רחוב הרצל 22, תל אביב, 61000, IL",
+            "currency": "ILS"
+          }
+        ]
+      },
+      "sha256": "a10074d5523c9d234612e1ebd95b5ac992172a8dd0391c818bd7027ddbfc3b34"
+    },
+    {
+      "id": "15",
+      "file": "15-qbo-vendor-contact-list.csv",
+      "category": "qbo-list",
+      "kind": "vendors",
+      "currency": "USD",
+      "expected": {
+        "records": [
+          {
+            "status": "active",
+            "name": "Redwood Paper Supply",
+            "email": "billing@redwood.example",
+            "phone": "415-555-0182",
+            "address": "400 Market St, San Francisco, CA, 94105, US",
+            "category": "Materials"
+          },
+          {
+            "status": "active",
+            "name": "Northstar Legal LLP",
+            "email": "trust@northstar.example",
+            "phone": "212-555-0191",
+            "address": "19 W 44th St, New York, NY, 10036, US",
+            "category": "Professional Services"
+          }
+        ]
+      },
+      "sha256": "f338c778f702989ad1699c0cf774d00b6b59d6696035996789fc48d020ef4904"
+    },
+    {
+      "id": "16",
+      "file": "16-qbo-products-services.csv",
+      "category": "qbo-list",
+      "kind": "items",
+      "currency": "USD",
+      "expected": {
+        "items": [
+          [
+            "Implementation Workshop",
+            "SVC-IMP",
+            185000,
+            60000,
+            0
+          ],
+          [
+            "Barcode Scanner Pro",
+            "HW-SCAN-2",
+            24995,
+            11240,
+            0
+          ]
+        ]
+      },
+      "sha256": "5e991c80ad76c8f90b3d92826df1b66a12951c44dee73173488dad26daf2a61c"
+    },
+    {
+      "id": "17",
+      "file": "17-xero-chart-of-accounts.csv",
+      "category": "xero-list",
+      "kind": "accounts",
+      "currency": "USD",
+      "expected": {
+        "accounts": [
+          [
+            "105",
+            "Operating Bank",
+            "asset"
+          ],
+          [
+            "210",
+            "Consulting Revenue",
+            "revenue"
+          ],
+          [
+            "320",
+            "Direct Subcontractors",
+            "cost_of_goods"
+          ],
+          [
+            "805",
+            "Trade Creditors",
+            "liability"
+          ]
+        ]
+      },
+      "sha256": "0355bf7239db9124078de739bddd4a43c9a2fa16e7bd923cf2578d581e4ac4d9"
+    },
+    {
+      "id": "18",
+      "file": "18-xero-contacts-export.csv",
+      "category": "xero-list",
+      "kind": "customers",
+      "currency": "ILS",
+      "expected": {
+        "contacts": [
+          {
+            "name": "דלתא הנדסה בע\"מ",
+            "email": "ap@delta-eng.example",
+            "phone": "03-5550123",
+            "taxId": "514889900",
+            "website": "https://delta-eng.example"
+          },
+          {
+            "name": "Cedar Ridge Studio",
+            "email": "hello@cedarridge.example",
+            "phone": "503-555-0177",
+            "taxId": "93-1234567",
+            "website": "https://cedarridge.example"
+          }
+        ]
+      },
+      "sha256": "26699a26bd9b25f783f712fbd137d794db8f666717533e07ca7a70c389971312"
+    },
+    {
+      "id": "19",
+      "file": "19-xero-sales-invoices-ils.csv",
+      "category": "xero-documents",
+      "docKind": "invoices",
+      "currency": "ILS",
+      "expected": {
+        "dateOrder": "dmy",
+        "accountCodes": [
+          "4000"
+        ],
+        "documents": [
+          {
+            "number": "INV-2026-041",
+            "contactName": "דלתא הנדסה בע\"מ",
+            "date": "2026-11-10",
+            "dueDate": "2026-12-10",
+            "netCents": 420000,
+            "taxCents": 75600,
+            "totalCents": 495600
+          }
+        ],
+        "skippedCount": 1
+      },
+      "sha256": "b3a9cb17012db800aa780f405ae5705c3fe4018f8d4bced53150ddd59660adea"
+    },
+    {
+      "id": "20",
+      "file": "20-xero-supplier-bills-usd.csv",
+      "category": "xero-documents",
+      "docKind": "bills",
+      "currency": "USD",
+      "expected": {
+        "dateOrder": "mdy",
+        "accountCodes": [
+          "5000"
+        ],
+        "documents": [
+          {
+            "number": "BILL-8810",
+            "contactName": "Redwood Paper Supply",
+            "date": "2026-11-05",
+            "dueDate": "2026-12-05",
+            "netCents": 39500,
+            "taxCents": 0,
+            "totalCents": 39500
+          }
+        ],
+        "skippedCount": 0
+      },
+      "sha256": "7cbd1a3b0c2194543f2a5254127deea3e938168187f1206a58519484b2ae79ce"
+    },
+    {
+      "id": "21",
+      "file": "21-en-us-hardware-receipt.txt",
+      "category": "receipt-ocr-text",
+      "language": "en",
+      "currency": "USD",
+      "expected": {
+        "merchant": "LAKESIDE HARDWARE CO.",
+        "dateStr": "2026-11-08",
+        "totalCents": 3915,
+        "taxCents": 315,
+        "currency": "USD"
+      },
+      "sha256": "6acac6c7bd810ffdeddafcaa71ae1095b4fbb1acdc28808e5a31ebbb45032bb2"
+    },
+    {
+      "id": "22",
+      "file": "22-en-us-restaurant-tip.txt",
+      "category": "receipt-ocr-text",
+      "language": "en",
+      "currency": "USD",
+      "expected": {
+        "merchant": "ELMWOOD BISTRO",
+        "dateStr": "11/14/2026",
+        "totalCents": 6438,
+        "taxCents": 438,
+        "currency": "USD"
+      },
+      "sha256": "1cb57eba7e59e831922a5552b3964670b7da48a389ddedbb63ae50dad1c0f17b"
+    },
+    {
+      "id": "23",
+      "file": "23-en-gb-train-ticket.txt",
+      "category": "receipt-ocr-text",
+      "language": "en",
+      "currency": "GBP",
+      "expected": {
+        "merchant": "GREAT WESTERN RAILWAY",
+        "dateStr": "18/11/2026",
+        "totalCents": 6840,
+        "taxCents": 0,
+        "currency": "GBP"
+      },
+      "sha256": "ebdaeea7a80323b6c836b6e17f72ad3cb15a4d0abddc064a7bff8e29d26b10f0"
+    },
+    {
+      "id": "24",
+      "file": "24-en-eu-berlin-hotel.txt",
+      "category": "receipt-ocr-text",
+      "language": "en",
+      "currency": "EUR",
+      "expected": {
+        "merchant": "SPREE BOUTIQUE HOTEL GMBH",
+        "dateStr": "2026-11-19",
+        "totalCents": 31390,
+        "taxCents": 2390,
+        "currency": "EUR"
+      },
+      "sha256": "e196024d5d308337bf70536abeb4bd42cf8610b5c5605973ca0907bed1cc16ad"
+    },
+    {
+      "id": "25",
+      "file": "25-en-jp-tokyo-stationery.json",
+      "category": "receipt-ocr-json",
+      "language": "en",
+      "currency": "JPY",
+      "expected": {
+        "vendorName": "ITOYA GINZA STATIONERY",
+        "date": "2026-11-12",
+        "currency": "JPY",
+        "totalMinor": 4950,
+        "taxMinor": 450,
+        "needsReview": []
+      },
+      "sha256": "e727954ff582be466af35b717d2de1797c4747bd729d670d5af18d7fc5d46325"
+    },
+    {
+      "id": "26",
+      "file": "26-en-kw-kuwait-courier.json",
+      "category": "receipt-ocr-json",
+      "language": "en",
+      "currency": "KWD",
+      "expected": {
+        "vendorName": "GULF EXPRESS COURIER WLL",
+        "date": "2026-11-17",
+        "currency": "KWD",
+        "totalMinor": 18250,
+        "taxMinor": 0,
+        "needsReview": []
+      },
+      "sha256": "89a7084641c4e733eda2e913c9f1b806c0e13b42f0cd7bf9f5989af204a25fd4"
+    },
+    {
+      "id": "27",
+      "file": "27-he-il-tax-invoice-18vat.txt",
+      "category": "receipt-ocr-text",
+      "language": "he",
+      "currency": "ILS",
+      "expected": {
+        "merchant": "אופיס פלוס ציוד משרדי בע\"מ",
+        "dateStr": "16/11/2026",
+        "totalCents": 53100,
+        "taxCents": 8100,
+        "vatNumber": "515987654",
+        "vatRatePercent": 18,
+        "currency": "ILS"
+      },
+      "sha256": "c56eafcfd6559ae4a19253c6a53231c41c6703b2271ee5da05219a9d6fe2d0d6"
+    },
+    {
+      "id": "28",
+      "file": "28-he-il-fuel-paz-2024-17vat.txt",
+      "category": "receipt-ocr-text",
+      "language": "he",
+      "currency": "ILS",
+      "expected": {
+        "merchant": "תחנת דלק נתיבי הצפון בע\"מ",
+        "dateStr": "19/05/2024",
+        "totalCents": 32760,
+        "taxCents": 4760,
+        "vatNumber": "510112233",
+        "vatRatePercent": 17,
+        "currency": "ILS"
+      },
+      "sha256": "956cbf232b60bc8375b6e5fcdf6eed1b10378317556acde7428f3037b3c09f83"
+    },
+    {
+      "id": "29",
+      "file": "29-he-il-osek-patur-exempt.txt",
+      "category": "receipt-ocr-text",
+      "language": "he",
+      "currency": "ILS",
+      "expected": {
+        "merchant": "יעל לוי עיצוב גרפי",
+        "dateStr": "21/11/2026",
+        "totalCents": 62000,
+        "taxCents": 0,
+        "vatNumber": "304556677",
+        "vatRatePercent": 0,
+        "currency": "ILS"
+      },
+      "sha256": "7aa418b40e686c32a8efca36d63bd77d2bd85165ed246e2f99d1c35711c04a4f"
+    },
+    {
+      "id": "30",
+      "file": "30-he-il-eilat-mixed-receipt.txt",
+      "category": "receipt-ocr-text",
+      "language": "he",
+      "currency": "ILS",
+      "expected": {
+        "merchant": "רד סי אלקטרוניקה אילת בע\"מ",
+        "dateStr": "23/11/2026",
+        "totalCents": 129000,
+        "taxCents": 0,
+        "vatNumber": "513224466",
+        "vatRatePercent": 0,
+        "currency": "ILS"
+      },
+      "sha256": "74f1de03b0247a2bd4bf8cef60fd00a7ef50da7e5b7848e83653f60ba67268b9"
+    }
+  ]
+}

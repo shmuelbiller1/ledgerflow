@@ -13,8 +13,6 @@ import type { Delivery } from './deliveries';
 
 export type DeliveryNoteLanguage = 'en' | 'he';
 
-export const DELIVERY_NOTE_LANGUAGES: DeliveryNoteLanguage[] = ['en', 'he'];
-
 export type DeliveryNoteLabels = Record<'title' | 'number' | 'date' | 'customer' | 'order' | 'customerReference' | 'item' | 'quantity' | 'unitPrice' | 'amount' | 'total' | 'receivedBy' | 'receivedDate' | 'noPrices' | 'serials' | 'lot', string>;
 
 export const DELIVERY_NOTE_LABELS: Record<DeliveryNoteLanguage, DeliveryNoteLabels> = {

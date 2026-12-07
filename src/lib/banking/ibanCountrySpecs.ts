@@ -99,16 +99,10 @@ export const IBAN_COUNTRY_SPECS: IbanCountrySpec[] = [
   { country: 'VG', countryName: 'Virgin Islands, British', length: 24, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
 ];
 
-export const IBAN_COUNTRY_CODES = IBAN_COUNTRY_SPECS.map(s => s.country);
 const LENGTH_BY_COUNTRY = new Map(IBAN_COUNTRY_SPECS.map(s => [s.country, s.length]));
 
 export function ibanLengthFor(country: string): number | undefined {
   return LENGTH_BY_COUNTRY.get(country.toUpperCase());
-}
-
-export function ibanExpectedLength(value: string): number | undefined {
-  const cc = value.replace(/[\s-]/g, '').slice(0, 2).toUpperCase();
-  return LENGTH_BY_COUNTRY.get(cc);
 }
 
 /** Why this IBAN is invalid, or null when it passes country-length + mod97. */
@@ -156,5 +150,3 @@ export function ibanCountrySpecProblems(): string[] {
 
 /** US routing checksum (nacha.ts validRouting re-exported for a single banking import). */
 export { validRouting } from '../../lib/nacha';
-
-export const US_ROUTING_LENGTH = 9;

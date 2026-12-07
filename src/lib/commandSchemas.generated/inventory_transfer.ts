@@ -8,8 +8,8 @@ export const COMMAND_INPUT_SCHEMA = {
     "itemId": COMMAND_SCHEMA_PARTS.part52,
     "from": COMMAND_SCHEMA_PARTS.part63,
     "to": COMMAND_SCHEMA_PARTS.part63,
-    "quantity": COMMAND_SCHEMA_PARTS.part80,
-    "date": COMMAND_SCHEMA_PARTS.part129,
+    "quantity": COMMAND_SCHEMA_PARTS.part81,
+    "date": COMMAND_SCHEMA_PARTS.part130,
     "note": COMMAND_SCHEMA_PARTS.part63
   },
   "required": [

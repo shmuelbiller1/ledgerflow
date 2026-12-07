@@ -28,7 +28,9 @@ import { BRAND_NAME } from '../../config/brand';
 export type PdfDocumentType = BrandedDocument | 'bill' | 'vendorCredit';
 
 /** One printed row: invoice items, estimate lines or statement entries. */
-export interface PdfLine { description?: string; name?: string; quantity?: number; amountCents?: number | string; /** AUD-01: a statement row's balance after it */ balanceCents?: number }
+export interface PdfLine { description?: string; name?: string; quantity?: number; amountCents?: number | string; /** AUD-01: a statement row's balance after it */ balanceCents?: number;
+  /** J-16: a statement row's parts (statementService), printed in the statement's language in place of `description` */
+  entry?: { date?: string; type?: string; reference?: string } }
 
 /** What a document PDF prints. Any saved invoice, estimate, credit note, payment or statement fits. */
 export interface PdfDocument {
@@ -110,6 +112,12 @@ export interface PdfLayout {
   quantityColumn: boolean;
   /** AUD-01: a statement prints each row's running balance, as the screen and the JSON give it */
   balanceColumn: boolean;
+  /**
+   * J-16: 'rtl' lays the page out mirrored — company and logo on the right, the details on the left, the
+   * description column on the right and the amounts to its left — for a statement in Hebrew. Text inside each
+   * cell keeps its own order (pdfText.ts): numbers, dates and English read left to right.
+   */
+  direction: 'ltr' | 'rtl';
 }
 
 /** Text without control characters (tabs and new lines kept), trimmed and cut to `max`. */
@@ -124,6 +132,9 @@ function logoBytes(dataUrl?: string): Buffer | undefined {
   const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
   return bytes.length > 0 && bytes.length <= MAX_LOGO_BYTES ? bytes : undefined;
 }
+
+/** A4 in points */
+const PAGE = { width: 595.28, height: 841.89, margin: 50 };
 
 const STAMPED: ReadonlySet<PdfDocumentType> = new Set(['invoice', 'estimate', 'creditNote', 'purchaseOrder', 'bill', 'vendorCredit']);
 
@@ -199,7 +210,7 @@ export function layoutDocumentPdf(
   const quantityColumn = type !== 'statement' && branding.hideQuantity !== true;
   const rows = (Array.isArray(items) && items.length > 0 ? items : [{ description: `${words.titles[type][0]}${words.titles[type].slice(1).toLowerCase()} ${clean(doc.number || '', 60)}`.trim(), quantity: 1, amountCents: totalCents }])
     .map(item => ({
-      description: clean(item.description || item.name || words.item, 500),
+      description: clean(statementEntryText(item.entry, words) || item.description || item.name || words.item, 500),
       quantity: quantityColumn ? String(item.quantity ?? 1) : '',
       amount: money(Number(item.amountCents) || 0),
       ...(typeof item.balanceCents === 'number' ? { balance: money(item.balanceCents) } : {}),
@@ -255,11 +266,27 @@ export function layoutDocumentPdf(
     style: branding.style === 'bold' || branding.style === 'minimal' ? branding.style : 'classic',
     quantityColumn,
     balanceColumn,
+    // J-16: statements only for now (owner question in the PR): invoices and the rest keep their layout
+    direction: type === 'statement' ? words.direction : 'ltr',
   };
 }
 
+/** J-16: "2026-09-05 Invoice INV-1" in the document's language, from a statement row's parts. */
+function statementEntryText(entry: PdfLine['entry'], words: DocumentWords): string {
+  if (!entry?.type) return '';
+  return [clean(entry.date, 10), words.statementEntry(clean(entry.type, 60)), clean(entry.reference, 60)].filter(Boolean).join(' ');
+}
+
+/**
+ * J-16: where a block of `width` that starts at `x` on a left-to-right page goes on a mirrored one, and
+ * which way its text is aligned there. The left-to-right page is unchanged.
+ */
+export function placeOnPage(direction: 'ltr' | 'rtl', x: number, width: number, align: 'left' | 'right' | 'center' = 'left'): { x: number; align: 'left' | 'right' | 'center' } {
+  if (direction === 'ltr') return { x, align };
+  return { x: PAGE.width - x - width, align: align === 'left' ? 'right' : align === 'right' ? 'left' : 'center' };
+}
+
 const FONT_DIR = path.join(process.cwd(), 'src/server/assets/fonts');
-const PAGE = { width: 595.28, height: 841.89, margin: 50 };
 const RIGHT = PAGE.width - PAGE.margin;
 const FOOTER_SPACE = 36;
 
@@ -283,7 +310,11 @@ export async function generateDocumentPdf(
   const body = files ? 'body' : 'Helvetica';
   const bold = files ? 'bold' : 'Helvetica-Bold';
   const latin = (s: string) => (files ? s : s.replace(/[^\x20-\xFF]/g, '?'));
-  const text = (s: string, x: number, y: number, width: number, align: 'left' | 'right' | 'center' = 'left') => drawLine(pdf, latin(s), x, y, width, align);
+  // every block is placed as on a left-to-right page; a right-to-left layout mirrors it here (J-16)
+  const text = (s: string, x: number, y: number, width: number, align: 'left' | 'right' | 'center' = 'left') => {
+    const at = placeOnPage(layout.direction, x, width, align);
+    drawLine(pdf, latin(s), at.x, y, width, at.align);
+  };
   const muted = () => pdf.fillColor('#6B7280');
   const ink = () => pdf.fillColor('#111827');
   const brand = () => pdf.fillColor(layout.color);
@@ -304,7 +335,8 @@ export async function generateDocumentPdf(
   const onBand = (fallback: () => unknown) => (banded ? pdf.fillColor('#FFFFFF') : fallback());
   let left = 40;
   if (layout.logo) {
-    try { pdf.image(layout.logo, PAGE.margin, left, { fit: [150, 60] }); left += 68; } catch { /* unreadable image: no logo */ }
+    const at = placeOnPage(layout.direction, PAGE.margin, 150);
+    try { pdf.image(layout.logo, at.x, left, { fit: [150, 60], ...(at.align === 'right' ? { align: 'right' as const } : {}) }); left += 68; } catch { /* unreadable image: no logo */ }
   }
   pdf.font(bold).fontSize(16); onBand(ink);
   for (const line of nameLines) { text(line, PAGE.margin, left, 260); left += 20; }
@@ -322,7 +354,9 @@ export async function generateDocumentPdf(
   else pdf.moveTo(PAGE.margin, y).lineTo(RIGHT, y).lineWidth(1).strokeColor(layout.style === 'minimal' ? '#D1D5DB' : layout.color).stroke();
   y += 12;
   pdf.font(body).fontSize(8); muted(); text(layout.recipientLabel, PAGE.margin, y, 300); y += 12;
-  pdf.font(bold).fontSize(12); ink(); text(layout.recipient, PAGE.margin, y, 400); y += 16;
+  // J-16: a long name wraps onto more lines, as the address does, instead of running past the column
+  pdf.font(bold).fontSize(12); ink();
+  for (const part of wrapText(pdf, latin(layout.recipient), 400)) { text(part, PAGE.margin, y, 400); y += 16; }
   pdf.font(body).fontSize(9);
   // Codex on #973: a long address line is wrapped to the column, not drawn past the page edge
   for (const line of layout.recipientAddressLines) {
@@ -389,7 +423,7 @@ export async function generateDocumentPdf(
     pdf.fillColor('#000000');
     for (let r = 0; r < cells; r++) {
       for (let c = 0; c < cells; c++) {
-        if (qr.modules.get(r, c)) pdf.rect(PAGE.margin + c * cell, blockTop + r * cell, cell, cell).fill();
+        if (qr.modules.get(r, c)) pdf.rect(placeOnPage(layout.direction, PAGE.margin, qrSize).x + c * cell, blockTop + r * cell, cell, cell).fill();
       }
     }
     pdf.font(body).fontSize(8); muted();

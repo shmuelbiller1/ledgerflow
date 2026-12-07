@@ -348,6 +348,15 @@
   outline-offset: 2px;
 }
 
+/* Q-3: the ring above sits 2px outside the control, so a parent with overflow hidden or auto cuts it
+   off when the control fills that parent. A control that does (add .focus-ring-inset) and a focusable
+   scroll region (it scrolls inside a clipping parent by definition) draw the ring inside their edge.
+   e2e/q3-visible-focus.spec.ts finds a control whose focus cannot be seen, in light and dark. */
+.focus-ring-inset:focus-visible,
+:where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
+  outline-offset: -2px;
+}
+
 /* E-28: with "reduce motion" on (system setting), CSS animations and transitions finish at once;
    Motion animations follow both preferences through ReducedMotionProvider. */
 @media (prefers-reduced-motion: reduce) {

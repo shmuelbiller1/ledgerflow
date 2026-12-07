@@ -4,7 +4,8 @@
  * with new ids for new reps and an audit line. Nothing is posted: commission is a report.
  */
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
+import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { salesRepsProblem, type SalesRep } from '../../lib/salesReps';
 import { writeServerAuditLog } from './auditLogService';
@@ -16,10 +17,11 @@ export class SalesRepError extends Error {
   }
 }
 
-export async function setSalesReps(db: Firestore, input: { workspaceId: string; uid: string; email?: string; reps: unknown }) {
+export async function setSalesReps(db: Firestore, input: { workspaceId: string; uid: string; email?: string; reps: unknown }, tx?: Transaction) {
   const problem = salesRepsProblem(input.reps);
   if (problem) throw new SalesRepError(400, problem);
-  return db.runTransaction(async t => {
+  // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
+  return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new SalesRepError(404, 'Workspace not found');

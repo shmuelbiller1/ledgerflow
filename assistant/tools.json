@@ -3637,6 +3637,10 @@
           "linkedTransactionId": {
             "type": "string",
             "maxLength": 200
+          },
+          "ocrText": {
+            "type": "string",
+            "maxLength": 20000
           }
         },
         "additionalProperties": false
@@ -6562,6 +6566,16 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 300
+                    },
+                    "importFile": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "importRow": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
                     }
                   },
                   "required": [
@@ -11517,7 +11531,7 @@
     },
     {
       "name": "propose_workspace_importrecords",
-      "description": "Propose workspace.importrecords for review; never apply it to the live books. Create customers, vendors, items or accounts from a spreadsheet in one go, skipping the ones that already exist; do not use it to change a record — use its own update command.\nExample input: {\"kind\":\"customers\",\"rows\":[{\"Name\":\"Acme, Inc.\"}]}\nINVALID_INPUT: A row is unusable, the file is empty, or it is longer than the row limit. Check the rows the error lists and send them again.\nFORBIDDEN: A bookkeeper imports accounts. Ask an owner or accountant to import the chart.",
+      "description": "Propose workspace.importrecords for review; never apply it to the live books. Create customers, vendors, items or accounts from a spreadsheet in one go, skipping the ones that already exist; for a customer or vendor already there (same name, email or tax number) `duplicates` can say, per row, to update it with the file's values or add it anyway. Do not use it to change one record — use its own update command.\nExample input: {\"kind\":\"customers\",\"rows\":[{\"Name\":\"Acme, Inc.\"}]}\nINVALID_INPUT: A row is unusable, the file is empty, or it is longer than the row limit. Check the rows the error lists and send them again.\nFORBIDDEN: A bookkeeper imports accounts. Ask an owner or accountant to import the chart.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -11551,6 +11565,21 @@
           },
           "dryRun": {
             "type": "boolean"
+          },
+          "duplicates": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^\\d{1,5}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "skip",
+                "update",
+                "create"
+              ]
+            }
           }
         },
         "required": [

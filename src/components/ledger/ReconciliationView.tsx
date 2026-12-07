@@ -242,7 +242,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       )}
 
                       <div className="flex flex-col gap-1 overflow-hidden min-w-0">
-                      <button type="button" aria-pressed={isSelected} className="text-start flex flex-col gap-1 overflow-hidden ps-1">
+                      <button type="button" aria-pressed={isSelected} className="text-start flex flex-col gap-1 overflow-hidden ps-1 focus-ring-inset">
                         <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
                         </span>

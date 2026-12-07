@@ -164,6 +164,3 @@ export function planFor(id: string | undefined | null): Plan {
 
 /** Yearly billing: 20% off, shown per month. */
 export const YEARLY_DISCOUNT = 0.2;
-export function priceShown(plan: Plan, yearly: boolean): number {
-  return yearly ? Math.round(plan.monthlyUsd * (1 - YEARLY_DISCOUNT)) : plan.monthlyUsd;
-}

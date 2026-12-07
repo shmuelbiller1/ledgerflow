@@ -14,7 +14,10 @@ export interface ReceiptLineItem {
 
 export interface ParsedReceiptData {
   vendorName?: string;
+  documentNumber?: string;
   date?: string;
+  currency?: string;
+  totalMinor?: number;
   totalAmountCents: number;
   taxAmountCents?: number;
   tipAmountCents?: number;
@@ -22,6 +25,9 @@ export interface ParsedReceiptData {
   serviceChargeAmountCents?: number;
   roundingAdjustmentCents?: number;
   categorySuggestion?: string;
+  needsReview?: string[];
+  status?: string;
+  confidence?: number;
   lines?: ReceiptLineItem[];
 }
 

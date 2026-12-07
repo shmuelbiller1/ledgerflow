@@ -26,12 +26,3 @@ export function addComment(commentData: Omit<RecordComment, 'id' | 'createdAt'>)
 export function getCommentsForEntity(entityType: RecordComment['entityType'], entityId: string): RecordComment[] {
   return commentsStore.filter(c => c.entityType === entityType && c.entityId === entityId);
 }
-
-export function deleteComment(id: string): boolean {
-  const idx = commentsStore.findIndex(c => c.id === id);
-  if (idx !== -1) {
-    commentsStore.splice(idx, 1);
-    return true;
-  }
-  return false;
-}

@@ -15,13 +15,6 @@ import { moneyText, type MoneyDisplaySettings } from './moneyFormat';
 export const REPORT_LOCALES = ['en-US', 'en-GB', 'he-IL'] as const;
 export type ReportLocale = (typeof REPORT_LOCALES)[number];
 
-/** Names a reader recognises in the picker (the workspace setting keeps the saved value). */
-export const REPORT_LOCALE_LABELS: Record<ReportLocale, string> = {
-  'en-US': 'United States (Oct 1, 2026)',
-  'en-GB': 'United Kingdom (1 Oct 2026)',
-  'he-IL': 'Israel (1 באוק׳ 2026)',
-};
-
 export interface ReportLocaleInput {
   /** The saved money format (`Workspace.moneyDisplay.locale`); it decides dates too. */
   moneyDisplayLocale?: string;

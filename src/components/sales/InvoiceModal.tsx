@@ -352,9 +352,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setDirty(true);
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: '' }));
-        }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
+        }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-5 md:space-y-8 custom-scrollbar">
+          {/* D-71: on a phone the two dates share a row, so a whole invoice (customer, dates, a line, total, save) fits one screen */}
+          <div className="grid grid-cols-2 gap-3 md:gap-4">
+            <div className="space-y-2 col-span-2 md:col-span-1">
               <label htmlFor="inv-customer" className="micro-label">Customer</label>
               <div className="relative">
                 <input id="inv-customer" aria-invalid={Boolean(fieldErrors["inv-customer"])} aria-describedby={fieldErrors["inv-customer"] ? 'inv-customer-error' : undefined}
@@ -388,7 +389,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 </datalist>
               </div>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <label htmlFor="inv-date" className="micro-label">Invoice Date</label>
               <input id="inv-date" aria-invalid={Boolean(fieldErrors["inv-date"])} aria-describedby={fieldErrors["inv-date"] ? 'inv-date-error' : undefined}
                 type="date"
@@ -400,17 +401,17 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}
-                className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError("inv-date")}
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <label htmlFor="inv-due-date" className="micro-label">Due Date</label>
               <input id="inv-due-date" aria-invalid={Boolean(fieldErrors["inv-due-date"])} aria-describedby={fieldErrors["inv-due-date"] ? 'inv-due-date-error' : undefined}
                 type="date"
                 required
                 value={invoice.dueDate}
                 onChange={(e) => { setDueDateEdited(true); setInvoice({ ...invoice, dueDate: e.target.value }); }}
-                className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
               />{fieldError("inv-due-date")}
             </div>
           </div>

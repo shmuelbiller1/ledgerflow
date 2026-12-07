@@ -268,6 +268,26 @@ export function identityKeys(kind: ImportKind, data: Record<string, unknown>): s
   return [`name:${name}`];
 }
 
+/** J-3: what an imported customer or vendor can match an existing one on. */
+export type ContactMatchField = 'name' | 'email' | 'taxId';
+
+/**
+ * J-3: the keys a customer or vendor is "already there" by — the same name (as identityKeys), the same email
+ * (letter case and spaces ignored) or the same tax number (spaces, dots, dashes and slashes ignored, so
+ * "51-512 345/6" is 515123456). An empty value matches nothing; a stored contact's tax number may be under
+ * taxId, taxNumber or vatNumber.
+ */
+export function contactMatchKeys(data: Record<string, unknown>): Array<{ field: ContactMatchField; key: string }> {
+  const out: Array<{ field: ContactMatchField; key: string }> = [];
+  const name = identity(String(data.name ?? ''));
+  if (name) out.push({ field: 'name', key: `name:${name}` });
+  const email = String(data.email ?? '').trim().toLowerCase();
+  if (email) out.push({ field: 'email', key: `email:${email}` });
+  const tax = String(data.taxId ?? data.taxNumber ?? data.vatNumber ?? '').toUpperCase().replace(/[\s.\-/]/g, '');
+  if (tax.length >= 2) out.push({ field: 'taxId', key: `taxId:${tax}` });
+  return out;
+}
+
 function readValue(field: ImportField, raw: string): { value?: ImportValue; error?: string; extra?: Record<string, string> } {
   const text = raw.trim();
   switch (field.type) {

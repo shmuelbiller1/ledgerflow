@@ -91,11 +91,14 @@ export const workspaceImportRecordsInput = z.object({
   rows: z.array(z.record(z.string(), z.string().max(5000))).min(1).max(2000),
   openingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   dryRun: z.boolean().optional(),
+  /** J-3: per row number, for a customer or vendor that is already there: skip (default), update, or add anyway */
+  duplicates: z.record(z.string().regex(/^\d{1,5}$/), z.enum(['skip', 'update', 'create'])).optional(),
 }).strict();
 
 type ImportInput = z.output<typeof workspaceImportRecordsInput>;
 type ImportResult = {
   kind: string; created: number; skipped: unknown[]; errors: unknown[]; openingStockCents: number;
+  /** J-3 */ updated: number; matches: unknown[];
   dryRun: boolean; batchId: string | null; openingTransactionId: string | null;
 };
 
@@ -137,7 +140,7 @@ export const workspaceImportRecordsCommand: CommandDefinition<typeof workspaceIm
   },
   risk: 'normal',
   describe: {
-    sentence: 'Create customers, vendors, items or accounts from a spreadsheet in one go, skipping the ones that already exist; do not use it to change a record — use its own update command.',
+    sentence: 'Create customers, vendors, items or accounts from a spreadsheet in one go, skipping the ones that already exist; for a customer or vendor already there (same name, email or tax number) `duplicates` can say, per row, to update it with the file\'s values or add it anyway. Do not use it to change one record — use its own update command.',
     example: { kind: 'customers', rows: [{ Name: 'Acme, Inc.' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A row is unusable, the file is empty, or it is longer than the row limit.', next: 'Check the rows the error lists and send them again.' },

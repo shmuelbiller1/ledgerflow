@@ -1,252 +1,170 @@
-import type { TopologyNode } from '../types';
-import type { BusinessTemplate } from './businessTemplates';
+import type { TopologyNode } from "../types";
+import type { BusinessTemplate } from "./businessTemplates";
+
+type AcctTuple = [code: string, name: string, type: BusinessTemplate["accounts"][number]["type"], category: string];
+type NodeTuple = [id: string, type: TopologyNode["type"], label: string, x: number, y: number, category: string | null, formula: string, color: string, valueCents: number];
+type LinkTuple = [id: string, source: string, target: string, weight: number];
+
+const mkTpl = (
+  id: string,
+  name: string,
+  description: string,
+  accts: AcctTuple[],
+  topoName: string,
+  nodes: NodeTuple[],
+  links: LinkTuple[],
+): BusinessTemplate => ({
+  id,
+  name,
+  description,
+  accounts: accts.map(([code, acctName, type, category]) => ({ code, name: acctName, type, category })),
+  topology: {
+    name: topoName,
+    nodes: nodes.map(([nid, type, label, x, y, category, formula, color, valueCents]) => ({
+      id: nid,
+      type,
+      label,
+      position: { x, y },
+      config: { ...(category ? { filter: { category } } : {}), formula, color },
+      valueCents,
+    }) as TopologyNode),
+    links: links.map(([lid, source, target, weight]) => ({ id: lid, source, target, weight })),
+  },
+});
 
 export const INDUSTRY_BUSINESS_TEMPLATES: Record<string, BusinessTemplate> = {
-agriculture: {
-    id: 'agriculture',
-    name: 'Agriculture & Farming',
-    description: 'Best for livestock, crops, and organic farms tracking feed, equipment, and subsidies.',
-    accounts: [
-      { code: '1010', name: 'Farm Operating Checking', type: 'asset', category: 'Cash' },
-      { code: '1210', name: 'Grain & Crop Inventory', type: 'asset', category: 'Inventory' },
-      { code: '1220', name: 'Livestock Inventory', type: 'asset', category: 'Inventory' },
-      { code: '1500', name: 'Land & Buildings', type: 'asset', category: 'Fixed Assets' },
-      { code: '1510', name: 'Tractors & Machinery', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Crop Sales Revenue', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Livestock Sales Revenue', type: 'income', category: 'Sales' },
-      { code: '4200', name: 'Government Subsidies', type: 'income', category: 'Subsidies' },
-      { code: '5000', name: 'Feed, Seed & Fertilizer', type: 'expense', category: 'Direct Costs' },
-      { code: '5100', name: 'Fuel & Oil (Machinery)', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Farm Labor & Wages', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Veterinary & Livestock Care', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Agriculture Yield Flow',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Total Farm Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'source', label: 'Subsidies', position: { x: 100, y: 220 }, config: { filter: { category: 'Subsidies' }, formula: 'sum', color: '#3b82f6' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Feed & Crop Costs', position: { x: 300, y: 100 }, config: { filter: { category: 'Direct Costs' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'transform', label: 'Labor & Fleet', position: { x: 300, y: 220 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n5', type: 'sink', label: 'Net Farm Yield', position: { x: 500, y: 160 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n5', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n5', weight: 1 },
-        { id: 'l3', source: 'n3', target: 'n5', weight: -1 },
-        { id: 'l4', source: 'n4', target: 'n5', weight: -1 },
-      ]
-    }
-  },
-healthcare: {
-    id: 'healthcare',
-    name: 'Healthcare & Medical Clinic',
-    description: 'Best for medical practices, private clinics, dentist surgeries, and physical therapists.',
-    accounts: [
-      { code: '1010', name: 'Operating checking', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '1240', name: 'Medical Supplies Inventory', type: 'asset', category: 'Inventory' },
-      { code: '1520', name: 'Medical & Lab Equipment', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Patient Service Revenue', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Insurance Reimbursements', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Medical Supplies Used', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Nursing & Clinical Wages', type: 'expense', category: 'Labor' },
-      { code: '5200', name: 'Malpractice Insurance', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Clinic Rent & Utilities', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Patient Clinic Margin',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Patient & Insurance Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Clinical Supplies', position: { x: 300, y: 60 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Nursing & Medical Salaries', position: { x: 300, y: 160 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Clinic Gross Operating Profit', position: { x: 500, y: 110 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-logistics: {
-    id: 'logistics',
-    name: 'Logistics & Fleet Transport',
-    description: 'Best for trucking companies, delivery networks, freight handlers, and logistics operations.',
-    accounts: [
-      { code: '1010', name: 'Main checking', type: 'asset', category: 'Cash' },
-      { code: '1050', name: 'Fuel Card Prepayments', type: 'asset', category: 'Cash' },
-      { code: '1530', name: 'Fleet Vehicles (Trucks/Vans)', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Freight Logistics Revenue', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Warehousing Fees Received', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Diesel & Fuel Costs', type: 'expense', category: 'Operations' },
-      { code: '5100', name: 'Vehicle Maintenance & Tires', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Driver Wages & Labor', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Tolls, Permits & Cargo Insurance', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Fleet Contribution Margin',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Freight Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Fuel Expenses', position: { x: 300, y: 50 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Drivers Salaries', position: { x: 300, y: 150 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Fleet Gross Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-subscription_box: {
-    id: 'subscription_box',
-    name: 'Subscription Box / D2C',
-    description: 'Best for recurring box delivery models, curated kits, and monthly product subscriptions.',
-    accounts: [
-      { code: '1010', name: 'Stripe Merchant checking', type: 'asset', category: 'Cash' },
-      { code: '1220', name: 'Sourced Goods & Box Inventory', type: 'asset', category: 'Inventory' },
-      { code: '2200', name: 'Unearned/Deferred Subscriptions', type: 'liability', category: 'Revenue' },
-      { code: '4000', name: 'Recurring Box Subscriptions', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Individual Box Add-on Sales', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Curated Goods & Sourcing', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Fulfillment & Box Materials', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Shipping & Postage (USPS/UPS)', type: 'expense', category: 'COGS' },
-      { code: '5300', name: 'Customer Acquisition Cost (Ad spend)', type: 'expense', category: 'Marketing' },
-    ],
-    topology: {
-      name: 'Box Economics & LTV',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Recurring Sub Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Direct Sourcing & Pack', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Ad CAC', position: { x: 300, y: 150 }, config: { filter: { category: 'Marketing' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Subscriber Contribution', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-construction: {
-    id: 'construction',
-    name: 'Construction & Contracting',
-    description: 'Best for general builders, commercial developers, architects, and specialty trade contractors.',
-    accounts: [
-      { code: '1010', name: 'Escrow Project checking', type: 'asset', category: 'Cash' },
-      { code: '1210', name: 'Progress Billings Receivable', type: 'asset', category: 'Receivables' },
-      { code: '1225', name: 'Retainage Withheld Receivable', type: 'asset', category: 'Receivables' },
-      { code: '1540', name: 'Heavy Equipment Asset', type: 'asset', category: 'Fixed Assets' },
-      { code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
-      { code: '4000', name: 'Progress Contract Revenue', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Direct Materials (Wood/Steel)', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Subcontractors Outlay', type: 'expense', category: 'Labor' },
-      { code: '5200', name: 'Heavy Equipment Rental', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Permits, Plans & Municipal Fees', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Contract Job Margin',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Job Billings Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Materials & Equipment', position: { x: 300, y: 60 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Subcontractors Outlay', position: { x: 300, y: 160 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Job Gross Profit', position: { x: 500, y: 110 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-automotive: {
-    id: 'automotive',
-    name: 'Automotive Service & Repair',
-    description: 'Best for mechanic garages, auto repair centers, custom detailers, and panel beaters.',
-    accounts: [
-      { code: '1010', name: 'Garage checking Account', type: 'asset', category: 'Cash' },
-      { code: '1235', name: 'Spare Parts Inventory', type: 'asset', category: 'Inventory' },
-      { code: '1550', name: 'Hydraulic Lifts & Shop Tools', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Mechanic Labor Billings', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Auto Parts Markup Sales', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Auto Parts Wholesale Cost', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Mechanic Technician Wages', type: 'expense', category: 'Labor' },
-      { code: '5200', name: 'Shop Supplies & Lubricants', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Specialty Tool Depreciation', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Garage Service Margin',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Repair & Parts Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Wholesale Parts', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Mechanic Labor Cost', position: { x: 300, y: 150 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Shop Operating Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-renewable_energy: {
-    id: 'renewable_energy',
-    name: 'Renewable Energy Utility',
-    description: 'Best for solar installers, microgrid operations, biomass plants, and green credit managers.',
-    accounts: [
-      { code: '1010', name: 'Main checking', type: 'asset', category: 'Cash' },
-      { code: '1560', name: 'Solar Arrays & Inverters', type: 'asset', category: 'Fixed Assets' },
-      { code: '2210', name: 'Unearned Green Energy Grants', type: 'liability', category: 'Revenue' },
-      { code: '4000', name: 'Grid Sales Energy Output', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Solar Panel System Installs', type: 'income', category: 'Sales' },
-      { code: '4200', name: 'Carbon Credits Trade', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Solar Panels & Silicon Sourcing', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Electrician & Crew Labor', type: 'expense', category: 'Labor' },
-      { code: '5200', name: 'Inverter Grid-Interconnection Cost', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Grid Maintenance Service', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Green Energy Profitability',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Energy, Solar & Credits', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Silicon & Interconnects', position: { x: 300, y: 60 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Electricians Wages', position: { x: 300, y: 160 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Green EBITDA Yield', position: { x: 500, y: 110 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-import_export: {
-    id: 'import_export',
-    name: 'Import / Export Trade',
-    description: 'Best for international wholesalers, trade brokers, logistics handlers, and customs clearing.',
-    accounts: [
-      { code: '1010', name: 'Multi-Currency Bank checking', type: 'asset', category: 'Cash' },
-      { code: '1215', name: 'Inventory Assets In Transit', type: 'asset', category: 'Inventory' },
-      { code: '2000', name: 'Accounts Payable (Overseas)', type: 'liability', category: 'Payables' },
-      { code: '4000', name: 'Wholesale Trade Orders', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Customs Duties, Tariffs & Fees', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Ocean & Air Freight Carrier', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Port Clearance & Warehousing', type: 'expense', category: 'Operations' },
-      { code: '5300', name: 'Forex Hedging Gains/Losses', type: 'expense', category: 'Operations' },
-    ],
-    topology: {
-      name: 'Trade Order Net Yield',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Trade Wholesale Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Tariffs, Tariffs & Duties', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Air & Ocean Freight', position: { x: 300, y: 150 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Trade Yield', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  }
+  "agriculture": mkTpl("agriculture", "Agriculture & Farming", "Best for livestock, crops, and organic farms tracking feed, equipment, and subsidies.", [
+    ["1010","Farm Operating Checking","asset","Cash"],
+    ["1210","Grain & Crop Inventory","asset","Inventory"],
+    ["1220","Livestock Inventory","asset","Inventory"],
+    ["1500","Land & Buildings","asset","Fixed Assets"],
+    ["1510","Tractors & Machinery","asset","Fixed Assets"],
+    ["4000","Crop Sales Revenue","income","Sales"],
+    ["4100","Livestock Sales Revenue","income","Sales"],
+    ["4200","Government Subsidies","income","Subsidies"],
+    ["5000","Feed, Seed & Fertilizer","expense","Direct Costs"],
+    ["5100","Fuel & Oil (Machinery)","expense","Operations"],
+    ["5200","Farm Labor & Wages","expense","Labor"],
+    ["5300","Veterinary & Livestock Care","expense","Operations"]
+  ], "Agriculture Yield Flow", [
+    ["n1","source","Total Farm Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","source","Subsidies",100,220,"Subsidies","sum","#3b82f6",0],
+    ["n3","transform","Feed & Crop Costs",300,100,"Direct Costs","sum","#f59e0b",0],
+    ["n4","transform","Labor & Fleet",300,220,"Labor","sum","#ef4444",0],
+    ["n5","sink","Net Farm Yield",500,160,null,"sum","#6366f1",0]
+  ], [["l1","n1","n5",1], ["l2","n2","n5",1], ["l3","n3","n5",-1], ["l4","n4","n5",-1]]),
+  "healthcare": mkTpl("healthcare", "Healthcare & Medical Clinic", "Best for medical practices, private clinics, dentist surgeries, and physical therapists.", [
+    ["1010","Operating checking","asset","Cash"],
+    ["1200","Accounts Receivable","asset","Receivables"],
+    ["1240","Medical Supplies Inventory","asset","Inventory"],
+    ["1520","Medical & Lab Equipment","asset","Fixed Assets"],
+    ["4000","Patient Service Revenue","income","Sales"],
+    ["4100","Insurance Reimbursements","income","Sales"],
+    ["5000","Medical Supplies Used","expense","COGS"],
+    ["5100","Nursing & Clinical Wages","expense","Labor"],
+    ["5200","Malpractice Insurance","expense","Operations"],
+    ["5300","Clinic Rent & Utilities","expense","Overhead"]
+  ], "Patient Clinic Margin", [
+    ["n1","source","Patient & Insurance Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Clinical Supplies",300,60,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Nursing & Medical Salaries",300,160,"Labor","sum","#ef4444",0],
+    ["n4","sink","Clinic Gross Operating Profit",500,110,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "logistics": mkTpl("logistics", "Logistics & Fleet Transport", "Best for trucking companies, delivery networks, freight handlers, and logistics operations.", [
+    ["1010","Main checking","asset","Cash"],
+    ["1050","Fuel Card Prepayments","asset","Cash"],
+    ["1530","Fleet Vehicles (Trucks/Vans)","asset","Fixed Assets"],
+    ["4000","Freight Logistics Revenue","income","Sales"],
+    ["4100","Warehousing Fees Received","income","Sales"],
+    ["5000","Diesel & Fuel Costs","expense","Operations"],
+    ["5100","Vehicle Maintenance & Tires","expense","Operations"],
+    ["5200","Driver Wages & Labor","expense","Labor"],
+    ["5300","Tolls, Permits & Cargo Insurance","expense","Overhead"]
+  ], "Fleet Contribution Margin", [
+    ["n1","source","Freight Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Fuel Expenses",300,50,"Operations","sum","#f59e0b",0],
+    ["n3","transform","Drivers Salaries",300,150,"Labor","sum","#ef4444",0],
+    ["n4","sink","Fleet Gross Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "subscription_box": mkTpl("subscription_box", "Subscription Box / D2C", "Best for recurring box delivery models, curated kits, and monthly product subscriptions.", [
+    ["1010","Stripe Merchant checking","asset","Cash"],
+    ["1220","Sourced Goods & Box Inventory","asset","Inventory"],
+    ["2200","Unearned/Deferred Subscriptions","liability","Revenue"],
+    ["4000","Recurring Box Subscriptions","income","Sales"],
+    ["4100","Individual Box Add-on Sales","income","Sales"],
+    ["5000","Curated Goods & Sourcing","expense","COGS"],
+    ["5100","Fulfillment & Box Materials","expense","COGS"],
+    ["5200","Shipping & Postage (USPS/UPS)","expense","COGS"],
+    ["5300","Customer Acquisition Cost (Ad spend)","expense","Marketing"]
+  ], "Box Economics & LTV", [
+    ["n1","source","Recurring Sub Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Direct Sourcing & Pack",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Ad CAC",300,150,"Marketing","sum","#ef4444",0],
+    ["n4","sink","Net Subscriber Contribution",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "construction": mkTpl("construction", "Construction & Contracting", "Best for general builders, commercial developers, architects, and specialty trade contractors.", [
+    ["1010","Escrow Project checking","asset","Cash"],
+    ["1210","Progress Billings Receivable","asset","Receivables"],
+    ["1225","Retainage Withheld Receivable","asset","Receivables"],
+    ["1540","Heavy Equipment Asset","asset","Fixed Assets"],
+    ["2000","Accounts Payable","liability","Payables"],
+    ["4000","Progress Contract Revenue","income","Sales"],
+    ["5000","Direct Materials (Wood/Steel)","expense","COGS"],
+    ["5100","Subcontractors Outlay","expense","Labor"],
+    ["5200","Heavy Equipment Rental","expense","Operations"],
+    ["5300","Permits, Plans & Municipal Fees","expense","Operations"]
+  ], "Contract Job Margin", [
+    ["n1","source","Job Billings Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Materials & Equipment",300,60,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Subcontractors Outlay",300,160,"Labor","sum","#ef4444",0],
+    ["n4","sink","Job Gross Profit",500,110,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "automotive": mkTpl("automotive", "Automotive Service & Repair", "Best for mechanic garages, auto repair centers, custom detailers, and panel beaters.", [
+    ["1010","Garage checking Account","asset","Cash"],
+    ["1235","Spare Parts Inventory","asset","Inventory"],
+    ["1550","Hydraulic Lifts & Shop Tools","asset","Fixed Assets"],
+    ["4000","Mechanic Labor Billings","income","Sales"],
+    ["4100","Auto Parts Markup Sales","income","Sales"],
+    ["5000","Auto Parts Wholesale Cost","expense","COGS"],
+    ["5100","Mechanic Technician Wages","expense","Labor"],
+    ["5200","Shop Supplies & Lubricants","expense","Operations"],
+    ["5300","Specialty Tool Depreciation","expense","Overhead"]
+  ], "Garage Service Margin", [
+    ["n1","source","Repair & Parts Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Wholesale Parts",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Mechanic Labor Cost",300,150,"Labor","sum","#ef4444",0],
+    ["n4","sink","Shop Operating Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "renewable_energy": mkTpl("renewable_energy", "Renewable Energy Utility", "Best for solar installers, microgrid operations, biomass plants, and green credit managers.", [
+    ["1010","Main checking","asset","Cash"],
+    ["1560","Solar Arrays & Inverters","asset","Fixed Assets"],
+    ["2210","Unearned Green Energy Grants","liability","Revenue"],
+    ["4000","Grid Sales Energy Output","income","Sales"],
+    ["4100","Solar Panel System Installs","income","Sales"],
+    ["4200","Carbon Credits Trade","income","Sales"],
+    ["5000","Solar Panels & Silicon Sourcing","expense","COGS"],
+    ["5100","Electrician & Crew Labor","expense","Labor"],
+    ["5200","Inverter Grid-Interconnection Cost","expense","Operations"],
+    ["5300","Grid Maintenance Service","expense","Operations"]
+  ], "Green Energy Profitability", [
+    ["n1","source","Energy, Solar & Credits",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Silicon & Interconnects",300,60,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Electricians Wages",300,160,"Labor","sum","#ef4444",0],
+    ["n4","sink","Green EBITDA Yield",500,110,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "import_export": mkTpl("import_export", "Import / Export Trade", "Best for international wholesalers, trade brokers, logistics handlers, and customs clearing.", [
+    ["1010","Multi-Currency Bank checking","asset","Cash"],
+    ["1215","Inventory Assets In Transit","asset","Inventory"],
+    ["2000","Accounts Payable (Overseas)","liability","Payables"],
+    ["4000","Wholesale Trade Orders","income","Sales"],
+    ["5000","Customs Duties, Tariffs & Fees","expense","COGS"],
+    ["5100","Ocean & Air Freight Carrier","expense","COGS"],
+    ["5200","Port Clearance & Warehousing","expense","Operations"],
+    ["5300","Forex Hedging Gains/Losses","expense","Operations"]
+  ], "Trade Order Net Yield", [
+    ["n1","source","Trade Wholesale Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Tariffs, Tariffs & Duties",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","Air & Ocean Freight",300,150,"Operations","sum","#ef4444",0],
+    ["n4","sink","Net Trade Yield",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
 };
