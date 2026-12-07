@@ -4,7 +4,8 @@
  * line. A list only fills prices on new invoice and estimate lines; nothing posted changes.
  */
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
+import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { priceListsProblem, type PriceList } from '../../lib/priceLists';
 import { writeServerAuditLog } from './auditLogService';
@@ -16,10 +17,11 @@ export class PriceListError extends Error {
   }
 }
 
-export async function setPriceLists(db: Firestore, input: { workspaceId: string; uid: string; email?: string; lists: unknown }) {
+export async function setPriceLists(db: Firestore, input: { workspaceId: string; uid: string; email?: string; lists: unknown }, tx?: Transaction) {
   const problem = priceListsProblem(input.lists);
   if (problem) throw new PriceListError(400, problem);
-  return db.runTransaction(async t => {
+  // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
+  return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PriceListError(404, 'Workspace not found');

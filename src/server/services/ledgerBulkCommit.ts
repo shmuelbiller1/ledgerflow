@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { randomBytes } from 'node:crypto';
 import { ApprovalRefused, serverApproval } from './invoiceApprovalGuard';
 import { keepStoredBillApproval, serverBillApproval } from './billApprovalGuard';
 import { approvalEvent, type ApprovalEvent } from './approvalNotifications';
@@ -463,7 +464,10 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     }
     validatedTransactions.forEach((tx, j) => t.create(refs[j], { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
     stock.apply();
-    bankLines.forEach((b, j) => t.create(bankLineRefs[j], { ...b, ...ruleSuggestions.fieldsFor(b), matchedTransactionId: b.matchedTransactionId ?? null, workspaceId: wsId, uid: user.uid, createdAt: new Date().toISOString() }));
+    // B-5 (docs/design/B-5-bank-line-provenance.md): the server records where the line came from and the
+    // import it arrived in; the file name and row stay as the browser reported them
+    const importBatchId = bankLines.length ? `imp_${randomBytes(9).toString('hex')}` : '';
+    bankLines.forEach((b, j) => t.create(bankLineRefs[j], { ...b, ...ruleSuggestions.fieldsFor(b), matchedTransactionId: b.matchedTransactionId ?? null, source: 'statement_import', importBatchId, workspaceId: wsId, uid: user.uid, createdAt: new Date().toISOString() }));
     ruleSuggestions.apply();
     if (stock.warnings.length > 0) body = { ...body, warnings: stock.warnings };
     if (extra.body) body = { ...body, ...extra.body };

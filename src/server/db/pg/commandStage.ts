@@ -136,7 +136,9 @@ async function assertLiveTargets(runner: Runner, expected: NonNullable<StageOpti
   for (const [collectionId, ids] of groups) {
     const { rows } = await runner.query<{ id: string; workspace_id: string }>(
       `select id, workspace_id from public.${quoteIdent(collectionId)} where id = any($1::text[])`, [ids]);
-    if (rows.some(row => row.workspace_id !== expected.workspaceId || creates.has(refKey({ collectionId, id: row.id })))) {
+    // a workspace row is owned by its own id (its workspace_id column is empty): FLO-15 saved lists write it
+    const owner = (row: { id: string; workspace_id: string }) => (collectionId === 'workspaces' ? row.id : row.workspace_id);
+    if (rows.some(row => owner(row) !== expected.workspaceId || creates.has(refKey({ collectionId, id: row.id })))) {
       throw Object.assign(new Error('A record for this step already exists'), { status: 409, code: 'DUPLICATE_RECORD' });
     }
   }

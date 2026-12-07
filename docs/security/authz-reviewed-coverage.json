@@ -1016,7 +1016,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1039,11 +1039,11 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): viewer AND bookkeeper are 403 on the shared preset (owner/accountant only); a smuggled uid/authorRole in the body does not borrow the role; accountant add succeeds and stores on the workspace doc with its own audit (CUSTOMER_GROUPS_SET naming the keeper); smuggled workspaceId/command/path/proto keys leave no foreign marker, executable path or prototype key in the stored groups.",
-      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.paymenttype#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1066,11 +1066,11 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): a viewer saving the shared payment-type list is 403.",
-      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -1093,7 +1093,7 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): role dashboards are owner-only (an accountant is 403 despite KEEPERS); the owner saves their own role dashboard.",
-      "reviewedAtRevision": "6770d86f0d115dcec2a1f3a0c6baa8c4dba73948"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",

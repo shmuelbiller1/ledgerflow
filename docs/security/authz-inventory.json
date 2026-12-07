@@ -9503,6 +9503,7 @@
         "src/tests/floating-assistant.test.tsx",
         "src/tests/form-856-view.test.tsx",
         "src/tests/fx-gold.test.ts",
+        "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
@@ -9788,6 +9789,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10109,6 +10111,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10430,6 +10433,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10751,6 +10755,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11072,6 +11077,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11393,6 +11399,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11714,6 +11721,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12035,6 +12043,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12356,6 +12365,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12677,6 +12687,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13731,6 +13742,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14052,6 +14064,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14373,6 +14386,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14694,6 +14708,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15015,6 +15030,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15336,6 +15352,7 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -19321,7 +19338,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22432,63 +22451,7 @@
       "operation": "savedlist.allocationrules",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "relatedTests": [],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/savedLists.ts:savedlist.approvaldelegate#1",
-      "kind": "command",
-      "operation": "savedlist.approvaldelegate",
-      "source": "src/server/commands/savedLists.ts",
-      "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "relatedTests": [],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
-      "kind": "command",
-      "operation": "savedlist.customergroup",
-      "source": "src/server/commands/savedLists.ts",
-      "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22508,6 +22471,67 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.approvaldelegate#1",
+      "kind": "command",
+      "operation": "savedlist.approvaldelegate",
+      "source": "src/server/commands/savedLists.ts",
+      "line": 1,
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
+      "kind": "command",
+      "operation": "savedlist.customergroup",
+      "source": "src/server/commands/savedLists.ts",
+      "line": 1,
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22518,7 +22542,7 @@
       "operation": "savedlist.paymenttype",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22538,6 +22562,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22548,35 +22573,7 @@
       "operation": "savedlist.pricelists",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "relatedTests": [],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
-      "kind": "command",
-      "operation": "savedlist.roledashboard",
-      "source": "src/server/commands/savedLists.ts",
-      "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22596,6 +22593,37 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
+      "kind": "command",
+      "operation": "savedlist.roledashboard",
+      "source": "src/server/commands/savedLists.ts",
+      "line": 1,
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22606,35 +22634,7 @@
       "operation": "savedlist.salesreps",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "relatedTests": [],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/savedLists.ts:savedlist.taxprofiles#1",
-      "kind": "command",
-      "operation": "savedlist.taxprofiles",
-      "source": "src/server/commands/savedLists.ts",
-      "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22654,7 +22654,38 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/commands.test.ts"
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/savedLists.ts:savedlist.taxprofiles#1",
+      "kind": "command",
+      "operation": "savedlist.taxprofiles",
+      "source": "src/server/commands/savedLists.ts",
+      "line": 1,
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/commands.test.ts",
+        "src/tests/flo15-savedlist-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43706,6 +43737,7 @@
         "src/tests/floating-assistant.test.tsx",
         "src/tests/form-856-view.test.tsx",
         "src/tests/fx-gold.test.ts",
+        "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
