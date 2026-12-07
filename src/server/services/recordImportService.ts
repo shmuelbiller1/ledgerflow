@@ -522,11 +522,14 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
       const rebased = new Map<number, Record<string, unknown>>();
       let kept = false;
       for (const [field, written] of Object.entries(record.written || {})) {
-        // a later import that also wrote this field owns it now: this undo leaves the field alone and hands
-        // that import this one's "before" value, so undoing it later puts back the value from before both
+        // a later import that also wrote this field owns it now: this undo leaves the field alone. When that
+        // import replaced exactly what this one wrote, it gets this one's "before" value, so undoing it later
+        // puts back the value from before both; when a person had changed the field in between, the later
+        // import keeps that edit as its "before" value (Codex review of #1214)
         const later = history.findIndex((h, i) => i > at && Object.hasOwn(h.written || {}, field));
         if (later >= 0) {
-          rebased.set(later, { ...(rebased.get(later) ?? history[later].previous ?? {}), [field]: record.previous?.[field] ?? null });
+          const laterPrevious = rebased.get(later) ?? history[later].previous ?? {};
+          if (sameValue(laterPrevious[field], written)) rebased.set(later, { ...laterPrevious, [field]: record.previous?.[field] ?? null });
           kept = true;
           continue;
         }

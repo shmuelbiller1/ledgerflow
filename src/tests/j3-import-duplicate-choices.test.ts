@@ -206,6 +206,24 @@ describe('J-3 import: skip / update / add anyway', { skip: !url && 'LF_TEST_DATA
     }
   });
 
+  test('a person\'s edit between two imports survives undoing both, earlier import first', async () => {
+    // Codex review of #1214: phone 03-1000000 → import A writes 03-2222222 → a person types 03-5555555 →
+    // import B writes 03-3333333. Undoing A, then B, must end at the person's 03-5555555, not the original.
+    await db.collection('customers').doc('cust-acme').set({ workspaceId: ws, uid: OWNER, name: 'Acme Ltd', phone: '03-1000000' });
+    const a = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', phone: '03-2222222' }], duplicates: { 2: 'update' } });
+    assert.equal(a.body.updated, 1, JSON.stringify(a.body));
+    await db.collection('customers').doc('cust-acme').update({ phone: '03-5555555' });
+    const b = await post('import-records', { kind: 'customers', rows: [{ name: 'Acme Ltd', phone: '03-3333333' }], duplicates: { 2: 'update' } });
+    assert.equal(b.body.updated, 1, JSON.stringify(b.body));
+    const undoA = await post(`import-records/${a.body.batchId}/undo`);
+    assert.equal(undoA.status, 200, JSON.stringify(undoA.body));
+    assert.equal((await acme()).phone, '03-3333333', 'B wrote last, so the phone stays');
+    const undoB = await post(`import-records/${b.body.batchId}/undo`);
+    assert.equal(undoB.status, 200, JSON.stringify(undoB.body));
+    assert.deepEqual(undoB.body.changedSince, []);
+    assert.equal((await acme()).phone, '03-5555555', "the person's edit, which B replaced");
+  });
+
   test('refused, nothing written: an update matching two records, two rows updating one, and bad choices', async () => {
     const before = JSON.stringify(await customers());
     // Acme's email and Beta's tax number: which one to update is not clear

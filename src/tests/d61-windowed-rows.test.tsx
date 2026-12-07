@@ -62,3 +62,45 @@ test('D-61: up to 200 rows, or without the prop, the table is exactly as before'
     cleanup();
   }
 });
+
+/**
+ * Codex review of #1214: rows of very different heights (36 px before row 250, 72 px after) with the list
+ * scrolled 10,000 px used to feed each window's average height back into the next window until React gave
+ * up ("Maximum update depth exceeded"). A simulated layout stands in for the browser: rows stack from the
+ * list's top, spacers take their inline height.
+ */
+test('D-61: rows of different heights settle on one window instead of looping', () => {
+  const LIST_TOP = -10_000;
+  const heightOf = (tr: Element) => {
+    if (tr.hasAttribute('data-window-spacer')) return Number.parseFloat((tr.firstElementChild as HTMLElement).style.height) || 0;
+    const index = Number(tr.getAttribute('aria-rowindex')) - 2;
+    return index < 250 ? 36 : 72;
+  };
+  const original = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    if (this.tagName === 'TR' && this.parentElement?.tagName === 'TBODY') {
+      let top = LIST_TOP;
+      for (const row of Array.from(this.parentElement.children)) {
+        const height = heightOf(row);
+        if (row === this) return { top, bottom: top + height, height, left: 0, right: 800, width: 800, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+        top += height;
+      }
+    }
+    return original.call(this);
+  };
+  const errors: unknown[] = [];
+  const consoleError = console.error;
+  console.error = (...args: unknown[]) => { errors.push(args[0]); };
+  try {
+    const { container } = render(<RowTable windowed caption="Lines" rows={rowsOf(600)} rowKey={row => row.n} columns={columns} />);
+    const drawn = container.querySelectorAll('tbody > tr[data-window-row]');
+    assert.ok(drawn.length > 0 && drawn.length < 120, `a window, not the whole list (${drawn.length})`);
+    assert.deepEqual(errors.filter(e => /Maximum update depth/.test(String(e))), []);
+    // and the drawn rows cover the visible band (0 … innerHeight): no blank gap at either edge
+    assert.ok(drawn[0].getBoundingClientRect().top <= 0, `top edge covered (${drawn[0].getBoundingClientRect().top})`);
+    assert.ok(drawn[drawn.length - 1].getBoundingClientRect().bottom >= window.innerHeight, 'bottom edge covered');
+  } finally {
+    Element.prototype.getBoundingClientRect = original;
+    console.error = consoleError;
+  }
+});

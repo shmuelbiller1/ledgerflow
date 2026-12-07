@@ -39,6 +39,8 @@ export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
   const [noLayout, setNoLayout] = useState(false);
   const [rowHeight, setRowHeight] = useState(DEFAULT_ROW_HEIGHT);
   const [range, setRange] = useState<WindowRange>({ start: 0, end: Math.min(count, FIRST_WINDOW) });
+  // whether this run of windowing has taken its first measurement (reset on resize and when windowing restarts)
+  const measuredOnce = useRef(false);
   const windowing = enabled && !printing && !noLayout && count > WINDOW_THRESHOLD;
 
   useEffect(() => {
@@ -62,8 +64,13 @@ export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
       const endTop = bottom ? bottom.getBoundingClientRect().top : drawn[drawn.length - 1].getBoundingClientRect().bottom;
       const measured = (endTop - firstTop) / drawn.length;
       if (!(measured > 0)) { setNoLayout(true); return; }
-      // a 5% tolerance: windows with a few wrapped rows average slightly differently, and must not flip-flop
-      if (Math.abs(measured - rowHeight) > rowHeight * 0.05) { height = measured; setRowHeight(measured); }
+      // The first window sets the height; after that it may only go down. Feeding every window's average
+      // back in could loop when rows differ in height (36 px rows, then 72 px rows: each estimate picks a
+      // window that measures the other way). A height that only shrinks settles after a few steps, and a
+      // smaller estimate draws more rows, so the drawn rows always cover the screen (Codex review of #1214).
+      const first = !measuredOnce.current;
+      measuredOnce.current = true;
+      if (first ? Math.abs(measured - rowHeight) > rowHeight * 0.05 : measured < rowHeight * 0.95) { height = measured; setRowHeight(measured); }
     }
     const scroller = scrollParent(body);
     const view = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
@@ -72,6 +79,7 @@ export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
   }, [count, rowHeight]);
 
   // measured before paint, so a layout-less DOM never shows a cut list and a real one never jumps
+  useLayoutEffect(() => { if (!windowing) measuredOnce.current = false; }, [windowing]);
   useLayoutEffect(() => { if (windowing) update(); }, [windowing, update, range]);
 
   useEffect(() => {
@@ -81,9 +89,11 @@ export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
     const target: HTMLElement | Window = scrollParent(body) ?? window;
     let frame = 0;
     const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    // a new width can rewrap every row: measure afresh
+    const onResize = () => { measuredOnce.current = false; onScroll(); };
     target.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { cancelAnimationFrame(frame); target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+    window.addEventListener('resize', onResize);
+    return () => { cancelAnimationFrame(frame); target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); };
   }, [windowing, update]);
 
   return { bodyRef, topRef, windowing, range: windowing ? { start: Math.min(range.start, count), end: Math.min(range.end, count) } : { start: 0, end: count }, rowHeight };
