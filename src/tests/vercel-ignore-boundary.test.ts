@@ -178,6 +178,12 @@ describe('.vercelignore deployment context boundary', () => {
       'CURRENT_WORK.md',
       'eslint.config.js',
       'playwright.config.ts',
+      'playwright.browser.config.ts',
+      '.dockerignore',
+      'Dockerfile.dev',
+      'docker-compose.yml',
+      '.gitleaks.toml',
+      '.sonarcloud.properties',
       'stryker.config.json',
       'quality-baseline.json',
     ];
