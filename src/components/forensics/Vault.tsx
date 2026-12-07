@@ -20,6 +20,7 @@ import { cn, safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/util
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
 import { collection, query, where, onSnapshot } from '../../lib/db/firestore';
+import { mergeUploads } from '../../lib/vaultUploads';
 import { saveDocument } from '../../lib/recordWrites';
 import { db } from '../../firebase';
 import { CloudDocument, Transaction } from '../../types';
@@ -51,7 +52,7 @@ export default function Vault() {
   const uid = useAuthStore(s => s.user?.uid);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const [documents, setDocuments] = useState<CloudDocument[]>([]);
+  const [documents, setDocuments] = useState<Array<CloudDocument & { uploadKey?: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTag, setFilterTag] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export default function Vault() {
       // the same collection also holds records that are not files (stages, time entries, watches): only stored files are listed
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CloudDocument))
         .filter(row => typeof row.fileUrl === 'string' && row.fileUrl !== '');
-      setDocuments(data);
+      setDocuments(prev => mergeUploads(prev, data));
       setLoadError('');
       setLoading(false);
     }, (failure?: { message?: string }) => {
@@ -121,9 +122,8 @@ export default function Vault() {
         try {
           const base64DataUri = reader.result as string;
           const generatedId = `doc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-          
-          const newDoc: CloudDocument = {
-            id: generatedId,
+          const newDoc: CloudDocument & { uploadKey: string } = {
+            id: generatedId, uploadKey: generatedId,
             uid: uid || "guest",
             workspaceId: workspaceId || "guest-workspace",
             name: file.name,
@@ -153,7 +153,7 @@ export default function Vault() {
               tags: newDoc.tags,
               source: 'vault',
             });
-            setDocuments(prev => prev.map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
+            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));
@@ -472,7 +472,7 @@ export default function Vault() {
           {filteredDocs.map((docItem) => (
             <motion.div
               layout
-              key={docItem.id}
+              key={docItem.uploadKey ?? docItem.id}
               onClick={() => selectDoc(docItem)}
               className="bg-[var(--surface)] p-4 md:p-8 rounded-[32px] flex flex-col gap-6 group cursor-pointer border border-[var(--line)] hover:border-slate-800/20 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:shadow-2xl hover:-translate-y-2 transition-all relative overflow-hidden"
             >

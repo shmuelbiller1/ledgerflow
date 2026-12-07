@@ -93,3 +93,30 @@ test('H-15: Hebrew approval controls remain reachable at 390px', async ({ page }
   await reachable(decision.getByRole('button', { name: 'דחייה עם הסיבה הזו' }), page);
   expect(errors).toEqual([]);
 });
+
+test('H-15: invoice, purchase-order and delegation controls have phone-sized targets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { errors } = await mountJourney(page, { workspaceId, ledger: {}, mounts: [{ module: '/src/components/platform/settings/EmailSettings.tsx' }] });
+  const invoice = page.getByText('Require approval on invoices over a set amount', { exact: true });
+  await reachable(invoice, page);
+  await invoice.click();
+  const amount = page.getByLabel('The amount, in USD');
+  await reachable(amount, page);
+  await amount.fill('2000');
+  const po = page.getByText('Require approval on purchase orders over a set amount', { exact: true });
+  await reachable(po, page);
+  await po.click();
+  const poAmount = page.getByLabel('Purchase order limit, in USD');
+  await reachable(poAmount, page);
+  await poAmount.fill('1500');
+  await reachable(page.getByRole('combobox', { name: 'Who' }), page);
+  await reachable(page.getByLabel('Until (that day included)'), page);
+  const handOver = page.getByRole('button', { name: 'Hand over' });
+  await expect(handOver).toBeDisabled();
+  const box = await handOver.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  await reachable(page.getByRole('button', { name: 'Save approval rule' }), page);
+  await noSidewaysScroll(page);
+  expect(errors).toEqual([]);
+});
