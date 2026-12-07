@@ -4,7 +4,8 @@
  * for new rules and an audit line. A rule never posts anything: it is a suggestion on a bill.
  */
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
+import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { allocationRulesProblem, type AllocationRule } from '../../lib/allocationRules';
 import { writeServerAuditLog } from './auditLogService';
@@ -16,10 +17,11 @@ export class AllocationRuleError extends Error {
   }
 }
 
-export async function setAllocationRules(db: Firestore, input: { workspaceId: string; uid: string; email?: string; rules: unknown }) {
+export async function setAllocationRules(db: Firestore, input: { workspaceId: string; uid: string; email?: string; rules: unknown }, tx?: Transaction) {
   const problem = allocationRulesProblem(input.rules);
   if (problem) throw new AllocationRuleError(400, problem);
-  return db.runTransaction(async t => {
+  // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
+  return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new AllocationRuleError(404, 'Workspace not found');

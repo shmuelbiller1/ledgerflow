@@ -221,6 +221,9 @@ export const BankLineImportSchema = z.object({
   accountId: z.string().max(200).optional(),
   /** EG-9: the statement line's source fingerprint (generateImportIdentity); the server keeps one line per fingerprint */
   importIdentity: z.string().min(1).max(300).optional(),
+  /** B-5: the file and row the browser says the line came from (as sent, never checked against a file) */
+  importFile: z.string().trim().min(1).max(200).optional(),
+  importRow: z.number().int().min(1).max(1_000_000).optional(),
 }).strict();
 
 /** Discount, retainage and tax fields shared by invoices and bills (src/lib/taxCodes.ts, documentMath.ts). */

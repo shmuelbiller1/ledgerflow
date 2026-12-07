@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "cf726f20a8d0953c0646a6c5b925350fa20c20f8",
+  "sourceRevision": "1c24a42469799bf0601d6afb32966fd8ed9a5ae4",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -9793,6 +9793,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10116,6 +10117,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10439,6 +10441,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10762,6 +10765,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11085,6 +11089,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11408,6 +11413,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11731,6 +11737,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12054,6 +12061,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12377,6 +12385,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12700,6 +12709,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13792,6 +13802,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14115,6 +14126,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14438,6 +14450,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14761,6 +14774,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15084,6 +15098,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15407,6 +15422,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -19409,6 +19425,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22552,7 +22569,7 @@
       "operation": "savedlist.allocationrules",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22572,6 +22589,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22582,7 +22600,7 @@
       "operation": "savedlist.approvaldelegate",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22602,6 +22620,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22612,7 +22631,7 @@
       "operation": "savedlist.customergroup",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22632,6 +22651,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
@@ -22643,7 +22663,7 @@
       "operation": "savedlist.paymenttype",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22663,6 +22683,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
@@ -22674,7 +22695,7 @@
       "operation": "savedlist.pricelists",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22694,6 +22715,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22704,7 +22726,7 @@
       "operation": "savedlist.roledashboard",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22724,6 +22746,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
@@ -22735,7 +22758,7 @@
       "operation": "savedlist.salesreps",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22755,6 +22778,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22765,7 +22789,7 @@
       "operation": "savedlist.taxprofiles",
       "source": "src/server/commands/savedLists.ts",
       "line": 1,
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22786,6 +22810,7 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
+        "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"

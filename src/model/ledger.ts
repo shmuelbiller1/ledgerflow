@@ -450,8 +450,13 @@ export interface BankStatementLine {
   suggestion?: import('../lib/bankRules').BankRuleSuggestion | null;
   /** AF-001: the line's own currency (a Plaid row may differ from the books'); amountCents is in its minor units */
   currency?: string;
-  /** AF-001: where the line came from ('plaid' for the bank feed) */
+  /** AF-001 / B-5: where the line came from ('plaid' for the bank feed, 'statement_import' for a file); empty on older lines */
   source?: string;
+  /** B-5: the server's id for the one import request that created this line */
+  importBatchId?: string;
+  /** B-5: the file and row as the browser reported them at import (not proven by the server) */
+  importFile?: string;
+  importRow?: number;
   /** I-22: the bookkeeper's own note on the line (BankLineUpdateSchema `notes`, at most 1000 characters) */
   notes?: string;
 }

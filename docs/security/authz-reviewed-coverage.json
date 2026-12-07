@@ -776,7 +776,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.allocationrules#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -805,7 +805,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.approvaldelegate#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -834,7 +834,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -857,13 +857,11 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): viewer AND bookkeeper are 403 on the shared preset (owner/accountant only); a smuggled uid/authorRole in the body does not borrow the role; accountant add succeeds and stores on the workspace doc with its own audit (CUSTOMER_GROUPS_SET naming the keeper); smuggled workspaceId/command/path/proto keys leave no foreign marker, executable path or prototype key in the stored groups.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "reviewedPolicy": "command-workspace"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.paymenttype#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -886,13 +884,11 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): a viewer saving the shared payment-type list is 403.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "reviewedPolicy": "command-workspace"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.pricelists#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -921,7 +917,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -944,13 +940,11 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3 (LF-02): role dashboards are owner-only (an accountant is 403 despite KEEPERS); the owner saves their own role dashboard.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
-      "reviewedPolicy": "command-workspace"
+      "reviewedAtRevision": "7115e684834d47c048ad071f8d111590d63d92f6"
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.salesreps#1",
-      "fingerprint": "e7c1568a2d1397a73ffb8f0219d289eb71cdb704338710886d8916d257d306e6",
+      "fingerprint": "e27f75b25e5eeebf2812cdad7a1ea36d71d0a3e6a266caba6daf00f12f3eb011",
       "policy": "command-workspace",
       "details": {
         "roles": [
