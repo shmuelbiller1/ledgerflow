@@ -12,6 +12,10 @@ import { PartyTransactionRow } from '../../server/reports/partyReports';
 import { toast } from 'sonner';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness';
+import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { LoadingState } from '../ui/LoadingState';
 import { useReportText } from './useReportText';
 
 /**
@@ -104,6 +108,8 @@ export function TransactionsByPartyView<P, D1, D2>({
   const moneyCell = csvMoneyForBook(currency);
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections);
   useLedgerCollections(...collections);
+  const { current, ready, health } = useCurrentReportReadiness(collections);
+  const partial = usePartialReportInputs(collections);
   // R-11 / #926: the lists this list is built from, named when one of them was capped in this browser
   const capped = useMemo(
     () => collections.filter(key => isCollectionCapped(truncatedCollections, key)),
@@ -167,6 +173,7 @@ export function TransactionsByPartyView<P, D1, D2>({
   }, [filteredRows, paymentType]);
 
   const handleExportCSV = () => {
+    if (!ready || partial) return;
     downloadCsv(`${exportFilename}_${getLocalDateISO()}.csv`, [
       'Date',
       `${partyHeader} Name`,
@@ -235,7 +242,12 @@ export function TransactionsByPartyView<P, D1, D2>({
     },
   ];
 
+  if (current && health.failedKeys.length) return <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} />;
+  if (!ready) return <LoadingState label={reportText('r.loading-report-records', 'Loading report records…')} />;
+
   return (
+    <>
+    {partial && <p role="status">{reportText('r.party-report-partial', 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.')}</p>}
     <PartyReportLayout
       title={title}
       description={description}
@@ -246,6 +258,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       secondaryTotalCents={totalPaidCents}
       exportFilename={exportFilename}
       onExportCSV={handleExportCSV}
+      exportDisabled={partial}
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
       searchPlaceholder={searchPlaceholder}
@@ -255,11 +268,12 @@ export function TransactionsByPartyView<P, D1, D2>({
       onEndDateChange={handleEndDateChange}
       columns={columns}
       data={filteredRows}
-      emptyMessage={emptyMessage}
+      emptyMessage={partial ? reportText('r.party-transactions-incomplete-empty', 'No matching transactions are in the loaded preview. The list is incomplete; CSV export is disabled.') : emptyMessage}
       getRowId={(item) => item.id}
       cappedCollections={capped}
       cappedWhat={cappedWhat}
       cappedTestId="transactions-by-party-capped"
     />
+    </>
   );
 }
