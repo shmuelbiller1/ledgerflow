@@ -30,10 +30,14 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document', 'employee', 'entrylink',
   'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan', 'payment', 'project', 'record',
-  'rma', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
+  'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
 ]);
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete']);
+// savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
+// fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
+// customer groups) are ordinary work and write inside the step's transaction
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
+  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);
