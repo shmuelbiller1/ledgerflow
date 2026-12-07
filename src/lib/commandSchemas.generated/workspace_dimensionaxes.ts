@@ -6,7 +6,6 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "dimensions": {
       "minItems": 1,
-      "maxItems": 50,
       "type": "array",
       "items": {
         "type": "object",

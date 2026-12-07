@@ -147,14 +147,6 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
   /** Preserve the old request fingerprint when a route is adopted; defaults to requestPayloadHash(req.body). */
   idempotencyHash?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>, prepared: Prepared | undefined, req: import('express').Request): string | undefined;
   /**
-   * PR-023: the handler commits its own database transaction (it calls a service that runs
-   * `db.runTransaction`), so the executor must not wrap it in an outer transaction. Running it
-   * outside avoids holding a connection while the service waits for another (pool starvation), and
-   * the idempotency record and audit are written after the service commits, so a serializable retry
-   * cannot lose the exactly-once guarantee.
-   */
-  selfCommitting?: boolean;
-  /**
    * ID-01 (audit PR #1002): when the caller sends no `Idempotency-Key`, derive an implicit
    * content-scoped operation id from the request fingerprint, so a headerless retry of the same
    * content replays the stored result instead of posting the money a second time. Opt-in: only
