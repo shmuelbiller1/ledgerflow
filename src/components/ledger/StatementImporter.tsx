@@ -31,10 +31,10 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { BloomFilter, MinHash, AnalyticalMatcher, generateImportIdentity } from '../../lib/algorithms';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { Labelled } from '../ui/Labelled';
-import { parseQIFStatement, type QIFDateOrder } from '../../lib/qifParser';
-import { parseBAI2Statement } from '../../lib/bai2Parser';
-import { parseOFXStatement } from '../../lib/ofxParser';
-import { parseCamt053Import } from '../../lib/camt053Import';
+import { parseQIFStatementWithLines, type QIFDateOrder } from '../../lib/qifParser';
+import { parseBAI2StatementWithLines } from '../../lib/bai2Parser';
+import { parseOFXStatementWithLines } from '../../lib/ofxParser';
+import { parseCamt053ImportWithLines } from '../../lib/camt053Import';
 import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../lib/usBankCsv';
 import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
 import StatementFormatControls from './StatementFormatControls';
@@ -182,11 +182,12 @@ function StatementImporterContent({
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error('QIF import supports two-decimal workspace currencies only. No amount was imported.');
         if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error('OFX/QFX/CAMT.053 import supports two-decimal workspace currencies only. No amount was imported.');
-        const bankLines = fileName.endsWith('.qif')
-          ? parseQIFStatement(content, qifDateOrder as QIFDateOrder)
-          : isOfx ? parseOFXStatement(content, currency) : isCamt ? parseCamt053Import(content, currency) : parseBAI2Statement(content, currency);
-        processResults(bankLines, reportedFile);
-        toast.success(`Loaded ${bankLines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
+        // B-5: each reader also reports the physical line on which every transaction starts.
+        const read = fileName.endsWith('.qif')
+          ? parseQIFStatementWithLines(content, qifDateOrder as QIFDateOrder)
+          : isOfx ? parseOFXStatementWithLines(content, currency) : isCamt ? parseCamt053ImportWithLines(content, currency) : parseBAI2StatementWithLines(content, currency);
+        processResults(read.lines, reportedFile, read.physicalLines);
+        toast.success(`Loaded ${read.lines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (israeliBankCsv && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-26/E-43: the date order is chosen, never inferred; the parser reads columns by header name.
         if (!israeliDateOrder) throw new Error('Choose the statement date order before uploading an Israeli bank file.');

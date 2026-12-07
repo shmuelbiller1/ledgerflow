@@ -5,6 +5,11 @@ interface RecordLine { text: string; line: number; count: number }
 
 /** BAI2 v2, one account per file. Amounts are already minor units; 88 continues its parent. */
 export function parseBAI2Statement(content: string, expectedCurrency?: string): ParsedBankLine[] {
+  return parseBAI2StatementWithLines(content, expectedCurrency).lines;
+}
+
+/** B-5: the same lines, plus the physical line (1-based, the 01 header counted) of each 16 record. */
+export function parseBAI2StatementWithLines(content: string, expectedCurrency?: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
   const fail = (line: number, message: string): never => { throw new Error(`BAI2 line ${line}: ${message}`); };
   const physical = content.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   const records: RecordLine[] = [];
@@ -50,6 +55,7 @@ export function parseBAI2Statement(content: string, expectedCurrency?: string): 
     return fail(line, 'Unsupported funds type; use 0, 1, 2, S, V or D.');
   };
   const result: ParsedBankLine[] = [];
+  const physicalLines: number[] = [];
   let state: 'file' | 'group' | 'account' | 'done' | 'start' = 'start';
   let date = '';
   let groupCurrency = '';
@@ -132,6 +138,7 @@ export function parseBAI2Statement(content: string, expectedCurrency?: string): 
         const description = fields.slice(referenceIndex + 2).join(',').trim() || `BAI2 Entry ${fields[1]}`;
         const credit = type < 400;
         result.push({ date, amountCents: Number(amount) * (credit ? 1 : -1), description, ...(reference ? { reference } : {}), type: credit ? 'credit' : 'debit' });
+        physicalLines.push(line);
         break;
       }
       case '49':
@@ -156,5 +163,5 @@ export function parseBAI2Statement(content: string, expectedCurrency?: string): 
   }
   if (state !== 'done') fail(physical.length, 'Incomplete file; expected account, group and file trailers.');
   if (!result.length) fail(1, 'No transaction detail records found.');
-  return result;
+  return { lines: result, physicalLines };
 }
