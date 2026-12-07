@@ -57,6 +57,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
+import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { runCommand } from '../../lib/runCommand';
 
 /** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
@@ -348,6 +349,7 @@ export default function Sales() {
     if (inv.revenueSchedule && !(await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id))) return;
     inBackground(onAddInvoice({ id: inv.id, status: 'void' }));
   }, [currentWorkspaceId, onAddInvoice]);
+  const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
   const invoiceColumns = useMemo(() => buildInvoiceColumns({
     salesText,
@@ -370,9 +372,10 @@ export default function Sales() {
     onPreviewPdf: inv => setPreviewPdfInvoice(inv),
     onDecideApproval: decideApproval,
     onVoidInvoice: voidInvoice,
+    onDraftCreditNote: canEditContacts ? (inv => { void draftCreditNoteFromInvoice(inv); }) : undefined,
   }), [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,
-    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice,
+    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, draftCreditNoteFromInvoice,
   ]);
 
   const customerColumns = useMemo(() => buildCustomerColumns({

@@ -3,9 +3,10 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { toast } from 'sonner';
 import {
-  Bell, BellOff, Ban, Copy, DollarSign, Download, Eye, Mail, Pencil, Plus, Trash2, Undo2, Users,
+  Bell, BellOff, Ban, Copy, DollarSign, Download, Eye, Mail, Pencil, Plus, RotateCcw, Trash2, Undo2, Users,
 } from 'lucide-react';
 import type { Customer, Invoice, Payment } from '../../types';
+import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
 import { cn, formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
@@ -44,6 +45,7 @@ export interface InvoiceColumnDeps {
   onPreviewPdf: (inv: Invoice) => void;
   onDecideApproval: (inv: Invoice, decision: 'approved' | 'rejected') => void;
   onVoidInvoice: (inv: Invoice) => Promise<void>;
+  onDraftCreditNote?: (inv: Invoice) => void;
 }
 
 function getStatusColor(status: Invoice['status']) {
@@ -314,6 +316,17 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             >
               <Download aria-hidden="true" size={15} />
             </button>
+            {deps.onDraftCreditNote && canDraftCreditNoteFromInvoice(inv) && (
+              <button
+                type="button"
+                onClick={() => deps.onDraftCreditNote?.(inv)}
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+                title="Draft credit note from invoice"
+                aria-label={`Draft credit note for invoice ${inv.number || inv.id}`}
+              >
+                <RotateCcw aria-hidden="true" size={15} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
