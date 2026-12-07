@@ -7,7 +7,7 @@ import { assertWorkspaceAccess, getDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { contactAddress, generateDocumentPdf, labelBranding } from '../services/pdfService';
-import type { PdfDocument, PdfDocumentType, PdfWorkspace } from '../services/pdfService';
+import type { PdfDocument, PdfDocumentType, PdfWorkspace, PaperSize } from '../services/pdfService';
 import { loadStatement, statementDate, StatementScopeError } from '../services/statementService';
 import { contactTerms, documentLanguage, type DocumentLanguage } from '../../lib/documentLanguage';
 import { ChequeError, generateChequePdf, layoutCheque } from '../services/chequePdf';
@@ -52,6 +52,16 @@ function purchaseOrderForPdf(po: Record<string, unknown>): PdfDocument {
 }
 const isPdfType = (t: string): t is PdfDocumentType => (PDF_TYPES as readonly string[]).includes(t);
 
+/**
+ * H-11/H-12: which paper a print request asks for. `a4` is the default (and what every caller got before
+ * the option existed); `letter` is US Letter. The value is read from `?paper=`, and from the body for the
+ * zip request, so a screen can offer both without a second address. Anything else is refused by the route.
+ */
+const PAPER_OPTION = z.enum(['a4', 'letter']);
+function requestedPaper(value: unknown): PaperSize {
+  return PAPER_OPTION.parse(value === undefined || value === null || value === '' ? 'a4' : value);
+}
+
 type DocType = keyof typeof PDF_SOURCES;
 
 /** P-11, P-12: the printed words in the document's customer's (or vendor's) language, else the
@@ -84,6 +94,8 @@ const ZipSchema = z.object({
   workspaceId: z.string().min(1).max(200),
   type: z.enum(Object.keys(PDF_SOURCES) as [DocType, ...DocType[]]),
   ids: z.array(z.string().min(1).max(200)).min(1).max(100),
+  /** H-11/H-12: the paper every PDF in the zip prints on; A4 when left out */
+  paper: PAPER_OPTION.optional(),
 }).strict();
 
 /**
@@ -99,6 +111,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
     const wsSnap = await db.collection('workspaces').doc(body.workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
     const readOnlyCopy = !user.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
+    const paper: PaperSize = body.paper ?? 'a4';
     const files: Array<{ name: string; data: Buffer }> = [];
     const used = new Set<string>();
     for (const id of [...new Set(body.ids)]) {
@@ -109,7 +122,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
       for (let n = 2; used.has(name); n++) name = `${base}_${n}.pdf`;
       used.add(name);
       const copyMark = await takeCopyMark(db, body.type, id, workspace as { taxProfiles?: TaxProfiles }, { readOnly: readOnlyCopy });
-      files.push({ name, data: await generateDocumentPdf(body.type, loaded.docData, workspace, { paymentUrl: loaded.paymentUrl, ...(await contactStyle(db, workspace, loaded.docData, body.workspaceId)), ...(copyMark ? { copyMark } : {}) }) });
+      files.push({ name, data: await generateDocumentPdf(body.type, loaded.docData, workspace, { paymentUrl: loaded.paymentUrl, ...(await contactStyle(db, workspace, loaded.docData, body.workspaceId)), ...(copyMark ? { copyMark } : {}), paper }) });
     }
     if (files.length === 0) return res.status(404).json({ status: 'error', message: 'None of these documents were found' });
     res.setHeader('Content-Type', 'application/zip');
@@ -172,10 +185,15 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     }
 
     const preview = req.query.preview === '1' || req.query.preview === 'true';
+    // H-11/H-12: the paper for this print. A value the option does not know is a 400, not silently A4.
+    let paper: PaperSize;
+    try { paper = requestedPaper(req.query.paper); } catch {
+      return res.status(400).json({ status: 'error', message: 'paper must be a4 or letter' });
+    }
     const copyMark = type === 'statement' ? undefined : await takeCopyMark(db, type, id, workspace as { taxProfiles?: TaxProfiles }, { readOnly: readOnlyCopy, preview });
     // the screen downloads afresh after a preview, so the file the customer gets is the one that takes the original
     if (preview) res.setHeader('X-Preview-Only', '1');
-    const pdfBuffer = await generateDocumentPdf(type, docData, workspace, { paymentUrl, ...(style || await contactStyle(db, workspace, docData, workspaceId)), ...(copyMark ? { copyMark } : {}) });
+    const pdfBuffer = await generateDocumentPdf(type, docData, workspace, { paymentUrl, ...(style || await contactStyle(db, workspace, docData, workspaceId)), ...(copyMark ? { copyMark } : {}), paper });
 
     if (req.query.format === 'json' || req.headers.accept?.includes('application/json')) {
       return res.json({

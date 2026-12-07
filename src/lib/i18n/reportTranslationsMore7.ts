@@ -2,6 +2,10 @@
 import type { ScreenStringEntry } from './screenTranslations';
 
 export const REPORT_STRINGS_7: ScreenStringEntry[] = [
+  { key: 'r.party-report-partial', en: 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.', he: 'הרשומות שנטענו עשויות להיות חלקיות. הנתונים זמניים; ייצוא CSV מושבת.' },
+  { key: 'r.party-balances-incomplete-empty', en: 'No matching contacts are in the loaded preview. The list may be incomplete.', he: 'אין אנשי קשר מתאימים בתצוגה שנטענה. הרשימה עשויה להיות חלקית.' },
+  { key: 'r.party-balances-server', en: 'These balances were read from the server.', he: 'היתרות האלה נקראו מהשרת.' },
+  { key: 'r.party-transactions-incomplete-empty', en: 'No matching transactions are in the loaded preview. The list is incomplete; CSV export is disabled.', he: 'אין תנועות מתאימות בתצוגה שנטענה. הרשימה חלקית; ייצוא CSV מושבת.' },
   { key: 'r.ec-sales-list', en: 'EC Sales List', he: 'דוח מכירות באיחוד האירופי (EC Sales List)' },
   { key: 'r.esl-intro', en: 'Sales with no VAT charged (reverse charge or zero-rated) to customers registered for VAT in another EU country, per customer VAT number, from posted invoices less their credit notes. Goods and services come from each line’s item; an invoice tagged “triangular” counts as triangular goods. Nothing is filed from this screen.', he: 'מכירות ללא מע״מ (חיוב הפוך או שיעור אפס) ללקוחות הרשומים למע״מ במדינה אחרת באיחוד האירופי, לפי מספר המע״מ של הלקוח, מחשבוניות שנרשמו בניכוי הודעות הזיכוי שלהן. סחורות ושירותים נקבעים לפי הפריט שבכל שורה; חשבונית עם התג “triangular” נספרת כסחורות במסחר משולש. מסך זה אינו מגיש דבר.' },
   { key: 'r.esl-period', en: 'Quarter or month', he: 'רבעון או חודש' },

@@ -171,7 +171,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     // audit F4: the actor's role as the workspace has it now, inside the save; a person demoted or removed after the
     // route's check cannot still post. Online card payments post as the system, which the webhook signature authorises.
     if (authorization?.platformAdmin !== true && uid !== SYSTEM_ACTOR && !PAYMENT_WRITERS.includes(workspaceRole(wsData, uid))) {
-      throw new Error('Forbidden: requires owner, accountant, or bookkeeper role');
+      // the code is what a route answers with (AI #1: no route reads the words of a message to pick a status)
+      throw Object.assign(new Error('Forbidden: requires owner, accountant, or bookkeeper role'), { status: 403, code: 'FORBIDDEN' });
     }
     assertPostingOpen(paymentDate, wsData, uid);
 

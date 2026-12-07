@@ -9,6 +9,8 @@ export interface StepPreview extends CommandPreview {
   effects: EffectIntent[];
   entityId?: string;
   ledgerHash?: string;
+  /** the posting a command decides without ledger rows (a revaluation's dates and lines), hashed */
+  postingBasis?: string;
   effectiveDate?: string;
   provisionalNumber?: string;
   allocatedIds: Record<string, string>;
