@@ -49,9 +49,9 @@ test('FLO-15: the areas that need a live job, a provider call or another company
     ['reportschedule.send', 'an email leaves'],
     ['integration.sync', 'a provider call'],
     ['integration.stripeconnectstart', 'a provider call, high risk'],
-    // a books-wide close or rebuild is not a step yet (the period area, high risk, is its own task)
-    ['period.close', 'books-wide, high risk'],
+    // the period area is admitted (flo15-period-steps.test.ts); unlocking a locked period never is
     ['period.unlock', 'unlocking a period is on the never list'],
+    ['period.relock', 'relocking a period is the same never-list entry'],
     // not this workspace's rows, or other companies' books
     ['numbering.update', 'not workspace-scoped'],
     ['consolidation.verify', 'reads other companies’ books'],

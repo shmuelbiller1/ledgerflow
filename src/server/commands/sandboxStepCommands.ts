@@ -13,10 +13,10 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 
 /**
  * The admission boundary for sandbox steps. It is not the public command registry: a command is a
- * step only when its area is one the assistant drafts in (the books, not the workspace's membership,
- * keys, periods, payroll, bank connections or support), it is workspace-scoped and not a legacy two-phase operation. A high-risk command is a step that the
- * acceptance gate takes alone, after confirmation; a plan-metered one is metered again at accept. Everything else answers
- * SANDBOX_COMMAND_UNAVAILABLE at the door.
+ * step only when its area is one the assistant drafts in (the books and the month-end work, not the workspace's
+ * membership, keys, payroll, bank connections or support), it is workspace-scoped and not a legacy two-phase
+ * operation. A high-risk command is a step that the acceptance gate takes alone, after confirmation; a
+ * plan-metered one is metered again at accept. Everything else answers SANDBOX_COMMAND_UNAVAILABLE at the door.
  *
  * What a step may write is not a hand-kept list per command any more. The draft runs under the
  * `lf_sandbox` role, which can write only the overlay (every document table has one), so the draft
@@ -27,20 +27,24 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
+// one area per line, so adding an edge case reads as one line in review
 const STEP_AREAS: ReadonlySet<string> = new Set([
-  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document', 'employee',
-  'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan', 'payment', 'project',
-  'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
+  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
+  'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
+  'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'vendorcredit', 'warranty', 'watches',
 ]);
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
 // savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
 // fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
 // customer groups) are ordinary work and write inside the step's transaction
-// reconciliations (FLO-15): matching, clearing and closing the bank, and the book-alert settings, are ordinary
-// work that writes only this workspace's bankLines, transactions, reconciliations and workspace, inside the
-// step's own transaction. What stays out, and why (asked in PR #1204, listed for AI #1's review there):
-//  - period.*: a books-wide close, rebuild or revaluation (its own high-risk task; period.unlock/relock are on
-//    the never list);
+// reconciliations and period (FLO-15): matching, clearing and closing the bank, the book-alert settings, and the
+// month-end work are ordinary work that writes only this workspace's rows, inside the step's own transaction.
+// What stays out, and why (asked in PR #1204, listed for AI #1's review there):
+//  - period.unlock and period.relock: unlocking a locked period is the never list's own entry, refused at the
+//    door and again in the Flo boundary test; every other period command is admitted, and the seven that change
+//    posted figures or lock the books are `risk: 'high'`, so the acceptance gate takes each alone, after the
+//    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
 //  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
 //  - numbering.update: not scoped to one workspace;
@@ -49,7 +53,7 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
 //  - stages.* and query.*: their services read and write through the live handle rather than the step's
 //    transaction, which the sandbox refuses — they need that service work before the area can open.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
-  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts']);
+  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);

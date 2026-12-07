@@ -105,10 +105,13 @@ describe('H-11/H-12: A4 and US Letter', () => {
         drawn = [];
         const pdf = await generateDocumentPdf(type, {
           number: type === 'estimate' ? 'EST-7' : 'PO-7', date: '2026-10-01', customerName: longName,
-          customerAddress: '1 Long Street Name, Springfield, Illinois 62704, United States',
           items: Array.from({ length: 45 }, (_, i) => ({ description: `Widget ${i + 1} with a description long enough to wrap on the page`, quantity: 2, amountCents: 1_500 })),
-          amountCents: 45 * 2 * 1_500, terms: 'Payment within 30 days of the invoice date.',
-        }, workspace, { paper });
+          amountCents: 45 * 2 * 1_500,
+        }, workspace, {
+          paper,
+          recipientAddress: '1 Long Street Name, Springfield, Illinois 62704, United States',
+          terms: 'Payment within 30 days of the invoice date.',
+        });
         assert.deepEqual(mediaBox(pdf), { width: size.width, height: size.height }, `${type}: the page box is the chosen paper`);
         const text = pdfText(pdf);
         assert.ok(text.includes('Widget 1') && text.includes('Widget 45'), `${type}: the first and last line are printed`);

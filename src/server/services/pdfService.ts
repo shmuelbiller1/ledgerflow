@@ -380,15 +380,18 @@ export async function generateDocumentPdf(
   if (banded) y += 8;
   else pdf.moveTo(PAGE.margin, y).lineTo(RIGHT, y).lineWidth(1).strokeColor(layout.style === 'minimal' ? '#D1D5DB' : layout.color).stroke();
   y += 12;
-  pdf.font(body).fontSize(8); muted(); text(layout.recipientLabel, PAGE.margin, y, 300); y += 12;
-  // J-16: a long name wraps onto more lines, as the address does, instead of running past the column
+  // J-16 / Codex on #973 / H-11: the recipient block is measured at the size and face it is drawn in, so a
+  // long name or address wraps inside the column instead of running on. (Measured in the body face on purpose:
+  // the subsetted bold face has no single-byte encoding, and measuring in it returned a nonsense width, which
+  // silently cut the table off.)
+  const RECIPIENT_WIDTH = 400;
+  pdf.font(body).fontSize(8); muted(); text(layout.recipientLabel, PAGE.margin, y, RECIPIENT_WIDTH); y += 12;
+  const nameParts = wrapText(pdf, latin(layout.recipient), RECIPIENT_WIDTH);
+  const addressParts = layout.recipientAddressLines.flatMap(line => wrapText(pdf, latin(line), RECIPIENT_WIDTH));
   pdf.font(bold).fontSize(12); ink();
-  for (const part of wrapText(pdf, latin(layout.recipient), 400)) { text(part, PAGE.margin, y, 400); y += 16; }
+  for (const part of nameParts) { text(part, PAGE.margin, y, RECIPIENT_WIDTH); y += 16; }
   pdf.font(body).fontSize(9);
-  // Codex on #973: a long address line is wrapped to the column, not drawn past the page edge
-  for (const line of layout.recipientAddressLines) {
-    for (const part of wrapText(pdf, latin(line), 400)) { text(part, PAGE.margin, y, 400); y += 12; }
-  }
+  for (const part of addressParts) { text(part, PAGE.margin, y, RECIPIENT_WIDTH); y += 12; }
   y += 10;
 
   // --- the lines, over as many pages as needed

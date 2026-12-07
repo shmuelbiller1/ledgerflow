@@ -44,9 +44,12 @@ export class TransactionValidator {
     transaction: Omit<Partial<Transaction>, 'type' | 'status' | 'lines'> & { type?: string; status?: string; lines?: Partial<Transaction['lines'][number]>[] },
     context: ValidationContext,
     existingTx?: Transaction,
-    t?: Pick<import("../../server/db/pgFirestore").Transaction, 'getAll'>
+    t?: Pick<import("../../server/db/pgFirestore").Transaction, 'getAll'> & { db?: Firestore }
   ): Promise<Transaction> {
-    const db = context.db ?? getDb();
+    // The transaction's own database wins over a caller's `context.db`: a command step runs against the sandbox
+    // handle, and a reference built from the live one would read live rows into the draft (or throw "a different
+    // database scope"). Falls back to the caller's handle only for a plain mock transaction with no `db`.
+    const db = t?.db ?? context.db ?? getDb();
     
     // Ensure ownership & workspace (N14: Unconditionally enforce ownership)
     transaction.workspaceId = context.workspaceId;
