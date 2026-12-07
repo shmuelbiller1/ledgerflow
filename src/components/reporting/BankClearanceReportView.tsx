@@ -30,7 +30,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  */
 export default function BankClearanceReportView() {
   const reportText = useReportText();
-  useLedgerCollections('accounts', 'transactions', 'bankLines');
+  const { loading } = useLedgerCollections('accounts', 'transactions', 'bankLines');
   const health = useScreenDataHealth(COLLECTIONS);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
@@ -96,7 +96,7 @@ export default function BankClearanceReportView() {
     <section aria-labelledby="bank-clearance-title" className="space-y-4">
       <h2 id="bank-clearance-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.bank-clearance-summary', 'Bank clearance summary')}</h2>
       <ScreenDataNotice failedKeys={current ? health.failedKeys : []} message={health.message} onRetry={health.retry} what={reportText('r.this-report-lower', 'this report')} />
-      {(!current || (health.loadingKeys.length > 0 && health.failedKeys.length === 0)) && <LoadingState what={reportText('r.this-account-s-entries', 'this account\'s entries')} rows={5} />}
+      {(!current || (loading && health.failedKeys.length === 0)) && <LoadingState what={reportText('r.this-account-s-entries', 'this account\'s entries')} rows={5} />}
       {ready && <CappedCollectionsNote testId="bank-clearance-capped" keys={COLLECTIONS} what={reportText('r.this-report-lower', 'this report')} />}
       {ready && (banks.length === 0 ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-bank-or-cash-account-yet', 'No bank or cash account yet.')}</p> : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
