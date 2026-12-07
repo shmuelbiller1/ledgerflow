@@ -22,7 +22,9 @@ import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import TransactionEditModal from '../components/transactions/TransactionEditModal';
 import { orderProgress } from '../lib/salesOrders';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { stubFetch } from './helpers/dom';
 import { makeChartAccount, makeCustomer, makeTransaction, makeVendor } from './fixtures';
 import type { Estimate } from '../types';
 
@@ -48,9 +50,16 @@ function leaveAttempt(): boolean {
 }
 
 const realConfirm = window.confirm;
-afterEach(() => {
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+  stubFetch(200, []);
+});
+afterEach(async () => {
   cleanup();
   window.confirm = realConfirm;
+  globalThis.fetch = realFetch;
+  getSupabase().realtime.disconnect();
+  await getSupabase().auth.dispose();
 });
 
 describe('useUnsavedChangesGuard', () => {

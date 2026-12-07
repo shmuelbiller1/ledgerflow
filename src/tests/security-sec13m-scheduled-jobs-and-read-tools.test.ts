@@ -512,6 +512,56 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
 
         const crossCustGet = await callToolB('get_record', { collection: 'customers', id: `${ctx.wsA}_secret_cust` });
         assert.equal(crossCustGet.status, 404);
+
+        // FLO-12 batch drafting route (`POST /:sandboxId/steps/batch`): 401 signed-out, 403 foreign/viewer, 201 owner
+        const batchPayload = {
+          steps: [
+            { command: 'tasks.create', input: { title: 'Follow up batch 1' } },
+            { command: 'tasks.create', input: { title: 'Follow up batch 2' } },
+          ],
+        };
+        const unauthBatch = await fetch(`${ctx.base}/api/v1/sandboxes/${sbxB}/steps/batch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'LedgerFlow' },
+          body: JSON.stringify(batchPayload),
+        });
+        assert.equal(unauthBatch.status, 401);
+
+        const foreignBatch = await fetch(`${ctx.base}/api/v1/sandboxes/${sbxA}/steps/batch`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'LedgerFlow',
+            Authorization: `Bearer ${assistantTokB}`,
+          },
+          body: JSON.stringify(batchPayload),
+        });
+        assert.equal(foreignBatch.status, 403);
+
+        const crossMemberBatch = await ctx.call(
+          'POST',
+          `/api/v1/workspaces/${ctx.wsA}/sandboxes/${sbxA}/steps/batch`,
+          ctx.tokens.ownerB,
+          batchPayload,
+        );
+        assert.equal(crossMemberBatch.status, 403);
+
+        const viewerBatch = await ctx.call(
+          'POST',
+          `/api/v1/workspaces/${ctx.wsA}/sandboxes/${sbxA}/steps/batch`,
+          ctx.tokens.viewerA,
+          batchPayload,
+        );
+        assert.equal(viewerBatch.status, 403);
+
+        const ownerBatch = await ctx.call(
+          'POST',
+          `/api/v1/workspaces/${ctx.wsB}/sandboxes/${sbxB}/steps/batch`,
+          ctx.tokens.ownerB,
+          batchPayload,
+        );
+        assert.equal(ownerBatch.status, 201);
+        assert.equal(((ownerBatch.json as { steps?: unknown[] }).steps || []).length, 2);
       });
     },
   );
