@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "09795172b5822b81f516b7dce6917aea6e74aa4e",
+  "sourceRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -12882,7 +12882,9 @@
       "fingerprint": "4ce9069605ad5784a1b8a35bd2d59d5fda29f77a2540a94bb2567fa506a43a49",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12894,7 +12896,9 @@
       "fingerprint": "e37955e8cbe235b3a0c3734c02778b41bafb8b1bfcbd5f4a2490b328454e4f87",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12906,7 +12910,9 @@
       "fingerprint": "f37853dd664d321e196c145347e305c97a043c226d6c0887564d94f1625995f5",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12918,7 +12924,9 @@
       "fingerprint": "ba19e4728f629bef6af117ece264e4d45b9d63fadf54c9d3274dc5239245272a",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12930,7 +12938,9 @@
       "fingerprint": "8d04d68bd789171794619628b91f1f940a72dfde9c2083c74314128905bf7ee5",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12942,7 +12952,9 @@
       "fingerprint": "e392510db8d6e6cedc27a995ef900010d6a1bd85c5388642425cb7c0ce3cb7ae",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12954,7 +12966,9 @@
       "fingerprint": "0b72766bef6bb49b597340506bb1ccf85091d18866645e5de198dd99bf68ee6d",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12966,7 +12980,9 @@
       "fingerprint": "ebcde95bcd4520d4a72a52b76590d41466f13ffb84d0d67a6cc5086b7d72b491",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12978,7 +12994,9 @@
       "fingerprint": "256e6a8993bbfe3e77d37d6b0985a89de82dd66429e22831250360e013297b54",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -12990,7 +13008,9 @@
       "fingerprint": "d8ac5cd99bb1a20e1818a4a8d4c278cb6d8d2e577d391d13adb41f51fa1bb0bd",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13002,7 +13022,9 @@
       "fingerprint": "e9d25d2fa6e589ee7a7b5dbf78c1537c666e754bcafd20e94772dc78c0dbb7f1",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13014,7 +13036,9 @@
       "fingerprint": "2b0009ad6e83c0c23643290e8758c3eb22cbc031fad4e413030f2fb40b3c991a",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13026,7 +13050,9 @@
       "fingerprint": "9832fcc49e5034e1b0e3778bb9505bd98d555ef3f43a625bd120289abef1f9fe",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13038,7 +13064,9 @@
       "fingerprint": "e266d5cb65802eb7062e2ec637c17dd339c8f7569c5e76927831e8e1299686de",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13050,7 +13078,9 @@
       "fingerprint": "a8c73ac84bbabf7e076560bac6f629bf0eafc9f4cb3eb0161b93863a1545edbb",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13062,7 +13092,9 @@
       "fingerprint": "027c4454acfee2cc48aac2174fb0c38d219e4edd7085391b578a6eafffc6e5c4",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13074,7 +13106,9 @@
       "fingerprint": "e1a5db9abe644b261fac4bc4de525043fc49b79fd9e217104f3b233928b75aa1",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13603,7 +13637,9 @@
       "fingerprint": "b6b0212c335a554c939cdd9357d36f5cf856e34a8fa7cbaf2a16cf20bc805100",
       "policy": "browser-rls",
       "details": {},
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/firestore-model-and-recovery.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19338,7 +19374,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19956,7 +19994,9 @@
         "dated": "date",
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -19984,7 +20024,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -20012,7 +20054,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -20041,7 +20085,9 @@
         "dated": "date",
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -20068,7 +20114,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -20096,7 +20144,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/security-s42-assistant-scopes.test.ts"
+        "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20126,7 +20175,9 @@
         "dated": "date",
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -20155,7 +20206,9 @@
         "dated": "date",
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22484,7 +22537,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22512,7 +22567,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22541,6 +22598,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22571,6 +22629,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22600,7 +22659,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22629,6 +22690,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -22658,7 +22720,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22687,7 +22751,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22892,7 +22957,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -22923,7 +22990,8 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22954,7 +23022,9 @@
         "dated": null,
         "capacity": null
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -33862,6 +33932,7 @@
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/plaid.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts"
@@ -33902,6 +33973,7 @@
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/plaid.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts"
@@ -33944,6 +34016,7 @@
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/plaid.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts"
@@ -33984,6 +34057,7 @@
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/plaid.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts"
@@ -43239,7 +43313,9 @@
         "targetExpression": "url",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -43306,7 +43382,9 @@
         "targetExpression": "token",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -45151,7 +45229,8 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/flo11-answer-record-links.test.tsx"
+        "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45282,7 +45361,9 @@
         "targetExpression": "`https://${OPENTAXRATE_HOST}${path}`",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -45315,7 +45396,9 @@
         "targetExpression": "`/api/v1/documents/${type}/${encodeURIComponent(id)}/pdf?${query}`",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -45330,7 +45413,9 @@
         "targetExpression": "'/api/v1/documents/zip'",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
