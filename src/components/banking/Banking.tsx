@@ -22,6 +22,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
+import BankLineDetailsExport from './BankLineDetailsExport';
 
 const BANKING_COLLECTIONS = ['accounts', 'bankLines', 'transactions'] as const;
 
@@ -126,6 +127,8 @@ export default function Banking() {
               {bankText('action.importStatementButton', 'Import statement')}
             </button>
             {!canImport && <p id="bank-import-permission" className="w-full text-sm text-slate-600">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
+            {/* B-5: where each bank line came from, as a file an accountant can trace */}
+            <BankLineDetailsExport />
             {/* money that arrives or leaves with no document behind it (BA-17) */}
             <button
               onClick={() => setCashMovement('in')}
