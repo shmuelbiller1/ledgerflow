@@ -8,10 +8,11 @@ import { moneyPattern } from './helpers/currencyExpectations';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { bankClearance } from '../lib/bankClearance';
 import BankClearanceReportView from '../components/reporting/BankClearanceReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 import { getSupabase } from '../lib/db/client';
@@ -50,4 +51,47 @@ describe('Bank clearance summary', () => {
     assert.match(document.body.textContent || '', new RegExp(String.raw`The bank should show on .*${moneyPattern(150000)}`));
     assert.match(screen.getByRole('button', { name: /^cheque/ }).closest('tr')!.textContent || '', new RegExp(String.raw`${moneyPattern(30000)}Outstanding`));
   });
+});
+
+test('R-8: clearance names capped inputs and does not treat other capped lists as relevant', () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('accounts', 'transactions', 'bankLines');
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Bank' })], transactions: [], bankLines: [], truncatedCollections: { transactions: true, bankLines: true, invoices: true } } as never);
+  render(<BankClearanceReportView />);
+  const note = screen.getByTestId('bank-clearance-capped').textContent || '';
+  assert.match(note, /entries and bank lines/);
+  assert.match(note, /this report may be incomplete/);
+  assert.doesNotMatch(note, /invoices/);
+  assert.ok(screen.getByText('No entries on this account in the period'));
+  cleanup();
+  useLedgerStore.setState({ truncatedCollections: {} });
+});
+
+test('R-8: clearance does not show empty results or balances while loading or on failure', () => {
+  setComponentWorkspace('owner');
+  useDataNeedsStore.setState({ loaded: { accounts: true, transactions: false, bankLines: true }, failed: {} });
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Bank' })], transactions: [], bankLines: [], truncatedCollections: {} } as never);
+  render(<BankClearanceReportView />);
+  assert.equal(screen.queryByText('No entries on this account in the period'), null);
+  assert.doesNotMatch(document.body.textContent || '', /The bank should show/);
+  act(() => { useDataNeedsStore.setState({ failed: { transactions: 'Offline' } }); });
+  assert.match(document.querySelector('[data-screen-data-notice]')?.textContent || '', /Couldn't load entries/);
+  assert.equal(screen.queryByText('No entries on this account in the period'), null);
+  assert.doesNotMatch(document.body.textContent || '', /The bank should show/);
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  assert.equal(useDataNeedsStore.getState().failed.transactions, undefined);
+  assert.equal(useDataNeedsStore.getState().loaded.transactions, false);
+  cleanup();
+});
+
+test('R-8: a loaded account with entries outside the period has an honest period empty state and no capped note', () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('accounts', 'transactions', 'bankLines');
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Bank' })], transactions: [entry('outside', '2025-01-01', 100)], bankLines: [], truncatedCollections: {} } as never);
+  render(<BankClearanceReportView />);
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-01' } });
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } });
+  assert.ok(screen.getByText('No entries on this account in the period'));
+  assert.equal(screen.queryByTestId('bank-clearance-capped'), null);
+  cleanup();
 });
