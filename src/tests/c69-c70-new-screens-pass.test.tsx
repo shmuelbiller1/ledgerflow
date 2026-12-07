@@ -78,7 +78,7 @@ test('C-69: every queue report screen since 10 Oct stays inside the translation 
 
 test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard reach, captioned tables, axe', async () => {
   setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
+  markComponentCollectionsLoaded('invoices', 'customers', 'vendors', 'bills', 'inventory');
   seedGuestWorkspace({
     currency: 'ILS',
     taxProfiles: {
@@ -96,8 +96,8 @@ test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard 
       customerId: 'c1',
       customerName: 'Haifa Client',
       status: 'sent',
-      date: '2026-05-15',
-      dueDate: '2026-06-15',
+      date: '2026-05-12',
+      dueDate: '2026-06-12',
       currency: 'ILS',
       taxVersion: 2,
       taxAmountCents: 1_800,
@@ -120,7 +120,7 @@ test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard 
 
 test('C-70: the allocation numbers view passes C-3/C-4 — named controls, keyboard reach, captioned tables, axe', async () => {
   setComponentWorkspace('accountant');
-  markComponentCollectionsLoaded('invoices', 'customers');
+  markComponentCollectionsLoaded('customers', 'invoices');
   seedGuestWorkspace({ currency: 'ILS' });
   useLedgerStore.setState({
     customers: [{
@@ -135,8 +135,8 @@ test('C-70: the allocation numbers view passes C-3/C-4 — named controls, keybo
       customerId: 'cust-il-c70',
       customerName: 'Herzliya Tech Ltd',
       status: 'sent',
-      date: '2026-08-15',
-      dueDate: '2026-09-15',
+      date: '2026-08-18',
+      dueDate: '2026-09-18',
       currency: 'USD',
       exchangeRate: 3.6,
       taxVersion: 2,
