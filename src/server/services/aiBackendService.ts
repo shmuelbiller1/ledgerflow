@@ -274,7 +274,8 @@ export class AIBackendService {
         // the receipt screen's fields, from the same draft (totals stay empty rather than guessed)
         return {
           status: draft.status, posted: draft.posted, needsReview: draft.needsReview,
-          vendorName: draft.vendorName ?? undefined, date: draft.date ?? undefined, currency: draft.currency ?? undefined,
+          vendorName: draft.vendorName ?? undefined, documentNumber: draft.documentNumber ?? undefined,
+          date: draft.date ?? undefined, currency: draft.currency ?? undefined,
           // the legacy fields keep their contract (major units x 100, as readerCentsToMinor expects);
           // the exact amount in the currency's own minor units is totalMinor
           totalAmountCents: legacyCents(draft.totalMinor, draft.currency), taxAmountCents: legacyCents(draft.taxMinor, draft.currency),

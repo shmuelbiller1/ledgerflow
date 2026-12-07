@@ -274,11 +274,22 @@ export async function saveDocument(workspaceId: string, row: Record<string, unkn
   const { id, ...fields } = row;
   for (const key of SERVER_OWNED_DOCUMENT_KEYS) delete fields[key];
   if (guestSession()) {
+    const { ocrText, ...guestFields } = fields;
     if (typeof id === 'string' && id) {
-      await localUpdate('documents', id, { ...fields, updatedAt: new Date().toISOString() });
+      let metadataPatch: Record<string, unknown> = {};
+      if (typeof ocrText === 'string') {
+        const stored = await localGet('documents', id);
+        const existingMeta =
+          stored?.metadata && typeof stored.metadata === 'object' && !Array.isArray(stored.metadata)
+            ? (stored.metadata as Record<string, unknown>)
+            : {};
+        metadataPatch = { metadata: { ...existingMeta, ocrText } };
+      }
+      await localUpdate('documents', id, { ...guestFields, ...metadataPatch, updatedAt: new Date().toISOString() });
       return { id };
     }
-    return { id: await localAdd('documents', { ...fields, workspaceId, createdAt: new Date().toISOString() }) };
+    const createMeta = typeof ocrText === 'string' ? { metadata: { ocrText } } : {};
+    return { id: await localAdd('documents', { ...guestFields, ...createMeta, workspaceId, createdAt: new Date().toISOString() }) };
   }
   // An ID selects an existing row; without it the command only accepts a new file.
   return runNamedCommand<{ id: string }>('document.save', id === undefined ? fields : { ...fields, id }, { workspaceId });

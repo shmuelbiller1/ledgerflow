@@ -12,7 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": COMMAND_SCHEMA_PARTS.part52,
       "description": "Entity books to verify along with the primary workspace"
     },
-    "asOfDate": COMMAND_SCHEMA_PARTS.part129,
+    "asOfDate": COMMAND_SCHEMA_PARTS.part130,
     "reportingCurrency": {
       "description": "Currency for consolidated totals; defaults to the primary workspace’s currency",
       "type": "string",
@@ -23,7 +23,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "description": "Positive rates for translating foreign entity books",
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part26,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part80
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part81
     }
   },
   "required": [

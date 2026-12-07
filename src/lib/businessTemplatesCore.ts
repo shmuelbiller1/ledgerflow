@@ -1,230 +1,147 @@
-import type { TopologyNode } from '../types';
-import type { BusinessTemplate } from './businessTemplates';
+import type { TopologyNode } from "../types";
+import type { BusinessTemplate } from "./businessTemplates";
+
+type AcctTuple = [code: string, name: string, type: BusinessTemplate["accounts"][number]["type"], category: string];
+type NodeTuple = [id: string, type: TopologyNode["type"], label: string, x: number, y: number, category: string | null, formula: string | null, color: string | null, valueCents: number];
+type LinkTuple = [id: string, source: string, target: string, weight: number];
+
+const mkTpl = (
+  id: string, name: string, description: string, accts: AcctTuple[],
+  topoName: string, nodes: NodeTuple[], links: LinkTuple[],
+): BusinessTemplate => ({
+  id, name, description,
+  accounts: accts.map(([code, acctName, type, category]) => ({ code, name: acctName, type, category })),
+  topology: {
+    name: topoName,
+    nodes: nodes.map(([nid, type, label, x, y, category, formula, color, valueCents]) => ({
+      id: nid, type, label, position: { x, y },
+      config: {
+        ...(category !== null ? { filter: { category } } : {}),
+        ...(formula !== null ? { formula } : {}),
+        ...(color !== null ? { color } : {}),
+      },
+      valueCents,
+    }) as TopologyNode),
+    links: links.map(([lid, source, target, weight]) => ({ id: lid, source, target, weight })),
+  },
+});
 
 export const CORE_BUSINESS_TEMPLATES: Record<string, BusinessTemplate> = {
-creative: {
-    id: 'creative',
-    name: 'Creative Project',
-    description: 'Best for freelancers, artists, and production houses.',
-    accounts: [
-      { code: '1010', name: 'Main Checking', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
-      { code: '4000', name: 'Project Revenue', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Software Subscriptions', type: 'expense', category: 'Operations' },
-      { code: '5100', name: 'Equipment Rental', type: 'expense', category: 'Production' },
-      { code: '5200', name: 'Contractors', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Marketing & Portfolio', type: 'expense', category: 'Marketing' },
-    ],
-    topology: {
-      name: 'Creative Production Map',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Project Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Production Costs', position: { x: 300, y: 100 }, config: { filter: { category: 'Production' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Labor', position: { x: 300, y: 200 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Net Profit', position: { x: 500, y: 150 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-retail: {
-    id: 'retail',
-    name: 'E-Commerce / Retail',
-    description: 'Best for shops selling physical or digital goods.',
-    accounts: [
-      { code: '1010', name: 'Operating Account', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Inventory Asset', type: 'asset', category: 'Inventory' },
-      { code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
-      { code: '2100', name: 'Sales Tax Payable', type: 'liability', category: 'Tax' },
-      { code: '4000', name: 'Product Sales', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Cost of Goods Sold', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Shipping & Logistics', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Platform Fees (Shopify/Stripe)', type: 'expense', category: 'Fees' },
-    ],
-    topology: {
-      name: 'Retail Flow',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Gross Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'COGS', position: { x: 300, y: 100 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'sink', label: 'Gross Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n3', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n3', weight: -1 },
-      ]
-    }
-  },
-saas: {
-    id: 'saas',
-    name: 'SaaS / Subscription',
-    description: 'Best for software companies with recurring revenue.',
-    accounts: [
-      { code: '1010', name: 'Main Bank Account', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '2200', name: 'Deferred Revenue', type: 'liability', category: 'Revenue' },
-      { code: '4000', name: 'Subscription Revenue (MRR)', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Cloud Infrastructure (AWS/GCP)', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Customer Support', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'R&D / Engineering', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Sales & Marketing', type: 'expense', category: 'Marketing' },
-    ],
-    topology: {
-      name: 'SaaS Unit Economics',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'MRR', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Hosting Costs', position: { x: 300, y: 50 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'CAC (Marketing)', position: { x: 300, y: 150 }, config: { filter: { category: 'Marketing' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Contribution Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-realestate: {
-    id: 'realestate',
-    name: 'Real Estate / Property',
-    description: 'Best for property managers and real estate investors.',
-    accounts: [
-      { code: '1010', name: 'Escrow Account', type: 'asset', category: 'Cash' },
-      { code: '1500', name: 'Property Asset', type: 'asset', category: 'Fixed Assets' },
-      { code: '2300', name: 'Mortgage Payable', type: 'liability', category: 'Debt' },
-      { code: '2400', name: 'Tenant Deposits', type: 'liability', category: 'Deposits' },
-      { code: '4000', name: 'Rental Income', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Property Maintenance', type: 'expense', category: 'Operations' },
-      { code: '5100', name: 'Property Taxes', type: 'expense', category: 'Tax' },
-      { code: '5200', name: 'Insurance', type: 'expense', category: 'Overhead' },
-      { code: '5300', name: 'Management Fees', type: 'expense', category: 'Fees' },
-    ],
-    topology: {
-      name: 'Property ROI',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Rental Income', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'OpEx', position: { x: 300, y: 100 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'sink', label: 'NOI (Net Operating Income)', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n3', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n3', weight: -1 },
-      ]
-    }
-  },
-nonprofit: {
-    id: 'nonprofit',
-    name: 'Non-Profit / Charity',
-    description: 'Best for charities, foundations, and community groups.',
-    accounts: [
-      { code: '1010', name: 'Restricted Funds', type: 'asset', category: 'Cash' },
-      { code: '1020', name: 'Unrestricted Funds', type: 'asset', category: 'Cash' },
-      { code: '4000', name: 'Donations & Gifts', type: 'income', category: 'Revenue' },
-      { code: '4100', name: 'Grants', type: 'income', category: 'Revenue' },
-      { code: '5000', name: 'Program Services', type: 'expense', category: 'Programs' },
-      { code: '5100', name: 'Fundraising Costs', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Admin & General', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Program Efficiency',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Total Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Revenue' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Program Spend', position: { x: 300, y: 50 }, config: { filter: { category: 'Programs' }, formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'transform', label: 'Fundraising', position: { x: 300, y: 150 }, config: { filter: { category: 'Operations' }, formula: 'sum', color: '#ef4444' }, valueCents: 0 } as TopologyNode,
-        { id: 'n4', type: 'sink', label: 'Reserve Growth', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  },
-service: {
-    id: 'service',
-    name: 'Professional Services',
-    description: 'Best for consulting, legal, and accounting firms.',
-    accounts: [
-      { code: '1010', name: 'Operating Account', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-      { code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
-      { code: '4000', name: 'Consulting Fees', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Retainer Income', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Professional Indemnity', type: 'expense', category: 'Insurance' },
-      { code: '5100', name: 'Travel & Subsistence', type: 'expense', category: 'Operations' },
-      { code: '5200', name: 'Sub-contractors', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Office Rent & Utilities', type: 'expense', category: 'Overhead' },
-    ],
-    topology: {
-      name: 'Service Profitability',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Billable Revenue', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Direct Labor', position: { x: 300, y: 100 }, config: { filter: { category: 'Labor' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'sink', label: 'Operating Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n3', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n3', weight: -1 },
-      ]
-    }
-  },
-manufacturing: {
-    id: 'manufacturing',
-    name: 'Manufacturing / Production',
-    description: 'Best for factories and product development companies.',
-    accounts: [
-      { code: '1010', name: 'Main Checking', type: 'asset', category: 'Cash' },
-      { code: '1210', name: 'Raw Materials', type: 'asset', category: 'Inventory' },
-      { code: '1220', name: 'Work in Progress', type: 'asset', category: 'Inventory' },
-      { code: '1230', name: 'Finished Goods', type: 'asset', category: 'Inventory' },
-      { code: '1500', name: 'Machinery & Equipment', type: 'asset', category: 'Fixed Assets' },
-      { code: '4000', name: 'Product Sales', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Direct Materials', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Direct Labor', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Factory Overhead', type: 'expense', category: 'COGS' },
-    ],
-    topology: {
-      name: 'Manufacturing Efficiency',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Gross Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Production Cost', position: { x: 300, y: 100 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'sink', label: 'Gross Margin', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n3', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n3', weight: -1 },
-      ]
-    }
-  },
-hospitality: {
-    id: 'hospitality',
-    name: 'Hospitality / Restaurant',
-    description: 'Best for hotels, restaurants, and cafes.',
-    accounts: [
-      { code: '1010', name: 'Daily Deposits', type: 'asset', category: 'Cash' },
-      { code: '1200', name: 'Food & Beverage Inventory', type: 'asset', category: 'Inventory' },
-      { code: '4000', name: 'Food Sales', type: 'income', category: 'Sales' },
-      { code: '4100', name: 'Beverage Sales', type: 'income', category: 'Sales' },
-      { code: '5000', name: 'Food Cost', type: 'expense', category: 'COGS' },
-      { code: '5100', name: 'Beverage Cost', type: 'expense', category: 'COGS' },
-      { code: '5200', name: 'Kitchen Labor', type: 'expense', category: 'Labor' },
-      { code: '5300', name: 'Front of House Labor', type: 'expense', category: 'Labor' },
-    ],
-    topology: {
-      name: 'Hospitality Flow',
-      nodes: [
-        { id: 'n1', type: 'source', label: 'Total Sales', position: { x: 100, y: 100 }, config: { filter: { category: 'Sales' }, formula: 'sum', color: '#10b981' }, valueCents: 0 } as TopologyNode,
-        { id: 'n2', type: 'transform', label: 'Prime Cost (COGS+Labor)', position: { x: 300, y: 100 }, config: { filter: { category: 'COGS' }, formula: 'sum', color: '#f59e0b' }, valueCents: 0 } as TopologyNode,
-        { id: 'n3', type: 'sink', label: 'Operating Income', position: { x: 500, y: 100 }, config: { formula: 'sum', color: '#6366f1' }, valueCents: 0 } as TopologyNode,
-      ],
-      links: [
-        { id: 'l1', source: 'n1', target: 'n4', weight: 1 },
-        { id: 'l2', source: 'n2', target: 'n4', weight: -1 },
-        { id: 'l3', source: 'n3', target: 'n4', weight: -1 },
-      ]
-    }
-  }
+  "creative": mkTpl("creative", "Creative Project", "Best for freelancers, artists, and production houses.", [
+    ["1010","Main Checking","asset","Cash"],
+    ["1200","Accounts Receivable","asset","Receivables"],
+    ["2000","Accounts Payable","liability","Payables"],
+    ["4000","Project Revenue","income","Sales"],
+    ["5000","Software Subscriptions","expense","Operations"],
+    ["5100","Equipment Rental","expense","Production"],
+    ["5200","Contractors","expense","Labor"],
+    ["5300","Marketing & Portfolio","expense","Marketing"]
+  ], "Creative Production Map", [
+    ["n1","source","Project Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Production Costs",300,100,"Production","sum","#f59e0b",0],
+    ["n3","transform","Labor",300,200,"Labor","sum","#ef4444",0],
+    ["n4","sink","Net Profit",500,150,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "retail": mkTpl("retail", "E-Commerce / Retail", "Best for shops selling physical or digital goods.", [
+    ["1010","Operating Account","asset","Cash"],
+    ["1200","Inventory Asset","asset","Inventory"],
+    ["2000","Accounts Payable","liability","Payables"],
+    ["2100","Sales Tax Payable","liability","Tax"],
+    ["4000","Product Sales","income","Sales"],
+    ["5000","Cost of Goods Sold","expense","COGS"],
+    ["5100","Shipping & Logistics","expense","Operations"],
+    ["5200","Platform Fees (Shopify/Stripe)","expense","Fees"]
+  ], "Retail Flow", [
+    ["n1","source","Gross Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","COGS",300,100,"COGS","sum","#f59e0b",0],
+    ["n3","sink","Gross Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n3",1], ["l2","n2","n3",-1]]),
+  "saas": mkTpl("saas", "SaaS / Subscription", "Best for software companies with recurring revenue.", [
+    ["1010","Main Bank Account","asset","Cash"],
+    ["1200","Accounts Receivable","asset","Receivables"],
+    ["2200","Deferred Revenue","liability","Revenue"],
+    ["4000","Subscription Revenue (MRR)","income","Sales"],
+    ["5000","Cloud Infrastructure (AWS/GCP)","expense","COGS"],
+    ["5100","Customer Support","expense","Operations"],
+    ["5200","R&D / Engineering","expense","Labor"],
+    ["5300","Sales & Marketing","expense","Marketing"]
+  ], "SaaS Unit Economics", [
+    ["n1","source","MRR",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Hosting Costs",300,50,"COGS","sum","#f59e0b",0],
+    ["n3","transform","CAC (Marketing)",300,150,"Marketing","sum","#ef4444",0],
+    ["n4","sink","Contribution Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "realestate": mkTpl("realestate", "Real Estate / Property", "Best for property managers and real estate investors.", [
+    ["1010","Escrow Account","asset","Cash"],
+    ["1500","Property Asset","asset","Fixed Assets"],
+    ["2300","Mortgage Payable","liability","Debt"],
+    ["2400","Tenant Deposits","liability","Deposits"],
+    ["4000","Rental Income","income","Sales"],
+    ["5000","Property Maintenance","expense","Operations"],
+    ["5100","Property Taxes","expense","Tax"],
+    ["5200","Insurance","expense","Overhead"],
+    ["5300","Management Fees","expense","Fees"]
+  ], "Property ROI", [
+    ["n1","source","Rental Income",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","OpEx",300,100,"Operations","sum","#f59e0b",0],
+    ["n3","sink","NOI (Net Operating Income)",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n3",1], ["l2","n2","n3",-1]]),
+  "nonprofit": mkTpl("nonprofit", "Non-Profit / Charity", "Best for charities, foundations, and community groups.", [
+    ["1010","Restricted Funds","asset","Cash"],
+    ["1020","Unrestricted Funds","asset","Cash"],
+    ["4000","Donations & Gifts","income","Revenue"],
+    ["4100","Grants","income","Revenue"],
+    ["5000","Program Services","expense","Programs"],
+    ["5100","Fundraising Costs","expense","Operations"],
+    ["5200","Admin & General","expense","Overhead"]
+  ], "Program Efficiency", [
+    ["n1","source","Total Revenue",100,100,"Revenue","sum","#10b981",0],
+    ["n2","transform","Program Spend",300,50,"Programs","sum","#6366f1",0],
+    ["n3","transform","Fundraising",300,150,"Operations","sum","#ef4444",0],
+    ["n4","sink","Reserve Growth",500,100,null,"sum","#10b981",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
+  "service": mkTpl("service", "Professional Services", "Best for consulting, legal, and accounting firms.", [
+    ["1010","Operating Account","asset","Cash"],
+    ["1200","Accounts Receivable","asset","Receivables"],
+    ["2000","Accounts Payable","liability","Payables"],
+    ["4000","Consulting Fees","income","Sales"],
+    ["4100","Retainer Income","income","Sales"],
+    ["5000","Professional Indemnity","expense","Insurance"],
+    ["5100","Travel & Subsistence","expense","Operations"],
+    ["5200","Sub-contractors","expense","Labor"],
+    ["5300","Office Rent & Utilities","expense","Overhead"]
+  ], "Service Profitability", [
+    ["n1","source","Billable Revenue",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Direct Labor",300,100,"Labor","sum","#f59e0b",0],
+    ["n3","sink","Operating Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n3",1], ["l2","n2","n3",-1]]),
+  "manufacturing": mkTpl("manufacturing", "Manufacturing / Production", "Best for factories and product development companies.", [
+    ["1010","Main Checking","asset","Cash"],
+    ["1210","Raw Materials","asset","Inventory"],
+    ["1220","Work in Progress","asset","Inventory"],
+    ["1230","Finished Goods","asset","Inventory"],
+    ["1500","Machinery & Equipment","asset","Fixed Assets"],
+    ["4000","Product Sales","income","Sales"],
+    ["5000","Direct Materials","expense","COGS"],
+    ["5100","Direct Labor","expense","COGS"],
+    ["5200","Factory Overhead","expense","COGS"]
+  ], "Manufacturing Efficiency", [
+    ["n1","source","Gross Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Production Cost",300,100,"COGS","sum","#f59e0b",0],
+    ["n3","sink","Gross Margin",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n3",1], ["l2","n2","n3",-1]]),
+  "hospitality": mkTpl("hospitality", "Hospitality / Restaurant", "Best for hotels, restaurants, and cafes.", [
+    ["1010","Daily Deposits","asset","Cash"],
+    ["1200","Food & Beverage Inventory","asset","Inventory"],
+    ["4000","Food Sales","income","Sales"],
+    ["4100","Beverage Sales","income","Sales"],
+    ["5000","Food Cost","expense","COGS"],
+    ["5100","Beverage Cost","expense","COGS"],
+    ["5200","Kitchen Labor","expense","Labor"],
+    ["5300","Front of House Labor","expense","Labor"]
+  ], "Hospitality Flow", [
+    ["n1","source","Total Sales",100,100,"Sales","sum","#10b981",0],
+    ["n2","transform","Prime Cost (COGS+Labor)",300,100,"COGS","sum","#f59e0b",0],
+    ["n3","sink","Operating Income",500,100,null,"sum","#6366f1",0]
+  ], [["l1","n1","n4",1], ["l2","n2","n4",-1], ["l3","n3","n4",-1]]),
 };
