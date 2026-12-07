@@ -5,7 +5,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
 import { historyFromDocuments } from '../reporting/taxCodeSuggestionHistory';
 import { getLocalDateISO } from '../../lib/utils';
-import { useReportText, fill } from '../reporting/useReportText';
+import { useSharedReportText, fill } from '../reporting/reportTextShared';
 
 /**
  * C-46: the side panel on the invoice and bill forms that shows what the saved documents
@@ -42,7 +42,7 @@ export interface TaxCodeSuggestionPanelProps {
 
 export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, codes, onAccept }: TaxCodeSuggestionPanelProps) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const reportText = useReportText();
+  const reportText = useSharedReportText();
   // the history is read from both lists, which load on demand
   useLedgerCollections('bills', 'invoices');
   const invoices = useLedgerStore(s => s.invoices);

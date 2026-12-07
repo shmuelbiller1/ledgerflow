@@ -104,11 +104,11 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const transactionsSnap = await queryFn.get();
       let transactions = transactionsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
-      if (accountId) {
-        transactions = transactions.filter((t: DocumentData) => t.lines?.some((l: TransactionLine) => l.accountId === accountId));
-      }
+      // ARCH-5: an account and labels asked together must meet on the same line
       if (Object.keys(labelFilters).length) {
-        transactions = transactions.filter((t: DocumentData) => matchesLabelFilters(t, labelFilters));
+        transactions = transactions.filter((t: DocumentData) => matchesLabelFilters(t, labelFilters, accountId ? String(accountId) : undefined));
+      } else if (accountId) {
+        transactions = transactions.filter((t: DocumentData) => t.lines?.some((l: TransactionLine) => l.accountId === accountId));
       }
 
       const nextCursor = transactionsSnap.docs.length === fetchLimit 

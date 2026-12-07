@@ -61,7 +61,7 @@ const LoadedReport: React.FC<Props> = ({
             <BarChart3 className="w-5 h-5 text-neutral-800" />
             {reportText('r.top-financial-line-items', 'Top Financial Line Items')}
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             {reportText('r.identify-the-largest-individual-expenditure-and', 'Identify the largest individual expenditure and revenue transactions across the ledger.')}
           </p>
         </div>

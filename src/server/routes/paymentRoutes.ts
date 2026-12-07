@@ -4,6 +4,7 @@ import type { Firestore } from '../db/firestore';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } from '../services/paymentService';
 
+import { commandRefusalStatus, serviceRefusalCode } from '../http/serverKit';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { getWorkspaceUserRole, AuthenticatedRequest, requireWorkspaceRole } from './workspaceRoutes';
@@ -21,6 +22,7 @@ import {
 import type { CommandExecutionOutcome } from '../commands/types';
 
 export const paymentRouter = express.Router();
+
 
 /**
  * POST /api/v1/payments: record a payment and apply it to open documents. The registered
@@ -147,9 +149,10 @@ paymentRouter.post('/:paymentId/apply', async (req, res) => {
       if (outcome.ok) return { status: 200, body: { status: 'success', data: outcome.data } };
       if (outcome.error instanceof z.ZodError) return { status: 400, body: { status: 'error', message: 'Invalid request', details: outcome.error.issues } };
       if (outcome.error instanceof PaymentApplyError) return { status: outcome.error.status, body: { status: 'error', message: outcome.error.message } };
-      // a closed period stayed a 409 on this route, as the apply service always answered it
-      if (/Period Locked/i.test(outcome.message)) return { status: 409, body: { status: 'error', message: outcome.message } };
-      if (/not a member|Forbidden|Unauthorized/i.test(outcome.message)) return { status: 403, body: { status: 'error', message: outcome.message } };
+      // the refusal's code decides the status, never words in its message: a closed period stayed a 409
+      // on this route, and a guard's refusal is a 403
+      const refused = commandRefusalStatus(outcome) ?? commandRefusalStatus({ code: serviceRefusalCode(outcome.error) });
+      if (refused) return { status: refused, body: { status: 'error', message: outcome.message } };
       return { status: 400, body: { status: 'error', message: outcome.message } };
     },
   });
@@ -165,8 +168,8 @@ paymentRouter.post('/:paymentId/void', async (req, res) => {
       if (outcome.ok) return { status: 200, body: { status: 'success', data: outcome.data } };
       if (outcome.error instanceof z.ZodError) return { status: 400, body: { status: 'error', message: 'Invalid request', details: outcome.error.issues } };
       if (outcome.error instanceof PaymentApplyError) return { status: outcome.error.status, body: { status: 'error', message: outcome.error.message } };
-      if (/Period Locked/i.test(outcome.message)) return { status: 409, body: { status: 'error', message: outcome.message } };
-      if (/not a member|Forbidden|Unauthorized/i.test(outcome.message)) return { status: 403, body: { status: 'error', message: outcome.message } };
+      const refused = commandRefusalStatus(outcome) ?? commandRefusalStatus({ code: serviceRefusalCode(outcome.error) });
+      if (refused) return { status: refused, body: { status: 'error', message: outcome.message } };
       return { status: 400, body: { status: 'error', message: outcome.message } };
     },
   });
@@ -390,7 +393,11 @@ export async function handlePayoutRun(
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/not a member|Forbidden|Unauthorized/i.test(message)) return res.status(403).json({ status: 'error', message });
+    // the refusal's code decides the status: a stranger's attempt to pay vendors is a 403, as it always was,
+    // and it no longer depends on the guard's wording surviving into the message (and a vendor named
+    // "Forbidden Textiles" no longer turns a plain 400 into a 403)
+    const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
+    if (refused) return res.status(refused).json({ status: 'error', message });
     res.status(400).json({ status: 'error', message });
   }
 }
@@ -415,7 +422,8 @@ paymentRouter.get('/volume-summary', async (req, res) => {
     res.json({ status: 'success', summary });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/not a member|Forbidden|Unauthorized/i.test(message)) return res.status(403).json({ status: 'error', message });
+    const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
+    if (refused) return res.status(refused).json({ status: 'error', message });
     res.status(500).json({ status: 'error', message });
   }
 });

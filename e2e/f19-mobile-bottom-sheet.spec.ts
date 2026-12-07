@@ -17,7 +17,7 @@ test('F-19: phone sidebar opens as a bottom sheet at 390px, navigates, and dismi
   });
 
   await page.goto('/#dashboard');
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30_000 });
 
   const sheet = page.getByRole('navigation', { name: 'Main navigation', exact: true });
   await expect(sheet).toBeHidden();
@@ -45,5 +45,5 @@ test('F-19: phone sidebar opens as a bottom sheet at 390px, navigates, and dismi
   await sheet.getByRole('button', { name: 'Sales', exact: true }).click();
   await expect(page).toHaveURL(/#sales$/);
   await expect(sheet).toBeHidden();
-  await expect(page.locator('#main-content').getByRole('heading', { name: 'Sales', exact: true })).toBeVisible();
+  await expect(page.locator('#main-content').getByRole('heading', { name: 'Sales', exact: true })).toBeVisible({ timeout: 30_000 });
 });

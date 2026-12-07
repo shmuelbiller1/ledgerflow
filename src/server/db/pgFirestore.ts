@@ -210,6 +210,13 @@ export class Transaction {
     private readonly state: TxState,
   ) {}
 
+  /**
+   * The database the references read through this transaction must come from. A command's step runs on a
+   * sandbox `db`, so a service that builds a reference from the transaction it was handed (depreciation) used
+   * to read live rows into the draft or throw "a different database scope"; the runner passes its own.
+   */
+  get db(): Firestore { return this.firestore; }
+
   get<T = DocumentData>(ref: DocumentReference<T>): Promise<DocumentSnapshot<T>>;
   get<T = DocumentData>(query: Query<T>): Promise<QuerySnapshot<T>>;
   async get<T = DocumentData>(target: DocumentReference<T> | Query<T>): Promise<DocumentSnapshot<T> | QuerySnapshot<T>> {

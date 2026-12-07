@@ -10,7 +10,7 @@ import {getLocalDateISO} from '../../lib/utils';
 import {vendorTaxRecords} from '../../lib/vendorTaxRecords';
 import {downloadCsv} from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import {RelatedRecordEditButton} from '../common/RecordDetailsLauncher';
+import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';
 import type {Vendor} from '../../types';
 import { useReportText } from './useReportText';
 interface Snapshot {vendors:Vendor[];cache:Vendor[];assessed:string;retrieved:string}

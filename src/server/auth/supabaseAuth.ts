@@ -11,6 +11,7 @@
  * The platform-admin flag lives in app_metadata (only the server can change it), exactly like
  * Firebase custom claims: { admin: true, role: 'admin' }.
  */
+import { SIGNIN_TOKEN_ALGORITHMS } from './signingPolicy';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
@@ -53,7 +54,15 @@ export function supabaseUrl(): string {
 
 let remoteKeys: { url: string; keys: JWTVerifyGetKey } | null = null;
 
+/** Tests only: the published keys to verify against, instead of fetching the project's JWKS. */
+let keysForTests: JWTVerifyGetKey | null = null;
+export function setSigningKeysForTests(keys: JWTVerifyGetKey | null): void {
+  if (process.env.NODE_ENV !== 'test') throw new Error('setSigningKeysForTests is for tests only');
+  keysForTests = keys;
+}
+
 function signingKeys(issuer: string): JWTVerifyGetKey {
+  if (keysForTests) return keysForTests;
   const url = `${issuer}/.well-known/jwks.json`;
   if (!remoteKeys || remoteKeys.url !== url) {
     remoteKeys = { url, keys: createRemoteJWKSet(new URL(url)) };
@@ -183,7 +192,7 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
       }));
     } else {
       ({ payload } = await jwtVerify(token, signingKeys(issuer), {
-        issuer, audience: 'authenticated', algorithms: ['ES256', 'RS256', 'EdDSA'],
+        issuer, audience: 'authenticated', algorithms: [...SIGNIN_TOKEN_ALGORITHMS],
       }));
     }
   } catch (err) {

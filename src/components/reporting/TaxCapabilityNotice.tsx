@@ -3,7 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { summarizeProfileFacts, taxCapabilityFor } from '../../lib/tax/capability';
 import type { TaxProfiles } from '../../lib/tax/profile';
-import { fill, useReportText } from './useReportText';
+import { fill, useSharedReportText } from './reportTextShared';
 
 interface Props {
   screenId: string;
@@ -15,7 +15,7 @@ interface Props {
  * `Filing-ready`) and warns when outcomes depend on declared tax-profile facts without verified evidence.
  */
 export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
-  const reportText = useReportText();
+  const reportText = useSharedReportText();
   const goToPage = useUIStore(s => s.goToPage);
   const level = taxCapabilityFor(screenId);
   const facts = useMemo(() => summarizeProfileFacts(profiles), [profiles]);

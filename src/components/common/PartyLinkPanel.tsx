@@ -12,7 +12,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { linkableVendorIds, linkedPair, partyNetPosition } from '../../lib/partyLink';
 import { formatCurrency } from '../../lib/utils';
 import type { PartySide } from './PartyModal';
-import { RelatedRecordEditButton } from './RecordDetailsLauncher';
+import { RelatedRecordEditButton } from './RelatedRecordEditButton';
 
 /**
  * CA-29: on a customer's or vendor's page, the other side of the same business. The customer's page

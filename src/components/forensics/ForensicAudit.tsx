@@ -150,7 +150,7 @@ const ForensicAudit = React.memo(() => {
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-rose-200/20">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-rose-200/20">
             <ShieldAlert size={12} />
             Forensic Integrity Suite
           </div>
@@ -172,7 +172,7 @@ const ForensicAudit = React.memo(() => {
                     Analyzing the distribution of first digits. In a natural dataset, the digit '1' should appear roughly 30% of the time, while '9' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.
                  </p>
                  <div className="pt-6">
-                    <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-xs text-zinc-500">
+                    <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-xs text-zinc-500 dark:text-zinc-400">
                        "{benfordConfidence}"
                     </div>
                  </div>

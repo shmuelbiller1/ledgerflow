@@ -101,11 +101,14 @@ describe('an assistant token is refused by every write route except sandbox draf
     assert.ok(paths.some(p => p.startsWith('post /api/v1/transactions')));
     assert.ok(paths.includes('post /api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept'));
     assert.ok(paths.includes('post /api/v1/sandboxes/:sandboxId/steps'));
+    assert.ok(paths.includes('post /api/v1/sandboxes/:sandboxId/steps/batch'), 'FLO-12 batch drafting');
     assert.ok(paths.includes('post /api/v1/sandboxes/:sandboxId/tools/:tool'));
   });
 
   test('every write route answers 401 or 403 to the assistant token, except the sandbox drafting and tool routes, which answer for their own sandbox', { timeout: 120_000 }, async () => {
-    const allowed = /^\/api\/v1\/sandboxes\/:sandboxId(?:\/steps(?:\/order|\/:stepId)?|\/tools\/:tool|\/reports|\/balances)?$/;
+    // FLO-12: the batch drafting route belongs to the same family as the single step — it drafts in its own
+    // sandbox and answers for it, so a token for a sandbox that does not exist never gets a 401 from it
+    const allowed = /^\/api\/v1\/sandboxes\/:sandboxId(?:\/steps(?:\/batch|\/order|\/:stepId)?|\/tools\/:tool|\/reports|\/balances)?$/;
     const accepted: string[] = [];
     const leaked: string[] = [];
     let sent = 0;

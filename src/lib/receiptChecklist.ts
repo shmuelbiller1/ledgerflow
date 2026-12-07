@@ -5,6 +5,7 @@
  */
 import type { Bill } from '../types';
 import { claimOf } from './expenseClaims';
+import { receiptsByBill } from './receiptBillLinkage';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 
 export interface ReceiptAttachmentLink {
@@ -58,13 +59,8 @@ export function receiptChecklist(input: ReceiptChecklistInput): ReceiptChecklist
   const { bills, attachmentLinks, attachmentIndexComplete, from, to } = input;
   if (!periodIsValid(from, to)) return { rows: [], missingByEmployee: [], missingClaims: 0, notCheckedClaims: 0 };
 
-  const attachmentIdsByBill = new Map<string, Set<string>>();
-  for (const attachment of attachmentLinks) {
-    if (attachment.linkedCollection !== 'bills' || !attachment.linkedId) continue;
-    const ids = attachmentIdsByBill.get(attachment.linkedId) || new Set<string>();
-    ids.add(attachment.id);
-    attachmentIdsByBill.set(attachment.linkedId, ids);
-  }
+  // B-6: "a link counts only for the bill it names" is one rule, stated once in `receiptBillLinkage.ts`
+  const linksByBill = receiptsByBill(attachmentLinks);
 
   const rows = bills.flatMap((bill): ReceiptChecklistRow[] => {
     const claim = claimOf(bill as never);
@@ -74,7 +70,7 @@ export function receiptChecklist(input: ReceiptChecklistInput): ReceiptChecklist
     if (to && (!date || date > to)) return [];
 
     const receiptUrlRecorded = typeof bill.receiptUrl === 'string' && bill.receiptUrl.trim().length > 0;
-    const attachmentCount = attachmentIdsByBill.get(bill.id)?.size || 0;
+    const attachmentCount = new Set((linksByBill.get(bill.id) || []).map(link => link.id)).size;
     const hasEvidence = receiptUrlRecorded || attachmentCount > 0;
     const evidenceStatus: ReceiptEvidenceStatus = hasEvidence ? 'recorded' : attachmentIndexComplete ? 'missing' : 'not-checked';
 

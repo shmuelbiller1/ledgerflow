@@ -23,7 +23,7 @@ import { getLocalDateISO } from '../../lib/utils';
 import {
   MAX_RECEIPT_BYTES, parseReceiptAmount, readerCentsToMinor, receiptAmountText, receiptDraftBill, receiptDraftProblem, receiptFileName,
 } from '../../lib/snapReceipt';
-import { RelatedRecordEditButton } from '../common/RecordDetailsLauncher';
+import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
