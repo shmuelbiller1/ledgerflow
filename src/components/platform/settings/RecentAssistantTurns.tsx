@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runCommand } from '../../../lib/runCommand';
 import { currentIdentity, useAuthStore } from '../../../stores/useAuthStore';
+import { RowTable } from '../../ui/RowTable';
 
 interface Turn { at: string; path: string; model: string | null; steps: number; costCents: number | null; ok: boolean }
 
@@ -63,15 +64,18 @@ function RecentTurns({ workspaceId, identity, role }: { workspaceId: string; ide
       {shown?.error && <p role="alert">Could not load recent turns: {shown.error}</p>}
       {shown && <button type="button" className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm font-semibold" onClick={() => setVersion(v => v + 1)}>{shown.error ? 'Retry recent turns' : 'Refresh recent turns'}</button>}
       {shown?.rows?.length === 0 && <p>No finished assistant turns yet.</p>}
-      {!!shown?.rows?.length && <div className="overflow-x-auto"><table className="min-w-full text-sm text-left">
-        <caption className="sr-only">Recent assistant turns</caption>
-        <thead><tr><th scope="col">Time</th><th scope="col">Path</th><th scope="col">Model</th><th scope="col">Steps</th><th scope="col">Cost (US cents)</th><th scope="col">Outcome</th></tr></thead>
-        <tbody>{rowsWithKeys!.map(({ turn, key }) => <tr key={key} className="border-t border-[var(--line)]">
-          <td className="py-2 pe-3"><bdi>{turn.at}</bdi></td><td className="py-2 pe-3">{turn.path === 'rule' || turn.path === 'code' ? 'Code' : turn.path === 'cache' ? 'Cache' : turn.path === 'model' ? 'Model' : turn.path}</td>
-          <td className="py-2 pe-3"><bdi>{turn.model || '—'}</bdi></td><td className="py-2 pe-3">{turn.steps}</td>
-          <td className="py-2 pe-3">{turn.costCents === null ? 'Not priced yet' : String(turn.costCents)}</td><td className="py-2">{turn.ok ? 'Completed' : 'Failed'}</td>
-        </tr>)}</tbody>
-      </table></div>}
+      {!!rowsWithKeys?.length && <div className="overflow-x-auto"><RowTable
+        caption="Recent assistant turns" rows={rowsWithKeys} rowKey={row => row.key} rowHeaderColumn={false}
+        tableClassName="min-w-full text-sm text-left" rowClassName="border-t border-[var(--line)]"
+        columns={[
+          { header: 'Time', className: 'py-2 pe-3', cell: ({ turn }) => <bdi>{turn.at}</bdi> },
+          { header: 'Path', className: 'py-2 pe-3', cell: ({ turn }) => turn.path === 'rule' || turn.path === 'code' ? 'Code' : turn.path === 'cache' ? 'Cache' : turn.path === 'model' ? 'Model' : turn.path },
+          { header: 'Model', className: 'py-2 pe-3', cell: ({ turn }) => <bdi>{turn.model || '—'}</bdi> },
+          { header: 'Steps', className: 'py-2 pe-3', cell: ({ turn }) => turn.steps },
+          { header: 'Cost (US cents)', className: 'py-2 pe-3', cell: ({ turn }) => turn.costCents === null ? 'Not priced yet' : String(turn.costCents) },
+          { header: 'Outcome', className: 'py-2', cell: ({ turn }) => turn.ok ? 'Completed' : 'Failed' },
+        ]}
+      /></div>}
     </>}
   </section>;
 }
