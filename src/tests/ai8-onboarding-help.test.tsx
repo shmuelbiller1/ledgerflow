@@ -165,6 +165,15 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     } finally { Storage.prototype.setItem = original; }
   });
 
+  test('email previews state that nothing is scheduled or sent, and checklist controls have Hebrew names', () => {
+    setComponentWorkspace('owner');
+    render(<FirstMonthOnboardingHub />);
+    assert.ok(screen.getByText('Preview only. Emails are not scheduled or sent from this screen.'));
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    assert.ok(screen.getByText('תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'));
+    assert.ok(screen.getAllByRole('button', { name: /^סימון .* כהושלם/ }).length === 5);
+  });
+
   test('builds Day 1, Day 3, and Day 7 templates in both English and Hebrew with deep links', () => {
     const sequence = buildOnboardingEmails({
       ownerName: 'Dana',

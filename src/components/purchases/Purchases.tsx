@@ -13,6 +13,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { ShoppingBag, Plus, DollarSign } from 'lucide-react';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
+import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { Bill, Vendor } from '../../types';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
@@ -601,14 +602,26 @@ export default function Purchases() {
               />
             ) : undefined}
             exportConfig={billExport}
-            toolbarExtra={heldCount > 0 || heldOnly ? (
-              <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(on => !on)}
-                className={`min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold ${heldOnly
-                  ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100'
-                  : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
-                {purchasesText('filter.waitingApproval', 'Waiting for approval only')} ({heldCount})
-              </button>
-            ) : undefined}
+            toolbarExtra={
+              <>
+                {heldCount > 0 || heldOnly ? (
+                  <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(on => !on)}
+                    className={`min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold ${heldOnly
+                      ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100'
+                      : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                    {purchasesText('filter.waitingApproval', 'Waiting for approval only')} ({heldCount})
+                  </button>
+                ) : null}
+                <ListSavedFiltersMenu
+                  listId="bills"
+                  current={{ search: searchTerm, ...(heldOnly ? { heldOnly: 'true' } : {}) }}
+                  onApply={payload => {
+                    setSearchTerm(payload.search || '');
+                    setHeldOnly(payload.heldOnly === 'true');
+                  }}
+                />
+              </>
+            }
             mobileLayout="table"
             getRowProps={b => ({
               id: recordElementId('bill', b.id),
