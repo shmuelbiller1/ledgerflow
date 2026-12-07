@@ -42,9 +42,16 @@ function objects(pdf: Buffer): Map<number, PdfObject> {
   return out;
 }
 
+/**
+ * A ToUnicode destination is UTF-16 hex, and one glyph may stand for several code points: pdfkit writes the
+ * "fi"/"fl"/"ff" ligatures as `<00660069>`, and some producers space the units (`<0066 0069>`). Reading such a
+ * run as one 16-bit unit used to invent a character AND shift every later glyph in the range, so the whole page
+ * after the first "fi" came out garbled. Whitespace is insignificant here.
+ */
 const utf16 = (hex: string) => {
+  const clean = hex.replace(/\s+/g, '');
   let s = '';
-  for (let i = 0; i + 4 <= hex.length; i += 4) s += String.fromCharCode(Number.parseInt(hex.slice(i, i + 4), 16));
+  for (let i = 0; i + 4 <= clean.length; i += 4) s += String.fromCharCode(Number.parseInt(clean.slice(i, i + 4), 16));
   return s;
 };
 
@@ -55,7 +62,8 @@ function parseCmap(cmap: string): Map<number, string> {
       const arr = line.match(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*\[([^\]]*)\]/);
       if (arr) {
         const first = Number.parseInt(arr[1], 16);
-        (arr[3].match(/<([0-9a-fA-F]+)>/g) || []).forEach((h, i) => map.set(first + i, utf16(h.slice(1, -1))));
+        // a destination may hold several code points (`<00660069>`); allowing the space keeps the index right
+        (arr[3].match(/<([0-9a-fA-F\s]+)>/g) || []).forEach((h, i) => map.set(first + i, utf16(h.slice(1, -1))));
         continue;
       }
       const seq = line.match(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/);

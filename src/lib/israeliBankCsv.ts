@@ -20,7 +20,7 @@
  * exports (Hapoalim, Leumi, Discount, Mizrahi); a file whose headers differ must use the manual
  * column mapping instead. Verify against your own bank's current export before relying on it.
  */
-import { parseCsv } from './csv';
+import { parseCsvWithLines } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 
@@ -144,9 +144,15 @@ export function isIsraeliSummaryRow(description: string): boolean {
  * Returns candidates only; the caller shows the import preview before anything is saved.
  */
 export function readIsraeliBankCsv(content: string, dateOrder: IsraeliBankDateOrder): IsraeliBankCsvResult {
+  const { lines, columns } = readIsraeliBankCsvWithLines(content, dateOrder);
+  return { lines, columns };
+}
+
+/** Browser-reported physical start lines follow only rows that produced a transaction. */
+export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliBankDateOrder): IsraeliBankCsvResult & { physicalLines: number[] } {
   if (dateOrder !== 'dmy' && dateOrder !== 'mdy') throw new Error('Choose the statement date order before uploading the file.');
   if (content.length > 12_000_000) throw new Error('Bank CSV exceeds the 12 MB import limit.');
-  const rows = parseCsv(content);
+  const { rows, lines: starts } = parseCsvWithLines(content);
   if (rows.length > 50_001) throw new Error('Bank CSV exceeds the 50,000-row preview limit.');
   if (rows.length < 2) throw new Error('The file has no transaction rows below its header.');
 
@@ -181,6 +187,7 @@ export function readIsraeliBankCsv(content: string, dateOrder: IsraeliBankDateOr
   };
 
   const lines: ParsedBankLine[] = [];
+  const physicalLines: number[] = [];
   for (let index = 1; index < rows.length; index++) {
     const row = rows[index];
     const number = index + 1;
@@ -216,6 +223,7 @@ export function readIsraeliBankCsv(content: string, dateOrder: IsraeliBankDateOr
     }
     if (!descriptionCell) return fail(number, 'Missing transaction description.');
     const referenceCell = cell(reference);
+    physicalLines.push(starts[index]);
     lines.push({
       date: lineDate,
       amountCents: signed,
@@ -225,5 +233,5 @@ export function readIsraeliBankCsv(content: string, dateOrder: IsraeliBankDateOr
     });
   }
   if (!lines.length) return fail(1, 'No transactions found below the header.');
-  return { lines, columns };
+  return { lines, columns, physicalLines };
 }

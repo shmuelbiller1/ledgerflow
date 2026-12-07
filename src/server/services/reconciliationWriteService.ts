@@ -333,7 +333,9 @@ export async function reconcileInTransaction(
       delete safeData.workspaceId;
       delete safeData.uid;
 
-      const merged = { ...existingTxData, ...safeData } as Transaction;
+      // the stored record's own id, which the document data does not carry: TransactionValidator needs it (it
+      // would otherwise ask for a new doc id, a write-side lookup) and the rewritten entry keeps it
+      const merged = { ...existingTxData, id: op.id, ...safeData } as Transaction;
       settleHomeCurrency(merged, String(wsNow.currency || "USD"));
 
       const validatedTx = await validateForBatch(merged, {

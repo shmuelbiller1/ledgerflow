@@ -108,3 +108,10 @@ work/
 /security-kev-exceptions.json
 /src/vite-env.d.ts
 /src/server/services/bidi-js.d.ts
+
+# Type-only model declarations: Vite/esbuild erase their imports. The boundary test pins
+# type-only declarations and import edges; TypeScript checks run separately in CI.
+/src/model/ledger.ts
+/src/model/documents.ts
+/src/model/workspace.ts
+/src/model/operations.ts

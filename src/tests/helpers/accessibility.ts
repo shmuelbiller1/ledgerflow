@@ -64,6 +64,22 @@ export function assertTablesNamed(root: HTMLElement): void {
   }
 }
 
+/**
+ * The whole C-3/C-4 contract in one call: named controls, keyboard reach, captioned tables
+ * (when the screen has any) and zero critical/serious axe findings. One home for the sequence
+ * so per-screen tests share it instead of restating it (Sonar new-code duplication).
+ */
+export async function assertScreenContract(
+  view: { container: HTMLElement },
+  label: string,
+  options: { tables?: boolean } = {},
+): Promise<void> {
+  assert.deepEqual(unnamedInteractives(view.container), []);
+  assertKeyboardReachable(view.container);
+  if (options.tables !== false) assertTablesNamed(view.container);
+  await assertNoSeriousAxeViolations(view.container, label);
+}
+
 /** Zero critical/serious axe violations (jsdom cannot do colour contrast — that runs in Playwright). */
 export async function assertNoSeriousAxeViolations(container: HTMLElement, label: string): Promise<void> {
   const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });

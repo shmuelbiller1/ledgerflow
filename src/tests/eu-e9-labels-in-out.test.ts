@@ -30,6 +30,22 @@ test('EU-E9: an entry matches by its own label or a line\'s; every filter must m
   assert.equal(matchesLabelFilters(onEntry, { property: 'maui', class: 'ops' }), false);
 });
 
+test('ARCH-5: all filters meet on one line — House 1 electricity + House 2 maintenance is not "House 1 maintenance"', () => {
+  const bill = { lines: [
+    { accountId: 'electricity', dimensions: { property: 'house1', category: 'electricity' } },
+    { accountId: 'maintenance', dimensions: { property: 'house2', category: 'maintenance' } },
+  ] };
+  assert.equal(matchesLabelFilters(bill, { property: 'house1', category: 'maintenance' }), false);
+  assert.equal(matchesLabelFilters(bill, { property: 'house1', category: 'electricity' }), true);
+  assert.equal(matchesLabelFilters(bill, { property: 'house2' }, 'maintenance'), true);
+  assert.equal(matchesLabelFilters(bill, { property: 'house1' }, 'maintenance'), false, 'the account and the label must be on the same line');
+  // a value on the entry counts for each line without its own; a line's own value wins over it
+  const split: { dimensions: Record<string, string>; lines: Array<{ dimensions: Record<string, string> }> } = { dimensions: { property: 'house5' }, lines: [{ dimensions: { category: 'repairs' } }, { dimensions: { property: 'house3', category: 'cleaning' } }] };
+  assert.equal(matchesLabelFilters(split, { property: 'house5', category: 'repairs' }), true);
+  assert.equal(matchesLabelFilters(split, { property: 'house5', category: 'cleaning' }), false);
+  assert.equal(matchesLabelFilters({ dimensions: { property: 'house5' }, lines: [] }, { property: 'house5' }, 'rent'), false, 'no line, no account');
+});
+
 test('EU-E9: export columns — one per label, descriptions, the entry first, then distinct line values', () => {
   const cols = labelExportColumns(labels, nodes);
   assert.deepEqual(cols.headers, ['Property', 'Class']);
