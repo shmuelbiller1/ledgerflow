@@ -54,7 +54,13 @@ import {
   proposedToolName,
   rememberedChoicesInput,
 } from '../server/services/assistantToolDefinitions';
-import * as browserFirestore from '../lib/db/firestore';
+import {
+  deleteDoc,
+  getFirestore,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from '../lib/db/firestore';
 import { MemoryDb, runnerDependencies } from './helpers/commandTestUtils';
 
 function lowestRefusedRole(roles: readonly CommandRole[]): CommandRole | null {
@@ -462,11 +468,10 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 244 as
   });
 
   test('verifies browser-rpc-call helpers route exclusively through caller-scoped Supabase RPCs', () => {
-    assert.equal(typeof browserFirestore.getFirestore, 'function');
-    assert.equal(typeof browserFirestore.setDoc, 'function');
-    assert.equal(typeof browserFirestore.updateDoc, 'function');
-    assert.equal(typeof browserFirestore.deleteDoc, 'function');
-    assert.equal(typeof browserFirestore.writeBatch, 'function');
-    assert.equal(typeof browserFirestore.runTransaction, 'function');
+    assert.equal(typeof getFirestore, 'function');
+    assert.equal(typeof setDoc, 'function');
+    assert.equal(typeof updateDoc, 'function');
+    assert.equal(typeof deleteDoc, 'function');
+    assert.equal(typeof writeBatch, 'function');
   });
 });

@@ -93,14 +93,14 @@ const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'sandboxRoutes GET /:ws/sandboxes', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes`, refusedRole: null },
   { label: 'sandboxRoutes GET /:ws/sandboxes/remembered', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/remembered`, refusedRole: null },
   { label: 'sandboxRoutes GET /:ws/sandboxes/memory', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/memory`, refusedRole: null },
-  { label: 'sandboxRoutes POST /:ws/sandboxes/assistant/turn', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/assistant/turn`, body: () => ({ message: 'hello' }), refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes GET /:ws/sandboxes/assistant/turn/:turnId', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/assistant/turn/trn_missing`, refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes GET /:ws/sandboxes/:id/assistant/turn/:turnId', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/assistant/turn/trn_missing`, refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes POST /:ws/sandboxes/:id/assistant/turn', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/assistant/turn`, body: () => ({ message: 'hello' }), refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes GET /:ws/sandboxes/:id/commands', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/commands`, refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes PUT /:ws/sandboxes/:id/steps/order', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/steps/order`, body: () => ({ stepIds: ['stp_1'], revision: 1 }), refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes PUT /:ws/sandboxes/:id/steps/:stepId', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/steps/stp_1`, body: () => ({ input: {}, revision: 1 }), refusedRole: null, crossWsStatuses: [403, 404] },
-  { label: 'sandboxRoutes DELETE /:ws/sandboxes/:id/steps/:stepId', method: 'DELETE', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/sbx_missing/steps/stp_1`, body: () => ({ revision: 1 }), refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes POST /:ws/sandboxes/assistant/turn', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/assistant/turn`, body: () => ({ question: 'What is my cash balance?' }), refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes GET /:ws/sandboxes/assistant/turn/:turnId', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/assistant/turn/00000000-0000-4000-8000-000000000052`, refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes GET /:ws/sandboxes/:id/assistant/turn/:turnId', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/assistant/turn/00000000-0000-4000-8000-000000000052`, refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes POST /:ws/sandboxes/:id/assistant/turn', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/assistant/turn`, body: () => ({ question: 'What is my cash balance?' }), refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes GET /:ws/sandboxes/:id/commands', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/commands`, refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes PUT /:ws/sandboxes/:id/steps/order', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/steps/order`, body: () => ({ stepIds: ['00000000-0000-4000-8000-000000000053'], revision: '1' }), refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes PUT /:ws/sandboxes/:id/steps/:stepId', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/steps/00000000-0000-4000-8000-000000000053`, body: () => ({ input: {}, revision: '1' }), refusedRole: null, crossWsStatuses: [403, 404] },
+  { label: 'sandboxRoutes DELETE /:ws/sandboxes/:id/steps/:stepId', method: 'DELETE', path: (ws) => `/api/v1/workspaces/${ws}/sandboxes/00000000-0000-4000-8000-000000000051/steps/00000000-0000-4000-8000-000000000053`, body: () => ({ revision: '1' }), refusedRole: null, crossWsStatuses: [403, 404] },
 
   // commandRoutes.ts — POST /:name & POST /:name/preview (2 of 4; GET / & GET /:name checked below)
   { label: 'commandRouter POST /:name/preview', method: 'POST', path: () => '/api/v1/commands/project.create/preview', body: (ws) => ({ workspaceId: ws, input: { name: 'Alpha' } }), refusedRole: 'viewer' },
@@ -115,7 +115,7 @@ const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
 
   // numberingRoutes.ts (2)
   { label: 'numberingRouter GET /', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/numbering`, refusedRole: 'bookkeeper' },
-  { label: 'numberingRouter PUT /:type', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/numbering/invoice`, body: () => ({ prefix: 'INV-', nextNumber: 1001, padWidth: 4 }), refusedRole: 'bookkeeper' },
+  { label: 'numberingRouter PUT /:type', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/numbering/invoice`, body: () => ({ prefix: 'INV-', nextNumber: 1001, padding: 4 }), refusedRole: 'bookkeeper' },
 
   // contactMergeRoutes.ts (2)
   { label: 'contactMergeRouter POST /merge', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/contacts/merge`, body: () => ({ side: 'customer', keepId: 'c1', mergeId: 'c2' }), refusedRole: 'bookkeeper' },
@@ -241,12 +241,17 @@ describe(
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_G_WORKSPACE_ROUTES);
     });
 
-    test('returns only member workspaces on GET /api/v1/workspaces and allows authorized workspace reads', async () => {
-      const listA = await ctx.call('GET', '/api/v1/workspaces', ctx.tokens.viewerA);
-      assert.equal(listA.status, 200);
-      const ids = (((listA.json as { workspaces?: Array<{ id?: string }> })?.workspaces) || []).map((w) => w.id);
-      assert.ok(ids.includes(ctx.wsA), 'viewerA must see wsA');
-      assert.ok(!ids.includes(ctx.wsB), 'viewerA must never see wsB');
+    test('returns only owned workspaces on GET /api/v1/workspaces and allows authorized workspace reads', async () => {
+      const ownerList = await ctx.call('GET', '/api/v1/workspaces', ctx.tokens.ownerA);
+      assert.equal(ownerList.status, 200);
+      const ownerIds = (((ownerList.json as { workspaces?: Array<{ id?: string }> })?.workspaces) || []).map((w) => w.id);
+      assert.ok(ownerIds.includes(ctx.wsA), 'ownerA must see wsA');
+      assert.ok(!ownerIds.includes(ctx.wsB), 'ownerA must never see wsB');
+
+      const viewerList = await ctx.call('GET', '/api/v1/workspaces', ctx.tokens.viewerA);
+      assert.equal(viewerList.status, 200);
+      const viewerIds = (((viewerList.json as { workspaces?: Array<{ id?: string }> })?.workspaces) || []).map((w) => w.id);
+      assert.ok(!viewerIds.includes(ctx.wsB), 'viewerA must never see wsB');
 
       const membersA = await ctx.call('GET', `/api/v1/workspaces/${ctx.wsA}/members`, ctx.tokens.viewerA);
       assert.equal(membersA.status, 200);

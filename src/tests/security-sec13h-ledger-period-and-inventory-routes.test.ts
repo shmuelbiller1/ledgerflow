@@ -67,12 +67,12 @@ const SLICE_H_ROUTES: readonly Sec13RouteSpec[] = [
 
   // periodRoutes.ts (8 — mounted under /api/v1/workspaces/:ws/periods behind owner/accountant/bookkeeper; 5 owner/accountant commands)
   { label: 'periodRouter POST /unlock', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/unlock`, body: () => ({ fromDate: '2026-01-01', toDate: '2026-01-31', reason: 'Late vendor invoice adjustment' }), refusedRole: 'bookkeeper' },
-  { label: 'periodRouter PUT /close-steps', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/periods/close-steps`, body: () => ({ steps: [{ id: 's1', title: 'Bank rec', frequency: 'monthly' }] }), refusedRole: 'bookkeeper' },
+  { label: 'periodRouter PUT /close-steps', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/periods/close-steps`, body: () => ({ steps: [{ id: 'cs_step01', title: 'Bank rec', frequency: 'monthly' }] }), refusedRole: 'bookkeeper' },
   { label: 'periodRouter POST /relock', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/relock`, body: () => ({}), refusedRole: 'bookkeeper' },
   { label: 'periodRouter POST /:month/close', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/close`, body: () => ({ mode: 'soft' }), refusedRole: 'bookkeeper' },
   { label: 'periodRouter POST /:month/reopen', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/reopen`, body: () => ({ reason: 'Audit adjustment needed after close' }), refusedRole: 'bookkeeper' },
   { label: 'periodRouter GET /:month/balance-check', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/balance-check`, refusedRole: 'viewer' },
-  { label: 'periodRouter POST /:month/sign-off', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/sign-off`, body: () => ({ itemId: 'bank_rec' }), refusedRole: 'viewer' },
+  { label: 'periodRouter POST /:month/sign-off', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/sign-off`, body: () => ({ itemId: 'reconcile' }), refusedRole: 'viewer' },
   { label: 'periodRouter POST /:month/depreciation', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/periods/2026-01/depreciation`, body: () => ({}), refusedRole: 'viewer' },
 
   // transactions/periodRoutes.ts (8)
@@ -112,9 +112,9 @@ const SLICE_H_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'consolidationRouter GET /close-status', method: 'GET', path: (ws) => `/api/v1/consolidation/close-status?workspaceId=${ws}&asOfDate=2026-01-31`, refusedRole: null },
 
   // documentRoutes.ts (2) & documentPostRoutes.ts (1)
-  { label: 'documentRouter POST /zip', method: 'POST', path: () => '/api/v1/documents/zip', body: (ws) => ({ workspaceId: ws, items: [{ type: 'invoice', id: 'inv_missing' }] }), refusedRole: null },
+  { label: 'documentRouter POST /zip', method: 'POST', path: () => '/api/v1/documents/zip', body: (ws) => ({ workspaceId: ws, type: 'invoice', ids: ['inv_missing'] }), refusedRole: null },
   { label: 'documentRouter POST /:type/:id/pdf', method: 'POST', path: () => '/api/v1/documents/invoice/inv_missing/pdf', body: (ws) => ({ workspaceId: ws }), refusedRole: null },
-  { label: 'documentPostRouter POST /:type/:id/post', method: 'POST', path: () => '/api/v1/documents/invoices/inv_1/post', body: (ws) => ({ workspaceId: ws, action: 'save', data: { id: 'inv_1', workspaceId: ws } }), refusedRole: 'viewer' },
+  { label: 'documentPostRouter POST /:type/:id/post', method: 'POST', path: () => '/api/v1/documents/invoices/inv_1/post', body: (ws) => ({ workspaceId: ws, action: 'update', data: { id: 'inv_1', workspaceId: ws } }), refusedRole: 'viewer' },
 
   // openItemImportRoutes.ts (2)
   { label: 'openItemImportRouter POST /preview', method: 'POST', path: () => '/api/v1/open-items/preview', body: (ws) => ({ workspaceId: ws, side: 'customer', csv: 'number,customer,date,dueDate,amount\nINV-1,Acme,2025-12-01,2025-12-31,100.00' }), refusedRole: 'bookkeeper' },

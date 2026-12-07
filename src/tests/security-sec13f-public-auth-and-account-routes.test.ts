@@ -140,7 +140,7 @@ const WORKSPACE_SCOPED_SLICE_F_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'billingRouter GET /status', method: 'GET', path: (ws) => `/api/v1/billing/status?workspaceId=${ws}`, refusedRole: null },
   { label: 'billingRouter POST /checkout', method: 'POST', path: () => '/api/v1/billing/checkout', body: (ws) => ({ workspaceId: ws, plan: 'pro' }), refusedRole: 'accountant' },
   { label: 'billingRouter POST /portal', method: 'POST', path: () => '/api/v1/billing/portal', body: (ws) => ({ workspaceId: ws }), refusedRole: 'accountant' },
-  { label: 'billingRouter POST /verify-session', method: 'POST', path: () => '/api/v1/billing/verify-session', body: (ws) => ({ workspaceId: ws, sessionId: 'cs_test_123' }), refusedRole: 'accountant' },
+  { label: 'billingRouter POST /verify-session', method: 'POST', path: () => '/api/v1/billing/verify-session', body: (ws) => ({ workspaceId: ws, session_id: 'cs_test_123' }), refusedRole: 'accountant' },
   { label: 'billingRouter POST /record-compute', method: 'POST', path: () => '/api/v1/billing/record-compute', body: (ws) => ({ workspaceId: ws, algorithmName: 'ALGO_TEST', weightScore: 1, executionTimeMs: 5 }), refusedRole: null },
 ];
 
