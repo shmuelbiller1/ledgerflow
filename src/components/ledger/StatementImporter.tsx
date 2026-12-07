@@ -27,6 +27,7 @@ import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } f
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { BloomFilter, MinHash, AnalyticalMatcher, generateImportIdentity } from '../../lib/algorithms';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { Labelled } from '../ui/Labelled';
@@ -119,6 +120,7 @@ function StatementImporterContent({
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const formId = useId();
   const user = useAuthStore(s => s.user);
+  const bookCurrency = useBookCurrency();
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const captureSession = () => {
@@ -680,7 +682,7 @@ function StatementImporterContent({
                             "text-sm font-black mono-value",
                             tx.amountCents > 0 ? "text-[var(--pos)]" : "text-[var(--text)]"
                           )}>
-                            {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents)}
+                            {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, bookCurrency)}
                           </p>
                           {tx.isDuplicate && (
                             <span className="text-xs font-black text-rose-500 uppercase tracking-tighter">Duplicate Detected</span>
@@ -698,7 +700,7 @@ function StatementImporterContent({
                                   {item.description}
                                   {item.quantity && item.quantity > 1 && (
                                     <span className="ml-2 text-xs text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
-                                      {item.quantity} units @ {formatCurrency((item.unitPriceCents || 0))}
+                                      {item.quantity} units @ {formatCurrency((item.unitPriceCents || 0), bookCurrency)}
                                     </span>
                                   )}
                                 </p>
@@ -707,7 +709,7 @@ function StatementImporterContent({
                                 )}
                               </div>
                               <p className="text-xs font-mono font-bold text-[var(--muted)] tabular-nums">
-                                {formatCurrency((item.amountCents || 0))}
+                                {formatCurrency((item.amountCents || 0), bookCurrency)}
                               </p>
                             </div>
                           ))}

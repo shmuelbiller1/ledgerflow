@@ -484,3 +484,20 @@ test('B-5: even a batched switch away and back invalidates the earlier reader an
   assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
   assert.equal((screen.getByRole('textbox', { name: /Paste Statement Text/ }) as HTMLTextAreaElement).value, '');
 });
+
+for (const { currency, money } of currencyBookCases) {
+  test(`statement review displays ${currency} totals and line items in the books' currency`, async () => {
+    setComponentWorkspace('owner', currency);
+    const originalReceipt = aiService.parseReceipt;
+    try {
+      aiService.parseReceipt = (async () => ({ date: '2026-10-02', vendorName: 'Receipt vendor', totalAmountCents: 12345,
+        lines: [{ description: 'Item A', quantity: 2, unitPriceCents: 12345, amountCents: 12345 }, { description: 'Item B', amountCents: 12345 }] })) as unknown as typeof aiService.parseReceipt;
+      render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'receipt.png', type: 'image/png' }] } }); });
+      await screen.findByText('Receipt vendor');
+      const expected = money.replace(/\s/g, ' ');
+      assert.equal(screen.getAllByText((_, node) => node?.textContent?.replace(/\s/g, ' ').includes(expected) === true && node.children.length === 0).length, 4);
+    } finally { aiService.parseReceipt = originalReceipt; }
+  });
+}
