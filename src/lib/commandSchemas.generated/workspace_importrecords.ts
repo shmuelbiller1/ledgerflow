@@ -24,7 +24,22 @@ export const COMMAND_INPUT_SCHEMA = {
       }
     },
     "openingDate": COMMAND_SCHEMA_PARTS.part130,
-    "dryRun": COMMAND_SCHEMA_PARTS.part29
+    "dryRun": COMMAND_SCHEMA_PARTS.part29,
+    "duplicates": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^\\d{1,5}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "skip",
+          "update",
+          "create"
+        ]
+      }
+    }
   },
   "required": [
     "kind",

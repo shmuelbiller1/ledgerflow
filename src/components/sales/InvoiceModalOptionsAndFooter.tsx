@@ -323,10 +323,13 @@ export function InvoiceModalFooter({
           {taxCode && taxCode.treatment !== 'standard' && <><dt>Tax</dt><dd className="text-right">{TAX_TREATMENTS[taxCode.treatment]}</dd></>}
           {depositCents > 0 && <><dt>Total</dt><dd className="text-right font-mono">{money(totals.amountCents)}</dd><dt>Deposit received</dt><dd className="text-right font-mono">−{money(depositCents)}</dd></>}
         </dl>
-        <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
-        <span className="text-2xl font-bold tabular-nums text-[var(--text)] font-mono">
-          {money(totals.amountCents - depositCents)}
-        </span>
+        {/* D-71: one line on a phone (label and amount side by side), stacked from sm up */}
+        <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-0">
+          <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
+          <span className="text-xl sm:text-2xl font-bold tabular-nums text-[var(--text)] font-mono">
+            {money(totals.amountCents - depositCents)}
+          </span>
+        </div>
       </div>
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
         {invoice.id && (

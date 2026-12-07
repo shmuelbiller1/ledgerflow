@@ -67,10 +67,6 @@ export const NOTIFICATION_TYPE_KEYS = Object.keys(NOTIFICATION_TYPES) as Notific
 /** A person's choices: `false` turns a type off; anything else (or missing) means on. */
 export type NotificationPrefs = Partial<Record<NotificationType, boolean>>;
 
-export function isNotificationType(value: unknown): value is NotificationType {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(NOTIFICATION_TYPES, value);
-}
-
 export function wantsNotification(prefs: NotificationPrefs | null | undefined, type: NotificationType): boolean {
   return prefs?.[type] !== false;
 }

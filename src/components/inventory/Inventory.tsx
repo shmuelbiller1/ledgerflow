@@ -366,7 +366,7 @@ export default function Inventory() {
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-xs font-bold text-white/40 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-white/70 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
             <p className="text-sm text-white/60 leading-relaxed font-medium">
@@ -405,7 +405,7 @@ export default function Inventory() {
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-3xl md:text-5xl font-black text-[var(--text)]">{atRiskCount}</span>
-              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-rose-500' : 'text-[var(--muted)]')}>At Risk</span>
+              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--muted)]')}>At Risk</span>
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">

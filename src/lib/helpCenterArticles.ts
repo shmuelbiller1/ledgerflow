@@ -642,6 +642,27 @@ export function articlesForScreen(activeTab: string): HowToArticle[] {
   return HOW_TO_ARTICLES.filter(article => article.screenId === activeTab || (article.target.tab === 'reports' && article.target.sub === activeTab));
 }
 
+/**
+ * Q-1: the Hebrew name of each how-to category, shown on the article card when the library is in
+ * Hebrew. `q1-help-pages-links-and-translations.test.tsx` fails when an article uses a category
+ * missing here, so a new category cannot reach the Hebrew library in English.
+ */
+export const HOW_TO_CATEGORY_HE: Readonly<Record<string, string>> = {
+  Onboarding: "צעדים ראשונים",
+  Sales: "מכירות",
+  Purchases: "רכש",
+  Banking: "בנק",
+  Reports: "דוחות",
+  "Tax Calculation": "חישוב מס",
+  Controls: "בקרות",
+  Productivity: "פרודוקטיביות",
+  Assistant: "עוזר",
+};
+
+export function howToCategoryLabel(category: string, language: "en" | "he"): string {
+  return language === "he" ? HOW_TO_CATEGORY_HE[category] || category : category;
+}
+
 /** G-11: Bilingual search across all EN/HE how-to articles AND screen help docs. */
 export function searchHowToArticles(
   query: string,

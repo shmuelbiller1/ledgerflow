@@ -82,3 +82,16 @@ work/
 
 # Markdown anywhere is documentation, never read at runtime (README files under src/)
 **/*.md
+# Code only scripts and tests import: no build entry reaches it (src/tests/vercel-ignore-boundary.test.ts
+# walks the imports from every entry and fails if any of these is ever imported by the app or server)
+/src/lib/historicExposure.ts
+/src/lib/modelEval.ts
+/src/lib/evalMetrics.ts
+/src/lib/releaseNotes.ts
+/src/lib/flakyReport.ts
+/src/server/services/fieldReencryption.ts
+/src/server/services/taxRecomputeService.ts
+/src/server/services/historicExposureService.ts
+/perf/
+/.vscode/
+/playwright.browser.config.ts

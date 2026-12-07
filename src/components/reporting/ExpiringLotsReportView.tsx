@@ -168,6 +168,7 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
       ) : (
         <ReportTableScroll>
           <RowTable
+            windowed /* D-61: long list, drawn near the screen only */
             rowClassName="border-b border-[var(--line)]/50"
             caption={(<>{reportText('r.lots-with-their-expiry-receipts-and-recorded-sal', 'Lots with their expiry, receipts and recorded sales')}</>)}
             rows={paged.visible}

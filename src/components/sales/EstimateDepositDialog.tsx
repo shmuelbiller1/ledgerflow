@@ -118,7 +118,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
             <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold disabled:opacity-50">
               {saving ? 'Recording…' : `Record ${formatCurrency(cents > 0 ? cents : 0, currency)} deposit`}
             </button>
           </div>

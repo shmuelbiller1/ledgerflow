@@ -282,6 +282,7 @@ export const AccountRegisterView: React.FC = () => {
       {/* Checkbook Register Table */}
       <div className="flex-1 overflow-auto custom-scrollbar">
         <RowTable
+          windowed /* D-61: long list, drawn near the screen only */
 caption={"Account Register"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse text-xs sm:text-sm"}
