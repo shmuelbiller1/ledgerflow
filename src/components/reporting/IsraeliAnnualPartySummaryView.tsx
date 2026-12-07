@@ -12,6 +12,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import {
   computeIsraeliAnnualSummary,
@@ -58,21 +59,23 @@ export default function IsraeliAnnualPartySummaryView() {
     if (tab === 'customers') {
       downloadCsv(
         `il-annual-customers-${year}.csv`,
-        IL_ANNUAL_CUSTOMER_CSV_HEADERS,
+        [...IL_ANNUAL_CUSTOMER_CSV_HEADERS, 'Capability'],
         summary.customers.map(r => [
           r.customerName, r.maskedTaxId, r.documentCount, r.netSalesCents, r.vatChargedCents,
           r.grossBilledCents, r.collectionsInYearCents, r.closingOpenCents,
           r.allocationRequiredCount, r.allocationMissingCount, r.foreignDocCount,
+          taxCapabilityCsvValue('il-annual-party-summary'),
         ]),
       );
     } else {
       downloadCsv(
         `il-annual-vendors-${year}.csv`,
-        IL_ANNUAL_VENDOR_CSV_HEADERS,
+        [...IL_ANNUAL_VENDOR_CSV_HEADERS, 'Capability'],
         summary.vendors.map(r => [
           r.vendorName, r.maskedTaxId, r.documentCount, r.grossBilledCents, r.inputVatCents,
           r.paymentsInYearCents, r.taxWithheldCents, r.withholdingCertificate,
           r.closingOpenCents, r.foreignDocCount,
+          taxCapabilityCsvValue('il-annual-party-summary'),
         ]),
       );
     }

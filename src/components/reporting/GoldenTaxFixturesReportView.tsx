@@ -4,6 +4,7 @@ import {
   type GoldenBillCase, type GoldenInvoiceCase,
 } from '../../lib/goldenTaxFixtures';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import { formatCurrency } from '../../lib/utils';
 import GoldenYearFixturesSection from './GoldenYearFixturesSection';
@@ -61,7 +62,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
         </select>
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
-        onClick={() => downloadCsv('golden-tax-fixtures', GOLDEN_CSV_HEADERS, goldenCsvRows())}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => downloadCsv('golden-tax-fixtures', [...GOLDEN_CSV_HEADERS, 'Capability'], goldenCsvRows().map(row => [...row, taxCapabilityCsvValue('golden-tax-fixtures')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <h3 className="font-semibold text-sm">{reportText('r.invoices-3', 'Invoices (')}{inv.length})</h3>

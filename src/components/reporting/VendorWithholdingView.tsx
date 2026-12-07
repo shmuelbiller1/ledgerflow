@@ -8,6 +8,7 @@ import {db} from '../../firebase';
 import {formatCurrency,getLocalDateISO} from '../../lib/utils';
 import {validWithholdingMonth,vendorWithholdingReport} from '../../lib/vendorWithholdingReport';
 import {downloadCsv} from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {RelatedRecordEditButton} from '../common/RecordDetailsLauncher';
 import ReportEmptyState from './ReportEmptyState';
 import type {Payment} from '../../types';
@@ -40,7 +41,7 @@ function ScopedReport(){
     finally{pending.current=false;if(current())setBusy(false);}
   }
   const exportable=Boolean(confirmed&&!busy&&!error&&valid&&!report.problems.length);
-  function exportCsv(){if(!exportable||!confirmed||!current())return;downloadCsv(`Vendor_withholding_${month}.csv`,['Month','Vendor','Vendor ID','Currency','Gross settlement (minor units)','Vendor paid (minor units)','Withheld (minor units)','Payments','Saved certificate references','Withholding payments missing references','Retrieved at'],report.rows.map(row=>[row.month,row.vendor,row.vendorId,row.currency,row.settlementCents,row.paidCents,row.withheldCents,row.payments,row.certificates.join('; '),row.missingReferences,confirmed.retrieved]));}
+  function exportCsv(){if(!exportable||!confirmed||!current())return;downloadCsv(`Vendor_withholding_${month}.csv`,['Month','Vendor','Vendor ID','Currency','Gross settlement (minor units)','Vendor paid (minor units)','Withheld (minor units)','Payments','Saved certificate references','Withholding payments missing references','Retrieved at','Capability'],report.rows.map(row=>[row.month,row.vendor,row.vendorId,row.currency,row.settlementCents,row.paidCents,row.withheldCents,row.payments,row.certificates.join('; '),row.missingReferences,confirmed.retrieved,taxCapabilityCsvValue('vendor-withholding')]));}
   if(!uid&&!guest)return <p>{reportText('r.sign-in-to-review-vendor-withholding', 'Sign in to review vendor withholding.')}</p>;
   if(!workspaceId)return <p>{reportText('r.select-a-workspace-to-review-vendor-withholding', 'Select a workspace to review vendor withholding.')}</p>;
   return <section aria-label={reportText('r.vendor-withholding', 'Vendor withholding')} className="p-4 space-y-4 min-w-0"><h2>{reportText('r.vendor-withholding-by-month', 'Vendor withholding by month')}</h2>

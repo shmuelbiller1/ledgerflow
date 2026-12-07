@@ -11,6 +11,7 @@ import {
 } from '../../lib/vendor1099Readiness';
 import { formatCurrency } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import type { Payment } from '../../types';
 import { RowTable } from '../ui/RowTable';
@@ -91,7 +92,7 @@ export function Vendor1099ReadinessPanel({ report, currency = 'USD', taxYearText
         {reportText('r.only-over-the-threshold-with-missing-details', 'Only over the threshold with missing details')}
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial || !visible.length}
-        onClick={() => report && downloadCsv(`vendor-1099-readiness-${report.taxYear}`, VENDOR_1099_CSV_HEADERS, vendor1099CsvRows({ ...report, rows: visible }))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => report && downloadCsv(`vendor-1099-readiness-${report.taxYear}`, [...VENDOR_1099_CSV_HEADERS, 'Capability'], vendor1099CsvRows({ ...report, rows: visible }).map(row => [...row, taxCapabilityCsvValue('vendor-1099-readiness')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {report && <>

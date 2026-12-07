@@ -9,6 +9,7 @@ import {
   ilPcn874Preview, ilReturnForDealer, type IlJourneyDocument, type IlJourneyParty, type IsraelMonth, type IlAllocationCase,
 } from '../../lib/israelMonthJourney';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { monthCloseState, workspaceRole } from '../../lib/periodLock';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
@@ -346,7 +347,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
           onChange={event => onDealerIdChange(event.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="514000000" />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
-        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, IL_MONTH_JOURNEY_CSV_HEADERS, ilMonthJourneyCsvRows(journey))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft}
         onClick={() => preview?.draft && downloadText(`pcn874-${preview.startMonth === preview.endMonth ? preview.startMonth : `${preview.startMonth}-to-${preview.endMonth}`}-draft.txt`, preview.draft.text)}>{reportText('r.download-pcn874-draft', 'Download PCN874 draft')}</button>
     </div>

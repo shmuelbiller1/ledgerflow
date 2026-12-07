@@ -14,6 +14,7 @@ import {
 } from '../../lib/tax/ilAdvanceTaxCalendar';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 
@@ -83,7 +84,7 @@ export default function IsraelAdvanceTaxReportView() {
 
   const handleExportCsv = () => {
     const rows = ilAdvanceTaxCalendarCsvRows(year, activeFrequency);
-    downloadCsv(`israel-advance-tax-calendar-${year}-${activeFrequency}`, [...IL_ADVANCE_TAX_CALENDAR_CSV_HEADERS], rows);
+    downloadCsv(`israel-advance-tax-calendar-${year}-${activeFrequency}`, [...IL_ADVANCE_TAX_CALENDAR_CSV_HEADERS, 'Capability'], rows.map(row => [...row, taxCapabilityCsvValue('israel-advance-tax')]));
   };
 
   return (

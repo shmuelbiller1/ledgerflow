@@ -21,6 +21,21 @@ const registrySource = read('src/config/registry.tsx');
 
 const reportIds = new Set(REPORT_TABS_REGISTRY.map(tab => tab.id));
 const viewIds = new Set(Object.keys(VIEW_COMPONENTS));
+const byComponent = new Map(REPORT_TABS_REGISTRY.map(tab => [tab.id, tab.componentName]));
+
+/** The component file behind a report tab's componentName, or null for app tabs (VIEW_COMPONENTS). */
+function reportComponentSource(screenId: string): { name: string; source: string } | null {
+  const componentName = byComponent.get(screenId);
+  if (!componentName) return null;
+  const lazy = registrySource.match(
+    new RegExp(`'${componentName}': lazy\\(\\(\\) => import\\('([^']+)'\\)\\)`),
+  );
+  assert.ok(lazy, `REPORT_COMPONENTS must lazy-import ${componentName} for ${screenId}`);
+  const base = path.resolve(root, 'src/config', lazy[1]);
+  const componentPath = [base, `${base}.tsx`, `${base}.ts`].find(candidate => fs.existsSync(candidate));
+  assert.ok(componentPath, `component file for ${screenId} (${componentName}) must exist`);
+  return { name: componentName, source: fs.readFileSync(componentPath, 'utf8') };
+}
 
 test('C-55: every capability screen is registered in a host that shows the badge', () => {
   for (const screenId of Object.keys(TAX_CAPABILITY_TABLE)) {
@@ -47,20 +62,11 @@ test('C-55: the shell skips exactly the screens whose TaxReportFrame prints its 
   const shellIds = [...setBlock[1].matchAll(/'([\w-]+)'/g)].map(match => match[1]).sort();
 
   // Every capability screen whose component renders <TaxReportFrame screenId="…"> must be in the set.
-  const byComponent = new Map(REPORT_TABS_REGISTRY.map(tab => [tab.id, tab.componentName]));
   const selfRendered: string[] = [];
   for (const screenId of Object.keys(TAX_CAPABILITY_TABLE)) {
-    const componentName = byComponent.get(screenId);
-    if (!componentName) continue; // app tabs (VIEW_COMPONENTS) have no report frame
-    const lazy = registrySource.match(
-      new RegExp(`'${componentName}': lazy\\(\\(\\) => import\\('([^']+)'\\)\\)`),
-    );
-    assert.ok(lazy, `REPORT_COMPONENTS must lazy-import ${componentName} for ${screenId}`);
-    const base = path.resolve(root, 'src/config', lazy[1]);
-    const componentPath = [base, `${base}.tsx`, `${base}.ts`].find(candidate => fs.existsSync(candidate));
-    assert.ok(componentPath, `component file for ${screenId} (${componentName}) must exist`);
-    const componentSource = fs.readFileSync(componentPath, 'utf8');
-    if (componentSource.includes('<TaxReportFrame') && componentSource.includes(`screenId="${screenId}"`)) {
+    const component = reportComponentSource(screenId);
+    if (!component) continue; // app tabs (VIEW_COMPONENTS) have no report frame
+    if (component.source.includes('<TaxReportFrame') && component.source.includes(`screenId="${screenId}"`)) {
       selfRendered.push(screenId);
     }
   }
@@ -69,4 +75,21 @@ test('C-55: the shell skips exactly the screens whose TaxReportFrame prints its 
     selfRendered.sort(),
     'FRAME_CAPABILITY_SCREENS must equal the screens whose component renders TaxReportFrame itself',
   );
+});
+
+test('C-55: every tax screen that exports CSV carries the Capability column', () => {
+  for (const screenId of Object.keys(TAX_CAPABILITY_TABLE)) {
+    const component = reportComponentSource(screenId);
+    if (!component || !component.source.includes('downloadCsv(')) continue; // app tabs / no export
+    assert.match(
+      component.source,
+      /'Capability'/,
+      `${component.name} exports CSV without the C-55 Capability column`,
+    );
+    assert.match(
+      component.source,
+      /taxCapabilityCsvValue\('/,
+      `${component.name} exports CSV without a taxCapabilityCsvValue(...) row value`,
+    );
+  }
 });
