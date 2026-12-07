@@ -108,7 +108,7 @@ const SLICE_H_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'paymentRouter GET /volume-summary', method: 'GET', path: (ws) => `/api/v1/payments/volume-summary?workspaceId=${ws}&month=2026-01`, refusedRole: null },
 
   // consolidationRoutes.ts (2)
-  { label: 'consolidationRouter POST /eliminate', method: 'POST', path: () => '/api/v1/consolidation/eliminate', body: (ws) => ({ workspaceId: ws, asOfDate: '2026-01-31' }), refusedRole: 'bookkeeper' },
+  { label: 'consolidationRouter POST /eliminate', method: 'POST', path: () => '/api/v1/consolidation/eliminate', body: (ws) => ({ workspaceId: ws, entityWorkspaceIds: [ws], asOfDate: '2026-01-31' }), refusedRole: 'viewer' },
   { label: 'consolidationRouter GET /close-status', method: 'GET', path: (ws) => `/api/v1/consolidation/close-status?workspaceId=${ws}&asOfDate=2026-01-31`, refusedRole: null },
 
   // documentRoutes.ts (2) & documentPostRoutes.ts (1)
