@@ -93,4 +93,6 @@ Read [Developer workflows](docs/DEVELOPER_WORKFLOWS.md) for persistence, inline 
 
 ## Bot review comments
 
-After every push, read and resolve every bot comment on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL): fix real findings, reply on each thread, and ask for a merge only when CI is green and nothing is open. See `docs/COORDINATION.md` "Rules for every helper AI".
+**A red check is fixed at once (owner, 7 Dec):** when any check on your PR turns red (tests, browser shards, SonarCloud, CodeQL, ratchets), read its log and start fixing it right away; do not wait for the rest of CI to finish, since your fix will rerun it anyway. Reproduce and pass it locally before you push. Never skip or loosen a check.
+
+**Resolve every comment yourself:** after every push, read every bot and human comment on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL, people): fix real findings, reply on each thread, and resolve it yourself. Ask for a merge only when CI is green and nothing is open. See `docs/COORDINATION.md` "Rules for every helper AI".
