@@ -24,6 +24,7 @@ import { after, before, describe, test, type TestContext } from 'node:test';
 import type { RequestUser, UserRequest } from '../server/auth/requestUser';
 import { assertBatchShape, MAX_BATCH_STEPS, openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 import { stepCommand } from '../server/commands/sandboxStepCommands';
+import { byCodeUnit } from '../lib/codeUnitOrder';
 import { Firestore } from '../server/db/firestore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -95,7 +96,7 @@ describe('FLO-12 batches against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
     // silently applied later: it stays open and must be confirmed again against the changed books
     assert.equal(states.get(drafted.steps[2].id), 'needs-recheck', 'the step the person did not pick is still open');
     assert.equal(states.size, 3, 'all three steps are still in the review screen');
-    assert.deepEqual((await f.tasks()).map(task => task.title).sort(), ['Chase the March invoices', 'Review the April bank feed'],
+    assert.deepEqual((await f.tasks()).map(task => task.title).sort(byCodeUnit), ['Chase the March invoices', 'Review the April bank feed'],
       'only the two accepted steps reached the live books');
   });
 

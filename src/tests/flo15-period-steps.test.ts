@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import { sandboxFixture, stepOf } from './helpers/floSandbox';
+import { byCodeUnit } from '../lib/codeUnitOrder';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { stepCommand, stepCommandNames, stepRisk } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
@@ -98,7 +99,9 @@ describe('FLO-15 period against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_U
     const depreciation = rows.find(row => Number(row.totalAmountCents) === 10_000);
     assert.ok(depreciation, 'the accepted run posts the USD 100.00 = 10_000 cents entry');
     const legs = (depreciation!.lines as Array<{ accountId: string; amountCents: number }>).map(l => [l.accountId, l.amountCents]);
-    assert.deepEqual(legs.sort(), [[f.id('accdep'), -10_000], [f.id('depexp'), 10_000]].sort(), 'expense debit, accumulated depreciation credit');
+    // the two legs, in a stated order: the accumulated-depreciation credit and the expense debit
+    assert.deepEqual(legs.sort((a, b) => byCodeUnit(String(a[0]), String(b[0]))),
+      [[f.id('accdep'), -10_000], [f.id('depexp'), 10_000]], 'expense debit, accumulated depreciation credit');
   });
 
   test('the year-end close Flo drafts reports the worked net profit, and accept closes the year', { timeout: 25_000 }, async t => {

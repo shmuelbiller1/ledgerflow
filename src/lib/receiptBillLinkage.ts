@@ -150,7 +150,8 @@ export function settlementsFor(billId: string, allocations: readonly AllocationR
       reversed: Boolean(row.reversed),
     });
   }
-  return rows.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
+  // ISO dates sort as text; the comparator is stated (Sonar S2871: never the default sort)
+  return rows.sort((a, b) => byCodeUnit(a.date, b.date));
 }
 
 /**
@@ -189,7 +190,7 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
   // every settling payment's posting must be resolvable before a bank line can be called unmatched
   const bankComplete = input.complete.allocations && input.complete.bankLines && transactionIds.length === paymentIds.length;
   const bank: ReceiptChain['bank'] = matched.length
-    ? { status: 'matched', lineIds: matched.map(line => line.id).sort(), transactionIds }
+    ? { status: 'matched', lineIds: matched.map(line => line.id).sort(byCodeUnit), transactionIds }
     : bankComplete ? { status: 'unmatched', lineIds: [], transactionIds } : { status: 'not-checked', lineIds: [], transactionIds };
   return {
     billId: bill.id,
