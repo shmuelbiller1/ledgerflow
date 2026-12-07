@@ -63,6 +63,20 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
     assert.ok(names(assistantToolsFor(owners, 'Reverse the accrual journal')).includes('propose_journal_reverse'));
   });
 
+  test('an explicit multi-action request offers one bounded batch tool, never to a viewer', async () => {
+    const { proposeBatchInput } = await import('../server/services/assistantBatchTool');
+    const { MAX_BATCH_STEPS } = await import('../server/commands/sandboxReview');
+    assert.ok(names(assistantToolsFor(owners, 'Match all 12 bank lines')).includes('propose_batch'));
+    assert.ok(names(assistantToolsFor(owners, 'Create two customers')).includes('propose_batch'));
+    assert.ok(!names(assistantToolsFor([], 'Create two customers')).includes('propose_batch'));
+    assert.ok(!names(assistantToolsFor(owners, 'Create a customer')).includes('propose_batch'));
+    const step = { command: 'customer.create', input: { customer: { name: 'Acme' } } };
+    assert.equal(proposeBatchInput.safeParse({ steps: Array.from({ length: MAX_BATCH_STEPS }, () => step) }).success, true);
+    assert.equal(proposeBatchInput.safeParse({ steps: [] }).success, false);
+    assert.equal(proposeBatchInput.safeParse({ steps: Array.from({ length: MAX_BATCH_STEPS + 1 }, () => step) }).success, false);
+    assert.equal(proposeBatchInput.safeParse({ steps: [step], workspaceId: 'other' }).success, false);
+  });
+
   test('find_command ranks by matched words: a long model search still finds the command', () => {
     // real searches from the 23 Nov model run that found nothing when every word had to match
     const hits = (words: string) => findAssistantCommands(owners, words, 8).map(hit => hit.command);
@@ -704,6 +718,93 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.doesNotMatch(offered, /propose_payroll_|propose_employee_/);
     const third = (modelRequests[2].contents as Array<{ parts: Array<{ functionResponse?: { response: unknown } }> }>).at(-1)!.parts;
     assert.match(JSON.stringify(third), /This tool was not offered/);
+    const review = await a.call('GET', `/${a.sandboxId}`);
+    assert.deepEqual(review.json.steps, []);
+  });
+
+  test('FLO-12 model batch drafts two distinct steps without writing live records', async t => {
+    const a = await setup(t);
+    modelRequests.length = 0;
+    modelReplies = [
+      { functionCalls: [{ name: 'propose_batch', args: { steps: [
+        { command: 'customer.create', input: { customer: { name: 'Batch Alpha', status: 'active' } } },
+        { command: 'customer.create', input: { customer: { name: 'Batch Beta', status: 'active' } } },
+      ] } }] },
+      { text: 'I drafted two customers for your review.' },
+    ];
+    const result = await a.turn('Create two customers named Batch Alpha and Batch Beta.');
+    assert.equal(result.status, 200, JSON.stringify(result.json));
+    const offered = JSON.stringify((modelRequests[0].config as { tools: unknown }).tools);
+    assert.match(offered, /propose_batch/);
+    const review = await a.call('GET', `/${a.sandboxId}`);
+    const steps = review.json.steps as Array<{ id: string; command: string; state: string }>;
+    assert.deepEqual(steps.map(s => [s.command, s.state]), [['customer.create', 'pending'], ['customer.create', 'pending']]);
+    assert.notEqual(steps[0].id, steps[1].id);
+    const liveCount = (await live.collection('customers').where('workspaceId', '==', a.workspaceId).count().get()).data().count;
+    assert.equal(liveCount, 1, 'only the seeded customer is live');
+    const response = JSON.stringify((modelRequests[1].contents as Array<{ parts: unknown[] }>).at(-1)!.parts);
+    assert.match(response, /drafted/);
+    assert.doesNotMatch(response, /Batch Alpha|Batch Beta/, 'the provider receives no stored inputs or previews');
+  });
+
+  test('FLO-12 model batch rejects forbidden and invalid commands without a partial draft', async t => {
+    const a = await setup(t);
+    for (const bad of [
+      { command: 'workspace.addmember', input: {} },
+      { command: 'payroll.run', input: {} },
+      { command: 'customer.create', input: { customer: {} } },
+    ]) {
+      modelRequests.length = 0;
+      modelReplies = [
+        { functionCalls: [{ name: 'propose_batch', args: { steps: [
+          { command: 'customer.create', input: { customer: { name: 'Must not survive', status: 'active' } } }, bad,
+        ] } }] },
+        { text: 'The batch could not be drafted.' },
+      ];
+      const result = await a.turn('Create two customers.');
+      assert.equal(result.status, 200, JSON.stringify(result.json));
+      const review = await a.call('GET', `/${a.sandboxId}`);
+      assert.deepEqual(review.json.steps, [], bad.command);
+      const response = JSON.stringify((modelRequests[1].contents as Array<{ parts: unknown[] }>).at(-1)!.parts);
+      assert.match(response, /not available|could not be confirmed/);
+      assert.doesNotMatch(response, /Must not survive/);
+    }
+  });
+
+  test('FLO-12 batch turns cannot use another workspace or a viewer on the draft sandbox', async t => {
+    const a = await setup(t);
+    const b = await setup(t);
+    const viewer = `${a.workspaceId}-viewer`;
+    await live.doc(`workspaces/${a.workspaceId}`).update({ members: [a.owner, viewer], roles: { [viewer]: 'viewer' } });
+    const attempt = (workspaceId: string, uid: string) => fetch(`${base}/api/v1/workspaces/${workspaceId}/sandboxes/${a.sandboxId}/assistant/turn`, {
+      method: 'POST', headers: { 'x-test-uid': uid, 'content-type': 'application/json' }, body: JSON.stringify({ question: 'Create two customers.' }),
+    });
+    const modelBefore = modelCalls.length;
+    const wrongWorkspace = await attempt(b.workspaceId, b.owner);
+    const lowRole = await attempt(a.workspaceId, viewer);
+    assert.ok([403, 404].includes(wrongWorkspace.status), `other books: ${wrongWorkspace.status}`);
+    assert.ok([403, 404].includes(lowRole.status), `viewer: ${lowRole.status}`);
+    assert.equal(modelCalls.length, modelBefore, 'a refused caller never reaches the model');
+    assert.deepEqual((await a.call('GET', `/${a.sandboxId}`)).json.steps, []);
+    assert.deepEqual((await b.call('GET', `/${b.sandboxId}`)).json.steps, []);
+    for (const workspaceId of [a.workspaceId, b.workspaceId]) {
+      const count = (await live.collection('customers').where('workspaceId', '==', workspaceId).count().get()).data().count;
+      assert.equal(count, 1, 'each workspace still has only its own original customer');
+    }
+  });
+
+  test('FLO-12 read-only model cannot invoke a batch', async t => {
+    const a = await setup(t);
+    modelRequests.length = 0;
+    modelReplies = [
+      { functionCalls: [{ name: 'propose_batch', args: { steps: [{ command: 'customer.create', input: { customer: { name: 'Not permitted' } } }] } }] },
+      { text: 'A writer must make the draft.' },
+    ];
+    const result = await a.call('POST', '/assistant/turn', { question: 'Create two customers.' });
+    assert.equal(result.status, 200, JSON.stringify(result.json));
+    assert.doesNotMatch(JSON.stringify((modelRequests[0].config as { tools: unknown }).tools), /propose_batch/);
+    const response = JSON.stringify((modelRequests[1].contents as Array<{ parts: unknown[] }>).at(-1)!.parts);
+    assert.match(response, /not offered/);
     const review = await a.call('GET', `/${a.sandboxId}`);
     assert.deepEqual(review.json.steps, []);
   });
