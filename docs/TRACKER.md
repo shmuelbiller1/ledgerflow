@@ -39,8 +39,9 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [ ] **B-6 (#1207)** — define receipt → bill → payment → bank-line linkage (partial payments, several lines).
 - [ ] **G-17 (#1207)** — vendor portal bill PDF upload: scoped public upload to an inbox (token, size limits,
   file checks), accepted or rejected there; never posts directly. Security review first.
-- [ ] **E2E flake** — `e2e/smoke.spec.ts` receipt ingestion: the document card re-renders while clicked (main run 47850077799 failed, passed on re-run). Wait for a stable card.
-- [ ] **Payment routes 403 by message text** — `paymentRoutes.ts` maps errors to 403 by matching words in the message (4 places); use the error code in one helper.
+- [x] **E2E flake** ✅ #1224 — the Vault kept no stable card while an upload was saved (11/30 local failures → 30/30 pass).
+- [ ] **Payment routes 403 by message text** — `paymentRoutes.ts` maps errors to 403 by matching words in the message (4 places); use the error code in one helper. Part of #1228 (phase 2 dedup: publicInvoiceRoutes, developerApiRoutes, paymentRoutes, integrations), one route file per PR.
+- [ ] **factSources: the last self-committing command** — `savedlist.facts` commits in its service, then writes idempotency/audit in a second transaction (crash gap). Join the command's transaction (as FLO-15 did for saved lists) and drop `selfCommitting`.
 - [ ] **H-11/H-12 (#1222)** — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
 - [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
 
