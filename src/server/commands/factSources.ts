@@ -1,7 +1,7 @@
 /**
  * C-56 (PLAN §10): `savedlist.facts`, the facts of the books and of label values, replaced whole by owners and
  * accountants. The same shape as the other saved lists (savedLists.ts): the service checks the list, re-checks
- * the role inside its own transaction and writes the only audit line; nothing to undo (the previous facts are in
+ * the role inside the command's transaction and writes the only audit line; nothing to undo (the previous facts are in
  * that line). Who verified a fact and when are stamped by the service, never taken from the request.
  */
 import { z } from 'zod';
@@ -17,10 +17,9 @@ export const factSourcesSaveCommand: CommandDefinition<typeof body, { facts: unk
   name: 'savedlist.facts',
   input: body,
   roles: ['owner', 'accountant'],
-  // the service runs its own transaction: no outer one held while it waits for a second connection (PR-023)
-  selfCommitting: true,
-  async handler(ctx, _tx, input) {
-    return setFactSources(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, facts: (input as Record<string, unknown>).facts });
+  // the service writes in the command's transaction: the facts, their audit line and the retry record commit together
+  async handler(ctx, tx, input) {
+    return setFactSources(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, facts: (input as Record<string, unknown>).facts }, tx);
   },
   async preview(_ctx, input) {
     const facts = (input as Record<string, unknown>).facts;

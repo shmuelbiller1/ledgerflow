@@ -3,7 +3,8 @@
  * accountants through `savedlist.facts`. The check and the stamping are src/lib/rules/factSourcesSave.ts: who
  * verified a fact and when come from the server (the caller, the workspace's day), never from the request.
  */
-import type { Firestore } from '../db/firestore';
+import { inTransaction } from '../db/inTransaction';
+import type { Firestore, Transaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { workspaceToday } from '../../lib/approvalDelegation';
 import type { FactSources } from '../../lib/rules/facts';
@@ -17,10 +18,12 @@ export class FactSourceError extends Error {
   }
 }
 
-export async function setFactSources(db: Firestore, input: { workspaceId: string; uid: string; email?: string; facts: unknown; now?: string }) {
+export async function setFactSources(db: Firestore, input: { workspaceId: string; uid: string; email?: string; facts: unknown; now?: string }, tx?: Transaction) {
   const problem = factSourcesProblem(input.facts);
   if (problem) throw new FactSourceError(400, problem);
-  return db.runTransaction(async t => {
+  // inside the `savedlist.facts` command the write joins its transaction, so the facts, their audit line and the
+  // command's retry record commit together
+  return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new FactSourceError(404, 'Workspace not found');
