@@ -91,7 +91,23 @@ interface ParsedTx {
   }>;
 }
 
-export default function StatementImporter({ 
+/** Never keep a staged statement when the person or books change. */
+export default function StatementImporter(props: StatementImporterProps) {
+  const uid = useAuthStore(s => s.user?.uid);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const scopeVersion = useRef(0);
+  const [version, setVersion] = useState(0);
+  useEffect(() => useAuthStore.subscribe((next, previous) => {
+    if (next.user?.uid !== previous.user?.uid || next.currentWorkspaceId !== previous.currentWorkspaceId) {
+      scopeVersion.current += 1;
+      setVersion(scopeVersion.current);
+    }
+  }), []);
+  return <StatementImporterContent key={JSON.stringify([uid, workspaceId, version])} scopeVersion={scopeVersion} {...props} />;
+}
+
+function StatementImporterContent({
+  scopeVersion,
   isOpen, 
   onClose, 
   onImport, 
@@ -99,10 +115,18 @@ export default function StatementImporter({
   businessContext,
   accounts,
   patternCache
-}: StatementImporterProps) {
+}: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const formId = useId();
   const user = useAuthStore(s => s.user);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const captureSession = () => {
+    const { currentWorkspaceId, user: activeUser } = useAuthStore.getState();
+    const versionAtStart = scopeVersion.current;
+    return () => mounted.current && scopeVersion.current === versionAtStart && useAuthStore.getState().currentWorkspaceId === currentWorkspaceId
+      && useAuthStore.getState().user?.uid === activeUser?.uid;
+  };
   const [rawText, setRawText] = useState('');
   const [isParsing, setIsParsing] = useState(false);
   const [parsedTxs, setParsedTxs] = useState<ParsedTx[]>([]);
@@ -133,6 +157,7 @@ export default function StatementImporter({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const sameSession = captureSession();
     setIsParsing(true);
     setFileError('');
     const loader = toast.loading(`Reading ${file.name}…`);
@@ -146,10 +171,8 @@ export default function StatementImporter({
       const fileName = file.name.toLowerCase();
       
       if (fileName.endsWith('.qif') || fileName.endsWith('.bai') || fileName.endsWith('.bai2') || fileName.endsWith('.ofx') || fileName.endsWith('.qfx') || fileName.endsWith('.xml') || fileName.endsWith('.camt053')) {
-        const workspaceId = useAuthStore.getState().currentWorkspaceId;
-        const userId = useAuthStore.getState().user?.uid;
         const content = await file.text();
-        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid) throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
+        if (!sameSession()) return;
         assertReadableText(content, file.name);
         const isOfx = fileName.endsWith('.ofx') || fileName.endsWith('.qfx');
         const isCamt = fileName.endsWith('.xml') || fileName.endsWith('.camt053');
@@ -164,12 +187,9 @@ export default function StatementImporter({
         toast.success(`Loaded ${bankLines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (israeliBankCsv && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-26/E-43: the date order is chosen, never inferred; the parser reads columns by header name.
-        const workspaceId = useAuthStore.getState().currentWorkspaceId;
-        const userId = useAuthStore.getState().user?.uid;
         if (!israeliDateOrder) throw new Error('Choose the statement date order before uploading an Israeli bank file.');
         const content = await file.text();
-        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid)
-          throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
+        if (!sameSession()) return;
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
@@ -180,11 +200,8 @@ export default function StatementImporter({
         toast.success(`Loaded ${read.lines.length} bank entries from ${file.name} (columns: ${used}). Review before importing.`, { id: loader });
       } else if (usBankCsvFormat && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-27: deliberate bank selection; particularly important for Wells Fargo's headerless export.
-        const workspaceId = useAuthStore.getState().currentWorkspaceId;
-        const userId = useAuthStore.getState().user?.uid;
         const content = await file.text();
-        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid)
-          throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
+        if (!sameSession()) return;
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
@@ -194,6 +211,7 @@ export default function StatementImporter({
         toast.success(`Loaded ${bankLines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (fileType.startsWith('image/')) {
         const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
+        if (!sameSession()) return;
         if (result) {
           results = [{
             date: result.date || getLocalDateISO(),
@@ -210,10 +228,8 @@ export default function StatementImporter({
           toast.error('Could not read any rows from this file.', { id: loader });
         }
       } else if (fileName.endsWith('.csv') || fileName.endsWith('.txt') || fileType.includes('csv') || fileType.includes('text')) {
-        const workspaceId = useAuthStore.getState().currentWorkspaceId;
-        const userId = useAuthStore.getState().user?.uid;
         const fileContent = await file.text();
-        if (workspaceId !== useAuthStore.getState().currentWorkspaceId || userId !== useAuthStore.getState().user?.uid) throw new Error('Workspace or user changed. Upload the statement again in the current workspace.');
+        if (!sameSession()) return;
         assertReadableText(fileContent, file.name);
         const { rows, lines } = parseCsvText(fileContent);
         setMappingError('');
@@ -256,6 +272,7 @@ export default function StatementImporter({
         }
       } else {
         results = await aiService.parseStatement(file, businessContext, undefined, patternCache, labels) as unknown as StatementResult[];
+        if (!sameSession()) return;
         if (results && results.length > 0) {
           processResults(results as unknown as StatementResult[], reportedFile);
           toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
@@ -264,12 +281,14 @@ export default function StatementImporter({
         }
       }
     } catch (error) {
+      if (!sameSession()) return;
       const message = error instanceof Error ? error.message : 'Parsing failure';
       setFileError(message);
       toast.error(message, { id: loader });
       console.error(error);
     } finally {
-      setIsParsing(false);
+      if (sameSession()) setIsParsing(false);
+      else toast.dismiss(loader);
       e.target.value = '';
     }
   };
@@ -318,8 +337,7 @@ export default function StatementImporter({
   const handleParse = async () => {
     if (!rawText.trim()) return;
     // stale-async: as the file paths above, an answer for other books is not staged here
-    const parseFor = useAuthStore.getState().currentWorkspaceId;
-    const sameBooks = () => useAuthStore.getState().currentWorkspaceId === parseFor;
+    const sameBooks = captureSession();
     setIsParsing(true);
     try {
       const labels = accounts.map(a => a.name);
@@ -338,7 +356,7 @@ export default function StatementImporter({
         description: `${error instanceof Error && error.message ? error.message : 'The reader did not answer'}. Nothing was imported; try again, or upload the bank's CSV, OFX or QIF file instead.`,
       });
     } finally {
-      setIsParsing(false);
+      if (sameBooks()) setIsParsing(false);
     }
   };
 
@@ -426,13 +444,16 @@ export default function StatementImporter({
   const handleImport = async () => {
     if (importing) return;
     const toImport = parsedTxs.filter(t => t.selected);
+    const sameSession = captureSession();
     setImporting(true);
     let stored: void | boolean;
     try {
       stored = await onImport(toImport);
     } finally {
-      setImporting(false);
+      if (sameSession()) setImporting(false);
     }
+    // A late completion belongs to the old screen, not a new person's open importer.
+    if (!sameSession()) return;
     // #110: close and clear only when the import was stored
     if (stored === false) return;
     onClose();
