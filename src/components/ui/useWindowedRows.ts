@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { WINDOW_THRESHOLD, windowRange, type WindowRange } from '../../lib/windowRange';
+
+/**
+ * D-61: draw only the rows of a long `RowTable` near the visible part of the screen.
+ *
+ * - Off until the list has more than WINDOW_THRESHOLD rows (the first R-5 page draws as it always has).
+ * - Off while printing: the whole list prints (committed at once on `beforeprint`, as usePagedRows does).
+ * - Off where there is no layout (a row measures 0 px: a hidden panel, or a test DOM without layout),
+ *   so every row is drawn there exactly as before.
+ * - Works whether the page scrolls or a parent does (the nearest scrolling ancestor).
+ */
+const DEFAULT_ROW_HEIGHT = 36;
+const FIRST_WINDOW = 60;
+
+function scrollParent(node: HTMLElement): HTMLElement | null {
+  for (let el = node.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
+  }
+  return null;
+}
+
+export interface WindowedRows {
+  /** Attach to the `<tbody>`. */
+  bodyRef: React.RefObject<HTMLTableSectionElement | null>;
+  /** Attach to the top spacer row (always rendered while windowing). */
+  topRef: React.RefObject<HTMLTableRowElement | null>;
+  windowing: boolean;
+  range: WindowRange;
+  rowHeight: number;
+}
+
+export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
+  const bodyRef = useRef<HTMLTableSectionElement | null>(null);
+  const topRef = useRef<HTMLTableRowElement | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [noLayout, setNoLayout] = useState(false);
+  const [rowHeight, setRowHeight] = useState(DEFAULT_ROW_HEIGHT);
+  const [range, setRange] = useState<WindowRange>({ start: 0, end: Math.min(count, FIRST_WINDOW) });
+  const windowing = enabled && !printing && !noLayout && count > WINDOW_THRESHOLD;
+
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return;
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, [enabled]);
+
+  const update = useCallback(() => {
+    const body = bodyRef.current;
+    const top = topRef.current;
+    if (!body || !top) return;
+    const drawn = body.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-window-row]');
+    const bottom = body.querySelector<HTMLTableRowElement>(':scope > tr[data-window-spacer="below"]');
+    let height = rowHeight;
+    if (drawn.length > 0) {
+      const firstTop = drawn[0].getBoundingClientRect().top;
+      const endTop = bottom ? bottom.getBoundingClientRect().top : drawn[drawn.length - 1].getBoundingClientRect().bottom;
+      const measured = (endTop - firstTop) / drawn.length;
+      if (!(measured > 0)) { setNoLayout(true); return; }
+      // a 5% tolerance: windows with a few wrapped rows average slightly differently, and must not flip-flop
+      if (Math.abs(measured - rowHeight) > rowHeight * 0.05) { height = measured; setRowHeight(measured); }
+    }
+    const scroller = scrollParent(body);
+    const view = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const next = windowRange({ count, rowsTop: top.getBoundingClientRect().top, viewTop: view.top, viewBottom: view.bottom, rowHeight: height });
+    setRange(prev => (prev.start === next.start && prev.end === next.end ? prev : next));
+  }, [count, rowHeight]);
+
+  // measured before paint, so a layout-less DOM never shows a cut list and a real one never jumps
+  useLayoutEffect(() => { if (windowing) update(); }, [windowing, update, range]);
+
+  useEffect(() => {
+    if (!windowing) return;
+    const body = bodyRef.current;
+    if (!body) return;
+    const target: HTMLElement | Window = scrollParent(body) ?? window;
+    let frame = 0;
+    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    target.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { cancelAnimationFrame(frame); target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+  }, [windowing, update]);
+
+  return { bodyRef, topRef, windowing, range: windowing ? { start: Math.min(range.start, count), end: Math.min(range.end, count) } : { start: 0, end: count }, rowHeight };
+}
