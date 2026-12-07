@@ -33,7 +33,7 @@ export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
       : reportText('r.cap.summary.calc', 'Check these figures with an accountant before filing with a tax authority.');
 
   return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs space-y-1.5">
+    <div data-testid="tax-capability-notice" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <ShieldAlert aria-hidden="true" size={14} className="text-amber-500 shrink-0" />
         <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-bold text-[var(--text)]">

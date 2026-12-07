@@ -320,6 +320,7 @@ describe(
 
       const createdTask = await ctx.call('POST', `/api/v1/workspaces/${ctx.wsA}/tasks`, ctx.tokens.bookkeeperA, {
         title: 'Reconcile July statement',
+        assignee: ctx.uids.ownerA,
       });
       assert.equal(createdTask.status, 200);
 
@@ -337,11 +338,11 @@ describe(
         200,
       );
       assert.equal(
-        (await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/branding`, ctx.tokens.accountantA, { branding: { accentColor: '#0f766e' } })).status,
+        (await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/branding`, ctx.tokens.accountantA, { branding: { color: '#0f766e' } })).status,
         200,
       );
       assert.equal(
-        (await ctx.call('POST', `/api/v1/workspaces/${ctx.wsA}/branding/preview`, ctx.tokens.accountantA, { branding: { accentColor: '#0f766e' } })).status,
+        (await ctx.call('POST', `/api/v1/workspaces/${ctx.wsA}/branding/preview`, ctx.tokens.accountantA, { branding: { color: '#0f766e' } })).status,
         200,
       );
       assert.equal((await ctx.call('GET', `/api/v1/workspaces/${ctx.wsA}/incoming-events`, ctx.tokens.accountantA)).status, 200);

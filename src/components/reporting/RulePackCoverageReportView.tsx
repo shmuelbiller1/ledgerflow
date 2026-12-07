@@ -6,6 +6,7 @@ import {
 import { IL_VAT_SPECIAL_AREAS, ilVatAreaKeyFor, ilVatAreaNames } from '../../lib/tax/ilVat';
 import { formatDate, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportSchedule from './ReportSchedule';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { useReportText, fill } from './useReportText';
@@ -72,7 +73,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
         </select>
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
-        onClick={() => downloadCsv(`rule-coverage-${asOf || 'all-dates'}`, RULE_COVERAGE_CSV_HEADERS, ruleCoverageCsvRows(shown))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => downloadCsv(`rule-coverage-${asOf || 'all-dates'}`, [...RULE_COVERAGE_CSV_HEADERS, 'Capability'], ruleCoverageCsvRows(shown).map(row => [...row, taxCapabilityCsvValue('rule-pack-coverage')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <p className="text-sm" data-print-hide>

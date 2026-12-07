@@ -6,6 +6,7 @@ import { factSources } from '../../lib/rules/fromTaxProfiles';
 import { getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 
@@ -63,7 +64,7 @@ export default function EntityFilingsCalendarView() {
     // add blocked/undecided as extra rows
     for (const b of blocked) rows.push([b.entity, b.form, '', '', '', 'blocked', b.unverified, 'blocked']);
     for (const u of undecided) rows.push([u.entity, u.form, '', '', '', 'undecided', u.conflicting, 'undecided']);
-    downloadCsv(`entity-filings-${year}`, [...CSV_HEADERS], rows);
+    downloadCsv(`entity-filings-${year}`, [...CSV_HEADERS, 'Capability'], rows.map(row => [...row, taxCapabilityCsvValue('entity-filings')]));
   };
 
   return <section aria-label={reportText('r.entity-filings-calendar', 'Entity filings calendar')} className="p-4 space-y-4 min-w-0">

@@ -1,0 +1,45 @@
+{
+  "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, a real ISO date, and the same number of items in English and Hebrew, with one Help topic per item in tags (src/lib/changelogTags.ts). Help → What's new lists these releases too (src/lib/changelogEntries.ts), so there is one history: add new releases here, not there. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
+  "releases": [
+    {
+      "id": "2026-12-06-bill-approvals-charts",
+      "date": "2026-12-06",
+      "tags": ["Controls", "Controls", "Reports"],
+      "en": {
+        "title": "Approve bills where you see them, and new charts",
+        "items": [
+          "A bill over the approval limit now has Approve and Reject buttons on its page for owners, accountants and anyone approving in their place. A rejection needs a short reason.",
+          "Purchases lists the bills waiting for your approval, oldest first, and marks held bills with “Waiting for approval”. You can show only those bills.",
+          "Cash runway, profit by label and tax charts show the figures behind the reports at a glance, in English and Hebrew."
+        ]
+      },
+      "he": {
+        "title": "אישור חשבוניות ספק במקום שבו רואים אותן, וגרפים חדשים",
+        "items": [
+          "לחשבונית ספק מעל סכום האישור יש עכשיו כפתורי אישור ודחייה בעמוד שלה, לבעלי העסק, לרואי החשבון ולמי שמאשר במקומם. דחייה דורשת סיבה קצרה.",
+          "מסך הרכש מציג את החשבוניות שממתינות לאישורך, מהישנה לחדשה, ומסמן חשבוניות מוחזקות ב„ממתינה לאישור”. אפשר להציג רק אותן.",
+          "גרפים של זמן המזומנים שנותר, רווח לפי תווית ומסים מציגים במבט אחד את המספרים שמאחורי הדוחות, בעברית ובאנגלית."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-02-readable-text-safer-forms",
+      "date": "2026-12-02",
+      "tags": ["Accessibility", "Controls"],
+      "en": {
+        "title": "Easier-to-read text and safer forms",
+        "items": [
+          "All text follows the Text size setting, and nothing is smaller than 12 pixels.",
+          "Invoices, bills and journal entries warn you before you leave with unsaved changes."
+        ]
+      },
+      "he": {
+        "title": "טקסט קריא יותר וטפסים בטוחים יותר",
+        "items": [
+          "כל הטקסט עוקב אחרי הגדרת גודל הטקסט, ושום דבר אינו קטן מ־12 פיקסלים.",
+          "חשבוניות, חשבוניות ספק ופקודות יומן מזהירות לפני שיוצאים עם שינויים שלא נשמרו."
+        ]
+      }
+    }
+  ]
+}

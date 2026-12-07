@@ -34,6 +34,8 @@ import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/Pa
 import VendorRecordPage from './VendorRecordPage';
 import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
+import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
+import BillApprovalsInbox from './BillApprovalsInbox';
 import { billMayBeVoided } from './billVoidEligibility';
 import ReceivePaymentModal from '../sales/ReceivePaymentModal';
 import { toast } from 'sonner';
@@ -108,14 +110,28 @@ export default function Purchases() {
   const [paymentDocumentId, setPaymentDocumentId] = useState<string | null>(null);
   const [paymentContactId, setPaymentContactId] = useState<string | null>(null);
 
+  // P-3: bills held for approval (pending and over the limit), with a filter to see only those
+  const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
+  const isHeld = useCallback((b: Bill) => billHeldForApproval(b, homeCurrency, approvalSettings), [homeCurrency, approvalSettings]);
+  const heldCount = useMemo(() => bills.filter(isHeld).length, [bills, isHeld]);
+  const [heldOnly, setHeldOnly] = useState(false);
+  // P-2: the approvals inbox, for whoever may decide a held bill (owners, accountants, an active delegate)
+  const inboxRows = useMemo(() => billApprovalInbox(bills, homeCurrency, approvalSettings), [bills, homeCurrency, approvalSettings]);
+  const inboxActor = useAuthStore(s => s.user);
+  const inboxGuest = useAuthStore(s => s.isGuest && !s.user);
+  const inboxWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  // nobody signed in (the guest sample) sees the inbox only when something is waiting: an empty state is for approvers
+  const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, new Date().toISOString(), inboxGuest)
+    && (inboxRows.length > 0 || Boolean(inboxActor?.uid));
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
+      if (heldOnly && !isHeld(b)) return false;
       const vendorName = b.vendorName || '';
       const billNumber = b.number || '';
       const matchText = `${vendorName} ${billNumber}`.toLowerCase();
       return matchText.includes(searchTerm.toLowerCase());
     });
-  }, [bills, searchTerm]);
+  }, [bills, searchTerm, heldOnly, isHeld]);
 
   const [billLimit, setBillLimit] = useState(100);
   /**
@@ -283,7 +299,8 @@ export default function Purchases() {
     onPay: openBillPayment,
     onVoid: handleVoidBill,
     onDelete: handleDeleteBill,
-  }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill]);
+    isHeld,
+  }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill, isHeld]);
 
   const vendorColumns = useMemo<ColumnDef<Vendor, unknown>[]>(() => {
     const base: ColumnDef<Vendor, unknown>[] = [
@@ -540,6 +557,9 @@ export default function Purchases() {
 
       {activeSubTab === 'bills' && (
         <>
+          {showInbox && <BillApprovalsInbox rows={inboxRows} purchasesText={purchasesText}
+            actorUid={inboxActor?.uid || ''} actorEmail={inboxActor?.email || ''}
+            onOpen={id => openRecord({ type: 'bill', id })} />}
           <ExpectedBills bills={bills} vendors={vendors} schedules={schedules} canEdit={canEditContacts} onRecord={recordExpected} onDismiss={stopExpecting} />
           <ExpenseClaims bills={bills} vendors={vendors} accounts={accounts} userRole={currentRole} uid={currentUser?.uid || ''} currency={homeCurrency}
             onSubmit={submitClaim} onDecide={decideClaim} />
@@ -581,6 +601,14 @@ export default function Purchases() {
               />
             ) : undefined}
             exportConfig={billExport}
+            toolbarExtra={heldCount > 0 || heldOnly ? (
+              <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(on => !on)}
+                className={`min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold ${heldOnly
+                  ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100'
+                  : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                {purchasesText('filter.waitingApproval', 'Waiting for approval only')} ({heldCount})
+              </button>
+            ) : undefined}
             mobileLayout="table"
             getRowProps={b => ({
               id: recordElementId('bill', b.id),
@@ -612,7 +640,7 @@ export default function Purchases() {
                 title={purchasesText('empty.noBillMatch', 'No bills match your search')}
                 description={purchasesText('empty.noBillMatchHint', 'Try another vendor, number, or clear the search.')}
                 actionLabel={purchasesText('action.clearSearch', 'Clear search')}
-                onAction={() => setSearchTerm('')}
+                onAction={() => { setSearchTerm(''); setHeldOnly(false); }}
               />
             )}
           />

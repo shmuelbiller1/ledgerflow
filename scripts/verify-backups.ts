@@ -214,7 +214,9 @@ export async function fetchSupabaseBackups(
   if (!accessToken.trim()) {
     throw new Error('SUPABASE_ACCESS_TOKEN is required.');
   }
-  const base = apiBaseUrl.replace(/\/+$/, '');
+  let end = apiBaseUrl.length;
+  while (end > 0 && apiBaseUrl[end - 1] === '/') end--;
+  const base = apiBaseUrl.slice(0, end);
   const response = await fetchImpl(`${base}/v1/projects/${encodeURIComponent(projectRef)}/database/backups`, {
     method: 'GET',
     headers: {

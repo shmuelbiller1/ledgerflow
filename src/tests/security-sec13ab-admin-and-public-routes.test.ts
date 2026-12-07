@@ -643,11 +643,15 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     })).status, 200);
     assert.equal((await request(base, 'POST', '/api/v1/admin/integrity/orphan-scan', tokAdmin, { workspaceId: wsA })).status, 200);
 
-    // Cron secret succeeds on system job routes
+    // Cron secret succeeds on system job routes (including CSRF custom header required on state-mutating POSTs)
     for (const sysPath of ['/api/v1/system/recurring/process', '/api/v1/system/telemetry/errors/digest']) {
       const cronRes = await fetch(`${base}${sysPath}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': cronSecret },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Cron-Secret': cronSecret,
+          'X-LedgerFlow-Request': '1',
+        },
         body: '{}',
       });
       assert.equal(cronRes.status, 200, `valid cron secret on ${sysPath} must succeed`);

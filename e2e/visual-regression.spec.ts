@@ -217,6 +217,10 @@ test.describe('H-1 Hebrew screen baselines', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'he');
       await expect(main).toHaveCSS('direction', 'rtl');
       await expect(main.locator('[data-screen-data-notice]')).toHaveCount(0);
+      // The C-55 capability badge is dynamic chrome (its content is unit-tested in
+      // c55-tax-capability-coverage.test.ts); hiding it keeps the tax-screen baselines
+      // about the screen's own layout rather than a banner that can change with profiles.
+      await page.addStyleTag({ content: '[data-testid="tax-capability-notice"]{display:none !important}' });
       if (screen.id === 'pnl') {
         await expect(main.getByLabel('תאריך תחילת תקופת הדוח')).toHaveValue(hebrewSample.from);
         await expect(main.getByText(hebrewSample.expenseName, { exact: true }).first()).toBeVisible();

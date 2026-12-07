@@ -384,9 +384,9 @@ export default function InboxView() {
 
         {/* MEDIUM CONFIDENCE */}
         {mediumConfidence.length > 0 && (
-          <div className="bg-[var(--surface)] rounded-2xl border-2 border-[#0047AB] p-6 shadow-sm relative overflow-hidden">
+          <div className="bg-[var(--surface)] rounded-2xl border-2 border-[#0047AB] p-4 sm:p-6 shadow-sm relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-[#0047AB] text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Review</div>
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pt-5 sm:pt-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
                   <AlertCircle className="text-[#0047AB]" size={20} />
@@ -418,7 +418,7 @@ export default function InboxView() {
                     else if (key === 'l') { e.preventDefault(); labelRefs.current[t.id]?.focus(); }
                     else if (key === 'r') { e.preventDefault(); toggleAlways(t.id); }
                   }}
-                  className="flex items-center justify-between p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[#0047AB] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
+                  className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[#0047AB] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
                   <div className="flex items-center gap-4">
                     <div className="w-2 h-2 rounded-full bg-[#0047AB]"></div>
                     <div>
@@ -426,8 +426,8 @@ export default function InboxView() {
                       <p className="text-xs text-[var(--muted)]">{formatDate(t.date)}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-6">
-                    <div className="text-right">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-6 min-w-0">
+                    <div className="text-start sm:text-right">
                       <p className="text-xs text-[var(--muted)] mb-0.5">Suggested</p>
                       <p className="text-sm font-medium text-[#0047AB] bg-blue-50 px-2 py-0.5 rounded-md">{t.reason.text}</p>
                     </div>
@@ -436,7 +436,7 @@ export default function InboxView() {
                       ref={el => { accountRefs.current[t.id] = el; }}
                       value={accountOverride[t.id] ?? t.reason.accountId ?? ''}
                       onChange={e => setAccountOverride(prev => ({ ...prev, [t.id]: e.target.value }))}
-                      className="max-w-[150px] text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5">
+                      className="min-h-11 max-w-full sm:max-w-[150px] text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5">
                       {(accountOverride[t.id] && !accountChoiceList.some(c => c.value === accountOverride[t.id])
                         ? [{ value: accountOverride[t.id], label: t.reason.accountName || accountOverride[t.id] }, ...accountChoiceList]
                         : accountChoiceList).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -477,7 +477,7 @@ export default function InboxView() {
                     )}
                     <button type="button" onClick={() => acceptGuess(t)}
                       aria-label={`Accept ${t.description}: ${t.reason.accountName}`}
-                      className="px-2.5 py-1 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[#0047AB]">Accept</button>
+                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[#0047AB]">Accept</button>
                     <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>

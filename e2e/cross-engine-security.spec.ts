@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import https from 'node:https';
+import os from 'node:os';
 import path from 'node:path';
-import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { test, expect } from '@playwright/test';
@@ -9,13 +11,20 @@ import { applySecurityMiddleware } from '../src/server/http/securityMiddleware';
 /**
  * DEF-150: Cross-engine browser security invariants verified across Chromium,
  * Firefox, and WebKit against the production security middleware and production build:
- *   1. Content-Security-Policy & HSTS are emitted and block inline script execution.
- *   2. Session cookies marked HttpOnly are never readable from `document.cookie`,
- *      while still accompanying same-origin requests.
+ *   1. Content-Security-Policy (including `upgrade-insecure-requests`) & HSTS are emitted
+ *      and block inline script execution across all three engines.
+ *   2. Session cookies marked `Secure; HttpOnly` are never readable from `document.cookie`,
+ *      while still accompanying same-origin HTTPS requests.
  *   3. A cross-origin page cannot read the app's Web Storage or frame/inspect the app.
  *   4. Referrer-Policy (`strict-origin-when-cross-origin`) sends only the origin
- *      (never path, query token, or fragment) to another origin.
+ *      (never path, query token, or fragment) to another HTTPS origin.
+ *
+ * Probe servers run over ephemeral local HTTPS (`https://127.0.0.1:<port>`) because
+ * production CSP includes `upgrade-insecure-requests`, which upgrades subresource and
+ * navigational HTTP URLs to HTTPS in WebKit and Firefox.
  */
+
+test.use({ ignoreHTTPSErrors: true });
 
 interface ProbeServers {
   originA: string;
@@ -24,8 +33,41 @@ interface ProbeServers {
   close: () => Promise<void>;
 }
 
+function generateSelfSignedCert(): { key: string; cert: string; cleanup: () => void } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-def150-tls-'));
+  const keyPath = path.join(dir, 'key.pem');
+  const certPath = path.join(dir, 'cert.pem');
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      keyPath,
+      '-out',
+      certPath,
+      '-days',
+      '1',
+      '-subj',
+      '/CN=127.0.0.1',
+      '-addext',
+      'subjectAltName=IP:127.0.0.1,DNS:localhost',
+    ],
+    { stdio: 'ignore' },
+  );
+  return {
+    key: fs.readFileSync(keyPath, 'utf8'),
+    cert: fs.readFileSync(certPath, 'utf8'),
+    cleanup: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
 async function startProbeServers(): Promise<ProbeServers> {
   const lastCrossOriginReferrers: string[] = [];
+  const tls = generateSelfSignedCert();
   const distDir = path.resolve(process.cwd(), 'dist');
   const hasDist = fs.existsSync(path.join(distDir, 'index.html'));
 
@@ -41,15 +83,15 @@ async function startProbeServers(): Promise<ProbeServers> {
       .type('html')
       .send(
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CSP Probe</title>' +
-        '<script>window.__lfServerInlineRan = true;</script>' +
-        '</head><body><h1 id="probe-heading">Production CSP Probe</h1></body></html>',
+          '<script>window.__lfServerInlineRan = true;</script>' +
+          '</head><body><h1 id="probe-heading">Production CSP Probe</h1></body></html>',
       );
   });
 
   appA.get('/probe/set-session-cookie', (_req, res) => {
     res.setHeader('Set-Cookie', [
-      'lf_session_token=sec_http_only_probe_token_9f8e7d; Path=/; HttpOnly; SameSite=Lax',
-      'lf_ui_density=compact; Path=/; SameSite=Lax',
+      'lf_session_token=sec_http_only_probe_token_9f8e7d; Path=/probe; Secure; HttpOnly; SameSite=Lax',
+      'lf_ui_density=compact; Path=/probe; Secure; SameSite=Lax',
     ]);
     res
       .status(200)
@@ -64,13 +106,13 @@ async function startProbeServers(): Promise<ProbeServers> {
 
   appA.get('/workspaces/:wsId/invoices', (req, res) => {
     const target = typeof req.query.target === 'string' ? req.query.target : '';
-    const safeHref = target.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+    const safeHref = target.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
     res
       .status(200)
       .type('html')
       .send(
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Referrer Probe</title></head>` +
-        `<body><a id="cross-origin-link" href="${safeHref}">External receipt</a></body></html>`,
+          `<body><a id="cross-origin-link" href="${safeHref}">External receipt</a></body></html>`,
       );
   });
 
@@ -87,40 +129,42 @@ async function startProbeServers(): Promise<ProbeServers> {
       .type('html')
       .send(
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Origin B</title></head>` +
-        `<body data-referer="${referer.replace(/"/g, '&quot;')}">Origin B</body></html>`,
+          `<body data-referer="${referer.replace(/"/g, '&quot;')}">Origin B</body></html>`,
       );
   });
 
   appB.get('/cross-origin-inspector', (req, res) => {
     const frameSrc = typeof req.query.frame === 'string' ? req.query.frame : 'about:blank';
-    const safeSrc = frameSrc.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+    const safeSrc = frameSrc.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
     res
       .status(200)
       .type('html')
       .send(
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cross-Origin Inspector</title></head>` +
-        `<body><iframe id="target-frame" src="${safeSrc}"></iframe></body></html>`,
+          `<body><iframe id="target-frame" src="${safeSrc}"></iframe></body></html>`,
       );
   });
 
-  const listen = (app: express.Express) =>
-    new Promise<Server>(resolve => {
-      const srv = app.listen(0, '127.0.0.1', () => resolve(srv));
+  const listenHttps = (app: express.Express) =>
+    new Promise<https.Server>((resolve) => {
+      const srv = https.createServer({ key: tls.key, cert: tls.cert }, app);
+      srv.listen(0, '127.0.0.1', () => resolve(srv));
     });
 
-  const [srvA, srvB] = await Promise.all([listen(appA), listen(appB)]);
+  const [srvA, srvB] = await Promise.all([listenHttps(appA), listenHttps(appB)]);
   const portA = (srvA.address() as AddressInfo).port;
   const portB = (srvB.address() as AddressInfo).port;
 
   return {
-    originA: `http://127.0.0.1:${portA}`,
-    originB: `http://127.0.0.1:${portB}`,
+    originA: `https://127.0.0.1:${portA}`,
+    originB: `https://127.0.0.1:${portB}`,
     lastCrossOriginReferrers,
     close: async () => {
       await Promise.all([
-        new Promise<void>(resolve => srvA.close(() => resolve())),
-        new Promise<void>(resolve => srvB.close(() => resolve())),
+        new Promise<void>((resolve) => srvA.close(() => resolve())),
+        new Promise<void>((resolve) => srvB.close(() => resolve())),
       ]);
+      tls.cleanup();
     },
   };
 }
@@ -136,22 +180,35 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
     await probes.close();
   });
 
-  test('production server emits CSP + HSTS and blocks unhashed inline scripts', async ({ page, browser }) => {
+  test('production server emits CSP + HSTS + no-store API headers and blocks unhashed inline scripts', async ({ page, browser, baseURL }) => {
     const engine = browser.browserType().name();
     expect(['chromium', 'firefox', 'webkit']).toContain(engine);
     expect(browser.version().length).toBeGreaterThan(0);
 
-    if (process.env.LF_REQUIRE_PRODUCTION_SECURITY === '1') {
-      const prodNav = await page.goto('/');
-      expect(prodNav).not.toBeNull();
-      const prodHeaders = prodNav!.headers();
+    if (process.env.LF_REQUIRE_PRODUCTION_SECURITY === '1' && baseURL) {
+      // Verify the booted build/server.cjs HTTP response headers directly
+      const [rootRes, apiHealthRes] = await Promise.all([
+        page.request.get(`${baseURL}/`),
+        page.request.get(`${baseURL}/api/health`),
+      ]);
+      expect(rootRes.status()).toBe(200);
+      const prodHeaders = rootRes.headers();
       expect(prodHeaders['content-security-policy']).toContain("default-src 'self'");
       expect(prodHeaders['content-security-policy']).toContain("frame-ancestors 'self'");
       expect(prodHeaders['strict-transport-security']).toBe('max-age=31536000; includeSubDomains; preload');
       expect(prodHeaders['referrer-policy']).toBe('strict-origin-when-cross-origin');
+      expect(prodHeaders['x-frame-options']).toBe('SAMEORIGIN');
+
+      expect(apiHealthRes.status()).toBe(200);
+      expect(apiHealthRes.headers()['cache-control']).toBe('private, no-store');
+
+      // Also load the built production dist/index.html over HTTPS in the real browser engine
+      const httpsProdNav = await page.goto(`${probes.originA}/`);
+      expect(httpsProdNav).not.toBeNull();
+      expect(httpsProdNav!.headers()['content-security-policy']).toContain("default-src 'self'");
 
       const prodBlocked = await page.evaluate(async () => {
-        return new Promise<{ ran: boolean; violatedDirective: string | null }>(resolve => {
+        return new Promise<{ ran: boolean; violatedDirective: string | null }>((resolve) => {
           let settled = false;
           const finish = (violatedDirective: string | null) => {
             if (settled) return;
@@ -161,7 +218,7 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
           };
           document.addEventListener(
             'securitypolicyviolation',
-            e => finish(e.violatedDirective || e.effectiveDirective || 'script-src'),
+            (e) => finish(e.violatedDirective || e.effectiveDirective || 'script-src'),
             { once: true },
           );
           const script = document.createElement('script');
@@ -191,7 +248,7 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
     expect(serverInlineRan).toBe(false);
 
     const dynamicInline = await page.evaluate(async () => {
-      return new Promise<{ ran: boolean; directive: string | null }>(resolve => {
+      return new Promise<{ ran: boolean; directive: string | null }>((resolve) => {
         let done = false;
         const settle = (directive: string | null) => {
           if (done) return;
@@ -201,7 +258,7 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
         };
         document.addEventListener(
           'securitypolicyviolation',
-          e => settle(e.violatedDirective || e.effectiveDirective || 'script-src'),
+          (e) => settle(e.violatedDirective || e.effectiveDirective || 'script-src'),
           { once: true },
         );
         const s = document.createElement('script');
@@ -214,7 +271,7 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
     expect(dynamicInline.directive ?? 'script-src').toMatch(/^script-src/);
   });
 
-  test('HttpOnly session cookie is invisible to document.cookie while sent on same-origin requests', async ({ page }) => {
+  test('Secure HttpOnly session cookie is invisible to document.cookie while sent on same-origin requests', async ({ page }) => {
     await page.goto(`${probes.originA}/probe/set-session-cookie`);
 
     const visibleCookies = await page.evaluate(() => document.cookie);
@@ -229,10 +286,8 @@ test.describe('DEF-150 cross-engine browser security invariants', () => {
     expect(echoed.cookieHeader).toContain('lf_session_token=sec_http_only_probe_token_9f8e7d');
   });
 
-  test('cross-origin page cannot read app Web Storage or inspect framed app DOM', async ({ page, baseURL }) => {
-    const appOrigin = process.env.LF_REQUIRE_PRODUCTION_SECURITY === '1' && baseURL
-      ? baseURL
-      : `${probes.originA}/probe/csp-inline`;
+  test('cross-origin page cannot read app Web Storage or inspect framed app DOM', async ({ page }) => {
+    const appOrigin = `${probes.originA}/probe/csp-inline`;
     await page.goto(appOrigin);
     await page.evaluate(() => {
       localStorage.setItem('lf_ui_sidebar', 'collapsed-origin-a');

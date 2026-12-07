@@ -144,23 +144,28 @@ test('a failed first load still shows Try again, so a saved change is never invi
   const { FloDraftSteps } = await import('../components/intelligence/FloDraftSteps');
   globalThis.fetch = (async () => Response.json({ message: 'down' }, { status: 503 })) as typeof fetch;
   render(<FloDraftSteps base="/b" sandboxId="d" tick={0} />);
-  await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Try again' }), 'a failed initial load offers a retry'));
 });
 
 test('a turn that fails after saving a change still shows the change (Codex #1075)', async () => {
   setComponentWorkspace('owner');
+  let turnFailed = false;
+  const savedDuringTurn = { ...step, id: 'st2', preview: { ...step.preview, title: 'Invoice saved during failed turn' } };
   globalThis.fetch = (async (input, init) => {
     const path = String(input), method = init?.method || 'GET';
     if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
-    if (path.endsWith('/assistant/turn')) return Response.json({ status: 'error', message: 'answer failed' }, { status: 502 });
-    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: [step] });
+    if (path.endsWith('/assistant/turn')) { turnFailed = true; return Response.json({ status: 'error', message: 'answer failed' }, { status: 502 }); }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: turnFailed ? [step, savedDuringTurn] : [step] });
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
   render(<Copilot />);
   await waitFor(() => screen.getByText('New invoice for Acme'));
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Make an invoice' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
-  await waitFor(() => screen.getByText('New invoice for Acme'));
+  await waitFor(() => assert.ok(screen.getByRole('alert'), 'the failed answer is shown'));
+  await waitFor(() => assert.ok(screen.getByText('Invoice saved during failed turn'), 'the draft reloads after failure'));
+  assert.ok(screen.getByText('New invoice for Acme'), 'the prior change is retained');
+  assert.equal(turnFailed, true);
 });
 
 test('FLO-10: an attached receipt is read into the question box for the person to check, and nothing is sent yet', async () => {

@@ -2,7 +2,7 @@
 
 | Pattern | Count |
 |---|---:|
-| swallowing-action | 91 |
+| swallowing-action | 90 |
 | success-after-call | 6 |
 | unchecked-write | 1 |
 | write-in-loop | 5 |
@@ -14,7 +14,7 @@
 - [ ] `silent-catch` src/components/collaboration/TimeTimer.tsx:30 — start
 - [ ] `silent-catch` src/components/collaboration/TimeTimer.tsx:36 — stop
 - [ ] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
-- [ ] `silent-catch` src/components/finance/CreditNotesView.tsx:92 — (anonymous)
+- [ ] `silent-catch` src/components/finance/CreditNotesView.tsx:93 — (anonymous)
 - [ ] `silent-catch` src/components/finance/PettyCashView.tsx:68 — writePreference
 - [ ] `silent-catch` src/components/forensics/Vault.tsx:312 — handleInjectTransaction
 - [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
@@ -26,14 +26,14 @@
 - [ ] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
 - [ ] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
 - [ ] `silent-catch` src/components/platform/useApiHubModel.ts:94 — loadBillingStatus
-- [ ] `silent-catch` src/components/purchases/BillModal.tsx:106 — fetchNextNumber
+- [ ] `silent-catch` src/components/purchases/BillModal.tsx:110 — fetchNextNumber
 - [ ] `silent-catch` src/components/purchases/ExpenseClaims.tsx:29 — saveRates
 - [ ] `silent-catch` src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber
-- [ ] `silent-catch` src/components/sales/InvoiceModal.tsx:149 — fetchNextNumber
+- [ ] `silent-catch` src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber
 - [ ] `silent-catch` src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern
 - [ ] `silent-catch` src/hooks/useCollaborators.ts:79 — updatePresence
-- [ ] `silent-catch` src/hooks/useEntityOperations.ts:122 — syncEntityBalance
-- [ ] `silent-catch` src/hooks/useEntityOperations.ts:139 — recordLearnedPattern
+- [ ] `silent-catch` src/hooks/useEntityOperations.ts:144 — syncEntityBalance
+- [ ] `silent-catch` src/hooks/useEntityOperations.ts:161 — recordLearnedPattern
 - [ ] `silent-catch` src/hooks/useLedgerData.ts:426 — (anonymous)
 - [ ] `silent-catch` src/hooks/useTransactionColumnLayout.ts:18 — persistLayout
 - [ ] `silent-catch` src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility
@@ -55,7 +55,7 @@
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig
-- [ ] `success-after-call` src/components/inventory/Inventory.tsx:217 — recordOpeningStock
+- [ ] `success-after-call` src/components/inventory/Inventory.tsx:218 — recordOpeningStock
 - [ ] `success-after-call` src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth
 - [ ] `success-after-call` src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth
 - [ ] `success-after-call` src/hooks/transactionActions/entryActions.ts:607 — recordAudit
@@ -81,9 +81,9 @@
 - [ ] `swallowing-action` src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger
 - [ ] `swallowing-action` src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate
 - [ ] `swallowing-action` src/components/intelligence/DiagnosticConsole.tsx:52 — handleCommand
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:128 — handleUpdate
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:165 — recordOpeningStock
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:181 — handleAdd
+- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:129 — handleUpdate
+- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:166 — recordOpeningStock
+- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:182 — handleAdd
 - [ ] `swallowing-action` src/components/ledger/AskLoop.tsx:49 — handleResolve
 - [ ] `swallowing-action` src/components/ledger/BankFeedImport.tsx:72 — handleUpload
 - [ ] `swallowing-action` src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap
@@ -101,7 +101,7 @@
 - [ ] `swallowing-action` src/components/planning/BudgetManager.tsx:77 — handleAddBudget
 - [ ] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange
 - [ ] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange
-- [ ] `swallowing-action` src/components/platform/settings/BackupExportSettings.tsx:205 — handleFileSelect
+- [ ] `swallowing-action` src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect
 - [ ] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout
 - [ ] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal
 - [ ] `swallowing-action` src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings
@@ -150,8 +150,7 @@
 - [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:156 — handleCloseMonth
 - [ ] `swallowing-action` src/hooks/useAIActions.ts:20 — handleAnalyzeTrends
 - [ ] `swallowing-action` src/hooks/useCollaborators.ts:69 — updatePresence
-- [ ] `swallowing-action` src/hooks/useEntityOperations.ts:127 — recordLearnedPattern
-- [ ] `swallowing-action` src/hooks/useEntityOperations.ts:417 — deleteEntity
+- [ ] `swallowing-action` src/hooks/useEntityOperations.ts:149 — recordLearnedPattern
 - [ ] `unchecked-write` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
 - [ ] `write-in-loop` src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity
 - [ ] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:501 — addEntity

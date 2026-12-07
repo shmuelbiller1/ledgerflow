@@ -6,6 +6,8 @@ import { VIEW_COMPONENTS } from '../../config/registry';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
+import TaxCapabilityNotice from '../reporting/TaxCapabilityNotice';
+import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 
 interface MainViewSwitcherProps {
   activeTab: string;
@@ -16,6 +18,8 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   // #99: each screen starts fresh when the user switches books, so no list, draft or timer from the
   // previous workspace survives into the next (the key change remounts the screen)
   const workspaceKey = useAuthStore(s => `${s.user?.uid ?? ''}:${s.currentWorkspaceId ?? ''}`);
+  // C-55/C-60: capability badge on tax screens, with the tax-profile facts banner when profiles exist.
+  const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   useCommandDispatcher();
   
   return (
@@ -38,7 +42,14 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
             transition={{ duration: 0.2 }}
             className="flex-1 flex flex-col w-full min-h-full"
           >
-            {Component ? <Component /> : (
+            {Component ? (
+              <>
+                {TAX_CAPABILITY_TABLE[activeTab] && (
+                  <TaxCapabilityNotice screenId={activeTab} profiles={taxProfiles} />
+                )}
+                <Component />
+              </>
+            ) : (
               <div className="flex-1 flex items-center justify-center">
                 <div className="text-center">
                   <div className="text-4xl mb-4">🚧</div>

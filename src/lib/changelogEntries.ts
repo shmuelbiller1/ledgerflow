@@ -1,4 +1,7 @@
-export type ChangelogTag = 'Reports' | 'Banking' | 'Tax preview' | 'Onboarding' | 'Accessibility' | 'Controls';
+import { CHANGELOG_TAGS, type ChangelogTag } from './changelogTags';
+import { WHATS_NEW_RELEASES, type WhatsNewRelease } from './whatsNew';
+
+export { CHANGELOG_TAGS, type ChangelogTag };
 
 export interface ChangelogItem {
   tag: ChangelogTag;
@@ -15,10 +18,11 @@ export interface ChangelogRelease {
 }
 
 /**
- * G-4: Weekly user-facing changelog entries (newest first).
- * Strictly describes shipped capabilities only (DA-05 / docs/CAPABILITIES.md).
+ * G-4: Weekly user-facing changelog entries (newest first), written before the What's new list existed.
+ * Strictly describes shipped capabilities only (DA-05 / docs/CAPABILITIES.md). New releases go in
+ * src/content/whats-new.json, not here: that one list feeds both the Overview card and this history.
  */
-export const CHANGELOG_RELEASES: readonly ChangelogRelease[] = [
+const EARLIER_RELEASES: readonly ChangelogRelease[] = [
   {
     id: '2026-12-02-readable-text-safer-forms-currencies',
     weekLabel: 'Late November – December 2, 2026',
@@ -122,14 +126,31 @@ export const CHANGELOG_RELEASES: readonly ChangelogRelease[] = [
   },
 ];
 
-export const CHANGELOG_TAGS: readonly ChangelogTag[] = [
-  'Reports',
-  'Banking',
-  'Tax preview',
-  'Onboarding',
-  'Accessibility',
-  'Controls',
-];
+const LONG_DATE = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** A What's new release as a Help history entry: the same id, date, text and topics. */
+export function changelogFromWhatsNew(release: WhatsNewRelease): ChangelogRelease {
+  const displayDate = LONG_DATE.format(new Date(`${release.date}T00:00:00Z`));
+  return {
+    id: release.id,
+    weekLabel: `Week of ${displayDate}`,
+    date: release.date,
+    displayDate,
+    title: release.en.title,
+    items: release.en.items.map((text, index) => ({ tag: release.tags[index], text })),
+  };
+}
+
+/**
+ * Q-4 review: one history. Every What's new release is in Help → What's new too, so "See all updates" on the
+ * Overview card always leads to a list that has the update just dismissed. Newest first.
+ */
+export const CHANGELOG_RELEASES: readonly ChangelogRelease[] = (() => {
+  const latest = WHATS_NEW_RELEASES.map(changelogFromWhatsNew);
+  const ids = new Set(latest.map(release => release.id));
+  return [...latest, ...EARLIER_RELEASES.filter(release => !ids.has(release.id))]
+    .sort((a, b) => b.date.localeCompare(a.date));
+})();
 
 export function filterChangelogReleases(
   tag: ChangelogTag | 'All',
