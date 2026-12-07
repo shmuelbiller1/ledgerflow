@@ -151,6 +151,40 @@ export function refusalStatus(message: string | undefined): 402 | 403 | undefine
   return undefined;
 }
 
+/**
+ * The refusal codes a command raises when the caller may not do the thing: not signed in, not in these
+ * books, the wrong role, a key scoped to another workspace, a person's own action behind an API key, a
+ * step-up that is missing.
+ */
+const REFUSAL_CODES: ReadonlySet<string> = new Set([
+  'UNAUTHENTICATED', 'NOT_A_MEMBER', 'WORKSPACE_SCOPE', 'ROLE_REQUIRED',
+  'FORBIDDEN', 'PERMISSION_DENIED', 'PERSON_ONLY', 'TWO_STEP_REQUIRED', 'RECENT_SIGN_IN_REQUIRED',
+]);
+
+/**
+ * The HTTP status a command's refusal answers with, from its error code, never from words in its message.
+ * Payment routes used to match "not a member" / "Forbidden" text in four places: a message that happened
+ * to contain those words (a contact's name, a note) would refuse as 403, and a refusal that said it in
+ * other words would answer 400. The code is the fact; the message is for people.
+ */
+export function commandRefusalStatus(outcome: { code?: string } | null | undefined): number | undefined {
+  const code = typeof outcome?.code === 'string' ? outcome.code : '';
+  if (code === 'PERIOD_LOCKED') return 409;
+  return REFUSAL_CODES.has(code) ? 403 : undefined;
+}
+
+/**
+ * The code for a refusal a service raises as an exception in its own words. A few payment services still say
+ * "Forbidden: …" or "Unauthorized: …" instead of carrying a code; this reads that one prefix once, for the
+ * routes that have no code to read. New code carries a code (`CommandRefusal`, or `status` on the error).
+ */
+export function serviceRefusalCode(error: unknown): 'FORBIDDEN' | 'PERIOD_LOCKED' | undefined {
+  const message = errorMessage(error);
+  if (/^(?:forbidden|permission_denied|unauthorized)\b/i.test(message)) return 'FORBIDDEN';
+  if (/^Period Locked\b/i.test(message)) return 'PERIOD_LOCKED';
+  return undefined;
+}
+
 export function sendError(res: express.Response, message: string, status: number = 500, details?: unknown) {
   // routes often pass a generic headline and the thrown message as `details`: classify either
   const refused = status >= 500 ? refusalStatus(message) ?? refusalStatus(typeof details === 'string' ? details : undefined) : undefined;

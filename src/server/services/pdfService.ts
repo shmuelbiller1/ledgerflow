@@ -84,6 +84,29 @@ export interface PdfOptions {
   copyMark?: 'original' | 'copy';
   /** #890 (J-6): the customer's (or vendor's) address, printed under their name */
   recipientAddress?: string;
+  /**
+   * H-11/H-12: the paper the document is printed on. A4 (210 × 297 mm) is the default and the only size
+   * before this option existed; `letter` (8.5 × 11 in, US/Canada) is the same layout on a shorter, wider
+   * page. Every measurement is read from the chosen page (`pageSize`), so columns, pagination, the footer
+   * and the page count follow the paper instead of a fixed A4 constant.
+   */
+  paper?: PaperSize;
+}
+
+/** The printed paper: A4 (210 × 297 mm) or US Letter (8.5 × 11 in), in points. */
+export type PaperSize = 'a4' | 'letter';
+
+interface PageGeometry { width: number; height: number; margin: number; label: 'A4' | 'LETTER' }
+
+/** A4 and US Letter in points (1 pt = 1/72 in). Letter is 51.61 pt shorter and 16.72 pt wider than A4. */
+export const PAGE_SIZES: Readonly<Record<PaperSize, PageGeometry>> = {
+  a4: { width: 595.28, height: 841.89, margin: 50, label: 'A4' },
+  letter: { width: 612, height: 792, margin: 50, label: 'LETTER' },
+};
+
+/** The page the document prints on: the chosen paper, A4 when none is named. */
+export function pageGeometry(paper: PaperSize | undefined): PageGeometry {
+  return PAGE_SIZES[paper === 'letter' ? 'letter' : 'a4'];
 }
 
 export interface PdfLayout {
@@ -133,8 +156,8 @@ function logoBytes(dataUrl?: string): Buffer | undefined {
   return bytes.length > 0 && bytes.length <= MAX_LOGO_BYTES ? bytes : undefined;
 }
 
-/** A4 in points */
-const PAGE = { width: 595.28, height: 841.89, margin: 50 };
+/** A4 in points: the default page, and the one `placeOnPage` mirrors on when no page is passed. */
+const A4 = PAGE_SIZES.a4;
 
 const STAMPED: ReadonlySet<PdfDocumentType> = new Set(['invoice', 'estimate', 'creditNote', 'purchaseOrder', 'bill', 'vendorCredit']);
 
@@ -281,13 +304,13 @@ function statementEntryText(entry: PdfLine['entry'], words: DocumentWords): stri
  * J-16: where a block of `width` that starts at `x` on a left-to-right page goes on a mirrored one, and
  * which way its text is aligned there. The left-to-right page is unchanged.
  */
-export function placeOnPage(direction: 'ltr' | 'rtl', x: number, width: number, align: 'left' | 'right' | 'center' = 'left'): { x: number; align: 'left' | 'right' | 'center' } {
+export function placeOnPage(direction: 'ltr' | 'rtl', x: number, width: number, align: 'left' | 'right' | 'center' = 'left',
+  pageWidth: number = A4.width): { x: number; align: 'left' | 'right' | 'center' } {
   if (direction === 'ltr') return { x, align };
-  return { x: PAGE.width - x - width, align: align === 'left' ? 'right' : align === 'right' ? 'left' : 'center' };
+  return { x: pageWidth - x - width, align: align === 'left' ? 'right' : align === 'right' ? 'left' : 'center' };
 }
 
 const FONT_DIR = path.join(process.cwd(), 'src/server/assets/fonts');
-const RIGHT = PAGE.width - PAGE.margin;
 const FOOTER_SPACE = 36;
 
 export function fonts(): { body: string; bold: string } | null {
@@ -304,15 +327,19 @@ export async function generateDocumentPdf(
 ): Promise<Buffer> {
   const layout = layoutDocumentPdf(type, docData, workspace, options);
   const files = fonts();
+  // H-11/H-12: the chosen paper decides the page box; every block below reads its width, height and right
+  // margin from `PAGE`, so nothing is placed with A4 coordinates on a Letter page (or the other way round)
+  const PAGE = pageGeometry(options.paper);
+  const RIGHT = PAGE.width - PAGE.margin;
   // without the embedded fonts (should not happen) the built-in one prints Latin letters only
-  const pdf = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true, font: files?.body || 'Helvetica', info: { Title: `${layout.title} ${layout.meta[0][1]}`, Author: layout.company.name } });
+  const pdf = new PDFDocument({ size: PAGE.label, margin: PAGE.margin, bufferPages: true, font: files?.body || 'Helvetica', info: { Title: `${layout.title} ${layout.meta[0][1]}`, Author: layout.company.name } });
   if (files) { pdf.registerFont('body', files.body); pdf.registerFont('bold', files.bold); }
   const body = files ? 'body' : 'Helvetica';
   const bold = files ? 'bold' : 'Helvetica-Bold';
   const latin = (s: string) => (files ? s : s.replace(/[^\x20-\xFF]/g, '?'));
   // every block is placed as on a left-to-right page; a right-to-left layout mirrors it here (J-16)
   const text = (s: string, x: number, y: number, width: number, align: 'left' | 'right' | 'center' = 'left') => {
-    const at = placeOnPage(layout.direction, x, width, align);
+    const at = placeOnPage(layout.direction, x, width, align, PAGE.width);
     drawLine(pdf, latin(s), at.x, y, width, at.align);
   };
   const muted = () => pdf.fillColor('#6B7280');
@@ -335,7 +362,7 @@ export async function generateDocumentPdf(
   const onBand = (fallback: () => unknown) => (banded ? pdf.fillColor('#FFFFFF') : fallback());
   let left = 40;
   if (layout.logo) {
-    const at = placeOnPage(layout.direction, PAGE.margin, 150);
+    const at = placeOnPage(layout.direction, PAGE.margin, 150, 'left', PAGE.width);
     try { pdf.image(layout.logo, at.x, left, { fit: [150, 60], ...(at.align === 'right' ? { align: 'right' as const } : {}) }); left += 68; } catch { /* unreadable image: no logo */ }
   }
   pdf.font(bold).fontSize(16); onBand(ink);
@@ -423,7 +450,7 @@ export async function generateDocumentPdf(
     pdf.fillColor('#000000');
     for (let r = 0; r < cells; r++) {
       for (let c = 0; c < cells; c++) {
-        if (qr.modules.get(r, c)) pdf.rect(placeOnPage(layout.direction, PAGE.margin, qrSize).x + c * cell, blockTop + r * cell, cell, cell).fill();
+        if (qr.modules.get(r, c)) pdf.rect(placeOnPage(layout.direction, PAGE.margin, qrSize, 'left', PAGE.width).x + c * cell, blockTop + r * cell, cell, cell).fill();
       }
     }
     pdf.font(body).fontSize(8); muted();

@@ -28,14 +28,26 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
 const STEP_AREAS: ReadonlySet<string> = new Set([
-  'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document', 'employee', 'entrylink',
-  'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan', 'payment', 'project', 'record',
-  'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
+  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document', 'employee',
+  'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan', 'payment', 'project',
+  'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor', 'vendorcredit', 'warranty', 'watches',
 ]);
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
 // savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
 // fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
 // customer groups) are ordinary work and write inside the step's transaction
+// reconciliations (FLO-15): matching, clearing and closing the bank, and the book-alert settings, are ordinary
+// work that writes only this workspace's bankLines, transactions, reconciliations and workspace, inside the
+// step's own transaction. What stays out, and why (asked in PR #1204, listed for AI #1's review there):
+//  - period.*: a books-wide close, rebuild or revaluation (its own high-risk task; period.unlock/relock are on
+//    the never list);
+//  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
+//  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
+//  - numbering.update: not scoped to one workspace;
+//  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
+//  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
+//  - stages.* and query.*: their services read and write through the live handle rather than the step's
+//    transaction, which the sandbox refuses — they need that service work before the area can open.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts']);
 

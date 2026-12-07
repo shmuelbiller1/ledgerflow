@@ -81,6 +81,8 @@ export class TransactionValidator {
 
     const validatedTx = {
       ...parsed.data,
+      // the entry being validated already has an id (an update keeps it); asking for a new doc id when it
+      // does starts a write-side lookup for nothing, which a sandbox step refuses (FLO-15 reconciliation)
       id: parsed.data.id || transaction.id || db.collection("transactions").doc().id,
       totalAmountCents: transaction.totalAmountCents ?? 0
     } as Transaction;
