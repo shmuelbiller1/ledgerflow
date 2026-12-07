@@ -79,7 +79,7 @@ test('G-27: recent turns are reachable on the billing usage screen', async () =>
   setComponentWorkspace('owner');
   globalThis.fetch = (async () => Response.json({ usage: { plan: 'free', unlimited: true, seats: { used: 1, limit: 1 }, storageMb: { used: 0, limit: 500 } } })) as typeof fetch;
   render(<UsagePanel />);
-  await screen.findByRole('button', { name: 'Show recent turns' });
+  assert.ok(await screen.findByRole('button', { name: 'Show recent turns' }));
 });
 
 
