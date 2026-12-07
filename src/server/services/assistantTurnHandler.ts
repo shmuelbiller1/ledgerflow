@@ -32,7 +32,7 @@ import { assistantModels, chooseModel, routedModelClient } from './assistantMode
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
-import { addAnswerLinks, publicAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
+import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
@@ -129,14 +129,14 @@ function privateToolResult(name: string, body: unknown): unknown {
 
 /**
  * FLO-11: a draft chat reads the draft's books, but a link opens the live screen. Keep a link only when the
- * live books hold the same record at the same version, so a draft-only or draft-edited record is never
- * linked to what the screen would show instead.
+ * draft's books and the live books hold the same record with the same contents, so a draft-only or
+ * draft-edited record is never linked to what the screen would show instead.
  */
-export async function sameInLiveBooks(live: Firestore, workspaceId: string, links: readonly FoundLink[]): Promise<FoundLink[]> {
+export async function sameInLiveBooks(live: Firestore, draft: Firestore, workspaceId: string, links: readonly FoundLink[]): Promise<FoundLink[]> {
   const kept: FoundLink[] = [];
   for (const link of links) {
-    const data = (await live.collection(link.collection).doc(link.id).get().catch(() => null))?.data();
-    if (data && data.workspaceId === workspaceId && (typeof data.updatedAt === 'string' ? data.updatedAt : undefined) === link.updatedAt) kept.push(link);
+    const [inLive, inDraft] = await Promise.all([live, draft].map(db => db.collection(link.collection).doc(link.id).get().then(snap => snap.data(), () => undefined)));
+    if (inLive && inLive.workspaceId === workspaceId && JSON.stringify(inLive) === JSON.stringify(inDraft)) kept.push(link);
   }
   return kept;
 }
@@ -196,7 +196,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
-    const onToolResult = (name: string, value: unknown) => addAnswerLinks(links, recordLinksFromTool(name, value));
+    const onToolResult = (name: string, value: unknown) => addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // Defense in depth: even an unexpected model response cannot reach proposals or unlisted tools.
       if ((helpers.readOnly || LIVE_READ_TOOLS.has(name)) && !liveReadAllowed(name, args)) return { error: helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
@@ -292,7 +292,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
-      ...(metric.ok && links.length ? { links: publicAnswerLinks(helpers.readOnly ? links : await sameInLiveBooks(live, workspaceId, links)) } : {}),
+      ...(metric.ok && links.length ? { links: publicAnswerLinks(rankAnswerLinks(helpers.readOnly ? links : await sameInLiveBooks(live, live.forSandbox(sandbox.sandboxId), workspaceId, links), question)) } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,

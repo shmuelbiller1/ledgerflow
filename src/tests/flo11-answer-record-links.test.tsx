@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { AssistantMessage } from '../components/intelligence/AssistantMessage';
-import { addAnswerLinks, answerLinkHash, MAX_ANSWER_LINKS, publicAnswerLinks, recordLinksFromTool, safeAnswerLinks, type AnswerLink } from '../lib/assistantRecordLinks';
+import { addAnswerLinks, answerLinkHash, MAX_ANSWER_LINKS, publicAnswerLinks, rankAnswerLinks, recordLinksFromTool, safeAnswerLinks, type AnswerLink } from '../lib/assistantRecordLinks';
 import { cachedToolCall } from '../server/services/assistantTurn';
 import { parseRecordHash } from '../lib/recordLinks';
 
@@ -26,12 +26,12 @@ describe('links from record tools', () => {
   test('search results link only records whose screen highlights them; customers, payments, accounts and items are not linked', () => {
     const links = recordLinksFromTool('search_records', { matches: [
       { collection: 'customers', id: 'c1', record: { id: 'c1', name: 'Acme' } },
-      { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord', updatedAt: '2026-12-01T00:00:00Z' } },
+      { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord' } },
       { collection: 'payments', id: 'p1', record: { id: 'p1' } },
       { collection: 'chartAccounts', id: 'a1', record: { id: 'a1', name: 'Rent' } },
       { collection: 'inventory', id: 'i1', record: { id: 'i1', name: 'Chair' } },
     ] });
-    assert.deepEqual(links, [{ type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills', updatedAt: '2026-12-01T00:00:00Z' }]);
+    assert.deepEqual(links, [{ type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }]);
     assert.deepEqual(publicAnswerLinks(links), [{ type: 'bill', id: 'b1', label: 'Landlord' }], 'the reply carries no collection or version');
   });
 
@@ -56,6 +56,14 @@ describe('links from record tools', () => {
     assert.deepEqual(recordLinksFromTool('search_records', { matches: [] }), []);
     assert.deepEqual(recordLinksFromTool('get_record', { error: 'not found' }), []);
     assert.deepEqual(recordLinksFromTool('run_report', { collection: 'invoices', record: { id: 'x' } }), []);
+  });
+
+  test('the record the question names comes first, before the cap', () => {
+    const found = ['INV-10', 'INV-11', 'INV-12', 'INV-13', 'INV-14', 'INV-1'].map(n => ({ type: 'invoice' as const, id: n, label: n }));
+    const ranked = rankAnswerLinks(found, 'Show invoice INV-1');
+    assert.equal(ranked.length, MAX_ANSWER_LINKS);
+    assert.equal(ranked[0].label, 'INV-1', 'INV-1 is linked even though five others were found first');
+    assert.equal(rankAnswerLinks([{ type: 'bill' as const, id: 'b', label: 'March rent' }, { type: 'bill' as const, id: 'a', label: 'Phone' }], 'open the march rent bill')[0].id, 'b');
   });
 
   test('at most five, no repeats', () => {
@@ -96,16 +104,25 @@ describe('against the database: another workspace\'s record is never found, so n
       const none = await searchRecords(db, mine, { text: 'INV-9999', collections: ['invoices'] }, 'live-assistant');
       assert.deepEqual(recordLinksFromTool('search_records', none), []);
 
-      // a draft chat: only records the live books hold at the same version are linked
-      const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+      // the real live-assistant projection (no updatedAt reaches the tool result) still links an unchanged record
+      const { getRecord } = await import('../server/services/sandboxTools');
       await db.collection('invoices').doc(`${mine}_b`).set({ workspaceId: mine, number: 'INV-7', updatedAt: '2026-12-01T00:00:00Z' });
-      const kept = await sameInLiveBooks(db, mine, [
-        { type: 'invoice', id: `${mine}_b`, label: 'INV-7', collection: 'invoices', updatedAt: '2026-12-01T00:00:00Z' },
-        { type: 'invoice', id: `${mine}_b`, label: 'INV-7 (edited in the draft)', collection: 'invoices', updatedAt: '2026-12-05T00:00:00Z' },
-        { type: 'invoice', id: `${mine}_draft_only`, label: 'INV-8', collection: 'invoices' },
-        { type: 'invoice', id: `${theirs}_a`, label: 'INV-1042', collection: 'invoices' },
-      ]);
-      assert.deepEqual(kept.map(l => l.label), ['INV-7'], 'draft-edited, draft-only and other-workspace records are not linked');
+      const read = await getRecord(db, mine, { collection: 'invoices', id: `${mine}_b` }, 'live-assistant');
+      const found = recordLinksFromTool('get_record', read);
+      assert.deepEqual(found.map(l => l.label), ['INV-7']);
+
+      // a draft chat: kept only when the draft's books and the live books hold the same contents
+      const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+      const liveData = (await db.collection('invoices').doc(`${mine}_b`).get()).data();
+      const draftBooks = (byId: Record<string, unknown>) => ({ collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => byId[id] }) }) }) }) as never;
+      const unchanged = await sameInLiveBooks(db, draftBooks({ [`${mine}_b`]: liveData }), mine, found);
+      assert.deepEqual(unchanged.map(l => l.label), ['INV-7'], 'an unchanged live record keeps its link');
+      const edited = await sameInLiveBooks(db, draftBooks({ [`${mine}_b`]: { ...liveData, status: 'void' } }), mine, found);
+      assert.deepEqual(edited, [], 'edited in the draft: not linked');
+      const draftOnly = await sameInLiveBooks(db, draftBooks({ x: { workspaceId: mine } }), mine, [{ type: 'invoice', id: 'x', label: 'INV-8', collection: 'invoices' }]);
+      assert.deepEqual(draftOnly, [], 'only in the draft: not linked');
+      const theirsLink = await sameInLiveBooks(db, draftBooks({}), mine, [{ type: 'invoice', id: `${theirs}_a`, label: 'INV-1042', collection: 'invoices' }]);
+      assert.deepEqual(theirsLink, [], 'another workspace: not linked');
     } finally {
       await db.pool.query(`delete from public."invoices" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.terminate();

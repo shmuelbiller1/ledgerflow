@@ -8,9 +8,11 @@ import { recordHash, type RecordType } from './recordLinks';
  */
 export interface AnswerLink { type: RecordType; id: string; label: string }
 /** On the server only: the version the tool read, to check a draft's record against the live books. */
-export type FoundLink = AnswerLink & { collection: string; updatedAt?: string };
+export type FoundLink = AnswerLink & { collection: string };
 
 export const MAX_ANSWER_LINKS = 5;
+/** The server gathers more than it shows, so the record the question names is not crowded out. */
+export const MAX_FOUND_LINKS = 50;
 
 /**
  * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
@@ -34,7 +36,7 @@ function link(collection: unknown, record: unknown): FoundLink | null {
   const r = record as Record<string, unknown>;
   const id = typeof r.id === 'string' ? r.id : '';
   if (!id) return null;
-  return { type: LINKABLE[collection], id, label: label(r, id), collection, ...(typeof r.updatedAt === 'string' ? { updatedAt: r.updatedAt } : {}) };
+  return { type: LINKABLE[collection], id, label: label(r, id), collection };
 }
 
 /** Links from one record tool's result: `get_record` ({ collection, record }) or `search_records` ({ matches }). */
@@ -52,10 +54,10 @@ export function recordLinksFromTool(tool: string, body: unknown): FoundLink[] {
   return [];
 }
 
-/** Adds links without repeats, keeping the first `MAX_ANSWER_LINKS`. */
-export function addAnswerLinks<T extends AnswerLink>(into: T[], more: readonly T[]): void {
+/** Adds links without repeats, keeping the first `max` (default `MAX_ANSWER_LINKS`). */
+export function addAnswerLinks<T extends AnswerLink>(into: T[], more: readonly T[], max = MAX_ANSWER_LINKS): void {
   for (const l of more) {
-    if (into.length >= MAX_ANSWER_LINKS) return;
+    if (into.length >= max) return;
     if (!into.some(x => x.type === l.type && x.id === l.id)) into.push(l);
   }
 }
@@ -81,4 +83,15 @@ export function answerLinkHash(l: AnswerLink): string {
 /** What the reply carries: only type, id and label. */
 export function publicAnswerLinks(links: readonly AnswerLink[]): AnswerLink[] {
   return links.map(({ type, id, label: text }) => ({ type, id, label: text }));
+}
+
+/**
+ * The records the question names come first ("show INV-1" puts INV-1 before INV-10…INV-14 that a search also
+ * found), then the rest in the order found; at most `MAX_ANSWER_LINKS`.
+ */
+export function rankAnswerLinks<T extends AnswerLink>(links: readonly T[], question: string): T[] {
+  const words = new Set(question.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(Boolean));
+  const q = question.toLowerCase();
+  const named = (l: T) => { const name = l.label.toLowerCase(); return words.has(name) || (name.includes(' ') && q.includes(name)); };
+  return [...links.filter(named), ...links.filter(l => !named(l))].slice(0, MAX_ANSWER_LINKS);
 }
