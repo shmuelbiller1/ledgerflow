@@ -20,6 +20,27 @@ const entries = [
   "src/tests/audit-tx01-export-vat-treatment.test.ts",
   "src/tests/il-vat-areas.test.ts",
   "src/tests/us-state-sales-tax.test.ts",
+  // D-36 step 2: VAT and sales tax by country, withholding, use tax, Israel's allocation and the rules engine
+  "src/tests/tax-mutation-gold-d36.test.ts",
+  "src/tests/il-eilat-area-facts.test.ts",
+  "src/tests/uk-vat.test.ts",
+  "src/tests/uk-vat-schemes.test.ts",
+  "src/tests/eu-vat.test.ts",
+  "src/tests/eu-reverse-charge.test.ts",
+  "src/tests/ca-sales-tax.test.ts",
+  "src/tests/audit-ca01-hst-history.test.ts",
+  "src/tests/withholding-at-source.test.ts",
+  "src/tests/us-use-tax.test.ts",
+  "src/tests/audit-ut01-ut02-dated-use-tax.test.ts",
+  "src/tests/audit-ar02-ar03-il-allocation.test.ts",
+  "src/tests/iss161-rule-override-order.test.ts",
+  "src/tests/registration-thresholds.test.ts",
+  "src/tests/il-withholding-defaults.test.ts",
+  "src/tests/il-import-services.test.ts",
+  "src/tests/rules-engine-properties.test.ts",
+  "src/tests/tax-rule-packs.test.ts",
+  "src/tests/rule-graph.test.ts",
+  "src/tests/entity-filings.test.ts",
 ];
 const directory = "work/mutation/tax-test-bundles";
 const manifestPath = `${directory}/inputs.json`;
