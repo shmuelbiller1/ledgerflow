@@ -1,0 +1,242 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Eye, Paperclip, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { useDialog } from '../../hooks/useDialog';
+import {
+  MAX_FILES_AT_ONCE,
+  attachmentPreviewKind,
+  attachmentProblem,
+  formatBytes,
+} from '../../lib/attachments';
+import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+
+export interface StagedAttachmentsFieldProps {
+  inputId: string;
+  label: string;
+  /** Singular noun used in accessible list & caption ("invoice", "bill", "journal entry"). */
+  recordNoun: string;
+  files: File[];
+  setFiles: React.Dispatch<React.SetStateAction<File[]>>;
+  invalid?: boolean;
+  describedBy?: string;
+  fieldError?: React.ReactNode;
+}
+
+interface StagedPreviewState {
+  name: string;
+  fileUrl: string;
+  mimeType: string;
+}
+
+function canStagePreviewMime(file: File): boolean {
+  const mime = String(file.type || '').toLowerCase();
+  return mime === 'application/pdf' || mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp';
+}
+
+function readStagedDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Shared pre-save drag-and-drop + safe sandboxed preview control for unsaved documents and entries (A-183).
+ * Enforces the same 700 KB / non-empty rules and PDF/JPEG/PNG/WebP sandboxed preview as `AttachmentsPanel`,
+ * while honestly stating that staged files are written only when the parent record is saved.
+ */
+export default function StagedAttachmentsField({
+  inputId,
+  label,
+  recordNoun,
+  files,
+  setFiles,
+  invalid,
+  describedBy,
+  fieldError,
+}: StagedAttachmentsFieldProps) {
+  const [dragActive, setDragActive] = useState(false);
+  const [preview, setPreview] = useState<StagedPreviewState | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => () => {
+    mounted.current = false;
+  }, []);
+
+  const stagePicked = (picked: ArrayLike<File> | null) => {
+    const incoming = picked ? Array.from(picked) : [];
+    if (!incoming.length) return;
+    const accepted: File[] = [];
+    const refused: string[] = [];
+    for (const file of incoming.slice(0, MAX_FILES_AT_ONCE)) {
+      const problem = attachmentProblem(file);
+      if (problem) refused.push(problem);
+      else accepted.push(file);
+    }
+    if (incoming.length > MAX_FILES_AT_ONCE) {
+      refused.push(`Only the first ${MAX_FILES_AT_ONCE} files were staged at once.`);
+    }
+    if (refused.length > 0) {
+      toast.error(refused.join('; '));
+    }
+    if (accepted.length > 0) {
+      setFiles(prev => [...prev, ...accepted]);
+    }
+  };
+
+  const openPreview = async (file: File) => {
+    const problem = attachmentProblem(file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    try {
+      const fileUrl = await readStagedDataUrl(file);
+      if (!mounted.current) return;
+      const mimeType = String(file.type || '').toLowerCase();
+      if (!attachmentPreviewKind({ mimeType, fileUrl })) {
+        toast.error(`${file.name} cannot be safely previewed inline.`);
+        return;
+      }
+      setPreview({ name: file.name, fileUrl, mimeType });
+    } catch (err) {
+      if (mounted.current) {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    }
+  };
+
+  const { dialogProps, titleId } = useDialog(() => setPreview(null), Boolean(preview));
+  const previewSrc = preview ? safeEmbeddedDocumentUrl(preview.fileUrl) : null;
+  const previewKind = preview ? attachmentPreviewKind(preview) : null;
+
+  return (
+    <>
+      <div className="space-y-2">
+        <label htmlFor={inputId} className="micro-label flex items-center gap-1.5">
+          <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+          {label}
+        </label>
+        <label
+          htmlFor={inputId}
+          data-testid={`${inputId}-dropzone`}
+          onDragEnter={e => { e.preventDefault(); setDragActive(true); }}
+          onDragOver={e => { e.preventDefault(); setDragActive(true); }}
+          onDragLeave={e => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragActive(false);
+          }}
+          onDrop={e => {
+            e.preventDefault();
+            setDragActive(false);
+            stagePicked(e.dataTransfer.files);
+          }}
+          className={`cursor-pointer flex flex-col items-center justify-center gap-1 w-full px-4 py-3 bg-[var(--ink)] border-2 border-dashed rounded-xl transition-colors ${
+            dragActive
+              ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20'
+              : 'border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800/40'
+          }`}
+        >
+          <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-widest">
+            Drop files here or select files
+          </span>
+          <span className="text-[11px] text-[var(--muted)]">
+            Up to 700 KB per file · PDF, JPEG, PNG, WebP preview supported
+          </span>
+          <input
+            id={inputId}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={e => {
+              stagePicked(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          {fieldError}
+        </label>
+
+        {files.length > 0 && (
+          <ul className="space-y-1.5 mt-2" aria-label={`Files to keep with the ${recordNoun}`}>
+            {files.map((f, idx) => (
+              <li
+                key={`${f.name}-${f.size}-${f.lastModified}-${idx}`}
+                className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 text-xs rounded-lg"
+              >
+                <div className="min-w-0 flex items-center gap-2 truncate">
+                  <bdi className="font-medium truncate">{f.name}</bdi>
+                  <span className="text-[var(--muted)] shrink-0">({formatBytes(f.size)})</span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {canStagePreviewMime(f) && (
+                    <button
+                      type="button"
+                      onClick={() => { void openPreview(f); }}
+                      aria-label={`Preview ${f.name}`}
+                      className="p-1 text-zinc-500 hover:text-indigo-600 rounded"
+                      title={`Preview ${f.name}`}
+                    >
+                      <Eye size={13} aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
+                    aria-label={`Don't attach ${f.name}`}
+                    className="p-1 text-zinc-400 hover:text-rose-600 rounded"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {files.length > 0 && (
+          <p className="text-xs text-[var(--muted)]">Kept with the {recordNoun} when you save it.</p>
+        )}
+      </div>
+
+      {preview && previewKind && previewSrc && (
+        <div
+          className="fixed inset-0 z-[260] flex items-center justify-center bg-black/60 p-4"
+          onClick={e => { if (e.target === e.currentTarget) setPreview(null); }}
+        >
+          <div
+            {...dialogProps}
+            className="w-full max-w-3xl max-h-[85vh] rounded-xl bg-[var(--surface)] border border-[var(--line)] shadow-xl flex flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--line)]">
+              <h4 id={titleId} className="text-sm font-semibold text-[var(--text)] truncate">
+                <bdi>{preview.name}</bdi>
+              </h4>
+              <button
+                type="button"
+                aria-label="Close preview"
+                onClick={() => setPreview(null)}
+                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-zinc-950/5">
+              {previewKind === 'image' ? (
+                <img src={previewSrc} alt={preview.name} className="max-h-[70vh] max-w-full object-contain rounded" />
+              ) : (
+                <iframe
+                  title={`Preview of ${preview.name}`}
+                  src={previewSrc}
+                  sandbox=""
+                  className="w-full h-[70vh] rounded border border-[var(--line)] bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

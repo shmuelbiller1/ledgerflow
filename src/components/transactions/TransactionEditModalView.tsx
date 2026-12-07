@@ -15,6 +15,7 @@ import AsyncButton from '../ui/AsyncButton';
 import ExchangeDifferenceReview from './ExchangeDifferenceReview';
 import EntryLinks from './EntryLinks';
 import EntryQuestions from './EntryQuestions';
+import AttachmentsPanel from '../common/AttachmentsPanel';
 import type { TransactionEditModalModel } from './TransactionEditModal';
 import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
@@ -687,6 +688,15 @@ export function TransactionEditModalView({ fxPreview, fxAccounts, fxAccountId, s
               setFxApprovedKey, fxPreviewKey, accounts, baseCurrency, lineKeys, activeDimensions, dimensionNodes, transaction, transactions, formId }} />
           )}
 
+            {!isReverseMode && transaction.id && (
+              <AttachmentsPanel
+                target={{
+                  collection: 'transactions',
+                  id: transaction.id,
+                  label: `Entry ${transaction.description || transaction.id.slice(0, 8)}`.trim(),
+                }}
+              />
+            )}
             {!isReverseMode && transaction.id && <EntryQuestions transactionId={transaction.id} />}
             {!isReverseMode && transaction.id && <EntryLinks transactionId={transaction.id} />}
           </div>
