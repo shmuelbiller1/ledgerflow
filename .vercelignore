@@ -29,6 +29,11 @@ work/
 /.husky/
 /supabase/
 /sdk/
+/perf/
+/.zap/
+/.sonarcloud.properties
+/.gitleaks.toml
+/docker-compose.yml
 
 # End-to-end, unit, and fixture test suites (verified non-build, non-runtime)
 /e2e/

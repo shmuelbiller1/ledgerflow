@@ -115,6 +115,9 @@ export function planJobs(scope) {
       because: 'application, configuration or migration change: all five browser shards' },
     { jobs: ['e2e_targeted'], runs: scope.browser_mode === 'targeted',
       because: 'only browser specs changed: just those specs, on one runner' },
+    { jobs: ['security_cross_engine'],
+      runs: scope.browser_mode === 'full' || scope.targeted_specs.includes('e2e/cross-engine-security.spec.ts'),
+      because: 'cross-engine security invariants on Chromium, Firefox and WebKit against the production build' },
     { jobs: ['e2e'], runs: true, because: 'the browser gate always reports (skipped when nothing runs)' },
   ];
   return plan;

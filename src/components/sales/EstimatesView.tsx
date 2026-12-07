@@ -42,10 +42,10 @@ const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; 
   { id: 'done', label: 'Invoiced or closed', stages: ['invoiced', 'declined', 'expired'] },
 ];
 const STAGE_STYLE: Record<OrderStage, string> = {
-  quote: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  quote: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
   order: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
   'partly invoiced': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  invoiced: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  invoiced: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   declined: 'bg-slate-500/10 text-[var(--muted)]',
   expired: 'bg-slate-500/10 text-[var(--muted)]' };
 
