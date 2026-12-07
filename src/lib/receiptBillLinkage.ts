@@ -122,9 +122,32 @@ export interface LinkageReport {
 
 const day = (value: unknown) => String(value ?? '').slice(0, 10);
 
+/** The three fields the rule reads, so any link row (the attachment index's own type included) can be passed. */
+export interface ReceiptLinkRow {
+  id: string;
+  linkedId?: string;
+  linkedCollection?: string;
+}
+
 /** A receipt link only counts for the bill it names; anything else is ignored, never guessed from a file name. */
-export function receiptsOf(billId: string, receipts: readonly ReceiptLink[]): ReceiptLink[] {
+export function receiptsOf(billId: string, receipts: readonly ReceiptLinkRow[]): ReceiptLinkRow[] {
   return receipts.filter(link => link.linkedCollection === 'bills' && link.linkedId === billId);
+}
+
+/**
+ * The same rule, once over the whole index: the bills' links grouped by bill id. The receipt checklist asks
+ * the same question of the same rows, so it reads them through here rather than keeping a second copy of the
+ * "only `linkedCollection: 'bills'` counts" rule.
+ */
+export function receiptsByBill(receipts: readonly ReceiptLinkRow[]): Map<string, ReceiptLinkRow[]> {
+  const grouped = new Map<string, ReceiptLinkRow[]>();
+  for (const link of receipts) {
+    if (link.linkedCollection !== 'bills' || !link.linkedId) continue;
+    const list = grouped.get(link.linkedId);
+    if (list) list.push(link);
+    else grouped.set(link.linkedId, [link]);
+  }
+  return grouped;
 }
 
 /**

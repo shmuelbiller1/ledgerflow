@@ -2651,14 +2651,13 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
-      "fingerprint": "e04498e9ee76199d5d465b3a29b4fe4e98242c1abcdbe63135e949fef1d850ef",
+      "fingerprint": "c9fe9ab488af086a9c6e516c720a3ffd099420d484e919470515b6f16f081972",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:paymentId/apply'",
         "middleware": [],
         "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -2668,18 +2667,17 @@
         "src/tests/security-sec2b-money-ai-read.test.ts"
       ],
       "assertions": "SEC-2b: B payment id applied under A envelope is 404 with B payment row, invoices, audit and outbox unchanged; own unapplied payment applied to own invoice succeeds (paid cents verified by independent read).",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+      "reviewedAtRevision": "b608dcf2ad3b42a3dc8a7b4a3c6b5a2c138d7662"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
-      "fingerprint": "8acea7dc9a97ee6a2f5ab9b35f962cf00ff80aa73c3438aa9b00a91417196b78",
+      "fingerprint": "cf52c76b1d7ca0a92e93e4dbf414a37f4f925b143caa2583b4b8b97695bb85c0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:paymentId/void'",
         "middleware": [],
         "guardCallCandidates": [
-          "/not a member|Forbidden|Unauthorized/i.test",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -2689,7 +2687,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts"
       ],
       "assertions": "SEC-2b: B payment void under A envelope is 404 with B payment row unchanged; own payment void succeeds and the applied document goes due again (independent read).",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
+      "reviewedAtRevision": "b608dcf2ad3b42a3dc8a7b4a3c6b5a2c138d7662"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/credits/apply'#1",
