@@ -21243,7 +21243,7 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
-      "fingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
+      "fingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21251,7 +21251,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add intent only (the assistant token's intent) draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -21263,10 +21263,11 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
-      "reviewedPolicy": "route-unreviewed"
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. FLO-12: assistant-speed-sbx2 PostgreSQL fixtures assert that another workspace or viewer cannot invoke the sandbox turn, that read-only turns do not offer batches, and that forbidden or invalid batch commands leave no partial draft. AI #6 checked this change; independent agent #1 audit remains requested.",
+      "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
+      "reviewedFingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
+      "reviewedPolicy": "route-unreviewed",
+      "reviewer": "AI #6; agent #1 audit requested"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
@@ -21384,7 +21385,7 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/assistant/turn'#1",
-      "fingerprint": "c2711f698361a5df5b5054d8dc3255130e6ff921e81bae146823acefc788bdc3",
+      "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21392,7 +21393,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, draftBatch: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -21402,10 +21403,11 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c2711f698361a5df5b5054d8dc3255130e6ff921e81bae146823acefc788bdc3",
-      "reviewedPolicy": "route-unreviewed"
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. FLO-12: assistant-speed-sbx2 PostgreSQL fixtures assert that another workspace or viewer cannot invoke the sandbox turn, that read-only turns do not offer batches, and that forbidden or invalid batch commands leave no partial draft. AI #6 checked this change; independent agent #1 audit remains requested.",
+      "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
+      "reviewedFingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
+      "reviewedPolicy": "route-unreviewed",
+      "reviewer": "AI #6; agent #1 audit requested"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/:stepId'#1",
@@ -24036,6 +24038,24 @@
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "4da1bbc8d9d22bc5d5ddd41eab35b3e7ca9b843b377557ba34832cf4f3a8e28a",
       "reviewedPolicy": "job-privileged"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantBatchTool.ts:propose_batch#1",
+      "fingerprint": "2ae67996a1cad4245a1ff38ab2131b0b10a3f016f862b26f4fcf395911f9392c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "multiple; each checked against draftableCommands and reviewSandbox",
+        "maxSteps": 50
+      },
+      "tests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo12-batch-steps.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-period-steps.test.ts"
+      ],
+      "assertions": "FLO-12: batch shape is limited to 1–50, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
+      "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
+      "reviewer": "AI #6; agent #1 audit requested"
     }
   ]
 }
