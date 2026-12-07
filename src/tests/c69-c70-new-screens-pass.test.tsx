@@ -24,18 +24,22 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
-import {
-  assertKeyboardReachable,
-  assertNoSeriousAxeViolations,
-  assertTablesNamed,
-  unnamedInteractives,
-} from './helpers/accessibility';
+import { assertScreenContract } from './helpers/accessibility';
 
 afterEach(() => {
   cleanup();
   mock.restoreAll();
   useUIStore.setState({ language: 'en' });
 });
+
+/** The signed-in workspace flipped to guest with per-test overrides — one home for both seeds. */
+function seedGuestWorkspace(overrides: { currency?: string; taxProfiles?: unknown }): void {
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({
+    isGuest: true,
+    workspaces: [{ ...ws, ...overrides }] as unknown as ReturnType<typeof useAuthStore.getState>['workspaces'],
+  });
+}
 
 test('C-69: the saved-filters menu speaks Hebrew and the page lays out right-to-left', () => {
   setComponentWorkspace();
@@ -75,20 +79,15 @@ test('C-69: every queue report screen since 10 Oct stays inside the translation 
 test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard reach, captioned tables, axe', async () => {
   setComponentWorkspace('accountant');
   markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{
-      ...ws,
-      currency: 'ILS',
-      taxProfiles: {
-        books: {
-          name: 'Tel Aviv Studio',
-          place: { country: 'IL', city: 'Tel Aviv' },
-          registrations: [{ kind: 'vat', number: '514888777', place: { country: 'IL' }, filing: 'monthly' }],
-        },
+  seedGuestWorkspace({
+    currency: 'ILS',
+    taxProfiles: {
+      books: {
+        name: 'Tel Aviv Studio',
+        place: { country: 'IL', city: 'Tel Aviv' },
+        registrations: [{ kind: 'vat', number: '514888777', place: { country: 'IL' }, filing: 'monthly' }],
       },
-    }],
+    },
   });
   useLedgerStore.setState({
     invoices: [{
@@ -116,20 +115,13 @@ test('C-70: the rule outcome viewer passes C-3/C-4 — named controls, keyboard 
   const view = render(<RuleOutcomeViewerReportView startDate="2026-05-01" endDate="2026-05-31" />);
   await waitFor(() => assert.ok(screen.getByText(/INV-IL-C70 · Haifa Client/)));
 
-  assert.deepEqual(unnamedInteractives(view.container), []);
-  assertKeyboardReachable(view.container);
-  assertTablesNamed(view.container);
-  await assertNoSeriousAxeViolations(view.container, 'rule outcome viewer');
+  await assertScreenContract(view, 'rule outcome viewer');
 });
 
 test('C-70: the allocation numbers view passes C-3/C-4 — named controls, keyboard reach, captioned tables, axe', async () => {
   setComponentWorkspace('accountant');
   markComponentCollectionsLoaded('invoices', 'customers');
-  const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({
-    isGuest: true,
-    workspaces: [{ ...ws, currency: 'ILS' }],
-  });
+  seedGuestWorkspace({ currency: 'ILS' });
   useLedgerStore.setState({
     customers: [{
       id: 'cust-il-c70',
@@ -157,10 +149,7 @@ test('C-70: the allocation numbers view passes C-3/C-4 — named controls, keybo
   const view = render(<IlAllocationNumbersReportView startDate="2026-08-01" endDate="2026-08-31" />);
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'INV-AL-C70' })));
 
-  assert.deepEqual(unnamedInteractives(view.container), []);
-  assertKeyboardReachable(view.container);
-  assertTablesNamed(view.container);
-  await assertNoSeriousAxeViolations(view.container, 'allocation numbers report');
+  await assertScreenContract(view, 'allocation numbers report');
 });
 
 test('C-70: the saved-filters dialog passes C-3/C-4 — named controls, keyboard reach, axe', async () => {
@@ -169,7 +158,5 @@ test('C-70: the saved-filters dialog passes C-3/C-4 — named controls, keyboard
   fireEvent.click(screen.getByRole('button', { name: /^Saved filters/ }));
   const dialog = screen.getByRole('dialog', { name: 'Saved filters' });
 
-  assert.deepEqual(unnamedInteractives(dialog), []);
-  assertKeyboardReachable(dialog);
-  await assertNoSeriousAxeViolations(dialog, 'saved filters dialog');
+  await assertScreenContract({ container: dialog }, 'saved filters dialog', { tables: false });
 });
