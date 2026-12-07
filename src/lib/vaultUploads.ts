@@ -1,4 +1,8 @@
-/** The Vault's list of files while uploads are in flight (src/components/forensics/Vault.tsx). */
+/**
+ * The Vault's list of files while uploads are in flight (src/components/forensics/Vault.tsx): `uploadKey` keeps one
+ * card from showing to saved. When the save answers, the listed copy of the saved row (if the list refreshed first)
+ * gives way to the card already shown.
+ */
 /**
  * A list refresh keeps what is on screen for uploads: a saved row keeps the key its card was shown under, and a
  * file still being saved (its temporary id is not in the list yet) stays at the top until the save answers.

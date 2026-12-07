@@ -52,9 +52,6 @@ export default function Vault() {
   const uid = useAuthStore(s => s.user?.uid);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  // `uploadKey`: one React key for an uploaded file from the moment it shows until it is saved, so the card is
-  // not replaced when the saved id arrives or the list refreshes meanwhile (the e2e receipt test clicked a card
-  // that was being swapped out)
   const [documents, setDocuments] = useState<Array<CloudDocument & { uploadKey?: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -125,10 +122,8 @@ export default function Vault() {
         try {
           const base64DataUri = reader.result as string;
           const generatedId = `doc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-          
           const newDoc: CloudDocument & { uploadKey: string } = {
-            id: generatedId,
-            uploadKey: generatedId,
+            id: generatedId, uploadKey: generatedId,
             uid: uid || "guest",
             workspaceId: workspaceId || "guest-workspace",
             name: file.name,
@@ -158,9 +153,7 @@ export default function Vault() {
               tags: newDoc.tags,
               source: 'vault',
             });
-            // the listed copy of the saved row (if the list refreshed first) gives way to the card already shown
-            setDocuments(prev => prev.filter(d => d.id !== docRef.id || d.id === generatedId)
-              .map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
+            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));
