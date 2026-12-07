@@ -1,4 +1,4 @@
-import { FixedAsset } from '../model/operations';
+import type { FixedAsset } from '../model/operations';
 
 /**
  * Fixed-asset depreciation (R-06), in integer cents and whole months, no time zones.

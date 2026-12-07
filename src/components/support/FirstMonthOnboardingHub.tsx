@@ -104,7 +104,7 @@ function FirstMonthOnboardingContent() {
                 <button
                   type="button"
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
-                  aria-label={`Mark ${step.titleEn} complete`}
+                  aria-label={language === 'he' ? `סימון ${step.titleHe} כהושלם` : `Mark ${step.titleEn} complete`}
                   aria-pressed={step.manualDone}
                   className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
                 >
@@ -151,8 +151,8 @@ function FirstMonthOnboardingContent() {
             </h3>
             <p className="text-xs text-[var(--muted)] mt-0.5">
               {language === 'he'
-                ? 'תבניות דו-לשוניות מוכנות לחיבור לשרת הדוא״ל — מוצגות כאן לתצוגה ובדיקה מקומית.'
-                : 'Plain-language template previews with direct deep links (server mail scheduling wired separately).'}
+                ? 'תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'
+                : 'Preview only. Emails are not scheduled or sent from this screen.'}
             </p>
           </div>
           <div className="flex gap-1.5" role="group" aria-label="Onboarding email day">

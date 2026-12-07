@@ -9,7 +9,7 @@ import {formatCurrency,getLocalDateISO} from '../../lib/utils';
 import {validWithholdingMonth,vendorWithholdingReport} from '../../lib/vendorWithholdingReport';
 import {downloadCsv} from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import {RelatedRecordEditButton} from '../common/RecordDetailsLauncher';
+import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';
 import ReportEmptyState from './ReportEmptyState';
 import type {Payment} from '../../types';
 import { useReportText } from './useReportText';

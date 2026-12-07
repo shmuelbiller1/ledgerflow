@@ -288,7 +288,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                   type="date" 
                   value={dateRange.start}
                   onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-                  className="bg-slate-55 bg-slate-100 border-none text-xs font-semibold px-2 py-1 rounded-md focus:ring-1 focus:ring-slate-300 outline-none text-[var(--text)]"
+                  className="bg-slate-55 bg-slate-100 dark:bg-[var(--elevated)] border-none text-xs font-semibold px-2 py-1 rounded-md focus:ring-1 focus:ring-slate-300 outline-none text-[var(--text)]"
                 />
                 <span className="text-slate-300 font-mono text-sm leading-none">/</span>
                 <input 
@@ -296,7 +296,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                   type="date" 
                   value={dateRange.end}
                   onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-                  className="bg-slate-55 bg-slate-100 border-none text-xs font-semibold px-2 py-1 rounded-md focus:ring-1 focus:ring-slate-300 outline-none text-[var(--text)]"
+                  className="bg-slate-55 bg-slate-100 dark:bg-[var(--elevated)] border-none text-xs font-semibold px-2 py-1 rounded-md focus:ring-1 focus:ring-slate-300 outline-none text-[var(--text)]"
                 />
               </div>
             </div>
@@ -320,7 +320,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               )} />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider group-hover/toggle:text-[var(--text)] transition-colors flex items-center gap-1">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider group-hover/toggle:text-[var(--text)] transition-colors flex items-center gap-1">
                 {reportText('r.comparative-mode', 'Comparative Mode ')}<SplitSquareHorizontal aria-hidden="true" size={10} className={cn(isComparative ? "text-indigo-500" : "text-[var(--muted)]")} />
               </span>
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.compare-to-prior-prev', 'Compare to Prior Prev')}</span>
@@ -366,11 +366,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                      
                      <div className="pl-4 space-y-3">
                         <div className="flex justify-between items-center text-sm">
-                           <span className="text-slate-600 font-medium">{reportText('r.cash-inflows', 'Cash Inflows')}</span>
+                           <span className="text-slate-600 dark:text-slate-300 font-medium">{reportText('r.cash-inflows', 'Cash Inflows')}</span>
                            <span className="font-mono tabular-nums">{formatCurrency(section.data.inflow)}</span>
                         </div>
                         <div className="flex justify-between items-center text-sm">
-                           <span className="text-slate-600 font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
+                           <span className="text-slate-600 dark:text-slate-300 font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
                            <span className="font-mono tabular-nums text-rose-600/80">({formatCurrency(section.data.outflow)})</span>
                         </div>
                         <div className="flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold cursor-default hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group">

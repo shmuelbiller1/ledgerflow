@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import ignore from 'ignore';
+import ts from 'typescript';
 
 const ROOT = process.cwd();
+const TYPE_ONLY_MODELS = new Set(['src/model/ledger.ts', 'src/model/documents.ts', 'src/model/workspace.ts', 'src/model/operations.ts']);
 
 function loadVercelIgnore(): ignore.Ignore {
   const raw = fs.readFileSync(path.join(ROOT, '.vercelignore'), 'utf8');
@@ -119,6 +121,8 @@ describe('.vercelignore deployment context boundary', () => {
       const current = queue.shift()!;
       if (visited.has(current)) continue;
       visited.add(current);
+      // The model files are checked separately below: every declaration and incoming edge is type-only.
+      if (TYPE_ONLY_MODELS.has(current)) continue;
 
       assert.equal(
         ig.ignores(current),
@@ -141,6 +145,37 @@ describe('.vercelignore deployment context boundary', () => {
     }
 
     assert.ok(visited.size > 1000, `Expected >1000 reachable build modules, found ${visited.size}`);
+  });
+
+  it('excludes only type-only models and refuses runtime imports or side effects in them', () => {
+    const ig = loadVercelIgnore();
+    for (const file of TYPE_ONLY_MODELS) {
+      assert.equal(ig.ignores(file), true, `${file} must stay outside the build context`);
+      const ast = ts.createSourceFile(file, fs.readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+      for (const statement of ast.statements) {
+        assert.ok(ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)
+          || (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly), `${file}: runtime statement added`);
+      }
+    }
+    // Every static or dynamic edge into these modules must be explicitly type-only; check all tracked
+    // build source, not only the current entrypoint graph. A new value export/import must be reviewed.
+    for (const file of getTrackedFiles().filter(f => /\.[cm]?[jt]sx?$/.test(f) && !ig.ignores(f))) {
+      const ast = ts.createSourceFile(file, fs.readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+      const visit = (node: ts.Node) => {
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+          const target = resolveRelativeTarget(file, node.moduleSpecifier.text);
+          if (target && TYPE_ONLY_MODELS.has(target)) {
+            assert.ok(ts.isImportDeclaration(node) ? node.importClause?.isTypeOnly : node.isTypeOnly, `${file}: runtime edge to ${target}`);
+          }
+        }
+        if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText(ast) === 'require') && node.arguments.length && ts.isStringLiteral(node.arguments[0])) {
+          const target = resolveRelativeTarget(file, node.arguments[0].text);
+          assert.ok(!target || !TYPE_ONLY_MODELS.has(target), `${file}: dynamic runtime edge to ${target}`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(ast);
+    }
   });
 
   it('excludes non-runtime documentation, generated indexes, audits, screenshots, migrations, and tests', () => {
@@ -184,6 +219,11 @@ describe('.vercelignore deployment context boundary', () => {
       'docker-compose.yml',
       '.gitleaks.toml',
       '.sonarcloud.properties',
+      '.vercelignore',
+      '.gitignore',
+      'security-kev-exceptions.json',
+      'src/vite-env.d.ts',
+      'src/server/services/bidi-js.d.ts',
       'stryker.config.json',
       'quality-baseline.json',
     ];

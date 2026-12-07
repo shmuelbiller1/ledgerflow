@@ -1,5 +1,3 @@
-import { REPORTS_TRANSLATION_BUNDLE } from './reportTranslations';
-
 export type SupportedUiLanguage = 'en' | 'he';
 
 export type TranslatedScreenId =
@@ -16,6 +14,14 @@ export type TranslatedScreenId =
   | 'help'
   | 'support';
 
+/**
+ * D-62: the screens whose strings live in this small table. The report strings (thousands of rows) are in
+ * `reportTranslations.ts` and are read with `translateReportString`, so a screen that needs a few words of
+ * its own no longer downloads every report's strings. `allScreenTranslations.ts` joins both for the
+ * coverage audit.
+ */
+export type MainTranslatedScreenId = Exclude<TranslatedScreenId, 'reports'>;
+
 export interface ScreenStringEntry {
   key: string;
   en: string;
@@ -30,10 +36,11 @@ export interface ScreenTranslationBundle {
 }
 
 /**
- * G-6: Structured English/Hebrew translation table across 12 main screens without altering default English behavior.
+ * G-6: Structured English/Hebrew translation table across the main screens without altering default English behavior.
  * G-22: Inspected by `auditScreenTranslations` to list coverage and any missing target translations per screen.
+ * D-62: every screen but Reports; `SCREEN_TRANSLATION_TABLE` in `allScreenTranslations.ts` has all 12.
  */
-export const SCREEN_TRANSLATION_TABLE: readonly ScreenTranslationBundle[] = [
+export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
   {
     screenId: 'overview',
     screenNameEn: 'Overview',
@@ -337,9 +344,23 @@ export const SCREEN_TRANSLATION_TABLE: readonly ScreenTranslationBundle[] = [
       { key: 'field.statementBalance', en: 'Statement Closing Balance', he: 'יתרת סגירה בדף הבנק' },
       { key: 'field.difference', en: 'Difference', he: 'הפרש להתאמה' },
       { key: 'action.finish', en: 'Finish Reconciliation', he: 'סיום התאמה' },
+      { key: 'details.region', en: 'Details of {name}', he: 'פרטים על {name}' },
+      { key: 'details.title', en: 'Bank line details', he: 'פרטי תנועת בנק' },
+      { key: 'details.source', en: 'Source:', he: 'מקור:' },
+      { key: 'details.plaid', en: 'Bank feed (Plaid)', he: 'הזנת בנק (Plaid)' },
+      { key: 'details.statement', en: 'Statement import', he: 'ייבוא דף בנק' },
+      { key: 'details.notRecorded', en: 'Not recorded', he: 'לא נרשם' },
+      { key: 'details.batch', en: 'Import batch:', he: 'מזהה אצוות ייבוא:' },
+      { key: 'details.fileRow', en: 'Import file and row (reported by the import, not verified):', he: 'קובץ ושורת ייבוא (כפי שדווחו בייבוא, ללא אימות):' },
+      { key: 'details.fileMissing', en: 'File not recorded', he: 'הקובץ לא נרשם' },
+      { key: 'details.rowMissing', en: 'row not recorded', he: 'השורה לא נרשמה' },
+      { key: 'details.row', en: 'row {number}', he: 'שורה {number}' },
+      { key: 'details.suggestedRules', en: 'Rules that suggested this line:', he: 'כללים שהציעו תנועה זו:' },
+      { key: 'details.none', en: 'None recorded', he: 'לא נרשם' },
+      { key: 'details.matched', en: 'Matched entry:', he: 'פקודה מותאמת:' },
+      { key: 'details.unloaded', en: '{id} (not in loaded entries)', he: '{id} (לא בפקודות שנטענו)' },
     ],
   },
-  REPORTS_TRANSLATION_BUNDLE,
   {
     screenId: 'planning',
     screenNameEn: 'Planning',
@@ -408,12 +429,21 @@ export const SCREEN_TRANSLATION_TABLE: readonly ScreenTranslationBundle[] = [
 ];
 
 export function translateScreenString(
-  screenId: TranslatedScreenId,
+  screenId: MainTranslatedScreenId,
   key: string,
   language: SupportedUiLanguage,
   fallback?: string,
 ): string {
-  const bundle = SCREEN_TRANSLATION_TABLE.find(entry => entry.screenId === screenId);
+  return translateFromBundle(MAIN_SCREEN_TRANSLATIONS.find(entry => entry.screenId === screenId), key, language, fallback);
+}
+
+/** One string from one bundle: the Hebrew when asked and present, else the English, else the fallback, else the key. */
+export function translateFromBundle(
+  bundle: ScreenTranslationBundle | undefined,
+  key: string,
+  language: SupportedUiLanguage,
+  fallback?: string,
+): string {
   const found = bundle?.strings.find(item => item.key === key);
   if (!found) return fallback ?? key;
   const candidate = language === 'he' ? found.he : found.en;
@@ -435,7 +465,7 @@ export interface ScreenTranslationAuditRow {
  * plus optional extra screen keys supplied at inspection time.
  */
 export function auditScreenTranslations(
-  bundles: readonly ScreenTranslationBundle[] = SCREEN_TRANSLATION_TABLE,
+  bundles: readonly ScreenTranslationBundle[],
 ): ScreenTranslationAuditRow[] {
   return bundles.map(bundle => {
     const untranslatedKeys = bundle.strings

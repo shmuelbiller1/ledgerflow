@@ -23,3 +23,5 @@ field at the match is a follow-up; until then the panel says nothing about rules
 Read access: the same as bank lines today (workspace members through the workspace's read rules);
 nothing here adds a route. The browser sending `importFile` / `importRow` from the statement importer
 is UI work (AI #6's lane).
+
+For manually mapped CSV uploads and the US-bank and Israeli-bank CSV readers, the browser reports the 1-based physical line on which each imported record starts (including blank lines and quoted multi-line cells). Skipped preambles and summary rows do not acquire provenance. Other import readers do not yet supply line numbers. This remains browser-reported metadata, not server verification.

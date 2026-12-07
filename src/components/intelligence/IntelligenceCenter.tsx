@@ -163,7 +163,7 @@ export default function AnalyticalCenter() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                 </span>
-                <span className="text-xs font-mono font-bold tracking-wide text-emerald-600 uppercase">Live</span>
+                <span className="text-xs font-mono font-bold tracking-wide text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
               </div>
             </div>
 
@@ -222,7 +222,7 @@ export default function AnalyticalCenter() {
             {/* Mobile menu trigger */}
             <button aria-label="Toggle Menu"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
-              className="lg:hidden p-1.5 border border-slate-250 hover:bg-slate-100 text-slate-600 rounded-lg shrink-0 cursor-pointer"
+              className="lg:hidden p-1.5 border border-slate-250 hover:bg-slate-100 text-slate-600 dark:text-slate-300 rounded-lg shrink-0 cursor-pointer"
               title="Toggle Menu"
             >
               <Menu aria-hidden="true" size={14} />
@@ -236,7 +236,7 @@ export default function AnalyticalCenter() {
                 <span className="text-xs font-semibold text-slate-450 uppercase tracking-wider">{activeChannelDef.id} lens</span>
               </div>
               <h1 className="text-sm font-bold tracking-tight text-[var(--text)] flex items-center gap-1.5 leading-none">
-                <activeChannelDef.icon size={14} className="text-indigo-600 shrink-0" />
+                <activeChannelDef.icon size={14} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>{activeChannelName}</span>
               </h1>
             </div>
@@ -244,7 +244,7 @@ export default function AnalyticalCenter() {
 
           <div className="flex items-center gap-2">
             {/* Time interval selection pills */}
-            <div className="flex bg-slate-100 p-0.5 rounded-lg border border-[var(--line)]/80 shrink-0">
+            <div className="flex bg-slate-100 dark:bg-[var(--elevated)] p-0.5 rounded-lg border border-[var(--line)]/80 shrink-0">
               {[30, 90, 365].map(days => (
                 <button
                   key={days}
@@ -285,7 +285,7 @@ export default function AnalyticalCenter() {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 custom-scrollbar bg-[var(--ink)]/30 lens-canvas-wrapper">
           
           {isFocusMode && (
-            <div className="mb-4 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-top-1 shadow-3xs">
+            <div className="mb-4 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 rounded-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-top-1 shadow-3xs">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
@@ -343,7 +343,7 @@ export default function AnalyticalCenter() {
                         {metrics?.kpis?.healthScore || 0}%
                       </p>
                       {/* Metric visual micro-progress bar */}
-                      <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="w-full h-1 bg-slate-100 dark:bg-[var(--elevated)] rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-indigo-600 rounded-full transition-all duration-300"
                           style={percentWidthStyle(metrics?.kpis?.healthScore || 0)}
@@ -420,11 +420,11 @@ export default function AnalyticalCenter() {
                      <div className="pt-3 border-t border-[var(--line)] grid grid-cols-3 gap-2 text-center bg-[var(--ink)]/50 -mx-5 -mb-5 rounded-b-2xl p-3">
                         <div>
                            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Quick Liquidity</p>
-                           <p className="text-xs font-bold text-indigo-600 mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
+                           <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
                         </div>
                         <div>
                            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Compliance</p>
-                           <p className="text-xs font-bold text-emerald-600 mt-0.5">{metrics?.kpis?.complianceScore || 0}%</p>
+                           <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{metrics?.kpis?.complianceScore || 0}%</p>
                         </div>
                         <div>
                            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Yield Factor</p>
@@ -437,7 +437,7 @@ export default function AnalyticalCenter() {
                   <div className="xl:col-span-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-[32px] p-5 shadow-3xs h-[420px] flex flex-col justify-between">
                      <div className="space-y-4">
                         <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--line)]">
-                          <BrainCircuit aria-hidden="true" size={15} className="text-indigo-600 shrink-0" />
+                          <BrainCircuit aria-hidden="true" size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                           <h2 className="text-xs font-extrabold text-[var(--text)] uppercase tracking-wider">Key Metrics Summary</h2>
                         </div>
                         
@@ -471,7 +471,7 @@ export default function AnalyticalCenter() {
                                    {item.status}
                                  </span>
                                </div>
-                               <p className="text-xs font-medium leading-relaxed text-slate-600">
+                               <p className="text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                                  {item.text}
                                </p>
                              </div>
@@ -480,7 +480,7 @@ export default function AnalyticalCenter() {
                      </div>
 
                      <div className="p-3 bg-indigo-50/45 border border-indigo-100/65 rounded-xl flex items-start gap-2.5">
-                        <Info aria-hidden="true" size={13} className="text-indigo-600 shrink-0 mt-0.5" />
+                        <Info aria-hidden="true" size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-indigo-950 font-medium leading-relaxed">
                           Analysis is computed locally based on the transactions and accounts present in the workspace database.
                         </p>

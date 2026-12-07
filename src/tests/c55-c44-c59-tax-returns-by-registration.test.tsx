@@ -22,7 +22,7 @@ import type { TaxProfiles } from '../lib/tax/profile';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
-import { unnamedInteractives, assertKeyboardReachable, assertTablesNamed, assertNoSeriousAxeViolations } from './helpers/accessibility';
+import { assertScreenContract } from './helpers/accessibility';
 
 afterEach(() => {
   cleanup();
@@ -687,12 +687,7 @@ test('C-52: the tax returns screen passes the C-3/C-4 checks — named controls,
   });
   const view = render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
   await waitFor(() => assert.ok(screen.getByText(/Books Entity · 515000999/)));
-  // C-3: every control carries an accessible name; the registration drill and the exports are buttons.
-  assert.deepEqual(unnamedInteractives(view.container), []);
+  // C-3/C-4: named controls (the registration drill included), keyboard reach, captioned tables, axe.
   assert.ok(screen.getByRole('button', { name: 'Books Entity · 515000999' }), 'the drill names its registration');
-  // C-4: every enabled control takes keyboard focus (native Tab/Enter/Space behaviour).
-  assertKeyboardReachable(view.container);
-  // Screen reader: tables are announced by their caption, not as bare "table".
-  assertTablesNamed(view.container);
-  await assertNoSeriousAxeViolations(view.container, 'tax returns by registration');
+  await assertScreenContract(view, 'tax returns by registration');
 });

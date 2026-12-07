@@ -22,7 +22,7 @@ const inWorkspace = <T extends { workspaceId?: string }>(list: readonly T[] | un
  */
 function useServerAssetReport<T extends object>(path: string, query: Record<string, string>, enabled: boolean,
   compute: (assets: FixedAsset[], accounts: ChartAccount[], transactions: Transaction[], workspaceId: string) => T,
-  parse: (body: Record<string, unknown>) => T | null): (T & { source: Source }) | null {
+  parse: (body: Record<string, unknown>) => T | null): (T & { source: Source; pending: boolean }) | null {
   useLedgerCollections('assets');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const assets = useLedgerStore(s => s.assets);
@@ -56,10 +56,10 @@ function useServerAssetReport<T extends object>(path: string, query: Record<stri
   const server = key && answer?.key === key && answer.workspaceId === workspaceId ? answer.report : null;
   return useMemo(() => {
     if (!enabled) return null;
-    if (server) return { ...server, source: 'server' as const };
+    if (server) return { ...server, source: 'server' as const, pending: false };
     const own = compute(assets || [], accounts || [], transactions || [], workspaceId);
-    return { ...own, source: capped ? 'loaded-incomplete' as const : 'loaded' as const };
-  }, [enabled, server, workspaceId, assets, accounts, transactions, capped, compute]);
+    return { ...own, source: capped ? 'loaded-incomplete' as const : 'loaded' as const, pending: !!key && answer?.key !== key };
+  }, [enabled, server, workspaceId, assets, accounts, transactions, capped, compute, key, answer]);
 }
 
 const parseRegister = (b: Record<string, unknown>): AssetRegisterReport | null => (Array.isArray(b.rows) && Array.isArray(b.categories) && b.totals
@@ -67,7 +67,7 @@ const parseRegister = (b: Record<string, unknown>): AssetRegisterReport | null =
   : null);
 
 /** L-123 step 4c: the fixed-asset register as of `asOf` (GET /api/v1/balances/asset-register when capped). */
-export function useServerAssetRegister(asOf: string, enabled: boolean): (AssetRegisterReport & { source: Source }) | null {
+export function useServerAssetRegister(asOf: string, enabled: boolean): (AssetRegisterReport & { source: Source; pending: boolean }) | null {
   // the register keeps the workspace's own records only, as before step 4h
   const compute = useCallback((assets: FixedAsset[], accounts: ChartAccount[], transactions: Transaction[], workspaceId: string) =>
     assetRegisterReport(inWorkspace(assets, workspaceId), inWorkspace(accounts, workspaceId), inWorkspace(transactions, workspaceId), asOf), [asOf]);
@@ -80,7 +80,7 @@ const parseLedger = (b: Record<string, unknown>): { rows: DepreciationLedgerRow[
  * L-123 step 4h: the depreciation ledger over `from`…`to` (GET /api/v1/balances/depreciation-ledger when capped). The
  * depreciation before the period needs every earlier run, which a capped list may not hold.
  */
-export function useServerDepreciationLedger(from: string, to: string, enabled: boolean): { rows: DepreciationLedgerRow[]; source: Source } | null {
+export function useServerDepreciationLedger(from: string, to: string, enabled: boolean): { rows: DepreciationLedgerRow[]; source: Source; pending: boolean } | null {
   const compute = useCallback((assets: FixedAsset[], _accounts: ChartAccount[], transactions: Transaction[]) => ({ rows: depreciationLedger(assets, transactions, from, to) }), [from, to]);
   return useServerAssetReport('depreciation-ledger', useMemo(() => ({ from, to }), [from, to]), enabled, compute, parseLedger);
 }

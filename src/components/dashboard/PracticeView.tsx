@@ -91,7 +91,7 @@ export default function PracticeView() {
           </label>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {rows === null ? <p className="text-sm text-[var(--muted)]">Loading…</p> : (
         <div className="overflow-x-auto">
           <TanStackDataGrid

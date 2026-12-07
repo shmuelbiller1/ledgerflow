@@ -37,14 +37,14 @@ export const TagBreakdownReportView: React.FC<Props> = ({
    */
   const columns: ColumnDef<(typeof tagData)[number], unknown>[] = [
     { id: 'tag', accessorFn: row => row.tag, header: reportText('r.tag', 'Tag'), cell: info => (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 border border-indigo-200 rounded-md">
         <Hash className="w-3 h-3 text-indigo-500" aria-hidden="true" />
         <bdi>{String(info.getValue())}</bdi>
       </span>
     ) },
     { id: 'count', accessorFn: row => row.count, header: reportText('r.tagged-items', 'Tagged Items'), cell: info => <span className="font-mono">{String(info.getValue())}</span> },
-    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue-inflow', 'Revenue Inflow'), cell: info => <span className="font-mono text-emerald-600">{formatCurrency(Number(info.getValue()))}</span> },
-    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-outflow', 'Expense Outflow'), cell: info => <span className="font-mono text-rose-600">{formatCurrency(Number(info.getValue()))}</span> },
+    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue-inflow', 'Revenue Inflow'), cell: info => <span className="font-mono text-emerald-600 dark:text-emerald-400">{formatCurrency(Number(info.getValue()))}</span> },
+    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-outflow', 'Expense Outflow'), cell: info => <span className="font-mono text-rose-600 dark:text-rose-400">{formatCurrency(Number(info.getValue()))}</span> },
     { id: 'net', accessorFn: row => row.netCents, header: reportText('r.net-financial-impact', 'Net Financial Impact'), cell: info => (
       <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatCurrency(Number(info.getValue()))}</span>
     ) },
@@ -55,10 +55,10 @@ export const TagBreakdownReportView: React.FC<Props> = ({
       <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
         <div>
           <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-            <Tag className="w-5 h-5 text-indigo-600" />
+            <Tag className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             {reportText('r.tag-analytical-dimension-breakdown', 'Tag & Analytical Dimension Breakdown')}
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             {reportText('r.aggregated-financials-across-multi-dimensional-t', 'Aggregated financials across multi-dimensional transaction and line item tags.')}
           </p>
         </div>

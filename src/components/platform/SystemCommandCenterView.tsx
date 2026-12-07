@@ -28,7 +28,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             Institutional Telemetry & Control Tower
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">Admin Panel</h1>
-          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic opacity-60">Consolidated platform health, multi-tenant matrices, live billing pipelines, and granular override dials.</p>
+          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">Consolidated platform health, multi-tenant matrices, live billing pipelines, and granular override dials.</p>
         </div>
 
         <div className="flex items-center gap-4">

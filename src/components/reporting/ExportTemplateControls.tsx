@@ -1,4 +1,4 @@
-import { fill, useReportText } from './useReportText';
+import { fill, useSharedReportText } from './reportTextShared';
 import { useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { exportTemplateKey, MAX_EXPORT_TEMPLATES, parseExportTemplates, templateMatches } from '../../lib/exportTemplates';
@@ -12,7 +12,7 @@ export default function ExportTemplateControls(props: { report: string; columns:
   return <ScopedTemplates key={JSON.stringify([storageKey, props.columns])} {...props} storageKey={storageKey} user={user} workspace={workspace} />;
 }
 function ScopedTemplates({ report, columns, layout, onUse, storageKey, user, workspace }: { report: string; columns: string[]; layout: ReportPeriodLayout; onUse: (layout: ReportPeriodLayout) => void; storageKey: string; user: string; workspace: string }) {
-  const reportText = useReportText();
+  const reportText = useSharedReportText();
   const [templates, setTemplates] = useState(() => { try { return parseExportTemplates(localStorage.getItem(storageKey)); } catch { return []; } });
   const [name, setName] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const current = () => (useAuthStore.getState().user?.uid || 'guest') === user && (useAuthStore.getState().currentWorkspaceId || 'none') === workspace;

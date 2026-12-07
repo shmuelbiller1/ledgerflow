@@ -271,3 +271,36 @@ test('sample estimates refuse server-only deposit and signature actions while si
   await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Take a deposit for estimate REVIEW-1' }) as HTMLButtonElement).disabled, false));
   assert.ok(screen.getByRole('button', { name: /Ask the customer to sign/ }));
 });
+
+// Exercise the concrete local transport, not just a mock of its interface.
+test('guest document commands preserve draft create, partial update and delete for all four document types', async () => {
+  sample();
+  const { guestCommandTransport } = await import('../services/commandTransportService');
+  const ctx = { workspaceId: 'guest', actorUid: 'owner-sample', sampleSession: guestSession() };
+  const before = guestRows('transactions').length;
+  for (const [command, table, createField] of [
+    ['invoice', 'invoices', 'invoice'],
+    ['bill', 'bills', 'bill'],
+    ['creditnote', 'creditNotes', 'creditNote'],
+    ['vendorcredit', 'vendorCredits', 'vendorCredit'],
+  ] as const) {
+    const id = 'transport-draft-' + command;
+    const original = { id, workspaceId: 'guest', uid: 'owner-sample', date: '2026-12-31',
+      number: 'DRAFT-' + command, status: 'draft', amountCents: 1000, currency: useLedgerStore.getState().baseCurrency };
+    const created = await guestCommandTransport.execute(command + '.create', { [createField]: original }, ctx);
+    assert.deepEqual(created, command === 'invoice' ? {} : { id });
+    publishGuestCompany();
+    assert.equal(guestRows(table).find(row => row.id === id)?.data.number, original.number);
+    const updated = await guestCommandTransport.execute(command + '.update', { id, data: { amountCents: 1250 } }, ctx);
+    assert.deepEqual(updated, command === 'invoice' ? {} : { id });
+    publishGuestCompany();
+    const row = guestRows(table).find(item => item.id === id)?.data;
+    assert.equal(row?.amountCents, 1250);
+    assert.equal(row?.number, original.number);
+    assert.equal(row?.status, 'draft');
+    assert.deepEqual(await guestCommandTransport.execute(command + '.delete', { id }, ctx), { id });
+    publishGuestCompany();
+    assert.equal(guestRows(table).some(item => item.id === id), false);
+  }
+  assert.equal(guestRows('transactions').length, before, 'draft CRUD never posts journal entries');
+});

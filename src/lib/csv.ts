@@ -27,16 +27,27 @@ export function parseCsv(input: string, delimiter = detectDelimiter(input.replac
   return readCsv(input, delimiter).rows;
 }
 
+/** The lenient reader's records and their 1-based physical starting lines. */
+export function parseCsvWithLines(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): { rows: string[][]; lines: number[] } {
+  const { rows, lines } = readCsv(input, delimiter);
+  return { rows, lines };
+}
+
 /**
  * PREV-6: like parseCsv, but a quoted cell that never closes (a truncated download, or a stray
  * quote) refuses the whole file instead of swallowing the rest of it into one cell.
  */
 export function parseCsvChecked(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): string[][] {
-  const { rows, unclosedQuote } = readCsv(input, delimiter);
+  return parseCsvCheckedWithLines(input, delimiter).rows;
+}
+
+/** Rows and their 1-based physical start lines, including blank lines and quoted line breaks. */
+export function parseCsvCheckedWithLines(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): { rows: string[][]; lines: number[] } {
+  const { rows, lines, unclosedQuote } = readCsv(input, delimiter);
   if (unclosedQuote) {
     throw new Error('CSV: a quoted cell is never closed (the file may be cut off or have a stray quote). Nothing was imported.');
   }
-  return rows;
+  return { rows, lines };
 }
 
 /**
@@ -46,18 +57,21 @@ export function parseCsvChecked(input: string, delimiter = detectDelimiter(input
  */
 const MAX_CSV_CHARS = 50_000_000;
 
-function readCsv(input: string, delimiter: string): { rows: string[][]; unclosedQuote: boolean } {
+function readCsv(input: string, delimiter: string): { rows: string[][]; lines: number[]; unclosedQuote: boolean } {
   const text = input.replace(/^\uFEFF/, '');
   if (text.length > MAX_CSV_CHARS) {
     throw new Error(`CSV: file is too large (max ${MAX_CSV_CHARS} characters).`);
   }
   const rows: string[][] = [];
+  const lines: number[] = [];
+  let line = 1;
+  let rowStart = 1;
   let row: string[] = [];
   let cell = '';
   let quoted = false;
   const endRow = () => {
     row.push(cell);
-    if (row.some(c => c.trim() !== '')) rows.push(row);
+    if (row.some(c => c.trim() !== '')) { rows.push(row); lines.push(rowStart); }
     row = [];
     cell = '';
   };
@@ -72,6 +86,7 @@ function readCsv(input: string, delimiter: string): { rows: string[][]; unclosed
         quoted = false;
       } else {
         cell += ch;
+        if (ch === '\n' || (ch === '\r' && text[i + 1] !== '\n')) line++;
       }
     } else if (ch === '"' && cell.trim() === '') {
       quoted = true;
@@ -82,13 +97,14 @@ function readCsv(input: string, delimiter: string): { rows: string[][]; unclosed
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
       endRow();
+      rowStart = ++line;
     } else {
       cell += ch;
     }
   }
   const unclosedQuote = quoted;
   if (cell !== '' || row.length > 0) endRow();
-  return { rows: rows.map(r => r.map(c => c.trim())), unclosedQuote };
+  return { rows: rows.map(r => r.map(c => c.trim())), lines, unclosedQuote };
 }
 
 /**

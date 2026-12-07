@@ -26,9 +26,9 @@ import {
 import { CHANGELOG_RELEASES, filterChangelogReleases } from '../lib/changelogEntries';
 import {
   auditScreenTranslations,
-  SCREEN_TRANSLATION_TABLE,
   translateScreenString,
 } from '../lib/i18n/screenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
 import GuestCountrySamplePicker from '../components/support/GuestCountrySamplePicker';
 import FirstMonthOnboardingHub from '../components/support/FirstMonthOnboardingHub';
 import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';
@@ -165,6 +165,15 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     } finally { Storage.prototype.setItem = original; }
   });
 
+  test('email previews state that nothing is scheduled or sent, and checklist controls have Hebrew names', () => {
+    setComponentWorkspace('owner');
+    render(<FirstMonthOnboardingHub />);
+    assert.ok(screen.getByText('Preview only. Emails are not scheduled or sent from this screen.'));
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    assert.ok(screen.getByText('תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'));
+    assert.ok(screen.getAllByRole('button', { name: /^סימון .* כהושלם/ }).length === 5);
+  });
+
   test('builds Day 1, Day 3, and Day 7 templates in both English and Hebrew with deep links', () => {
     const sequence = buildOnboardingEmails({
       ownerName: 'Dana',
@@ -213,7 +222,7 @@ describe('G-1, G-4, G-6, G-7, G-10, G-11, G-22: Bilingual help center, docs, cha
 
   test('audits all 12 core screen translation bundles and flags missing keys accurately', () => {
     assert.equal(SCREEN_TRANSLATION_TABLE.length, 12);
-    const fullAudit = auditScreenTranslations();
+    const fullAudit = auditScreenTranslations(SCREEN_TRANSLATION_TABLE);
     assert.equal(fullAudit.every(row => row.coveragePercent === 100 && row.untranslatedKeys.length === 0), true);
     assert.equal(translateScreenString('sales', 'action.newInvoice', 'he'), 'חשבונית חדשה');
     assert.equal(translateScreenString('sales', 'action.newInvoice', 'en'), 'New Invoice');

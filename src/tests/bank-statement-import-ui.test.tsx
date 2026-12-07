@@ -69,6 +69,8 @@ test('QIF requires date order, offers retry, reviews signed amounts and imports 
   assert.equal(saved.length, 1);
   assert.equal((saved[0] as { amountCents: number }).amountCents, 25010);
   assert.equal((saved[0] as { date: string }).date, '2026-10-06');
+  assert.equal((saved[0] as { importFile?: string }).importFile, 'checking.QIF');
+  assert.equal((saved[0] as { importRow?: number }).importRow, undefined, 'QIF does not expose a reliable file row');
   assert.equal(aiCalls, 0);
 });
 
@@ -110,8 +112,23 @@ test('a file read started in another workspace cannot fill the new workspace rev
     useAuthStore.setState({ currentWorkspaceId: 'another-workspace' });
     finishRead(fixture('checking.bai2'));
   });
-  assert.match(screen.getByRole('alert').textContent || '', /Workspace or user changed/);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }), 'the new workspace starts fresh');
   assert.ok(screen.queryByRole('button', { name: /Import \d+ Entries/ }) === null);
+});
+
+
+test('a CSV read started in another workspace cannot fill the new workspace mapping', async () => {
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  let finishRead: (value: string) => void = () => {};
+  const read = new Promise<string>(resolve => { finishRead = resolve; });
+  const input = document.querySelector('input[type=file]') as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [{ name: 'checking.csv', type: 'text/csv', text: () => read }] } });
+    useAuthStore.setState({ currentWorkspaceId: 'another-workspace' });
+    finishRead('Date,Description,Amount\n2026-10-02,Old workspace,-2.00');
+  });
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }), 'the new workspace starts fresh');
+  assert.equal(screen.queryByRole('button', { name: 'Review and continue' }), null);
 });
 
 test('QIF refuses zero- and three-decimal workspace currencies before scaling or importing money', async () => {
@@ -353,3 +370,134 @@ test('stale-async: pasted text read after the books changed is not staged in the
   assert.equal(screen.queryByText(/Other books coffee/), null, 'the other books\' lines are not staged');
   assert.ok(screen.getByRole('button', { name: /Parse statement/ }), 'the importer is still on the input step');
 });
+
+test('B-5: pasted text after a file does not inherit a filename or trust provenance from a reader', async () => {
+  aiService.parseStatement = (async () => [{ date: '2026-11-01', description: 'Pasted line', amountCents: -450, importFile: 'invented.csv', importRow: 7 }]) as unknown as typeof aiService.parseStatement;
+  let saved: Array<{ importFile?: string; importRow?: number }> = [];
+  render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved = rows; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(screen.getByLabelText('QIF date order'), { target: { value: 'dmy' } });
+  await upload('old.qif', fixture('checking-dmy.qif'));
+  fireEvent.click(screen.getByRole('button', { name: /Back to Input/ }));
+  fireEvent.change(screen.getByRole('textbox', { name: /Paste Statement Text/ }), { target: { value: 'qwerty zxcv' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })); });
+  await screen.findByText('Pasted line');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].importFile, undefined);
+  assert.equal(saved[0].importRow, undefined);
+});
+
+test('B-5: staged CSV mapping and reviewed rows clear when the person or workspace changes', async () => {
+  const originalUser = useAuthStore.getState().user!;
+  let imported = 0;
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { imported++; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  const csv = 'Date,Description,Amount\n2026-10-02,Private row,-2.00';
+  await upload('bank.csv', csv);
+  await screen.findByRole('button', { name: 'Review and continue' });
+  act(() => useAuthStore.setState({ user: { ...originalUser, uid: 'another-user' } }));
+  assert.equal(screen.queryByRole('button', { name: 'Review and continue' }), null);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+  await upload('bank.csv', csv);
+  fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' }));
+  await screen.findByText('Private row');
+  act(() => useAuthStore.setState({ currentWorkspaceId: 'other-books' }));
+  assert.equal(screen.queryByText('Private row'), null);
+  assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+  assert.equal(imported, 0);
+});
+
+for (const kind of ['image', 'document'] as const) {
+  test(`B-5: late ${kind} reader answer cannot populate a different identity or a remounted screen`, async () => {
+    let resolve!: (result: never) => void;
+    const pending = new Promise<never>(r => { resolve = r; });
+    const originalReceipt = aiService.parseReceipt;
+    try {
+      if (kind === 'image') aiService.parseReceipt = (() => pending) as typeof aiService.parseReceipt;
+      else aiService.parseStatement = (() => pending) as typeof aiService.parseStatement;
+      const originalUser = useAuthStore.getState().user!;
+      render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      act(() => fireEvent.change(input, { target: { files: [{ name: kind === 'image' ? 'receipt.png' : 'statement.pdf', type: kind === 'image' ? 'image/png' : 'application/pdf' }] } }));
+      act(() => useAuthStore.setState({ user: { ...originalUser, uid: 'other-user' } }));
+      act(() => useAuthStore.setState({ user: originalUser }));
+      const row = { date: '2026-10-02', description: 'Private old row', vendorName: 'Private old row', totalAmountCents: -200, amountCents: -200 };
+      await act(async () => { resolve((kind === 'image' ? row : [row]) as never); await pending; });
+      assert.equal(screen.queryByText('Private old row'), null);
+      assert.equal(screen.queryByRole('button', { name: /Import \d+ Entries/ }), null);
+      assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+    } finally { aiService.parseReceipt = originalReceipt; }
+  });
+}
+
+test('B-5: a late import completion cannot close another workspace importer', async () => {
+  let finish!: (result: boolean) => void;
+  let closed = 0;
+  render(<StatementImporter isOpen onClose={() => { closed++; }} onImport={() => new Promise(resolve => { finish = resolve; })} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  await upload('bank.csv', 'Date,Description,Amount\n2026-10-02,Old books row,-2.00');
+  fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' }));
+  await screen.findByText('Old books row');
+  act(() => fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })));
+  assert.ok(finish);
+  act(() => useAuthStore.setState({ currentWorkspaceId: 'other-books' }));
+  await act(async () => { finish(true); });
+  assert.equal(closed, 0);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+});
+
+test('B-5: a same-person token refresh keeps an in-progress CSV mapping', async () => {
+  const originalUser = useAuthStore.getState().user!;
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  await upload('bank.csv', 'Date,Description,Amount\n2026-10-02,Kept row,-2.00');
+  await screen.findByRole('button', { name: 'Review and continue' });
+  act(() => useAuthStore.setState({ user: { ...originalUser, getIdToken: async () => 'refreshed-token' } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Review and continue' }));
+  assert.ok(await screen.findByText('Kept row'));
+});
+
+test('B-5: a late pasted-text reader cannot stage a different person’s row', async () => {
+  let finish!: (rows: never) => void;
+  aiService.parseStatement = (() => new Promise(resolve => { finish = resolve as (rows: never) => void; })) as typeof aiService.parseStatement;
+  const user = useAuthStore.getState().user!;
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(screen.getByRole('textbox', { name: /Paste Statement Text/ }), { target: { value: 'qwerty zxcv' } });
+  act(() => fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })));
+  assert.ok(finish);
+  act(() => useAuthStore.setState({ user: { ...user, uid: 'other-user' } }));
+  await act(async () => { finish([{ date: '2026-10-02', description: 'Private pasted row', amountCents: -200 }] as never); });
+  assert.equal(screen.queryByText('Private pasted row'), null);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+});
+
+test('B-5: even a batched switch away and back invalidates the earlier reader and mapping', async () => {
+  let finish!: (rows: never) => void;
+  aiService.parseStatement = (() => new Promise(resolve => { finish = resolve as (rows: never) => void; })) as typeof aiService.parseStatement;
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  fireEvent.change(screen.getByRole('textbox', { name: /Paste Statement Text/ }), { target: { value: 'qwerty zxcv' } });
+  act(() => fireEvent.click(screen.getByRole('button', { name: /Parse statement/ })));
+  const workspace = useAuthStore.getState().currentWorkspaceId;
+  await act(async () => {
+    useAuthStore.setState({ currentWorkspaceId: 'other-books' });
+    useAuthStore.setState({ currentWorkspaceId: workspace });
+    finish([{ date: '2026-10-02', description: 'Old private row', amountCents: -200 }] as never);
+  });
+  assert.equal(screen.queryByText('Old private row'), null);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+  assert.equal((screen.getByRole('textbox', { name: /Paste Statement Text/ }) as HTMLTextAreaElement).value, '');
+});
+
+for (const { currency, money } of currencyBookCases) {
+  test(`statement review displays ${currency} totals and line items in the books' currency`, async () => {
+    setComponentWorkspace('owner', currency);
+    const originalReceipt = aiService.parseReceipt;
+    try {
+      aiService.parseReceipt = (async () => ({ date: '2026-10-02', vendorName: 'Receipt vendor', totalAmountCents: 12345,
+        lines: [{ description: 'Item A', quantity: 2, unitPriceCents: 12345, amountCents: 12345 }, { description: 'Item B', amountCents: 12345 }] })) as unknown as typeof aiService.parseReceipt;
+      render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'receipt.png', type: 'image/png' }] } }); });
+      await screen.findByText('Receipt vendor');
+      const expected = money.replace(/\s/g, ' ');
+      assert.equal(screen.getAllByText((_, node) => node?.textContent?.replace(/\s/g, ' ').includes(expected) === true && node.children.length === 0).length, 4);
+    } finally { aiService.parseReceipt = originalReceipt; }
+  });
+}

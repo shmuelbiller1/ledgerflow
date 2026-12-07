@@ -23,7 +23,7 @@ import { balanceRouteHarness } from './helpers/balanceRouteHarness';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import AssetRegisterReportView from '../components/reporting/AssetRegisterReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -82,7 +82,7 @@ describe('L-123 step 4c: asset register (no database)', () => {
 
   test('screen: no request when not capped; the server\'s register when capped; the loaded one with a note when it fails', async () => {
     setComponentWorkspace('owner');
-    useDataNeedsStore.setState(s => ({ failed: {}, loaded: { ...s.loaded, assets: true, transactions: true, accounts: true } }) as never);
+    useDataNeedsStore.setState(s => ({ loadedWorkspaceId: 'component-workspace', failed: {}, loaded: { ...s.loaded, assets: true, transactions: true, accounts: true } }) as never);
     useLedgerStore.setState({ accounts, assets: assets(ws), transactions: loaded, truncatedCollections: {} } as never);
     const urls: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -121,6 +121,57 @@ describe('L-123 step 4c: asset register (no database)', () => {
     await waitFor(() => assert.ok(screen.getByTestId('asset-register-partial')));
     assert.ok(!document.body.textContent!.includes(formatCurrency(42800)));
   });
+});
+
+
+test('R-8 register hides stale books and failed or loading collections, and exposes retry', () => {
+  const needs = useDataNeedsStore.getState();
+  try {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts: chart('component-workspace'), assets: assets('component-workspace'), transactions: [], truncatedCollections: {} });
+    useDataNeedsStore.setState({ loadedWorkspaceId: 'component-workspace', loaded: { assets: false, accounts: true, transactions: true }, failed: {} });
+    render(<AssetRegisterReportView endDate={asOf} />);
+    assert.equal(screen.queryByRole('table'), null);
+    assert.equal(screen.queryByText('No assets acquired and held through this date.'), null);
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+    const retried: string[] = [];
+    act(() => useDataNeedsStore.setState({ failed: { assets: 'Offline' }, retry: key => { retried.push(key); } }));
+    assert.match(screen.getByText(/Couldn't load/).textContent || '', /assets/);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    assert.deepEqual(retried, ['assets']);
+    assert.equal(screen.queryByRole('table'), null);
+    act(() => useDataNeedsStore.setState({ loadedWorkspaceId: 'different-books', loaded: { assets: true, transactions: true, accounts: true }, failed: {} }));
+    assert.equal(screen.queryByRole('table'), null);
+    assert.equal(screen.queryByText('No assets acquired and held through this date.'), null);
+  } finally { cleanup(); useDataNeedsStore.setState(needs); }
+});
+
+test('R-8 register waits for capped server data and never declares an incomplete empty result complete', async () => {
+  const originalFetch = globalThis.fetch;
+  const needs = useDataNeedsStore.getState();
+  let respond!: (response: Response) => void;
+  try {
+    setComponentWorkspace('owner');
+    useDataNeedsStore.setState({ loadedWorkspaceId: 'component-workspace', loaded: { assets: true, transactions: true, accounts: true }, failed: {} });
+    useLedgerStore.setState({ assets: [], accounts: [], transactions: [], truncatedCollections: { assets: true } });
+    globalThis.fetch = (() => new Promise<Response>(resolve => { respond = resolve; })) as typeof fetch;
+    render(<AssetRegisterReportView endDate={asOf} />);
+    await waitFor(() => assert.ok(respond));
+    assert.equal(screen.queryByTestId('asset-register-partial'), null);
+    assert.equal(screen.queryByRole('table'), null);
+    assert.equal(screen.queryByText('No assets acquired and held through this date.'), null);
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+    await act(async () => respond(new Response('{}', { status: 403 })));
+    await screen.findByTestId('asset-register-partial');
+    assert.equal(screen.queryByRole('table'), null);
+    assert.equal(screen.queryByText('No assets acquired and held through this date.'), null);
+    cleanup();
+    globalThis.fetch = (async () => Response.json({ ...assetRegisterReport([], [], [], asOf) })) as typeof fetch;
+    render(<AssetRegisterReportView endDate={asOf} />);
+    await screen.findByText('No assets acquired and held through this date.');
+    assert.ok(screen.getByTestId('asset-register-source'));
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, false);
+  } finally { cleanup(); globalThis.fetch = originalFetch; useDataNeedsStore.setState(needs); useLedgerStore.setState({ truncatedCollections: {} }); }
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;
