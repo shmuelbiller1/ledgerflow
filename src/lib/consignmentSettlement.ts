@@ -8,7 +8,7 @@ import { singles } from './units';
 import { isPostable } from './txFilters';
 import { isSupplierOwnedMove, orderedMoves, type StockMove } from './stockMoves';
 import { resolveLocationNode, type ConsignmentItem } from './consignmentStock';
-import type { Bill, ChartAccount, ConsignorLocationMark, DimensionNode, Invoice, InvoiceItem, Transaction } from '../types';
+import type { Bill, ChartAccount, ConsignorLocationMark, DimensionNode, Invoice, Transaction } from '../types';
 
 export const CONSIGNMENT_COGS_TYPE = 'consignment-cogs-auto';
 
@@ -268,8 +268,8 @@ export function ensureConsignmentAccruedAccount(
   };
 }
 
-function invoiceLinesOf(inv: Partial<Invoice>): InvoiceItem[] {
-  return inv.items?.length ? inv.items : (inv.lineItems || []);
+function invoiceLinesOf(inv: Partial<Invoice>): NonNullable<Invoice['items']> {
+  return inv.items || [];
 }
 
 /** True when an invoice line draws from a supplier-owned consignor location (`from-supplier`). */
@@ -303,7 +303,7 @@ export function planInvoiceConsignmentAccruals(input: {
 
   const baseCurrency = (input.baseCurrency || 'USD').toUpperCase();
   const invCurrency = (input.invoice.currency || baseCurrency).toUpperCase();
-  const invNum = input.invoice.invoiceNumber || input.invoice.number || input.invoiceId;
+  const invNum = input.invoice.number || input.invoiceId;
   const itemById = new Map(input.items.map(i => [i.id, i]));
 
   const byLoc = new Map<string, {
@@ -365,9 +365,10 @@ export function planInvoiceConsignmentAccruals(input: {
       lineBaseCents = Math.round(lineTermsCents * minorUnitRate(customRate, termsCurrency, baseCurrency));
     }
 
-    const labels = Object.fromEntries(
-      Object.entries(line.dimensions || {}).filter(([k, v]) => k !== 'location' && Boolean(v)),
-    );
+    const labels: Record<string, string> = {};
+    for (const [k, v] of Object.entries(line.dimensions || {})) {
+      if (k !== 'location' && typeof v === 'string' && v) labels[k] = v;
+    }
     let bucket = byLoc.get(locNode.id);
     if (!bucket) {
       bucket = {

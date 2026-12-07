@@ -493,6 +493,8 @@ export const REPORT_STRINGS_5: ScreenStringEntry[] = [
   { key: 'r.stock-move-revaluation', en: 'Revalued', he: 'בוצע שערוך' },
   { key: 'r.stock-move-cost-repost', en: 'Cost corrected (repost)', he: 'העלות תוקנה ברישום חוזר' },
   { key: 'r.stock-move-landed-cost', en: 'Landed cost added', he: 'נוספו עלויות יבוא' },
+  { key: 'r.stock-move-consignment-in', en: 'Consignment received', he: 'התקבל בקונסיגנציה' },
+  { key: 'r.stock-move-consignment-return', en: 'Consignment returned', he: 'הוחזר לספק הקונסיגנציה' },
   { key: 'r.net-amount', en: 'Net amount', he: 'סכום נטו' },
   { key: 'r.project-ledger-profit', en: 'Project profitability', he: 'רווחיות פרויקטים' },
   { key: 'r.project-high-margin', en: 'Margin over 40%', he: 'שיעור רווח מעל 40%' },

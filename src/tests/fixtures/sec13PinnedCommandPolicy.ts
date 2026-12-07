@@ -100,6 +100,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "inventory.adjust": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.categoryrename": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.cogs": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
+  "inventory.consignmentmove": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.count": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.deliver": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.landedcost": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:transactions","risk":"normal"},

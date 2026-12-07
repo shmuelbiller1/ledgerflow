@@ -93,7 +93,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
     const ws = 'ws-e50-usd';
     const db = new MemoryDb();
     seedApBooks(db, ws, 'USD');
-    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
     const pdfB64 = makePdfBase64('CloudHost Inc - Receipt #INV-8821 - Sales Tax: $13.50 - Total: $148.50');
@@ -173,7 +173,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
       currency: item.currency,
       date: parsed.sentDate || '2026-11-12',
       documentNumber: item.documentNumber,
-      receiptDocId: docRes.data.id,
+      receiptDocId: (docRes.data as { id: string }).id,
       emailFrom: parsed.fromEmail,
       emailSubject: parsed.subject,
       emailMessageId: parsed.messageId,
@@ -274,7 +274,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
     const wsJpy = 'ws-e50-jpy';
     const dbJpy = new MemoryDb();
     seedApBooks(dbJpy, wsJpy, 'JPY');
-    const runJpy = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const runJpy = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsJpy, input }, runnerDependencies(dbJpy));
     const jpyDraft = buildEmailStagedDraftBill({
       vendorId: `${wsJpy}_v1`,
@@ -320,7 +320,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
     const wsKwd = 'ws-e50-kwd';
     const dbKwd = new MemoryDb();
     seedApBooks(dbKwd, wsKwd, 'KWD');
-    const runKwd = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const runKwd = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsKwd, input }, runnerDependencies(dbKwd));
     const kwdDraft = buildEmailStagedDraftBill({
       vendorId: `${wsKwd}_v1`,

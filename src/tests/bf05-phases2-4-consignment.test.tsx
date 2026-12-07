@@ -110,7 +110,7 @@ describe('BF-05 phases 2 & 3: EUR worked consignment lifecycle (receive -> sell 
     const db = new MemoryDb();
     seedBooks(db, ws, 'EUR');
 
-    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
     // 1. Mark LOC-SUPP as a consignor location (agreed unit cost €22.00 = 2_200 EUR cents)
@@ -310,7 +310,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
       const ws = `ws-bf05-${cfg.code.toLowerCase()}`;
       const db = new MemoryDb();
       seedBooks(db, ws, cfg.code);
-      const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+      const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
         runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
       await run(dimensionNodeCommand, {
@@ -351,7 +351,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
           }],
         },
       });
-      assert.equal(sale.ok, true, JSON.stringify(sale.body));
+      assert.equal(sale.ok, true);
 
       const txs1 = await allCollection<Transaction>(db, 'transactions', ws);
       const accruedId = CONSIGNMENT_ACCRUED_ACCOUNT_ID(ws);
@@ -384,7 +384,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
     const ws = 'ws-bf05-fx';
     const db = new MemoryDb();
     seedBooks(db, ws, 'USD');
-    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
     // EUR 2,200c × 6 = €132.00 at 1.10 USD/EUR -> 14,520 USD cents ($145.20); settled at 1.15 -> 15,180c (+660c COGS)
@@ -421,7 +421,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
         }],
       },
     });
-    assert.equal(eurSale.ok, true, JSON.stringify(eurSale.body));
+    assert.equal(eurSale.ok, true);
     const accruedId = CONSIGNMENT_ACCRUED_ACCOUNT_ID(ws);
     const txsAfterEurSale = await allCollection<Transaction>(db, 'transactions', ws);
     assert.equal(accountBalance(txsAfterEurSale, `${ws}_cogs`, 'USD'), 14_520);
@@ -489,7 +489,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
     const ws = 'ws-bf05-guards';
     const db = new MemoryDb();
     seedBooks(db, ws, 'USD');
-    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
     // Consignor location WITHOUT unitCost

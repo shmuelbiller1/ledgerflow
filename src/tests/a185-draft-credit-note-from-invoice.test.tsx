@@ -70,7 +70,7 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
     const ws = 'ws-a185-usd';
     const db = new MemoryDb();
     seedBooks(db, ws, 'USD');
-    const run = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
 
     const inv: Invoice = {
@@ -151,7 +151,7 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
     const wsJpy = 'ws-a185-jpy';
     const dbJpy = new MemoryDb();
     seedBooks(dbJpy, wsJpy, 'JPY');
-    const runJpy = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const runJpy = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsJpy, input }, runnerDependencies(dbJpy));
 
     const jpyInv: Invoice = {
@@ -217,7 +217,7 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
     const wsKwd = 'ws-a185-kwd';
     const dbKwd = new MemoryDb();
     seedBooks(dbKwd, wsKwd, 'KWD');
-    const runKwd = <I, R>(definition: Parameters<typeof runRegisteredCommand<I, R>>[1]['definition'], input: I) =>
+    const runKwd = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
       runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: wsKwd, input }, runnerDependencies(dbKwd));
 
     const kwdInv: Invoice = {
@@ -279,7 +279,7 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
       date: '2026-11-05',
       dueDate: '2026-12-05',
       status: 'sent',
-      items: [{ id: 'l1', description: 'Audit', quantity: 1, rateCents: 8_000, amountCents: 8_000 }],
+      items: [{ id: 'l1', description: 'Audit', quantity: 1, rateCents: 8_000, amountCents: 8_000, accountId: 'acc-sales' }],
     };
 
     useLedgerStore.setState({

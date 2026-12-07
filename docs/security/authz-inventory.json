@@ -3114,6 +3114,42 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_inventory_consignmentmove#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_inventory_consignmentmove",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "inventory.consignmentmove",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_inventory_count#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_count",
@@ -9652,6 +9688,7 @@
       "details": {},
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -9739,6 +9776,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg3-period-closing.test.ts",
@@ -16668,6 +16706,7 @@
         "src/tests/attachments.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/flo-tool-boundary.test.ts",
@@ -16707,6 +16746,7 @@
         "src/tests/attachments-ui.test.tsx",
         "src/tests/attachments.test.ts",
         "src/tests/document-link-912.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
@@ -17975,7 +18015,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
+      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17996,6 +18036,7 @@
       },
       "relatedTests": [
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
@@ -18009,7 +18050,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
+      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18031,6 +18072,7 @@
       },
       "relatedTests": [
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
@@ -18044,7 +18086,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
+      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18066,6 +18108,7 @@
       },
       "relatedTests": [
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
@@ -18079,7 +18122,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
+      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18101,6 +18144,7 @@
       },
       "relatedTests": [
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
@@ -18361,6 +18405,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
@@ -18379,6 +18424,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
@@ -18392,6 +18438,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18472,6 +18519,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18489,6 +18537,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -18500,6 +18549,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18575,6 +18625,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18592,6 +18643,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
@@ -18604,6 +18656,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18679,6 +18732,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18696,6 +18750,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -18708,6 +18763,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18785,6 +18841,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18802,6 +18859,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -18813,6 +18871,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18887,6 +18946,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18904,6 +18964,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -18915,6 +18976,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -18989,6 +19051,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
@@ -19007,6 +19070,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
@@ -19021,6 +19085,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -19113,6 +19178,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
@@ -19131,6 +19197,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -19143,6 +19210,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -19219,6 +19287,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
@@ -19237,6 +19306,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -19249,6 +19319,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -19325,6 +19396,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -19342,6 +19414,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -19354,6 +19427,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -19428,6 +19502,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -19445,6 +19520,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -19456,6 +19532,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -19530,6 +19607,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -19547,6 +19625,7 @@
         "src/tests/b6-receipt-bill-linkage.test.ts",
         "src/tests/banking.test.ts",
         "src/tests/batch-create.test.ts",
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-stock.test.ts",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -19558,6 +19637,7 @@
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg12-line-tax-record.test.ts",
@@ -20468,12 +20548,12 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
+      "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
       "kind": "command",
-      "operation": "inventory.deliver",
+      "operation": "inventory.consignmentmove",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20494,6 +20574,39 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
+      "kind": "command",
+      "operation": "inventory.deliver",
+      "source": "src/server/commands/inventoryFlow.ts",
+      "line": 1,
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20504,7 +20617,7 @@
       "operation": "inventory.landedcost",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20524,6 +20637,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20534,7 +20648,7 @@
       "operation": "inventory.landedcostundo",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20554,6 +20668,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20564,7 +20679,7 @@
       "operation": "inventory.return",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20585,6 +20700,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20595,7 +20711,7 @@
       "operation": "inventory.stockclosing",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20614,6 +20730,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20624,7 +20741,7 @@
       "operation": "inventory.stockpolicy",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20643,6 +20760,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
@@ -20654,7 +20772,7 @@
       "operation": "inventory.transfer",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20675,6 +20793,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20685,7 +20804,7 @@
       "operation": "inventory.undodelivery",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "2b77629fe85366941b4c6690797789ebff4450bd0f64bf488b7832f44c2cfe83",
+      "fingerprint": "310e7719aef7e8e92798fb2c7e4ec136600bc7c4bb8ce1e2d196483e03f89334",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20706,6 +20825,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -45054,6 +45174,7 @@
       },
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
+        "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
@@ -45141,6 +45262,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
         "src/tests/eg3-period-closing.test.ts",

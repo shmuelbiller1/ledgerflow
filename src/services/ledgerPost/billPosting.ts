@@ -123,6 +123,7 @@ export async function postBillLedger(
 
   const dimensionNodes = getDimensionNodes(context);
   const consignmentSettlement = billData.metadata?.consignmentSettlement as Partial<ConsignmentSettlementMeta> | undefined;
+  let weights: ReturnType<typeof lineAccounts> = undefined;
 
   if (consignmentSettlement) {
     const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
@@ -240,7 +241,7 @@ export async function postBillLedger(
   if (itemSplits.length && !inventoryAccount) throw new Error('Add an Inventory account (an asset) to the chart of accounts to buy stock on a bill');
   // BA-03: freight and duties spread over the items go to Inventory too (without items, they stay ordinary lines)
   const splits = (billData.splits || []).map(sp => ((sp.itemId || sp.landedCost) && inventoryAccount ? { ...sp, accountId: inventoryAccount.id } : sp));
-  const weights = lineAccounts(splits, accounts, expenseAccount, a => !['cash', 'ar', 'ap'].includes(resolveAccountRole(a)));
+  weights = lineAccounts(splits, accounts, expenseAccount, a => !['cash', 'ar', 'ap'].includes(resolveAccountRole(a)));
   const stockIn = itemSplits.length && weights ? billStockLines(splits, allocateCents(amount - taxAmount, weights.map(w => w.weightCents))) : [];
 
   // M-21 step 2: a workspace posting at standard receives the items at their standard cost. The lines below

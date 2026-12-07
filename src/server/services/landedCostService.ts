@@ -435,7 +435,7 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
     const items = new Map<string, Doc>();
     for (const itemId of itemIds) {
       const moves = ownedStockMoves(
-        (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => d.data() as StockMove),
+        (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs.map(d => d.data() as StockMove & Doc),
       );
       const mine = moves.filter(m => m.transactionId === entryId);
       own.push(...mine);
