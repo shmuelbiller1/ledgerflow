@@ -44,6 +44,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/hooks/useButtonOrder.ts', // toolbar button order
   'src/hooks/useChartKind.ts', // chart-kind preference
   'src/hooks/useFormDraft.tsx', // unsaved financial drafts (cleared on sign-out — handleLogout)
+  'src/hooks/useListSavedFilters.ts', // saved list filters (names + filter values) per person+workspace+list
   'src/hooks/useLedgerData.ts', // per-session login marker in sessionStorage
   'src/hooks/useReportPreferencesSync.ts', // local report preferences per person
   'src/hooks/useSystemActions.ts', // identity key + form-draft cleanup on sign-out

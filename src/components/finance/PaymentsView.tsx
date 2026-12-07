@@ -13,6 +13,7 @@ import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
@@ -85,6 +86,12 @@ export default function PaymentsView() {
             className="w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all text-[var(--text)] font-medium placeholder:text-slate-400 shadow-sm"
           />
         </div>
+        <ListSavedFiltersMenu
+          listId="payments"
+          current={{ search: searchTerm }}
+          onApply={payload => setSearchTerm(payload.search || '')}
+          className="self-center"
+        />
       </div>
 
       <div className="ledger-card p-1 rounded-[32px] overflow-hidden">
