@@ -35,8 +35,8 @@ import { parseQIFStatement, type QIFDateOrder } from '../../lib/qifParser';
 import { parseBAI2Statement } from '../../lib/bai2Parser';
 import { parseOFXStatement } from '../../lib/ofxParser';
 import { parseCamt053Import } from '../../lib/camt053Import';
-import { parseUsBankCsv, type UsBankCsvFormat } from '../../lib/usBankCsv';
-import { readIsraeliBankCsv, type IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
+import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../lib/usBankCsv';
+import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
 import StatementFormatControls from './StatementFormatControls';
 
 import { BRAND_NAME } from '../../config/brand';
@@ -195,8 +195,8 @@ function StatementImporterContent({
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
-        const read = readIsraeliBankCsv(content, israeliDateOrder);
-        processResults(read.lines, reportedFile);
+        const read = readIsraeliBankCsvWithLines(content, israeliDateOrder);
+        processResults(read.lines, reportedFile, read.physicalLines);
         const used = [read.columns.date, read.columns.description, read.columns.reference, read.columns.debit, read.columns.credit, read.columns.amount]
           .filter(Boolean).join(' · ');
         toast.success(`Loaded ${read.lines.length} bank entries from ${file.name} (columns: ${used}). Review before importing.`, { id: loader });
@@ -208,9 +208,9 @@ function StatementImporterContent({
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         assertReadableText(content, file.name);
-        const bankLines = parseUsBankCsv(content, usBankCsvFormat);
-        processResults(bankLines, reportedFile);
-        toast.success(`Loaded ${bankLines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
+        const read = parseUsBankCsvWithLines(content, usBankCsvFormat);
+        processResults(read.lines, reportedFile, read.physicalLines);
+        toast.success(`Loaded ${read.lines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (fileType.startsWith('image/')) {
         const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
         if (!sameSession()) return;
