@@ -7,13 +7,16 @@ import { recordHash, type RecordType } from './recordLinks';
  * record or to an address the model made up.
  */
 export interface AnswerLink { type: RecordType; id: string; label: string }
+/** On the server only: the version the tool read, to check a draft's record against the live books. */
+export type FoundLink = AnswerLink & { collection: string; updatedAt?: string };
 
 export const MAX_ANSWER_LINKS = 5;
 
-/** Collections whose records have a screen to open on (src/lib/recordLinks.ts). Others are not linked. */
-const LINKABLE: Record<string, RecordType> = {
-  invoices: 'invoice', bills: 'bill', transactions: 'transaction', chartAccounts: 'account', inventory: 'item',
-};
+/**
+ * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
+ * journal). Accounts and items have link types but their screens do not pick the record out yet.
+ */
+const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction' };
 
 const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'name', 'description', 'vendorName', 'customerName'];
 
@@ -25,16 +28,17 @@ function label(record: Record<string, unknown>, id: string): string {
   return id;
 }
 
-function link(collection: unknown, record: unknown): AnswerLink | null {
+function link(collection: unknown, record: unknown): FoundLink | null {
   if (typeof collection !== 'string' || !Object.hasOwn(LINKABLE, collection)) return null;
   if (!record || typeof record !== 'object') return null;
   const r = record as Record<string, unknown>;
   const id = typeof r.id === 'string' ? r.id : '';
-  return id ? { type: LINKABLE[collection], id, label: label(r, id) } : null;
+  if (!id) return null;
+  return { type: LINKABLE[collection], id, label: label(r, id), collection, ...(typeof r.updatedAt === 'string' ? { updatedAt: r.updatedAt } : {}) };
 }
 
 /** Links from one record tool's result: `get_record` ({ collection, record }) or `search_records` ({ matches }). */
-export function recordLinksFromTool(tool: string, body: unknown): AnswerLink[] {
+export function recordLinksFromTool(tool: string, body: unknown): FoundLink[] {
   if (!body || typeof body !== 'object') return [];
   const b = body as Record<string, unknown>;
   if (tool === 'get_record') {
@@ -43,13 +47,13 @@ export function recordLinksFromTool(tool: string, body: unknown): AnswerLink[] {
   }
   if (tool === 'search_records' && Array.isArray(b.matches)) {
     return b.matches.map(m => (m && typeof m === 'object' ? link((m as Record<string, unknown>).collection, (m as Record<string, unknown>).record) : null))
-      .filter((l): l is AnswerLink => l !== null);
+      .filter((l): l is FoundLink => l !== null);
   }
   return [];
 }
 
 /** Adds links without repeats, keeping the first `MAX_ANSWER_LINKS`. */
-export function addAnswerLinks(into: AnswerLink[], more: readonly AnswerLink[]): void {
+export function addAnswerLinks<T extends AnswerLink>(into: T[], more: readonly T[]): void {
   for (const l of more) {
     if (into.length >= MAX_ANSWER_LINKS) return;
     if (!into.some(x => x.type === l.type && x.id === l.id)) into.push(l);
@@ -72,4 +76,9 @@ export function safeAnswerLinks(raw: unknown): AnswerLink[] {
 
 export function answerLinkHash(l: AnswerLink): string {
   return `#${recordHash({ type: l.type, id: l.id })}`;
+}
+
+/** What the reply carries: only type, id and label. */
+export function publicAnswerLinks(links: readonly AnswerLink[]): AnswerLink[] {
+  return links.map(({ type, id, label: text }) => ({ type, id, label: text }));
 }
