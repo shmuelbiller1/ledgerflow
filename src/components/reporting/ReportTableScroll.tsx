@@ -6,6 +6,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { readPeriodLayout, savePeriodLayout, movePeriod, validPeriodLayout } from '../../lib/reportPeriodLayout';
 import { orderReportCells, ReportColumnOrder, ReportHiddenColumns } from '../ui/reportColumnOrder';
 import { downloadCsv } from '../../lib/csvExport';
+import { withAllRowsDrawn } from '../../lib/windowRange';
 import { hiddenColumnsCss, readHidden, saveHidden, toggleColumn } from '../../lib/columnChoice';
 
 // A natural layout must not signal a new context to thousands of cells when the chooser
@@ -63,8 +64,9 @@ export default function ReportTableScroll({children, allowDisplayedExport = true
    const names=cells.map(c=>(c.textContent||'').trim());
    const identifyingCell=table?.querySelector('tbody th[scope="row"][data-source-column]');
    setRowHeader(identifyingCell ? Number(identifyingCell.getAttribute('data-source-column')) : -1);
-   const spans = table?.querySelector('[colspan]:not([colspan="1"]),[rowspan]:not([rowspan="1"])');
-   const rectangular = indexed && !!cells.length && !spans && Array.from(table?.querySelectorAll('tr') || []).every(tr =>
+   // D-61: the spacer rows a windowed RowTable adds above and below the drawn rows are not report rows
+   const spans = table?.querySelector('[colspan]:not([colspan="1"]):not([data-window-spacer] > *),[rowspan]:not([rowspan="1"])');
+   const rectangular = indexed && !!cells.length && !spans && Array.from(table?.querySelectorAll('tr:not([data-window-spacer])') || []).every(tr =>
      tr.children.length === cells.length && Array.from(tr.children).every(cell => cell.hasAttribute('data-source-column')));
    setReorderable(rectangular);
    const name=(table?.querySelector('caption')?.textContent||'').trim()||names.join('|');
@@ -110,11 +112,12 @@ export default function ReportTableScroll({children, allowDisplayedExport = true
   const table=ref.current?.querySelector('table');
   if(!table||!reorderable||!allowDisplayedExport)return;
   const visible=order.map(Number).filter(index=>!effectiveHidden.includes(index));
-  const rows=Array.from(table.querySelectorAll('tbody tr,tfoot tr')).filter(row=>getComputedStyle(row).display!=='none').map(row=>{
+  // D-61: a windowed list draws only the rows near the screen; draw them all while reading
+  const rows=withAllRowsDrawn(()=>Array.from(table.querySelectorAll('tbody tr:not([data-window-spacer]),tfoot tr')).filter(row=>getComputedStyle(row).display!=='none').map(row=>{
    const cells=Array.from(row.children);
    const byIndex=new Map(cells.map(cell=>[Number(cell.getAttribute('data-source-column')),cell.textContent?.trim()||'']));
    return visible.map(index=>byIndex.get(index)||'');
-  });
+  }));
   downloadCsv('Displayed_report_rows.csv',visible.map(index=>headers[index]),rows);
  };
  const columnOrder = reorderable && order.some((id, i) => Number(id) !== i) ? order.map(Number) : NATURAL;

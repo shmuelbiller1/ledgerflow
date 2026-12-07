@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { WINDOW_THRESHOLD, windowRange, type WindowRange } from '../../lib/windowRange';
+import { ALL_ROWS_EVENT, WINDOW_ROWS_EVENT, WINDOW_THRESHOLD, windowRange, type WindowRange } from '../../lib/windowRange';
 
 /**
  * D-61: draw only the rows of a long `RowTable` near the visible part of the screen.
  *
  * - Off until the list has more than WINDOW_THRESHOLD rows (the first R-5 page draws as it always has).
  * - Off while printing: the whole list prints (committed at once on `beforeprint`, as usePagedRows does).
+ *   The same happens between ALL_ROWS_EVENT and WINDOW_ROWS_EVENT, so a displayed-rows export reads every row.
  * - Off where there is no layout (a row measures 0 px: a hidden panel, or a test DOM without layout),
  *   so every row is drawn there exactly as before.
  * - Works whether the page scrolls or a parent does (the nearest scrolling ancestor).
@@ -49,7 +50,12 @@ export function useWindowedRows(count: number, enabled: boolean): WindowedRows {
     const after = () => setPrinting(false);
     window.addEventListener('beforeprint', before);
     window.addEventListener('afterprint', after);
-    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+    window.addEventListener(ALL_ROWS_EVENT, before);
+    window.addEventListener(WINDOW_ROWS_EVENT, after);
+    return () => {
+      window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after);
+      window.removeEventListener(ALL_ROWS_EVENT, before); window.removeEventListener(WINDOW_ROWS_EVENT, after);
+    };
   }, [enabled]);
 
   const update = useCallback(() => {

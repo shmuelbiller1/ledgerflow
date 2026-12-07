@@ -10,6 +10,21 @@
 export const WINDOW_THRESHOLD = 200;
 export const WINDOW_OVERSCAN = 20;
 
+/**
+ * Something that reads every row from the page (the "Export displayed rows CSV" button) asks windowed lists
+ * on that page to draw all their rows with ALL_ROWS_EVENT, reads them, then sends WINDOW_ROWS_EVENT to go
+ * back to drawing the window. The lists commit synchronously, as they do on `beforeprint`.
+ */
+export const ALL_ROWS_EVENT = 'lf:draw-all-rows';
+export const WINDOW_ROWS_EVENT = 'lf:draw-window-rows';
+
+/** Run `read` while every windowed list on the page draws all of its rows. */
+export function withAllRowsDrawn<T>(read: () => T): T {
+  if (typeof window === 'undefined') return read();
+  window.dispatchEvent(new window.Event(ALL_ROWS_EVENT));
+  try { return read(); } finally { window.dispatchEvent(new window.Event(WINDOW_ROWS_EVENT)); }
+}
+
 export interface WindowInput {
   count: number;
   rowsTop: number;
