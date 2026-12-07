@@ -75,7 +75,7 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     };
     const bankLines = [
       { id: id('imp-1'), date: '2026-06-01', description: 'Coffee', amountCents: -450, status: 'matched', matchedTransactionId: id('imp-tx') },
-      { id: id('imp-2'), date: '2026-06-02', description: 'Unknown', amountCents: -1200, status: 'pending' },
+      { id: id('imp-2'), date: '2026-06-02', description: 'Unknown', amountCents: -1200, status: 'pending', importFile: 'june.csv', importRow: 7 },
     ];
     assert.equal((await post('view-1', '/bulk', { transactions: [tx], bankLines })).status, 403);
     const res = await post('owner-1', '/bulk', { transactions: [tx], bankLines });
@@ -83,6 +83,13 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     assert.equal((await data('bankLines', id('imp-1'))).matchedTransactionId, id('imp-tx'));
     assert.equal((await data('bankLines', id('imp-2'))).status, 'pending');
     assert.equal((await data('bankLines', id('imp-2'))).workspaceId, ws);
+    // B-5: the server records the source and one batch id for the request; file and row are kept as sent
+    const [one, two] = [await data('bankLines', id('imp-1')), await data('bankLines', id('imp-2'))];
+    assert.deepEqual([one.source, two.source], ['statement_import', 'statement_import']);
+    assert.match(String(one.importBatchId), /^imp_[0-9a-f]{18}$/);
+    assert.equal(two.importBatchId, one.importBatchId, 'one import request, one batch id');
+    assert.deepEqual([two.importFile, two.importRow, one.importFile], ['june.csv', 7, undefined]);
+    assert.equal((await post('owner-1', '/bulk', { transactions: [], bankLines: [{ ...bankLines[1], id: id('imp-4'), importIdentity: 'x:y:z', source: 'plaid' }] })).status, 400, 'the browser cannot claim a source');
     // Same line again, or a line pointing at an entry outside the request: refused
     assert.equal((await post('owner-1', '/bulk', { transactions: [], bankLines: [bankLines[1]] })).status, 409);
     assert.equal((await post('owner-1', '/bulk', { transactions: [], bankLines: [{ ...bankLines[0], id: id('imp-3') }] })).status, 400);

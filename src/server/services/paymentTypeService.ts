@@ -5,7 +5,8 @@
  * write is retried against the list as the other left it), and a change that no longer fits is refused.
  */
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
+import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { isPaymentMethod, paymentTypeNameKey, MAX_PAYMENT_TYPES, MAX_PAYMENT_TYPE_NAME, normalizePaymentTypes, type PaymentType } from '../../lib/paymentTypes';
 import { writeServerAuditLog } from './auditLogService';
@@ -48,11 +49,12 @@ export function applyPaymentTypeChange(current: PaymentType[], change: PaymentTy
   return { types: current.map(t => (t.id === target.id ? { ...t, name } : t)), said: `renamed ${target.name} to ${name}` };
 }
 
-export async function changePaymentTypes(db: Firestore, input: { workspaceId: string; uid: string; email?: string; change: PaymentTypeChange }) {
+export async function changePaymentTypes(db: Firestore, input: { workspaceId: string; uid: string; email?: string; change: PaymentTypeChange }, tx?: Transaction) {
   if (!input.change || !['add', 'rename', 'remove'].includes((input.change as { op?: string }).op || '')) {
     throw new PaymentTypeError(400, 'Say what to change: add, rename or remove');
   }
-  return db.runTransaction(async t => {
+  // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
+  return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PaymentTypeError(404, 'Workspace not found');

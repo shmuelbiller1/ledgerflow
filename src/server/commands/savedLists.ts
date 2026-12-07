@@ -15,6 +15,7 @@
  */
 import { z } from 'zod';
 import type { ApiKeyCommandScope, CommandContext, CommandDefinition, CommandDescription, CommandPreview } from './types';
+import type { Transaction } from '../db/firestore';
 import { setAllocationRules } from '../services/allocationRuleService';
 import { setPriceLists } from '../services/priceListService';
 import { setSalesReps } from '../services/salesRepService';
@@ -43,7 +44,7 @@ interface SavedListSpec<Result> {
   apiKeyScope: ApiKeyCommandScope;
   describe: CommandDescription;
   preview(body: Readonly<Record<string, unknown>>): CommandPreview;
-  run(ctx: CommandContext, body: Readonly<Record<string, unknown>>): Promise<Result>;
+  run(ctx: CommandContext, body: Readonly<Record<string, unknown>>, tx: Transaction): Promise<Result>;
 }
 
 /**
@@ -55,8 +56,8 @@ function savedListCommand<Result>(spec: SavedListSpec<Result>): CommandDefinitio
     name: spec.name,
     input: listBody,
     roles: KEEPERS,
-    async handler(ctx, _tx, input) {
-      return spec.run(ctx, input as Record<string, unknown>);
+    async handler(ctx, tx, input) {
+      return spec.run(ctx, input as Record<string, unknown>, tx);
     },
     async preview(_ctx, input) {
       return spec.preview(input as Record<string, unknown>);
@@ -75,9 +76,9 @@ const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 
 export const allocationRulesSaveCommand = savedListCommand({
   name: 'savedlist.allocationrules', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => setAllocationRules(ctx.db, {
+  run: (ctx, body, tx) => setAllocationRules(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rules: body.rules,
-  }) as Promise<{ rules: unknown }>,
+  }, tx) as Promise<{ rules: unknown }>,
   preview(body) {
     return {
       title: 'Save the split rules',
@@ -99,9 +100,9 @@ export const allocationRulesSaveCommand = savedListCommand({
 
 export const priceListsSaveCommand = savedListCommand({
   name: 'savedlist.pricelists', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => setPriceLists(ctx.db, {
+  run: (ctx, body, tx) => setPriceLists(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, lists: body.lists,
-  }) as Promise<{ lists: unknown }>,
+  }, tx) as Promise<{ lists: unknown }>,
   preview(body) {
     return {
       title: 'Save the price lists',
@@ -123,9 +124,9 @@ export const priceListsSaveCommand = savedListCommand({
 
 export const salesRepsSaveCommand = savedListCommand({
   name: 'savedlist.salesreps', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => setSalesReps(ctx.db, {
+  run: (ctx, body, tx) => setSalesReps(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, reps: body.reps,
-  }) as Promise<{ reps: unknown }>,
+  }, tx) as Promise<{ reps: unknown }>,
   preview(body) {
     return {
       title: 'Save the sales reps',
@@ -147,9 +148,9 @@ export const salesRepsSaveCommand = savedListCommand({
 
 export const taxProfilesSaveCommand = savedListCommand({
   name: 'savedlist.taxprofiles', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => setTaxProfiles(ctx.db, {
+  run: (ctx, body, tx) => setTaxProfiles(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, profiles: body.profiles,
-  }) as Promise<{ profiles: unknown }>,
+  }, tx) as Promise<{ profiles: unknown }>,
   preview(body) {
     return {
       title: 'Save the tax profiles',
@@ -222,9 +223,9 @@ export const approvalDelegateSaveCommand = savedListCommand({
 
 export const paymentTypesChangeCommand = savedListCommand({
   name: 'savedlist.paymenttype', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => changePaymentTypes(ctx.db, {
+  run: (ctx, body, tx) => changePaymentTypes(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, change: body as never,
-  }) as Promise<{ paymentTypes: unknown }>,
+  }, tx) as Promise<{ paymentTypes: unknown }>,
   preview(body) {
     return {
       title: `Payment types: ${String(body.op || 'change')} ${String(body.name || '')}`.trim(),
@@ -246,9 +247,9 @@ export const paymentTypesChangeCommand = savedListCommand({
 
 export const customerGroupsChangeCommand = savedListCommand({
   name: 'savedlist.customergroup', apiKeyScope: 'write:workspaces',
-  run: (ctx, body) => changeCustomerGroups(ctx.db, {
+  run: (ctx, body, tx) => changeCustomerGroups(ctx.db, {
     workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, change: body as never,
-  }) as Promise<{ customerGroups: unknown }>,
+  }, tx) as Promise<{ customerGroups: unknown }>,
   preview(body) {
     return {
       title: `Customer groups: ${String(body.op || 'change')} ${String(body.name || '')}`.trim(),
