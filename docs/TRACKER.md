@@ -46,6 +46,8 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [ ] **ARCH-2: one dimension representation** — journal lines carry legacy `project`/`department` fields beside the `dimensions` map; make the map authoritative, keep read adapters only where old data needs them, and test old and new rows give the same reports.
 - [ ] **ARCH-3: period-aware, multi-dimension legal evaluation** — the entity filing engine reads single entity labels and year-end facts; evaluate facts per period and across dimensions.
 - [ ] **ARCH-4: self-balancing dimensions under stress** — tests with several balancing dimensions at once and foreign-currency lines (Due To / Due From must net to zero per dimension in every currency).
+- [ ] **ARCH-5: label filters match per line** — `matchesLabelFilters` (labelQueryFilter.ts, used by `GET /transactions`) lets each filter match a different line: a bill with House 1/Electricity and House 2/Maintenance is returned for "House 1 + Maintenance". Require one line (or the entry itself) to carry all the filters, and return the matching lines' amount; test the two-line bill.
+- [ ] **ARCH-6: one dimension engine in every report** — audit every report, pivot, export and Flo read that groups or filters by labels: all must intersect at the line/allocation level through one shared helper, and splitting or combining labels must never gain or lose a cent (property test: the sum over any grouping equals the ledger total).
 - [ ] **H-11/H-12 (#1222)** — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
 - [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
 
