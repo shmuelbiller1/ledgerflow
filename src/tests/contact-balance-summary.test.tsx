@@ -10,6 +10,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { computeContactBalanceSummary } from '../server/reports/computeReports';
 import type { CustomerBalanceSummaryRow, VendorBalanceSummaryRow } from '../server/reports/computeReports';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import ContactBalanceSummaryView from '../components/reporting/ContactBalanceSummaryView';
 import { makeBill, makeCustomer, makeInvoice, makeVendor } from './fixtures';
@@ -44,7 +45,8 @@ describe('Contact Balance Summary screen', () => {
   afterEach(() => cleanup());
 
   test('lists both sides from the books, as of the report date', () => {
-    useAuthStore.setState({ isGuest: true, user: null });
+    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: 'guest' });
+    markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
     useLedgerStore.setState({
       customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd', email: 'ap@acme.test' })],
       vendors: [makeVendor({ id: 'v1', name: 'Acme Ltd', email: 'ap@acme.test' }), makeVendor({ id: 'v2', name: 'Paper Co' })],
