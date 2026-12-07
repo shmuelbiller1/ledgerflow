@@ -11,9 +11,10 @@
  *  - export-file columns (`{ header, key, width }` for `exportToExcel`) — they name columns in
  *    downloaded spreadsheets, where the English headers are the pinned, formula-safe contract.
  */
+// Source-level pin: it reads the same module list the C-93 walk mounts, straight from disk.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { translateReportString } from '../lib/i18n/reportTranslations';
 import { reportScreenPaths } from './helpers/reportScreens';
 

@@ -15,10 +15,11 @@
  * The "manual" half of the task is `e2e/keyboard.spec.ts`'s journey walk in a real browser; this is
  * the exhaustive automated half.
  */
+// The walk reuses the R-5 harness modules; failures are collected per screen, not thrown mid-loop.
 import './helpers/dom';
+import path from 'node:path';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { getSupabase } from '../lib/db/client';
@@ -44,14 +45,12 @@ const KNOWN_UNWALKABLE = new Set([
 ]);
 
 afterEach(async () => {
-  getSupabase().realtime.disconnect();
-  await getSupabase().auth.dispose();
+  getSupabase().realtime.disconnect(); await getSupabase().auth.dispose();
 });
 
 describe('C-93: the report surface, walked screen by screen', () => {
   test('every mounted report screen passes the keyboard and screen-reader contract', async () => {
-    const fixture = buildSampleBusinessYear({ year: 2026, scale: 1 });
-    seedSampleYear(fixture);
+    const fixture = buildSampleBusinessYear({ year: 2026, scale: 1 }); seedSampleYear(fixture);
     const props = sampleYearReportProps(fixture);
 
     const files = reportScreenPaths();

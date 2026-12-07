@@ -112,23 +112,10 @@ export async function withReportScreen(
   }
 }
 
-/** Import one screen, render it once, time the render, and always clean up. */
+/**
+ * Import one screen, render it once, time the render, and always clean up — a `withReportScreen`
+ * visit that does nothing, so the two mounts are one implementation.
+ */
 export async function mountReportScreen(file: string, props: Record<string, unknown>): Promise<ScreenMeasurement> {
-  const id = path.basename(file, '.tsx');
-  let Component: React.ComponentType<Record<string, unknown>> | undefined;
-  try {
-    Component = firstComponent(await import(file) as Record<string, unknown>);
-  } catch (err) {
-    return { id, ms: 0, error: `import failed: ${(err as Error).message.slice(0, 120)}` };
-  }
-  if (!Component) return { id, ms: 0, error: 'no component export' };
-  const started = performance.now();
-  try {
-    await act(async () => { render(React.createElement(Component as React.ComponentType<Record<string, unknown>>, props)); });
-    return { id, ms: round(performance.now() - started) };
-  } catch (err) {
-    return { id, ms: round(performance.now() - started), error: `threw: ${(err as Error).message.slice(0, 120)}` };
-  } finally {
-    cleanup();
-  }
+  return withReportScreen(file, props, () => {});
 }
