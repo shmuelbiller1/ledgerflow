@@ -8,7 +8,7 @@
  */
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { runCommand, runWrite, writeWasAccepted, commandErrorMessage, ServerCommandError } from '../lib/runCommand';
+import { runBlobCommand, runCommand, runWrite, writeWasAccepted, commandErrorMessage, ServerCommandError } from '../lib/runCommand';
 
 const realFetch = globalThis.fetch;
 const calls: Array<{ url: string; init: RequestInit }> = [];
@@ -45,6 +45,58 @@ beforeEach(() => { calls.length = 0; });
 afterEach(() => { globalThis.fetch = realFetch; });
 
 describe('runCommand is the one place a screen calls its server', () => {
+
+  test('binary downloads use the same request envelope and preserve bytes', async () => {
+    const controller = new AbortController();
+    const bytes = new Uint8Array([0, 255, 42]);
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } });
+    }) as unknown as typeof fetch;
+    const result = await runBlobCommand({
+      path: '/api/v1/report', method: 'POST', token: 't', body: { report: 'ledger' },
+      headers: { 'Idempotency-Key': 'export-key' }, signal: controller.signal,
+    });
+    assert.deepEqual(new Uint8Array(await result.arrayBuffer()), bytes);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/api/v1/report');
+    assert.equal(calls[0].init.method, 'POST');
+    assert.equal(calls[0].init.body, '{"report":"ledger"}');
+    assert.equal(calls[0].init.signal, controller.signal);
+    assert.deepEqual(calls[0].init.headers, {
+      'Content-Type': 'application/json', Authorization: 'Bearer t', 'Idempotency-Key': 'export-key',
+    });
+  });
+
+  test('JSON and binary refusals retain the same request id, status, retry delay and message', async () => {
+    for (const send of [runCommand, runBlobCommand]) {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'Try later' }), {
+        status: 429, headers: { 'Retry-After': '3', 'x-request-id': 'req-export' },
+      })) as typeof fetch;
+      await assert.rejects(send({ path: '/api/v1/report', token: null }), error => {
+        assert.ok(error instanceof ServerCommandError);
+        assert.equal(error.status, 429);
+        assert.equal(error.message, 'Try later');
+        assert.equal(error.requestId, 'req-export');
+        assert.equal(error.retryAfter, '3');
+        assert.equal(error.accepted, false);
+        return true;
+      });
+    }
+  });
+
+  test('binary public and multipart requests neither attach a session nor override the multipart boundary', async () => {
+    const form = new FormData();
+    form.append('file', new Blob(['contents']), 'report.txt');
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response('report');
+    }) as unknown as typeof fetch;
+    await runBlobCommand({ path: '/api/v1/report', method: 'POST', token: null, form });
+    assert.equal(calls[0].init.body, form);
+    assert.deepEqual(calls[0].init.headers, {});
+  });
+
   test('it sends the token, the method and the JSON body the screen asked for', async () => {
     answer(200, { ok: true });
     const result = await runCommand({

@@ -81,15 +81,9 @@ export interface CommandRequest<T> {
   signal?: AbortSignal;
 }
 
-/**
- * Run one request against this app's own API as the signed-in person.
- *
- * Throws `ServerCommandError` when the server refuses, so a caller reports the server's message rather
- * than "that did not work". A 401/403 says the session ended or the role cannot do it, which is worth
- * telling apart from a validation refusal — both arrive as the same error with a different status.
- */
-export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
-  const { path, method = 'GET', body, rawBody, form, parse, signal, headers } = request;
+/** Shared authentication, request encoding and refusal handling for JSON and binary commands. */
+async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'parse'>): Promise<Response> {
+  const { path, method = 'GET', body, rawBody, form, signal, headers } = request;
   // `token: null` is the explicit "no session yet" a public page passes. `??` would treat it as
   // missing and attach the signed-in person's credentials to a request that must not have them.
   const token = request.token === null ? null : request.token ?? await getIdToken();
@@ -110,6 +104,19 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
     const refusal = await res.json().catch(() => ({}));
     throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res));
   }
+  return res;
+}
+
+/**
+ * Run one request against this app's own API as the signed-in person.
+ *
+ * Throws `ServerCommandError` when the server refuses, so a caller reports the server's message rather
+ * than "that did not work". A 401/403 says the session ended or the role cannot do it, which is worth
+ * telling apart from a validation refusal — both arrive as the same error with a different status.
+ */
+export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
+  const res = await fetchCommandResponse(request);
+  const { parse } = request;
   const cutOff = 'The answer from the server was cut off. Try again.';
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
@@ -140,26 +147,9 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
  * Run an authenticated binary download (such as `.xlsx` or PDF export) through the shared API transport.
  */
 export async function runBlobCommand(request: Omit<CommandRequest<Blob>, 'parse'>): Promise<Blob> {
-  const { path, method = 'GET', body, rawBody, form, signal, headers } = request;
-  const token = request.token === null ? null : request.token ?? await getIdToken();
-  const payload = form ?? (rawBody ?? (body === undefined ? undefined : JSON.stringify(body)));
-  const res = await fetch(path, {
-    method,
-    ...(signal ? { signal } : {}),
-    headers: {
-      ...(body === undefined && rawBody === undefined || form ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
-    ...(payload === undefined ? {} : { body: payload }),
-  });
-  if (!res.ok) {
-    const refusal = await res.json().catch(() => ({}));
-    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'));
-  }
+  const res = await fetchCommandResponse(request);
   return res.blob();
 }
-
 /**
  * Did the server take this request, even though the answer could not be read?
  *

@@ -29,7 +29,7 @@ import { toBaseCents } from '../server/reports/partyReports';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
-import { LedgerPostService } from './LedgerPostService';
+import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
 
 type StoredDocumentPath = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits' | 'customers' | 'vendors';
 
@@ -132,198 +132,73 @@ async function computeGuestPartyBalance(
   return { id: entityId, balanceCents };
 }
 
+type PostingDocumentPath = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits';
+type PostingDocumentKey = Parameters<typeof LedgerPostService.deletePostings>[1];
+
+/** Each document retains its own ledger builder, result contract and reversal key.
+ * Only the guest transport envelope and atomic capture/write are shared. */
+function guestDocumentHandlers<T>(
+  collectionPath: PostingDocumentPath,
+  createField: 'invoice' | 'bill' | 'creditNote' | 'vendorCredit',
+  reversalKey: PostingDocumentKey,
+  post: (id: string, data: Partial<T>, workspaceId: string, actorUid: string, mutation: EntityMutation, context?: LedgerPostContext) => Promise<unknown>,
+  resultOf: (id: string, posted: unknown) => Record<string, unknown>,
+) {
+  const save = async (action: 'create' | 'update', input: Record<string, unknown>, ctx: CommandTransportContext) => {
+    const finalData = (ctx.localRecord || input[action === 'create' ? createField : 'data'] || {}) as Record<string, unknown>;
+    const id = String((action === 'create' ? finalData.id : input.id) || '');
+    const data = action === 'update'
+      ? { ...((await readSavedDocumentRecord<T>(collectionPath, id)) || {}), ...finalData }
+      : finalData;
+    const posted = await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
+      post(id, data as unknown as Partial<T>, ctx.workspaceId, ctx.actorUid,
+        { collection: collectionPath, docId: id, action, data: finalData }, context),
+    );
+    return resultOf(id, posted);
+  };
+
+  return {
+    create: (input: Record<string, unknown>, ctx: CommandTransportContext) => save('create', input, ctx),
+    update: (input: Record<string, unknown>, ctx: CommandTransportContext) => save('update', input, ctx),
+    async delete(input: Record<string, unknown>, ctx: CommandTransportContext) {
+      const id = String(input.id || '');
+      await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
+        LedgerPostService.deletePostings(id, reversalKey, ctx.workspaceId,
+          { collection: collectionPath, docId: id, action: 'delete' }, context),
+      );
+      return { id };
+    },
+  };
+}
+
+const idResult = (id: string) => ({ id });
+const invoiceHandlers = guestDocumentHandlers<Invoice>(
+  'invoices', 'invoice', 'invoiceId', LedgerPostService.postInvoiceLedger,
+  (_id, posted) => (posted as Record<string, unknown>) || {},
+);
+const billHandlers = guestDocumentHandlers<Bill>(
+  'bills', 'bill', 'billId', LedgerPostService.postBillLedger, idResult,
+);
+const creditNoteHandlers = guestDocumentHandlers<CreditNote>(
+  'creditNotes', 'creditNote', 'creditNoteId', LedgerPostService.postCreditNoteLedger, idResult,
+);
+const vendorCreditHandlers = guestDocumentHandlers<VendorCredit>(
+  'vendorCredits', 'vendorCredit', 'vendorCreditId', LedgerPostService.postVendorCreditLedger, idResult,
+);
+
 export const guestCommandTransport = new GuestCommandTransport({
-  async 'invoice.create'(input, ctx) {
-    const finalData = (ctx.localRecord || input.invoice || {}) as Record<string, unknown>;
-    const docId = String(finalData.id || '');
-    const posted = await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postInvoiceLedger(
-        docId,
-        finalData as unknown as Partial<Invoice>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'invoices', docId, action: 'create', data: finalData },
-        context,
-      ),
-    );
-    return (posted as unknown as Record<string, unknown>) || {};
-  },
-
-  async 'invoice.update'(input, ctx) {
-    const id = String(input.id || '');
-    const finalData = (ctx.localRecord || input.data || {}) as Record<string, unknown>;
-    const existingInvoice = (await readSavedDocumentRecord<Invoice>('invoices', id)) || {};
-    const mergedData = { ...existingInvoice, ...finalData };
-    const posted = await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postInvoiceLedger(
-        id,
-        mergedData as unknown as Partial<Invoice>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'invoices', docId: id, action: 'update', data: finalData },
-        context,
-      ),
-    );
-    return (posted as unknown as Record<string, unknown>) || {};
-  },
-
-  async 'invoice.delete'(input, ctx) {
-    const id = String(input.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.deletePostings(
-        id,
-        'invoiceId',
-        ctx.workspaceId,
-        { collection: 'invoices', docId: id, action: 'delete' },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'bill.create'(input, ctx) {
-    const finalData = (ctx.localRecord || input.bill || {}) as Record<string, unknown>;
-    const docId = String(finalData.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postBillLedger(
-        docId,
-        finalData as unknown as Partial<Bill>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'bills', docId, action: 'create', data: finalData },
-        context,
-      ),
-    );
-    return { id: docId };
-  },
-
-  async 'bill.update'(input, ctx) {
-    const id = String(input.id || '');
-    const finalData = (ctx.localRecord || input.data || {}) as Record<string, unknown>;
-    const existingBill = (await readSavedDocumentRecord<Bill>('bills', id)) || {};
-    const mergedData = { ...existingBill, ...finalData };
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postBillLedger(
-        id,
-        mergedData as unknown as Partial<Bill>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'bills', docId: id, action: 'update', data: finalData },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'bill.delete'(input, ctx) {
-    const id = String(input.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.deletePostings(
-        id,
-        'billId',
-        ctx.workspaceId,
-        { collection: 'bills', docId: id, action: 'delete' },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'creditnote.create'(input, ctx) {
-    const finalData = (ctx.localRecord || input.creditNote || {}) as Record<string, unknown>;
-    const docId = String(finalData.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postCreditNoteLedger(
-        docId,
-        finalData as unknown as Partial<CreditNote>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'creditNotes', docId, action: 'create', data: finalData },
-        context,
-      ),
-    );
-    return { id: docId };
-  },
-
-  async 'creditnote.update'(input, ctx) {
-    const id = String(input.id || '');
-    const finalData = (ctx.localRecord || input.data || {}) as Record<string, unknown>;
-    const existing = (await readSavedDocumentRecord<CreditNote>('creditNotes', id)) || {};
-    const mergedData = { ...existing, ...finalData };
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postCreditNoteLedger(
-        id,
-        mergedData as unknown as Partial<CreditNote>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'creditNotes', docId: id, action: 'update', data: finalData },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'creditnote.delete'(input, ctx) {
-    const id = String(input.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.deletePostings(
-        id,
-        'creditNoteId',
-        ctx.workspaceId,
-        { collection: 'creditNotes', docId: id, action: 'delete' },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'vendorcredit.create'(input, ctx) {
-    const finalData = (ctx.localRecord || input.vendorCredit || {}) as Record<string, unknown>;
-    const docId = String(finalData.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postVendorCreditLedger(
-        docId,
-        finalData as unknown as Partial<VendorCredit>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'vendorCredits', docId, action: 'create', data: finalData },
-        context,
-      ),
-    );
-    return { id: docId };
-  },
-
-  async 'vendorcredit.update'(input, ctx) {
-    const id = String(input.id || '');
-    const finalData = (ctx.localRecord || input.data || {}) as Record<string, unknown>;
-    const existing = (await readSavedDocumentRecord<VendorCredit>('vendorCredits', id)) || {};
-    const mergedData = { ...existing, ...finalData };
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.postVendorCreditLedger(
-        id,
-        mergedData as unknown as Partial<VendorCredit>,
-        ctx.workspaceId,
-        ctx.actorUid,
-        { collection: 'vendorCredits', docId: id, action: 'update', data: finalData },
-        context,
-      ),
-    );
-    return { id };
-  },
-
-  async 'vendorcredit.delete'(input, ctx) {
-    const id = String(input.id || '');
-    await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
-      LedgerPostService.deletePostings(
-        id,
-        'vendorCreditId',
-        ctx.workspaceId,
-        { collection: 'vendorCredits', docId: id, action: 'delete' },
-        context,
-      ),
-    );
-    return { id };
-  },
+  'invoice.create': invoiceHandlers.create,
+  'invoice.update': invoiceHandlers.update,
+  'invoice.delete': invoiceHandlers.delete,
+  'bill.create': billHandlers.create,
+  'bill.update': billHandlers.update,
+  'bill.delete': billHandlers.delete,
+  'creditnote.create': creditNoteHandlers.create,
+  'creditnote.update': creditNoteHandlers.update,
+  'creditnote.delete': creditNoteHandlers.delete,
+  'vendorcredit.create': vendorCreditHandlers.create,
+  'vendorcredit.update': vendorCreditHandlers.update,
+  'vendorcredit.delete': vendorCreditHandlers.delete,
 
   async 'customer.create'(input, ctx) {
     const finalData = (ctx.localRecord || input.customer || {}) as Record<string, unknown>;
