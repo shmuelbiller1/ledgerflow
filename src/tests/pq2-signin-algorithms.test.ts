@@ -7,7 +7,7 @@ import test, { after, afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload, type KeyLike } from 'jose';
-import { AuthError, setSigningKeysForTests, verifyIdToken } from '../server/auth/supabaseAuth';
+import { AuthError, legacySignInCount, setSigningKeysForTests, verifyIdToken } from '../server/auth/supabaseAuth';
 import { SIGNIN_TOKEN_ALGORITHMS } from '../server/auth/signingPolicy';
 
 // an accepted token is looked up (email confirmed, session still signed in): that half needs the test database
@@ -64,6 +64,14 @@ describe('PQ-2: sign-in token algorithms', () => {
     const attacker = await keyPair('ES384', 'same-kid');
     setSigningKeysForTests(createLocalJWKSet({ keys: [published.jwk] }));
     await assert.rejects(verifyIdToken(await signed('ES384', 'same-kid', attacker.privateKey)), refused);
+  });
+
+  test('PQ-3: a public-key sign-in is not counted as a legacy shared-secret one', needsDb, async () => {
+    const before = legacySignInCount();
+    const k = await keyPair('ES256', 'k-count');
+    setSigningKeysForTests(createLocalJWKSet({ keys: [k.jwk] }));
+    await verifyIdToken(await signed('ES256', 'k-count', k.privateKey));
+    assert.equal(legacySignInCount(), before);
   });
 
   test('an algorithm outside the list is refused even with a published key for it', async () => {

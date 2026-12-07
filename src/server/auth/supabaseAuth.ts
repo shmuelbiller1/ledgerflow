@@ -54,6 +54,18 @@ export function supabaseUrl(): string {
 
 let remoteKeys: { url: string; keys: JWTVerifyGetKey } | null = null;
 
+/**
+ * PQ-3: the project now publishes an ES256 signing key, so the shared-secret (HS256) path should be unused. Before it
+ * is removed, every accepted HS256 sign-in leaves one warning line in the server log (no token, no user id): if a
+ * day of production logs has none, the path can go. Counted per process so a busy instance logs a running total.
+ */
+let legacySignIns = 0;
+export function legacySignInCount(): number { return legacySignIns; }
+function noteLegacySignIn(): void {
+  legacySignIns += 1;
+  console.warn(`[auth] PQ-3: a sign-in used the legacy HS256 shared secret (${legacySignIns} on this instance)`);
+}
+
 /** Tests only: the published keys to verify against, instead of fetching the project's JWKS. */
 let keysForTests: JWTVerifyGetKey | null = null;
 export function setSigningKeysForTests(keys: JWTVerifyGetKey | null): void {
@@ -190,6 +202,7 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
       ({ payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
         issuer, audience: 'authenticated', algorithms: ['HS256'],
       }));
+      noteLegacySignIn();
     } else {
       ({ payload } = await jwtVerify(token, signingKeys(issuer), {
         issuer, audience: 'authenticated', algorithms: [...SIGNIN_TOKEN_ALGORITHMS],
