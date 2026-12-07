@@ -69,6 +69,39 @@ for (const side of ['customer', 'vendor', 'contact'] as const) {
     assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, false);
   });
 
+  test(`R-8 ${side} balances discard a previous session's server answer`, async () => {
+    setup(); useLedgerStore.setState({ truncatedCollections: { [keys[0]]: true } });
+    const replies: Array<(response: Response) => void> = [];
+    globalThis.fetch = (() => new Promise<Response>(resolve => { replies.push(resolve); })) as typeof fetch;
+    show(); await waitFor(() => assert.equal(replies.length, 1));
+    const user = useAuthStore.getState().user!;
+    act(() => { useAuthStore.setState({ user: { ...user, uid: 'different-user' } }); useAuthStore.setState({ user }); });
+    await waitFor(() => assert.equal(replies.length, 2));
+    await act(async () => replies[0](Response.json({ [field]: [] })));
+    assert.equal(screen.queryByText('These balances were read from the server.'), null);
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+    await act(async () => replies[1](Response.json({ [field]: [] })));
+    await screen.findByText('These balances were read from the server.');
+  });
+
+  test(`R-8 ${side} balances do not reuse a completed answer after reauthentication`, async () => {
+    setup(); useLedgerStore.setState({ truncatedCollections: { [keys[0]]: true } });
+    const replies: Array<(response: Response) => void> = [];
+    globalThis.fetch = (() => new Promise<Response>(resolve => { replies.push(resolve); })) as typeof fetch;
+    show(); await waitFor(() => assert.equal(replies.length, 1));
+    await act(async () => replies[0](Response.json({ [field]: [] })));
+    await screen.findByText('These balances were read from the server.');
+    const user = useAuthStore.getState().user!;
+    act(() => useAuthStore.setState({ user: { ...user, getIdToken: async () => 'refreshed-token' } }));
+    assert.equal(replies.length, 1, 'ordinary token refresh keeps the current report');
+    act(() => { useAuthStore.setState({ user: null }); useAuthStore.setState({ user }); });
+    assert.equal(screen.queryByText('These balances were read from the server.'), null);
+    assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+    await waitFor(() => assert.equal(replies.length, 2));
+    await act(async () => replies[1](Response.json({ [field]: [] })));
+    await screen.findByText('These balances were read from the server.');
+  });
+
   test(`R-8 ${side} balances invalidate a server result on a party name edit`, async () => {
     setup();
     useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Old name', workspaceId: 'component-workspace' })], vendors: [makeVendor({ id: 'v1', name: 'Old name', workspaceId: 'component-workspace' })], truncatedCollections: { [keys[0]]: true } });

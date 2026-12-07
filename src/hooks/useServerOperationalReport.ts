@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { runCommand } from '../lib/runCommand';
+import { useAuthStore } from '../stores/useAuthStore';
 
 /**
  * Lightweight revision stamp over subscribed store collections so any local insert, payment,
@@ -32,9 +33,21 @@ export function useServerOperationalReport<T>(
   requestKey: string,
   extract: (body: Record<string, unknown>) => T | undefined,
 ): T | null {
-  // Returning to the same dates, or hitting the cap again, starts a new read. A success
-  // from its previous activation must not authorize an export while this read is pending or refused.
-  const request = useMemo(() => enabled && url ? { url, requestKey } : null, [enabled, url, requestKey]);
+  const uid = useAuthStore(s => s.user?.uid);
+  const workspace = useAuthStore(s => s.currentWorkspaceId);
+  const guest = useAuthStore(s => s.isGuest);
+  const scopeVersion = useRef(0);
+  const [version, setVersion] = useState(0);
+  useEffect(() => useAuthStore.subscribe((next, previous) => {
+    if (next.user?.uid !== previous.user?.uid || next.currentWorkspaceId !== previous.currentWorkspaceId || next.isGuest !== previous.isGuest) {
+      scopeVersion.current += 1;
+      setVersion(scopeVersion.current);
+    }
+  }), []);
+  // Identity and session transitions also invalidate a successful answer. The version prevents
+  // a batched switch away and back from reviving an old result or publishing its late response.
+  const request = useMemo(() => enabled && url ? { url, requestKey, version, uid, workspace, guest } : null,
+    [enabled, url, requestKey, uid, workspace, guest, version]);
   const [state, setState] = useState<{ request: NonNullable<typeof request>; value: T } | null>(null);
   const extractRef = useRef(extract);
 
@@ -49,7 +62,7 @@ export function useServerOperationalReport<T>(
       try {
         // the token is `runCommand`'s business; a refusal or a cut connection both mean "keep the provisional rows"
         const body = await runCommand<Record<string, unknown>>({ path: request.url });
-        if (cancelled) return;
+        if (cancelled || scopeVersion.current !== request.version) return;
         const next = body && typeof body === 'object' ? extractRef.current(body) : undefined;
         if (!cancelled && next !== undefined) {
           setState({ request, value: next });
