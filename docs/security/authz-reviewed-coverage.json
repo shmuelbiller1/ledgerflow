@@ -9774,7 +9774,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9798,13 +9798,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): workspace command workspace.dimensionaxes (roles: owner, accountant; risk: normal) refuses signed-out callers with 401, cross-workspace non-members with 403 NOT_A_MEMBER, low-role members with 403 ROLE_REQUIRED, and unauthorized API keys/stale sessions with zero audit rows.",
-      "reviewedAtRevision": "51bcedba5455e28f66a2cb0d2e2cf226c86dbb77",
+      "reviewedAtRevision": "a1882611f0a41e74ad050bac77dee39270373ddd",
       "reviewedFingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9829,13 +9829,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): workspace command workspace.dimensionnode (roles: owner, accountant, bookkeeper; risk: normal) refuses signed-out callers with 401, cross-workspace non-members with 403 NOT_A_MEMBER, low-role members with 403 ROLE_REQUIRED, and unauthorized API keys/stale sessions with zero audit rows.",
-      "reviewedAtRevision": "51bcedba5455e28f66a2cb0d2e2cf226c86dbb77",
+      "reviewedAtRevision": "a1882611f0a41e74ad050bac77dee39270373ddd",
       "reviewedFingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9860,13 +9860,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): workspace command workspace.dimensionnodes (roles: owner, accountant, bookkeeper; risk: normal) refuses signed-out callers with 401, cross-workspace non-members with 403 NOT_A_MEMBER, low-role members with 403 ROLE_REQUIRED, and unauthorized API keys/stale sessions with zero audit rows.",
-      "reviewedAtRevision": "51bcedba5455e28f66a2cb0d2e2cf226c86dbb77",
+      "reviewedAtRevision": "a1882611f0a41e74ad050bac77dee39270373ddd",
       "reviewedFingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
+      "fingerprint": "501bc90729de3a7d30277ebd887181a68a9cd21994b473de4af9a130a4317b21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9891,7 +9891,7 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): workspace command workspace.dimensionnodesmigrate (roles: owner, accountant, bookkeeper; risk: normal) refuses signed-out callers with 401, cross-workspace non-members with 403 NOT_A_MEMBER, low-role members with 403 ROLE_REQUIRED, and unauthorized API keys/stale sessions with zero audit rows.",
-      "reviewedAtRevision": "51bcedba5455e28f66a2cb0d2e2cf226c86dbb77",
+      "reviewedAtRevision": "a1882611f0a41e74ad050bac77dee39270373ddd",
       "reviewedFingerprint": "9e628d2c8a62a614154a4506788e4dfa8e66c323088a167ce2f1aea6b2bff17c",
       "reviewedPolicy": "command-workspace"
     },
