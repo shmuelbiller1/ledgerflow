@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
-import { EmailSendError, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
+import { EmailSendError, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
 import { redactForLogs } from '../../lib/logRedaction';
 
 /**
@@ -56,11 +56,20 @@ emailRouter.post('/statements', async (req, res) => {
   }
 });
 
+const logQuerySchema = z.object({
+  scope: z.enum(['document', 'customer']).default('document'),
+});
+
 emailRouter.get('/log/:documentId', async (req, res) => {
   const { workspaceId, documentId } = req.params as Record<string, string>;
   try {
-    res.json({ status: 'success', events: await emailLog(getDb(), workspaceId, documentId) });
+    const { scope } = logQuerySchema.parse(req.query);
+    const events = scope === 'customer'
+      ? await customerEmailLog(getDb(), workspaceId, documentId)
+      : await emailLog(getDb(), workspaceId, documentId);
+    res.json({ status: 'success', events });
   } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ status: 'error', message: 'Invalid request', details: err.issues });
     console.error('[The send log could not be loaded]', redactForLogs(err instanceof Error ? err.message : String(err)));
     res.status(500).json({ status: 'error', message: 'The send log could not be loaded' });
   }

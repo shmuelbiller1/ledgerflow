@@ -207,6 +207,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     documentType: 'invoice',
     documentId: input.invoiceId,
     invoiceId: input.invoiceId,
+    ...(invoice.customerId ? { customerId: String(invoice.customerId) } : {}),
     template: input.template,
     ...(dunningStep ? { dunningStep, language: letterLang } : {}),
     subject: message.subject,
@@ -366,6 +367,7 @@ async function sendReceipt(
     documentType: 'invoice',
     documentId: invoiceId,
     invoiceId,
+    ...(invoice.customerId ? { customerId: String(invoice.customerId) } : {}),
     ...(paymentId ? { paymentId } : {}),
     template: 'receipt',
     subject: message.subject,
@@ -385,6 +387,85 @@ export async function emailLog(db: Firestore, workspaceId: string, documentId: s
     .map(d => d.data())
     .map(e => ({ event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+}
+
+export interface CustomerEmailLogEntry {
+  id: string;
+  documentId: string | null;
+  documentType: string | null;
+  invoiceNumber: string | null;
+  dunningStep: number | null;
+  event: string;
+  recipient: string;
+  subject: string | null;
+  template: string | null;
+  provider: string | null;
+  error: string | null;
+  againstPreference: string | null;
+  timestamp: string;
+}
+
+/**
+ * A-180: All email activity for a customer across invoices, payment receipts, reminders,
+ * dunning steps, and statements, deduplicated and sorted newest first.
+ */
+export async function customerEmailLog(db: Firestore, workspaceId: string, customerId: string): Promise<CustomerEmailLogEntry[]> {
+  const [byCustomerSnap, byStatementSnap, invoicesSnap] = await Promise.all([
+    db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId).limit(200).get(),
+    db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', customerId).limit(200).get(),
+    db.collection('invoices').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId).limit(200).get(),
+  ]);
+
+  const invoiceNumById = new Map<string, string>();
+  for (const invDoc of invoicesSnap.docs) {
+    const inv = invDoc.data();
+    invoiceNumById.set(invDoc.id, String(inv.number || invDoc.id));
+  }
+
+  const seenIds = new Set<string>();
+  const rawDocs: Array<{ docId: string; data: DocumentData }> = [];
+  const collect = (docs: Array<{ id: string; data(): DocumentData }>) => {
+    for (const d of docs) {
+      if (seenIds.has(d.id)) continue;
+      seenIds.add(d.id);
+      rawDocs.push({ docId: d.id, data: d.data() });
+    }
+  };
+  collect(byCustomerSnap.docs);
+  collect(byStatementSnap.docs);
+
+  // Also load historical invoice emailEvents written before customerId was recorded on emailEvents
+  const invoiceIds = [...invoiceNumById.keys()];
+  if (invoiceIds.length > 0) {
+    const perInvoiceSnaps = await Promise.all(
+      invoiceIds.slice(0, 50).map(invId =>
+        db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', invId).limit(50).get(),
+      ),
+    );
+    for (const snap of perInvoiceSnaps) collect(snap.docs);
+  }
+
+  return rawDocs
+    .map(({ docId, data: e }) => {
+      const docIdVal = e.documentId ? String(e.documentId) : e.invoiceId ? String(e.invoiceId) : null;
+      return {
+        id: String(e.id || docId),
+        documentId: docIdVal,
+        documentType: e.documentType ? String(e.documentType) : null,
+        invoiceNumber: docIdVal && invoiceNumById.has(docIdVal) ? invoiceNumById.get(docIdVal)! : null,
+        dunningStep: typeof e.dunningStep === 'number' ? e.dunningStep : null,
+        event: String(e.event || 'sent'),
+        recipient: String(e.recipient || ''),
+        subject: e.subject ? String(e.subject) : null,
+        template: e.template ? String(e.template) : null,
+        provider: e.provider ? String(e.provider) : null,
+        error: e.error ? String(e.error) : null,
+        againstPreference: e.againstPreference ? String(e.againstPreference) : null,
+        timestamp: String(e.timestamp || ''),
+      };
+    })
+    .filter(e => Boolean(e.timestamp))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp) || a.id.localeCompare(b.id));
 }
 
 export interface StatementBatchResult {
@@ -429,7 +510,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
-    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(workspace.branding, statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });
