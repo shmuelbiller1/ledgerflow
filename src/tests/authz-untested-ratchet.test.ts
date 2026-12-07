@@ -19,13 +19,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** Ceilings measured on main, 4 Dec 2026. Only lower these. */
+/** Ceilings measured on main, 4 Dec 2026 — driven to 0 across all five kinds by SEC-13. Only lower these. */
 const UNTESTED_CEILING: Record<string, number> = {
-  'express-route': 123,
-  'command': 14,
-  'browser-db-function': 18,
-  'outbound-call-candidate': 7,
-  'express-mount': 5,
+  'express-route': 0,
+  'command': 0,
+  'browser-db-function': 0,
+  'outbound-call-candidate': 0,
+  'express-mount': 0,
 };
 
 type Entry = { id: string; kind: string; operation: string; source: string; relatedTests?: string[] };

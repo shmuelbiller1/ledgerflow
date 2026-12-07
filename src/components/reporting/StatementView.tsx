@@ -136,7 +136,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="w-full min-w-0 p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       {/* Header Controls */}
       <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 print:hidden">
         <div className="flex items-center gap-3">

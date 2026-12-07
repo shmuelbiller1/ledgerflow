@@ -366,10 +366,10 @@ export default function Inventory() {
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-xs font-bold text-white/70 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-white/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
-            <p className="text-sm text-white/60 leading-relaxed font-medium">
+            <p className="text-sm text-white/80 leading-relaxed font-medium">
               Synthesizing <span className="text-white font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-white font-black">{items.length}</span> SKUs.
               The &ldquo;Core Integrity&rdquo; engine has cross-referenced historical sourcing, overhead vectors, and market arbitrage with weighted recency bias.
             </p>
@@ -379,8 +379,8 @@ export default function Inventory() {
               <div className="flex items-baseline gap-3">
                 <span className="text-6xl font-black tracking-tighter text-white">{avgIntegrity}</span>
                 <div className="flex flex-col">
-                  <span className="text-xs font-black text-indigo-400 uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-xs font-bold text-white/40 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-black text-indigo-300 uppercase tracking-widest">Avg. Integrity</span>
+                  <span className="text-xs font-bold text-white/75 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
@@ -405,7 +405,7 @@ export default function Inventory() {
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-3xl md:text-5xl font-black text-[var(--text)]">{atRiskCount}</span>
-              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--muted)]')}>At Risk</span>
+              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>At Risk</span>
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">
@@ -518,8 +518,8 @@ export default function Inventory() {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-black text-emerald-600 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
-                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-600' : 'text-[var(--muted)]')}>
+                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
+                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>
                     Qty: {item.quantityAtHand}
                   </div>
                 </div>

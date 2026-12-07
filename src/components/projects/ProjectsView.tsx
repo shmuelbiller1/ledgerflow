@@ -156,10 +156,10 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         <ProjectInlineDetails project={project} />
                         <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={`Name of ${project.name}`} /></h2>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-white" : "bg-slate-100 text-slate-600")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
                             {project.type}
                           </span>
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-white/80" : "border-[var(--line)] text-slate-400")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-white/80" : "border-[var(--line)] text-[var(--muted)]")}>
                             {project.status}
                           </span>
                         </div>
@@ -175,7 +175,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-white hover:bg-[var(--surface)]/10" : "text-slate-400 hover:text-[var(--text)] hover:bg-[var(--ink)]"
+                            selectedProjectId === project.id ? "text-white/80 hover:text-white hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                           )}
                         >
                           <Pencil aria-hidden="true" size={12} />
@@ -187,15 +187,15 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-red-400 hover:bg-[var(--surface)]/10" : "text-slate-400 hover:text-rose-600 hover:bg-rose-50/50"
+                            selectedProjectId === project.id ? "text-white/80 hover:text-red-400 hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-rose-600 hover:bg-rose-50/50"
                           )}
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </AsyncButton>
                       </div>
                       <div className="text-right">
-                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-white/60" : "text-slate-400")}>Net Impact</p>
-                        <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-rose-300" : "font-semibold text-rose-700") : (selectedProjectId === project.id ? "text-emerald-300" : "font-semibold text-emerald-700"))}>
+                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Net Impact</p>
+                        <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-rose-300" : "font-semibold text-rose-700 dark:text-rose-400") : (selectedProjectId === project.id ? "text-emerald-300" : "font-semibold text-emerald-700 dark:text-emerald-400"))}>
                           {formatCurrency(stats.actualCents)}
                         </p>
                       </div>
@@ -204,15 +204,15 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
                 <div className="grid grid-cols-3 gap-4 mb-4 relative z-10 pt-2 border-t border-[var(--line)]/10">
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/60" : "text-slate-400")}>Allocated</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Allocated</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/60" : "text-slate-400")}>Cost Burn</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Cost Burn</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/60" : "text-slate-400")}>Usage</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Usage</p>
                     <p className="font-semibold font-mono text-xs">{progress.toFixed(1)}%</p>
                   </div>
                 </div>
