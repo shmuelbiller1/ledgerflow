@@ -72,5 +72,13 @@ work/
 /stryker.config.json
 /stryker.*.config.mjs
 
+# Local development and CI-only configuration; not read by the Vercel build
+/.dockerignore
+/Dockerfile.dev
+/docker-compose.yml
+/.gitleaks.toml
+/.sonarcloud.properties
+/playwright.browser.config.ts
+
 # Markdown anywhere is documentation, never read at runtime (README files under src/)
 **/*.md
