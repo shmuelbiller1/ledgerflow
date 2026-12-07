@@ -16,6 +16,7 @@ import {
   US_EXEMPTION_CERTIFICATE_TYPES,
 } from '../../lib/tax/usExemptionCertificates';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { RelatedRecordEditButton } from '../common/RecordDetailsLauncher';
 import CertificateReminderDrafts from './CertificateReminderDrafts';
 import type { Customer } from '../../types';
@@ -51,7 +52,7 @@ function ScopedCertificates(){
     }catch{if(current())setError('Could not load the complete customer list. Your preview is retained; retry before exporting.');}
     finally{pending.current=false;if(current())setBusy(false);}
   }
-  const exportCsv=()=>{if(!confirmed||busy||error||!current())return;downloadCsv('Customer_tax_certificates.csv',['Customer','Certificate number','Recorded expiry','Recorded status','Review note','Assessment day','Retrieved at'],report.rows.map(row=>[row.customer,row.number,row.expires,row.state,row.problem,today,confirmed.retrieved]));};
+  const exportCsv=()=>{if(!confirmed||busy||error||!current())return;downloadCsv('Customer_tax_certificates.csv',['Customer','Certificate number','Recorded expiry','Recorded status','Review note','Assessment day','Retrieved at','Capability'],report.rows.map(row=>[row.customer,row.number,row.expires,row.state,row.problem,today,confirmed.retrieved,taxCapabilityCsvValue('customer-tax-certificates')]));};
   if(!uid&&!guest)return <p>{reportText('r.sign-in-to-review-customer-certificates', 'Sign in to review customer certificates.')}</p>;
   if(!workspaceId)return <p>{reportText('r.select-a-workspace-to-review-customer-certificat', 'Select a workspace to review customer certificates.')}</p>;
   return <section aria-label={reportText('r.customer-tax-certificates', 'Customer tax certificates')} className="p-4 space-y-4 min-w-0"><h2>{reportText('r.customer-tax-certificates', 'Customer tax certificates')}</h2>

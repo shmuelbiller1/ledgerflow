@@ -9,12 +9,13 @@ import {
   type IlSelfEmploymentNiFigure,
 } from '../../lib/tax/ilSelfEmploymentNationalInsurance';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 
-const CSV_HEADERS = ['Valid from', 'Valid until', 'Minimum income a month', 'Reduced grade a month', 'Maximum income a month', 'National insurance (reduced)', 'National insurance (regular)', 'Health insurance (reduced)', 'Health insurance (regular)', 'Advance floor a month', 'Advance ceiling a month', 'Source', 'Read on', 'Note'];
+const CSV_HEADERS = ['Valid from', 'Valid until', 'Minimum income a month', 'Reduced grade a month', 'Maximum income a month', 'National insurance (reduced)', 'National insurance (regular)', 'Health insurance (reduced)', 'Health insurance (regular)', 'Advance floor a month', 'Advance ceiling a month', 'Source', 'Read on', 'Note', 'Capability'];
 
 const pct = (bp: number) => `${(bp / 100).toFixed(2).replace(/\.00$/, '')}%`;
 const money = (cents: number | undefined) => (cents === undefined ? '—' : formatCurrency(cents, 'ILS'));
@@ -74,7 +75,7 @@ export default function IlSelfEmploymentNiReportView() {
         <label className="flex flex-col gap-1 text-sm">{reportText('r.income-a-month', 'Income a month (₪)')}
           <input aria-label={reportText('r.monthly-income', 'Monthly income')} inputMode="decimal" value={income} onChange={e => setIncome(e.target.value)} className="min-h-11 border rounded px-3 bg-[var(--panel)] w-40" />
         </label>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('il-self-employment-national-insurance', CSV_HEADERS, IL_SELF_EMPLOYMENT_NI_ROWS.map(r => [r.validFrom, r.validTo || '', String(r.minMonthlyIncomeCents), String(r.reducedBandCeilingCents), String(r.maxMonthlyIncomeCents), pct(r.niReducedBp), pct(r.niFullBp), pct(r.healthReducedBp), pct(r.healthFullBp), r.publishedMinMonthlyAdvanceCents === undefined ? '' : String(r.publishedMinMonthlyAdvanceCents), r.publishedMaxMonthlyAdvanceCents === undefined ? '' : String(r.publishedMaxMonthlyAdvanceCents), r.source.url, r.source.retrieved, r.note]))}>
+        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('il-self-employment-national-insurance', CSV_HEADERS, IL_SELF_EMPLOYMENT_NI_ROWS.map(r => [r.validFrom, r.validTo || '', String(r.minMonthlyIncomeCents), String(r.reducedBandCeilingCents), String(r.maxMonthlyIncomeCents), pct(r.niReducedBp), pct(r.niFullBp), pct(r.healthReducedBp), pct(r.healthFullBp), r.publishedMinMonthlyAdvanceCents === undefined ? '' : String(r.publishedMinMonthlyAdvanceCents), r.publishedMaxMonthlyAdvanceCents === undefined ? '' : String(r.publishedMaxMonthlyAdvanceCents), r.source.url, r.source.retrieved, r.note, taxCapabilityCsvValue('israel-self-employment-ni')]))}>
           {reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>

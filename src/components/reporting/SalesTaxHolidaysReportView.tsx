@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
+import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {
   HOLIDAY_CSV_HEADERS, bandCapWords, holidayCsvRows, holidayItemAnswer, holidayRowsInForce, holidayStates,
   US_SALES_TAX_HOLIDAYS, type HolidayBand,
@@ -82,7 +83,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
         </select>
       </label>
       <button type="button" className="btn-secondary min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
-        `sales-tax-holidays.csv`, HOLIDAY_CSV_HEADERS, holidayCsvRows(rows),
+        `sales-tax-holidays.csv`, [...HOLIDAY_CSV_HEADERS, 'Capability'], holidayCsvRows(rows).map(row => [...row, taxCapabilityCsvValue('sales-tax-holidays')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -154,7 +155,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
         </select>
       </label>
       <p className="text-sm py-2">{reportText('r.next-window-dated-after', 'Next window dated after')} {asOf}: <b>{nextWindow ? `${nextWindow.stateName} — ${nextWindow.name} (${nextWindow.from} → ${nextWindow.to})` : reportText('r.none-dated', 'none dated')}</b></p>
-      <button type="button" className={field} onClick={() => downloadCsv('us-sales-tax-holiday-calendar', HOLIDAY_CALENDAR_CSV_HEADERS, holidayCalendarCsvRows())}>{reportText('r.export-the-calendar-csv', 'Export the calendar (CSV)')}</button>
+      <button type="button" className={field} onClick={() => downloadCsv('us-sales-tax-holiday-calendar', [...HOLIDAY_CALENDAR_CSV_HEADERS, 'Capability'], holidayCalendarCsvRows().map(row => [...row, taxCapabilityCsvValue('sales-tax-holidays')]))}>{reportText('r.export-the-calendar-csv', 'Export the calendar (CSV)')}</button>
     </div>
     <div className="space-y-3">
       {calendarMonths.map(month => <div key={month.month} data-calendar-month={month.month}>

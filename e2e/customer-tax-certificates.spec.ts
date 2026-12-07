@@ -53,7 +53,7 @@ test('customer certificates keep the real detail page mounted, edit an address i
   await page.keyboard.press('Escape');await expect(drawer).toHaveCount(0);await expect(review).toBeVisible();await expect(csv).toBeDisabled();await expect(review.getByText(/changed since the last complete read/)).toBeVisible();
   await review.getByRole('button',{name:'Refresh complete customers'}).click();await expect(csv).toBeEnabled();
   const downloadPromise=page.waitForEvent('download');await csv.click();const download=await downloadPromise;
-  const parsed=parseCsv(await readFile((await download.path())!,'utf8'));expect(parsed[0]).toEqual(['Customer','Certificate number','Recorded expiry','Recorded status','Review note','Assessment day','Retrieved at']);
+  const parsed=parseCsv(await readFile((await download.path())!,'utf8'));expect(parsed[0]).toEqual(['Customer','Certificate number','Recorded expiry','Recorded status','Review note','Assessment day','Retrieved at','Capability']);
   expect(parsed.slice(1).map(row=>[row[0],row[1],row[3]])).toEqual([['לקוח Soon','EX-אב','Expiring within 30 days'],['לקוח Expired','EX-ישן','Expired']]);
   const scroller=review.getByRole('region',{name:'Scrollable certificate table'});await scroller.focus();await scroller.press('ArrowRight');await expect.poll(()=>scroller.evaluate(node=>node.scrollLeft)).toBeGreaterThan(0);
   for(const control of [csv,review.getByRole('button',{name:'Refresh complete customers'}),rows.nth(1).getByRole('button',{name:'Edit details'})])expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
