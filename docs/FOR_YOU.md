@@ -7,7 +7,18 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-08 (ARCH-4 posting question added).
+Last updated: 2026-12-08 (ARCH-4 posting question; bundle budget headroom).
+
+## 8 Dec — the browser code is 0.5 KB under its size budget
+
+The production build checks that all browser JavaScript together stays under **3,300 KB** (compressed). It is
+now **3,299.5 KB**, so the next change that adds a little browser code will fail CI. #1261 had to avoid an import
+for this reason. The biggest single piece is the Excel library (exceljs, about 264 KB), which already loads
+only when an Excel file is opened.
+
+- **Default taken: keep the budget at 3,300 KB**; each AI that hits it must find the room in its own change.
+- **Your choice:** "budget 3500" (raise it once, with the reason in `scripts/perf-budgets`), or "trim first"
+  (an AI spends a task finding what can be loaded later or removed before anything else is added).
 
 ## 8 Dec — ARCH-4 (#1250): should posting add the balancing lines itself?
 
