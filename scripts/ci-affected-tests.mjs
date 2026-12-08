@@ -1,0 +1,213 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve, posix } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
+
+/**
+ * Which unit tests the time-zone and currency runs of a pull request need (`.github/workflows/ci.yml`,
+ * jobs `timezones` and `currencies`; owner, 8 Dec: "use the map of what touches what to skip tests when
+ * possible").
+ *
+ * Those two jobs run the whole unit suite again under two other time zones and on yen and KWD books, to catch
+ * date and money code that only works in one setting. That is 12 of a pull request's ~27 jobs, and on a
+ * public repository's shared runners they wait longer than they run. A test can only behave differently there
+ * if it runs code the pull request changed, so this follows the import graph from the changed files to the
+ * test files that reach them, and those jobs run just those tests. The normal unit shards (USD, UTC) still
+ * run the whole suite on every pull request, and pushes to main run everything.
+ *
+ * It fails closed: any change it cannot follow through imports runs the whole suite —
+ *   - a deleted, renamed or binary-unknown file; package.json, a lockfile, a workflow, tsconfig, a migration, any
+ *     non-code file outside the documentation trees (tests read JSON and SQL through `fs`, not `import`);
+ *   - an empty or unreadable diff.
+ * Imports are read with the TypeScript parser. Type-only imports are left out (they are erased before the code
+ * runs). Imports it cannot resolve statically are widened, never dropped: a file with a computed `import(path)`
+ * counts as importing every code file, and `import.meta.glob('dir/*.tsx')` as importing every file it matches.
+ * Documentation, browser specs, browser screenshots and stylesheets/images cannot change what a unit test runs,
+ * so they select nothing by themselves.
+ *
+ * Output (for $GITHUB_OUTPUT): unit_selection = all | some | none, unit_files = the test files (space separated,
+ * only for `some`), unit_shards = the shard list for the matrix ([1,2,3] for all or a large subset, [1] for a
+ * small one).
+ */
+
+const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const INERT = /\.(?:css|scss|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
+const isBrowserOnly = p => /^e2e\//.test(p);
+const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '/index.ts', '/index.tsx', '/index.js', '/index.mjs'];
+/** Above this share of the suite, running the subset saves nothing worth the risk: run all. */
+export const ALL_SHARE = 0.6;
+/** Up to this many test files fit one runner; more keep the three shards. */
+export const ONE_SHARD_MAX = 120;
+
+/** Parses `git diff --name-status -z` output into {status, path} pairs (a rename gives two entries). */
+export function parseNameStatus(raw) {
+  const parts = raw.split('\0').filter(Boolean);
+  const out = [];
+  for (let i = 0; i < parts.length;) {
+    const status = parts[i++];
+    const n = /^[RC]/.test(status) ? 2 : 1;
+    for (let k = 0; k < n && i < parts.length; k++) out.push({ status: status[0], path: parts[i++] });
+  }
+  return out;
+}
+
+function globToRegExp(pattern) {
+  let re = '';
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === '*' && pattern[i + 1] === '*') { re += '.*'; i++; if (pattern[i + 1] === '/') i++; }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+
+/**
+ * The runtime imports in one file, read with the TypeScript parser (comments and strings cannot look like imports):
+ * `specs` are literal specifiers of value imports, re-exports, side-effect imports, literal `import()` and
+ * `require()`; `globs` are `import.meta.glob` patterns; `opaque` is true when a dynamic `import()`/`require()` takes
+ * a computed path. Type-only imports (`import type`, `import { type A }` with no value, `export type … from`,
+ * `typeof import('x')`) are erased before the code runs and are left out.
+ */
+export function runtimeImports(ts, file, text) {
+  const kind = /\.[jt]sx$/i.test(file) ? ts.ScriptKind.TSX : /\.(?:m|c)?js$/i.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+  const specs = [];
+  const globs = [];
+  let opaque = false;
+  const literal = node => node && (ts.isStringLiteralLike(node)) ? node.text : null;
+  function visit(node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      const clause = node.importClause;
+      const typeOnly = clause && (clause.isTypeOnly || (!clause.name && clause.namedBindings && ts.isNamedImports(clause.namedBindings)
+        && clause.namedBindings.elements.length > 0 && clause.namedBindings.elements.every(e => e.isTypeOnly)));
+      if (!typeOnly) specs.push(node.moduleSpecifier.text);
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      const typeOnly = node.isTypeOnly || (node.exportClause && ts.isNamedExports(node.exportClause)
+        && node.exportClause.elements.length > 0 && node.exportClause.elements.every(e => e.isTypeOnly));
+      if (!typeOnly) specs.push(node.moduleSpecifier.text);
+    } else if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && ts.isExternalModuleReference(node.moduleReference)) {
+      const spec = literal(node.moduleReference.expression);
+      if (spec) specs.push(spec); else opaque = true;
+    } else if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const first = node.arguments[0];
+      const isImport = callee.kind === ts.SyntaxKind.ImportKeyword;
+      const isRequire = ts.isIdentifier(callee) && callee.text === 'require' && node.arguments.length === 1;
+      const isGlob = ts.isPropertyAccessExpression(callee) && callee.name.text === 'glob' && ts.isMetaProperty(callee.expression)
+        && callee.expression.keywordToken === ts.SyntaxKind.ImportKeyword;
+      if (isImport || isRequire) {
+        const spec = literal(first);
+        if (spec) specs.push(spec); else opaque = true;
+      } else if (isGlob) {
+        const patterns = first && ts.isArrayLiteralExpression(first) ? first.elements : [first];
+        for (const p of patterns) { const g = literal(p); if (g) globs.push(g); else opaque = true; }
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return { specs, globs, opaque };
+}
+
+/**
+ * The import graph of the given code files: for each file, the files it imports at run time, and the files that
+ * count as importing every code file (a computed dynamic import, or a file that could not be read or parsed).
+ */
+export function importGraph(ts, files, readText) {
+  const known = new Set(files);
+  const resolveSpec = (from, spec) => {
+    if (!spec.startsWith('.')) return null;
+    const base = posix.normalize(posix.join(posix.dirname(from), spec));
+    const stem = base.replace(/\.(?:js|jsx|mjs|cjs)$/, '');
+    for (const candidate of [base, ...RESOLVE_SUFFIXES.map(s => stem + s)]) if (known.has(candidate)) return candidate;
+    return null;
+  };
+  const imports = new Map();
+  const wildcard = new Set();
+  for (const file of files) {
+    let found;
+    try { found = runtimeImports(ts, file, readText(file)); } catch { wildcard.add(file); imports.set(file, new Set()); continue; }
+    const deps = new Set();
+    for (const spec of found.specs) { const target = resolveSpec(file, spec); if (target) deps.add(target); }
+    for (const g of found.globs) {
+      if (!g.startsWith('.')) { wildcard.add(file); continue; }
+      const re = globToRegExp(posix.normalize(posix.join(posix.dirname(file), g)));
+      for (const f of files) if (re.test(f)) deps.add(f);
+    }
+    if (found.opaque) wildcard.add(file);
+    imports.set(file, deps);
+  }
+  return { imports, wildcard };
+}
+
+/** Every file that reaches one of `seeds` through imports (the seeds included). */
+export function dependentsOf(seeds, graph) {
+  const importers = new Map();
+  for (const [file, deps] of graph.imports) for (const d of deps) {
+    if (!importers.has(d)) importers.set(d, []);
+    importers.get(d).push(file);
+  }
+  const seen = new Set(seeds);
+  const queue = [...seeds];
+  if (seeds.length) for (const w of graph.wildcard) if (!seen.has(w)) { seen.add(w); queue.push(w); }
+  while (queue.length) {
+    const f = queue.pop();
+    for (const up of importers.get(f) || []) if (!seen.has(up)) { seen.add(up); queue.push(up); }
+  }
+  return seen;
+}
+
+/**
+ * The decision. `ts`: the TypeScript module; `changes`: [{status, path}]; `files`: tracked code files;
+ * `readText(path)`: file contents.
+ * Returns { selection: 'all' | 'some' | 'none', tests: string[], reason }.
+ */
+export function selectUnitTests(ts, changes, files, readText) {
+  const all = reason => ({ selection: 'all', tests: [], reason });
+  if (!Array.isArray(changes) || changes.length === 0) return all('the diff is empty or unreadable');
+  const seeds = [];
+  for (const { status, path } of changes) {
+    if (typeof path !== 'string' || !path || typeof status !== 'string') return all('the diff is unreadable');
+    if (isDocumentationPath(path) || isBrowserOnly(path) || INERT.test(path)) continue;
+    if (!CODE.test(path)) return all(`${path} is not code the import graph can follow`);
+    if (status !== 'A' && status !== 'M') return all(`${path} was ${status === 'D' ? 'deleted' : 'renamed, copied or changed type'}`);
+    seeds.push(path);
+  }
+  const suite = files.filter(isUnitTestPath);
+  if (seeds.length === 0) return { selection: 'none', tests: [], reason: 'nothing a unit test imports changed' };
+  const reached = dependentsOf(seeds, importGraph(ts, files, readText));
+  const tests = suite.filter(t => reached.has(t)).sort();
+  if (tests.length === 0) return { selection: 'none', tests: [], reason: 'no unit test reaches the changed code' };
+  if (tests.length > suite.length * ALL_SHARE) return all(`${tests.length} of ${suite.length} test files reach the changed code`);
+  return { selection: 'some', tests, reason: `${tests.length} of ${suite.length} test files reach the changed code` };
+}
+
+export function outputLines(result) {
+  const shards = result.selection === 'some' && result.tests.length <= ONE_SHARD_MAX ? '[1]' : '[1,2,3]';
+  return [
+    `unit_selection=${result.selection}`,
+    `unit_files=${result.selection === 'some' ? result.tests.join(' ') : ''}`,
+    `unit_shards=${shards}`,
+  ];
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const raw = readFileSync(0, 'utf8');
+  let result;
+  try {
+    // the `changes` job does not install the project; it installs only TypeScript and names it here
+    const tsModule = await import(process.env.LF_TYPESCRIPT ? pathToFileURL(process.env.LF_TYPESCRIPT).href : 'typescript');
+    const ts = tsModule.default ?? tsModule;
+    const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+      .split('\0').filter(f => CODE.test(f) && !f.startsWith('node_modules/'));
+    result = selectUnitTests(ts, parseNameStatus(raw), files, f => readFileSync(f, 'utf8'));
+  } catch (error) {
+    result = { selection: 'all', tests: [], reason: `could not read the graph (${error instanceof Error ? error.message : error})` };
+  }
+  console.error(`time-zone and currency runs: ${result.selection} — ${result.reason}`);
+  if (result.selection === 'some') console.error(result.tests.join('\n'));
+  process.stdout.write(outputLines(result).join('\n') + '\n');
+}

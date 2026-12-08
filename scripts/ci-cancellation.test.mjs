@@ -62,8 +62,12 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /"\$EVENT" != pull_request \]; then/);
-  for (const name of ['validate', 'unit', 'timezones', 'currencies']) {
+  for (const name of ['validate', 'unit']) {
     assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' \}\}$/m, name);
+  }
+  // the time-zone and currency runs also skip when no unit test reaches the change (scripts/ci-affected-tests.mjs)
+  for (const name of ['timezones', 'currencies']) {
+    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
   }
   // The build is the one long job with its own output: a documentation, unit-test, spec or
   // screenshot change cannot change dist/ or build/ (scripts/ci-build-inputs.test.mjs walks the
