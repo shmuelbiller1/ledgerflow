@@ -11,6 +11,7 @@
 import { ilVatAreaKeyFor, ilVatRateTable, isIlZeroArea } from './ilVat';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
 import { placeState, registrationKey, registrationsOn, type ResolvedProfile, type TaxPlace } from './profile';
+import { EU_MEMBER_STATE_CODES } from '../rules/packs/euReverseChargePack';
 
 export interface TaxComponent {
   /** country, state, county, city or district */
@@ -73,8 +74,12 @@ const IL_AREA_CONDITIONS: Record<string, string> = {
 const VAT_EXPORT_CONDITIONS = 'the goods leave the country and the export evidence is kept (UK VATA 1994 s.30(6), EU VAT Directive art. 146, Canada ETA Sch. VI Part V); a service follows its place-of-supply rules and can be taxed';
 // TX-01: a sale between two EU countries stays inside the EU VAT area, so it is not an export
 const INTRA_EU_CONDITIONS = 'the buyer is a business whose EU VAT number is verified (VIES) and the goods are sent to its country (VAT Directive art. 138), listed on the EC Sales List; to a consumer it is taxed at this rate while the seller\'s EU distance sales stay under €10,000 a year, and at the customer\'s country\'s rate through OSS above that';
-/** EU member states, by ISO code (and EL, the VAT code for Greece). */
-const EU_MEMBERS = new Set(['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'GR', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK']);
+/**
+ * EU member states (ARCH-1): the rule packs' list, taken from the EU VAT table (EU_MEMBER_STATE_CODES), so one
+ * table decides who is a member for the rules and for this resolver alike. GR is accepted beside EL, the VAT code
+ * the table uses for Greece.
+ */
+const EU_MEMBERS = new Set([...EU_MEMBER_STATE_CODES, 'GR']);
 
 /** CON-3: the Israeli special area (its table key) a place names, when it is one zero-rated on the date. */
 const ilZeroAreaOf = (place: TaxPlace | null | undefined, date: string): string | undefined => {
