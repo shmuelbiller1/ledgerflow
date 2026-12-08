@@ -138,23 +138,35 @@ paymentRouter.post('/deposits', ledgerWriters, async (req, res) => {
   });
 });
 
+/**
+ * #1228: what `/:paymentId/apply` and `/:paymentId/void` share. The workspace comes from the body and the payment
+ * from the path (a body `paymentId` never wins). The answer: 200 with the data; 400 for a bad request; the apply
+ * service's own status; 403 for a guard's refusal and 409 for a closed period, decided by the refusal's code, never
+ * by words in its message; otherwise 400. The payout run keeps its own route and answers.
+ */
+function paymentOnPath(req: express.Request) {
+  return {
+    workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),
+    input: { ...(req.body as Record<string, unknown>), paymentId: String((req.params as Record<string, string>).paymentId) },
+  };
+}
+
+function paymentCommandResponse(outcome: CommandExecutionOutcome) {
+  if (outcome.ok) return { status: 200, body: { status: 'success', data: outcome.data } };
+  if (outcome.error instanceof z.ZodError) return { status: 400, body: { status: 'error', message: 'Invalid request', details: outcome.error.issues } };
+  if (outcome.error instanceof PaymentApplyError) return { status: outcome.error.status, body: { status: 'error', message: outcome.error.message } };
+  const refused = commandRefusalStatus(outcome) ?? commandRefusalStatus({ code: serviceRefusalCode(outcome.error) });
+  if (refused) return { status: refused, body: { status: 'error', message: outcome.message } };
+  return { status: 400, body: { status: 'error', message: outcome.message } };
+}
+
 // registered last: '/:paymentId/apply' must not catch '/credits/apply'
 /** BE-12, K-18: apply a payment's unapplied part (a deposit or prepayment) to invoices or bills. */
 paymentRouter.post('/:paymentId/apply', async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentApplyCommand,
-    workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),
-    input: { ...(req.body as Record<string, unknown>), paymentId: String((req.params as Record<string, string>).paymentId) },
-    formatResponse: (outcome) => {
-      if (outcome.ok) return { status: 200, body: { status: 'success', data: outcome.data } };
-      if (outcome.error instanceof z.ZodError) return { status: 400, body: { status: 'error', message: 'Invalid request', details: outcome.error.issues } };
-      if (outcome.error instanceof PaymentApplyError) return { status: outcome.error.status, body: { status: 'error', message: outcome.error.message } };
-      // the refusal's code decides the status, never words in its message: a closed period stayed a 409
-      // on this route, and a guard's refusal is a 403
-      const refused = commandRefusalStatus(outcome) ?? commandRefusalStatus({ code: serviceRefusalCode(outcome.error) });
-      if (refused) return { status: refused, body: { status: 'error', message: outcome.message } };
-      return { status: 400, body: { status: 'error', message: outcome.message } };
-    },
+    ...paymentOnPath(req),
+    formatResponse: paymentCommandResponse,
   });
 });
 
@@ -162,16 +174,8 @@ paymentRouter.post('/:paymentId/apply', async (req, res) => {
 paymentRouter.post('/:paymentId/void', async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentVoidCommand,
-    workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),
-    input: { ...(req.body as Record<string, unknown>), paymentId: String((req.params as Record<string, string>).paymentId) },
-    formatResponse: (outcome) => {
-      if (outcome.ok) return { status: 200, body: { status: 'success', data: outcome.data } };
-      if (outcome.error instanceof z.ZodError) return { status: 400, body: { status: 'error', message: 'Invalid request', details: outcome.error.issues } };
-      if (outcome.error instanceof PaymentApplyError) return { status: outcome.error.status, body: { status: 'error', message: outcome.error.message } };
-      const refused = commandRefusalStatus(outcome) ?? commandRefusalStatus({ code: serviceRefusalCode(outcome.error) });
-      if (refused) return { status: refused, body: { status: 'error', message: outcome.message } };
-      return { status: 400, body: { status: 'error', message: outcome.message } };
-    },
+    ...paymentOnPath(req),
+    formatResponse: paymentCommandResponse,
   });
 });
 
