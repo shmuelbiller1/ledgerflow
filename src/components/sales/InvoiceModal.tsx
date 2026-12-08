@@ -361,7 +361,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 <input id="inv-customer" aria-invalid={Boolean(fieldErrors["inv-customer"])} aria-describedby={fieldErrors["inv-customer"] ? 'inv-customer-error' : undefined}
                   required
                   list="invoice-customer-list"
-                  value={invoice.customerName || invoice.customerId || ''}
+                  // a cleared field stays empty: the placeholder id of a not-yet-saved customer is never shown
+                  value={invoice.customerName ?? invoice.customerId ?? ''}
                   onChange={(e) => {
                     // the existing customer the typed name means (exact first; a capitals/spaces match only when it is the only one)
                     const cust = matchPartyByName(safeCustomers, e.target.value, [initialInvoice?.customerId]).party;
