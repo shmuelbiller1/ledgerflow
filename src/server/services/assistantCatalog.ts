@@ -27,6 +27,7 @@ const safeNode = z.object({
   node: dimensionNodeInput.shape.node.unwrap().pick({ id: true, dimensionId: true, description: true, aliases: true, parentId: true })
     .extend({ status: z.literal('active').optional() }).strict(),
 }).strict();
+const safeNodes = z.object({ nodes: z.array(safeNode.shape.node).min(1).max(50) }).strict();
 const subsetRefusal = [{ code: 'SANDBOX_COMMAND_UNAVAILABLE', when: 'The request exceeds Flo’s safe subset.', next: 'Use the dedicated settings screen or ask for one supported change.' }];
 const bounded = new WeakMap<AnyCommandDefinition, AnyCommandDefinition>();
 function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
@@ -38,6 +39,13 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     describe = { sentence: 'Create one new active label value; existing values, consignment and migrations are unavailable through Flo.',
       example: { createOnly: true, node: { dimensionId: 'property', id: 'north', description: 'North building' } }, refusals: subsetRefusal };
     input = safeNode;
+  } else if (command.name === 'workspace.dimensionnodes') {
+    describe = { sentence: 'Create up to 50 new active label values on existing axes; never overwrite or migrate values.',
+      example: { nodes: [{ dimensionId: 'property', id: 'north', description: 'North building' }] }, refusals: subsetRefusal };
+    input = safeNodes;
+  } else if (command.name === 'workspace.dimensionaxes') {
+    describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
+      example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
     describe = { sentence: 'Change only the workspace name, paymentTermDays, or save reportNotes; note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };

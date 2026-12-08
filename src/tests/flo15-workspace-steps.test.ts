@@ -8,7 +8,7 @@ import { Firestore } from '../server/db/firestore';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 
-const admitted = ['workspace.budgetcontrol', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
+const admitted = ['workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
 test('only the individually reviewed workspace commands enter the sandbox', () => {
   assert.deepEqual(stepCommandNames().filter(name => name.startsWith('workspace.')), admitted);
   for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup', 'workspace.openingbalances']) {

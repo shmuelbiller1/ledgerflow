@@ -38,7 +38,7 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
 ]);
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
+  'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
 ]);
 
 /**
@@ -78,8 +78,10 @@ export function stepRisk(name: string): CommandRisk {
 //    expose policy consequences and every changed or removed layout before accepting.
 //  - workspace.settings: only workspace name, payment term default and non-deleting report notes;
 //    security, approval, currency, tax, schedules and all other settings stay out.
-//  - workspace.dimensionnode: only new, ordinary non-consignment values may be drafted; updates,
-//    migrations, inventory-linked values and broad dimension configuration stay out.
+//  - workspace.dimensionnode(s): only new active non-consignment values may be drafted; batches
+//    refuse overwrites, duplicates, unknown axes and inactive parents.
+//  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
+//    updates, migrations, consignment and broad dimension configuration stay out.
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
@@ -134,6 +136,53 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       }
     }
   }
+  if (command.name === 'workspace.dimensionaxes') {
+    const current = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    // Missing dimensions can activate UI defaults; treating them as empty would hide those labels.
+    const before = current?.dimensions;
+    const after = fields?.dimensions;
+    if (!Array.isArray(before) || !Array.isArray(after) || after.length <= before.length || after.length > before.length + 10 ||
+      requestPayloadHash(after.slice(0, before.length)) !== requestPayloadHash(before)) {
+      throw new CommandRefusal('Flo can only append up to ten new informational labels without changing existing labels', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+    // Reports normalize axis IDs and reserve these IDs for legacy accounting fields.
+    const normalized = (id: unknown) => typeof id === 'string' ? id.normalize('NFC').toLowerCase().trim() : '';
+    const existing = new Set(before.map(axis => normalized(object(axis)?.id)));
+    const reserved = new Set(['category', 'world', 'class', 'location', 'project', 'department']);
+    for (const item of after.slice(before.length)) {
+      const axis = object(item);
+      if (!axis || existing.has(normalized(axis.id)) || reserved.has(normalized(axis.id)) || Object.keys(axis).some(key => !['id', 'name', 'label', 'role'].includes(key)) ||
+        (axis.role !== undefined && axis.role !== 'informational')) {
+        throw new CommandRefusal('New labels must be informational and cannot replace, reorder or change existing labels', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+      }
+      existing.add(normalized(axis.id));
+    }
+  }
+  if (command.name === 'workspace.dimensionnodes') {
+    const nodes = fields?.nodes;
+    const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const axes = Array.isArray(ws?.dimensions) ? ws.dimensions : [];
+    if (!Array.isArray(nodes) || nodes.length > 50) throw new CommandRefusal('Flo can create at most 50 label values at once', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    const rowIds = new Set<string>();
+    for (const value of nodes) {
+      const node = object(value);
+      if (!node || node.consignment !== undefined || node.createdAt !== undefined || node.updatedAt !== undefined ||
+        (node.status !== undefined && node.status !== 'active') || !axes.some(axis => object(axis)?.id === node.dimensionId)) {
+        throw new CommandRefusal('Flo can only create active non-consignment values on existing axes', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+      }
+      const rowId = `${workspaceId}_${String(node.dimensionId)}_${String(node.id)}`;
+      if (rowIds.has(rowId) || (await tx.get(db.collection('dimensionNodes').doc(rowId))).exists) {
+        throw new CommandRefusal('Every label in the batch must have a new, distinct code', 409, 'DUPLICATE_RECORD');
+      }
+      rowIds.add(rowId);
+      if (typeof node.parentId === 'string') {
+        const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${node.dimensionId}_${node.parentId}`))).data();
+        if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== node.dimensionId || parent.id !== node.parentId || parent.status === 'archived') {
+          throw new CommandRefusal('Choose an existing active parent in the same workspace and axis', 409, 'SANDBOX_LINK_NOT_FOUND');
+        }
+      }
+    }
+  }
   if (command.name === 'workspace.restoremaps') {
     // Legacy or malformed map data can contain fields the standard layout preview cannot name.
     // Refuse the replacement rather than silently deleting data outside the reviewed schema.
@@ -150,7 +199,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Flo can only change the workspace name, default payment term, or save report notes; note deletion and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
-  const beforeSettings = command.name === 'workspace.settings'
+  const beforeSettings = command.name === 'workspace.settings' || command.name === 'workspace.dimensionaxes'
     ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
   const beforeQuery = command.name === 'query.close' && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
@@ -277,6 +326,22 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Aliases: ${Array.isArray(nodeInput.aliases) && nodeInput.aliases.length ? nodeInput.aliases.join(', ') : 'none'}`,
     'Create a new active value; existing values and entries are not changed',
   ] : [];
+  const oldAxes = Array.isArray(settingsBefore?.dimensions) ? settingsBefore.dimensions : [];
+  const proposedAxes = command === 'workspace.dimensionaxes' && Array.isArray(object(input)?.dimensions) ? object(input)!.dimensions as unknown[] : [];
+  const axesLines = command === 'workspace.dimensionaxes' ? [
+    `Keep ${oldAxes.length} existing label axes unchanged.`,
+    'Existing entries or tags with these axis IDs may appear in reports; entries are not rewritten.',
+    ...proposedAxes.slice(oldAxes.length).map(item => {
+      const axis = object(item);
+      return `Add informational label: ${JSON.stringify({ id: axis?.id, name: axis?.name, ...(axis?.label !== undefined ? { label: axis.label } : {}), ...(axis?.role !== undefined ? { role: axis.role } : {}) })}`;
+    }),
+  ] : [];
+  const batchNodes = command === 'workspace.dimensionnodes' && Array.isArray(object(input)?.nodes) ? object(input)!.nodes as unknown[] : [];
+  const batchNodeLines = batchNodes.map(item => {
+    const node = object(item);
+    return `Create active value: ${JSON.stringify({ axis: node?.dimensionId, code: node?.id, description: node?.description, parent: node?.parentId ?? null, aliases: node?.aliases ?? [], status: node?.status ?? '(default active)' })}`;
+  });
+  if (batchNodes.length) batchNodeLines.unshift('Existing entries with matching codes, descriptions or aliases may display differently in reports; entries are not rewritten.');
   const query = object(beforeQuery);
   const messages = Array.isArray(query?.messages) ? query.messages : [];
   const question = object(messages[0]);
@@ -316,7 +381,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...queryLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
