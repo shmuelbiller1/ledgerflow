@@ -5,6 +5,7 @@
  */
 import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
+import { lineLabelShares } from './labelShares';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from './tax/ilVatReturn';
 
@@ -13,8 +14,11 @@ export interface ReportLabelFilterValue { dimensionId: string; value: string }
 export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
+  const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
+  const wanted = key(filter.value);
   for (const t of transactions) {
-    const lines = (t.lines || []).filter(l => lineHasLabel(l, t, filter, nodes));
+    // ARCH-6: a line split across values keeps only its share for this value (lineLabelShares)
+    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId).filter(share => key(share.value) === wanted).map(share => share.line));
     if (lines.length) scoped.push({ ...t, lines });
   }
   return scoped;

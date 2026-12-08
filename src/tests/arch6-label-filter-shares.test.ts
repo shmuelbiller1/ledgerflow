@@ -1,0 +1,57 @@
+/**
+ * ARCH-6 step 2: the reports' label filter (scopeTransactionsToLabel, the P&L's AU-2 filter) keeps a split
+ * line's share for the chosen value, the same split the label reports use, so filtering by each value in turn
+ * adds back to the unfiltered ledger.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { scopeTransactionsToLabel } from '../lib/reportLabelScope';
+import type { Transaction, TransactionLine } from '../types';
+
+const entry = (id: string, lines: TransactionLine[]): Transaction => ({
+  id, uid: 'u', workspaceId: 'ws', date: '2026-03-15', description: id, totalAmountCents: 0, currency: 'USD',
+  status: 'completed', type: 'actual', lines,
+});
+const sumAccount = (txs: Transaction[], accountId: string) =>
+  txs.flatMap(t => t.lines || []).filter(l => l.accountId === accountId).reduce((s, l) => s + l.amountCents, 0);
+
+describe('ARCH-6: the label filter shares split lines', () => {
+  test('filtering by House 1 keeps exactly its share of a bill split between two houses', () => {
+    const bill = entry('bill', [
+      { accountId: 'power', amountCents: 9_000, splitAllocations: [
+        { dimensions: { property: 'House 1' }, weight: 1 }, { dimensions: { property: 'House 2' }, weight: 2 },
+      ] },
+      { accountId: 'cash', amountCents: -9_000 },
+    ]);
+    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'House 1' }), 'power'), 3_000);
+    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'house 2' }), 'power'), 6_000, 'case does not matter');
+  });
+
+  test('a plain labelled line is kept whole, as before', () => {
+    const e = entry('e', [{ accountId: 'repairs', amountCents: 700, dimensions: { property: 'House 1' } }, { accountId: 'cash', amountCents: -700 }]);
+    assert.equal(sumAccount(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 1' }), 'repairs'), 700);
+    assert.equal(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 2' }).length, 0);
+  });
+
+  test('property: filtering by every value in turn adds back to the ledger, account by account', () => {
+    let seed = 62;
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n; };
+    const values = ['A', 'B', 'C'];
+    for (let run = 0; run < 200; run++) {
+      const ledger: Transaction[] = [];
+      for (let e = 0; e < 1 + rnd(5); e++) {
+        const lines: TransactionLine[] = [];
+        for (let i = 0; i < 1 + rnd(4); i++) {
+          const line: TransactionLine = { accountId: ['x', 'y'][rnd(2)], amountCents: (1 + rnd(50_000)) * (rnd(2) ? 1 : -1), dimensions: { property: values[rnd(3)] } };
+          if (rnd(2)) line.splitAllocations = [0, 1, 2].slice(0, 1 + rnd(3)).map(() => ({ dimensions: { property: values[rnd(3)] }, weight: 1 + rnd(9) }));
+          lines.push(line);
+        }
+        ledger.push(entry(`e${run}-${e}`, lines));
+      }
+      for (const account of ['x', 'y']) {
+        const filtered = values.reduce((s, v) => s + sumAccount(scopeTransactionsToLabel(ledger, { dimensionId: 'property', value: v }), account), 0);
+        assert.equal(filtered, sumAccount(ledger, account), `run ${run} account ${account}`);
+      }
+    }
+  });
+});
