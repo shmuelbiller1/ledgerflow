@@ -168,9 +168,13 @@ test('labels in: whether records may carry a label type is answered only from co
     useDataNeedsStore.setState({ loaded: all } as never);
     useLedgerStore.setState({ truncatedCollections: { transactions: true } } as never);
     assert.equal(labelTypeMayBeInUse('ws-1', 'project'), true, 'not every entry is loaded');
+    useLedgerStore.setState({ truncatedCollections: {} } as never);
+    assert.equal(labelTypeMayBeInUse('ws-1', 'project'), false);
+    useDataNeedsStore.setState({ failed: { invoices: 'Network down' } } as never);
+    assert.equal(labelTypeMayBeInUse('ws-1', 'project'), true, 'the invoices stopped updating after their first load');
   } finally {
     useLedgerStore.setState({ transactions: [], invoices: [], bills: [], truncatedCollections: {} } as never);
-    useDataNeedsStore.setState({ loaded: {}, loadedWorkspaceId: null } as never);
+    useDataNeedsStore.setState({ loaded: {}, failed: {}, loadedWorkspaceId: null } as never);
   }
 });
 
@@ -182,6 +186,9 @@ test('labels in: names match whatever their Hebrew vowel marks, direction marks 
   assert.deepEqual(plan.addAxes, [], 'the label with a direction mark is Class');
   assert.equal(plan.unchanged, 2, 'both spellings are C1');
   assert.deepEqual(plan.create, [{ id: 'C2', dimensionId: 'class', description: 'חדש', status: 'active' }]);
+  const child = planLabelImport(readLabelCsv('Label,Name,Parent\nClass,ילד,שָׁלוֹם\n'), axes, hebrewBooks);
+  assert.deepEqual(child.problems, []);
+  assert.equal(child.create[0].parentId, 'C1', 'a parent named with vowel marks is C1 שלום');
 });
 
 test('labels in: the file is held to the server\'s own limits (codes to 120, 50 aliases of 300), so a download reads back', () => {

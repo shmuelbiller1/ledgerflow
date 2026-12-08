@@ -8,7 +8,7 @@
 import type { DimensionDefinition, DimensionNode } from '../types';
 import type { LabelImportPlan } from './labelImport';
 import { db } from '../firebase';
-import { useAuthStore } from '../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { collection, getDocs, limit, query, where } from './db/firestore';
 import { guestRows, guestSession } from './db/guestDatabase';
@@ -55,6 +55,19 @@ export function labelsStillInOldPlace(workspace: unknown, savedCount: number): b
   return savedCount === 0 && Array.isArray(legacy) && legacy.length > 0;
 }
 
+/**
+ * The sign-in and the open books at the start of a label read or write. `isCurrent()` is false once the user signed in
+ * again (even to the same account) or the open books changed at any point, even if they came back to the same ones,
+ * so a late answer never fills the screen's copy of other books. Call `done()` when finished.
+ */
+export function labelWriteScope(): { isCurrent: () => boolean; done: () => void } {
+  const identity = currentIdentity();
+  const workspaceId = useAuthStore.getState().currentWorkspaceId ?? null;
+  let moved = false;
+  const done = useAuthStore.subscribe((state, previous) => { if (state.currentWorkspaceId !== previous.currentWorkspaceId) moved = true; });
+  return { isCurrent: () => !moved && currentIdentity() === identity && (useAuthStore.getState().currentWorkspaceId ?? null) === workspaceId, done };
+}
+
 /** Puts saved values into a loaded list (same label and code replaces). */
 export function mergeLabelValues(current: readonly DimensionNode[], saved: readonly DimensionNode[]): DimensionNode[] {
   const key = (node: DimensionNode) => `${node.dimensionId}\u0000${node.id}`;
@@ -64,13 +77,14 @@ export function mergeLabelValues(current: readonly DimensionNode[], saved: reado
 
 /**
  * Whether an entry, invoice or bill of this workspace may carry a label type. True unless all three lists are loaded,
- * complete and for this workspace, and none of them uses it: a label type is never removed on a guess.
+ * complete, current (no failed subscription) and for this workspace, and none of them uses it: a label type is never
+ * removed on a guess.
  */
 export function labelTypeMayBeInUse(workspaceId: string, axisId: string): boolean {
   const needs = useDataNeedsStore.getState();
   const ledger = useLedgerStore.getState();
   const lists = ['transactions', 'invoices', 'bills'] as const;
-  if (needs.loadedWorkspaceId !== workspaceId || lists.some(key => !needs.loaded[key] || isCollectionCapped(ledger.truncatedCollections, key))) return true;
+  if (needs.loadedWorkspaceId !== workspaceId || lists.some(key => !needs.loaded[key] || needs.failed[key] || isCollectionCapped(ledger.truncatedCollections, key))) return true;
   const has = (labels?: Record<string, string>) => Boolean(labels?.[axisId]);
   return (ledger.transactions ?? []).some(entry => has(entry.dimensions)
       || entry.lines?.some(line => has(line.dimensions) || line.splitAllocations?.some(share => has(share.dimensions))))

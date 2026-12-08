@@ -59,6 +59,10 @@ const MAX_ALIAS = 300;
 /** How names are compared (never stored): case, accent form, Hebrew vowel marks and direction marks folded away. */
 export const labelFold = (value: string) => normalizeSearchText(norm(value)).trim();
 
+/** A value of this label whose code, name or alias reads the same once folded. */
+const findByFoldedName = (nodes: readonly DimensionNode[], axisId: string, text: string) => nodes.find(node => node.dimensionId === axisId
+  && [node.id, node.description, ...(node.aliases ?? [])].some(known => labelFold(known) === labelFold(text)));
+
 /** The key of `LabelImportPlan.valueIds`: a label type id and a value's name or code. */
 export const labelValueKey = (axisId: string, value: string) => `${axisId}\u0000${labelFold(value)}`;
 
@@ -137,8 +141,7 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
     if (longAlias) { problem(row, `the alias "${longAlias.slice(0, 40)}…" is longer than ${MAX_ALIAS} characters.`); continue; }
     const axisId = axisFor(label);
     const byCode = code ? all.find(node => node.dimensionId === axisId && labelFold(node.id) === labelFold(code)) : undefined;
-    const byName = matchDimensionNode(all, axisId, name) ?? all.find(node => node.dimensionId === axisId
-      && [node.id, node.description, ...(node.aliases ?? [])].some(known => labelFold(known) === labelFold(name)));
+    const byName = matchDimensionNode(all, axisId, name) ?? findByFoldedName(all, axisId, name);
     if (byCode && labelFold(byCode.description) !== labelFold(name) && !byCode.aliases?.some(alias => labelFold(alias) === labelFold(name))) {
       problem(row, `the code "${code}" is already the value "${byCode.description}" in ${label}.`); continue;
     }
@@ -164,7 +167,7 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
   // parents last, so a value may sit under one written further down the file
   for (const { node, parent, row } of parents) {
     const target = all.find(candidate => candidate.dimensionId === node.dimensionId && labelFold(candidate.id) === labelFold(parent))
-      ?? matchDimensionNode(all, node.dimensionId, parent);
+      ?? matchDimensionNode(all, node.dimensionId, parent) ?? findByFoldedName(all, node.dimensionId, parent);
     if (!target) { problem(row, `the parent "${parent}" is not a value of the same label.`); continue; }
     if (target.id === node.id) { problem(row, 'a value cannot sit under itself.'); continue; }
     node.parentId = target.id;

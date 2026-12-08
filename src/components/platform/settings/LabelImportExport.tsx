@@ -6,10 +6,9 @@ import { getLocalDateISO } from '../../../lib/calendarDate';
 import { downloadCsv } from '../../../lib/csvExport';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
 import { LABEL_VALUES_EXPORT_HEADERS, labelValuesCsvRows, planLabelImport, readLabelCsv, type LabelImportPlan, type LabelImportRow } from '../../../lib/labelImport';
-import { applyLabelImport, LabelImportError, labelTypeMayBeInUse, mergeLabelValues, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
+import { applyLabelImport, LabelImportError, labelTypeMayBeInUse, labelWriteScope, mergeLabelValues, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
 import { saveDimensionNodes } from '../../../lib/recordWrites';
 import { saveWorkspaceAxes } from '../../../lib/workspaceSettingsSave';
-import { identityScope } from '../../../lib/serverAction';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import type { DimensionDefinition, DimensionNode } from '../../../types';
@@ -28,10 +27,12 @@ function planSummary(plan: LabelImportPlan): string {
   ].filter(Boolean);
   return parts.join(', ');
 }
-/** Everything the import would write (label types, values, codes, parents, aliases) and every problem, as one text. */
+/** Everything the import would write (label types, new and brought-back values apart, codes, parents, aliases) and every problem. */
+const valueFields = (node: DimensionNode) => [node.dimensionId, node.id, node.description, node.parentId ?? '', node.aliases ?? [], node.status ?? ''];
 const planContents = (plan: LabelImportPlan) => JSON.stringify([
   plan.addAxes.map(axis => [axis.id, axis.name]),
-  [...plan.create, ...plan.reactivate].map(node => [node.dimensionId, node.id, node.description, node.parentId ?? '', node.aliases ?? [], node.status ?? '']),
+  plan.create.map(valueFields),
+  plan.reactivate.map(valueFields),
   plan.unchanged,
   plan.problems.map(problem => [problem.row, problem.message]),
 ]);
@@ -80,7 +81,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
 
   const runImport = async () => {
     if (!file || !workspaceId) return;
-    const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
+    const scope = labelWriteScope();
     try {
       const saved = await io.readSaved(workspaceId);
       if (!scope.isCurrent()) return;
@@ -101,12 +102,14 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
       if (!scope.isCurrent()) return;
       if (error instanceof LabelImportError) setUndo(error.undo);
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      scope.done();
     }
   };
 
   const runUndo = async () => {
     if (!undo || undo.workspaceId !== workspaceId) return;
-    const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
+    const scope = labelWriteScope();
     try {
       const saved = await io.readSaved(undo.workspaceId);
       if (!scope.isCurrent()) return;
@@ -122,6 +125,8 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
     } catch (error) {
       if (!scope.isCurrent()) return;
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      scope.done();
     }
   };
 
@@ -130,7 +135,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
   const download = async () => {
     if (!workspaceId) return;
     setMessage(null);
-    const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
+    const scope = labelWriteScope();
     try {
       const saved = await io.readSaved(workspaceId);
       if (!scope.isCurrent()) return;
@@ -139,6 +144,8 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
     } catch (error) {
       if (!scope.isCurrent()) return;
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      scope.done();
     }
   };
 

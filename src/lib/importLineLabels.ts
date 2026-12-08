@@ -12,8 +12,7 @@
  */
 import type { DimensionDefinition, DimensionNode } from '../types';
 import { labelFold, labelValueKey, planLabelImport, type LabelImportPlan, type LabelImportRow } from './labelImport';
-import { applyLabelImport, mergeLabelValues, readSavedLabels, type LabelImportUndo, type LabelWrites } from './labelImportApply';
-import { identityScope } from './serverAction';
+import { applyLabelImport, labelWriteScope, mergeLabelValues, readSavedLabels, type LabelImportUndo, type LabelWrites } from './labelImportApply';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 
@@ -72,7 +71,15 @@ export interface PreparedImportLabels {
 export async function prepareImportLabels(workspaceId: string, rows: readonly LabelImportRow[], options: ImportLabelsOptions): Promise<PreparedImportLabels> {
   const empty: LabelImportPlan = { addAxes: [], create: [], reactivate: [], unchanged: 0, problems: [], axisIds: new Map(), valueIds: new Map() };
   if (!rows.length) return { plan: empty, undo: null, summary: '' };
-  const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
+  const scope = labelWriteScope();
+  try {
+    return await prepareWithScope(workspaceId, rows, options, scope.isCurrent);
+  } finally {
+    scope.done();
+  }
+}
+
+async function prepareWithScope(workspaceId: string, rows: readonly LabelImportRow[], options: ImportLabelsOptions, isCurrent: () => boolean): Promise<PreparedImportLabels> {
   const saved = await (options.readSaved ?? readSavedLabels)(workspaceId);
   if (!saved) throw new Error('This workspace has more than 10,000 label values, so the labels in the file cannot be matched. Nothing was imported.');
   const plan = planLabelImport(rows, saved.axes, saved.nodes);
@@ -87,7 +94,7 @@ export async function prepareImportLabels(workspaceId: string, rows: readonly La
   const undo = await applyLabelImport(workspaceId, plan, saved.axes, options.writes);
   const axesNow = [...saved.axes, ...plan.addAxes];
   // the labels are saved either way; only the screen's copy is skipped once the user is in other books
-  if (!scope.isCurrent()) return { plan, undo, summary: importLabelsSummary(plan, axesNow) };
+  if (!isCurrent()) return { plan, undo, summary: importLabelsSummary(plan, axesNow) };
   useLedgerStore.getState().setDimensionNodes(mergeLabelValues(useLedgerStore.getState().dimensionNodes ?? [], [...plan.create, ...plan.reactivate]));
   if (plan.addAxes.length) useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => (w.id === workspaceId ? { ...w, dimensions: axesNow } : w)) }));
   return { plan, undo, summary: importLabelsSummary(plan, axesNow) };

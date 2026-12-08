@@ -187,3 +187,18 @@ test('line labels: a save that finishes after the user moved to other books is n
   assert.equal(result.summary, '1 label value in Class');
   assert.deepEqual(useLedgerStore.getState().dimensionNodes.map(node => node.id), ['X1'], 'the other books\' list is left alone');
 });
+
+test('line labels: a save that finishes after the user left the books and came back is not put into the screen\'s labels', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const ws = useAuthStore.getState().currentWorkspaceId!;
+  useLedgerStore.setState({ dimensionNodes: [] } as never);
+  await prepareImportLabels(ws, [{ row: 2, label: 'Class', name: 'Wholesale' }], {
+    canAddLabelType: true,
+    readSaved: async () => ({ axes: [...DEFAULT_WORKSPACE_DIMENSIONS], nodes: [] }),
+    writes: {
+      saveAxes: async () => {},
+      saveNodes: async () => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); useAuthStore.setState({ currentWorkspaceId: ws }); },
+    },
+  });
+  assert.deepEqual(useLedgerStore.getState().dimensionNodes, [], 'A → B → A: the reopened books load their own labels');
+});

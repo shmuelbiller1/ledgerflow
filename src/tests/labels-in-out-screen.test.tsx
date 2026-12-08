@@ -240,3 +240,17 @@ test('labels in: an undo that finishes after the user moved to other books chang
   assert.equal(useLedgerStore.getState().dimensionNodes, before);
   assert.equal(screen.queryByText(/Import undone/), null);
 });
+
+test('labels in: a check that planned a new value is refused when the fresh read brings that value back instead', async () => {
+  // the screen knows only C1, so the check plans Wholesale as a new C2; the books already have C2 Wholesale, archived
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ dimensionNodes: [books()[0]], truncatedCollections: {} } as never);
+  const db = fakeBooks([books()[0], { id: 'C2', dimensionId: 'class', description: 'Wholesale', status: 'archived' }]);
+  render(<LabelImportExport io={db.io} onAxesChanged={() => {}} />);
+  await chooseFile('Label,Name\nClass,Wholesale\n');
+  assert.match((await screen.findByTestId('label-import-check')).textContent || '', /1 new value, 0 rows already here/);
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+  await screen.findByText(/The labels changed since the check, so nothing was imported/);
+  assert.deepEqual(db.writes, []);
+  assert.match(screen.getByTestId('label-import-check').textContent || '', /0 new values, 1 archived value brought back/);
+});
