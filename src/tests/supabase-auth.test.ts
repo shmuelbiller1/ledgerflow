@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { SignJWT } from 'jose';
 import type { JWTPayload } from 'jose';
-import { AuthError, authAdmin, verifyIdToken } from '../server/auth/supabaseAuth';
+import { AuthError, authAdmin, legacySignInCount, verifyIdToken } from '../server/auth/supabaseAuth';
 import { getDb } from '../server/db/firestore';
 
 const dbUrl = process.env.LF_TEST_DATABASE_URL;
@@ -35,8 +35,10 @@ function authCode(err: unknown): string | undefined {
 describe('verifyIdToken', () => {
   test('accepts a signed-in user token and maps it to the shape routes use', async () => {
     const id = uid();
+    const legacyBefore = legacySignInCount();
     const decoded = await verifyIdToken(await token({ sub: id, role: 'authenticated', is_anonymous: true, app_metadata: {} }));
     assert.equal(decoded.uid, id);
+    assert.equal(legacySignInCount(), legacyBefore + 1, 'PQ-3: a shared-secret (HS256) sign-in is counted and logged');
     assert.equal(decoded.email_verified, false);
     assert.equal(decoded.firebase.sign_in_provider, 'anonymous');
     assert.equal(decoded.admin, undefined);

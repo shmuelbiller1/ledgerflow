@@ -7,6 +7,7 @@ import type { AnyCommandDefinition } from '../commands/types';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal } from '../utils/commandExecutor';
 import { ASSISTANT_TOOL_LIMIT, commandToolSpec, geminiReadTools } from './assistantToolDefinitions';
+import { proposeBatchTool } from './assistantBatchTool';
 
 const preferred = [
   'invoice.create', 'invoice.update', 'customer.create', 'customer.update', 'vendor.create', 'vendor.update',
@@ -68,6 +69,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
+  [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],
   [/\b(budgets?)\b/i, ['budget']],
   [/\b(projects?|jobs?)\b/i, ['project', 'time', 'tasks']],
   [/\b(time|hours?|timesheets?)\b/i, ['time', 'project']],
@@ -105,9 +107,13 @@ export function assistantToolsFor(commands: readonly AnyCommandDefinition[], que
     .filter(command => command.name.split('.')[0] === area)
     .sort((a, b) => rank(a.name) - rank(b.name) || byCodeUnit(a.name, b.name)));
   const reads = readToolsFor(question);
+  // Offer batching only for an explicit multi-action request, not vague or read-only questions.
+  const batch = commands.length > 0 && areas.length > 0 && /\b(?:all|each|every|batch|bulk|multiple|several)\b|\b(?:two|three|four|five|\d+)\s+(?:customers|vendors|invoices|bills|payments|entries|transactions|bank lines|tasks|steps)\b|(?:כולם|כולן|כל)/i.test(question)
+    ? [proposeBatchTool] : [];
   return [{ functionDeclarations: [
     ...reads,
-    ...[...new Set(chosen)].slice(0, ASSISTANT_TOOL_LIMIT - reads.length).map(declaration),
+    ...[...new Set(chosen)].slice(0, ASSISTANT_TOOL_LIMIT - reads.length - batch.length).map(declaration),
+    ...batch,
   ] }];
 }
 

@@ -7,7 +7,41 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-06 (#1214 section added 4 Dec).
+Last updated: 2026-12-08 (ARCH-4 posting question; bundle budget headroom).
+
+## 8 Dec — G-17 vendor bill upload: four defaults
+
+The design is in `docs/design/G-17-vendor-portal-upload.md`. A vendor's file only ever lands in an inbox; staff
+accept (a draft bill) or reject. Defaults taken:
+
+- **Link lifetime 90 days** — your choice: any of 7–365 days, or "G-17 no expiry".
+- **10 MB per file, PDF / JPEG / PNG / WebP only** — your choice: "G-17 25 MB", or add other types.
+- **No e-mail to staff per upload** (the inbox shows a count) — your choice: "G-17 email".
+- **No virus scanning service** (same as all uploads today) — see the existing "virus scanning" item.
+
+## 8 Dec — the browser code is 0.5 KB under its size budget
+
+The production build checks that all browser JavaScript together stays under **3,300 KB** (compressed). It is
+now **3,299.5 KB**, so the next change that adds a little browser code will fail CI. #1261 had to avoid an import
+for this reason. The biggest single piece is the Excel library (exceljs, about 264 KB), which already loads
+only when an Excel file is opened.
+
+- **Default taken: keep the budget at 3,300 KB**; each AI that hits it must find the room in its own change.
+- **Your choice:** "budget 3500" (raise it once, with the reason in `scripts/perf-budgets`), or "trim first"
+  (an AI spends a task finding what can be loaded later or removed before anything else is added).
+
+## 8 Dec — ARCH-4 (#1250): should posting add the balancing lines itself?
+
+A **self-balancing** label (e.g. Fund, or Entity) means each of its values must net to zero in every entry.
+#1250 fixed the helper that adds the **Due To / Due From** lines to make that true (several such labels at
+once, and foreign-currency entries now also balance in the home currency). But nothing calls that helper when
+an entry is posted: today an unbalanced entry is **posted as it is** and only shows up later as a finding in
+**Data checks**.
+
+- **Default taken: leave it as it is** (posting unchanged; data checks report it).
+- **Your choice:** "ARCH-4 auto" — when an entry is posted, LedgerFlow adds the Due To / Due From lines
+  itself (you pick the two clearing accounts once in Settings → Labels). Or "ARCH-4 refuse" — an
+  unbalanced entry is refused with a message saying which value is off and by how much.
 
 ## 4 Dec — #1214 (AI #5): J-3 and J-16 touch AI #1's server files; two defaults to confirm
 
@@ -104,6 +138,32 @@ subscription). **Merged (#1168). Its small migration `20261204100000_subscriptio
 4. **A free trial.** Default: **none**. Say e.g. "14 days" for one.
 5. **An accounting firm paying one bill for all its clients.** Default: **each client's books pay for
    themselves** (a firm's own plan counts client books, $19 each extra). Say "firm pays" for one bill.
+
+## 8 Dec — Composio for app connections (you chose it; INT-1)
+
+**Why Composio:**
+- One provider gives 2,000+ apps.
+- Its Google app is already verified by Google, so we skip Google's yearly Gmail security assessment.
+- Calls run without AI, so buttons and automations don't need Flo.
+- Connected accounts are unlimited and free.
+
+**Cost:**
+- Hobby is $0: 100,000 tool calls and 50,000 trigger events a month, and 20,000 calls a month through Composio's own apps.
+- Pro is $29 a month: it includes $29 of credit, unlimited team members and a Data Processing Addendum. After that, $0.0003 per call and $0.003 per event. Zero data retention costs +$0.0001 per call.
+- At about 1,000 customers this comes to roughly $300 a month. Polled events through Composio's own apps (such as Gmail) cost $0.006 each, so they are the main cost to watch.
+
+**Rules:**
+- Pilot on Hobby, with test data only.
+- Move to Pro and turn on zero data retention before any real customer data goes through it.
+- Every call goes through LedgerFlow's own checks: workspace isolation, roles, audit, and retried requests applied once.
+- Stripe payouts and bank feeds stay on our direct connections.
+- Where an app lets us, store the tokens ourselves (self-managed credentials).
+
+**Needed from you:**
+1. Create the free Composio account (dashboard.composio.dev).
+2. Add its API key to this environment as `COMPOSIO_API_KEY`. I'll ask for it with the secure form when I start; don't paste it in chat.
+
+Default until then: I don't start INT-1.
 
 ## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
 

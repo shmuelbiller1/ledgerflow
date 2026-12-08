@@ -276,6 +276,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantBatchTool.ts:propose_batch#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_batch",
+      "source": "src/server/services/assistantBatchTool.ts",
+      "line": 1,
+      "fingerprint": "2ae67996a1cad4245a1ff38ab2131b0b10a3f016f862b26f4fcf395911f9392c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "multiple; each checked against draftableCommands and reviewSandbox",
+        "maxSteps": 50
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_account_importarchive#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_importarchive",
@@ -9706,6 +9723,7 @@
         "src/tests/budget-actual-ui.test.tsx",
         "src/tests/budgets-inline.test.tsx",
         "src/tests/by-label.test.tsx",
+        "src/tests/c93-report-keyboard-walk.test.tsx",
         "src/tests/cash-basis-ui.test.tsx",
         "src/tests/cash-movement-ui.test.tsx",
         "src/tests/chart-drill-shapes.test.tsx",
@@ -9779,6 +9797,7 @@
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
+        "src/tests/h15-email-settings-isolation.test.tsx",
         "src/tests/i662-ledger-list-reverse.test.ts",
         "src/tests/iif-import-view.test.tsx",
         "src/tests/import-services-view.test.tsx",
@@ -10024,6 +10043,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -10147,6 +10168,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -10354,6 +10377,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -10477,6 +10502,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -10684,6 +10711,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -10807,6 +10836,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11014,6 +11045,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11137,6 +11170,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11344,6 +11379,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11467,6 +11504,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11674,6 +11713,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11797,6 +11838,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12004,6 +12047,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12127,6 +12172,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12334,6 +12381,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12457,6 +12506,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12664,6 +12715,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12787,6 +12840,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12994,6 +13049,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -13117,6 +13174,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14093,6 +14152,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14216,6 +14277,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14423,6 +14486,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14546,6 +14611,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14753,6 +14820,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14876,6 +14945,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15083,6 +15154,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15206,6 +15279,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15413,6 +15488,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15536,6 +15613,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15743,6 +15822,8 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15866,6 +15947,8 @@
         "src/tests/plaid.test.ts",
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
+        "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -20300,7 +20383,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20321,6 +20404,7 @@
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
@@ -20333,7 +20417,7 @@
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20354,6 +20438,7 @@
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts"
@@ -20366,7 +20451,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20387,6 +20472,7 @@
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
@@ -20400,7 +20486,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20421,6 +20507,7 @@
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -20435,7 +20522,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20456,6 +20543,7 @@
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
@@ -21929,6 +22017,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
@@ -24873,7 +24962,7 @@
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24892,9 +24981,11 @@
         "capacity": "seats"
       },
       "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24906,7 +24997,7 @@
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24927,6 +25018,7 @@
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24937,7 +25029,7 @@
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24957,6 +25049,7 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24967,7 +25060,7 @@
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24987,6 +25080,7 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -28546,7 +28640,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 449,
+      "line": 451,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -28576,7 +28670,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 448,
+      "line": 450,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -28633,7 +28727,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 436,
+      "line": 438,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -35124,9 +35218,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 108,
+      "line": 118,
       "operation": "app.get \"/api/v1/ledger\"",
-      "fingerprint": "92a802dd7eb02263e52e6afeddf3a185e045fbc943759b8b3c04bae45ea0151b",
+      "fingerprint": "e1f1c861d1b181abcb465463c62df86a7f3a767045906051727f004ce93a99e1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -35135,7 +35229,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35143,6 +35237,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35152,7 +35247,7 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger/diagnostics\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 173,
+      "line": 177,
       "operation": "app.get \"/api/v1/ledger/diagnostics\"",
       "fingerprint": "ebdcd510ee45314695ed78c9e2f7c02ab75dffb9a7835653e806d32f5927d019",
       "policy": "route-unreviewed",
@@ -35169,6 +35264,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35178,9 +35274,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/projects\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 57,
+      "line": 73,
       "operation": "app.get \"/api/v1/projects\"",
-      "fingerprint": "537d41e03f436f4c064976b9c0b1e1a87e466a375caa8606bc323ffe9e66dd88",
+      "fingerprint": "3484fd26f2346f8141a9535c892dc6a9c20ac1ef8614ff521ae3f29d538f039f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -35189,7 +35285,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35197,6 +35293,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35206,7 +35303,7 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/bank/map\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 22,
+      "line": 38,
       "operation": "app.post \"/api/v1/bank/map\"",
       "fingerprint": "09a25c15c2283764d79330d2912d55b57a6e5e01ce2986982aab2f0e9b163219",
       "policy": "route-unreviewed",
@@ -35225,6 +35322,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35234,9 +35332,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/brain/classify-batch\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 285,
+      "line": 289,
       "operation": "app.post \"/api/v1/brain/classify-batch\"",
-      "fingerprint": "58e461d2205e0ceffaa0367e56586eb5028afe959e479e73fe92a506a9ad3e3d",
+      "fingerprint": "4f25b5ac5410c28603f12a87e392cee2c16ca669a9ef119670eeac0061b427fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35246,7 +35344,7 @@
           "brainRateLimiter"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35254,6 +35352,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35263,9 +35362,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 133,
+      "line": 140,
       "operation": "app.post \"/api/v1/ledger\"",
-      "fingerprint": "3b679ed1da9c5f5eea84b96f301c4a61e728f03006088f0d9d878918f84421a1",
+      "fingerprint": "baeacff2fdb6db6599cf24cbdb0bffcf3455aedfa3fef12d24058aa6d7f96771",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35274,7 +35373,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -35283,6 +35382,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35292,9 +35392,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/projects\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 80,
+      "line": 93,
       "operation": "app.post \"/api/v1/projects\"",
-      "fingerprint": "5b60d29150d1cd7fb95e7f3108aa3619fa4c2b1d20bda9861ba01fb0cf4f7d41",
+      "fingerprint": "5b05aa5388f2889b528d3e2188fe66a4960ee6cc8036190ccd5c2a8363c2bc5b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35303,7 +35403,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -35312,6 +35412,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -37280,7 +37381,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 408,
+      "line": 412,
       "operation": "paymentRouter.get '/volume-summary'",
       "fingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
       "policy": "route-unreviewed",
@@ -37370,9 +37471,9 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 143,
+      "line": 165,
       "operation": "paymentRouter.post '/:paymentId/apply'",
-      "fingerprint": "c9fe9ab488af086a9c6e516c720a3ffd099420d484e919470515b6f16f081972",
+      "fingerprint": "8896fe411eebb96816fe20a0be9771ca9bd390d80d826d9e660dba47776e6471",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -37416,9 +37517,9 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 162,
+      "line": 174,
       "operation": "paymentRouter.post '/:paymentId/void'",
-      "fingerprint": "cf52c76b1d7ca0a92e93e4dbf414a37f4f925b143caa2583b4b8b97695bb85c0",
+      "fingerprint": "7e66554340322d5cc0ec2fea6d39656d5df6cb557c5bebb42b5408d4102a0c4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -37654,7 +37755,7 @@
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 405,
+      "line": 409,
       "operation": "paymentRouter.post '/payout-run'",
       "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "policy": "route-unreviewed",
@@ -38276,20 +38377,17 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 45,
+      "line": 66,
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "fc9bd00564f4324205eb0c5a7f59ae964244ff8f83e70fea93ca1b40dbe9c3ae",
+      "fingerprint": "c33be6a33796a48915352e41daa29bfdb2f7295041ee56e42a6c55c288fa3811",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:token'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse"
+          "invoiceForToken",
+          "paymentTokenOf"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -38308,20 +38406,17 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 125,
+      "line": 133,
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "d5bdc1c46cc21c788a7c2144053d3a205e5a14ce52f64cc9ff76e37cdd76ffa4",
+      "fingerprint": "8ee0b1711b39153a4cbdc53d0e2700ace484196743663d7200341b414709e4c9",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/pay'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse",
+          "invoiceForToken",
+          "paymentTokenOf",
           "stripe.checkout.sessions.create",
           "token.slice"
         ],
@@ -39544,7 +39639,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 406,
+      "line": 407,
       "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
       "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
       "policy": "route-unreviewed",
@@ -39694,7 +39789,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 405,
+      "line": 406,
       "operation": "router.get '/assistant/turn/:turnId'",
       "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
       "policy": "route-unreviewed",
@@ -39847,7 +39942,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 416,
+      "line": 418,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
       "policy": "route-unreviewed",
@@ -39878,9 +39973,9 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 408,
+      "line": 409,
       "operation": "router.post '/:sandboxId/assistant/turn'",
-      "fingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
+      "fingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -39888,7 +39983,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add intent only (the assistant token's intent) draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -39910,7 +40005,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 420,
+      "line": 422,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
       "policy": "route-unreviewed",
@@ -39972,7 +40067,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 424,
+      "line": 426,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -40097,7 +40192,7 @@
       "source": "src/server/routes/sandboxRoutes.ts",
       "line": 399,
       "operation": "router.post '/assistant/turn'",
-      "fingerprint": "c2711f698361a5df5b5054d8dc3255130e6ff921e81bae146823acefc788bdc3",
+      "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -40105,7 +40200,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, draftBatch: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -45103,6 +45198,7 @@
         "src/tests/budget-actual-ui.test.tsx",
         "src/tests/budgets-inline.test.tsx",
         "src/tests/by-label.test.tsx",
+        "src/tests/c93-report-keyboard-walk.test.tsx",
         "src/tests/cash-basis-ui.test.tsx",
         "src/tests/cash-movement-ui.test.tsx",
         "src/tests/chart-drill-shapes.test.tsx",
@@ -45176,6 +45272,7 @@
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
+        "src/tests/h15-email-settings-isolation.test.tsx",
         "src/tests/i662-ledger-list-reverse.test.ts",
         "src/tests/iif-import-view.test.tsx",
         "src/tests/import-services-view.test.tsx",
@@ -45387,7 +45484,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:createRemoteJWKSet#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 59,
+      "line": 80,
       "operation": "createRemoteJWKSet",
       "fingerprint": "66715b3c4db2ddbfe9945296de31c3fc15977b6983292cf0704eecf875184fc0",
       "policy": "outbound-unreviewed",
@@ -45396,6 +45493,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/require-two-step.test.ts",
         "src/tests/supabase-auth.test.ts"
@@ -45406,7 +45504,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 176,
+      "line": 197,
       "operation": "decodeProtectedHeader",
       "fingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "policy": "outbound-unreviewed",
@@ -45415,6 +45513,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/require-two-step.test.ts",
         "src/tests/supabase-auth.test.ts"
@@ -45425,7 +45524,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 181,
+      "line": 202,
       "operation": "jwtVerify",
       "fingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
       "policy": "outbound-unreviewed",
@@ -45434,6 +45533,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/require-two-step.test.ts",
         "src/tests/supabase-auth.test.ts"
@@ -45444,15 +45544,16 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 185,
+      "line": 207,
       "operation": "jwtVerify",
-      "fingerprint": "88bc65c53d43a3f93e60e31139797a4dcce829102215022e6dbf01e518896d29",
+      "fingerprint": "3eafee071ec3cc4355226739476061c01245ea1ad4f27cc9a542c1ec73a4d3b2",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "token",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
         "src/tests/require-two-step.test.ts",
         "src/tests/supabase-auth.test.ts"
@@ -45697,7 +45798,7 @@
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/paymentRoutes.ts",
-      "line": 285,
+      "line": 289,
       "operation": "stripe.transfers.create",
       "fingerprint": "367b860005f786debf17fa689ecacc848eda315dcbac7d8219344886b30a8fb9",
       "policy": "outbound-unreviewed",
@@ -45942,7 +46043,7 @@
       "id": "outbound-call-candidate:src/server/routes/publicInvoiceRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 225,
+      "line": 221,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
       "policy": "outbound-unreviewed",
@@ -46335,7 +46436,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 252,
+      "line": 270,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",

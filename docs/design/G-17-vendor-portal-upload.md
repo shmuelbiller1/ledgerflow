@@ -1,0 +1,86 @@
+# G-17: vendor portal bill upload — security design (review before code)
+
+Issue #1207. A vendor sends a bill (PDF or photo) through a link the workspace gave them. The file lands in an
+**inbox** in the workspace. Staff accept it (which starts a **draft** bill through the existing bill command)
+or reject it. **Nothing a vendor sends is ever posted to the books on its own.**
+
+This note is the security review the tracker asks for. Code follows it in small PRs (listed at the end).
+
+## 1. The link (token)
+
+- **Shape:** `vup_` + 32 random bytes, base64url (43 characters). Made with `crypto.randomBytes`, never from ids.
+- **Stored as a hash only:** the database keeps `sha256(token)`, never the token itself. The full link is shown
+  **once**, when it is made (like an API key). A lost link is replaced, not recovered.
+- **Scope, fixed at creation:** one workspace, one vendor. The workspace and vendor of an upload always come from
+  the token record, never from anything in the request.
+- **Lifetime:** expires after 90 days by default (owner can choose 7–365). Can be revoked at once.
+- **Who manages links:** owner or accountant, signed in as a person (no API key), through two registered commands,
+  `vendor.portallink.create` and `vendor.portallink.revoke`, each with an audit line.
+- **Lookup:** by the hash, in one indexed read. Unknown, expired and revoked links all give the **same 404**,
+  so a guesser learns nothing.
+
+## 2. The upload endpoint
+
+`POST /api/v1/public/vendor-upload/:token` — no sign-in, no cookies (so no CSRF exposure), same-origin only.
+
+| Check | Rule |
+|---|---|
+| Token shape | regex checked first; a malformed token is a 400 before any read |
+| Body size | 10 MB request limit on this route only (a 7 MB file after base64) |
+| File type | **PDF, JPEG, PNG or WebP only**, decided from the bytes (`assertStorableFile`, magic numbers), never from the name or the declared type |
+| File name | `assertStorableName`; stored name is sanitised; the original is kept only as text |
+| Other fields | optional `invoiceNumber` (≤ 64 chars), `amountText` (≤ 32), `note` (≤ 500), all plain text, never parsed into money |
+| Rate limits | 20 uploads per link per hour, 60 per client IP per hour, on the shared public limiter |
+| Quota | at most 50 pending inbox items per vendor; at most 200 MB of pending files per workspace |
+| Duplicates | the file's SHA-256 within 30 days for the same vendor returns the existing item (idempotent, no second copy) |
+| Response | `{ received: true, reference }` only — never workspace names, ids or anything else |
+
+The route never reads or writes `transactions`, `bills` or any ledger table.
+
+## 3. The inbox (staging)
+
+A new collection `vendorUploads`, one row per upload:
+`workspaceId`, `vendorId`, `linkId` (the token record), `status` (`pending` · `accepted` · `rejected`),
+the stored file (through the existing document storage, `source: 'vendor_portal'`), `sha256`, `size`, `type`,
+the optional text fields, `receivedAt`, and on decision `decidedBy`, `decidedAt`, `reason`, `billId`.
+
+- Row-level security: readable only by members of the workspace; **no browser writes** (server only), like the
+  other ledger-adjacent tables.
+- **Accept** (`vendorupload.accept`, owner · accountant · bookkeeper, people only): creates a **draft** bill
+  through the existing bill command with the file attached and the vendor set; the vendor's text fields are
+  shown as hints, never copied into amounts. The draft is reviewed and posted like any other bill.
+- **Reject** (`vendorupload.reject`): keeps the row with the reason; the file is deleted after 30 days.
+- Every upload, accept and reject writes an audit line (the actor of an upload is the link id, not a user).
+
+## 4. What is logged
+
+The token never appears in logs, errors or audit lines: only the link id and the first 6 characters of the hash.
+Request logs for this route drop the path parameter.
+
+## 5. Tests the code must carry
+
+1. A valid link stores one pending inbox row with the right workspace and vendor, and nothing in the ledger.
+2. Unknown, expired and revoked links: identical 404, no row.
+3. A file that is HTML / SVG / a program / a fake PDF (`%PDF` after other bytes) is refused; nothing stored.
+4. Over 10 MB: 413, nothing stored.
+5. Rate limit and quota: the 21st upload in an hour and the 51st pending item are refused.
+6. Same file twice: one row, same reference.
+7. A `workspaceId` or `vendorId` sent in the body is ignored.
+8. Accept creates a **draft** bill only; reject leaves no bill; both need a signed-in person with the role.
+9. Cross-workspace: staff of workspace B cannot see or decide workspace A's inbox.
+10. The token is not in any log line or audit row.
+
+## 6. Build order
+
+1. Migration: `vendorPortalLinks` (hash, workspace, vendor, expiry, revoked) and `vendorUploads`, with RLS and
+   no browser writes. Commands to create and revoke links.
+2. The public upload route with all checks in §2, and tests 1–7, 10.
+3. Accept / reject commands and tests 8–9.
+4. Screens: the link dialog on the vendor page (AI #6's lane) and the inbox list.
+
+## 7. Defaults taken (owner can change; see FOR_YOU)
+
+- Link lifetime 90 days; file limit 10 MB; PDF / JPEG / PNG / WebP only.
+- No e-mail to staff on each upload (the inbox shows a count); can be turned on later.
+- No virus scanning service: the content check refuses pages, scripts and programs, but is not an antivirus
+  (same as every other upload today, see FOR_YOU "virus scanning").

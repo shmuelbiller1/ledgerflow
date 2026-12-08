@@ -30,6 +30,8 @@ export interface PartyReportLayoutProps<T> {
   secondaryTotalCents?: number;
   exportFilename: string;
   onExportCSV: () => void;
+  /** A provisional or unavailable report must not export an apparently complete file. */
+  exportDisabled?: boolean;
   searchTerm: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
@@ -67,6 +69,7 @@ export function PartyReportLayout<T>({
   secondaryTotalLabel,
   secondaryTotalCents,
   onExportCSV,
+  exportDisabled = false,
   searchTerm,
   onSearchChange,
   searchPlaceholder = 'Search...',
@@ -130,7 +133,8 @@ export function PartyReportLayout<T>({
 
           <button
             onClick={onExportCSV}
-            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center gap-2 text-xs shadow-sm transition-colors cursor-pointer"
+            disabled={exportDisabled}
+            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center gap-2 text-xs shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download aria-hidden="true" className="w-3.5 h-3.5" />
             {reportText('r.export-csv', 'Export CSV')}

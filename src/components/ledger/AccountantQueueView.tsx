@@ -22,6 +22,7 @@ import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useReportText } from '../reporting/useReportText';
 
 const KIND_LABELS: Record<'all' | AccountantQueueKind, string> = {
   all: 'All items',
@@ -38,6 +39,7 @@ export default function AccountantQueueView({
   purchaseOrders?: PurchaseOrder[];
   queries?: ClientQuery[];
 } = {}) {
+  const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const invoices = useLedgerStore(s => s.invoices);
@@ -75,10 +77,10 @@ export default function AccountantQueueView({
    * amount when there is one, and the way in. The item names the row; Review still opens it.
    */
   const columns: ColumnDef<AccountantQueueItem, unknown>[] = [
-    { id: 'kind', accessorFn: row => KIND_LABELS[row.kind], header: 'Category', cell: info => (
+    { id: 'kind', accessorFn: row => KIND_LABELS[row.kind], header: reportText('r.category', 'Category'), cell: info => (
       <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded bg-[var(--elevated)] text-[var(--text)]">{String(info.getValue())}</span>
     ) },
-    { id: 'item', accessorFn: row => `${row.title} ${row.subtitle}`, header: 'Item', cell: info => {
+    { id: 'item', accessorFn: row => `${row.title} ${row.subtitle}`, header: reportText('r.item', 'Item'), cell: info => {
       const row = info.row.original as AccountantQueueItem;
       return (
         <span className="block">
@@ -87,9 +89,9 @@ export default function AccountantQueueView({
         </span>
       );
     } },
-    { id: 'date', accessorFn: row => row.date || '', header: 'Date', cell: info => <span className="tabular-nums text-[var(--muted)]">{String(info.getValue()) || '—'}</span> },
-    { id: 'amount', accessorFn: row => row.amountFormatted || '', header: 'Amount', cell: info => <span className="tabular-nums font-semibold">{String(info.getValue()) || '—'}</span> },
-    { id: 'open', header: 'Open', cell: info => (
+    { id: 'date', accessorFn: row => row.date || '', header: reportText('r.rov.col.date', 'Date'), cell: info => <span className="tabular-nums text-[var(--muted)]">{String(info.getValue()) || '—'}</span> },
+    { id: 'amount', accessorFn: row => row.amountFormatted || '', header: reportText('r.amount', 'Amount'), cell: info => <span className="tabular-nums font-semibold">{String(info.getValue()) || '—'}</span> },
+    { id: 'open', header: reportText('r.open', 'Open'), cell: info => (
       <button
         type="button"
         onClick={() => handleOpen(info.row.original as AccountantQueueItem)}

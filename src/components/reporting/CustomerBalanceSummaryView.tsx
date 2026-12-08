@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Users } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useServerOperationalReport, collectionStamp } from '../../hooks/useServerOperationalReport';
+import { useServerOperationalReport } from '../../hooks/useServerOperationalReport';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { filterPartyBalanceRows, partyBalanceCell, partyNameCell, partyOpenCountCell, partyPaidCell } from './partyBalanceCells';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
@@ -12,7 +12,12 @@ import { computeCustomerBalanceSummary, CustomerBalanceSummaryRow } from '../../
 import { toast } from 'sonner';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness';
+import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { useReportText } from './useReportText';
+
+const COLLECTIONS = ['creditNotes', 'customers', 'invoices', 'payments'] as const;
 
 export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOfDate: pageAsOfDate }) => {
   const reportText = useReportText();
@@ -22,6 +27,9 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const readiness = useCurrentReportReadiness(COLLECTIONS);
+  const { ready } = readiness;
+  const partial = usePartialReportInputs(COLLECTIONS);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   // #910 family: the summary is computed in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
@@ -32,11 +40,13 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
     () => (['creditNotes', 'customers', 'invoices', 'payments'] as const).filter(key => isCollectionCapped(truncated, key)),
     [truncated],
   );
-  const isTruncated = capped.length > 0;
+  // Every input field can affect the report (names, dates, FX, allocations, refunds), not just amounts/status.
+  const revision = useMemo(() => JSON.stringify([customers, invoices, payments, creditNotes]), [customers, invoices, payments, creditNotes]);
+  const isTruncated = partial;
   const serverRows = useServerOperationalReport<CustomerBalanceSummaryRow[]>(
-    isTruncated && Boolean(workspaceId),
+    isTruncated && ready && Boolean(workspaceId),
     workspaceId ? `/api/v1/reports/party-balances?${new URLSearchParams({ workspaceId, asOfDate })}` : '',
-    `${workspaceId}:${currency}:${asOfDate}:${collectionStamp(customers, invoices, payments, creditNotes)}`,
+    JSON.stringify([workspaceId, currency, asOfDate, revision]),
     body => (Array.isArray(body.customerRows) ? (body.customerRows as CustomerBalanceSummaryRow[]) : undefined),
   );
 
@@ -65,6 +75,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
   }, [customerRows]);
 
   const handleExportCSV = () => {
+    if (!ready || (partial && !serverRows)) return;
     downloadCsv(`customer_balance_summary_${getLocalDateISO()}.csv`,
       ['Customer Name', 'Email', 'Phone', 'Open Invoices', 'Total Invoiced', 'Total Paid', 'Balance Due'],
       filteredRows.map(r => [r.name, r.email || '', r.phone || '', r.openInvoicesCount, moneyCell(r.totalInvoicedCents), moneyCell(r.totalPaidCents), moneyCell(r.balanceCents)]));
@@ -84,6 +95,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
   ];
 
   return (
+    <PartyBalanceBoundary readiness={readiness} partial={partial} server={Boolean(serverRows)}>
     <PartyReportLayout
       title={reportText('r.customer-balance-summary', 'Customer Balance Summary')}
       description={reportText('r.consolidated-statement-of-account-balances-cumul', 'Consolidated statement of account balances, cumulative invoicing, and payments across all active customers.')}
@@ -95,6 +107,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
       secondaryTotalCents={totalInvoicedAllCents}
       exportFilename="customer_balance_summary.csv"
       onExportCSV={handleExportCSV}
+      exportDisabled={partial && !serverRows}
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
       searchPlaceholder={reportText('r.search-customer-by-name-email-phone', 'Search customer by name, email, or phone...')}
@@ -102,13 +115,14 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
       onAsOfDateChange={setAsOfDate}
       columns={columns}
       data={filteredRows}
-      emptyMessage={reportText('r.no-customer-records-match', 'No customer records found matching search filter.')}
+      emptyMessage={partial && !serverRows ? reportText('r.party-balances-incomplete-empty', 'No matching contacts are in the loaded preview. The list may be incomplete.') : reportText('r.no-customer-records-match', 'No customer records found matching search filter.')}
       sumKeys={['totalInvoicedCents', 'totalPaidCents', 'balanceCents']}
       getRowId={(item) => item.customerId}
-      cappedCollections={capped}
+      cappedCollections={serverRows ? [] : capped}
       cappedWhat={reportText('r.this-customer-balance-summary', 'this customer balance summary')}
       cappedTestId="customer-balance-summary-capped"
     />
+    </PartyBalanceBoundary>
   );
 };
 

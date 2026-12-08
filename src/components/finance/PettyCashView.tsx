@@ -40,6 +40,7 @@ import { useBalanceEntries } from '../../hooks/useBalanceEntries';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
+import { useReportText } from '../reporting/useReportText';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 const labelClass = 'block text-xs font-semibold text-[var(--muted)] mb-1';
 const buttonClass = 'px-4 py-2 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-bold disabled:opacity-50';
@@ -102,6 +103,7 @@ async function postEntry(transaction: Partial<Transaction>): Promise<string> {
 }
 
 export default function PettyCashView() {
+  const reportText = useReportText();
   // transactions and accounts are core collections: they load when the workspace opens
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -425,11 +427,11 @@ export default function PettyCashView() {
                     rowKey={(m) => m.transaction.id}
                     rowHeaderClassName="font-normal text-start"
                     columns={[
-                      { header: 'Date', headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.date },
-                      { header: 'What', headClassName: 'p-3 text-left', className: 'p-3', cell: (m) => m.transaction.description || '—' },
-                      { header: 'Reference', headClassName: 'p-3 text-left', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.reference || '—' },
+                      { header: reportText('r.rov.col.date', 'Date'), headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.date },
+                      { header: reportText('r.col-what', 'What'), headClassName: 'p-3 text-left', className: 'p-3', cell: (m) => m.transaction.description || '—' },
+                      { header: reportText('r.reference', 'Reference'), headClassName: 'p-3 text-left', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.reference || '—' },
                       {
-                        header: 'In / out of the box',
+                        header: reportText('r.col-in-out-box', 'In / out of the box'),
                         headClassName: 'p-3 text-right whitespace-nowrap',
                         cellProps: (m) => ({ className: cn('p-3 text-right whitespace-nowrap font-medium', m.amountCents < 0 ? 'text-[var(--neg)]' : 'text-[var(--pos)]') }),
                         cell: (m) => money(m.amountCents),
