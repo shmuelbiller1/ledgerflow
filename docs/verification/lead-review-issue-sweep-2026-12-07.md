@@ -23,6 +23,11 @@ callback twice. `CommitOutcomeUnknown` (`pg/sql.ts`) is now refused by `isRetrya
 `sandbox-review.test.ts` fails COMMIT at the socket: red without the fix (callback twice), green with it (once,
 caller told the outcome is unknown). Losses before COMMIT still retry, which is the #953 case.
 
+**Follow-ups this sweep closed an issue over are listed separately** in
+[`open-follow-ups-2026-12-08.md`](open-follow-ups-2026-12-08.md): payroll sandbox admission, the owner's
+field policy for external processing, a duplicated problem-text block in the US quarter journey, the
+stale `publicInvoiceRoutes` reviewed-coverage entry, and the currency ratchet as a per-folder programme.
+
 ## 2. Verified already fixed — safe to close
 
 | Issue | What the issue asked for | What the code does now | Evidence |
