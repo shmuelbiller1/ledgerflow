@@ -112,8 +112,10 @@ export default function Banking() {
     <div className="h-full flex flex-col bg-[var(--color-ledger-bg)] p-6 md:p-8 overflow-auto">
       <div className="max-w-5xl mx-auto w-full space-y-8">
         
+        {/* A-266: the actions take a fixed share of the row, so Connect Bank (shown once accounts exist) fills the
+            space left in it instead of narrowing the title, whose taller wrap pushed the whole screen down */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0 sm:flex-1">
             <h1 className="text-2xl font-semibold text-[var(--color-ledger-ink)] font-display tracking-tight flex items-center gap-3">
               <Landmark className="w-6 h-6 text-indigo-600" />
               {bankText('heading', 'Bank & Institution Connections')}
@@ -122,13 +124,11 @@ export default function Banking() {
               {bankText('subtitle', 'Manage your connected financial institutions, live feeds, and reconciliation pipelines.')}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:w-3/5 sm:shrink-0">
             <button type="button" disabled={!canImport} aria-describedby={!canImport ? 'bank-import-permission' : undefined} onClick={() => { if (canImport) useUIStore.getState().setImporterOpen(true); }} className="min-h-11 px-4 py-2 bg-white text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 disabled:opacity-50">
               {bankText('action.importStatementButton', 'Import statement')}
             </button>
             {!canImport && <p id="bank-import-permission" className="w-full text-sm text-slate-600">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
-            {/* B-5: where each bank line came from, as a file an accountant can trace */}
-            <BankLineDetailsExport />
             {/* money that arrives or leaves with no document behind it (BA-17) */}
             <button
               onClick={() => setCashMovement('in')}
@@ -236,6 +236,9 @@ export default function Banking() {
             ))}
           </div>
         )}
+        {/* B-5: where each bank line came from, as a file an accountant can trace. Last on the page: it appears once the
+            bank lines arrive, and nothing below it moves when it does (A-266). */}
+        <BankLineDetailsExport />
       </div>
       <TransferModal isOpen={isTransferModalOpen} onClose={() => setIsTransferModalOpen(false)} />
       {cashMovement && (
