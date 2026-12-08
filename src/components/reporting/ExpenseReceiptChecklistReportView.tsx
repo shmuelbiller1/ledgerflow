@@ -117,13 +117,13 @@ export function ExpenseReceiptChecklistPanel({
   const reportText = useReportText();
   const exportRows = () => downloadCsv('expense-receipt-checklist', RECEIPT_CHECKLIST_CSV_HEADERS, receiptChecklistCsvRows(report.rows));
   const evidenceLabel = (row: ReceiptChecklistSummary['rows'][number]) => {
-    if (row.receiptUrlRecorded && row.attachmentCount) return `Receipt URL and ${row.attachmentCount} linked file(s); content not checked`;
-    if (row.receiptUrlRecorded) return 'Receipt URL recorded; link not verified';
-    if (row.attachmentCount) return `${row.attachmentCount} linked file(s); content not checked`;
-    if (row.evidenceStatus === 'missing') return 'No receipt URL or linked file — review';
-    if (attachmentError) return 'Not checked — attachment metadata failed to load';
-    if (!attachmentIndexAvailable) return 'Not checked in demo / offline mode';
-    return 'Not checked';
+    if (row.receiptUrlRecorded && row.attachmentCount) return fill(reportText('r.receipt-url-and-linked-files', 'Receipt URL and {count} linked file(s); content not checked'), { count: row.attachmentCount });
+    if (row.receiptUrlRecorded) return reportText('r.receipt-url-not-verified', 'Receipt URL recorded; link not verified');
+    if (row.attachmentCount) return fill(reportText('r.receipt-linked-files', '{count} linked file(s); content not checked'), { count: row.attachmentCount });
+    if (row.evidenceStatus === 'missing') return reportText('r.receipt-evidence-missing', 'No receipt URL or linked file — review');
+    if (attachmentError) return reportText('r.receipt-metadata-failed', 'Not checked — attachment metadata failed to load');
+    if (!attachmentIndexAvailable) return reportText('r.receipt-evidence-demo', 'Not checked in demo / offline mode');
+    return reportText('r.not-checked-label', 'Not checked');
   };
 
   return <section aria-label={reportText('r.expense-receipt-checklist', 'Expense receipt checklist')} className="p-4 space-y-4 min-w-0">
