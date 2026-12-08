@@ -2883,6 +2883,111 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectrefresh#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectrefresh",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectrefresh",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectstart#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectstart",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectstart",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmaildisconnect#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmaildisconnect",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmaildisconnect",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_retryexception#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_retryexception",
@@ -10101,6 +10206,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -10434,6 +10540,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -10767,6 +10874,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11100,6 +11208,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11433,6 +11542,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11766,6 +11876,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12099,6 +12210,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12432,6 +12544,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12765,6 +12878,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -13098,6 +13212,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14200,6 +14315,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14533,6 +14649,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14866,6 +14983,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15199,6 +15317,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15532,6 +15651,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15865,6 +15985,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -20355,7 +20476,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20384,12 +20505,114 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectrefresh",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectstart",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
+      "kind": "command",
+      "operation": "integration.gmaildisconnect",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20423,7 +20646,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20458,7 +20681,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20494,7 +20717,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "6a35ec61176ed938840188d1ba01386be26bfc115b64159f02ae1a80f81e0ef4",
       "policy": "command-workspace",
       "details": {
         "roles": [

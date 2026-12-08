@@ -9,6 +9,7 @@ export const INTEGRATION_PROVIDERS = [
   'shopify',
   'plaid',
   'gocardless',
+  'gmail',
   'csv_import',
   'custom',
 ] as const;

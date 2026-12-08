@@ -12,16 +12,16 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part26,
           "workspaceId": COMMAND_SCHEMA_PARTS.part26,
-          "date": COMMAND_SCHEMA_PARTS.part130,
-          "description": COMMAND_SCHEMA_PARTS.part104,
+          "date": COMMAND_SCHEMA_PARTS.part131,
+          "description": COMMAND_SCHEMA_PARTS.part105,
           "currency": COMMAND_SCHEMA_PARTS.part60,
           "originalCurrency": COMMAND_SCHEMA_PARTS.part26,
-          "exchangeRate": COMMAND_SCHEMA_PARTS.part120,
+          "exchangeRate": COMMAND_SCHEMA_PARTS.part121,
           "payee": COMMAND_SCHEMA_PARTS.part26,
-          "status": COMMAND_SCHEMA_PARTS.part247,
-          "type": COMMAND_SCHEMA_PARTS.part227,
-          "lines": COMMAND_SCHEMA_PARTS.part313,
-          "tags": COMMAND_SCHEMA_PARTS.part139,
+          "status": COMMAND_SCHEMA_PARTS.part249,
+          "type": COMMAND_SCHEMA_PARTS.part229,
+          "lines": COMMAND_SCHEMA_PARTS.part317,
+          "tags": COMMAND_SCHEMA_PARTS.part140,
           "reference": COMMAND_SCHEMA_PARTS.part61,
           "projectId": COMMAND_SCHEMA_PARTS.part26,
           "isCleared": COMMAND_SCHEMA_PARTS.part71,
@@ -30,7 +30,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "parentEventId": COMMAND_SCHEMA_PARTS.part26,
           "eventId": COMMAND_SCHEMA_PARTS.part26,
           "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
-          "metadata": COMMAND_SCHEMA_PARTS.part165
+          "metadata": COMMAND_SCHEMA_PARTS.part167
         },
         "required": [
           "date",
@@ -59,7 +59,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "type": "string",
                 "maxLength": 1000
               },
-              "amountCents": COMMAND_SCHEMA_PARTS.part162,
+              "amountCents": COMMAND_SCHEMA_PARTS.part164,
               "status": {
                 "default": "pending",
                 "type": "string",
@@ -81,7 +81,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "minLength": 1,
                 "maxLength": 300
               },
-              "importFile": COMMAND_SCHEMA_PARTS.part109,
+              "importFile": COMMAND_SCHEMA_PARTS.part110,
               "importRow": {
                 "type": "integer",
                 "minimum": 1,
@@ -114,7 +114,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "update"
               ]
             },
-            "data": COMMAND_SCHEMA_PARTS.part165
+            "data": COMMAND_SCHEMA_PARTS.part167
           },
           "required": [
             "collection",

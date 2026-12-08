@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, PlugZap, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Mail, PlugZap, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { workspaceScope } from '../../lib/serverAction';
@@ -12,7 +12,7 @@ export interface ClientIntegrationConnection {
   provider: string;
   displayName: string;
   externalAccountId: string | null;
-  status: 'connected' | 'reauth_required' | 'disconnected' | 'error';
+  status: 'connected' | 'pending_auth' | 'reauth_required' | 'disconnected' | 'error';
   scopes: string[];
   credentialLastFour: string | null;
   syncCursor: string | null;
@@ -232,6 +232,77 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
     });
   };
 
+  // INT-1 pilot: Gmail through Composio (read-only). The sign-in happens on Google's page; on return the
+  // connection is checked once, so "connected" is what Composio says, never what the address bar says.
+  const handleConnectGmail = async (): Promise<boolean> => {
+    if (!workspaceId || !canManage) return false;
+    const scope = workspaceScope(() => workspaceRef.current);
+    return runLockedAction('gmail:connect', async () => {
+      try {
+        const back = new URL(window.location.href);
+        back.searchParams.set('gmail', 'return');
+        const res = await runCommand<{ data?: { connectUrl?: string } }>({
+          path: '/api/v1/commands/integration.gmailconnectstart',
+          method: 'POST',
+          body: { workspaceId, input: { callbackUrl: back.toString() } },
+        });
+        if (!scope.isCurrent()) return false;
+        const target = res?.data?.connectUrl;
+        if (!target || !/^https:\/\//.test(target)) {
+          toast.error('Gmail sign-in link was not returned.');
+          return false;
+        }
+        window.location.assign(target);
+        return true;
+      } catch (err) {
+        if (scope.isCurrent()) toast.error(commandErrorMessage(err) || 'Could not start connecting Gmail');
+        return false;
+      }
+    });
+  };
+
+  const handleGmailAction = async (connectionId: string, mode: 'check' | 'disconnect'): Promise<boolean> => {
+    if (!workspaceId || !canManage) return false;
+    const scope = workspaceScope(() => workspaceRef.current);
+    const command = mode === 'check' ? 'integration.gmailconnectrefresh' : 'integration.gmaildisconnect';
+    return runLockedAction(`gmail:${mode}:${connectionId}`, async () => {
+      try {
+        const res = await runCommand<{ data?: { connection?: { status?: string } } }>({
+          path: `/api/v1/commands/${command}`,
+          method: 'POST',
+          body: { workspaceId, input: { connectionId } },
+        });
+        if (!scope.isCurrent()) return false;
+        const status = res?.data?.connection?.status;
+        if (mode === 'disconnect') toast.success('Gmail disconnected. Documents already imported stay in the Vault.');
+        else if (status === 'connected') toast.success('Gmail connected. Sync to import new attachments.');
+        else if (status === 'pending_auth') toast.warning('The Google sign-in is not finished yet.');
+        else toast.error('Gmail needs a new sign-in.');
+        await refreshIntegrations();
+        return status === 'connected' || mode === 'disconnect';
+      } catch (err) {
+        if (scope.isCurrent()) toast.error(commandErrorMessage(err) || 'Gmail request failed');
+        return false;
+      }
+    });
+  };
+
+  const returnedFromGmailRef = useRef(
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('gmail') === 'return',
+  );
+  const pendingGmailId = connections.find(c => c.provider === 'gmail' && c.status === 'pending_auth')?.id;
+  useEffect(() => {
+    if (!returnedFromGmailRef.current || !pendingGmailId || !canManage) return;
+    returnedFromGmailRef.current = false;
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('gmail');
+    window.history.replaceState(window.history.state, '', clean.toString());
+    void handleGmailAction(pendingGmailId, 'check');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the pending connection first loads
+  }, [pendingGmailId, canManage]);
+
+  const hasLiveGmail = connections.some(c => c.provider === 'gmail' && c.status !== 'disconnected');
+
   const handleResolveQuarantine = async (
     exceptionId: string,
     mode: 'retry' | 'dismiss',
@@ -289,6 +360,19 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               Inbound webhooks verify raw-body HMAC signatures at <code className="font-mono text-xs">/api/webhooks/:provider</code> and route all mutations through registered commands.
             </p>
           </div>
+          <div className="flex items-center gap-2 shrink-0">
+          {canManage && !hasLiveGmail && (
+            <button
+              type="button"
+              onClick={() => { void handleConnectGmail(); }}
+              disabled={busyLocks.includes('gmail:connect')}
+              title="Read-only: attachments of new mail are kept as Vault documents"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+            >
+              <Mail size={13} aria-hidden="true" />
+              Connect Gmail
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { void refreshIntegrations(); }}
@@ -298,6 +382,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
             <RefreshCw size={13} className={cn(loading && 'animate-spin')} aria-hidden="true" />
             Refresh
           </button>
+          </div>
         </div>
 
         {connections.length === 0 ? (
@@ -340,7 +425,39 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       <p className="text-xs text-rose-600 font-medium">{conn.lastError}</p>
                     )}
                   </div>
-                  {canManage && conn.status !== 'disconnected' && (
+                  {canManage && conn.provider === 'gmail' && conn.status !== 'disconnected' && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      {conn.status !== 'connected' && (
+                        <button
+                          type="button"
+                          disabled={busyLocks.includes(`gmail:check:${conn.id}`)}
+                          onClick={() => { void handleGmailAction(conn.id, 'check'); }}
+                          className="px-3 py-1.5 rounded-md border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
+                        >
+                          Check sign-in
+                        </button>
+                      )}
+                      {conn.status === 'reauth_required' && (
+                        <button
+                          type="button"
+                          disabled={busyLocks.includes('gmail:connect')}
+                          onClick={() => { void handleConnectGmail(); }}
+                          className="px-3 py-1.5 rounded-md border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
+                        >
+                          Reconnect
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyLocks.includes(`gmail:disconnect:${conn.id}`)}
+                        onClick={() => { void handleGmailAction(conn.id, 'disconnect'); }}
+                        className="px-3 py-1.5 rounded-md border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                      >
+                        Disconnect
+                      </button>
+                    </div>
+                  )}
+                  {canManage && conn.status !== 'disconnected' && conn.status !== 'pending_auth' && (
                     <button
                       type="button"
                       disabled={syncing}
