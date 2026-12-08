@@ -38281,20 +38281,17 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 45,
+      "line": 66,
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "fc9bd00564f4324205eb0c5a7f59ae964244ff8f83e70fea93ca1b40dbe9c3ae",
+      "fingerprint": "c33be6a33796a48915352e41daa29bfdb2f7295041ee56e42a6c55c288fa3811",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:token'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse"
+          "invoiceForToken",
+          "paymentTokenOf"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -38313,20 +38310,17 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 125,
+      "line": 133,
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "d5bdc1c46cc21c788a7c2144053d3a205e5a14ce52f64cc9ff76e37cdd76ffa4",
+      "fingerprint": "8ee0b1711b39153a4cbdc53d0e2700ace484196743663d7200341b414709e4c9",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/pay'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse",
+          "invoiceForToken",
+          "paymentTokenOf",
           "stripe.checkout.sessions.create",
           "token.slice"
         ],
@@ -45952,7 +45946,7 @@
       "id": "outbound-call-candidate:src/server/routes/publicInvoiceRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 225,
+      "line": 221,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
       "policy": "outbound-unreviewed",
