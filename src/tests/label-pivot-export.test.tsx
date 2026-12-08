@@ -71,7 +71,7 @@ const csvOf = async (blob: Blob) => parseCsv((await blob.text()).replace(/^\uFEF
 test('labels out: the pivot by Property downloads the screen\'s own rows and totals, to the cent', async () => {
   showPivot();
   fireEvent.click(screen.getByRole('button', { name: 'Property' }));
-  for (const amount of ['$1,000.01', '$650.00', '$350.01']) assert.ok(screen.getAllByText(new RegExp(amount.replace(/[$.]/g, '\\$&'))).length, `the screen shows ${amount}`);
+  for (const amount of ['$1,000.01', '$650.00', '$350.01']) assert.ok(screen.getAllByText(new RegExp(amount.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length, `the screen shows ${amount}`);
   const { name, blob } = await download('Pivot CSV');
   assert.match(name, /^label-pivot-property-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.deepEqual(await csvOf(blob), [
