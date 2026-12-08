@@ -126,7 +126,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
-  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|opening balances?|report notes?|budget (?:control|policy|enforcement)|branding|brand|logo|restor(?:e|ing) (?:saved )?(?:csv |bank )?(?:maps?|layouts?)|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
+  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|opening balances?|report notes?|budget (?:control|policy|enforcement)|standard[- ]cost(?:ing)?|branding|brand|logo|restor(?:e|ing) (?:saved )?(?:csv |bank )?(?:maps?|layouts?)|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
   [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],

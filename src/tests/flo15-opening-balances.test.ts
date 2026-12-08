@@ -52,7 +52,7 @@ describe('opening-balance draft and replay in PostgreSQL', { skip: !url && 'LF_T
   });
   test('refuses receivables, unknown accounts, zero-only work, closed periods and bookkeepers', async t => {
     const f = await setup(t);
-    for (const balances of [[{ accountId: f.id('ar'), amountCents: 5 }], [{ accountId: 'elsewhere', amountCents: 5 }], [{ accountId: f.id('bank'), amountCents: 0 }]]) {
+    for (const balances of [[{ accountId: f.id('ar'), amountCents: 5 }], [{ accountId: 'elsewhere', amountCents: 5 }], [{ accountId: f.id('bank'), amountCents: 0 }], [{ accountId: f.id('bank'), amountCents: 5 }, { accountId: f.id('bank'), amountCents: 0 }]]) {
       await assert.rejects(f.add('workspace.openingbalances', { date: '2026-01-01', balances }));
     }
     const input = { date: '2026-01-01', balances: [{ accountId: f.id('bank'), amountCents: 5 }] };
@@ -64,7 +64,7 @@ describe('opening-balance draft and replay in PostgreSQL', { skip: !url && 'LF_T
     await assert.rejects(reviewSandbox(req, { workspaceId: f.workspaceId, sandboxId: s.id }, { kind: 'add', command: 'workspace.openingbalances', input }, live), { code: 'ROLE_REQUIRED' });
     assert.equal(await f.count('transactions'), 0);
   });
-  test('changed account or closed period after review cannot silently post', async t => {
+  test('a closed period after review cannot silently post', async t => {
     const f = await setup(t);
     const draft = await f.add('workspace.openingbalances', { date: '2026-01-01', balances: [{ accountId: f.id('bank'), amountCents: 500 }] });
     await live.doc(`workspaces/${f.workspaceId}`).update({ lockDate: '2026-06-30' });
@@ -73,4 +73,23 @@ describe('opening-balance draft and replay in PostgreSQL', { skip: !url && 'LF_T
     assert.equal(result.outcome, 'review-changed');
     assert.equal(await f.count('transactions'), 0);
   });
+  for (const change of ['currency', 'account', 'setup'] as const) test(`${change} changes after review require a new review`, async t => {
+    const f = await setup(t);
+    const draft = await f.add('workspace.openingbalances', { date: '2026-01-01', balances: [{ accountId: f.id('bank'), amountCents: 500 }] });
+    if (change === 'currency') await live.doc(`workspaces/${f.workspaceId}`).update({ currency: 'JPY' });
+    if (change === 'account') await live.doc(`chartAccounts/${f.id('bank')}`).update({ name: 'Renamed bank' });
+    if (change === 'setup') await live.doc(`workspaces/${f.workspaceId}`).update({ setupCompletedAt: '2026-01-01T00:00:00.000Z' });
+    const step = draft.steps[0];
+    const result = await f.change({ kind: 'accept', revision: draft.revision, stepIds: [step.id], confirmHighRisk: step.id }, f.confirmed);
+    assert.equal(result.outcome, 'review-changed');
+    assert.equal(await f.count('transactions'), 0);
+  });
+  test('negative equity is disclosed as a debit and rejection does not post', async t => {
+    const f = await setup(t);
+    const draft = await f.add('workspace.openingbalances', { date: '2026-01-01', balances: [{ accountId: f.id('loan'), amountCents: 500 }] });
+    assert.match(draft.steps[0].preview.lines.join(' '), /opening equity -500 \(positive credit, negative debit\)/);
+    await f.change({ kind: 'reject', revision: draft.revision, stepIds: [draft.steps[0].id] });
+    assert.equal(await f.count('transactions'), 0);
+  });
+
 });

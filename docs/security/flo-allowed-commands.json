@@ -146,6 +146,7 @@
     "workspace.openingbalances",
     "workspace.restoremaps",
     "workspace.settings",
-    "workspace.setupcomplete"
+    "workspace.setupcomplete",
+    "workspace.standardcosting"
   ]
 }
