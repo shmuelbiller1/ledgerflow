@@ -361,7 +361,7 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     // Foreign invoice prefill stays clean until user types FX rate or clicks Apply to oldest first
     view.rerender(<ReceivePaymentModal isOpen defaultContactId="cust-1" defaultDocumentId="inv-fx" onClose={() => { closed++; }} />);
     assert.equal(leaveAttempt(), false, 'defaultDocumentId prefill does not falsely mark dirty');
-    fireEvent.change(screen.getByLabelText(/USD for 1 EUR on the payment day/i), { target: { value: '1.12' } });
+    fireEvent.change(screen.getByLabelText(/for 1 EUR on the payment day/i), { target: { value: '1.12' } });
     assert.equal(leaveAttempt(), true, 'typing FX rate marks dirty');
 
     // Vendor withholding: certificate suggestion stays clean until user types rate
