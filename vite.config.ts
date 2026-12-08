@@ -228,15 +228,15 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    // FOR_YOU 8 Dec (3,300 KB total budget): terser packs the browser code about 70 KB (gzip) smaller than esbuild's
+    // minifier, at roughly 45 s more build time. File names keep Vite's default 8 base64 hash characters (48 bits).
+    minify: 'terser',
     // D-62: CI's build job sets LF_ROUTE_MANIFEST=1 for scripts/route-bundle-report.mjs (dist/.vite/manifest.json,
     // not precached: the service worker takes only index.html and assets/). The deployed build does not write it.
     manifest: process.env.LF_ROUTE_MANIFEST === '1',
     rollupOptions: {
       output: {
         entryFileNames: 'assets/app-[hash].js',
-        // Every chunk names the chunks it imports by their content hash, and random letters barely compress:
-        // hex hashes (same 8 characters, 32 bits) ship about 9 KB less gzip across the bundle than base64 ones.
-        hashCharacters: 'hex',
         /** Splits third-party libraries into deterministic vendor chunks by resolved package path. */
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
