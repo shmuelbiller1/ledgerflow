@@ -7,7 +7,20 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-06 (#1214 section added 4 Dec).
+Last updated: 2026-12-08 (ARCH-4 posting question added).
+
+## 8 Dec — ARCH-4 (#1250): should posting add the balancing lines itself?
+
+A **self-balancing** label (e.g. Fund, or Entity) means each of its values must net to zero in every entry.
+#1250 fixed the helper that adds the **Due To / Due From** lines to make that true (several such labels at
+once, and foreign-currency entries now also balance in the home currency). But nothing calls that helper when
+an entry is posted: today an unbalanced entry is **posted as it is** and only shows up later as a finding in
+**Data checks**.
+
+- **Default taken: leave it as it is** (posting unchanged; data checks report it).
+- **Your choice:** "ARCH-4 auto" — when an entry is posted, LedgerFlow adds the Due To / Due From lines
+  itself (you pick the two clearing accounts once in Settings → Labels). Or "ARCH-4 refuse" — an
+  unbalanced entry is refused with a message saying which value is off and by how much.
 
 ## 4 Dec — #1214 (AI #5): J-3 and J-16 touch AI #1's server files; two defaults to confirm
 
