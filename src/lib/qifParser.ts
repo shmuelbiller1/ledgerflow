@@ -18,6 +18,7 @@ export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOr
   let header = false;
   let fields = new Map<string, { value: string; line: number }>();
   let start = 1;
+  let inRecord = false;
   for (const [index, raw] of lines.entries()) {
     const line = index + 1;
     const text = raw.trim();
@@ -58,8 +59,11 @@ export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOr
       result.push({ date: dateISO!, amountCents, description, ...(reference ? { reference } : {}), type: amountCents < 0 ? 'debit' : 'credit' });
       physicalLines.push(start);
       fields = new Map();
+      inRecord = false;
     } else {
-      if (!fields.size) start = line;
+      // The record starts at its first field, kept or ignored (a leading C or L field counts too).
+      if (!inRecord) start = line;
+      inRecord = true;
       const key = text[0];
       // Split fields describe categories, not extra bank transactions. Ignore them and use T.
       if (!'DTUPMNCLSAE$'.includes(key)) fail(line, `Unsupported field ${key}.`);

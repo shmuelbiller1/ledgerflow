@@ -31,6 +31,36 @@ test('B-5: QIF records start on lines 3 and 9, whatever the line endings', () =>
   }
 });
 
+test('B-5: a QIF record that opens with an ignored field (C, L) starts on that field\'s line', () => {
+  // The review's example: the cleared flag CX on line 2 opens the record, so it reports 2, not the D on 3.
+  const reviewExample = parseQIFStatementWithLines('!Type:Bank\nCX\nD10/05/2026\nT-12.30\nPBooks\n^', 'mdy');
+  assert.deepEqual(reviewExample.physicalLines, [2]);
+  assert.deepEqual(amounts(reviewExample.lines), [['Books', -1230]]);
+  const text = [
+    '!Type:Bank', //   1
+    'CX', //           2  first record opens on an ignored field
+    'D10/05/2026', //  3
+    'T-12.30', //      4
+    'PBooks', //       5
+    '^', //            6
+    'D10/06/2026', //  7  second record opens on D (unchanged by the fix)
+    'LSales', //       8  ignored field inside the record moves nothing
+    'T100.05', //      9
+    'PDeposit', //    10
+    '^', //           11
+    'LRent', //       12  third record opens on an ignored L
+    'D10/07/2026', // 13
+    'T-500.00', //    14
+    'PLandlord', //   15
+    '^', //           16
+  ].join('\n');
+  for (const variant of [text, withEndings(text, '\r\n')]) {
+    const read = parseQIFStatementWithLines(variant, 'mdy');
+    assert.deepEqual(read.physicalLines, [2, 7, 12]);
+    assert.deepEqual(amounts(read.lines), [['Books', -1230], ['Deposit', 10005], ['Landlord', -50000]]);
+  }
+});
+
 test('B-5: OFX <STMTTRN> lines 8 and 15; a one-line QFX puts both on line 1', () => {
   for (const text of [OFX_FILE, withEndings(OFX_FILE, '\r\n'), withEndings(OFX_FILE, '\r')]) {
     const read = parseOFXStatementWithLines(text, 'USD');
