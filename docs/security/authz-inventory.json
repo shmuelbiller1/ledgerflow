@@ -10025,6 +10025,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -10356,6 +10357,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -10687,6 +10689,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11018,6 +11021,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11349,6 +11353,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -11680,6 +11685,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12011,6 +12017,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12342,6 +12349,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -12673,6 +12681,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -13004,6 +13013,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14104,6 +14114,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14435,6 +14446,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -14766,6 +14778,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15097,6 +15110,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15428,6 +15442,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -15759,6 +15774,7 @@
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
         "src/tests/deposits.test.ts",
@@ -35132,9 +35148,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 108,
+      "line": 118,
       "operation": "app.get \"/api/v1/ledger\"",
-      "fingerprint": "92a802dd7eb02263e52e6afeddf3a185e045fbc943759b8b3c04bae45ea0151b",
+      "fingerprint": "e1f1c861d1b181abcb465463c62df86a7f3a767045906051727f004ce93a99e1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -35143,7 +35159,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35151,6 +35167,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35160,7 +35177,7 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger/diagnostics\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 173,
+      "line": 177,
       "operation": "app.get \"/api/v1/ledger/diagnostics\"",
       "fingerprint": "ebdcd510ee45314695ed78c9e2f7c02ab75dffb9a7835653e806d32f5927d019",
       "policy": "route-unreviewed",
@@ -35177,6 +35194,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35186,9 +35204,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/projects\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 57,
+      "line": 73,
       "operation": "app.get \"/api/v1/projects\"",
-      "fingerprint": "537d41e03f436f4c064976b9c0b1e1a87e466a375caa8606bc323ffe9e66dd88",
+      "fingerprint": "3484fd26f2346f8141a9535c892dc6a9c20ac1ef8614ff521ae3f29d538f039f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -35197,7 +35215,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35205,6 +35223,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35214,7 +35233,7 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/bank/map\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 22,
+      "line": 38,
       "operation": "app.post \"/api/v1/bank/map\"",
       "fingerprint": "09a25c15c2283764d79330d2912d55b57a6e5e01ce2986982aab2f0e9b163219",
       "policy": "route-unreviewed",
@@ -35233,6 +35252,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35242,9 +35262,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/brain/classify-batch\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 285,
+      "line": 289,
       "operation": "app.post \"/api/v1/brain/classify-batch\"",
-      "fingerprint": "58e461d2205e0ceffaa0367e56586eb5028afe959e479e73fe92a506a9ad3e3d",
+      "fingerprint": "4f25b5ac5410c28603f12a87e392cee2c16ca669a9ef119670eeac0061b427fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35254,7 +35274,7 @@
           "brainRateLimiter"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35262,6 +35282,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35271,9 +35292,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 133,
+      "line": 140,
       "operation": "app.post \"/api/v1/ledger\"",
-      "fingerprint": "3b679ed1da9c5f5eea84b96f301c4a61e728f03006088f0d9d878918f84421a1",
+      "fingerprint": "baeacff2fdb6db6599cf24cbdb0bffcf3455aedfa3fef12d24058aa6d7f96771",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35282,7 +35303,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -35291,6 +35312,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
@@ -35300,9 +35322,9 @@
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/projects\"#1",
       "kind": "express-route",
       "source": "src/server/routes/developerApiRoutes.ts",
-      "line": 80,
+      "line": 93,
       "operation": "app.post \"/api/v1/projects\"",
-      "fingerprint": "5b60d29150d1cd7fb95e7f3108aa3619fa4c2b1d20bda9861ba01fb0cf4f7d41",
+      "fingerprint": "5b05aa5388f2889b528d3e2188fe66a4960ee6cc8036190ccd5c2a8363c2bc5b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35311,7 +35333,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -35320,6 +35342,7 @@
       "relatedTests": [
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
