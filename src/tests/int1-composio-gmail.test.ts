@@ -6,6 +6,10 @@
  * - A sync keeps a PDF attachment as a Vault document (tags inbox+gmail, the owner's, this workspace's) and leaves
  *   a signature logo and a web page in the mailbox; a second sync keeps nothing twice.
  * - Disconnecting removes the sign-in at Composio and keeps the documents.
+ * - Owner review on #1264: the account check fails closed on a missing or different id, user, toolkit or auth
+ *   config; a vault that cannot be read never marks the connection disconnected while the sign-in may be live; a
+ *   receipt Composio did not stage stops the run instead of being skipped; a page with many large files is handed
+ *   back in parts within a memory and time budget, and resumes where it stopped without losing a file.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +21,7 @@ import {
   setComposioFetchForTests,
 } from '../server/integrations/composioClient';
 import {
+  assertGmailAccountIsWorkspaces,
   createGmailComposioSyncAdapter,
   disconnectGmail,
   gmailAttachmentsOf,
@@ -101,6 +106,115 @@ describe('Gmail attachments: which are kept', () => {
     assert.equal(keptTypeOf({ fileName: 'logo.svg', mimeType: 'image/svg+xml' }), null);
     assert.equal(keptTypeOf({ fileName: 'x.pdf', mimeType: 'text/html' }), null, 'a page named .pdf is still a page');
     assert.equal(keptTypeOf({ fileName: 'files.zip', mimeType: 'application/zip' }), null);
+  });
+});
+
+describe('Gmail account ownership check (fails closed)', () => {
+  const good = { id: 'ca_1', status: 'ACTIVE', userId: 'lf_ws1', toolkit: 'gmail', authConfigId: 'ac_1' };
+  const expected = { accountId: 'ca_1', workspaceId: 'ws1', authConfigId: 'ac_1' };
+  it('accepts only an answer where every field is present and matches', () => {
+    assert.doesNotThrow(() => assertGmailAccountIsWorkspaces(good, expected));
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['missing user', { userId: null }],
+      ['another workspace', { userId: 'lf_ws2' }],
+      ['missing toolkit', { toolkit: null }],
+      ['another toolkit', { toolkit: 'outlook' }],
+      ['missing auth config', { authConfigId: null }],
+      ['another auth config', { authConfigId: 'ac_other' }],
+      ['another account id', { id: 'ca_2' }],
+    ];
+    for (const [why, change] of cases) {
+      assert.throws(() => assertGmailAccountIsWorkspaces({ ...good, ...change } as never, expected), (err: { code?: string }) => err.code === 'CONNECTION_MISMATCH', why);
+    }
+  });
+});
+
+describe('Gmail sync pages: nothing silently skipped, memory and time bounded', () => {
+  const big = (n: number) => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(n, 0x20), Buffer.from('\n%%EOF\n')]);
+  const connection = { id: 'conn_1', workspaceId: 'wsp', provider: 'gmail', metadata: {} } as never;
+  const credentials = { extra: { composioConnectedAccountId: 'ca_p' } } as never;
+  let stageMissing = '';
+  let messages: unknown = null;
+  let calls: string[] = [];
+  const fake = async (input: string, init?: RequestInit): Promise<Response> => {
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as { arguments?: Record<string, string> }) : null;
+    calls.push(input.split('/').pop() + (body?.arguments?.attachment_id ? `:${body.arguments.attachment_id}` : ''));
+    if (input.includes('/connected_accounts/ca_p')) return json({ id: 'ca_p', status: 'ACTIVE', user_id: 'lf_wsp', toolkit: { slug: 'gmail' }, auth_config: { id: 'ac_p' } });
+    if (input.endsWith('GMAIL_FETCH_EMAILS')) return json({ successful: true, data: messages === null ? { result: 'changed' } : { messages } });
+    if (input.endsWith('GMAIL_GET_ATTACHMENT')) {
+      const id = String(body?.arguments?.attachment_id);
+      return json({ successful: true, data: id === stageMissing ? { file: { name: 'x' } } : { file: { s3url: `https://files.example/${id}` } } });
+    }
+    if (input.startsWith('https://files.example/')) return new Response(big(Number(input.split('-').pop())));
+    return json({ error: { message: 'unexpected' } }, 500);
+  };
+  const mail = (id: string, sizes: number[]) => ({
+    messageId: id,
+    messageTimestamp: '2026-12-01T10:00:00Z',
+    attachmentList: sizes.map((size, i) => ({ attachmentId: `${id}-a${i}-${size}`, filename: `${id}-${i}.pdf`, mimeType: 'application/pdf', partId: String(i), size })),
+  });
+  before(() => {
+    process.env.COMPOSIO_API_KEY = 'test-composio-key';
+    process.env.COMPOSIO_GMAIL_AUTH_CONFIG_ID = 'ac_p';
+    setComposioFetchForTests(fake);
+  });
+  after(() => setComposioFetchForTests(null));
+
+  it('an answer without a message list stops the run instead of reading as no mail', async () => {
+    messages = null;
+    const adapter = createGmailComposioSyncAdapter();
+    await assert.rejects(adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
+  });
+
+  it('a receipt Composio did not stage stops the run; the cursor is not moved past it', async () => {
+    messages = [mail('m1', [30_000])];
+    stageMissing = 'm1-a0-30000';
+    const adapter = createGmailComposioSyncAdapter();
+    await assert.rejects(adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
+    stageMissing = '';
+    const ok = await adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    assert.equal(ok.records.length, 1, 'the same receipt is imported on the retry');
+  });
+
+  it('a page heavier than the budget comes back in parts and resumes where it stopped, losing no file', async () => {
+    // two messages: three files and two files of 40 KB; the budget holds about two files a call
+    messages = [mail('m1', [40_000, 40_000, 40_000]), mail('m2', [40_000, 40_000])];
+    const adapter = createGmailComposioSyncAdapter({ budget: { maxBytes: 120_000, maxFiles: 12, maxMs: 60_000 } });
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    let windowStart: number | null = null;
+    for (let call = 0; call < 10; call++) {
+      calls = [];
+      const page = await adapter.pullPage({ connection, credentials, cursor, pageSize: 10 });
+      seen.push(...page.records.map(r => r.externalId));
+      assert.ok(page.records.length >= 1 && page.records.length <= 2, 'each call makes progress and stays within the budget');
+      cursor = page.nextCursor;
+      if (!page.hasMore) break;
+      windowStart ??= JSON.parse(String(cursor)).after;
+      assert.equal(JSON.parse(String(cursor)).after, windowStart, 'the window does not move while a page is cut short');
+    }
+    assert.deepEqual(seen, ['m1:0', 'm1:1', 'm1:2', 'm2:0', 'm2:1']);
+  });
+
+  it('the file count and the time limit also cut a page short', async () => {
+    messages = [mail('m1', [20_000, 20_000, 20_000])];
+    const byCount = await createGmailComposioSyncAdapter({ budget: { maxFiles: 1 } }).pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    assert.equal(byCount.records.length, 1);
+    assert.equal(byCount.hasMore, true);
+    assert.deepEqual(JSON.parse(String(byCount.nextCursor)).partial, { id: 'm1', next: 1 });
+    let t = 0;
+    const byTime = await createGmailComposioSyncAdapter({ budget: { maxMs: 5 }, clock: () => (t += 10) }).pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    assert.equal(byTime.records.length, 1);
+    assert.equal(byTime.hasMore, true);
+  });
+
+  it('a sign-in that is no longer active stops the sync with reauth_required', async () => {
+    setComposioFetchForTests(async (input: string, init?: RequestInit) =>
+      input.includes('/connected_accounts/ca_p')
+        ? json({ id: 'ca_p', status: 'EXPIRED', user_id: 'lf_wsp', toolkit: { slug: 'gmail' }, auth_config: { id: 'ac_p' } })
+        : fake(input, init));
+    await assert.rejects(createGmailComposioSyncAdapter().pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'reauth_required');
+    setComposioFetchForTests(fake);
   });
 });
 
@@ -253,6 +367,44 @@ describe('Gmail through Composio, on the real database', { skip: !url && 'LF_TES
     assert.ok(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/connected_accounts/ca_test_1')));
     const { rows } = await db.pool.query(`select 1 from public.documents where workspace_id = $1`, [ws]);
     assert.equal(rows.length, 1);
+  });
+
+  it('a vault that cannot be read never marks the connection disconnected while the sign-in may be live', async () => {
+    // a fresh sign-in on the same connection
+    // (the old connection is disconnected, so connecting again makes a new one)
+    connectionId = (await startGmailConnect(db as never, { workspaceId: ws, actorUid: OWNER, callbackUrl: 'https://app.example/api-hub' })).connection.id;
+    assert.equal((await refreshGmailConnect(db as never, { workspaceId: ws, connectionId, actorUid: OWNER })).connection.status, 'connected');
+    const ref = db.collection('integrationConnections').doc(connectionId);
+    const saved = (await ref.get()).data() as { credentialsEncrypted: string; externalAccountId: string; metadata?: Record<string, unknown> };
+    assert.equal(saved.metadata?.consentScope, 'workspace');
+    assert.equal(saved.metadata?.consentByUid, OWNER);
+
+    // broken encryption key / corrupt record and no id in the clear: nothing changes
+    await ref.update({ credentialsEncrypted: 'not-decryptable', externalAccountId: null });
+    calls = [];
+    await assert.rejects(disconnectGmail(db as never, { workspaceId: ws, connectionId, actorUid: OWNER }), (err: { code?: string; status?: number }) => err.code === 'REVOCATION_PENDING' && err.status === 503);
+    assert.equal(((await ref.get()).data() as { status: string }).status, 'connected');
+    assert.equal(calls.filter(c => c.method === 'DELETE').length, 0);
+
+    // a database error while reading the vault: also nothing changes
+    const failing = new Proxy(db, {
+      get(target, key) {
+        if (key !== 'collection') return Reflect.get(target, key);
+        return (name: string) => {
+          const col = target.collection(name);
+          if (name !== 'integrationConnections') return col;
+          return new Proxy(col, { get(c, k) { return k === 'doc' ? (id: string) => ({ ...c.doc(id), get: async () => { throw new Error('connection reset'); } }) : Reflect.get(c, k); } });
+        };
+      },
+    });
+    await assert.rejects(disconnectGmail(failing as never, { workspaceId: ws, connectionId, actorUid: OWNER }), (err: { code?: string }) => err.code === 'REVOCATION_PENDING');
+    assert.equal(((await ref.get()).data() as { status: string }).status, 'connected');
+
+    // with the account id kept in the clear, the sign-in is still removed at Composio, then the connection disconnected
+    await ref.update({ externalAccountId: saved.externalAccountId });
+    const { connection } = await disconnectGmail(db as never, { workspaceId: ws, connectionId, actorUid: OWNER });
+    assert.equal(connection.status, 'disconnected');
+    assert.ok(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/connected_accounts/ca_test_1')));
   });
 
   it('another workspace cannot check or disconnect this connection', async () => {

@@ -11,6 +11,7 @@ import {
   executeComposioReadTool,
   getComposioConnectedAccount,
   COMPOSIO_READ_TOOLS,
+  type ComposioConnectedAccount,
 } from './composioClient';
 import {
   disconnectIntegrationConnection,
@@ -92,7 +93,38 @@ export interface StartGmailConnectResult {
   expiresAt: string | null;
 }
 
-/** Makes a Composio sign-in link for this workspace's mailbox and keeps the pending connection in the vault. */
+/**
+ * The Composio account must be exactly the one this workspace started: the same id, the workspace's own Composio
+ * user, the Gmail toolkit and the server's Gmail auth config. Every field must be present and match; an answer
+ * that leaves one out is refused (fail closed), so a stored id can never reach another workspace's mailbox.
+ */
+export function assertGmailAccountIsWorkspaces(
+  account: ComposioConnectedAccount,
+  expected: { accountId: string; workspaceId: string; authConfigId: string },
+): void {
+  if (account.id !== expected.accountId) {
+    throw httpErr('Composio answered for a different Gmail sign-in.', 409, 'CONNECTION_MISMATCH');
+  }
+  if (account.userId !== composioUserIdForWorkspace(expected.workspaceId)) {
+    throw httpErr('That Gmail sign-in does not belong to this workspace.', 403, 'CONNECTION_MISMATCH');
+  }
+  if (account.toolkit !== 'gmail') {
+    throw httpErr('That sign-in is not a Gmail connection.', 409, 'CONNECTION_MISMATCH');
+  }
+  if (account.authConfigId !== expected.authConfigId) {
+    throw httpErr('That Gmail sign-in was made with a different app setup; connect Gmail again.', 409, 'CONNECTION_MISMATCH');
+  }
+}
+
+/**
+ * Makes a Composio sign-in link for this workspace's mailbox and keeps the pending connection in the vault.
+ *
+ * The connection is the workspace's, not the person's: the Composio user is `lf_<workspaceId>`, every owner and
+ * accountant of the workspace can sync, check and disconnect it, and the mailbox's attachments land in the
+ * workspace's documents. Whoever signs in consents for the workspace; their id and the time are kept in the
+ * connection's metadata (`consentByUid`, `consentAt`, `consentScope: 'workspace'`), and any owner or accountant
+ * can revoke it with Disconnect, which also deletes the sign-in at Composio.
+ */
 export async function startGmailConnect(
   db: Firestore,
   input: { workspaceId: string; actorUid: string; callbackUrl: string; displayName?: string; now?: () => Date },
@@ -112,7 +144,13 @@ export async function startGmailConnect(
     status: 'pending_auth',
     scopes: [...COMPOSIO_READ_TOOLS],
     credentials: { extra: { composioConnectedAccountId: link.connectedAccountId, composioUserId: userId, via: 'composio' } },
-    metadata: { ...((existing?.metadata ?? {}) as Record<string, string | number | boolean | null>), via: 'composio' },
+    metadata: {
+      ...((existing?.metadata ?? {}) as Record<string, string | number | boolean | null>),
+      via: 'composio',
+      consentScope: 'workspace',
+      consentByUid: input.actorUid,
+      consentAt: (input.now ? input.now() : new Date()).toISOString(),
+    },
     actorUid: input.actorUid,
     now: input.now,
   });
@@ -129,16 +167,9 @@ export async function refreshGmailConnect(
   if (!current) throw httpErr('Gmail connection not found in this workspace', 404, 'NOT_FOUND');
   const { credentials } = await getIntegrationCredentials(db, input.workspaceId, input.connectionId);
   const accountId = credentials.extra?.composioConnectedAccountId;
-  const userId = composioUserIdForWorkspace(input.workspaceId);
   if (!accountId) throw httpErr('This Gmail connection has no sign-in yet; connect Gmail again.', 409, 'CONNECTION_INCOMPLETE');
   const account = await getComposioConnectedAccount(accountId);
-  // the account must be this workspace's: a stored id can never reach another workspace's mailbox
-  if (account.userId !== null && account.userId !== userId) {
-    throw httpErr('That Gmail sign-in belongs to another workspace.', 403, 'CONNECTION_MISMATCH');
-  }
-  if (account.toolkit !== null && account.toolkit !== 'gmail') {
-    throw httpErr('That sign-in is not a Gmail connection.', 409, 'CONNECTION_MISMATCH');
-  }
+  assertGmailAccountIsWorkspaces(account, { accountId, workspaceId: input.workspaceId, authConfigId: gmailAuthConfigId() });
   const status = statusFromComposio(account.status);
   const connection = await upsertIntegrationConnection(db, {
     workspaceId: input.workspaceId,
@@ -164,8 +195,25 @@ export async function disconnectGmail(
   guardEffect({ kind: 'integration', action: 'gmail.disconnect', target: input.connectionId }, db);
   const current = await findGmailConnection(db, input.workspaceId, input.connectionId);
   if (!current) throw httpErr('Gmail connection not found in this workspace', 404, 'NOT_FOUND');
-  const { credentials } = await getIntegrationCredentials(db, input.workspaceId, input.connectionId).catch(() => ({ credentials: {} as { extra?: Record<string, string> } }));
-  const accountId = credentials.extra?.composioConnectedAccountId;
+  // Which Composio sign-in to delete. Only "already disconnected / nothing stored" means there is none; a vault
+  // that cannot be read (wrong encryption key, database error) falls back to the id kept in the clear on the
+  // connection, and with neither the connection stays as it is, so a live sign-in is never left behind unseen.
+  let accountId: string | undefined;
+  try {
+    const { credentials } = await getIntegrationCredentials(db, input.workspaceId, input.connectionId);
+    accountId = credentials.extra?.composioConnectedAccountId || undefined;
+  } catch (err) {
+    if ((err as { code?: string })?.code !== 'CONNECTION_DISCONNECTED') {
+      accountId = current.externalAccountId || undefined;
+      if (!accountId) {
+        throw httpErr(
+          'The stored Gmail sign-in could not be read, so it was not removed. Nothing was changed; try again, and if it keeps failing ask whoever runs this app to check the server\'s encryption key.',
+          503,
+          'REVOCATION_PENDING',
+        );
+      }
+    }
+  }
   if (accountId) {
     await deleteComposioConnectedAccount(accountId).catch(err => {
       // already gone at Composio is fine; anything else must not leave a live sign-in behind silently
@@ -185,6 +233,10 @@ interface GmailCursor {
   page?: string;
   /** newest message seen in this pass, in epoch seconds; becomes `after` when the pass ends */
   newest?: number;
+  /** messages of the current Gmail page already imported in full (a page cut short by the budget resumes here) */
+  doneIds?: string[];
+  /** the message cut short in the middle, and the first of its attachments not imported yet */
+  partial?: { id: string; next: number };
 }
 
 function readCursor(raw: string | null, nowMs: number, sinceDays: number): GmailCursor {
@@ -196,6 +248,10 @@ function readCursor(raw: string | null, nowMs: number, sinceDays: number): Gmail
           after: Math.max(0, Math.floor(c.after)),
           ...(typeof c.page === 'string' && c.page ? { page: c.page } : {}),
           ...(typeof c.newest === 'number' && Number.isFinite(c.newest) ? { newest: Math.floor(c.newest) } : {}),
+          ...(Array.isArray(c.doneIds) ? { doneIds: c.doneIds.filter((id): id is string => typeof id === 'string').slice(0, 50) } : {}),
+          ...(c.partial && typeof c.partial.id === 'string' && Number.isInteger(c.partial.next) && c.partial.next >= 0
+            ? { partial: { id: c.partial.id, next: c.partial.next } }
+            : {}),
         };
       }
     } catch {
@@ -282,13 +338,31 @@ function cleanQuery(raw: unknown): string {
   return typeof raw === 'string' ? Array.from(raw, ch => (ch.charCodeAt(0) < 0x20 ? ' ' : ch)).join('').trim().slice(0, 200) : '';
 }
 
-export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}): IntegrationSyncAdapter {
+/**
+ * What one call may hold in memory and spend before it hands back what it has: every file is kept as base64 in the
+ * page's records until they are ingested, and a serverless call has a time limit. The rest of the Gmail page is
+ * picked up by the next call (the cursor names where), so the budget never drops a file.
+ */
+export const GMAIL_PAGE_BUDGET = { maxBytes: 20_000_000, maxFiles: 12, maxMs: 40_000 };
+
+export function createGmailComposioSyncAdapter(
+  deps: { now?: () => Date; budget?: Partial<typeof GMAIL_PAGE_BUDGET>; clock?: () => number } = {},
+): IntegrationSyncAdapter {
   const nowMs = () => (deps.now ? deps.now() : new Date()).getTime();
+  const budget = { ...GMAIL_PAGE_BUDGET, ...deps.budget };
+  const clock = deps.clock ?? (() => Date.now());
   return {
     async pullPage({ connection, credentials, cursor, pageSize }) {
+      const startedMs = clock();
       const accountId = credentials.extra?.composioConnectedAccountId;
       const userId = composioUserIdForWorkspace(connection.workspaceId);
       if (!accountId) throw composioError('Gmail is not signed in yet; reconnect Gmail (reauth_required).', 409, 'reauth_required');
+      // checked on every run, not only when connecting: the account must still be this workspace's and signed in
+      const account = await getComposioConnectedAccount(accountId);
+      assertGmailAccountIsWorkspaces(account, { accountId, workspaceId: connection.workspaceId, authConfigId: gmailAuthConfigId() });
+      if (statusFromComposio(account.status) !== 'connected') {
+        throw composioError(`Gmail access ended (${account.status}); reconnect Gmail (reauth_required).`, 409, 'reauth_required');
+      }
       const meta = asObj(connection.metadata);
       const sinceDays = Math.min(365, Math.max(1, Number(meta.importSinceDays) || DEFAULT_IMPORT_SINCE_DAYS));
       const state = readCursor(cursor, nowMs(), sinceDays);
@@ -305,17 +379,44 @@ export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}):
           ...(state.page ? { page_token: state.page } : {}),
         },
       });
-      const messages = (Array.isArray(fetched.messages) ? fetched.messages : []).map(asObj);
+      // an answer of another shape (a provider change) stops the run instead of reading as "no mail"
+      if (!Array.isArray(fetched.messages)) {
+        throw composioError('Gmail search answered in an unexpected shape; nothing was imported and the run will be retried.', 502, 'COMPOSIO_TOOL_FAILED');
+      }
+      const messages = fetched.messages.map(asObj);
       const nextPage = str(fetched.nextPageToken);
 
       const records: ExternalSyncItem[] = [];
       let newest = state.newest ?? state.after;
+      const doneIds = new Set(state.doneIds ?? []);
+      let heldBytes = 0;
+      // stop before the budget is spent, never before the first file: every call makes progress
+      const spent = (nextBytes: number) =>
+        records.length > 0 &&
+        (records.length >= budget.maxFiles || heldBytes + nextBytes > budget.maxBytes || clock() - startedMs > budget.maxMs);
+      const cutShort = (partial?: { id: string; next: number }) => ({
+        records,
+        nextCursor: JSON.stringify({
+          after: state.after,
+          ...(state.page ? { page: state.page } : {}),
+          newest,
+          doneIds: [...doneIds],
+          ...(partial ? { partial } : {}),
+        }),
+        hasMore: true,
+      });
       for (const message of messages) {
         const messageId = str(message.messageId ?? message.id);
-        if (!messageId) continue;
+        if (!messageId) {
+          throw composioError('Gmail answered with a message that has no id; the run will be retried.', 502, 'COMPOSIO_TOOL_FAILED');
+        }
+        if (doneIds.has(messageId)) continue;
         const seconds = messageSeconds(message);
         if (seconds !== null && seconds > newest) newest = seconds;
-        for (const att of gmailAttachmentsOf(message)) {
+        const attachments = gmailAttachmentsOf(message);
+        const from = state.partial?.id === messageId ? state.partial.next : 0;
+        for (let index = from; index < attachments.length; index++) {
+          const att = attachments[index];
           const mimeType = keptTypeOf(att);
           if (!mimeType) continue;
           if (att.sizeBytes !== null && att.sizeBytes > GMAIL_MAX_ATTACHMENT_BYTES) continue;
@@ -326,6 +427,7 @@ export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}):
             if (err instanceof StoredFileRefused) continue;
             throw err;
           }
+          if (spent(att.sizeBytes ?? GMAIL_MAX_ATTACHMENT_BYTES)) return cutShort({ id: messageId, next: index });
           const staged = await executeComposioReadTool('GMAIL_GET_ATTACHMENT', {
             connectedAccountId: accountId,
             userId,
@@ -333,7 +435,10 @@ export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}):
           });
           const file = asObj(staged.file);
           const s3url = str(file.s3url ?? staged.s3url ?? file.url);
-          if (!s3url) continue;
+          // a receipt that could not be staged is not skipped: the run stops, the cursor stays, and it is retried
+          if (!s3url) {
+            throw composioError(`Gmail did not hand over the attachment "${att.fileName.slice(0, 80)}"; the run will be retried.`, 502, 'COMPOSIO_TOOL_FAILED');
+          }
           let bytes: Buffer;
           try {
             bytes = await downloadComposioFile(s3url, GMAIL_MAX_ATTACHMENT_BYTES);
@@ -350,6 +455,7 @@ export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}):
             if (err instanceof StoredFileRefused) continue;
             throw err;
           }
+          heldBytes += fileUrl.length;
           const contentHash = crypto.createHash('sha256').update(bytes).digest('hex');
           records.push({
             entityType: 'document',
@@ -368,6 +474,7 @@ export function createGmailComposioSyncAdapter(deps: { now?: () => Date } = {}):
             diagnosticPayload: { messageId, partId: att.partId, name: att.fileName, mimeType, sizeBytes: bytes.length },
           });
         }
+        doneIds.add(messageId);
       }
 
       if (nextPage) {
