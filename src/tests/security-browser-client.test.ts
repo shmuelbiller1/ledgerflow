@@ -69,6 +69,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/main.tsx', // PWA registration wiring (registerSW → initPWAUpdateManager)
   'src/App.tsx', // identity-key cleanup on book switch / sign-out paths
   'src/services/aiService.ts', // guest flag + selected-model preference reads
+  'src/services/documentDownloads.ts', // reads the remembered print paper (PRINT_PAPER_STORAGE_KEY): a4/letter only
   'src/stores/useAuthStore.ts', // guest flag read at store init
   'src/stores/useRecentRecordsStore.ts', // per-person recent-records lists
   'src/stores/useSavedViewsStore.ts', // saved views per workspace/person
