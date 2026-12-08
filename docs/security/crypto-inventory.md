@@ -21,7 +21,7 @@ Never adopt experimental cryptography, and never accept an algorithm a key does 
 
 | Use | File | Algorithm |
 |---|---|---|
-| Sensitive fields at rest | `src/services/securityService.ts` | AES-256-GCM, random 12-byte IV, auth tag, versioned keys (`enc:vN:`), old versions still decrypt, unauthenticated blobs refused. PQ-5: add an algorithm id to the blob |
+| Sensitive fields at rest | `src/services/securityService.ts` | AES-256-GCM, random 12-byte IV, auth tag, versioned keys, and since PQ-5 the cipher is named (`enc:vN:aes256gcm:`). Older shapes still decrypt, an unknown cipher is refused, unauthenticated blobs refused; the re-encryption job rewrites unnamed blobs |
 | Legacy shared-secret sign-in | `src/server/auth/supabaseAuth.ts` | HS256 with `SUPABASE_JWT_SECRET` (PQ-3: remove if unused) |
 | Flo's assistant token | `src/server/auth/assistantToken.ts` | HMAC-SHA256, constant-time compare |
 | Invitations | `src/lib/inviteManager.ts` | HMAC-SHA256 (`INVITE_SECRET`), constant-time compare |
