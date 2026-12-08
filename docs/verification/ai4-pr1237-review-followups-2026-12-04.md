@@ -21,11 +21,11 @@ Branch: `arena/6bfff051-ledgerflow`. This supplements the earlier PR evidence; i
 
 All SQL migrations were applied to an isolated PostgreSQL 17.12 test instance. No production database was used.
 
-- Latest targeted selection: **63 passed, 0 failed, 0 skipped** (A-185, A-70, BF-05, E-50, A-183, live concurrency/recovery, quality/currency/refusals, authorization inventory and untested ratchet).
+- Initial targeted selection: **63 passed, 0 failed, 0 skipped** (A-185, A-70, BF-05, E-50, A-183, live concurrency/recovery, quality/currency/refusals, authorization inventory and untested ratchet).
 - Separate live SEC-13(j)/inventory/concurrency/consignment/dunning selection: **39 passed, 0 failed, 0 skipped**. Includes wrong-scope API keys and authenticated-role RPC RLS.
 - Separate live SEC-2/SEC-5 selection: **10 passed** (workspace isolation, keys, step-up and outbound checks).
-- Generated-command and server-source-boundary selection: **5 passed**. Final generated-command + built artifact/bundle selection: **19 passed**. Standalone source: **4,096,919/4,100,000 bytes**. No source ceiling was raised.
-- Clean production build passed. Client gzip budgets: first load **316.1/360 KB**, all JS **3249.6/3300 KB**, max chunk **248.8/300 KB**, CSS **36.4/60 KB**.
+- Generated-command and server-source-boundary selection: **5 passed**. Final generated-command + built artifact/bundle selection: **19 passed**. Standalone source: **4,097,836/4,100,000 bytes**. No source ceiling was raised.
+- Clean production build passed. Client gzip budgets: first load **316.1/360 KB**, all JS **3250.2/3300 KB**, max chunk **248.8/300 KB**, CSS **36.4/60 KB**.
 - Standard root TypeScript check and touched-file ESLint (zero warnings) pass. Full ESLint completed with only the two existing allowed `any` warnings. An additional, non-CI `tsc -p tsconfig.node.json --noEmit` probe fails on unchanged Vite config inputs/target (TS6307/TS2802); this is not counted as a pass and neither config was changed.
 - New Chromium receipt-entry/focus/escape regression: **1 passed**.
 
@@ -39,12 +39,20 @@ The full local run caught two additional command-migration assertions: a separat
 
 This never sends mail. `sent: false` authorizes a later explicit send only after verified non-delivery. An active claim still cannot be released within 15 minutes. All three legacy email-protocol write sites remain visible to the unchanged command-migration ratchet; the protocol description now covers recovery.
 
-Correction verification: **51 passed / 0 skipped**, including command-migration/protocol gates, live PostgreSQL concurrency/HTTP recovery (401/403/400/409/200), email delivery regression suites and both authz inventories. Root TypeScript and changed-file zero-warning ESLint pass. Both server artifacts were rebuilt; the generated/built-boundary selection is **19 passed**. The full broader run is still in progress; its initial two routing-policy failures are not misreported as a passing full suite.
+Correction verification: **51 passed / 0 skipped**, including command-migration/protocol gates, live PostgreSQL concurrency/HTTP recovery (401/403/400/409/200), email delivery regression suites and both authz inventories. Root TypeScript and changed-file zero-warning ESLint pass. Both server artifacts were rebuilt; the generated/built-boundary selection is **19 passed**. The broader run completed: **9,529 tests, 9,511 passed, 3 failed, 15 existing skips**. Two failures were these now-corrected routing-policy assertions; the third was the unchanged 1,500 ms cold-module-import timing assertion in `report-speed-12m.test.tsx`. An isolated run also failed at 2,404.58 ms; an independent `git archive origin/main` tree reproduced the same timing assertion at 4,310.63 ms in this sandbox. Neither the test nor its budgets were changed. This is not a passing full-suite claim.
+
+## Incoming review: parent invoice mutations and generated code
+
+- **4844833023:** Parent invoice updates/deletes now read linked issued credits transactionally, including unapplied balances. A reduction below their full total, unissuing, deletion, or customer/currency change is refused with 409 and a correction workflow. JPY/KWD tests prove every refused mutation leaves invoice/postings unchanged and that voiding an unused linked credit first permits a subsequent reduction. Real PostgreSQL overlaps a ¥10,000 invoice reduction to ¥5,000 with issuance of a ¥8,000 waiting credit (KWD100.000 → 50.000 versus an 80.000 credit): exactly one commits and the other returns 409, preserving the invariant in either order.
+- **4844620669 (CodeQL):** Removed the command-name-data interpolation from the generated schema-name module entirely. Its type imports `RegisteredCommandName`; its runtime derives names from the registry. No command name is embedded as executable TypeScript at the flagged site. The generated-artifact parity tests pass; remote CodeQL re-analysis is still required.
+- Receipt parsing/staging controls now load lazily only after pressing Receipt inbox. The lightweight launcher stays inside Record Bill. The real nested-dialog focus/escape test passes after this change.
+
+Final combined correction selection: **71 passed / 0 failed / 0 skipped**, covering parent/credit concurrency, consignment, dunning/email/recovery, both command-routing assertions, inventories/ratchets, generator parity and bundle boundaries. Root TypeScript and all changed-file ESLint (zero warnings) pass. A fresh production build, **19** generated/built artifact assertions and unchanged client/server budgets pass.
 
 ## Browser limitation and CI handoff
 
 The earlier CI screenshot changes came from an extra purchases-header button and invoice-row action. The purchases and sales list sources now match `origin/main` byte-for-byte. Receipt inbox is still reachable from **Record Bill → Receipt inbox**, and draft credit remains on the invoice detail page. The PR description must reflect those entry points.
 
-The three existing screenshot assertions still differ locally with sandbox Chromium 158 (the lockfile's Playwright expects Chromium 159), missing externally fetched fonts and different system-font fallback. Inspected diffs affect text across shared chrome as well as the page, not only the feature. **This is not a local screenshot pass.** No screenshot, threshold, quality allowance, test skip or bundle ceiling was changed to mask a regression. Remote browser CI remains the authoritative check after the complete-batch push.
+The three existing screenshot assertions still differ locally with sandbox Chromium 158 (the lockfile's Playwright expects Chromium 159), missing externally fetched fonts and different system-font fallback. Inspected diffs affect text across shared chrome as well as the page, not only the feature. **This is not a local screenshot pass.** No screenshot, threshold, quality allowance, test skip or bundle ceiling was changed to mask a regression. Remote browser shard **5/5 passed in 5m57s** on `c6c37e4d` (run **48113382596**, job **147645297342**), confirming all three previously failing screenshots without rebaselining. Browser shard 1/5 also passed. Subsequent server/protocol/parent-credit and lazy-launcher changes still require their own final-head CI confirmation.
 
 SEC-10 default-on remains an owner decision. Government tax/simulator integrations remain externally gated; none is claimed verified here.

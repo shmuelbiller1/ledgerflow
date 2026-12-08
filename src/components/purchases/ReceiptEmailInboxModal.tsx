@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AlertTriangle, FileText, Mail, Upload, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
-import { translateScreenString } from '../../lib/i18n/screenTranslations';
-import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { workspaceActor } from '../../lib/guestActor';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -412,26 +410,5 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
       </div>
     </div>,
     document.body,
-  );
-}
-
-export function ReceiptEmailInboxLauncher() {
-  const language = useUIStore(s => s.language);
-  const purchasesText = (key: string, fallback: string) => translateScreenString('purchases', key, language, fallback);
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={purchasesText('title.receiptInbox', 'Extract PDF and image attachments from forwarded receipt e-mails into draft bills')}
-        className="px-3 py-2 text-slate-600 dark:text-slate-300 text-sm font-semibold hover:underline flex items-center gap-1.5"
-      >
-        <Mail className="w-4 h-4" aria-hidden="true" />
-        {purchasesText('action.receiptInbox', 'Receipt inbox')}
-      </button>
-      {open && <ReceiptEmailInboxModal isOpen={open} onClose={() => setOpen(false)} />}
-    </>
   );
 }

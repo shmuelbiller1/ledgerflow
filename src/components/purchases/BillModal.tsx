@@ -1,6 +1,6 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
 import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
-import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxModal';
+import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxLauncher';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
