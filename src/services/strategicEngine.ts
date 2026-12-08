@@ -1,4 +1,5 @@
 import { Transaction, Project, TransactionLine, AnalyticalMetrics, ChartAccount } from "../types";
+import { lineLabel } from '../lib/canonicalLineDimensions';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 
 import { format, addMonths } from "date-fns";
@@ -152,7 +153,7 @@ export class StrategicEngine {
        if (p.status !== 'active' || p.budgetCents <= 0) return false;
        
        const spentCents = transactions.filter(isPostable).reduce((sum, t) => {
-          const projectLine = t.lines?.find((l: TransactionLine) => l.project === p.id);
+          const projectLine = t.lines?.find((l: TransactionLine) => lineLabel(l, 'project') === p.id);
           if (projectLine) {
              const amt = lineAmount(projectLine, t);
              const account = accountMap.get(projectLine.accountId);

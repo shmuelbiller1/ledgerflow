@@ -423,28 +423,38 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
     { skip: !process.env.LF_TEST_DATABASE_URL },
     () => {
       let ctx: Sec13LiveContext;
+      const prevLiveCronSecret = process.env.CRON_SECRET;
 
       before(async () => {
+        process.env.CRON_SECRET = 'sec13m-live-cron-secret-with-32-chars!!';
         ctx = await bootSec13LiveContext('sec13m_live');
       });
 
       after(async () => {
+        if (prevLiveCronSecret === undefined) delete process.env.CRON_SECRET;
+        else process.env.CRON_SECRET = prevLiveCronSecret;
         if (ctx) await ctx.close();
       });
 
       test('live GET /api/cron/daily runs cleanly twice with valid CRON_SECRET and sandbox read tools enforce foreign-proposal 403', async () => {
-        // 1. Live cron execution twice on the same UTC date
+        // 1. Live cron execution rejects bad secret (401) and runs cleanly twice on the same UTC date with valid secret
         const cronSecret = process.env.CRON_SECRET!;
+        const rBad = await fetch(`${ctx.base}/api/cron/daily`, {
+          headers: { Authorization: 'Bearer wrong-cron-secret-for-live-suite!!' },
+        });
+        assert.equal(rBad.status, 401);
+
         const r1 = await fetch(`${ctx.base}/api/cron/daily`, {
           headers: { Authorization: `Bearer ${cronSecret}` },
         });
-        assert.ok([200, 500].includes(r1.status));
+        assert.ok([200, 500].includes(r1.status), `expected 200 or 500 from /api/cron/daily, received ${r1.status}`);
         const body1 = (await r1.json()) as { results?: Record<string, string> };
         assert.equal(Object.keys(body1.results ?? {}).length, 15, 'All 15 scheduled jobs must report in results');
 
         const r2 = await fetch(`${ctx.base}/api/cron/daily`, {
           headers: { Authorization: `Bearer ${cronSecret}` },
         });
+        assert.ok([200, 500].includes(r2.status), `expected 200 or 500 from second /api/cron/daily call, received ${r2.status}`);
         const body2 = (await r2.json()) as { results?: Record<string, string> };
         assert.equal(Object.keys(body2.results ?? {}).length, 15);
 

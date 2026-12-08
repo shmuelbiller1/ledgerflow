@@ -4,6 +4,7 @@ import { Transaction } from '../../types';
 import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
+import { lineAllocationParts } from '../../lib/labelShares';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PivotSheetView } from './PivotSheetView';
@@ -147,7 +148,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
         ? t.lines 
         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents, description: t.description }];
 
-      linesToProcess.forEach(line => {
+      // ARCH-6: a line split across label values counts each share under its own value
+      linesToProcess.flatMap(l => lineAllocationParts(l, [groupBy])).forEach(line => {
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
@@ -203,7 +205,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
         ? t.lines 
         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents, description: t.description }];
 
-      linesToProcess.forEach(line => {
+      linesToProcess.flatMap(l => lineAllocationParts(l, [rowDim, colDim])).forEach(line => {
         const rKey = getLineDimensionValue(t, line, rowDim);
         const cKey = getLineDimensionValue(t, line, colDim);
 

@@ -282,6 +282,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     } catch (err) {
       refusal = err as { status?: number; code?: string; message?: string };
     }
+    assert.equal(refusal?.status, 409);
     assert.equal(refusal?.code, 'SANDBOX_COMMAND_UNAVAILABLE');
 
     stubServer(call => {
@@ -293,7 +294,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       }
       if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
       if (call.url.endsWith('/assistant/turn')) {
-        return { status: refusal?.status ?? 400, body: { status: 'error', code: refusal?.code, message: refusal?.message } };
+        return { status: refusal?.status ?? 409, body: { status: 'error', code: refusal?.code, message: refusal?.message } };
       }
       return { body: {} };
     });

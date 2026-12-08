@@ -1,11 +1,11 @@
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
-import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useState, useEffect, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
 
 import { toast } from 'sonner';
-import { getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
@@ -411,13 +411,9 @@ function useTransactionEditModalModel({
     draftCurrencyChanged ||
     draftRateChanged ||
     fileUrls.length !== (transaction?.fileUrls?.length ?? 0) ||
-    lines.length !== (transaction?.lines?.length ?? 0) ||
-    lines.some((line, index) => JSON.stringify(line) !== JSON.stringify(transaction?.lines?.[index])),
+    JSON.stringify(lines) !== JSON.stringify(transaction?.lines ?? []),
   );
-  useUnsavedChangesGuard(txDirty, 'You have unsaved changes to this transaction. Leave anyway?', isOpen);
-  const requestClose = () => {
-    if (!txDirty || safeConfirm('Discard your changes to this transaction?')) onClose();
-  };
+  const requestClose = useGuardedClose(txDirty, 'transaction', onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

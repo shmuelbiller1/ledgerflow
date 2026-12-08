@@ -9,6 +9,7 @@
 import { DoubleEntryValidator } from '../../kernel/validation/DoubleEntryValidator';
 import type { Transaction, TransactionLine } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { canonicalEntryDimensions } from '../../lib/canonicalLineDimensions';
 
 export class LedgerDoorError extends Error {
   status = 400;
@@ -53,8 +54,9 @@ interface RefLike { set(data: Record<string, unknown>, options?: unknown): Promi
 /** Checks a full ledger entry, then writes it — inside a transaction `t` when given. */
 export async function ledgerWrite(t: Writable | null, ref: RefLike, entry: Record<string, unknown>): Promise<void> {
   checkLedgerEntry(entry);
-  if (t) t.set(ref, entry);
-  else await ref.set(entry);
+  const stored = canonicalEntryDimensions(entry);
+  if (t) t.set(ref, stored);
+  else await ref.set(stored);
 }
 
 interface Creatable { create(ref: unknown, data: Record<string, unknown>): unknown }
@@ -62,7 +64,7 @@ interface Creatable { create(ref: unknown, data: Record<string, unknown>): unkno
 /** Checks a new ledger entry, then creates it inside the transaction `t` (fails if it exists). */
 export function ledgerCreate(t: Creatable, ref: unknown, entry: Record<string, unknown>): void {
   checkLedgerEntry(entry);
-  t.create(ref, entry);
+  t.create(ref, canonicalEntryDimensions(entry));
 }
 
 /** The header fields a posted entry may change after posting; amounts and lines never change in place. */

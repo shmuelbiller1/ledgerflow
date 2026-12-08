@@ -42,26 +42,34 @@ const publicInvoicePayBodySchema = z.object({
   paymentMethod: z.string().optional()
 }).passthrough();
 
+/**
+ * #1228: the two pieces both public routes share, and nothing more. The token's shape is checked first (a 400 before
+ * any read), then the invoice is found by its payment token: the top-level collection, else the legacy nested one.
+ * What each route then allows (viewing hides drafts and voided invoices; paying needs a payable, unlocked invoice with
+ * a balance, and the business's own Stripe account) stays in the route, in its own order.
+ */
+function paymentTokenOf(req: express.Request, res: express.Response): string | null {
+  const parsedParams = publicInvoiceTokenParamsSchema.safeParse(req.params);
+  if (!parsedParams.success) {
+    res.status(400).json({ error: 'Invalid token format', details: parsedParams.error.issues });
+    return null;
+  }
+  return parsedParams.data.token;
+}
+
+async function invoiceForToken(db: ReturnType<typeof getDb>, token: string) {
+  let snapshot = await db.collection('invoices').where('paymentToken', '==', token).limit(1).get();
+  if (snapshot.empty) snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();
+  return snapshot.empty ? null : snapshot.docs[0];
+}
+
 publicInvoiceRouter.get('/:token', async (req, res) => {
   try {
-    const parsedParams = publicInvoiceTokenParamsSchema.safeParse(req.params);
-    if (!parsedParams.success) {
-      return res.status(400).json({ error: 'Invalid token format', details: parsedParams.error.issues });
-    }
-    const { token } = parsedParams.data;
+    const token = paymentTokenOf(req, res);
+    if (!token) return;
     const db = getDb();
-    
-    // Check top-level collection first, with collectionGroup fallback
-    let snapshot = await db.collection('invoices').where('paymentToken', '==', token).limit(1).get();
-    if (snapshot.empty) {
-      snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();
-    }
-    
-    if (snapshot.empty) {
-      return res.status(404).json({ error: 'Invoice not found' });
-    }
-
-    const doc = snapshot.docs[0];
+    const doc = await invoiceForToken(db, token);
+    if (!doc) return res.status(404).json({ error: 'Invoice not found' });
     const invoice = doc.data();
 
     // A8-023: never expose internal draft, void, cancelled, or rejected invoices on the unauthenticated link
@@ -124,11 +132,8 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
 
 publicInvoiceRouter.post('/:token/pay', async (req, res) => {
   try {
-    const parsedParams = publicInvoiceTokenParamsSchema.safeParse(req.params);
-    if (!parsedParams.success) {
-      return res.status(400).json({ error: 'Invalid token format', details: parsedParams.error.issues });
-    }
-    const { token } = parsedParams.data;
+    const token = paymentTokenOf(req, res);
+    if (!token) return;
 
     const parsedBody = publicInvoicePayBodySchema.safeParse(req.body || {});
     if (!parsedBody.success) {
@@ -136,17 +141,8 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
 
     const db = getDb();
-    
-    let snapshot = await db.collection('invoices').where('paymentToken', '==', token).limit(1).get();
-    if (snapshot.empty) {
-      snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();
-    }
-    
-    if (snapshot.empty) {
-      return res.status(404).json({ error: 'Invoice not found' });
-    }
-
-    const doc = snapshot.docs[0];
+    const doc = await invoiceForToken(db, token);
+    if (!doc) return res.status(404).json({ error: 'Invoice not found' });
     const invoice = doc.data();
 
     const payableStatuses = ['sent', 'unpaid', 'pending', 'overdue', 'approved', 'invoiced', 'partially_paid'];

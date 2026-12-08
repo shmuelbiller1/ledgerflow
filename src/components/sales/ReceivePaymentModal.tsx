@@ -1,6 +1,6 @@
 import { currencyDigits, minorToMajor, minorUnitRate } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
-import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { operationIdFor } from '../../lib/serverAction';
 import React, { useRef, useState, useMemo } from 'react';
 import { X, DollarSign, Sparkles } from 'lucide-react';
@@ -9,7 +9,7 @@ import { isUndepositedFundsAccount } from '../../lib/accountUtils';
 import { fitsPaymentAccount, paymentModeAccountId } from '../../lib/accountDefaults';
 import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { toast } from 'sonner';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { describePaymentRefusal } from '../../lib/paymentRefusals';
@@ -314,12 +314,15 @@ export default function ReceivePaymentModal({
     }
   };
 
-  useUnsavedChangesGuard(dirty, 'You have unsaved changes to this payment. Leave anyway?', isOpen);
-  const requestClose = () => {
-    if (!dirty || safeConfirm('Discard your changes to this payment?')) {
-      setDirty(false);
-      onClose();
-    }
+  const requestClose = useGuardedClose(dirty, 'payment', () => {
+    setDirty(false);
+    onClose();
+  }, isOpen);
+  const switchDirection = (next: 'received' | 'made') => {
+    setDirty(true);
+    setDirection(next);
+    setContactId('');
+    setAllocationsMap({});
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
@@ -355,40 +358,23 @@ export default function ReceivePaymentModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Direction toggle */}
           <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => {
-                setDirty(true);
-                setDirection('received');
-                setContactId('');
-                setAllocationsMap({});
-              }}
-              className={cn(
-                'py-2 text-sm font-semibold rounded-md transition-colors',
-                direction === 'received'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              )}
-            >
-              Receive Customer Payment
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDirty(true);
-                setDirection('made');
-                setContactId('');
-                setAllocationsMap({});
-              }}
-              className={cn(
-                'py-2 text-sm font-semibold rounded-md transition-colors',
-                direction === 'made'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              )}
-            >
-              Pay Vendor Bill
-            </button>
+            {(['received', 'made'] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => switchDirection(mode)}
+                className={cn(
+                  'py-2 text-sm font-semibold rounded-md transition-colors',
+                  direction === mode
+                    ? mode === 'received'
+                      ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                )}
+              >
+                {mode === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
+              </button>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -409,11 +395,7 @@ export default function ReceivePaymentModal({
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               >
                 <option value="">Select {direction === 'received' ? 'Customer' : 'Vendor'}...</option>
-                {direction === 'received' ? (
-                  customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-                ) : (
-                  vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
-                )}
+                {(direction === 'received' ? customers : vendors).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </div>
 

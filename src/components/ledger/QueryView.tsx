@@ -14,11 +14,13 @@ import { Labelled } from '../ui/Labelled';
 import { csvMoney, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useReportText } from '../reporting/useReportText';
 
 // Credit note for Fava (MIT License) inspiration:
 // Inspired by Fava (beancount/fava - MIT License) ad-hoc ledger query engine architecture.
 
 export default function QueryView() {
+  const reportText = useReportText();
   const { addSavedView } = useSavedViewsStore();
 
   const [queryFilter, setQueryFilter] = useState<SavedViewFilter>({
@@ -55,22 +57,22 @@ export default function QueryView() {
   const columns = useMemo<ColumnDef<Transaction, unknown>[]>(() => [
     {
       accessorKey: 'date',
-      header: 'Date',
+      header: reportText('r.rov.col.date', 'Date'),
       cell: (info) => <span className="font-mono text-slate-700">{info.getValue() as string}</span>
     },
     {
       accessorKey: 'id',
-      header: 'Tx ID',
+      header: reportText('r.col-tx-id', 'Tx ID'),
       cell: (info) => <span className="font-mono font-bold text-slate-900">{info.getValue() as string}</span>
     },
     {
       accessorKey: 'payee',
-      header: 'Payee / Entity',
+      header: reportText('r.col-payee-entity', 'Payee / Entity'),
       cell: (info) => <span>{info.getValue() as string || info.row.original.description || 'N/A'}</span>
     },
     {
       accessorKey: 'lines',
-      header: 'Accounts & Category',
+      header: reportText('r.col-accounts-category', 'Accounts & Category'),
       cell: (info) => {
         const lines = info.getValue() as Transaction['lines'];
         if (!lines || lines.length === 0) return <span className="text-[var(--muted)]">Uncategorized</span>;
@@ -97,12 +99,12 @@ export default function QueryView() {
     },
     {
       id: 'total',
-      header: 'Amount',
+      header: reportText('r.amount', 'Amount'),
       cell: (info) => {
         return <span className="font-mono font-bold text-slate-900">{formatCurrency(getAbsoluteTotal(info.row.original), info.row.original.currency)}</span>;
       }
     }
-  ], []);
+  ], [reportText]);
 
   // CSV Export
   const handleExportCSV = () => {

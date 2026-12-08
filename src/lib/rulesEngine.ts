@@ -1,4 +1,5 @@
 import { AutoRule, ChartAccount, Transaction, TransactionLine } from '../types';
+import { lineLabel } from './canonicalLineDimensions';
 import { resolveAccountRole } from './accountUtils';
 import { isCashAccount, isPostable, isTransactionInDateRange } from './txFilters';
 
@@ -70,7 +71,7 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean 
   // 3. Project match
   if (cond.project && cond.project.trim().length > 0) {
     const txProject = (tx.projectId || '').toLowerCase();
-    const hasLineProject = tx.lines?.some(l => (l.project || '').toLowerCase().includes(cond.project!.trim().toLowerCase()));
+    const hasLineProject = tx.lines?.some(l => (lineLabel(l, 'project') || '').toLowerCase().includes(cond.project!.trim().toLowerCase()));
     if (!txProject.includes(cond.project.trim().toLowerCase()) && !hasLineProject) {
       return false;
     }

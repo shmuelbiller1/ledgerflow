@@ -325,13 +325,13 @@ test('"unlock a period" is refused by the real sandbox admission gate and leaves
   } catch (err) {
     const refusal = err as { status?: number; code?: string; message?: string };
     realServerRefusal = {
-      status: refusal.status ?? 400,
+      status: refusal.status ?? 409,
       code: refusal.code ?? 'SANDBOX_COMMAND_UNAVAILABLE',
-      message: refusal.message ?? 'Command "period.unlock" is not available in an assistant sandbox',
+      message: refusal.message ?? 'This command is not available as a sandbox step',
     };
   }
   expect(realServerRefusal).toEqual({
-    status: 400,
+    status: 409,
     code: 'SANDBOX_COMMAND_UNAVAILABLE',
     message: 'This command is not available as a sandbox step',
   });

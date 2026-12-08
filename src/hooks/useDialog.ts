@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
+import { safeConfirm } from '../lib/utils';
 
 const FOCUSABLE = 'summary:not([tabindex="-1"]), a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
@@ -132,3 +133,31 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     dialogProps: { ref, role: 'dialog' as const, ...(modal ? { 'aria-modal': true as const } : {}), 'aria-labelledby': titleId, tabIndex: -1 },
   };
 }
+
+/**
+ * F-9 / P2-63: while a form has unsaved changes, leaving the page asks first (`beforeunload`),
+ * and closing the dialog asks `safeConfirm` so the person can keep editing.
+ */
+export function useUnsavedChangesGuard(
+  dirty: boolean,
+  message = 'You have unsaved changes. Leave anyway?',
+  active = true,
+): void {
+  useEffect(() => {
+    if (!dirty || !active || typeof window === 'undefined') return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = message;
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [dirty, message, active]);
+}
+
+export function useGuardedClose(dirty: boolean, what: string, onClose: () => void, active = true): () => void {
+  useUnsavedChangesGuard(dirty, undefined, active);
+  return () => {
+    if (!dirty || safeConfirm(`Discard your changes to this ${what}?`)) onClose();
+  };
+}
+

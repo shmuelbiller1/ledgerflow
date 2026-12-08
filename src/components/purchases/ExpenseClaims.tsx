@@ -1,9 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
-import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, getLocalDateISO, readAmountCents, safeConfirm } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
@@ -151,17 +151,10 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
   const [cardProblem, setCardProblem] = useState('');
   const cardReadSeqRef = useRef(0);
   const claimDirty = Boolean(
-    payeeName.trim() ||
-    note.trim() ||
-    gsa !== null ||
-    cardImport !== null ||
-    lines.length > 1 ||
-    lines.some(l => l.description.trim() || l.amount.trim() || l.distance.trim() || l.days.trim() || l.locality.trim() || l.from.trim() || l.to.trim()),
+    payeeName.trim() || note.trim() || gsa !== null || cardImport !== null || lines.length > 1 ||
+    lines.some(l => [l.description, l.amount, l.distance, l.days, l.locality, l.from, l.to].some(v => v.trim())),
   );
-  useUnsavedChangesGuard(claimDirty, 'You have unsaved changes to this expense claim. Leave anyway?');
-  const requestClose = () => {
-    if (!claimDirty || safeConfirm('Discard your changes to this expense claim?')) onClose();
-  };
+  const requestClose = useGuardedClose(claimDirty, 'expense claim', onClose);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));
   const claimLines: ClaimLine[] = worked.map(w => w.line);

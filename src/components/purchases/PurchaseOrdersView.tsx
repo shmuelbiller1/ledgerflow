@@ -2,7 +2,7 @@ import { useListText } from '../../lib/i18n/useListText';
 import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
-import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { PageHeader } from '../ui/PageHeader';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
@@ -24,7 +24,7 @@ import { awaitingApproval, billLinesFromOrder, canChangeOrder, canDeleteOrder, c
 import { normalizePoApproval } from '../../lib/invoiceApproval';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { isArchivedParty } from '../../lib/contacts';
-import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents, safeConfirm } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents } from '../../lib/utils';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
 import { amountStep } from '../../lib/currencyMinorUnits';
@@ -235,14 +235,11 @@ export const PurchaseOrdersView: React.FC = () => {
     ? 'bg-[var(--pos)]/10 text-[var(--pos)]' : status === 'cancelled' ? 'bg-[var(--line)] text-[var(--muted)]' : 'bg-[var(--brass-soft)] text-[var(--text)]';
 
   const poDirty = Boolean(poVendorId || !linesEmpty || poItems.length > 1);
-  useUnsavedChangesGuard(poDirty, 'You have unsaved changes to this purchase order. Leave anyway?', isCreatingPO);
-  const closeNewPo = () => {
-    if (!poDirty || safeConfirm('Discard your changes to this purchase order?')) {
-      setIsCreatingPO(false);
-      setPoVendorId('');
-      setPoItems([newLine()]);
-    }
-  };
+  const closeNewPo = useGuardedClose(poDirty, 'purchase order', () => {
+    setIsCreatingPO(false);
+    setPoVendorId('');
+    setPoItems([newLine()]);
+  }, isCreatingPO);
   const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
   const { dialogProps: receiveDialogProps } = useDialog(() => setReceivingPO(null), !!receivingPO);
 

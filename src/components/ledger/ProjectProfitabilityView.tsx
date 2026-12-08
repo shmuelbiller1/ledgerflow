@@ -7,6 +7,7 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import ReportSchedule from '../reporting/ReportSchedule';
 import { fill, useReportText } from '../reporting/useReportText';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
+import { lineLabel } from '../../lib/canonicalLineDimensions';
 
 interface Props { transactions: Transaction[]; formatCurrency: (val: number) => string }
 type Mode = 'all' | 'high-yield' | 'loss';
@@ -24,7 +25,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
     for (const tx of transactions) {
       if (!isPostable(tx)) continue;
       for (const line of tx.lines || []) {
-        const project = line.project || tx.projectId || null;
+        const project = lineLabel(line, 'project') || tx.projectId || null;
         let row = groups.get(project);
         if (!row) { row = { project, income: 0, expense: 0, net: 0, lines: 0 }; groups.set(project, row); }
         const amount = lineAmount(line, tx);
